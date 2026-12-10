@@ -44,6 +44,7 @@ chmod +x qmx.phar
 
 Notes for PHAR use:
 
+- The PHAR bundles dependencies that need PHP 8.4.1 or newer.
 - HTML reports use the analysed project's `composer.json` `name`, falling back
   to its directory name. Pass `--format-opt=project-name=your/project` to override the label.
 - Releases published before this feature carry no `qmx.phar` asset; the first release that does is

@@ -581,7 +581,7 @@ itself contain the private name, so echoing it would leak it into the build log.
 | Tool                         | Version        | Purpose                  |
 | ---------------------------- | -------------- | ------------------------ |
 | PHP                          | ^8.4           | Runtime                  |
-| nikic/php-parser             | ^5.0           | AST parsing              |
+| nikic/php-parser             | ^5.9           | AST parsing              |
 | amphp/parallel               | ^2.0           | Parallel file processing |
 | symfony/console              | ^7.4 \|\| ^8.0 | CLI                      |
 | symfony/dependency-injection | ^7.4 \|\| ^8.0 | DI container             |
@@ -589,7 +589,7 @@ itself contain the private name, so echoing it would leak it into the build log.
 | symfony/expression-language  | ^7.4 \|\| ^8.0 | Computed metric formulas |
 | symfony/finder               | ^7.4 \|\| ^8.0 | File discovery           |
 | psr/log                      | ^3.0           | PSR-3 logging            |
-| PHPUnit                      | ^12.0          | Tests                    |
+| PHPUnit                      | ^13.0          | Tests                    |
 | PHPStan                      | ^2.0, level 8  | Static analysis          |
 | PHP-CS-Fixer                 | ^3.0           | Code style (PER-CS 2.0)  |
 

@@ -11,13 +11,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - PHP 8.6 is supported both as the runtime and as analysed code. Calls using partial function application (`f(?, 1)`, `$o->m(?)`) are analysed like first-class callables: they are not invocations for RFC, Halstead, cohesion, control-flow, unreachable-code and debug-code checks, while command and SQL injection checks read the arguments a partial application binds. The 43 classes and interfaces PHP 8.6 adds to bundled extensions are recognised as built-in.
 - Requires `nikic/php-parser` ^5.9 (was ^5.0), the first release that parses partial function application.
-- With symfony/yaml 8.1 or newer, a signed integer such as `+1` is read as the integer it spells; the refusal for a float where an integer is expected now says only that YAML read the spelling as float.
+- With symfony/yaml 8.2, a signed integer such as `+1` is read as the integer it spells; the refusal for a float where an integer is expected now says only that YAML read the spelling as float.
+- With symfony/expression-language 8.2, `??` in a computed-metric formula also covers indexing a number (`m["x"][0] ?? 80` yields 80 where it used to fail).
+- A global-namespace class named like one of the PHP 8.6 additions (`StreamException`, `SortDirection`, …) is now read as the built-in one, as for every earlier built-in name.
+- The PHAR needs PHP 8.4.1 or newer; a Composer install still accepts PHP 8.4.0.
+- Partial applications and first-class callables called at once by the pipe operator (`$x |> exec(?)`) are still read as captures, not calls: the piped value is not checked by the security rules.
 
 ### Fixed
 
 - Files using PHP 8.6 partial function application were skipped from analysis with a parse error or a crash.
 - Running on PHP 8.6 printed deprecation notices for qmx's own code.
-- Non-blank configuration text and LOC's blank-line test no longer depend on the PHP version: PHP 8.6 started treating a form feed as blank in `trim()`.
+- A NUL byte in configuration text (`imports`, `cache.dir`, any value or key) is refused as a configuration error; on PHP 8.6 it crashed with an internal error.
+- Non-blank configuration and rule-option text, `@qmx-threshold` values and LOC's blank-line test no longer depend on the PHP version: PHP 8.6 started treating a form feed as blank in `trim()`. Other operator-typed names (CLI options, channel and preset names) still follow the runtime here.
 
 ## [0.32.1] - 2026-11-20
 
