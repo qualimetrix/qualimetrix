@@ -148,6 +148,18 @@ YAML);
     }
 
     #[Test]
+    public function itRefusesANulByteInAKey(): void
+    {
+        $path = $this->tempDir . '/config.yaml';
+        file_put_contents($path, "cache:\n  \"di\\0r\": x\n");
+
+        self::expectException(ConfigurationRefusal::class);
+        self::expectExceptionMessage('holds a NUL byte at cache.di\\0r');
+
+        $this->loader->read($path, self::configFile('qmx.yaml'));
+    }
+
+    #[Test]
     public function itThrowsWhenFileNotFound(): void
     {
         $path = $this->tempDir . '/nonexistent.yaml';

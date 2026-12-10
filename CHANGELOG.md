@@ -22,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Files using PHP 8.6 partial function application were skipped from analysis with a parse error or a crash.
 - Running on PHP 8.6 printed deprecation notices for qmx's own code.
 - A NUL byte in configuration text (`imports`, `cache.dir`, any value or key) is refused as a configuration error; on PHP 8.6 it crashed with an internal error.
-- Non-blank configuration and rule-option text, `@qmx-threshold` values and LOC's blank-line test no longer depend on the PHP version: PHP 8.6 started treating a form feed as blank in `trim()`. Other operator-typed names (CLI options, channel and preset names) still follow the runtime here.
+- Non-blank configuration text, non-empty rule-option text, `@qmx-threshold` values and LOC's blank-line test no longer depend on the PHP version: PHP 8.6 started treating a form feed as blank in `trim()`. Elsewhere a form feed at the edge of a name or reason may still read differently on 8.4 and 8.6 (for example a `@qmx-ignore` reason, or the wording of a refusal); no exit code or finding verdict changes.
 
 ## [0.32.1] - 2026-11-20
 
