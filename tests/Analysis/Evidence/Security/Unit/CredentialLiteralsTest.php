@@ -227,6 +227,17 @@ final class CredentialLiteralsTest extends TestCase
         yield 'variadic placeholder after a bound name' => ['<?php $f = define(\'DB_PASSWORD\', ?, ...);'];
     }
 
+    #[Test]
+    public function itJudgesTheLiteralsAPartialDefineBinds(): void
+    {
+        $locations = [];
+        foreach ($this->nodes('<?php $f = define(\'DB_PASSWORD\', \'secret-value-123\', ?);') as $node) {
+            array_push($locations, ...(new CredentialLiterals(new SensitiveNameMatcher(), 4))->locations($node, 'file'));
+        }
+
+        self::assertCount(1, $locations);
+    }
+
     /** @return list<Node> */
     private function nodes(string $code): array
     {
