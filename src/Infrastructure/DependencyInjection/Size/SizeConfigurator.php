@@ -12,7 +12,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 /** Registers the exact collector and rule roots owned by Size. */
 final class SizeConfigurator implements ContainerConfiguratorInterface
 {
-    private const string NAMESPACE = 'Qualimetrix\\Analysis\\Evidence\\Size\\';
+    private const string ROOT_NAMESPACE = 'Qualimetrix\\Analysis\\Evidence\\Size\\';
 
     public function __construct(private readonly string $srcDir) {}
 
@@ -21,12 +21,12 @@ final class SizeConfigurator implements ContainerConfiguratorInterface
         $loader = EvidenceRegistration::loader($container, $this->srcDir);
         $loader->registerClasses(
             EvidenceRegistration::collectors(),
-            self::NAMESPACE,
+            self::ROOT_NAMESPACE,
             $this->srcDir . '/Analysis/Evidence/Size/**/*Collector.php',
         );
         $loader->registerClasses(
             EvidenceRegistration::rules(),
-            self::NAMESPACE,
+            self::ROOT_NAMESPACE,
             $this->srcDir . '/Analysis/Evidence/Size/**/*Rule.php',
         );
     }

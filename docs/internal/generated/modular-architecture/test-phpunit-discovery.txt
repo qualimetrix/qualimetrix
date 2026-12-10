@@ -1,4 +1,4 @@
-PHPUnit 12.5.25 by Sebastian Bergmann and contributors.
+PHPUnit 13.5.2 by Sebastian Bergmann and contributors.
 
 Available tests:
  - QmxDirectiveAudit\Tests\DirectiveAuditGateTest::itAcceptsATreeWhoseSitesMatchAndWhereSomethingWasMeasured
@@ -5868,7 +5868,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationGitScopeProcessTest::itReportsADenselyWrittenNewCopyStagedAloneOnTheCopyItself
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationGitScopeProcessTest::itReportsANewCopyStagedAloneOnTheCopyItself
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationMemoryLimitProcessTest::itBuildsTheExactCandidateIndexWithinABoundedMemoryLimit
- - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationMemoryLimitProcessTest::itCompletesTheDuplicationLifetimePipelineUnder128M
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationMemoryLimitProcessTest::itCompletesTheDuplicationLifetimePipelineUnder136M
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationMemoryLimitProcessTest::itFindsADuplicateWithCompleteCoverageUnderTheMemoryLimit
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationMemoryLimitProcessTest::itReportsEveryCopyOfABlockUnderTheDefaultMemoryLimit"100 copies"
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationMemoryLimitProcessTest::itReportsEveryCopyOfABlockUnderTheDefaultMemoryLimit"101 copies"
@@ -7354,6 +7354,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\ClassCount\ClassCountRuleTest::itReturnsEmptyWhenDisabled
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\ClassCount\ClassCountRuleTest::itStaysSilentWhenOnlySubtreeCountCrossesThreshold
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\ClassCount\ClassCountRuleTest::itUsesConstructorDefaultsForAnEmptyBodyAndHonoursExplicitDisablement
+ - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\LocCollectorTest::itCountsAFormFeedLineAsLogicalOnEveryRuntime
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\LocCollectorTest::itCountsATrailingBlankLineBeforeTheTerminatingBreak
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\LocCollectorTest::itCountsComplexFile
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\LocCollectorTest::itCountsDocBlock
@@ -11769,10 +11770,27 @@ Available tests:
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"IntlGregorianCalendar"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"IntlIterator"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"IntlListFormatter"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"IntlNumberRangeFormatter"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"IntlPartsIterator"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"IntlRuleBasedBreakIterator"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"IntlTimeZone"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"InvalidArgumentException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\IoException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\Backend"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\BackendUnavailableException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\Context"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\Event"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\FailedContextInitializationException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\FailedHandleAddException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\FailedPollOperationException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\FailedPollWaitException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\FailedWatcherModificationException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\Handle"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\HandleAlreadyWatchedException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\InactiveWatcherException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\InvalidHandleException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\PollException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\Watcher"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Iterator"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"IteratorAggregate"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"IteratorIterator"
@@ -11797,6 +11815,9 @@ Available tests:
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"OpenSSLAsymmetricKey"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"OpenSSLCertificate"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"OpenSSLCertificateSigningRequest"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Openssl\OpensslException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Openssl\Psk"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Openssl\Session"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"OutOfBoundsException"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"OutOfRangeException"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"OuterIterator"
@@ -11893,6 +11914,10 @@ Available tests:
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Shmop"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SimpleXMLElement"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SimpleXMLIterator"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Snmp\Mib"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Snmp\OidOutput"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Snmp\Output"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Snmp\StringOutput"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SoapClient"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SoapFault"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SoapHeader"
@@ -11902,7 +11927,12 @@ Available tests:
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Soap\Sdl"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Soap\Url"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Socket"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SodiumCryptoXofShake128State"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SodiumCryptoXofShake256State"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SodiumCryptoXofTurboshake128State"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SodiumCryptoXofTurboshake256State"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SodiumException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SortDirection"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SplDoublyLinkedList"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SplFileInfo"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SplFileObject"
@@ -11919,11 +11949,19 @@ Available tests:
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SplTempFileObject"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Spoofchecker"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"StreamBucket"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"StreamError"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"StreamErrorCode"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"StreamErrorMode"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"StreamErrorStore"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"StreamException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"StreamPollHandle"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Stringable"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SysvMessageQueue"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SysvSemaphore"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SysvSharedMemory"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Throwable"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Time\Duration"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Time\TimeException"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Transliterator"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Traversable"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"TypeError"
@@ -11934,11 +11972,17 @@ Available tests:
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"UnitEnum"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\InvalidUriException"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\Rfc3986\Uri"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\Rfc3986\UriBuilder"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\Rfc3986\UriHostType"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\Rfc3986\UriType"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\UriComparisonMode"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\UriError"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\UriException"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\WhatWg\InvalidUrlException"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\WhatWg\Url"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\WhatWg\UrlBuilder"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\WhatWg\UrlHostType"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\WhatWg\UrlPercentEncodingMode"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\WhatWg\UrlValidationError"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\WhatWg\UrlValidationErrorType"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"ValueError"

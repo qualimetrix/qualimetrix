@@ -12,7 +12,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 /** Registers the exact collector and rule roots owned by Maintainability. */
 final class MaintainabilityConfigurator implements ContainerConfiguratorInterface
 {
-    private const string NAMESPACE = 'Qualimetrix\\Analysis\\Evidence\\Maintainability\\';
+    private const string ROOT_NAMESPACE = 'Qualimetrix\\Analysis\\Evidence\\Maintainability\\';
 
     public function __construct(private readonly string $srcDir) {}
 
@@ -21,13 +21,13 @@ final class MaintainabilityConfigurator implements ContainerConfiguratorInterfac
         $loader = EvidenceRegistration::loader($container, $this->srcDir);
         EvidenceRegistration::registerCollectorRoots(
             $loader,
-            self::NAMESPACE,
+            self::ROOT_NAMESPACE,
             $this->srcDir . '/Analysis/Evidence/Maintainability',
             ['Halstead\\' => 'Halstead/*', '' => '*'],
         );
         $loader->registerClasses(
             EvidenceRegistration::rules(),
-            self::NAMESPACE,
+            self::ROOT_NAMESPACE,
             $this->srcDir . '/Analysis/Evidence/Maintainability/*Rule.php',
         );
     }

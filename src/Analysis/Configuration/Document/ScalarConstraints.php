@@ -51,7 +51,7 @@ final class ScalarConstraints
     /** @qmx-ignore code-smell.boolean-argument -- The boolean belongs to the admitted scalar union; only text values have a blankness constraint. */
     private static function blank(NodeSchema $schema, int|float|string|bool $value, ReadingContext $at): ?string
     {
-        return $schema->scalar->textRequirement === TextRequirement::NonBlank && \is_string($value) && trim($value) === ''
+        return $schema->scalar->textRequirement === TextRequirement::NonBlank && \is_string($value) && trim($value, TextRequirement::BLANK_CHARACTERS) === ''
             ? \sprintf('%s must be non-empty text.', ucfirst($at->where()))
             : null;
     }

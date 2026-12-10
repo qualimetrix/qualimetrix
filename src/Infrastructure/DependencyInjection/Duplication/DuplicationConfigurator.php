@@ -27,11 +27,11 @@ use Symfony\Component\DependencyInjection\Reference;
  */
 final class DuplicationConfigurator implements ContainerConfiguratorInterface
 {
-    private const string NAMESPACE = 'Qualimetrix\\Analysis\\Evidence\\Duplication\\';
+    private const string ROOT_NAMESPACE = 'Qualimetrix\\Analysis\\Evidence\\Duplication\\';
 
-    private const string DETECTOR = self::NAMESPACE . 'DuplicationDetector';
+    private const string DETECTOR = self::ROOT_NAMESPACE . 'DuplicationDetector';
 
-    private const string RESULT_PROVIDER = self::NAMESPACE . 'DuplicationResultProvider';
+    private const string RESULT_PROVIDER = self::ROOT_NAMESPACE . 'DuplicationResultProvider';
 
     public function __construct(
         private readonly string $srcDir,
@@ -61,7 +61,7 @@ final class DuplicationConfigurator implements ContainerConfiguratorInterface
 
         $loader->registerClasses(
             $prototype,
-            self::NAMESPACE,
+            self::ROOT_NAMESPACE,
             $this->srcDir . '/Analysis/Evidence/Duplication/*Rule.php',
         );
     }

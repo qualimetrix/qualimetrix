@@ -186,6 +186,7 @@ final class PhpBuiltinClassRegistryCensusTest extends TestCase
             'DateMalformedStringException' => true, 'DateObjectError' => true, 'DatePeriod' => true,
             'DateRangeError' => true, 'DateTime' => true, 'DateTimeImmutable' => true, 'DateTimeInterface' => true,
             'DateTimeZone' => true,
+            'Time\\Duration' => 80600, 'Time\\TimeException' => 80600,
         ],
         'dba' => [
             'Dba\\Connection' => true,
@@ -240,6 +241,7 @@ final class PhpBuiltinClassRegistryCensusTest extends TestCase
             'IntlTimeZone' => true, 'Locale' => true, 'MessageFormatter' => true, 'Normalizer' => true,
             'NumberFormatter' => true, 'ResourceBundle' => true, 'Spoofchecker' => true, 'Transliterator' => true,
             'UConverter' => true,
+            'IntlNumberRangeFormatter' => 80600,
         ],
         'json' => [
             'JsonException' => true, 'JsonSerializable' => true,
@@ -260,6 +262,7 @@ final class PhpBuiltinClassRegistryCensusTest extends TestCase
         'openssl' => [
             'OpenSSLAsymmetricKey' => true, 'OpenSSLCertificate' => true,
             'OpenSSLCertificateSigningRequest' => true,
+            'Openssl\\OpensslException' => 80600, 'Openssl\\Psk' => 80600, 'Openssl\\Session' => 80600,
         ],
         'pcntl' => [
             'Pcntl\\QosClass' => true,
@@ -321,6 +324,8 @@ final class PhpBuiltinClassRegistryCensusTest extends TestCase
         ],
         'snmp' => [
             'SNMP' => true, 'SNMPException' => true,
+            'Snmp\\Mib' => 80600, 'Snmp\\OidOutput' => 80600, 'Snmp\\Output' => 80600,
+            'Snmp\\StringOutput' => 80600,
         ],
         'soap' => [
             'SoapClient' => true, 'SoapFault' => true, 'SoapHeader' => true, 'SoapParam' => true,
@@ -331,6 +336,8 @@ final class PhpBuiltinClassRegistryCensusTest extends TestCase
         ],
         'sodium' => [
             'SodiumException' => true,
+            'SodiumCryptoXofShake128State' => 80600, 'SodiumCryptoXofShake256State' => 80600,
+            'SodiumCryptoXofTurboshake128State' => 80600, 'SodiumCryptoXofTurboshake256State' => 80600,
         ],
         'SPL' => [
             'AppendIterator' => true, 'ArrayIterator' => true, 'ArrayObject' => true,
@@ -358,6 +365,17 @@ final class PhpBuiltinClassRegistryCensusTest extends TestCase
         'standard' => [
             'AssertionError' => true, 'Directory' => true, 'php_user_filter' => true, 'RoundingMode' => true,
             'StreamBucket' => true, '__PHP_Incomplete_Class' => true,
+            'Io\\IoException' => 80600, 'Io\\Poll\\Backend' => 80600,
+            'Io\\Poll\\BackendUnavailableException' => 80600, 'Io\\Poll\\Context' => 80600,
+            'Io\\Poll\\Event' => 80600, 'Io\\Poll\\FailedContextInitializationException' => 80600,
+            'Io\\Poll\\FailedHandleAddException' => 80600, 'Io\\Poll\\FailedPollOperationException' => 80600,
+            'Io\\Poll\\FailedPollWaitException' => 80600,
+            'Io\\Poll\\FailedWatcherModificationException' => 80600, 'Io\\Poll\\Handle' => 80600,
+            'Io\\Poll\\HandleAlreadyWatchedException' => 80600, 'Io\\Poll\\InactiveWatcherException' => 80600,
+            'Io\\Poll\\InvalidHandleException' => 80600, 'Io\\Poll\\PollException' => 80600,
+            'Io\\Poll\\Watcher' => 80600, 'SortDirection' => 80600, 'StreamError' => 80600,
+            'StreamErrorCode' => 80600, 'StreamErrorMode' => 80600, 'StreamErrorStore' => 80600,
+            'StreamException' => 80600, 'StreamPollHandle' => 80600,
         ],
         'sysvmsg' => [
             'SysvMessageQueue' => true,
@@ -379,6 +397,9 @@ final class PhpBuiltinClassRegistryCensusTest extends TestCase
             'Uri\\UriError' => true, 'Uri\\UriException' => true, 'Uri\\WhatWg\\InvalidUrlException' => true,
             'Uri\\WhatWg\\Url' => true, 'Uri\\WhatWg\\UrlValidationError' => true,
             'Uri\\WhatWg\\UrlValidationErrorType' => true,
+            'Uri\\Rfc3986\\UriBuilder' => 80600, 'Uri\\Rfc3986\\UriHostType' => 80600,
+            'Uri\\Rfc3986\\UriType' => 80600, 'Uri\\WhatWg\\UrlBuilder' => 80600,
+            'Uri\\WhatWg\\UrlHostType' => 80600, 'Uri\\WhatWg\\UrlPercentEncodingMode' => 80600,
         ],
         'xml' => [
             'XMLParser' => true,
