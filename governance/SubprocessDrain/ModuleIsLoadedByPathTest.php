@@ -415,7 +415,7 @@ final class ModuleIsLoadedByPathTest extends TestCase
         $base = $directory;
 
         if (str_contains($expression, 'dirname(')) {
-            $levels = ($matches['levels'] ?? '') === '' ? 1 : (int) $matches['levels'];
+            $levels = $matches['levels'] === '' ? 1 : (int) $matches['levels'];
 
             // `dirname($path, 0)` is a TypeError, and a caller that wrote it
             // would be refused by PHP before this control ever ran. Refusing it

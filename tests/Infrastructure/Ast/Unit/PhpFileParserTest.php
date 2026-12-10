@@ -5,10 +5,16 @@ declare(strict_types=1);
 namespace Qualimetrix\Tests\Infrastructure\Ast\Unit;
 
 use PhpParser\Node;
+use PhpParser\Node\ArgPlaceholder;
+use PhpParser\Node\Expr\CallLike;
+use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\Declare_;
+use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Namespace_;
+use PhpParser\NodeFinder;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Constraint\IsType;
 use PHPUnit\Framework\NativeType;
@@ -172,6 +178,31 @@ final class PhpFileParserTest extends TestCase
             self::assertSame($originalException, $e->getPrevious());
             self::assertStringContainsString('Original error', $e->getMessage());
         }
+    }
+
+    #[Test]
+    #[DataProvider('providePartialFunctionApplications')]
+    public function itParsesPartialFunctionApplication(string $call, bool $nullsafe): void
+    {
+        $ast = $this->parser->parseContent(new SplFileInfo('/virtual/partial.php'), '<?php ' . $call . ';');
+
+        $statement = $ast[0];
+        self::assertInstanceOf(Expression::class, $statement);
+        $callLike = $statement->expr;
+        self::assertInstanceOf(CallLike::class, $callLike);
+        self::assertTrue($callLike->isPartialFunctionApplication());
+        self::assertSame($nullsafe, $callLike instanceof NullsafeMethodCall);
+        self::assertNotEmpty((new NodeFinder())->findInstanceOf($ast, ArgPlaceholder::class));
+    }
+
+    /** @return iterable<string, array{string, bool}> */
+    public static function providePartialFunctionApplications(): iterable
+    {
+        yield 'function with a bound argument' => ['f(?, 1)', false];
+        yield 'method' => ['$o->m(?)', false];
+        yield 'nullsafe method' => ['$o?->m(\'x\', ?)', true];
+        yield 'static method with a named placeholder' => ['C::m(?, n: ?)', false];
+        yield 'function with a variadic placeholder' => ['f(?, ...)', false];
     }
 
     /** @return array<Node> */

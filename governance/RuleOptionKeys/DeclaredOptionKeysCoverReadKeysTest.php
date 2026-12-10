@@ -119,6 +119,7 @@ Sites: " . implode('; ', $reading->unresolvedDetail),
 
         foreach ($retired as $interface) {
             self::assertFalse(
+                // @phpstan-ignore function.impossibleType (the analyser proves today's tree; this guards tomorrow's)
                 interface_exists($interface),
                 $interface . ' is back. Option keys are declared in one place, acceptedOptionKeys(); a second'
                 . ' declaration surface is a second thing for the guard to miss.',

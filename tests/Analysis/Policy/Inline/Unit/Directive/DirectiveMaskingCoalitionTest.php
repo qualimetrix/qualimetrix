@@ -188,7 +188,7 @@ final class DirectiveMaskingCoalitionTest extends TestCase
                         continue;
                     }
 
-                    $boundary = max($boundary, $group->bindings[0]->warning);
+                    $boundary = max($boundary, $group->bindings[0]->warning ?? $boundary);
                 }
 
                 return $value > $boundary ? [self::finding($value, $boundary)] : [];

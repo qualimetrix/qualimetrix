@@ -13,9 +13,9 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 /** Registers Coupling through its public configuration contract and exact roots. */
 final class CouplingConfigurator implements ContainerConfiguratorInterface
 {
-    private const string NAMESPACE = 'Qualimetrix\\Analysis\\Evidence\\Coupling\\';
-    private const string ANALYSIS = self::NAMESPACE . 'CouplingAnalysis';
-    private const string SECTION = self::NAMESPACE . 'Configuration\\CouplingSection';
+    private const string ROOT_NAMESPACE = 'Qualimetrix\\Analysis\\Evidence\\Coupling\\';
+    private const string ANALYSIS = self::ROOT_NAMESPACE . 'CouplingAnalysis';
+    private const string SECTION = self::ROOT_NAMESPACE . 'Configuration\\CouplingSection';
 
     public function __construct(private readonly string $srcDir) {}
 
@@ -31,14 +31,14 @@ final class CouplingConfigurator implements ContainerConfiguratorInterface
         ] as [$namespace, $root]) {
             $loader->registerClasses(
                 EvidenceRegistration::collectors(),
-                self::NAMESPACE . $namespace,
+                self::ROOT_NAMESPACE . $namespace,
                 $this->srcDir . '/Analysis/Evidence/Coupling/' . $root . 'Collector.php',
             );
         }
         foreach (['' => '*', 'Cbo\\' => 'Cbo/*', 'Distance\\' => 'Distance/*', 'ClassRank\\' => 'ClassRank/*', 'Instability\\' => 'Instability/*', 'UnmatchedFramework\\' => 'UnmatchedFramework/*'] as $namespace => $root) {
             $loader->registerClasses(
                 EvidenceRegistration::rules(),
-                self::NAMESPACE . $namespace,
+                self::ROOT_NAMESPACE . $namespace,
                 $this->srcDir . '/Analysis/Evidence/Coupling/' . $root . 'Rule.php',
             );
         }

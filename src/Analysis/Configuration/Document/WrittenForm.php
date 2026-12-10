@@ -48,7 +48,7 @@ final class WrittenForm
                 $refusal .= \sprintf(' Value was read as float (%s).', var_export($node->scalar, true));
                 if (is_finite($node->scalar) && $node->scalar >= \PHP_INT_MIN && $node->scalar < \PHP_INT_MAX && floor($node->scalar) === $node->scalar) {
                     $integer = (int) $node->scalar;
-                    $refusal .= \sprintf(' YAML interprets signed and decimal spellings as float; write %d for an integer.', $integer);
+                    $refusal .= \sprintf(' YAML reads this spelling as float; write %d for an integer.', $integer);
                 }
             }
             throw $at->refusal(self::hinted($refusal, $schema, $node));

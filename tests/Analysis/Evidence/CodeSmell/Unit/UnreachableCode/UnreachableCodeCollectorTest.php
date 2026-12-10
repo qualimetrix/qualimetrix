@@ -818,6 +818,28 @@ PHP);
     }
 
     #[Test]
+    public function itDoesNotTreatAPartialExitApplicationStatementAsTerminal(): void
+    {
+        $metrics = $this->collectMetrics(<<<'PHP'
+<?php
+
+namespace App;
+
+class Runner
+{
+    public function run(): void
+    {
+        \exit(?);
+        \die(?);
+        $alive = 1;
+    }
+}
+PHP);
+
+        self::assertSame(0, $metrics->get('code-smell.unreachable-code:App\Runner::run'));
+    }
+
+    #[Test]
     public function itResetsReachabilityAtAGotoLabelInsideANestedList(): void
     {
         $metrics = $this->collectMetrics(<<<'PHP'

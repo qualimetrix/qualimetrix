@@ -1623,6 +1623,7 @@ Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValu
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionDocumentFormsInterface	Analysis.Finding	Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NodeSchema	Analysis.Configuration	contract
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet	Analysis.Finding	Qualimetrix\Analysis\Configuration\ConfigKeySpelling	Analysis.Configuration	contract
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionSurface	Analysis.Finding	Qualimetrix\Analysis\Configuration\ConfigKeySpelling	Analysis.Configuration	contract
+Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionValueForm	Analysis.Finding	Qualimetrix\Analysis\Configuration\Contract\Document\Schema\TextRequirement	Analysis.Configuration	contract
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ThresholdParser	Analysis.Finding	Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedWriteHistoryInterface	Analysis.Configuration	contract
 Qualimetrix\Analysis\Finding\Contract\Selection\SelectionCellAddress	Analysis.Finding	Qualimetrix\Core\Symbol\SymbolLevel	Core.Symbol	contract
 Qualimetrix\Analysis\Finding\Contract\Selection\SelectionFilter	Analysis.Finding	Qualimetrix\Analysis\Configuration\Contract\Document\Provenance	Analysis.Configuration	contract

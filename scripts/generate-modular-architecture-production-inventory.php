@@ -2211,31 +2211,39 @@ function findGraphCycle(array $graph): ?array
     $state = [];
     $path = [];
     $cycle = null;
-    $visit = function (string $node) use (&$visit, &$state, &$path, &$cycle, $graph): void {
-        if ($cycle !== null || ($state[$node] ?? 0) === 2) {
-            return;
-        }
-        if (($state[$node] ?? 0) === 1) {
-            $start = array_search($node, $path, true);
-            $cycle = array_slice($path, $start === false ? 0 : $start);
-            $cycle[] = $node;
-            return;
-        }
-        $state[$node] = 1;
-        $path[] = $node;
-        foreach ($graph[$node] ?? [] as $target) {
-            if ($target !== 'external') {
-                $visit($target);
-            }
-        }
-        array_pop($path);
-        $state[$node] = 2;
-    };
     foreach (array_keys($graph) as $node) {
-        $visit($node);
+        visitGraphNode($node, $graph, $state, $path, $cycle);
     }
 
     return $cycle;
+}
+
+/**
+ * @param array<string, list<string>> $graph
+ * @param array<string, 1|2> $state
+ * @param list<string> $path
+ * @param ?list<string> $cycle
+ */
+function visitGraphNode(string $node, array $graph, array &$state, array &$path, ?array &$cycle): void
+{
+    if ($cycle !== null || ($state[$node] ?? 0) === 2) {
+        return;
+    }
+    if (($state[$node] ?? 0) === 1) {
+        $start = array_search($node, $path, true);
+        $cycle = array_slice($path, $start === false ? 0 : $start);
+        $cycle[] = $node;
+        return;
+    }
+    $state[$node] = 1;
+    $path[] = $node;
+    foreach ($graph[$node] ?? [] as $target) {
+        if ($target !== 'external') {
+            visitGraphNode($target, $graph, $state, $path, $cycle);
+        }
+    }
+    array_pop($path);
+    $state[$node] = 2;
 }
 
 /**

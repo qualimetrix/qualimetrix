@@ -903,6 +903,32 @@ PHP;
     }
 
     #[Test]
+    public function itDoesNotTreatPartialApplicationsAsRfcExecution(): void
+    {
+        $code = <<<'PHP'
+<?php
+class Partials
+{
+    public function capture(?object $service): void
+    {
+        external(?);
+        $service->run(?, 1);
+        $service?->run(?);
+        Factory::build(?, n: ?);
+        external(?, ...);
+    }
+}
+PHP;
+
+        $data = RfcMeasurement::byName(RfcMeasurement::measure(['Case.php' => $code]))['Partials'];
+
+        // M = 1; a partial application creates a Closure and invokes no target.
+        self::assertSame(1, $data->get('coupling.rfc'));
+        self::assertSame(1, $data->get('coupling.rfc-own'));
+        self::assertSame(0, $data->get('coupling.rfc-external'));
+    }
+
+    #[Test]
     public function itClearsStateOnReset(): void
     {
         $visitor = new RfcVisitor();

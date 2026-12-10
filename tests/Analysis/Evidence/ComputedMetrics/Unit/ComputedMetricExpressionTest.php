@@ -434,7 +434,7 @@ final class ComputedMetricExpressionTest extends TestCase
         foreach ([0, \NAN] as $base) {
             ComputedMetricExpressionControlCounter::reset();
             $outcome = $evaluation->evaluate(
-                self::customFormula('m["optional"][m["flag"] > 0 ? 0 : ' . $control . '.tick()] ?? 80'),
+                self::customFormula('m["optional"][m["flag"] > 0 ? 0 : ' . $control . '.tick()]'),
                 SymbolLevel::Class_,
                 ['optional' => $base],
             );

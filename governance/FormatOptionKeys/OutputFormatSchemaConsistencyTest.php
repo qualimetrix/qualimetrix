@@ -1099,7 +1099,7 @@ final class OutputFormatSchemaConsistencyTest extends TestCase
         $names = [];
 
         foreach ($element->attributes() ?? [] as $name => $_value) {
-            $names[] = (string) $name;
+            $names[] = $name;
         }
 
         return $names;

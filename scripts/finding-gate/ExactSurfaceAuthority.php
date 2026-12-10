@@ -270,12 +270,14 @@ final class ExactSurfaceAuthority
             $operations = $records->exactOperations($case, $view);
             $schema = self::schemaUnits($rows, $kind, $report, $view, $case, $run, $records);
             $allowed = self::admissible($rows, $operations, $kind, $report, $schema, $projections);
+            $bag = [];
             foreach (['candidate', 'reference'] as $side) {
                 $rows[$side] = self::erase($rows[$side] ?? [], $operations, $side, $kind, $report, $schema, $allowed, $projections);
-                $bags[$kind][$side] = array_column($rows[$side], 'raw');
-                sort($bags[$kind][$side], \SORT_STRING);
+                $bag[$side] = array_column($rows[$side], 'raw');
+                sort($bag[$side], \SORT_STRING);
             }
-            if ($bags[$kind]['candidate'] !== $bags[$kind]['reference']) {
+            $bags[$kind] = $bag;
+            if ($bag['candidate'] !== $bag['reference']) {
                 return true;
             }
         }
@@ -587,18 +589,18 @@ final class ExactSurfaceAuthority
             }
         }
         if ($schema[$side] !== []) {
-            foreach ($rows as &$row) {
+            foreach ($rows as &$schemaRow) {
                 $edits = [];
                 foreach ($schema[$side] as $field) {
-                    if (\array_key_exists($field, $row['decoded'])) {
+                    if (\array_key_exists($field, $schemaRow['decoded'])) {
                         $edits[ValueCheck::value([$field])] = null;
                     }
                 }
                 if ($edits !== []) {
-                    $row['raw'] = self::canonical(ReportRecords::edit($row['raw'], $edits));
+                    $schemaRow['raw'] = self::canonical(ReportRecords::edit($schemaRow['raw'], $edits));
                 }
             }
-            unset($row);
+            unset($schemaRow);
         }
         return array_values($rows);
     }

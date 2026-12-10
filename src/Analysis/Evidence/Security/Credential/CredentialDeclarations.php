@@ -95,13 +95,16 @@ final readonly class CredentialDeclarations
     /** @return list<CredentialLocation> */
     private function define(FuncCall $node, string $subject): array
     {
-        if ($node->name instanceof Node\Expr || $node->isFirstClassCallable() || $node->name->toLowerString() !== 'define') {
+        if ($node->name instanceof Node\Expr || $node->name->toLowerString() !== 'define') {
             return [];
         }
 
-        $args = $node->getArgs();
+        // A partial application binds these literals now; a placeholder in
+        // either position leaves nothing to judge.
+        $args = $node->getRawArgs();
 
-        return \count($args) >= 2 && $args[0]->value instanceof String_ && $args[1]->value instanceof String_
+        return \count($args) >= 2 && $args[0] instanceof Node\Arg && $args[1] instanceof Node\Arg
+            && $args[0]->value instanceof String_ && $args[1]->value instanceof String_
             ? $this->match($args[0]->value->value, $args[1]->value->value, $node->getStartLine(), 'define', $subject)
             : [];
     }

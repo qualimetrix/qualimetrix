@@ -25,6 +25,7 @@ final class ConfigFileStageTest extends TestCase
     #[Test]
     public function itAttributesTheExactNameCollisionToBothFiles(): void
     {
+        $this->loader->expects(self::never())->method('read');
         touch($this->directory . '/qmx.yaml');
         touch($this->directory . '/qmx.yml');
         try {
@@ -40,6 +41,7 @@ final class ConfigFileStageTest extends TestCase
     #[Test]
     public function itDoesNotWarnAboutTheNearNameConsumedAsACustomPreset(): void
     {
+        $this->loader->expects(self::never())->method('read');
         touch($this->directory . '/qmx-ci.yaml');
         $layer = (new ConfigFileStage($this->loader))->apply(new ConfigurationResolutionRequest(
             AbsolutePath::fromString($this->directory),
@@ -51,6 +53,7 @@ final class ConfigFileStageTest extends TestCase
     #[Test]
     public function itStillWarnsForANearNameWhenThePresetIsElsewhere(): void
     {
+        $this->loader->expects(self::never())->method('read');
         touch($this->directory . '/qmx-ci.yaml');
         $other = sys_get_temp_dir() . '/qmx-other-preset-' . bin2hex(random_bytes(6));
         mkdir($other);

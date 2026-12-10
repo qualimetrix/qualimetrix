@@ -21,6 +21,9 @@ final class CommandLineSyntax
         self::refuseForbiddenStart($trimmed, $optionName);
         $plain = self::parseYaml($text, $optionName);
         self::assertScalarOrFlowList($plain, $trimmed, $optionName);
+        if (AuthoredNode::firstNulByte($plain) !== null) {
+            throw ConfigurationRefusal::aboutCommandLineInput($optionName, 'The value holds a NUL byte; configuration text cannot carry one.');
+        }
 
         return AuthoredNode::fromPlain($plain, $optionName);
     }

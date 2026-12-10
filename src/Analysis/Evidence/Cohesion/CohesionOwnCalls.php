@@ -52,7 +52,7 @@ final class CohesionOwnCalls
             $node instanceof MethodCall => [$node->var, $node->name],
             $node instanceof StaticCall => [$node->class, $node->name],
             $node instanceof Array_ => array_map(static fn($item): ?Node => $item->key === null ? $item->value : null, $node->items),
-            $node instanceof New_ && self::isNamed($node->class, ['reflectionmethod']) => array_map(static fn(Node\Arg $argument): Node => $argument->value, $node->getArgs()),
+            $node instanceof New_ && self::isNamed($node->class, ['reflectionmethod']) => array_map(static fn(Node\Arg $argument): Node => $argument->value, array_filter($node->getRawArgs(), static fn(Node $argument): bool => $argument instanceof Node\Arg)),
             default => [],
         };
 

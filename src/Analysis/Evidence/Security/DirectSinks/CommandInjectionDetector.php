@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\Security\DirectSinks;
 
+use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\ShellExec;
 use PhpParser\Node\Name;
@@ -49,7 +50,12 @@ final readonly class CommandInjectionDetector
             return [];
         }
 
-        foreach ($node->getArgs() as $arg) {
+        // A partial application binds these values now and passes them to the
+        // sink when the closure runs, so bound arguments are read as well.
+        foreach ($node->getRawArgs() as $arg) {
+            if (!$arg instanceof Arg) {
+                continue;
+            }
             $varName = $this->superglobalAnalyzer->findSuperglobal($arg->value);
             if ($varName !== null) {
                 return [
