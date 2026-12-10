@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- **PHP 8.4** or higher
+- **PHP 8.4** or higher (tested on 8.4, 8.5 and 8.6; analysed code may use syntax up to PHP 8.6)
 - **Composer** (any modern version)
 
 !!! tip

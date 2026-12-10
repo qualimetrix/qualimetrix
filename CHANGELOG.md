@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- PHP 8.6 is supported both as the runtime and as analysed code. Calls using partial function application (`f(?, 1)`, `$o->m(?)`) are analysed like first-class callables: they are not invocations for RFC, Halstead, cohesion, control-flow, unreachable-code and debug-code checks, while command and SQL injection checks read the arguments a partial application binds. The 43 classes and interfaces PHP 8.6 adds to bundled extensions are recognised as built-in.
+- Requires `nikic/php-parser` ^5.9 (was ^5.0), the first release that parses partial function application.
+- With symfony/yaml 8.1 or newer, a signed integer such as `+1` is read as the integer it spells; the refusal for a float where an integer is expected now says only that YAML read the spelling as float.
+
+### Fixed
+
+- Files using PHP 8.6 partial function application were skipped from analysis with a parse error or a crash.
+- Running on PHP 8.6 printed deprecation notices for qmx's own code.
+- Non-blank configuration text and LOC's blank-line test no longer depend on the PHP version: PHP 8.6 started treating a form feed as blank in `trim()`.
+
 ## [0.32.1] - 2026-11-20
 
 ### Fixed
