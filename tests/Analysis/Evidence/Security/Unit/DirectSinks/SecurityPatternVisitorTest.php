@@ -413,6 +413,21 @@ final class SecurityPatternVisitorTest extends TestCase
             'expectedCount' => 0,
         ];
 
+        yield 'partial exec application with a bound superglobal command' => [
+            'code' => '<?php $run = exec($_GET["cmd"], ?);',
+            'expectedCount' => 1,
+        ];
+
+        yield 'partial exec application with an unbound command' => [
+            'code' => '<?php $run = exec(?, ...);',
+            'expectedCount' => 0,
+        ];
+
+        yield 'partial exec application binding only a safe output argument' => [
+            'code' => '<?php $run = exec(?, $output);',
+            'expectedCount' => 0,
+        ];
+
         yield 'exec with escaped coalesced superglobal' => [
             'code' => '<?php exec("ls " . escapeshellarg($_GET["d"] ?? "."));',
             'expectedCount' => 0,
@@ -553,6 +568,21 @@ PHP;
 
         yield 'first-class callable of mysqli_query' => [
             'code' => '<?php $query = mysqli_query(...);',
+            'expectedCount' => 0,
+        ];
+
+        yield 'partial mysqli_query application with a bound tainted query' => [
+            'code' => '<?php $query = mysqli_query(?, "SELECT * FROM t WHERE id = " . $_GET["q"]);',
+            'expectedCount' => 1,
+        ];
+
+        yield 'partial mysqli_query application with an unbound query' => [
+            'code' => '<?php $query = mysqli_query($db, ?);',
+            'expectedCount' => 0,
+        ];
+
+        yield 'partial sprintf application with an unbound format' => [
+            'code' => '<?php $query = sprintf(?, $_GET["x"]);',
             'expectedCount' => 0,
         ];
 

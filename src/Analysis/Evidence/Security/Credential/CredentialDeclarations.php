@@ -95,7 +95,7 @@ final readonly class CredentialDeclarations
     /** @return list<CredentialLocation> */
     private function define(FuncCall $node, string $subject): array
     {
-        if ($node->name instanceof Node\Expr || $node->isFirstClassCallable() || $node->name->toLowerString() !== 'define') {
+        if ($node->name instanceof Node\Expr || $node->isPartialFunctionApplication() || $node->name->toLowerString() !== 'define') {
             return [];
         }
 

@@ -113,16 +113,19 @@ final readonly class SqlInjectionDetector
         }
 
         $functionName = $node->name->toLowerString();
-        $values = array_map(static fn(Node\Arg $arg): Expr => $arg->value, $node->getArgs());
+        // A partial application binds its arguments now and passes them to the
+        // sink when the closure runs; a placeholder keeps its position unbound.
+        $values = array_map(static fn(Node\Arg|Node\VariadicPlaceholder|Node\ArgPlaceholder $arg): ?Expr => $arg instanceof Node\Arg ? $arg->value : null, $node->getRawArgs());
+        $bound = static fn(array $values): array => array_values(array_filter($values, static fn(?Expr $value): bool => $value !== null));
 
         if (\in_array($functionName, self::SQL_FUNCTIONS, true)) {
-            return [$values, "in {$functionName}() call"];
+            return [$bound($values), "in {$functionName}() call"];
         }
 
         $format = $values[0] ?? null;
 
         return $functionName === 'sprintf' && $format instanceof Node\Scalar\String_ && $this->containsSqlKeyword($format->value)
-            ? [\array_slice($values, 1), 'in sprintf() with SQL query']
+            ? [$bound(\array_slice($values, 1)), 'in sprintf() with SQL query']
             : null;
     }
 

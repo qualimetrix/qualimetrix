@@ -85,7 +85,7 @@ final class CohesionAstFacts
             return null;
         }
 
-        return [$node->name->toString(), $node->isFirstClassCallable()];
+        return [$node->name->toString(), $node->isPartialFunctionApplication()];
     }
 
     private static function captureReference(Node $node, LcomClassData $data, string $method): void

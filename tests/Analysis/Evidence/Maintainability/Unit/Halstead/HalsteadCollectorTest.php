@@ -7,6 +7,7 @@ namespace Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead;
 use PhpParser\NodeTraverser;
 use PhpParser\ParserFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\Maintainability\Halstead\HalsteadCollector;
@@ -1036,6 +1037,57 @@ PHP;
         self::assertSame(6, $halstead->N1);
         self::assertSame(4, $halstead->n2);
         self::assertSame(6, $halstead->N2);
+    }
+
+    #[Test]
+    #[DataProvider('providePartialApplicationsWithFirstClassCounterparts')]
+    public function itCountsPartialApplicationLikeAFirstClassCallableCapture(string $partial, string $capture): void
+    {
+        $partialMetrics = $this->collectHalsteadMetrics($this->captureClass($partial), 'CaptureFactory::capture');
+        $captureMetrics = $this->collectHalsteadMetrics($this->captureClass($capture), 'CaptureFactory::capture');
+
+        self::assertSame($captureMetrics->n1, $partialMetrics->n1);
+        self::assertSame($captureMetrics->N1, $partialMetrics->N1);
+        self::assertSame($captureMetrics->n2, $partialMetrics->n2);
+        self::assertSame($captureMetrics->N2, $partialMetrics->N2);
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function providePartialApplicationsWithFirstClassCounterparts(): iterable
+    {
+        yield 'function' => ['normal(?);', 'normal(...);'];
+        yield 'method' => ['$service->run(?);', '$service->run(...);'];
+        yield 'static method' => ['Factory::build(?);', 'Factory::build(...);'];
+        yield 'nullsafe method' => ['$service?->run(?);', '$service->run(...);'];
+        yield 'function with a variadic placeholder' => ['normal(?, ...);', 'normal(...);'];
+    }
+
+    #[Test]
+    public function itKeepsBoundArgumentsOfAPartialApplicationAsOrdinaryOperands(): void
+    {
+        $bound = $this->collectHalsteadMetrics($this->captureClass('normal(?, $service);'), 'CaptureFactory::capture');
+        $unbound = $this->collectHalsteadMetrics($this->captureClass('normal(?, ?);'), 'CaptureFactory::capture');
+
+        self::assertSame($unbound->n1, $bound->n1);
+        self::assertSame($unbound->N1, $bound->N1);
+        self::assertSame($unbound->N2 + 1, $bound->N2);
+    }
+
+    private function captureClass(string $statement): string
+    {
+        return <<<PHP
+<?php
+
+class CaptureFactory
+{
+    public function capture(object \$service): void
+    {
+        {$statement}
+    }
+}
+PHP;
     }
 
     #[Test]

@@ -207,6 +207,26 @@ final class CredentialLiteralsTest extends TestCase
         self::assertSame([], $locations);
     }
 
+    #[Test]
+    #[DataProvider('providePartialDefineApplications')]
+    public function itTreatsPartialApplicationOfDefineAsNonInvocation(string $code): void
+    {
+        $locations = [];
+        foreach ($this->nodes($code) as $node) {
+            array_push($locations, ...(new CredentialLiterals(new SensitiveNameMatcher(), 4))->locations($node, 'file'));
+        }
+
+        self::assertSame([], $locations);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function providePartialDefineApplications(): iterable
+    {
+        yield 'value unbound' => ['<?php $f = define(\'DB_PASSWORD\', ?);'];
+        yield 'name unbound' => ['<?php $f = define(?, \'secret-value-123\');'];
+        yield 'variadic placeholder after a bound name' => ['<?php $f = define(\'DB_PASSWORD\', ?, ...);'];
+    }
+
     /** @return list<Node> */
     private function nodes(string $code): array
     {

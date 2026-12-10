@@ -27,7 +27,7 @@ final class DebugCodeSmells
     ];
     public function location(FuncCall $node, string $subjectId): ?CodeSmellLocation
     {
-        if (!$node->name instanceof Name || $node->isFirstClassCallable()) {
+        if (!$node->name instanceof Name || $node->isPartialFunctionApplication()) {
             return null;
         }
 
