@@ -26,6 +26,14 @@ final class CommandLineValueTest extends TestCase
     }
 
     #[Test]
+    public function itRefusesANulByteInTheValue(): void
+    {
+        $this->expectException(ConfigurationRefusal::class);
+        $this->expectExceptionMessage('NUL byte');
+        CommandLineValue::read('"a\\0b"', NodeSchema::scalar(ScalarForm::String), '--rule-opt');
+    }
+
+    #[Test]
     public function itKeepsTheAuthoredExpressionWhenYamlScalarSyntaxIsMalformed(): void
     {
         $expression = '--rule-opt=complexity.ccn:callable.warning=[';

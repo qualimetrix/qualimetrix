@@ -2344,6 +2344,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\CommandLineValueTest::itKeepsTheAuthoredExpressionWhenYamlScalarSyntaxIsMalformed
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\CommandLineValueTest::itParsesBooleanIntegerFloatAndStringThroughTheirDeclaredForms
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\CommandLineValueTest::itReadsOnlyFlowListsAndPreservesQuotedCommas
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\CommandLineValueTest::itRefusesANulByteInTheValue
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\CommandLineValueTest::itRefusesNullAndMappingsAtTheCliDoor
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\ImportChainTest::itFlattensASelectorsMatchesInByteOrderAtTheEntrysPlaceAndReadsEachFileOnce
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\ImportChainTest::itFollowsABuiltInPresetNamedInANestedFile
@@ -2526,6 +2527,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itRefusesAListRootWrittenAsAMap#4
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itRefusesAListRootWrittenAsAMap#5
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itRefusesAListRootWrittenAsAMap#6
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itRefusesANulByteAnywhereInTheDocument
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itRefusesARetiredRootOptionInTheSpellingItsAuthorUsed"camel"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itRefusesARetiredRootOptionInTheSpellingItsAuthorUsed"snake"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itRefusesARetiredRuleOptionInTheSpellingItsAuthorUsed"camel"
@@ -6785,6 +6787,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesFixtureAndVendorValues"unqualified Slack token name"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesFixtureAndVendorValues"vendor accessor string"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesFixtureAndVendorValues"vendor type string"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itJudgesTheLiteralsAPartialDefineBinds
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itJudgesTheSlackValueWhenTokenIsConfiguredAsSensitive
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itRejectsEveryNamedSensitiveValueExclusion"array element assignment with a variable key"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itRejectsEveryNamedSensitiveValueExclusion"bare key"
@@ -7964,6 +7967,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Rule\OptionLanguage\RuleOptionSurfaceTest::itPublishesTheDeclaredIngressFormOfAClassValidatedWritableKey
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Rule\OptionLanguage\RuleOptionSurfaceTest::itReadsADotThatNamesNoSlotAsPartOfTheKey
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Rule\OptionLanguage\RuleOptionSurfaceTest::itSortsWhatIsWritableAtEachDepth
+ - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Rule\OptionLanguage\RuleOptionValueFormTest::itAcceptsAFormFeedAsNonEmptyTextOnEveryRuntime
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Rule\OptionLanguage\ThresholdParserTest::itAcceptsACamelCaseLegacyKeyForACustomThresholdKey
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Rule\OptionLanguage\ThresholdParserTest::itAppliesTheLegacyErrorFallbackIndependentlyOfTheWarningResolution
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Rule\OptionLanguage\ThresholdParserTest::itDoesNotTreatALegacyWarningKeyAsAThresholdKey
@@ -10828,6 +10832,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Threshold\ThresholdOverrideExtractorTest::itReturnsEmptyForNoDocComment
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Threshold\ThresholdOverrideExtractorTest::itSkipsInvalidSyntax
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Threshold\ThresholdOverrideExtractorTest::itSkipsWarningGreaterThanError
+ - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Threshold\ThresholdOverrideValueParserTest::itDoesNotTreatAFormFeedAsBlankOnAnyRuntime
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\WarningOnlyValidatorTest::itAcceptsShorthandFormEvenThoughErrorEqualsWarning
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\WarningOnlyValidatorTest::itAcceptsWarningOnly
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\WarningOnlyValidatorTest::itIsASharedSingleton

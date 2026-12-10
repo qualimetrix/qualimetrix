@@ -117,6 +117,11 @@ final class YamlConfigLoader implements ConfigLoaderInterface
             throw ConfigurationRefusal::aboutDocument($origin, \sprintf('%s is not valid YAML format.', $subject));
         }
 
+        $nul = AuthoredNode::firstNulByte($content);
+        if ($nul !== null) {
+            throw ConfigurationRefusal::aboutDocument($origin, \sprintf('%s holds a NUL byte at %s; configuration text cannot carry one.', $subject, $nul));
+        }
+
         $keyMap = $this->buildRootKeyMap($content);
         RetiredSuppressionOptions::refuseRootKey(
             array_values(array_diff(array_keys($keyMap), ConfigSchema::allowedRootKeys())),

@@ -134,6 +134,19 @@ YAML);
         self::assertSame([], $config);
     }
 
+    /** PHP 8.6 file functions throw on a NUL byte; the document is refused before a value reaches one. */
+    #[Test]
+    public function itRefusesANulByteAnywhereInTheDocument(): void
+    {
+        $path = $this->tempDir . '/config.yaml';
+        file_put_contents($path, "cache:\n  dir: \"x\\0y\"\n");
+
+        self::expectException(ConfigurationRefusal::class);
+        self::expectExceptionMessage('holds a NUL byte at cache.dir');
+
+        $this->loader->read($path, self::configFile('qmx.yaml'));
+    }
+
     #[Test]
     public function itThrowsWhenFileNotFound(): void
     {
