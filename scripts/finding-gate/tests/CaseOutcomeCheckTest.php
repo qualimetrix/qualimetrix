@@ -57,6 +57,22 @@ PHP;
         self::assertSame(['error', 'exit_code', 'position', 'source'], CaseOutcomeCheck::deriveRefusalFields($source));
     }
 
+    /** A partial application creates a closure and publishes nothing. */
+    #[Test]
+    public function itRefusesAnEncoderThatIsOnlyAPartialApplication(): void
+    {
+        $source = <<<'PHP'
+<?php
+final class RefusalPresenter {
+    private function writeEnvelope() {
+        return json_encode(['error' => 'refused'], ?);
+    }
+}
+PHP;
+        $this->expectException(\QmxFindingGate\GateError::class);
+        CaseOutcomeCheck::deriveRefusalFields($source);
+    }
+
     #[Test]
     public function itHoldsAnAnalysisToItsBaselineFile(): void
     {

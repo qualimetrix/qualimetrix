@@ -156,7 +156,8 @@ final class CaseOutcomeCheck implements CaseCheck, RunCheck
                 && \in_array($node->class->toString(), ['PublishedUtf8', 'Qualimetrix\\Reporting\\Publication\\PublishedUtf8'], true)
                 && $node->name instanceof Identifier && $node->name->toString() === 'encodeJsonObject'));
         if (\count($calls) !== 1 || !(($encoder = $calls[0]) instanceof FuncCall || $encoder instanceof StaticCall)
-            || !($argument = $encoder->getRawArgs()[0] ?? null) instanceof Arg || !$argument->value instanceof Array_) {
+            || $encoder->isPartialFunctionApplication()
+            || !($argument = $encoder->getArgs()[0] ?? null) instanceof Arg || !$argument->value instanceof Array_) {
             throw new GateError('The refusal envelope must encode one explicit array literal; dynamic construction is not supported.');
         }
         $fields = [];
