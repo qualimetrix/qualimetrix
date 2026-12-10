@@ -115,7 +115,7 @@ final readonly class SqlInjectionDetector
         $functionName = $node->name->toLowerString();
         // A partial application binds its arguments now and passes them to the
         // sink when the closure runs; a placeholder keeps its position unbound.
-        $values = array_map(static fn(Node\Arg|Node\VariadicPlaceholder|Node\ArgPlaceholder $arg): ?Expr => $arg instanceof Node\Arg ? $arg->value : null, $node->getRawArgs());
+        $values = array_map(static fn(Node $arg): ?Expr => $arg instanceof Node\Arg ? $arg->value : null, $node->getRawArgs());
         $bound = static fn(array $values): array => array_values(array_filter($values, static fn(?Expr $value): bool => $value !== null));
 
         if (\in_array($functionName, self::SQL_FUNCTIONS, true)) {
