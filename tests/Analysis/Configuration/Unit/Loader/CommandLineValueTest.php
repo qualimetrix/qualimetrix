@@ -21,8 +21,8 @@ final class CommandLineValueTest extends TestCase
     public function itExplainsWhyAnAuthoredPositiveDecimalIsNotAnInteger(): void
     {
         $this->expectException(ConfigurationRefusal::class);
-        $this->expectExceptionMessage('Value was read as float (1.0). YAML interprets signed and decimal spellings as float; write 1 for an integer.');
-        CommandLineValue::read('+1', NodeSchema::scalar(ScalarForm::Integer), '--rule-opt');
+        $this->expectExceptionMessage('Value was read as float (1.0). YAML reads this spelling as float; write 1 for an integer.');
+        CommandLineValue::read('+1.0', NodeSchema::scalar(ScalarForm::Integer), '--rule-opt');
     }
 
     #[Test]
@@ -53,7 +53,7 @@ final class CommandLineValueTest extends TestCase
         self::assertSame(3, CommandLineValue::read('3', $integer, '--rule-opt')->plain());
         self::assertSame('3', CommandLineValue::read('"3"', NodeSchema::scalar(ScalarForm::String), '--rule-opt')->plain());
 
-        foreach (['-1', '+1', '"+2"', '1e0', '1.0', '+1e0', '"3"', "'3'", '+' . \PHP_INT_MAX . '0'] as $text) {
+        foreach (['-1', '+1.0', '"+2"', '1e0', '1.0', '+1e0', '"3"', "'3'", '+' . \PHP_INT_MAX . '0'] as $text) {
             try {
                 CommandLineValue::read($text, $integer, '--rule-opt');
                 self::fail($text . ' should not satisfy the integer declaration.');

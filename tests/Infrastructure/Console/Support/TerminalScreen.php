@@ -15,7 +15,8 @@ namespace Qualimetrix\Tests\Infrastructure\Console\Support;
  * takes a cursor and a line buffer.
  *
  * Implemented: `CUU` (`ESC[nA`), `CUD`, `CUF`, `CUB`, `CHA` (`ESC[nG`),
- * `EL` (`ESC[nK`), `ED` (`ESC[nJ`), carriage return, line feed and backspace.
+ * `EL` (`ESC[nK`), `ED` (`ESC[nJ`), OSC strings, carriage return, line feed
+ * and backspace.
  * Everything else — `SGR` colour above all — is consumed without moving the
  * cursor, which is exactly its effect on the visible text.
  */
@@ -60,6 +61,12 @@ final class TerminalScreen
                 }
                 $this->applyControl($cursor < $length ? $bytes[$cursor] : '', $parameters);
                 $offset = $cursor + 1;
+
+                continue;
+            }
+
+            if ($byte === "\x1b" && $offset + 1 < $length && $bytes[$offset + 1] === ']') {
+                $offset = self::afterOperatingSystemCommand($bytes, $offset + 2);
 
                 continue;
             }
@@ -234,6 +241,26 @@ final class TerminalScreen
     private static function displayWidth(string $line): int
     {
         return \count(self::cells($line));
+    }
+
+    /**
+     * An OSC string (e.g. the `ESC]9;4;...` taskbar progress Symfony Console
+     * emits) has no display width; it ends at BEL or at `ESC\\`.
+     */
+    private static function afterOperatingSystemCommand(string $bytes, int $offset): int
+    {
+        $length = \strlen($bytes);
+        while ($offset < $length) {
+            if ($bytes[$offset] === "\x07") {
+                return $offset + 1;
+            }
+            if ($bytes[$offset] === "\x1b" && $offset + 1 < $length && $bytes[$offset + 1] === '\\') {
+                return $offset + 2;
+            }
+            ++$offset;
+        }
+
+        return $length;
     }
 
     private static function characterWidth(string $byte): int

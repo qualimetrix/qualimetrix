@@ -634,7 +634,7 @@ final class SummaryEnricherTest extends TestCase
         ] as $method => $read) {
             $repositoryReads[$method] = 0;
             $trackedRepository->method($method)->willReturnCallback(static function (...$arguments) use ($read, $method, &$repositoryReads) {
-                ++$repositoryReads[$method];
+                $repositoryReads[$method] = ($repositoryReads[$method] ?? 0) + 1;
                 return $read(...$arguments);
             });
         }

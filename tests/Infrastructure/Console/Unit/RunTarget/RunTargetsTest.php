@@ -184,24 +184,35 @@ PHP;
         if (!\function_exists('pcntl_signal_get_handler')) {
             self::markTestSkipped('Signal handlers are unavailable.');
         }
-        $int = pcntl_signal_get_handler(\SIGINT);
-        $term = pcntl_signal_get_handler(\SIGTERM);
-        $async = pcntl_async_signals();
-        $targets = self::targets();
-        $targets->judge('--output', $this->directory . '/report.json');
-        $targets->claim(static fn(): null => null);
+        // The runner installs its own SIGINT handler, and the guard yields to
+        // any foreign handler; this case needs the default disposition.
+        $runnerInt = pcntl_signal_get_handler(\SIGINT);
+        $runnerTerm = pcntl_signal_get_handler(\SIGTERM);
+        $runnerAsync = pcntl_async_signals();
+        pcntl_signal(\SIGINT, \SIG_DFL);
+        pcntl_signal(\SIGTERM, \SIG_DFL);
+        pcntl_async_signals(false);
         try {
+            $targets = self::targets();
+            $targets->judge('--output', $this->directory . '/report.json');
+            $targets->claim(static fn(): null => null);
+            try {
+                \Amp\delay(0.001);
+                self::assertNotSame(\SIG_DFL, pcntl_signal_get_handler(\SIGINT));
+                self::assertNotSame(\SIG_DFL, pcntl_signal_get_handler(\SIGTERM));
+                self::assertTrue(pcntl_async_signals());
+            } finally {
+                $targets->abandon();
+            }
             \Amp\delay(0.001);
-            self::assertNotSame($int, pcntl_signal_get_handler(\SIGINT));
-            self::assertNotSame($term, pcntl_signal_get_handler(\SIGTERM));
-            self::assertTrue(pcntl_async_signals());
+            self::assertSame(\SIG_DFL, pcntl_signal_get_handler(\SIGINT));
+            self::assertSame(\SIG_DFL, pcntl_signal_get_handler(\SIGTERM));
+            self::assertFalse(pcntl_async_signals());
         } finally {
-            $targets->abandon();
+            pcntl_signal(\SIGINT, $runnerInt);
+            pcntl_signal(\SIGTERM, $runnerTerm);
+            pcntl_async_signals($runnerAsync);
         }
-        \Amp\delay(0.001);
-        self::assertSame($int, pcntl_signal_get_handler(\SIGINT));
-        self::assertSame($term, pcntl_signal_get_handler(\SIGTERM));
-        self::assertSame($async, pcntl_async_signals());
     }
 
     #[Test]

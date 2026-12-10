@@ -236,24 +236,25 @@ final class TranslatedRefusalVocabularyTest extends TestCase
     #[Test]
     public function itLetsTwoTranslatedPositionsReadAlikeOnlyWhenTheyNameTheSameSubject(): void
     {
-        $sentences = [];
-        $subjects = [];
+        $answers = [];
         foreach (array_keys(self::POSITIONS) as $case) {
             $run = $this->positionRun($case);
-            $sentences[$case] = $run['locator'] === null
-                ? $run['refusal']
-                : str_replace('"' . $run['locator'] . '"', '"<configuration-file>"', $run['refusal']);
-            $subjects[$case] = self::expectedRefusal($case, '<configuration-file>');
+            $answers[$case] = [
+                'sentence' => $run['locator'] === null
+                    ? $run['refusal']
+                    : str_replace('"' . $run['locator'] . '"', '"<configuration-file>"', $run['refusal']),
+                'subject' => self::expectedRefusal($case, '<configuration-file>'),
+            ];
         }
 
-        foreach ($sentences as $left => $leftSentence) {
-            foreach ($sentences as $right => $rightSentence) {
+        foreach ($answers as $left => $leftAnswer) {
+            foreach ($answers as $right => $rightAnswer) {
                 if ($left >= $right) {
                     continue;
                 }
                 self::assertSame(
-                    $subjects[$left] === $subjects[$right],
-                    $leftSentence === $rightSentence,
+                    $leftAnswer['subject'] === $rightAnswer['subject'],
+                    $leftAnswer['sentence'] === $rightAnswer['sentence'],
                     \sprintf('Cases "%s" and "%s" must distinguish their full authored subjects and doors.', $left, $right),
                 );
             }

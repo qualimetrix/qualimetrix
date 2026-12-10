@@ -513,6 +513,7 @@ final class GitLabCodeQualityFormatterTest extends TestCase
             self::assertSame('.', $issues[1]['location']['path']);
             self::assertSame('.', $issues[2]['location']['path']);
             if ($includeSource) {
+                self::assertArrayHasKey(3, $issues);
                 self::assertSame(['description', 'check_name', 'fingerprint', 'severity', 'location'], array_keys($issues[3]));
                 self::assertSame('Source finding', $issues[3]['description']);
                 self::assertSame('source.rule', $issues[3]['check_name']);

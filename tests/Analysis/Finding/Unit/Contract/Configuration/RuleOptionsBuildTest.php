@@ -342,7 +342,7 @@ final class RuleOptionsBuildTest extends TestCase
             $options = self::buildLayers([self::file(['maintainability.mi' => $input])])->for('maintainability.mi');
             self::assertInstanceOf(MaintainabilityOptions::class, $options);
             self::assertSame((float) ($input['threshold'] ?? $input['warning'] ?? 40), $options->warning);
-            self::assertSame((float) ($input['threshold'] ?? $input['error'] ?? 20), $options->error);
+            self::assertSame((float) ($input['threshold'] ?? $input['error']), $options->error);
         }
     }
 

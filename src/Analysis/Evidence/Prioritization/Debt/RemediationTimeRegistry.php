@@ -150,6 +150,6 @@ final class RemediationTimeRegistry
      */
     private static function isUsableMagnitude(float $value): bool
     {
-        return $value > 0.0 && !is_nan($value) && !is_infinite($value);
+        return $value > 0.0 && !is_infinite($value);
     }
 }

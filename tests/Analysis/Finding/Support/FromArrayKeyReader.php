@@ -545,7 +545,7 @@ final class FromArrayKeyReader
     }
 
     /**
-     * @param array<int, Arg|Node\VariadicPlaceholder> $args
+     * @param array<int, Arg|Node\VariadicPlaceholder|Node\ArgPlaceholder> $args
      */
     private function noteConfigHandoff(array $args, string $configVariable, string $callee, int $line): void
     {
@@ -569,7 +569,7 @@ final class FromArrayKeyReader
     }
 
     /**
-     * @param array<int, Arg|Node\VariadicPlaceholder> $args
+     * @param array<int, Arg|Node\VariadicPlaceholder|Node\ArgPlaceholder> $args
      */
     private function configArgumentPosition(array $args, string $configVariable): ?int
     {

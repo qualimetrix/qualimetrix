@@ -151,12 +151,15 @@ YAML);
 
     #[Test]
     #[Group('benchmark')]
-    public function itCompletesTheDuplicationLifetimePipelineUnder128M(): void
+    public function itCompletesTheDuplicationLifetimePipelineUnder136M(): void
     {
+        // 128M left this run about 2 MB of real-peak headroom, which the
+        // fixed cost of symfony/expression-language 8.2 alone consumed.
+        // A lifetime-allocation regression is orders of magnitude larger.
         $this->createRepeatedRuns(60);
         $configPath = $this->tmpDir . '/qmx.yaml';
         file_put_contents($configPath, "onlyRules: ['duplication.clone']\nfailOn: none\nrules:\n  duplication.clone:\n    min_tokens: 70\n    min_lines: 5\n    error: 50\n");
-        [$exitCode, $stdout, $stderr] = $this->runQmx($configPath, '128M', 'summary');
+        [$exitCode, $stdout, $stderr] = $this->runQmx($configPath, '136M', 'summary');
 
         self::assertSame(0, $exitCode, $stderr . "\n" . $stdout);
         self::assertStringContainsString('Analysis complete: 60 analyzed, 0 generated file(s) excluded.', $stdout);
