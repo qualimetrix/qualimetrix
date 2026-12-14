@@ -109,15 +109,21 @@ final class CodeSmellVisitor extends NodeVisitorAbstract implements DeclarationI
     }
 
     /**
-     * The function an `@` silences when every call it may run is one function, fully qualified and
-     * lower-case: a call written directly, or a capture the pipe or an immediate call runs, in each
-     * branch of a conditional. A branch with any other callable or no call leaves it unknown.
+     * The functions an `@` silences when every call it may run is a function call, fully qualified,
+     * lower-case, sorted and joined by {@see ErrorSuppressionOptions::NAME_SEPARATOR}: a call written
+     * directly, or a capture the pipe or an immediate call runs, in each branch of a conditional. A
+     * branch with any other callable or no call leaves it unknown.
      */
-    private function suppressedFunction(Expr $expr): ?string
+    private function suppressedFunctions(Expr $expr): ?string
     {
-        $names = array_unique(array_merge(...array_map(self::calledFunctions(...), ConditionalValue::alternatives($expr))));
+        $names = array_merge(...array_map(self::calledFunctions(...), ConditionalValue::alternatives($expr)));
+        if (\in_array(null, $names, true)) {
+            return null;
+        }
+        $names = array_values(array_unique($names));
+        sort($names);
 
-        return \count($names) === 1 ? $names[array_key_first($names)] : null;
+        return implode(ErrorSuppressionOptions::NAME_SEPARATOR, $names);
     }
 
     /**
@@ -150,7 +156,7 @@ final class CodeSmellVisitor extends NodeVisitorAbstract implements DeclarationI
         if ($node instanceof Eval_) {
             $this->append([new CodeSmellLocation('eval', $node->getStartLine(), $node->getStartTokenPos(), $subjectId)]);
         } elseif ($node instanceof ErrorSuppress) {
-            $name = $this->suppressedFunction($node->expr);
+            $name = $this->suppressedFunctions($node->expr);
             $this->append([new CodeSmellLocation('error_suppression', $node->getStartLine(), $node->getStartTokenPos(), $subjectId, $name)]);
         } elseif ($node instanceof Variable && ($name = SuperglobalRead::ofVariable($node)) !== null) {
             $this->append([new CodeSmellLocation('superglobals', $node->getStartLine(), $node->getStartTokenPos(), $subjectId, $name)]);

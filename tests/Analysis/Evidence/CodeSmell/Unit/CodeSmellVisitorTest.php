@@ -767,17 +767,18 @@ PHP);
         self::assertSame([7, 8], array_map(static fn(CodeSmellLocation $location): int => $location->line, $visitor->getLocationsByType('count_in_loop')));
         self::assertSame([11, 11], array_map(static fn(CodeSmellLocation $location): int => $location->line, $visitor->getLocationsByType('exit')));
         self::assertSame(
-            ['unlink', 'app\\unlink', 'other\\unlink', 'unlink', 'unlink', 'unlink', null],
+            ['unlink', 'app\\unlink', 'other\\unlink', 'unlink', 'unlink', 'unlink', 'touch,unlink'],
             array_map(static fn(CodeSmellLocation $location): ?string => $location->extra, $visitor->getLocationsByType('error_suppression')),
         );
     }
 
     /**
-     * An `@` names one function only when every call it may run is that function: a branch that
-     * calls any other callable, or takes no call at all, leaves the silenced function unknown.
+     * An `@` names the functions it silences only when every call it may run is a function call,
+     * sorted and deduplicated: a branch that calls any other callable, or takes no call at all,
+     * leaves the silenced functions unknown.
      */
     #[Test]
-    public function itNamesASilencedFunctionOnlyWhenEveryAlternativeCallsIt(): void
+    public function itNamesTheSilencedFunctionsOnlyWhenEveryAlternativeCallsOne(): void
     {
         $visitor = $this->analyze(<<<'PHP'
 <?php
@@ -788,11 +789,13 @@ function silenced($f, $c, $cb): void {
     @($c ? unlink($f) : touch($f));
     @($c ? unlink($f) : \unlink($f));
     @($f |> ($c ? unlink(...) : unlink(...)));
+    @($c ? unlink($f) : ($c ? rmdir($f) : unlink($f)));
+    @(match ($c) { 1 => unlink($f), default => $cb() });
 }
 PHP);
 
         self::assertSame(
-            [null, null, null, null, 'unlink', 'unlink'],
+            [null, null, null, 'touch,unlink', 'unlink', 'unlink', 'rmdir,unlink', null],
             array_map(static fn(CodeSmellLocation $location): ?string => $location->extra, $visitor->getLocationsByType('error_suppression')),
         );
     }
