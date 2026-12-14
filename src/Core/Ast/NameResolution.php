@@ -62,17 +62,30 @@ final class NameResolution
     private static function unconditionalFunctions(array $ast): array
     {
         $declared = [];
-        foreach ($ast as $statement) {
-            foreach ($statement instanceof Namespace_ ? $statement->stmts : [$statement] as $member) {
-                // A plain block is hoisted like the file around it.
-                foreach ($member instanceof Block ? $member->stmts : [$member] as $declaration) {
-                    if ($declaration instanceof Function_ && $declaration->namespacedName instanceof Name) {
-                        $declared[$declaration->namespacedName->toLowerString()] = true;
-                    }
-                }
+        foreach (self::topLevelStatements($ast) as $statement) {
+            if ($statement instanceof Function_ && $statement->namespacedName instanceof Name) {
+                $declared[$statement->namespacedName->toLowerString()] = true;
             }
         }
 
         return $declared;
+    }
+
+    /**
+     * The statements of the file, of its namespace blocks and of plain blocks among them:
+     * a plain block is hoisted like the code around it.
+     *
+     * @param array<Node> $statements
+     *
+     * @return list<Node>
+     */
+    private static function topLevelStatements(array $statements): array
+    {
+        $flat = [];
+        foreach ($statements as $statement) {
+            array_push($flat, ...($statement instanceof Namespace_ || $statement instanceof Block ? self::topLevelStatements($statement->stmts ?? []) : [$statement]));
+        }
+
+        return $flat;
     }
 }
