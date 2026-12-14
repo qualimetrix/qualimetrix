@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\Security\DirectSinks;
 
 use PhpParser\Node\Arg;
+use PhpParser\Node\Expr\Array_;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\ShellExec;
-use PhpParser\Node\Name;
+use Qualimetrix\Core\Ast\CallTargetName;
 use Qualimetrix\Core\Ast\CaptureInvocation;
 
 /**
@@ -41,11 +42,7 @@ final readonly class CommandInjectionDetector
      */
     public function detectInFuncCall(FuncCall $node): array
     {
-        if (!$node->name instanceof Name) {
-            return [];
-        }
-
-        $functionName = $node->name->toLowerString();
+        $functionName = CallTargetName::globalFunction($node);
 
         if (!\in_array($functionName, self::COMMAND_FUNCTIONS, true)) {
             return [];
@@ -54,19 +51,20 @@ final readonly class CommandInjectionDetector
         // A closure called later receives the arguments a partial application
         // binds now; one called at once receives the supplied ones as well.
         foreach (CaptureInvocation::arguments($node) ?? $node->getRawArgs() as $arg) {
-            if (!$arg instanceof Arg) {
-                continue;
-            }
-            $varName = $this->superglobalAnalyzer->findSuperglobal($arg->value);
-            if ($varName !== null) {
-                return [
-                    new SecurityPatternLocation(
-                        type: 'command_injection',
-                        line: $node->getStartLine(),
-                        context: "\${$varName} in {$functionName}() call",
-                        superglobal: $varName,
-                    ),
-                ];
+            // An unpacked array literal passes its elements.
+            $values = !$arg instanceof Arg ? [] : ($arg->unpack && $arg->value instanceof Array_ ? array_column($arg->value->items, 'value') : [$arg->value]);
+            foreach ($values as $value) {
+                $varName = $this->superglobalAnalyzer->findSuperglobal($value);
+                if ($varName !== null) {
+                    return [
+                        new SecurityPatternLocation(
+                            type: 'command_injection',
+                            line: $node->getStartLine(),
+                            context: "\${$varName} in {$functionName}() call",
+                            superglobal: $varName,
+                        ),
+                    ];
+                }
             }
         }
 

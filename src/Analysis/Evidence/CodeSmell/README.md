@@ -114,6 +114,7 @@ the visitor evaluates the chain once, at its head.
 - `RepeatedExpression/IdenticalSubExpressionVisitor.php` — repeated-expression AST traversal and delegation
 - `RepeatedExpression/IdenticalSubExpressionFinding.php` — repeated-expression finding value object
 - `RepeatedExpression/RepeatedExpressions.php` — binary/ternary structural equality and side-effect policy
+- `RepeatedExpression/EquivalentSpellings.php` — spellings PHP reads as the same value (`TRUE`/`true`, class-name aliases, `$a[0]`/`$a['0']`)
 - `RepeatedExpression/RepeatedConditions.php` — if, match, and switch repeated-condition policy; its companion dependencies are `RepeatedExpressions` and `IfChain`
 - `RepeatedExpression/IfChain.php` — if-chain shape: an `else` holding only an `if` continues the chain
 - `ControlFlow/ControlFlowSmells.php` — empty catches, goto, exit/die, and count/sizeof loop conditions
@@ -124,6 +125,9 @@ the visitor evaluates the chain once, at its head.
 - `UnusedPrivate/UsageTrackingTrait.php` — records private member references while visiting a class or trait
 - `UnusedPrivate/OwnClassReference.php` — recognizes resolved references to the inspected class and its instances
 - `UnusedPrivate/LiteralCallableUse.php` — recognizes literal array and string callables targeting that class
+- `UnusedPrivate/OwnMemberText.php` — reads an own member named by text (`'self::m'`, `constant('self::C')`)
+- `UnusedPrivate/SameClassParameters.php` — parameters typed with the own class and never rebound, whose private members are the class's own
+- `UnusedPrivate/VariableRebinding.php` — finds writes to a local variable
 - `UnusedPrivate/` — declaration facts, collector, visitor, rule, options, trait usage resolver, and usage tracking
 - `UnreachableCode/` — collector, visitor, rule, and options for unreachable statements
 - `ParameterCount/` — parameter collector and visitor, value-object constructor classification, long parameter list rule, constructor overinjection rule, and their options

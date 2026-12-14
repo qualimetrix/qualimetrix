@@ -260,8 +260,6 @@ rules:
       - exact: 'Qualimetrix\Analysis\Finding\Contract\ProjectScope'
       # Neutral public target-lifecycle primitives retain concrete path and publication semantics.
       - exact: 'Qualimetrix\Core\FileTarget'
-      # Neutral parser primitives (name resolution, capture invocation) are concrete facts read by every AST evidence owner.
-      - exact: 'Qualimetrix\Core\Ast'
       # Neutral typed path values and spelling conversions need no abstract provider.
       - exact: 'Qualimetrix\Core\Path'
       # Neutral selector values and matching vocabulary retain concrete pattern semantics.

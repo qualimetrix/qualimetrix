@@ -160,6 +160,7 @@ architecture:
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\ParameterCount\ParameterCountCollector'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\ParameterCount\ParameterCountVisitor'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\ParameterCount\ValueObjectClassification'
+        - 'Qualimetrix\Analysis\Evidence\CodeSmell\RepeatedExpression\EquivalentSpellings'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\RepeatedExpression\IdenticalSubExpressionCollector'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\RepeatedExpression\IdenticalSubExpressionFinding'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\RepeatedExpression\IdenticalSubExpressionOptions'
@@ -175,6 +176,8 @@ architecture:
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeVisitor'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\LiteralCallableUse'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\OwnClassReference'
+        - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\OwnMemberText'
+        - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\SameClassParameters'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\TraitUsageResolver'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateClassData'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateCollector'
@@ -182,6 +185,7 @@ architecture:
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateRule'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateVisitor'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UsageTrackingTrait'
+        - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\VariableRebinding'
     - name: analysis-evidence-cohesion
       patterns:
         - 'Qualimetrix\Analysis\Evidence\Cohesion\ClassVisitorStackTrait'
@@ -207,6 +211,7 @@ architecture:
         - 'Qualimetrix\Analysis\Evidence\Cohesion\LcomOptions'
         - 'Qualimetrix\Analysis\Evidence\Cohesion\LcomRule'
         - 'Qualimetrix\Analysis\Evidence\Cohesion\LcomVisitor'
+        - 'Qualimetrix\Analysis\Evidence\Cohesion\OwnReference\CallablePair'
         - 'Qualimetrix\Analysis\Evidence\Cohesion\OwnReference\OwnClass'
         - 'Qualimetrix\Analysis\Evidence\Cohesion\OwnReference\OwnMethod'
         - 'Qualimetrix\Analysis\Evidence\Cohesion\Runtime\LcomCollectionConfigurationStore'
@@ -453,6 +458,7 @@ architecture:
         - 'Qualimetrix\Analysis\Evidence\Duplication\Token\TokenStream'
     - name: analysis-evidence-maintainability
       patterns:
+        - 'Qualimetrix\Analysis\Evidence\Maintainability\Halstead\HalsteadCall'
         - 'Qualimetrix\Analysis\Evidence\Maintainability\Halstead\HalsteadCollector'
         - 'Qualimetrix\Analysis\Evidence\Maintainability\Halstead\HalsteadMetrics'
         - 'Qualimetrix\Analysis\Evidence\Maintainability\Halstead\HalsteadVisitor'
@@ -1163,6 +1169,7 @@ architecture:
         - 'Qualimetrix\Core\FileTarget\TemporarySibling'
     - name: core-neutral
       patterns:
+        - 'Qualimetrix\Core\Ast\CallTargetName'
         - 'Qualimetrix\Core\Ast\CaptureInvocation'
         - 'Qualimetrix\Core\Ast\CaptureMarking'
         - 'Qualimetrix\Core\Ast\ConditionalValue'

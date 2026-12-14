@@ -57,7 +57,7 @@ Cohesion/
 ├── LcomRule.php
 ├── LcomVisitor.php
 ├── Configuration/           # projection of the prepared typed LCOM options
-├── OwnReference/            # own-class and own-method references (OwnClass, OwnMethod)
+├── OwnReference/            # own-class and own-method references (OwnClass, OwnMethod, CallablePair)
 ├── Runtime/                 # invocation-owned LCOM store
 ├── TccLccClassData.php
 ├── TccLccCollector.php

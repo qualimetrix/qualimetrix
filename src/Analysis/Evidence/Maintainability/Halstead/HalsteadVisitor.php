@@ -15,7 +15,6 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\ResettableVisitorInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorCallableScope;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorMethodTrackingTrait;
-use Qualimetrix\Core\Ast\CaptureInvocation;
 use Qualimetrix\Core\Path\RelativePath;
 
 /**
@@ -294,19 +293,11 @@ final class HalsteadVisitor extends NodeVisitorAbstract implements DeclarationIn
 
     private function getCallOpName(Node $node): ?string
     {
-        return match (true) {
-            $node instanceof Expr\FuncCall && $this->isCloneWithCall($node) => 'clone',
-            $node instanceof Expr\FuncCall && $node->isPartialFunctionApplication() => 'callable_function',
-            ($node instanceof Expr\MethodCall || $node instanceof Expr\NullsafeMethodCall) && $node->isPartialFunctionApplication() => 'callable_method',
-            $node instanceof Expr\StaticCall && $node->isPartialFunctionApplication() => 'callable_static_method',
-            $node instanceof Expr\MethodCall => '->',
+        return HalsteadCall::operator($node) ?? match (true) {
             $node instanceof Expr\PropertyFetch => '->',
-            $node instanceof Expr\StaticCall => '::',
             $node instanceof Expr\StaticPropertyFetch => '::',
             $node instanceof Expr\ClassConstFetch => '::',
-            $node instanceof Expr\NullsafeMethodCall => '?->',
             $node instanceof Expr\NullsafePropertyFetch => '?->',
-            $node instanceof Expr\FuncCall => 'call',
             $node instanceof Expr\New_ => 'new',
             $node instanceof Expr\Clone_ => 'clone',
             $node instanceof Expr\Instanceof_ => 'instanceof',
@@ -463,37 +454,10 @@ final class HalsteadVisitor extends NodeVisitorAbstract implements DeclarationIn
             return 'prop:' . $node->name->toString();
         }
 
-        // Method/function names are operands only for invocations. A first-class
-        // callable or a partial application has its own operator and executes
-        // the target only when the pipe or an immediate call, whose own operator
-        // is the call, consumes it at once.
-        if ($node instanceof Expr\MethodCall && $node->name instanceof Node\Identifier) {
-            if (!CaptureInvocation::invokes($node)) {
-                return null;
-            }
-
-            return 'method:' . $node->name->toString();
-        }
-        if ($node instanceof Expr\NullsafeMethodCall && $node->name instanceof Node\Identifier) {
-            if (!CaptureInvocation::invokes($node)) {
-                return null;
-            }
-
-            return 'method:' . $node->name->toString();
-        }
-        if ($node instanceof Expr\StaticCall && $node->name instanceof Node\Identifier) {
-            if (!CaptureInvocation::invokes($node)) {
-                return null;
-            }
-
-            return 'method:' . $node->name->toString();
-        }
-        if ($node instanceof Expr\FuncCall && $node->name instanceof Node\Name) {
-            if ($this->isCloneWithCall($node) || !CaptureInvocation::invokes($node)) {
-                return null;
-            }
-
-            return 'func:' . $node->name->toString();
+        // Method/function names are operands only for invocations.
+        $call = HalsteadCall::operand($node);
+        if ($call !== null) {
+            return $call;
         }
 
         // Class names in new expressions
@@ -503,16 +467,4 @@ final class HalsteadVisitor extends NodeVisitorAbstract implements DeclarationIn
 
         return null;
     }
-
-    /**
-     * PHP 8.5 clone-with syntax is represented by php-parser as a FuncCall.
-     * The reserved `clone` spelling remains a language operator, not a target
-     * function operand.
-     */
-    private function isCloneWithCall(Expr\FuncCall $node): bool
-    {
-        return $node->name instanceof Node\Name
-            && strtolower($node->name->toString()) === 'clone';
-    }
-
 }

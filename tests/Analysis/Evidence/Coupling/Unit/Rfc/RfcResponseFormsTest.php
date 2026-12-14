@@ -62,6 +62,17 @@ namespace App;
 use Vendor\Lib\Client as C;
 class ExternalTyped { public function run(C $a, \VENDOR\LIB\CLIENT $b): void { $a->send(); $b->SEND(); } }
 PHP, 'App\\ExternalTyped', 1, 1];
+        yield 'literal method name on this' => [<<<'PHP'
+<?php
+namespace App;
+final class LiteralThis { public function m(): void { $this->{'n'}(); } public function n(): void {} }
+PHP, 'App\\LiteralThis', 2, 0];
+        yield 'literal method name on a typed receiver and statically' => [<<<'PHP'
+<?php
+namespace App;
+use Vendor\Lib\Client as C;
+class LiteralExternal { public function run(C $a): void { $a->{'send'}(); C::{'make'}(); $a?->{'SEND'}(); } }
+PHP, 'App\\LiteralExternal', 1, 2];
         yield 'F01' => [<<<'PHP'
 <?php
 namespace App;

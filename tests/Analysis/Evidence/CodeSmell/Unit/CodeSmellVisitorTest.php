@@ -13,6 +13,7 @@ use Qualimetrix\Analysis\Evidence\CodeSmell\CodeSmellLocation;
 use Qualimetrix\Analysis\Evidence\CodeSmell\CodeSmellVisitor;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory;
 use Qualimetrix\Core\Ast\CaptureMarking;
+use Qualimetrix\Core\Ast\NameResolution;
 
 #[CoversClass(CodeSmellVisitor::class)]
 #[CoversClass(CodeSmellLocation::class)]
@@ -741,13 +742,34 @@ PHP);
         self::assertCount(1, $visitor->getLocationsByType('debug_code'));
     }
 
+    /**
+     * count(), exit and an `@`-silenced call are judged by the function the call invokes: an
+     * import alias or a string callee names the global function, `namespace\\f()` another one.
+     */
     #[Test]
-    public function itDoesNotResolveAnImportedCountAlias(): void
+    public function itJudgesTheFunctionTheCallInvokes(): void
     {
-        // Known limit: no name resolution runs during collection, so an alias is read as written.
-        $visitor = $this->analyze('<?php use function count as size; function f(array $a): void { for ($i = 0; $i < size($a); ++$i) {} }');
+        $visitor = $this->analyze(<<<'PHP'
+<?php
+namespace App;
+use function count as size;
+use function unlink as rm;
+use function Other\unlink as foreign;
+function loops(array $a): void {
+    for ($i = 0; $i < size($a); ++$i) {}
+    for ($i = 0; $i < 'count'($a); ++$i) {}
+    for ($i = 0; $i < namespace\count($a); ++$i) {}
+}
+function exits(): void { namespace\exit(1); 'exit'(1); \die(); }
+function silenced($f): void { @rm($f); @namespace\unlink($f); @foreign($f); @'unlink'($f); @($f |> unlink(...)); @($f |> ($c ? unlink(...) : rm(...))); @($f |> ($c ? unlink(...) : touch(...))); }
+PHP);
 
-        self::assertCount(0, $visitor->getLocationsByType('count_in_loop'));
+        self::assertSame([7, 8], array_map(static fn(CodeSmellLocation $location): int => $location->line, $visitor->getLocationsByType('count_in_loop')));
+        self::assertSame([11, 11], array_map(static fn(CodeSmellLocation $location): int => $location->line, $visitor->getLocationsByType('exit')));
+        self::assertSame(
+            ['unlink', 'app\\unlink', 'other\\unlink', 'unlink', 'unlink', 'unlink', null],
+            array_map(static fn(CodeSmellLocation $location): ?string => $location->extra, $visitor->getLocationsByType('error_suppression')),
+        );
     }
 
     private function analyze(string $code): CodeSmellVisitor
@@ -755,6 +777,7 @@ PHP);
         $visitor = new CodeSmellVisitor();
         $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
+        NameResolution::resolve($ast);
         CaptureMarking::mark($ast);
 
         $traverser = new NodeTraverser();

@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\Cohesion;
 
 use PhpParser\Node;
+use PhpParser\Node\Expr\NullsafePropertyFetch;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
+use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Enum_;
@@ -104,7 +106,7 @@ final class TccLccVisitor extends NodeVisitorAbstract implements ResettableVisit
         if ($node instanceof ClassMethod) {
             // Count promoted constructor properties (PHP 8+): parameters with
             // visibility modifiers are real instance properties.
-            if ($currentClass !== null && $node->name->toString() === '__construct') {
+            if ($currentClass !== null && strtolower($node->name->toString()) === '__construct') {
                 $position = $this->getCurrentClassPosition();
                 if (isset($this->classData[$position])) {
                     foreach ($node->params as $param) {
@@ -121,7 +123,7 @@ final class TccLccVisitor extends NodeVisitorAbstract implements ResettableVisit
                 && $node->isPublic()
                 && !$node->isAbstract()
                 && !$node->isStatic()
-                && !\in_array($node->name->toString(), ['__construct', '__destruct'], true)
+                && !\in_array($node->name->toLowerString(), ['__construct', '__destruct'], true)
             ) {
                 $methodName = $node->name->toString();
                 $this->methodStack[] = $methodName;
@@ -154,7 +156,7 @@ final class TccLccVisitor extends NodeVisitorAbstract implements ResettableVisit
 
         // Track property access via $this->property
         $currentMethod = $this->getCurrentMethod();
-        if ($node instanceof PropertyFetch && $currentMethod !== null) {
+        if (($node instanceof PropertyFetch || $node instanceof NullsafePropertyFetch) && $currentMethod !== null) {
             $currentClass = $this->getCurrentClass();
             if ($currentClass === null) {
                 return null;
@@ -162,7 +164,7 @@ final class TccLccVisitor extends NodeVisitorAbstract implements ResettableVisit
 
             // Check if it's $this->property
             if ($node->var instanceof Variable && $node->var->name === 'this') {
-                $propertyName = $this->extractPropertyName($node);
+                $propertyName = $node->name instanceof String_ ? $node->name->value : ($node instanceof PropertyFetch ? $this->extractPropertyName($node) : $this->nullsafePropertyName($node));
                 if ($propertyName !== null) {
                     $position = $this->getCurrentClassPosition();
                     if (isset($this->classData[$position])) {
@@ -205,5 +207,10 @@ final class TccLccVisitor extends NodeVisitorAbstract implements ResettableVisit
             || $node instanceof Trait_
             || $node instanceof Interface_
             || $node instanceof Enum_;
+    }
+
+    private function nullsafePropertyName(NullsafePropertyFetch $node): ?string
+    {
+        return $node->name instanceof Node\Identifier ? $node->name->toString() : null;
     }
 }

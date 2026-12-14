@@ -21,11 +21,6 @@ final class TypeDependencyHelper
         'mixed', 'true', 'false', 'self', 'static', 'parent',
     ];
 
-    /**
-     * @var list<string>
-     */
-    private const array SELF_PARENT_NAMES = ['self', 'static', 'parent'];
-
     public static function processType(Node $type, DependencyType $dependencyType, DependencyContext $context): void
     {
         self::processTypeWithShape($type, $dependencyType, self::shapeOf($type), $context);
@@ -92,11 +87,6 @@ final class TypeDependencyHelper
     public static function isBuiltinType(string $name): bool
     {
         return \in_array(strtolower($name), self::BUILTIN_TYPES, true);
-    }
-
-    public static function isSelfOrParent(string $name): bool
-    {
-        return \in_array(strtolower($name), self::SELF_PARENT_NAMES, true);
     }
 
     private static function shapeOf(Node $type): TypeShape

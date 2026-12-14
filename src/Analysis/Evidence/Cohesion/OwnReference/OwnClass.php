@@ -14,6 +14,7 @@ use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\MagicConst;
 use PhpParser\Node\Scalar\String_;
+use Qualimetrix\Core\Ast\CallTargetName;
 use Qualimetrix\Core\Ast\CaptureInvocation;
 use Qualimetrix\Core\Ast\CaptureMarking;
 use Qualimetrix\Core\Ast\ConditionalValue;
@@ -68,8 +69,7 @@ final class OwnClass
     {
         $arguments = CaptureInvocation::arguments($call);
 
-        return $call->name instanceof Name
-            && \in_array(strtolower($call->name->getLast()), ['get_class', 'get_called_class'], true)
+        return \in_array(CallTargetName::globalFunction($call), ['get_class', 'get_called_class'], true)
             && ($arguments === [] || ($arguments[0] ?? null) instanceof Arg && self::isThis($arguments[0]->value));
     }
 

@@ -787,12 +787,11 @@ PHP);
     }
 
     #[Test]
-    public function itComparesNamesAsWrittenEvenWherePhpIgnoresTheirCase(): void
+    public function itComparesNamesWherePhpIgnoresTheirCase(): void
     {
-        // Known limit: structural equality is exact, so `Foo::BAR` and `foo::BAR` count as different operands.
-        $findings = $this->analyze('<?php $x = Foo::BAR === foo::BAR; $y = TRUE === true;');
+        $findings = $this->analyze('<?php $x = Foo::BAR === foo::BAR; $y = TRUE === true; $z = Foo::BAR === foo::bar;');
 
-        self::assertSame([], $findings);
+        self::assertSame([['identical_operands', 1], ['identical_operands', 1]], array_map(static fn($f): array => [$f->type, $f->line], $findings));
     }
 
     /**

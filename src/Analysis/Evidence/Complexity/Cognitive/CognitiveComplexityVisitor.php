@@ -20,7 +20,6 @@ use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\Ternary;
 use PhpParser\Node\Expr\Variable;
-use PhpParser\Node\Identifier;
 use PhpParser\Node\MatchArm;
 use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\Break_;
@@ -43,6 +42,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\ResettableVisitorInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorCallableScope;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorMethodTrackingTrait;
+use Qualimetrix\Core\Ast\CallTargetName;
 use Qualimetrix\Core\Ast\CaptureInvocation;
 use Qualimetrix\Core\Ast\ResolvedName;
 use Qualimetrix\Core\Path\RelativePath;
@@ -488,8 +488,9 @@ final class CognitiveComplexityVisitor extends NodeVisitorAbstract implements De
 
     /**
      * A direct self-call, in every spelling PHP resolves to the unit itself:
-     * names compare case-insensitively, a static call may name the own class,
-     * and a function call may be fully qualified or namespace-relative.
+     * names compare case-insensitively, a static call may name the own class
+     * or `$this`, a method name may be a literal `{'m'}`, and a function call
+     * may be fully qualified, namespace-relative, an imported alias or a string.
      */
     private function isRecursiveCall(Node $node, string $unit): bool
     {
@@ -506,16 +507,14 @@ final class CognitiveComplexityVisitor extends NodeVisitorAbstract implements De
 
         // parent:: calls the parent's method, which is not recursion
         if ($node instanceof StaticCall) {
-            return $node->class instanceof Name
-                && $this->namesOwnClass($node->class, $scope)
+            return ($node->class instanceof Name ? $this->namesOwnClass($node->class, $scope) : $node->class instanceof Variable && $node->class->name === 'this')
                 && $this->namesMember($node->name, $scope);
         }
 
         // A function call inside a class method calls a function, never the method
         if ($node instanceof FuncCall) {
             return $scope->class === null
-                && $node->name instanceof Name
-                && $this->namesOwnFunction($node->name, $scope);
+                && $this->namesOwnFunction($node, $scope);
         }
 
         return false;
@@ -523,7 +522,7 @@ final class CognitiveComplexityVisitor extends NodeVisitorAbstract implements De
 
     private function namesMember(Node $name, VisitorCallableScope $scope): bool
     {
-        return $name instanceof Identifier && $name->toLowerString() === strtolower($scope->member);
+        return strtolower(CallTargetName::literalMember($name) ?? '') === strtolower($scope->member);
     }
 
     private function namesOwnClass(Name $class, VisitorCallableScope $scope): bool
@@ -543,15 +542,10 @@ final class CognitiveComplexityVisitor extends NodeVisitorAbstract implements De
             && ResolvedName::sameClass($resolved, $this->qualify($scope->namespace, $scope->class));
     }
 
-    private function namesOwnFunction(Name $function, VisitorCallableScope $scope): bool
+    /** An imported alias or a string callee names the function it resolves to. */
+    private function namesOwnFunction(FuncCall $call, VisitorCallableScope $scope): bool
     {
-        $lower = $function->toLowerString();
-
-        if ($function->isFullyQualified()) {
-            return $lower === strtolower($this->qualify($scope->namespace, $scope->member));
-        }
-
-        return ($function->isUnqualified() || $function->isRelative()) && $lower === strtolower($scope->member);
+        return CallTargetName::qualifiedFunction($call) === strtolower($this->qualify($scope->namespace, $scope->member));
     }
 
     private function qualify(?string $namespace, string $name): string

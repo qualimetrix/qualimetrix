@@ -13,6 +13,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationIndexAwareInte
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
 use Qualimetrix\Analysis\Evidence\Security\DirectSinks\SecurityPatternCollector;
+use Qualimetrix\Core\Ast\NameResolution;
 use SplFileInfo;
 
 #[CoversClass(SecurityPatternCollector::class)]
@@ -136,6 +137,7 @@ PHP;
     {
         $parser = (new ParserFactory())->createForHostVersion();
         $ast = $parser->parse($code) ?? [];
+        NameResolution::resolve($ast);
 
         $traverser = new NodeTraverser();
         $registrar = (new DeclarationRegistrarFactory())->createForFile();

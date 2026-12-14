@@ -221,7 +221,7 @@ final class TypeCoverageVisitor extends NodeVisitorAbstract implements Declarati
         }
 
         // Count return types (skip magic methods that don't allow return types)
-        if (!\in_array($methodName, self::RETURN_TYPE_EXCLUDED_METHODS, true)) {
+        if (!\in_array(strtolower($methodName), self::RETURN_TYPE_EXCLUDED_METHODS, true)) {
             $info['returnTotal']++;
             if ($method->returnType !== null) {
                 $info['returnTyped']++;

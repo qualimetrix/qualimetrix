@@ -6,7 +6,6 @@ namespace Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\Handler;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr\Instanceof_;
-use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\Catch_;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 
@@ -35,12 +34,9 @@ final readonly class CatchInstanceofHandler implements NodeDependencyHandlerInte
         }
 
         if ($node instanceof Instanceof_) {
-            if ($node->class instanceof Name && !$node->class->isSpecialClassName()) {
-                $context->addDependency(
-                    $context->getResolver()->resolve($node->class),
-                    DependencyType::Instanceof_,
-                    $node->getStartLine(),
-                );
+            $target = $context->getResolver()->operand($node->class);
+            if ($target !== null) {
+                $context->addDependency($target, DependencyType::Instanceof_, $node->getStartLine());
             }
         }
     }

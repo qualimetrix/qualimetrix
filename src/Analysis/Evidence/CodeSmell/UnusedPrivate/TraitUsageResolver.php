@@ -6,7 +6,10 @@ namespace Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr\ClassConstFetch;
+use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Expr\NullsafePropertyFetch;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\StaticPropertyFetch;
@@ -123,6 +126,9 @@ final readonly class TraitUsageResolver
 
             // Find all usage nodes within the method body
             $nodes = $finder->find($stmt->stmts, fn(Node $node): bool => $node instanceof MethodCall
+                    || $node instanceof NullsafeMethodCall
+                    || $node instanceof NullsafePropertyFetch
+                    || $node instanceof FuncCall
                     || $node instanceof StaticCall
                     || $node instanceof PropertyFetch
                     || $node instanceof StaticPropertyFetch

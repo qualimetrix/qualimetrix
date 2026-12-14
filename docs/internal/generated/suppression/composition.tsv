@@ -43,7 +43,6 @@ rule-namespace-suppression	coupling.distance	coupling.distance	(no file)	Qualime
 rule-namespace-suppression	coupling.distance	coupling.distance	(no file)	Qualimetrix\Analysis\ProjectManifest\Contract	warning	1
 rule-namespace-suppression	coupling.distance	coupling.distance	(no file)	Qualimetrix\Analysis\Run\Contract\Configuration	warning	1
 rule-namespace-suppression	coupling.distance	coupling.distance	(no file)	Qualimetrix\Analysis\Run\Contract\Coverage	error	1
-rule-namespace-suppression	coupling.distance	coupling.distance	(no file)	Qualimetrix\Core\Ast	warning	1
 rule-namespace-suppression	coupling.distance	coupling.distance	(no file)	Qualimetrix\Core\FileTarget	error	1
 rule-namespace-suppression	coupling.distance	coupling.distance	(no file)	Qualimetrix\Core\Path	error	1
 rule-namespace-suppression	coupling.distance	coupling.distance	(no file)	Qualimetrix\Core\Pattern	error	1
@@ -63,12 +62,10 @@ rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/Comple
 rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/Complexity/Npath/NpathComplexityVisitor.php	Qualimetrix\Analysis\Evidence\Complexity\Npath\NpathComplexityVisitor::enterNode	warning	1
 rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/Complexity/Npath/NpathComplexityVisitor.php	Qualimetrix\Analysis\Evidence\Complexity\Npath\NpathComplexityVisitor::getExprTypeLabel	warning	1
 rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/Complexity/Npath/NpathComplexityVisitor.php	Qualimetrix\Analysis\Evidence\Complexity\Npath\NpathComplexityVisitor::getStmtTypeLabel	warning	1
-rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/Maintainability/Halstead/HalsteadVisitor.php	Qualimetrix\Analysis\Evidence\Maintainability\Halstead\HalsteadVisitor	warning	1
 rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/Maintainability/Halstead/HalsteadVisitor.php	Qualimetrix\Analysis\Evidence\Maintainability\Halstead\HalsteadVisitor::getAssignOpName	warning	1
 rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/Maintainability/Halstead/HalsteadVisitor.php	Qualimetrix\Analysis\Evidence\Maintainability\Halstead\HalsteadVisitor::getBinaryOpName	error	1
-rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/Maintainability/Halstead/HalsteadVisitor.php	Qualimetrix\Analysis\Evidence\Maintainability\Halstead\HalsteadVisitor::getCallOpName	error	1
 rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/Maintainability/Halstead/HalsteadVisitor.php	Qualimetrix\Analysis\Evidence\Maintainability\Halstead\HalsteadVisitor::getControlFlowOpName	error	1
-rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/Maintainability/Halstead/HalsteadVisitor.php	Qualimetrix\Analysis\Evidence\Maintainability\Halstead\HalsteadVisitor::getOperandName	error	1
+rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/Maintainability/Halstead/HalsteadVisitor.php	Qualimetrix\Analysis\Evidence\Maintainability\Halstead\HalsteadVisitor::getOperandName	warning	1
 rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/Maintainability/Halstead/HalsteadVisitor.php	Qualimetrix\Analysis\Evidence\Maintainability\Halstead\HalsteadVisitor::getOtherOpName	warning	1
 rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/Maintainability/Halstead/HalsteadVisitor.php	Qualimetrix\Analysis\Evidence\Maintainability\Halstead\HalsteadVisitor::getUnaryOpName	warning	1
 rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/Size/ClassCount/ClassCountVisitor.php	Qualimetrix\Analysis\Evidence\Size\ClassCount\ClassCountVisitor::enterNode	warning	1
@@ -80,8 +77,7 @@ rule-path-suppression	complexity.cognitive	complexity.cognitive	src/Analysis/Evi
 rule-path-suppression	complexity.cognitive	complexity.cognitive	src/Analysis/Evidence/Cohesion/LcomVisitor.php	Qualimetrix\Analysis\Evidence\Cohesion\LcomVisitor::isConstantExpression	warning	1
 rule-path-suppression	complexity.cognitive	complexity.cognitive	src/Analysis/Evidence/Cohesion/TccLccVisitor.php	Qualimetrix\Analysis\Evidence\Cohesion\TccLccVisitor	error	1
 rule-path-suppression	complexity.cognitive	complexity.cognitive	src/Analysis/Evidence/Cohesion/TccLccVisitor.php	Qualimetrix\Analysis\Evidence\Cohesion\TccLccVisitor::enterNode	error	1
-rule-path-suppression	complexity.cognitive	complexity.cognitive	src/Analysis/Evidence/Maintainability/Halstead/HalsteadVisitor.php	Qualimetrix\Analysis\Evidence\Maintainability\Halstead\HalsteadVisitor	warning	1
-rule-path-suppression	complexity.cognitive	complexity.cognitive	src/Analysis/Evidence/Maintainability/Halstead/HalsteadVisitor.php	Qualimetrix\Analysis\Evidence\Maintainability\Halstead\HalsteadVisitor::getOperandName	error	1
+rule-path-suppression	complexity.cognitive	complexity.cognitive	src/Analysis/Evidence/Maintainability/Halstead/HalsteadVisitor.php	Qualimetrix\Analysis\Evidence\Maintainability\Halstead\HalsteadVisitor::getOperandName	warning	1
 rule-path-suppression	complexity.npath	complexity.npath	src/Analysis/Evidence/CodeSmell/UnusedPrivate/UnusedPrivateVisitor.php	Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateVisitor::enterClassLike	warning	1
 rule-path-suppression	complexity.npath	complexity.npath	src/Analysis/Evidence/CodeSmell/UnusedPrivate/UnusedPrivateVisitor.php	Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateVisitor::enterNode	error	1
 rule-path-suppression	complexity.npath	complexity.npath	src/Analysis/Evidence/Cohesion/LcomVisitor.php	Qualimetrix\Analysis\Evidence\Cohesion\LcomVisitor::enterNode	error	1

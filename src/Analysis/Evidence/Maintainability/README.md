@@ -17,6 +17,7 @@ bounded DI registration for this internal leaf.
 ```text
 Maintainability/
 ├── Halstead/
+│   ├── HalsteadCall.php       # operator and operand of a function or method call
 │   ├── HalsteadCollector.php
 │   ├── HalsteadMetrics.php
 │   └── HalsteadVisitor.php

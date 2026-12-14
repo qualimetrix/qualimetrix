@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\Coupling\Rfc;
 
 use PhpParser\Node;
+use Qualimetrix\Core\Ast\CallTargetName;
 use Qualimetrix\Core\Ast\CaptureInvocation;
 
 /** Extracts direct responses with callable-local, conservative receiver facts. */
@@ -133,12 +134,14 @@ final class RfcBodyResponses
     private function response(Node $node, array $variables): void
     {
         if ($node instanceof Node\Expr\MethodCall || $node instanceof Node\Expr\NullsafeMethodCall) {
-            if ($node->name instanceof Node\Identifier && CaptureInvocation::invokes($node)) {
-                $this->add('method', $node->name->toString(), RfcReceiverTypes::receiver($node->var, $variables));
+            $name = CallTargetName::literalMember($node->name);
+            if ($name !== null && CaptureInvocation::invokes($node)) {
+                $this->add('method', $name, RfcReceiverTypes::receiver($node->var, $variables));
             }
         } elseif ($node instanceof Node\Expr\StaticCall) {
-            if ($node->name instanceof Node\Identifier && CaptureInvocation::invokes($node)) {
-                $this->add('method', $node->name->toString(), RfcReceiverTypes::receiver($node->class, $variables));
+            $name = CallTargetName::literalMember($node->name);
+            if ($name !== null && CaptureInvocation::invokes($node)) {
+                $this->add('method', $name, RfcReceiverTypes::receiver($node->class, $variables));
             }
         } else {
             $this->otherResponse($node);
@@ -149,16 +152,15 @@ final class RfcBodyResponses
     {
         if ($node instanceof Node\Expr\New_ && $node->class instanceof Node\Name) {
             $this->add('method', '__construct', RfcReceiverTypes::typeName($node->class));
-        } elseif ($node instanceof Node\Expr\FuncCall && $node->name instanceof Node\Name && CaptureInvocation::invokes($node)) {
-            $this->functionResponse($node->name);
+        } elseif ($node instanceof Node\Expr\FuncCall && CaptureInvocation::invokes($node)) {
+            $this->functionResponse($node);
         }
     }
 
-    private function functionResponse(Node\Name $name): void
+    private function functionResponse(Node\Expr\FuncCall $call): void
     {
-        $resolved = $name->getAttribute('resolvedName');
-        $name = ($resolved instanceof Node\Name ? $resolved : $name)->toString();
-        if (strtolower($name) !== 'clone') {
+        $name = CallTargetName::globalFunction($call) ?? CallTargetName::qualifiedFunction($call);
+        if ($name !== null && $name !== 'clone') {
             $this->add('function', $name, null);
         }
     }

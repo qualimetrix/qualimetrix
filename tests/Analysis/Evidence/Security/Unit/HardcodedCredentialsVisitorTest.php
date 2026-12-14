@@ -13,6 +13,8 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory;
 use Qualimetrix\Analysis\Evidence\Security\Credential\HardcodedCredentialsVisitor;
 use Qualimetrix\Analysis\Evidence\Security\SensitiveNameMatcher;
+use Qualimetrix\Core\Ast\CaptureMarking;
+use Qualimetrix\Core\Ast\NameResolution;
 
 #[CoversClass(HardcodedCredentialsVisitor::class)]
 final class HardcodedCredentialsVisitorTest extends TestCase
@@ -28,6 +30,7 @@ final class HardcodedCredentialsVisitorTest extends TestCase
 
         $parser = (new ParserFactory())->createForHostVersion();
         $ast = $parser->parse($code) ?? [];
+        NameResolution::resolve($ast);
 
         $traverser = new NodeTraverser();
         $registrar = (new DeclarationRegistrarFactory())->createForFile();
@@ -48,6 +51,38 @@ final class HardcodedCredentialsVisitorTest extends TestCase
         if ($expectedPattern !== null) {
             self::assertSame($expectedPattern, $locations[0]->pattern);
         }
+    }
+
+    /**
+     * define() is the global function the call invokes, its arguments bound by parameter
+     * name: an import alias or a string callee is define(), `namespace\\define()` is not.
+     */
+    #[Test]
+    public function itJudgesTheDefineTheCallInvokes(): void
+    {
+        $visitor = new HardcodedCredentialsVisitor(matcher: new SensitiveNameMatcher(), minValueLength: 4);
+        $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse(<<<'PHP'
+<?php
+namespace App;
+use function define as def;
+def('DB_PASSWORD', 'S3cr3tValue1!');
+define(value: 'S3cr3tValue1!', constant_name: 'DB_PASSWORD');
+'define'('DB_PASSWORD', 'S3cr3tValue1!');
+namespace\define('DB_PASSWORD', 'S3cr3tValue1!');
+define(constant_name: 'DB_PASSWORD', case_insensitive: false, value: 'S3cr3tValue1!');
+define('DB_PASSWORD', case_insensitive: false, value: 'S3cr3tValue1!');
+define(value: 'DB_PASSWORD', constant_name: 'S3cr3tValue1!');
+PHP) ?? [];
+        NameResolution::resolve($ast);
+        CaptureMarking::mark($ast);
+        $traverser = new NodeTraverser();
+        $registrar = (new DeclarationRegistrarFactory())->createForFile();
+        $traverser->addVisitor($registrar);
+        $visitor->useDeclarationIndex($registrar->index());
+        $traverser->addVisitor($visitor);
+        $traverser->traverse($ast);
+
+        self::assertSame([4, 5, 6, 8, 9], array_map(static fn($location): int => $location->line, $visitor->getLocations()));
     }
 
     /**
@@ -148,6 +183,7 @@ final class HardcodedCredentialsVisitorTest extends TestCase
 
         $parser = (new ParserFactory())->createForHostVersion();
         $ast = $parser->parse('<?php $password = "secret123";') ?? [];
+        NameResolution::resolve($ast);
 
         $traverser = new NodeTraverser();
         $registrar = (new DeclarationRegistrarFactory())->createForFile();

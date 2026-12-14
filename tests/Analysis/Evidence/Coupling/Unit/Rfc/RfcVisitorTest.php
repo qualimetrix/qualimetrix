@@ -980,6 +980,29 @@ PHP;
     }
 
     #[Test]
+    public function itCountsAStringLiteralCalleeAsTheFunctionItNames(): void
+    {
+        $code = <<<'PHP'
+<?php
+namespace App;
+class Strings
+{
+    public function m(): void
+    {
+        'strlen'('a');
+        \strlen('b');
+        '\trim'('c');
+    }
+}
+PHP;
+
+        $data = RfcMeasurement::byName(RfcMeasurement::measure(['Case.php' => $code]))['App\Strings'];
+
+        // M = 1; strlen() twice, trim() once.
+        self::assertSame(3, $data->get('coupling.rfc'));
+    }
+
+    #[Test]
     public function itClearsStateOnReset(): void
     {
         $visitor = new RfcVisitor();

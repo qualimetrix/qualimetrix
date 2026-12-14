@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Evidence\Size\MethodCount;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\NullsafePropertyFetch;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Param;
@@ -174,7 +175,7 @@ final class MethodCountVisitor extends NodeVisitorAbstract implements Resettable
         $metrics = $this->classMetrics[$position];
         $methodName = $method->name->toString();
 
-        if ($methodName === '__construct') {
+        if (strtolower($methodName) === '__construct') {
             $metrics->hasConstructor = true;
 
             if ($method->isPublic()) {
@@ -236,10 +237,16 @@ final class MethodCountVisitor extends NodeVisitorAbstract implements Resettable
         $statement = $statements[0];
 
         return $statement instanceof Return_
-            && $statement->expr instanceof PropertyFetch
+            && ($statement->expr instanceof PropertyFetch || $statement->expr instanceof NullsafePropertyFetch)
             && $statement->expr->var instanceof Variable
             && $statement->expr->var->name === 'this'
-            && $statement->expr->name instanceof Node\Identifier;
+            && $this->isLiteralName($statement->expr->name);
+    }
+
+    /** A property name written as an identifier or as a string literal (`$this->{'x'}`). */
+    private function isLiteralName(Node $name): bool
+    {
+        return $name instanceof Node\Identifier || $name instanceof Node\Scalar\String_;
     }
 
     private function hasSetterBody(ClassMethod $method): bool
@@ -256,7 +263,7 @@ final class MethodCountVisitor extends NodeVisitorAbstract implements Resettable
             || !$assignment->var instanceof PropertyFetch
             || !$assignment->var->var instanceof Variable
             || $assignment->var->var->name !== 'this'
-            || !$assignment->var->name instanceof Node\Identifier
+            || !$this->isLiteralName($assignment->var->name)
             || !$assignment->expr instanceof Variable
             || $assignment->expr->name !== $parameter->name
         ) {

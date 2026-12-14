@@ -18,6 +18,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationIndexAwareInte
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
 use Qualimetrix\Core\Ast\CaptureMarking;
+use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 use SplFileInfo;
@@ -1157,6 +1158,38 @@ PHP;
         self::assertSame(5, $halstead->N2);
     }
 
+    /**
+     * A function operand is the function the call invokes: names compare case-insensitively,
+     * and `namespace\\f()` is another function than `f()`, `namespace\\clone()` no clone.
+     */
+    #[Test]
+    public function itCountsTheFunctionTheCallInvokesAsTheOperand(): void
+    {
+        $code = <<<'PHP'
+<?php
+
+namespace App;
+
+class Names
+{
+    public function cased(string $a): int { return strlen($a) + STRLEN($a); }
+    public function relative(string $a): int { return namespace\strlen($a) + strlen($a); }
+    public function relativeClone(object $a): object { return namespace\clone($a); }
+}
+PHP;
+
+        $operands = fn(string $method): array => [
+            $this->collectHalsteadMetrics($code, 'App\\Names::' . $method)->n1,
+            $this->collectHalsteadMetrics($code, 'App\\Names::' . $method)->n2,
+        ];
+
+        // Operators: return, +, call; operands: func:strlen, $a.
+        self::assertSame([3, 2], $operands('cased'));
+        self::assertSame([3, 3], $operands('relative'));
+        // Operators: return, call; operands: func:app\clone, $a.
+        self::assertSame([2, 2], $operands('relativeClone'));
+    }
+
     #[Test]
     public function itAttributesPromotedParameterCaptureDefaultOnlyToConstructor(): void
     {
@@ -1176,6 +1209,7 @@ PHP;
 
         $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
+        NameResolution::resolve($ast);
         CaptureMarking::mark($ast);
         $visitor = new HalsteadVisitor();
         $traverser = new NodeTraverser();
@@ -1201,6 +1235,7 @@ PHP;
     {
         $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
+        NameResolution::resolve($ast);
         CaptureMarking::mark($ast);
 
         $traverser = new NodeTraverser();
@@ -1222,6 +1257,7 @@ PHP;
     {
         $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
+        NameResolution::resolve($ast);
         CaptureMarking::mark($ast);
 
         $visitor = new HalsteadVisitor();

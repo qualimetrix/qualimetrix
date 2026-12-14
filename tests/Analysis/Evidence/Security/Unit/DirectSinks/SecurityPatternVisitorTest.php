@@ -12,6 +12,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\Security\DirectSinks\SecurityPatternVisitor;
 use Qualimetrix\Core\Ast\CaptureMarking;
+use Qualimetrix\Core\Ast\NameResolution;
 
 #[CoversClass(SecurityPatternVisitor::class)]
 final class SecurityPatternVisitorTest extends TestCase
@@ -540,6 +541,7 @@ final class SecurityPatternVisitorTest extends TestCase
         $code = '<?php echo $_GET["name"];';
         $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
+        NameResolution::resolve($ast);
         CaptureMarking::mark($ast);
 
         $traverser = new NodeTraverser();
@@ -562,6 +564,7 @@ final class SecurityPatternVisitorTest extends TestCase
     |> mysqli_query($db, ?);
 PHP;
         $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse($code) ?? [];
+        NameResolution::resolve($ast);
         CaptureMarking::mark($ast);
         $traverser = new NodeTraverser();
         $traverser->addVisitor($visitor);
@@ -578,6 +581,7 @@ PHP;
     {
         $visitor = new SecurityPatternVisitor();
         $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse('<?php ("SELECT " . $_GET["a"]) |> pg_query_params($conn, ?, $_GET["b"]);') ?? [];
+        NameResolution::resolve($ast);
         CaptureMarking::mark($ast);
         $traverser = new NodeTraverser();
         $traverser->addVisitor($visitor);
@@ -591,6 +595,7 @@ PHP;
     {
         $visitor = new SecurityPatternVisitor();
         $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse('<?php $q = "SELECT * FROM t WHERE id = " . $_GET["id"];') ?? [];
+        NameResolution::resolve($ast);
         CaptureMarking::mark($ast);
         $traverser = new NodeTraverser();
         $traverser->addVisitor($visitor);
@@ -616,6 +621,7 @@ PHP;
 
         $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
+        NameResolution::resolve($ast);
         CaptureMarking::mark($ast);
 
         $traverser = new NodeTraverser();
@@ -1003,6 +1009,34 @@ PHP, 'sql_injection');
     }
 
     /**
+     * A sink is the function the call invokes: an import alias or a string callee names the
+     * global function, `namespace\\exec()` another one. An unpacked array literal passes its
+     * elements.
+     */
+    #[Test]
+    public function itJudgesTheSinkTheCallInvokes(): void
+    {
+        $code = <<<'PHP'
+<?php
+namespace App;
+use function shell_exec as sh;
+use function mysqli_query as mq;
+sh($_GET['c']);
+$_GET['c'] |> sh(...);
+'exec'($_GET['c']);
+exec(...[$_GET['c']]);
+namespace\exec($_GET['c']);
+mq($c, $_GET['q']);
+'mysqli_query'($c, $_GET['q']);
+namespace\mysqli_query($c, $_GET['q']);
+PHP;
+        $lines = static fn(array $locations): array => array_map(static fn($location): int => $location->line, $locations);
+
+        self::assertSame([5, 6, 7, 8], $lines($this->analyze($code, 'command_injection')));
+        self::assertSame([10, 11], $lines($this->analyze($code, 'sql_injection')));
+    }
+
+    /**
      * @return list<\Qualimetrix\Analysis\Evidence\Security\DirectSinks\SecurityPatternLocation>
      */
     private function analyze(string $code, string $type): array
@@ -1011,6 +1045,7 @@ PHP, 'sql_injection');
 
         $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
+        NameResolution::resolve($ast);
         CaptureMarking::mark($ast);
 
         $traverser = new NodeTraverser();

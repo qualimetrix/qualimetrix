@@ -5,16 +5,14 @@ declare(strict_types=1);
 namespace Qualimetrix\Core\Ast;
 
 use PhpParser\Node\Expr;
-use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp;
 use PhpParser\Node\Expr\BinaryOp\Coalesce;
-use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Clone_;
-use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\Match_;
 use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\Ternary;
+use PhpParser\Node\FunctionLike;
 use PhpParser\Node\MatchArm;
 
 /**
@@ -56,7 +54,6 @@ final class ConditionalValue
 
     private static function isObject(Expr $expr): bool
     {
-        return $expr instanceof Closure || $expr instanceof ArrowFunction || $expr instanceof New_
-            || $expr instanceof CallLike && CaptureInvocation::isCapture($expr);
+        return $expr instanceof FunctionLike || $expr instanceof New_ || CaptureInvocation::isCapture($expr);
     }
 }

@@ -70,16 +70,22 @@ final class CaptureMarking
      */
     public static function consumed(Node $node): array
     {
-        $callee = match (true) {
+        $callee = self::callee($node);
+
+        return $callee === null ? [] : array_values(array_filter(
+            ConditionalValue::alternatives($callee),
+            CaptureInvocation::isCapture(...),
+        ));
+    }
+
+    /** What $node calls at once: its pipe's right side or its called name; null for any other node. */
+    public static function callee(Node $node): ?Expr
+    {
+        return match (true) {
             $node instanceof Pipe => $node->right,
             $node instanceof FuncCall && $node->name instanceof Expr => $node->name,
             default => null,
         };
-
-        return $callee === null ? [] : array_values(array_filter(
-            ConditionalValue::alternatives($callee),
-            static fn(Expr $alternative): bool => $alternative instanceof CallLike && CaptureInvocation::isCapture($alternative),
-        ));
     }
 
     /**
@@ -88,7 +94,7 @@ final class CaptureMarking
      */
     public static function markNode(Node $node): void
     {
-        if ($node instanceof CallLike && CaptureInvocation::isCapture($node)) {
+        if (CaptureInvocation::isCapture($node)) {
             CaptureInvocation::recordUncalled($node);
         }
         $captures = self::consumed($node);

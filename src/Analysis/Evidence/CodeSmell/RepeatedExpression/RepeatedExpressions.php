@@ -30,24 +30,37 @@ final class RepeatedExpressions
         $pending = [[$left, $right]];
         while ($pending !== []) {
             [$currentLeft, $currentRight] = array_pop($pending);
-            if ($currentLeft === $currentRight) {
-                continue;
-            }
-
-            if (\is_array($currentLeft) && \is_array($currentRight)) {
-                if (!$this->arraysAreEqual($pending, $currentLeft, $currentRight)) {
-                    return false;
-                }
-
-                continue;
-            }
-
-            if (!$currentLeft instanceof Node || !$currentRight instanceof Node || $currentLeft::class !== $currentRight::class) {
+            if ($currentLeft !== $currentRight && !$this->expand($pending, $currentLeft, $currentRight)) {
                 return false;
             }
-
-            $this->appendNodePairs($pending, $currentLeft, $currentRight);
         }
+
+        return true;
+    }
+
+    /** @param array<array{mixed, mixed}> $pending */
+    private function expand(array &$pending, mixed $left, mixed $right): bool
+    {
+        if (\is_array($left) && \is_array($right)) {
+            return $this->arraysAreEqual($pending, $left, $right);
+        }
+
+        if (!$left instanceof Node || !$right instanceof Node) {
+            return false;
+        }
+
+        $spelled = EquivalentSpellings::pairs($left, $right);
+        if ($spelled !== null) {
+            array_push($pending, ...$spelled);
+
+            return true;
+        }
+
+        if ($left::class !== $right::class) {
+            return false;
+        }
+
+        $this->appendNodePairs($pending, $left, $right);
 
         return true;
     }

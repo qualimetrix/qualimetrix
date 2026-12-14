@@ -14,7 +14,9 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\ResettableVisitorInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorCallableScope;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorMethodTrackingTrait;
+use Qualimetrix\Core\Ast\CallTargetName;
 use Qualimetrix\Core\Ast\CaptureInvocation;
+use Qualimetrix\Core\Ast\CaptureMarking;
 use Qualimetrix\Core\Ast\ConditionalValue;
 use Qualimetrix\Core\Path\RelativePath;
 
@@ -222,12 +224,14 @@ final class UnreachableCodeVisitor extends NodeVisitorAbstract implements Declar
             || $stmt instanceof Stmt\Continue_
             || $stmt instanceof Stmt\Break_
             || $stmt instanceof Stmt\Goto_
-            || ($stmt instanceof Stmt\Expression && $this->isTerminalExpression($stmt->expr));
+            || ($stmt instanceof Stmt\Expression && $this->isTerminalExpression($stmt->expr))
+            || ($stmt instanceof Stmt\Echo_ && array_any($stmt->exprs, $this->isTerminalExpression(...)));
     }
 
     /**
-     * throw and exit/die; `\exit()` / `\die()` parse as function calls since PHP 8.4,
-     * and an `exit(...)` the pipe or an immediate call consumes exits as well. A
+     * throw and exit/die, also as the operand of `print` or `echo`; `\exit()`,
+     * `\die()` and `'exit'()` parse as function calls since PHP 8.4, and an
+     * `exit(...)` the pipe or an immediate call consumes exits as well. A
      * conditional (`?:`, `??`, `match`), an assignment or a consumer ends the run
      * only when every value it may take or call does.
      */
@@ -236,28 +240,21 @@ final class UnreachableCodeVisitor extends NodeVisitorAbstract implements Declar
         if ($expr instanceof Expr\Throw_ || $expr instanceof Expr\Exit_) {
             return true;
         }
+        if ($expr instanceof Expr\FuncCall && \in_array(CallTargetName::globalFunction($expr), ['exit', 'die'], true)) {
+            return CaptureInvocation::invokes($expr);
+        }
+        if ($expr instanceof Expr\Print_) {
+            return $this->isTerminalExpression($expr->expr);
+        }
         $alternatives = ConditionalValue::alternatives($expr);
         if ($alternatives !== [$expr]) {
             return array_all($alternatives, $this->isTerminalExpression(...));
         }
-        $callee = $this->consumedCallee($expr);
+        $callee = CaptureMarking::callee($expr);
         if ($callee !== null) {
             return array_all(ConditionalValue::alternatives($callee), $this->isTerminalExpression(...));
         }
 
-        return $expr instanceof Expr\FuncCall
-            && $expr->name instanceof Node\Name
-            && CaptureInvocation::invokes($expr)
-            && \in_array($expr->name->toLowerString(), ['exit', 'die'], true);
-    }
-
-    /** What a pipe or a call through an expression calls. */
-    private function consumedCallee(Expr $expr): ?Expr
-    {
-        return match (true) {
-            $expr instanceof Expr\BinaryOp\Pipe => $expr->right,
-            $expr instanceof Expr\FuncCall && $expr->name instanceof Expr => $expr->name,
-            default => null,
-        };
+        return false;
     }
 }

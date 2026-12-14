@@ -65,6 +65,5 @@ arm matches throws. The rule is applied to the direct spelling too, so
 - A conditional reached through a variable (`$f = $c ? g(...) : h(...); $x |> $f`)
   is value flow and stays outside the model.
 - Own-class recognition moved into `Analysis\Evidence\Cohesion\OwnReference`
-  (`OwnClass`, `OwnMethod`), a sub-subject that depends on nothing in its
-  parent; `Core\Ast` joins the neutral primitive vocabularies excepted from
-  `coupling.distance`, whose value rose only with the new reader namespace.
+  (`OwnClass`, `OwnMethod`, `CallablePair`), a sub-subject that depends on
+  nothing in its parent.

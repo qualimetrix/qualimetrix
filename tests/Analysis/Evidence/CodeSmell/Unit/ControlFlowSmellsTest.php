@@ -12,6 +12,7 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\CodeSmell\ControlFlow\ChainOfAttempts;
 use Qualimetrix\Analysis\Evidence\CodeSmell\ControlFlow\ControlFlowSmells;
 use Qualimetrix\Core\Ast\CaptureMarking;
+use Qualimetrix\Core\Ast\NameResolution;
 
 #[CoversClass(ControlFlowSmells::class)]
 final class ControlFlowSmellsTest extends TestCase
@@ -174,6 +175,7 @@ PHP);
      */
     private static function marked(array $ast): array
     {
+        NameResolution::resolve($ast);
         CaptureMarking::mark($ast);
 
         return $ast;

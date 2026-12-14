@@ -11,6 +11,7 @@ use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\InterpolatedStringPart;
 use PhpParser\Node\Name;
+use PhpParser\Node\Name\FullyQualified;
 use PhpParser\Node\Scalar\InterpolatedString;
 use PhpParser\Node\Scalar\String_;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -346,8 +347,9 @@ final class SqlInjectionDetectorTest extends TestCase
      */
     private function createFuncCall(string $name, array $args): FuncCall
     {
+        // A global-namespace call, as NameResolution::resolve() leaves it.
         return new FuncCall(
-            new Name($name),
+            new Name($name, ['resolvedName' => new FullyQualified($name)]),
             array_map(static fn($arg) => new Arg($arg), $args),
         );
     }

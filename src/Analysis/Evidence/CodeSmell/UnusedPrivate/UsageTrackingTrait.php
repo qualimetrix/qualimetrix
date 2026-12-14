@@ -7,11 +7,11 @@ namespace Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate;
 use PhpParser\Node;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\NullsafeMethodCall;
+use PhpParser\Node\Expr\NullsafePropertyFetch;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\StaticPropertyFetch;
-use PhpParser\Node\Expr\Variable;
-use PhpParser\Node\Identifier;
 
 /**
  * Shared logic for classifying AST nodes as member usages.
@@ -21,6 +21,8 @@ use PhpParser\Node\Identifier;
  * - self::method() / static:: → usedMethods
  * - a literal callable [$this, 'method'] / [self::class, 'method'] / [static::class, …] → usedMethods
  * - a literal callable string such as 'self::method' or 'App\Subject::method' → usedMethods
+ * - $this?->member and $this->{'member'} (a literal name), `$this::` as a class position,
+ *   `$other->member` for a parameter typed with this class → same sets
  * - $this->property           → usedProperties
  * - self::$prop / static::    → usedProperties
  * - self::CONST / static::    → usedConstants
@@ -50,14 +52,14 @@ trait UsageTrackingTrait
             return;
         }
 
-        $property = $this->referencedProperty($node, $data);
+        $property = $this->referencedProperty($node, $data, $sameClassReceiverVariables);
         if ($property !== null) {
             $data->usedProperties[$property] = true;
 
             return;
         }
 
-        $constant = $this->referencedConstant($node, $data);
+        $constant = $this->referencedConstant($node, $data, $sameClassReceiverVariables);
         if ($constant !== null) {
             $data->usedConstants[$constant] = true;
         }
@@ -71,46 +73,55 @@ trait UsageTrackingTrait
     private function referencedMethod(Node $node, UnusedPrivateClassData $data, array $sameClassReceiverVariables): ?string
     {
         return match (true) {
-            $node instanceof MethodCall => OwnClassReference::receiver($node->var, $data, $sameClassReceiverVariables)
-                ? $this->lowerIdentifier($node->name)
+            $node instanceof MethodCall, $node instanceof NullsafeMethodCall => OwnClassReference::receiver($node->var, $data, $sameClassReceiverVariables)
+                ? $this->lowerLiteral($node->name)
                 : null,
-            $node instanceof StaticCall => $this->isOwnClassNode($node->class, $data) ? $this->lowerIdentifier($node->name) : null,
+            $node instanceof StaticCall => $this->isOwnClassNode($node->class, $data, $sameClassReceiverVariables)
+                ? $this->lowerLiteral($node->name)
+                : null,
             default => LiteralCallableUse::method($node, $data, $sameClassReceiverVariables),
         };
     }
 
-    private function referencedProperty(Node $node, UnusedPrivateClassData $data): ?string
+    /** @param array<string, true> $sameClassReceiverVariables */
+    private function referencedProperty(Node $node, UnusedPrivateClassData $data, array $sameClassReceiverVariables): ?string
     {
-        if ($node instanceof PropertyFetch) {
-            return $node->var instanceof Variable && $node->var->name === 'this' && $node->name instanceof Identifier
-                ? $node->name->toString()
-                : null;
+        return match (true) {
+            $node instanceof PropertyFetch, $node instanceof NullsafePropertyFetch => OwnClassReference::receiver($node->var, $data, $sameClassReceiverVariables)
+                ? OwnClassReference::memberName($node->name)
+                : null,
+            $node instanceof StaticPropertyFetch => $this->isOwnClassNode($node->class, $data, $sameClassReceiverVariables)
+                ? OwnClassReference::memberName($node->name)
+                : null,
+            default => null,
+        };
+    }
+
+    /** @param array<string, true> $sameClassReceiverVariables */
+    private function referencedConstant(Node $node, UnusedPrivateClassData $data, array $sameClassReceiverVariables): ?string
+    {
+        $named = OwnMemberText::constantNamedByText($node, $data, $sameClassReceiverVariables);
+        if ($named !== null) {
+            return $named;
         }
 
-        return $node instanceof StaticPropertyFetch
-            && $this->isOwnClassNode($node->class, $data)
-            && $node->name instanceof Node\VarLikeIdentifier
-            ? $node->name->toString()
+        $name = $node instanceof ClassConstFetch && $this->isOwnClassNode($node->class, $data, $sameClassReceiverVariables)
+            ? OwnClassReference::memberName($node->name)
             : null;
+
+        return $name === 'class' ? null : $name;
     }
 
-    private function referencedConstant(Node $node, UnusedPrivateClassData $data): ?string
+    private function lowerLiteral(Node $name): ?string
     {
-        return $node instanceof ClassConstFetch
-            && $this->isOwnClassNode($node->class, $data)
-            && $node->name instanceof Identifier
-            && $node->name->toString() !== 'class'
-            ? $node->name->toString()
-            : null;
+        $literal = OwnClassReference::memberName($name);
+
+        return $literal === null ? null : strtolower($literal);
     }
 
-    private function lowerIdentifier(Node $name): ?string
+    /** @param array<string, true> $sameClassReceiverVariables */
+    private function isOwnClassNode(Node $class, UnusedPrivateClassData $data, array $sameClassReceiverVariables = []): bool
     {
-        return $name instanceof Identifier ? $name->toLowerString() : null;
-    }
-
-    private function isOwnClassNode(Node $class, UnusedPrivateClassData $data): bool
-    {
-        return OwnClassReference::node($class, $data);
+        return OwnClassReference::node($class, $data, $sameClassReceiverVariables);
     }
 }

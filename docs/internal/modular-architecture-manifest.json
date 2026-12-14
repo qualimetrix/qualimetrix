@@ -2450,6 +2450,13 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\RepeatedExpression\\EquivalentSpellings": {
+      "path": "src/Analysis/Evidence/CodeSmell/RepeatedExpression/EquivalentSpellings.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.CodeSmell",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\RepeatedExpression\\IdenticalSubExpressionCollector": {
       "path": "src/Analysis/Evidence/CodeSmell/RepeatedExpression/IdenticalSubExpressionCollector.php",
       "kind": "class",
@@ -2555,6 +2562,20 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\OwnMemberText": {
+      "path": "src/Analysis/Evidence/CodeSmell/UnusedPrivate/OwnMemberText.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.CodeSmell",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\SameClassParameters": {
+      "path": "src/Analysis/Evidence/CodeSmell/UnusedPrivate/SameClassParameters.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.CodeSmell",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\TraitUsageResolver": {
       "path": "src/Analysis/Evidence/CodeSmell/UnusedPrivate/TraitUsageResolver.php",
       "kind": "class",
@@ -2600,6 +2621,13 @@
     "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\UsageTrackingTrait": {
       "path": "src/Analysis/Evidence/CodeSmell/UnusedPrivate/UsageTrackingTrait.php",
       "kind": "trait",
+      "owner": "Analysis.Evidence.CodeSmell",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\VariableRebinding": {
+      "path": "src/Analysis/Evidence/CodeSmell/UnusedPrivate/VariableRebinding.php",
+      "kind": "class",
       "owner": "Analysis.Evidence.CodeSmell",
       "visibility": "internal",
       "consumers": []
@@ -2826,6 +2854,13 @@
     },
     "Qualimetrix\\Analysis\\Evidence\\Cohesion\\LcomVisitor": {
       "path": "src/Analysis/Evidence/Cohesion/LcomVisitor.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.Cohesion",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\Cohesion\\OwnReference\\CallablePair": {
+      "path": "src/Analysis/Evidence/Cohesion/OwnReference/CallablePair.php",
       "kind": "class",
       "owner": "Analysis.Evidence.Cohesion",
       "visibility": "internal",
@@ -5386,6 +5421,13 @@
       "path": "src/Analysis/Evidence/Duplication/Token/TokenStream.php",
       "kind": "class",
       "owner": "Analysis.Evidence.Duplication",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\Maintainability\\Halstead\\HalsteadCall": {
+      "path": "src/Analysis/Evidence/Maintainability/Halstead/HalsteadCall.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.Maintainability",
       "visibility": "internal",
       "consumers": []
     },
@@ -19261,6 +19303,70 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Core\\Ast\\CallTargetName": {
+      "path": "src/Core/Ast/CallTargetName.php",
+      "kind": "class",
+      "owner": "Core.Neutral",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Analysis.Evidence.CodeSmell",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\CodeSmellVisitor"
+        },
+        {
+          "owner": "Analysis.Evidence.CodeSmell",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\ControlFlow\\ControlFlowSmells"
+        },
+        {
+          "owner": "Analysis.Evidence.CodeSmell",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\Debug\\DebugCodeSmells"
+        },
+        {
+          "owner": "Analysis.Evidence.CodeSmell",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnreachableCode\\UnreachableCodeVisitor"
+        },
+        {
+          "owner": "Analysis.Evidence.CodeSmell",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\OwnClassReference"
+        },
+        {
+          "owner": "Analysis.Evidence.CodeSmell",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\OwnMemberText"
+        },
+        {
+          "owner": "Analysis.Evidence.Cohesion",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Cohesion\\OwnReference\\OwnClass"
+        },
+        {
+          "owner": "Analysis.Evidence.Cohesion",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Cohesion\\OwnReference\\OwnMethod"
+        },
+        {
+          "owner": "Analysis.Evidence.Complexity",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Complexity\\Cognitive\\CognitiveComplexityVisitor"
+        },
+        {
+          "owner": "Analysis.Evidence.Coupling",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Rfc\\RfcBodyResponses"
+        },
+        {
+          "owner": "Analysis.Evidence.Maintainability",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Maintainability\\Halstead\\HalsteadCall"
+        },
+        {
+          "owner": "Analysis.Evidence.Security",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Security\\Credential\\CredentialDeclarations"
+        },
+        {
+          "owner": "Analysis.Evidence.Security",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Security\\DirectSinks\\CommandInjectionDetector"
+        },
+        {
+          "owner": "Analysis.Evidence.Security",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Security\\DirectSinks\\SqlInjectionDetector"
+        }
+      ]
+    },
     "Qualimetrix\\Core\\Ast\\CaptureInvocation": {
       "path": "src/Core/Ast/CaptureInvocation.php",
       "kind": "class",
@@ -19301,7 +19407,7 @@
         },
         {
           "owner": "Analysis.Evidence.Maintainability",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Maintainability\\Halstead\\HalsteadVisitor"
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Maintainability\\Halstead\\HalsteadCall"
         },
         {
           "owner": "Analysis.Evidence.Security",
@@ -19323,6 +19429,14 @@
       "owner": "Core.Neutral",
       "visibility": "contract",
       "consumers": [
+        {
+          "owner": "Analysis.Evidence.CodeSmell",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\CodeSmellVisitor"
+        },
+        {
+          "owner": "Analysis.Evidence.CodeSmell",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnreachableCode\\UnreachableCodeVisitor"
+        },
         {
           "owner": "Analysis.Evidence.Cohesion",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Cohesion\\OwnReference\\OwnClass"
@@ -19385,7 +19499,7 @@
         },
         {
           "owner": "Infrastructure.DependencyInjection",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Run\\AnalysisConfigurator"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Console\\GraphExport\\GraphExportConfigurator"
         },
         {
           "owner": "Infrastructure.DependencyInjection",
@@ -19393,7 +19507,7 @@
         },
         {
           "owner": "Infrastructure.DependencyInjection",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Console\\GraphExport\\GraphExportConfigurator"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Run\\AnalysisConfigurator"
         }
       ]
     },
@@ -19449,6 +19563,10 @@
       "consumers": [
         {
           "owner": "Analysis.Evidence.CodeSmell",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\LiteralCallableUse"
+        },
+        {
+          "owner": "Analysis.Evidence.CodeSmell",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\OwnClassReference"
         },
         {
@@ -19456,20 +19574,16 @@
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\TraitUsageResolver"
         },
         {
-          "owner": "Analysis.Evidence.Security",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Security\\SensitiveParameterVisitor"
+          "owner": "Analysis.Evidence.Cohesion",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Cohesion\\CohesionTraitUses"
         },
         {
-          "owner": "Analysis.Evidence.DependencyModel",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Extraction\\DependencyResolver"
+          "owner": "Analysis.Evidence.Cohesion",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Cohesion\\OwnReference\\CallablePair"
         },
         {
-          "owner": "Infrastructure.Composer",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\DeclaredParentReader"
-        },
-        {
-          "owner": "Infrastructure.Composer",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\DeclaredClassLikeFactExtractor"
+          "owner": "Analysis.Evidence.Complexity",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Complexity\\Cognitive\\CognitiveComplexityVisitor"
         },
         {
           "owner": "Analysis.Evidence.Coupling",
@@ -19480,12 +19594,20 @@
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Coupling\\Rfc\\RfcReceiverTypes"
         },
         {
-          "owner": "Analysis.Evidence.Complexity",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Complexity\\Cognitive\\CognitiveComplexityVisitor"
+          "owner": "Analysis.Evidence.DependencyModel",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Extraction\\DependencyResolver"
         },
         {
-          "owner": "Analysis.Evidence.Cohesion",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Cohesion\\CohesionTraitUses"
+          "owner": "Analysis.Evidence.Security",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Security\\SensitiveParameterVisitor"
+        },
+        {
+          "owner": "Infrastructure.Composer",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\DeclaredClassLikeFactExtractor"
+        },
+        {
+          "owner": "Infrastructure.Composer",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\DeclaredParentReader"
         }
       ]
     },

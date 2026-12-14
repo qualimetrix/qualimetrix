@@ -15,6 +15,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\AggregationStrategy;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationIndexAwareInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory;
 use Qualimetrix\Core\Ast\CaptureMarking;
+use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 use SplFileInfo;
 
@@ -1017,10 +1018,39 @@ PHP);
         self::assertSame(0, $metrics->get('code-smell.unreachable-code:App\Branches::run'));
     }
 
+    /**
+     * `namespace\\exit()` calls another function; a string callee, and an exit evaluated as an
+     * operand of `echo` or `print`, end the run.
+     */
+    #[Test]
+    public function itJudgesTheExitTheCallInvokes(): void
+    {
+        $metrics = $this->collectMetrics(<<<'PHP'
+<?php
+
+namespace App;
+
+class Exits
+{
+    public function relative(): void { namespace\exit(1); $reached = 1; }
+    public function literal(): void { 'exit'(1); $dead = 1; }
+    public function aliased(): void { 'die'(); $dead = 1; }
+    public function echoed(): void { echo 'a', exit(1); $dead = 1; }
+    public function printed(): void { print exit(1); $dead = 1; }
+    public function echoedRelative(): void { echo namespace\exit(1); $reached = 1; }
+}
+PHP);
+
+        foreach (['relative' => 0, 'literal' => 1, 'aliased' => 1, 'echoed' => 1, 'printed' => 1, 'echoedRelative' => 0] as $method => $count) {
+            self::assertSame($count, $metrics->get('code-smell.unreachable-code:App\\Exits::' . $method), $method);
+        }
+    }
+
     private function collectMetrics(string $code): \Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag
     {
         $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
+        NameResolution::resolve($ast);
         CaptureMarking::mark($ast);
 
         $traverser = new NodeTraverser();

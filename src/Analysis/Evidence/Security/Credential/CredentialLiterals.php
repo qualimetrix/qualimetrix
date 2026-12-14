@@ -8,6 +8,7 @@ use PhpParser\Node;
 use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignOp;
+use PhpParser\Node\Expr\BinaryOp\Concat;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Expr\Variable;
@@ -48,31 +49,51 @@ final class CredentialLiterals
      */
     private function assignment(Assign|AssignOp\Coalesce $node, string $subject): array
     {
-        if (!$node->expr instanceof String_) {
-            return [];
-        }
+        $value = self::literal($node->expr);
+        $named = $value !== null ? $this->assignedName($node->var) : null;
 
-        $named = $this->assignedName($node->var);
-
-        return $named !== null ? $this->match($named[0], $node->expr->value, $node->getStartLine(), $named[1], $subject) : [];
+        return $named !== null && $value !== null ? $this->match($named[0], $value, $node->getStartLine(), $named[1], $subject) : [];
     }
 
     /** @return array{string, string}|null the name and the pattern it is reported under */
     private function assignedName(Node\Expr $target): ?array
     {
-        if ($target instanceof Variable) {
-            return \is_string($target->name) ? [$target->name, 'variable'] : null;
+        return match (true) {
+            $target instanceof Variable => $this->named(\is_string($target->name) ? $target->name : self::literal($target->name), 'variable'),
+            $target instanceof PropertyFetch, $target instanceof StaticPropertyFetch => $this->named($target->name instanceof Node\Expr ? self::literal($target->name) : $target->name->toString(), 'property_assignment'),
+            $target instanceof ArrayDimFetch => $this->named($target->dim !== null ? self::literal($target->dim) : null, 'array_key'),
+            default => null,
+        };
+    }
+
+    /** @return array{string, string}|null */
+    private function named(?string $name, string $pattern): ?array
+    {
+        return $name !== null ? [$name, $pattern] : null;
+    }
+
+    /** The string a literal or a concatenation of literals evaluates to. */
+    private static function literal(Node\Expr $expression): ?string
+    {
+        if ($expression instanceof String_) {
+            return $expression->value;
         }
 
-        if ($target instanceof PropertyFetch || $target instanceof StaticPropertyFetch) {
-            return $target->name instanceof Node\Expr ? null : [$target->name->toString(), 'property_assignment'];
+        if ($expression instanceof Concat) {
+            $left = self::literal($expression->left);
+            $right = self::literal($expression->right);
+
+            return $left !== null && $right !== null ? $left . $right : null;
         }
 
-        return $target instanceof ArrayDimFetch && $target->dim instanceof String_ ? [$target->dim->value, 'array_key'] : null;
+        return null;
     }
     /** @return list<CredentialLocation> */ private function arrayItem(Node\ArrayItem $node, string $subject): array
     {
-        return $node->key instanceof String_ && $node->value instanceof String_ ? $this->match($node->key->value, $node->value->value, $node->getStartLine(), 'array_key', $subject) : [];
+        $key = $node->key !== null ? self::literal($node->key) : null;
+        $value = self::literal($node->value);
+
+        return $key !== null && $value !== null ? $this->match($key, $value, $node->getStartLine(), 'array_key', $subject) : [];
     }
     /** @return list<CredentialLocation> */ private function match(string $name, string $value, int $line, string $pattern, string $subject): array
     {

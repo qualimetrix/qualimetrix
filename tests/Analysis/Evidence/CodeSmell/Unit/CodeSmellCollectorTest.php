@@ -13,6 +13,7 @@ use Qualimetrix\Analysis\Evidence\CodeSmell\CodeSmellCollector;
 use Qualimetrix\Analysis\Evidence\Complexity\Cyclomatic\CyclomaticComplexityVisitor;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationIndexAwareInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory;
+use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\MetricSubjectCodec;
 use SplFileInfo;
@@ -237,6 +238,7 @@ PHP;
     {
         $parser = (new ParserFactory())->createForHostVersion();
         $ast = $parser->parse($code) ?? [];
+        NameResolution::resolve($ast);
 
         $traverser = new NodeTraverser();
         $registrar = (new DeclarationRegistrarFactory())->createForFile();
