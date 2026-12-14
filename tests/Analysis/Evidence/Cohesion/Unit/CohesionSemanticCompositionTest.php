@@ -587,6 +587,11 @@ PHP;
             'callable array on own class constant' => '$f = [Candidate::class, "load"]',
             'callable array on get_class' => '$f = [get_class($this), "load"]',
             'callable array on get_called_class' => '$f = [get_called_class(), "load"]',
+            'callable array on get_class through the pipe' => '$f = [$this |> get_class(...), "load"]',
+            'callable array on get_class partially applied through the pipe' => '$f = [$this |> get_class(?), "load"]',
+            'callable array on get_class called at once' => '$f = [(get_class(...))($this), "load"]',
+            'callable array on get_called_class called at once' => '$f = [(get_called_class(...))(), "load"]',
+            'callable string on get_class through the pipe' => '$f = ($this |> get_class(...)) . "::load"',
             'closure from callable array' => '$f = \\Closure::fromCallable([$this, "load"])',
             'self callable string' => '$f = "self::load"',
             'static callable string' => '$f = "static::load"',
@@ -608,6 +613,8 @@ PHP;
         }
         foreach ([
             'own class of someone else' => '$f = [get_class($other), "load"]',
+            'own class of someone else through the pipe' => '$f = [$other |> get_class(...), "load"]',
+            'class-name capture kept for later' => '$f = [get_class(...), "load"]',
             'keyed record' => '$f = ["owner" => $this, "label" => "load"]',
             'global class of the same short name' => '\\Candidate::load()',
             'global class string of the same short name' => '$f = "Candidate::load"',
