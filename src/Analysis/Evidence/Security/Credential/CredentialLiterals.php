@@ -36,6 +36,7 @@ final class CredentialLiterals
         return match (true) {
             $node instanceof Assign, $node instanceof AssignOp\Coalesce => $this->assignment($node, $subjectId),
             $node instanceof Node\ArrayItem => $this->arrayItem($node, $subjectId),
+            $node instanceof Node\Arg => $this->namedArgument($node, $subjectId),
             default => $this->declarations->locations($node, $subjectId),
         };
     }
@@ -94,6 +95,17 @@ final class CredentialLiterals
         $value = self::literal($node->value);
 
         return $key !== null && $value !== null ? $this->match($key, $value, $node->getStartLine(), 'array_key', $subject) : [];
+    }
+    /**
+     * A named argument binds its literal to a parameter name as a key binds it in `['password' => ...]`.
+     *
+     * @return list<CredentialLocation>
+     */
+    private function namedArgument(Node\Arg $node, string $subject): array
+    {
+        $value = $node->name !== null && !$node->unpack ? self::literal($node->value) : null;
+
+        return $node->name !== null && $value !== null ? $this->match($node->name->toString(), $value, $node->getStartLine(), 'named_argument', $subject) : [];
     }
     /** @return list<CredentialLocation> */ private function match(string $name, string $value, int $line, string $pattern, string $subject): array
     {

@@ -69,6 +69,10 @@ final class CredentialLiteralsTest extends TestCase
         yield 'folded concatenated array key' => ['<?php $a = ["pass" . "word" => "secret123"];', 'array_key'];
         yield 'folded concatenated element key' => ['<?php $config["pass" . "word"] = "sk0live0AAAABBBBCCCC";', 'array_key'];
         yield 'sensitive accessor name' => ['<?php $config = ["setPassword" => "sk_live_1234567890"];', 'array_key'];
+        yield 'named constructor argument' => ['<?php new Client(password: "secret123");', 'named_argument'];
+        yield 'named function argument' => ['<?php connect(password: "secret123");', 'named_argument'];
+        yield 'named method argument with a folded value' => ['<?php $c->login(apiKey: "sk0live0" . "AAAABBBBCCCC");', 'named_argument'];
+        yield 'named static argument' => ['<?php Client::make(secret: "sk0live0AAAABBBBCCCC");', 'named_argument'];
     }
 
     #[Test]
@@ -86,7 +90,7 @@ final class CredentialLiteralsTest extends TestCase
     public function itRejectsNonStringAndMalformedDefineValues(): void
     {
         $locations = [];
-        foreach ($this->nodes('<?php $password = getenv("PASSWORD"); define("PASSWORD");') as $node) {
+        foreach ($this->nodes('<?php $password = getenv("PASSWORD"); define("PASSWORD"); connect("secret123"); connect(password: $value); connect(user: "secret123"); connect(password: "x"); define(value: "secret123", constant_name: "HOST");') as $node) {
             array_push($locations, ...(new CredentialLiterals(new SensitiveNameMatcher(), 4))->locations($node, 'file'));
         }
 
