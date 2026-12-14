@@ -25,7 +25,7 @@ Detects hardcoded credentials in PHP code -- string literal values assigned to v
 - Array item: `['api_key' => 'abc123']`
 - Class constant: `const DB_PASSWORD = 'root';`
 - Namespace or global constant: `const API_PASSWORD = 'root';` (including several constants in one declaration)
-- `define()` call: `define('API_KEY', '...');`
+- `define()` call: `define('API_KEY', '...');` (also with named arguments in any order: `define(value: '...', constant_name: 'API_KEY')`)
 - Property default: `private string $token = 'x';`
 - Parameter default: `function f($pwd = 'root')`
 
@@ -47,6 +47,7 @@ Names like `$passwordHash`, `$tokenStorage`, `$cacheKey`, `OPTION_PASSWORD` are 
 - messages: longer than 20 characters and at least three whitespace-separated words. Hyphens, dots, slashes and plus signs are not word breaks, so UUID-, AWS- and base64-shaped keys are still reported.
 
 Bare `token8` is outside the default sensitive-name policy; configure `token` as an extra sensitive name if that name should be judged. A credential-looking value in an alias map may still be reported; suppress an intentional case with a reasoned `@qmx-ignore`.
+Literal variable and property names (`${'password'}`, `$o->{'password'}`) and literal concatenations (`'S3cr' . 'et!'`) are read like the plain forms. Functions named by the security rules (`define()`, the query and command functions below) are resolved as PHP resolves them: through an import alias, a fully qualified, namespace-relative or qualified name, or a string-literal callee (`'exec'($x)`).
 
 Findings inside named classes, methods, and functions carry their declaration symbol. File-scope and anonymous evidence retain a file symbol and null namespace. Direct superglobal checks recognize literal variable-variable names and literal `$GLOBALS` keys; an unknown dynamic name such as `$$name` is outside their finite pattern set.
 
@@ -230,7 +231,7 @@ Detects superglobals (`$_GET`, `$_POST`, `$_REQUEST`, `$_COOKIE`) passed as argu
 
 The superglobal is found through the same value-passing wrappers as for XSS (`??`, `?:`, `(string)`, concatenation, interpolation, ...). A violation is **not** reported when the value passes through a function call — `escapeshellarg()`, `escapeshellcmd()` and any other — or an `(int)`/`(float)` cast.
 
-A PHP 8.6 partial application binds its arguments when it is created, so `exec($_GET['cmd'], ?)` is reported. A first-class callable or a partial application called at once receives the supplied value in its placeholder, so `$_GET['cmd'] |> exec(?)`, `$_GET['cmd'] |> system(...)` and `(exec(?))($_GET['cmd'])` are reported as well; a value supplied to a closure called later is not seen. A sink in a branch of a conditional the pipe calls is a call in that branch: `$_GET['cmd'] |> ($c ? exec(...) : system(...))` reports both sinks, as `$c ? exec($_GET['cmd']) : system($_GET['cmd'])` does. The same holds for the SQL functions above and for `define()` in [Hardcoded Credentials](#hardcoded-credentials).
+A PHP 8.6 partial application binds its arguments when it is created, so `exec($_GET['cmd'], ?)` is reported. A first-class callable or a partial application called at once receives the supplied value in its placeholder, so `$_GET['cmd'] |> exec(?)`, `$_GET['cmd'] |> system(...)` and `(exec(?))($_GET['cmd'])` are reported as well; a value supplied to a closure called later is not seen. A sink in a branch of a conditional the pipe calls is a call in that branch: `$_GET['cmd'] |> ($c ? exec(...) : system(...))` reports both sinks, as `$c ? exec($_GET['cmd']) : system($_GET['cmd'])` does. The same holds for the SQL functions above and for `define()` in [Hardcoded Credentials](#hardcoded-credentials). A spread argument carries the superglobal too: `exec(...[$_GET['c']])` is reported.
 
 <!-- llms:skip-end -->
 
