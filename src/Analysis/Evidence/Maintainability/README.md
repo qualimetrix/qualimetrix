@@ -93,8 +93,9 @@ Maintainability metrics assess the difficulty of understanding, modifying, and t
 > **Note:** Modern PHP callables are interpreted semantically. A first-class
 > callable capture (`target(...)`) and a PHP 8.6 partial application
 > (`target(?, $bound)`) are distinct from invocation and use a capture
-> operator; they do not add the captured target as an operand. Bound arguments
-> remain ordinary operands. PHP 8.5
+> operator; they add the captured target as an operand only when the pipe or
+> an immediate call runs them at once, whose own operator is that call. Bound
+> arguments remain ordinary operands. PHP 8.5
 > `clone($object, [...])` is the language `clone` operator, not a global
 > function call. A promoted-parameter default belongs to its constructor;
 > property and class-constant initializers do not create synthetic callable

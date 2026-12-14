@@ -15,6 +15,7 @@ use Qualimetrix\Analysis\Evidence\Security\Credential\CredentialDeclarations;
 use Qualimetrix\Analysis\Evidence\Security\Credential\CredentialLiterals;
 use Qualimetrix\Analysis\Evidence\Security\Credential\CredentialValue;
 use Qualimetrix\Analysis\Evidence\Security\SensitiveNameMatcher;
+use Qualimetrix\Core\Ast\CaptureInvocation;
 
 #[CoversClass(CredentialLiterals::class)]
 #[CoversClass(CredentialDeclarations::class)]
@@ -228,6 +229,26 @@ final class CredentialLiteralsTest extends TestCase
     }
 
     #[Test]
+    #[DataProvider('provideDefineApplicationsCalledAtOnce')]
+    public function itJudgesTheLiteralsADefineCalledAtOnceReceives(string $code): void
+    {
+        $locations = [];
+        foreach ($this->nodes($code) as $node) {
+            array_push($locations, ...(new CredentialLiterals(new SensitiveNameMatcher(), 4))->locations($node, 'file'));
+        }
+
+        self::assertCount(1, $locations);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function provideDefineApplicationsCalledAtOnce(): iterable
+    {
+        yield 'name piped into a partial application' => ['<?php \'DB_PASSWORD\' |> define(?, \'secret-value-123\');'];
+        yield 'value piped into a partial application' => ['<?php \'secret-value-123\' |> define(\'DB_PASSWORD\', ?);'];
+        yield 'first-class callable called at once' => ['<?php define(...)(\'DB_PASSWORD\', \'secret-value-123\');'];
+    }
+
+    #[Test]
     public function itJudgesTheLiteralsAPartialDefineBinds(): void
     {
         $locations = [];
@@ -241,6 +262,18 @@ final class CredentialLiteralsTest extends TestCase
     /** @return list<Node> */
     private function nodes(string $code): array
     {
-        return array_values((new NodeFinder())->findInstanceOf((new ParserFactory())->createForHostVersion()->parse($code) ?? [], Node::class));
+        return array_values((new NodeFinder())->findInstanceOf(self::marked((new ParserFactory())->createForNewestSupportedVersion()->parse($code) ?? []), Node::class));
+    }
+
+    /**
+     * @param array<\PhpParser\Node> $ast
+     *
+     * @return array<\PhpParser\Node>
+     */
+    private static function marked(array $ast): array
+    {
+        CaptureInvocation::mark($ast);
+
+        return $ast;
     }
 }

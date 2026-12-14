@@ -91,8 +91,11 @@ Qualimetrix\Analysis\Evidence\CodeSmell\CodeSmellVisitor	Analysis.Evidence.CodeS
 Qualimetrix\Analysis\Evidence\CodeSmell\CodeSmellVisitor	Analysis.Evidence.CodeSmell	Qualimetrix\Analysis\Evidence\Measurement\Contract\ResettableVisitorInterface	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Evidence\CodeSmell\CodeSmellVisitor	Analysis.Evidence.CodeSmell	Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorMethodTrackingTrait	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Evidence\CodeSmell\CodeSmellVisitor	Analysis.Evidence.CodeSmell	Qualimetrix\Core\Ast\SuperglobalRead	Core.Neutral	contract
+Qualimetrix\Analysis\Evidence\CodeSmell\ControlFlow\AttemptWork	Analysis.Evidence.CodeSmell	Qualimetrix\Core\Ast\CaptureInvocation	Core.Neutral	contract
+Qualimetrix\Analysis\Evidence\CodeSmell\ControlFlow\ControlFlowSmells	Analysis.Evidence.CodeSmell	Qualimetrix\Core\Ast\CaptureInvocation	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\CodeSmell\ControlFlow\EmptyCatchRule	Analysis.Evidence.CodeSmell	Qualimetrix\Analysis\Finding\Contract\Severity	Analysis.Finding	contract
 Qualimetrix\Analysis\Evidence\CodeSmell\DebugCodeRule	Analysis.Evidence.CodeSmell	Qualimetrix\Analysis\Finding\Contract\Severity	Analysis.Finding	contract
+Qualimetrix\Analysis\Evidence\CodeSmell\Debug\DebugCodeSmells	Analysis.Evidence.CodeSmell	Qualimetrix\Core\Ast\CaptureInvocation	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\CodeSmell\ErrorSuppressionOptions	Analysis.Evidence.CodeSmell	Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues	Analysis.Finding	contract
 Qualimetrix\Analysis\Evidence\CodeSmell\ErrorSuppressionOptions	Analysis.Evidence.CodeSmell	Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet	Analysis.Finding	contract
 Qualimetrix\Analysis\Evidence\CodeSmell\ErrorSuppressionOptions	Analysis.Evidence.CodeSmell	Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionShape	Analysis.Finding	contract
@@ -210,6 +213,7 @@ Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeVisitor	A
 Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeVisitor	Analysis.Evidence.CodeSmell	Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeVisitor	Analysis.Evidence.CodeSmell	Qualimetrix\Analysis\Evidence\Measurement\Contract\ResettableVisitorInterface	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeVisitor	Analysis.Evidence.CodeSmell	Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorMethodTrackingTrait	Analysis.Evidence.Measurement	contract
+Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeVisitor	Analysis.Evidence.CodeSmell	Qualimetrix\Core\Ast\CaptureInvocation	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeVisitor	Analysis.Evidence.CodeSmell	Qualimetrix\Core\Path\RelativePath	Core.Path	contract
 Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\OwnClassReference	Analysis.Evidence.CodeSmell	Qualimetrix\Core\Ast\ResolvedName	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\TraitUsageResolver	Analysis.Evidence.CodeSmell	Qualimetrix\Core\Ast\ResolvedName	Core.Neutral	contract
@@ -240,6 +244,7 @@ Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateRule	Analysis
 Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateRule	Analysis.Evidence.CodeSmell	Qualimetrix\Core\Symbol\SymbolLevel	Core.Symbol	contract
 Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateRule	Analysis.Evidence.CodeSmell	Qualimetrix\Core\Symbol\SymbolType	Core.Symbol	contract
 Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateVisitor	Analysis.Evidence.CodeSmell	Qualimetrix\Analysis\Evidence\Measurement\Contract\ResettableVisitorInterface	Analysis.Evidence.Measurement	contract
+Qualimetrix\Analysis\Evidence\Cohesion\CohesionAstFacts	Analysis.Evidence.Cohesion	Qualimetrix\Core\Ast\CaptureInvocation	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\Cohesion\CohesionCompositionCollector	Analysis.Evidence.Cohesion	Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface	Analysis.Evidence.DependencyModel	contract
 Qualimetrix\Analysis\Evidence\Cohesion\CohesionCompositionCollector	Analysis.Evidence.Cohesion	Qualimetrix\Analysis\Evidence\Measurement\Contract\AggregationStrategy	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Evidence\Cohesion\CohesionCompositionCollector	Analysis.Evidence.Cohesion	Qualimetrix\Analysis\Evidence\Measurement\Contract\GlobalContextCollectorInterface	Analysis.Evidence.Measurement	contract
@@ -364,6 +369,7 @@ Qualimetrix\Analysis\Evidence\Complexity\Cognitive\CognitiveComplexityVisitor	An
 Qualimetrix\Analysis\Evidence\Complexity\Cognitive\CognitiveComplexityVisitor	Analysis.Evidence.Complexity	Qualimetrix\Analysis\Evidence\Measurement\Contract\ResettableVisitorInterface	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Evidence\Complexity\Cognitive\CognitiveComplexityVisitor	Analysis.Evidence.Complexity	Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorCallableScope	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Evidence\Complexity\Cognitive\CognitiveComplexityVisitor	Analysis.Evidence.Complexity	Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorMethodTrackingTrait	Analysis.Evidence.Measurement	contract
+Qualimetrix\Analysis\Evidence\Complexity\Cognitive\CognitiveComplexityVisitor	Analysis.Evidence.Complexity	Qualimetrix\Core\Ast\CaptureInvocation	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\Complexity\Cognitive\CognitiveComplexityVisitor	Analysis.Evidence.Complexity	Qualimetrix\Core\Ast\ResolvedName	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\Complexity\Cognitive\CognitiveComplexityVisitor	Analysis.Evidence.Complexity	Qualimetrix\Core\Path\RelativePath	Core.Path	contract
 Qualimetrix\Analysis\Evidence\Complexity\Cognitive\MethodCognitiveComplexityOptions	Analysis.Evidence.Complexity	Qualimetrix\Analysis\Finding\Contract\Rule\IntegerThresholdOptionsTrait	Analysis.Finding	contract
@@ -883,6 +889,7 @@ Qualimetrix\Analysis\Evidence\Coupling\Instability\NamespaceInstabilityOptions	A
 Qualimetrix\Analysis\Evidence\Coupling\Instability\NamespaceInstabilityOptions	Analysis.Evidence.Coupling	Qualimetrix\Analysis\Finding\Contract\Rule\Override\StandardOverrideValidatorTrait	Analysis.Finding	contract
 Qualimetrix\Analysis\Evidence\Coupling\Instability\NamespaceInstabilityOptions	Analysis.Evidence.Coupling	Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdAwareOptionsInterface	Analysis.Finding	contract
 Qualimetrix\Analysis\Evidence\Coupling\Instability\NamespaceInstabilityOptions	Analysis.Evidence.Coupling	Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdOptionQueries	Analysis.Finding	contract
+Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcBodyResponses	Analysis.Evidence.Coupling	Qualimetrix\Core\Ast\CaptureInvocation	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcClassFacts	Analysis.Evidence.Coupling	Qualimetrix\Core\Ast\ResolvedName	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcCollector	Analysis.Evidence.Coupling	Qualimetrix\Analysis\Evidence\Measurement\Contract\AbstractCollector	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcCollector	Analysis.Evidence.Coupling	Qualimetrix\Analysis\Evidence\Measurement\Contract\ClassMetricsProviderInterface	Analysis.Evidence.Measurement	contract
@@ -1202,6 +1209,7 @@ Qualimetrix\Analysis\Evidence\Maintainability\Halstead\HalsteadVisitor	Analysis.
 Qualimetrix\Analysis\Evidence\Maintainability\Halstead\HalsteadVisitor	Analysis.Evidence.Maintainability	Qualimetrix\Analysis\Evidence\Measurement\Contract\ResettableVisitorInterface	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Evidence\Maintainability\Halstead\HalsteadVisitor	Analysis.Evidence.Maintainability	Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorCallableScope	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Evidence\Maintainability\Halstead\HalsteadVisitor	Analysis.Evidence.Maintainability	Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorMethodTrackingTrait	Analysis.Evidence.Measurement	contract
+Qualimetrix\Analysis\Evidence\Maintainability\Halstead\HalsteadVisitor	Analysis.Evidence.Maintainability	Qualimetrix\Core\Ast\CaptureInvocation	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\Maintainability\Halstead\HalsteadVisitor	Analysis.Evidence.Maintainability	Qualimetrix\Core\Path\RelativePath	Core.Path	contract
 Qualimetrix\Analysis\Evidence\Maintainability\MaintainabilityIndexCollector	Analysis.Evidence.Maintainability	Qualimetrix\Analysis\Evidence\Measurement\Contract\AggregationStrategy	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Evidence\Maintainability\MaintainabilityIndexCollector	Analysis.Evidence.Maintainability	Qualimetrix\Analysis\Evidence\Measurement\Contract\DerivedCollectorInterface	Analysis.Evidence.Measurement	contract
@@ -1289,6 +1297,7 @@ Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorCallableScope	Analysis
 Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorMethodTrackingTrait	Analysis.Evidence.Measurement	Qualimetrix\Core\Path\RelativePath	Core.Path	contract
 Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorMethodTrackingTrait	Analysis.Evidence.Measurement	Qualimetrix\Core\Symbol\FileDeclarationIndex	Core.Symbol	contract
 Qualimetrix\Analysis\Evidence\Measurement\FileMeasurement\CompositeCollector	Analysis.Evidence.Measurement	Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyTraversalParticipantInterface	Analysis.Evidence.DependencyModel	contract
+Qualimetrix\Analysis\Evidence\Measurement\FileMeasurement\CompositeCollector	Analysis.Evidence.Measurement	Qualimetrix\Core\Ast\CaptureInvocation	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\Measurement\FileMeasurement\CompositeCollector	Analysis.Evidence.Measurement	Qualimetrix\Core\Ast\NameResolution	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\Measurement\FileMeasurement\CompositeCollector	Analysis.Evidence.Measurement	Qualimetrix\Core\Path\RelativePath	Core.Path	contract
 Qualimetrix\Analysis\Evidence\Measurement\FileMeasurement\CompositeCollector	Analysis.Evidence.Measurement	Qualimetrix\Core\Symbol\FileDeclarationIndex	Core.Symbol	contract
@@ -1369,6 +1378,7 @@ Qualimetrix\Analysis\Evidence\Prioritization\Impact\ImpactCalculator	Analysis.Ev
 Qualimetrix\Analysis\Evidence\Prioritization\Impact\ImpactCalculator	Analysis.Evidence.Prioritization	Qualimetrix\Analysis\Evidence\Measurement\Contract\NamespaceTree	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Evidence\Prioritization\Impact\ImpactCalculator	Analysis.Evidence.Prioritization	Qualimetrix\Analysis\Finding\Contract\Severity	Analysis.Finding	contract
 Qualimetrix\Analysis\Evidence\Prioritization\Impact\RankedIssue	Analysis.Evidence.Prioritization	Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	contract
+Qualimetrix\Analysis\Evidence\Security\Credential\CredentialDeclarations	Analysis.Evidence.Security	Qualimetrix\Core\Ast\CaptureInvocation	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\Security\Credential\HardcodedCredentialsCollector	Analysis.Evidence.Security	Qualimetrix\Analysis\Evidence\Measurement\Contract\AbstractCollector	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Evidence\Security\Credential\HardcodedCredentialsCollector	Analysis.Evidence.Security	Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Evidence\Security\Credential\HardcodedCredentialsCollector	Analysis.Evidence.Security	Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName	Analysis.Evidence.Measurement	contract
@@ -1384,6 +1394,7 @@ Qualimetrix\Analysis\Evidence\Security\DirectSinks\AbstractSecurityPatternRule	A
 Qualimetrix\Analysis\Evidence\Security\DirectSinks\AbstractSecurityPatternRule	Analysis.Evidence.Security	Qualimetrix\Analysis\Finding\Rule\AbstractRule	Analysis.Finding	contract
 Qualimetrix\Analysis\Evidence\Security\DirectSinks\AbstractSecurityPatternRule	Analysis.Evidence.Security	Qualimetrix\Core\Symbol\MetricSubjectCodec	Core.Symbol	contract
 Qualimetrix\Analysis\Evidence\Security\DirectSinks\AbstractSecurityPatternRule	Analysis.Evidence.Security	Qualimetrix\Core\Symbol\SymbolLevel	Core.Symbol	contract
+Qualimetrix\Analysis\Evidence\Security\DirectSinks\CommandInjectionDetector	Analysis.Evidence.Security	Qualimetrix\Core\Ast\CaptureInvocation	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\Security\DirectSinks\SecurityPatternCollector	Analysis.Evidence.Security	Qualimetrix\Analysis\Evidence\Measurement\Contract\AbstractCollector	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Evidence\Security\DirectSinks\SecurityPatternCollector	Analysis.Evidence.Security	Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Evidence\Security\DirectSinks\SecurityPatternFinding	Analysis.Evidence.Security	Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	contract
@@ -1399,6 +1410,7 @@ Qualimetrix\Analysis\Evidence\Security\DirectSinks\SecurityPatternOptions	Analys
 Qualimetrix\Analysis\Evidence\Security\DirectSinks\SecurityPatternVisitor	Analysis.Evidence.Security	Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationIndexAwareInterface	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Evidence\Security\DirectSinks\SecurityPatternVisitor	Analysis.Evidence.Security	Qualimetrix\Analysis\Evidence\Measurement\Contract\ResettableVisitorInterface	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Evidence\Security\DirectSinks\SecurityPatternVisitor	Analysis.Evidence.Security	Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorMethodTrackingTrait	Analysis.Evidence.Measurement	contract
+Qualimetrix\Analysis\Evidence\Security\DirectSinks\SqlInjectionDetector	Analysis.Evidence.Security	Qualimetrix\Core\Ast\CaptureInvocation	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\Security\DirectSinks\SuperglobalAnalyzer	Analysis.Evidence.Security	Qualimetrix\Core\Ast\SuperglobalRead	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\Security\HardcodedCredentialsOptions	Analysis.Evidence.Security	Qualimetrix\Analysis\Finding\Contract\Rule\EnablementOptionsTrait	Analysis.Finding	contract
 Qualimetrix\Analysis\Evidence\Security\HardcodedCredentialsOptions	Analysis.Evidence.Security	Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface	Analysis.Finding	contract

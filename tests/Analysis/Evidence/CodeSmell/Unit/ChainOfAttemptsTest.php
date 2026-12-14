@@ -12,6 +12,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\CodeSmell\ControlFlow\ChainOfAttempts;
+use Qualimetrix\Core\Ast\CaptureInvocation;
 
 #[CoversClass(ChainOfAttempts::class)]
 final class ChainOfAttemptsTest extends TestCase
@@ -28,6 +29,10 @@ final class ChainOfAttemptsTest extends TestCase
         yield 'deferred nullsafe' => ['<?php foreach ($a as $x) { try { return fn () => $o?->parse($x); } catch (Throwable) {} }', 0];
         yield 'deferred shell' => ['<?php foreach ($a as $x) { try { return fn () => `cmd`; } catch (Throwable) {} }', 0];
         yield 'deferred eval' => ['<?php foreach ($a as $x) { try { return fn () => eval($x); } catch (Throwable) {} }', 0];
+        yield 'piped capture return' => ['<?php foreach ($a as $x) { try { return $x |> parse(...); } catch (Throwable) {} }', 1];
+        yield 'piped closure return' => ['<?php foreach ($a as $x) { try { return $x |> $parse; } catch (Throwable) {} }', 1];
+        yield 'capture called at once return' => ['<?php foreach ($a as $x) { try { return parse(?)($x); } catch (Throwable) {} }', 1];
+        yield 'deferred capture return' => ['<?php foreach ($a as $x) { try { return parse(?); } catch (Throwable) {} }', 0];
         yield 'return ends the try' => ['<?php foreach ($a as $x) { try { return work($x); } catch (Throwable) {} }', 1];
         yield 'continue skips a fallback' => ['<?php foreach ($a as $x) { try { work($x); continue; } catch (Throwable) {} fallback($x); }', 1];
         yield 'continue with nothing to skip' => ['<?php foreach ($a as $x) { try { work($x); continue; } catch (Throwable) {} }', 0];
@@ -80,9 +85,21 @@ final class ChainOfAttemptsTest extends TestCase
 
     private function firstForeach(string $code): Foreach_
     {
-        $loop = (new NodeFinder())->findFirstInstanceOf((new ParserFactory())->createForHostVersion()->parse($code) ?? [], Foreach_::class);
+        $loop = (new NodeFinder())->findFirstInstanceOf(self::marked((new ParserFactory())->createForNewestSupportedVersion()->parse($code) ?? []), Foreach_::class);
         self::assertInstanceOf(Foreach_::class, $loop);
 
         return $loop;
+    }
+
+    /**
+     * @param array<\PhpParser\Node> $ast
+     *
+     * @return array<\PhpParser\Node>
+     */
+    private static function marked(array $ast): array
+    {
+        CaptureInvocation::mark($ast);
+
+        return $ast;
     }
 }

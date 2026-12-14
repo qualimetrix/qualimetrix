@@ -11,6 +11,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\Security\DirectSinks\SecurityPatternVisitor;
+use Qualimetrix\Core\Ast\CaptureInvocation;
 
 #[CoversClass(SecurityPatternVisitor::class)]
 final class SecurityPatternVisitorTest extends TestCase
@@ -428,6 +429,41 @@ final class SecurityPatternVisitorTest extends TestCase
             'expectedCount' => 0,
         ];
 
+        yield 'superglobal piped into a partial exec application' => [
+            'code' => '<?php $_GET["cmd"] |> exec(?);',
+            'expectedCount' => 1,
+        ];
+
+        yield 'superglobal piped into a first-class system callable' => [
+            'code' => '<?php $_GET["cmd"] |> system(...);',
+            'expectedCount' => 1,
+        ];
+
+        yield 'partial exec application called at once with a superglobal' => [
+            'code' => '<?php (exec(?))($_GET["cmd"]);',
+            'expectedCount' => 1,
+        ];
+
+        yield 'first-class passthru callable called at once with a superglobal' => [
+            'code' => '<?php passthru(...)($_REQUEST["cmd"]);',
+            'expectedCount' => 1,
+        ];
+
+        yield 'piped partial exec application with a bound superglobal is one finding' => [
+            'code' => '<?php $out |> exec($_GET["cmd"], ?);',
+            'expectedCount' => 1,
+        ];
+
+        yield 'superglobal escaped before the pipe reaches exec' => [
+            'code' => '<?php $_GET["cmd"] |> escapeshellarg(...) |> exec(...);',
+            'expectedCount' => 0,
+        ];
+
+        yield 'safe value piped into exec' => [
+            'code' => '<?php "ls" |> exec(?);',
+            'expectedCount' => 0,
+        ];
+
         yield 'exec with escaped coalesced superglobal' => [
             'code' => '<?php exec("ls " . escapeshellarg($_GET["d"] ?? "."));',
             'expectedCount' => 0,
@@ -477,8 +513,9 @@ final class SecurityPatternVisitorTest extends TestCase
         $visitor = new SecurityPatternVisitor();
 
         $code = '<?php echo $_GET["name"];';
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
+        CaptureInvocation::mark($ast);
 
         $traverser = new NodeTraverser();
         $traverser->addVisitor($visitor);
@@ -494,7 +531,8 @@ final class SecurityPatternVisitorTest extends TestCase
     public function itForgetsTheReportedReadsOnReset(): void
     {
         $visitor = new SecurityPatternVisitor();
-        $ast = (new ParserFactory())->createForHostVersion()->parse('<?php $q = "SELECT * FROM t WHERE id = " . $_GET["id"];') ?? [];
+        $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse('<?php $q = "SELECT * FROM t WHERE id = " . $_GET["id"];') ?? [];
+        CaptureInvocation::mark($ast);
         $traverser = new NodeTraverser();
         $traverser->addVisitor($visitor);
 
@@ -517,8 +555,9 @@ exec($_POST["cmd"]);
 $q = "SELECT * FROM t WHERE id = " . $_GET["id"];
 PHP;
 
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
+        CaptureInvocation::mark($ast);
 
         $traverser = new NodeTraverser();
         $traverser->addVisitor($visitor);
@@ -584,6 +623,36 @@ PHP;
         yield 'partial sprintf application with an unbound format' => [
             'code' => '<?php $query = sprintf(?, $_GET["x"]);',
             'expectedCount' => 0,
+        ];
+
+        yield 'superglobal piped into a partial mysqli_query application' => [
+            'code' => '<?php $_GET["q"] |> mysqli_query($db, ?);',
+            'expectedCount' => 1,
+        ];
+
+        yield 'superglobal piped into a first-class pg_query callable' => [
+            'code' => '<?php $_POST["q"] |> pg_query(...);',
+            'expectedCount' => 1,
+        ];
+
+        yield 'partial mysqli_query application called at once with a superglobal' => [
+            'code' => '<?php mysqli_query($db, ?)($_GET["q"]);',
+            'expectedCount' => 1,
+        ];
+
+        yield 'superglobal piped into a partial SQL sprintf application' => [
+            'code' => '<?php $_GET["id"] |> sprintf("SELECT * FROM t WHERE id = %s", ?);',
+            'expectedCount' => 1,
+        ];
+
+        yield 'superglobal piped into the format of a sprintf application' => [
+            'code' => '<?php $_GET["id"] |> sprintf(?, "x");',
+            'expectedCount' => 0,
+        ];
+
+        yield 'named argument leaves the bound query in its position' => [
+            'code' => '<?php mysqli_query(?, $_GET["q"])(mysql: $db);',
+            'expectedCount' => 1,
         ];
 
         yield 'concat with intval of coalesced superglobal' => [
@@ -871,8 +940,9 @@ PHP, 'sql_injection');
     {
         $visitor = new SecurityPatternVisitor();
 
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
+        CaptureInvocation::mark($ast);
 
         $traverser = new NodeTraverser();
         $traverser->addVisitor($visitor);

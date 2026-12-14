@@ -35,6 +35,7 @@ values never import the algorithm.
 ```
 Core/
 ├── Ast/
+│   ├── CaptureInvocation.php  # Whether a capture (`f(...)`, `f(?)`) is called at once, and with what
 │   ├── FileParserInterface.php  # AST parsing contract
 │   ├── NameResolution.php  # Class-name resolution before collection
 │   ├── ParseException.php  # Parse error value

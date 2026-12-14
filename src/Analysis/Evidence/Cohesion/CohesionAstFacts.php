@@ -18,6 +18,7 @@ use PhpParser\Node\Expr\YieldFrom;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\Foreach_;
+use Qualimetrix\Core\Ast\CaptureInvocation;
 
 /** Captures what method bodies do for class cohesion: own property accesses, state hand-offs, own call edges and references. */
 final class CohesionAstFacts
@@ -25,7 +26,7 @@ final class CohesionAstFacts
     /**
      * Records what a node in a method body does now: an own property access, a hand-off of
      * own state to later code (a property bound by reference, a generator body), an own call
-     * edge (a first-class callable is a deferred one) and any other own-method reference.
+     * edge (a capture nobody calls at once is a deferred one) and any other own-method reference.
      */
     public static function captureBody(Node $node, LcomClassData $data, string $method): void
     {
@@ -70,7 +71,7 @@ final class CohesionAstFacts
 
     /**
      * The callee of an LCOM4 call edge — `$this->m()`, `self::m()` or `static::m()` with a
-     * literal name — and whether it is a first-class callable, which only names the method.
+     * literal name — and whether it is a capture nobody calls at once, which only names the method.
      *
      * @return array{string, bool}|null
      */
@@ -85,7 +86,7 @@ final class CohesionAstFacts
             return null;
         }
 
-        return [$node->name->toString(), $node->isPartialFunctionApplication()];
+        return [$node->name->toString(), !CaptureInvocation::invokes($node)];
     }
 
     private static function captureReference(Node $node, LcomClassData $data, string $method): void

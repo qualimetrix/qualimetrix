@@ -44,7 +44,7 @@ final class RfcMeasurement
         foreach ($files as $path => $code) {
             $file = RelativePath::fromString($path);
             $composite->reset();
-            $ast = (new ParserFactory())->createForHostVersion()->parse($code) ?? [];
+            $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse($code) ?? [];
             $result = $composite->collect(new SplFileInfo($path), $ast, $file);
             $classes = [];
             foreach ($rfc->getClassesWithMetrics($file) as $class) {

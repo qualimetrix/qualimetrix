@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\CodeSmell\Debug;
 
+use PhpParser\Node;
+use PhpParser\Node\Arg;
+use PhpParser\Node\ArgPlaceholder;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Name;
 use Qualimetrix\Analysis\Evidence\CodeSmell\CodeSmellLocation;
+use Qualimetrix\Core\Ast\CaptureInvocation;
 
 /** Evaluates debug-call smells and their non-output exceptions. */
 final class DebugCodeSmells
@@ -27,33 +31,35 @@ final class DebugCodeSmells
     ];
     public function location(FuncCall $node, string $subjectId): ?CodeSmellLocation
     {
-        if (!$node->name instanceof Name || $node->isPartialFunctionApplication()) {
+        $arguments = CaptureInvocation::arguments($node);
+        if (!$node->name instanceof Name || $arguments === null) {
             return null;
         }
 
         $name = $node->name->toLowerString();
-        if (!isset(self::FUNCTIONS[$name]) || $this->isReturnMode($node, self::FUNCTIONS[$name])) {
+        if (!isset(self::FUNCTIONS[$name]) || $this->isReturnMode($arguments, self::FUNCTIONS[$name])) {
             return null;
         }
 
         return new CodeSmellLocation('debug_code', $node->getStartLine(), $node->getStartTokenPos(), $subjectId, $name);
     }
 
-    private function isReturnMode(FuncCall $node, bool $hasPositionalReturn): bool
+    /** @param list<Arg|ArgPlaceholder> $arguments a placeholder for a `?` the call fills by name */
+    private function isReturnMode(array $arguments, bool $hasPositionalReturn): bool
     {
-        foreach ($hasPositionalReturn ? $node->getArgs() : [] as $argument) {
-            if ($argument->name?->toString() === 'return') {
-                return $this->isTrue($argument->value);
+        foreach ($hasPositionalReturn ? $arguments : [] as $argument) {
+            if ($argument instanceof Arg && $argument->name?->toString() === 'return') {
+                return $this->isTrue($argument);
             }
         }
 
-        $arguments = $node->getArgs();
-
-        return $hasPositionalReturn && \count($arguments) > 1 && $this->isTrue($arguments[1]->value);
+        return $hasPositionalReturn && $this->isTrue($arguments[1] ?? null);
     }
 
-    private function isTrue(mixed $value): bool
+    private function isTrue(?Node $argument): bool
     {
+        $value = $argument instanceof Arg ? $argument->value : null;
+
         return $value instanceof ConstFetch && $value->name->toLowerString() === 'true';
     }
 }

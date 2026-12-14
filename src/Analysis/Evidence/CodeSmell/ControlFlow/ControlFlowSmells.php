@@ -16,6 +16,7 @@ use PhpParser\Node\Stmt\For_;
 use PhpParser\Node\Stmt\TryCatch;
 use PhpParser\Node\Stmt\While_;
 use Qualimetrix\Analysis\Evidence\CodeSmell\CodeSmellLocation;
+use Qualimetrix\Core\Ast\CaptureInvocation;
 
 /** Evaluates control-flow code smells without owning AST traversal state. */
 final class ControlFlowSmells
@@ -42,7 +43,7 @@ final class ControlFlowSmells
     private function isExitCall(FuncCall $call): bool
     {
         return $call->name instanceof Name
-            && !$call->isPartialFunctionApplication()
+            && CaptureInvocation::invokes($call)
             && \in_array($call->name->toLowerString(), ['exit', 'die'], true);
     }
 
@@ -94,7 +95,7 @@ final class ControlFlowSmells
                 continue;
             }
             if ($current instanceof FuncCall
-                && !$current->isPartialFunctionApplication()
+                && CaptureInvocation::invokes($current)
                 && $current->name instanceof Name
                 && \in_array($current->name->toLowerString(), ['count', 'sizeof'], true)) {
                 return true;

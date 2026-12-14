@@ -25,7 +25,7 @@ final class RepeatedExpressionsTest extends TestCase
             ? "<?php if (\$value {$operator} \$value) {}"
             : "<?php \$result = \$value {$operator} \$value;";
         $binary = (new NodeFinder())->findFirstInstanceOf(
-            (new ParserFactory())->createForHostVersion()->parse($code) ?? [],
+            (new ParserFactory())->createForNewestSupportedVersion()->parse($code) ?? [],
             BinaryOp::class,
         );
         self::assertInstanceOf(BinaryOp::class, $binary);
@@ -49,13 +49,25 @@ final class RepeatedExpressionsTest extends TestCase
     {
         $finder = new NodeFinder();
         $ternaries = $finder->findInstanceOf(
-            (new ParserFactory())->createForHostVersion()->parse('<?php $a = $x ?: $x; $b = foo() ? foo() : foo();') ?? [],
+            (new ParserFactory())->createForNewestSupportedVersion()->parse('<?php $a = $x ?: $x; $b = foo() ? foo() : foo();') ?? [],
             Ternary::class,
         );
         $expressions = new RepeatedExpressions();
 
         self::assertCount(1, $expressions->findings($ternaries[0], 'file'));
         self::assertSame([], $expressions->findings($ternaries[1], 'file'));
+    }
+
+    #[Test]
+    public function itTreatsAPipeAsACallWithSideEffects(): void
+    {
+        $ternary = (new NodeFinder())->findFirstInstanceOf(
+            (new ParserFactory())->createForNewestSupportedVersion()->parse('<?php $b = ($x |> $next) ?: ($x |> $next);') ?? [],
+            Ternary::class,
+        );
+        self::assertInstanceOf(Ternary::class, $ternary);
+
+        self::assertSame([], (new RepeatedExpressions())->findings($ternary, 'file'));
     }
 
     #[Test]
@@ -68,7 +80,7 @@ final class RepeatedExpressionsTest extends TestCase
         self::assertFalse($expressions->areEqual(['key' => 1], ['key' => 2]));
         self::assertFalse($expressions->areEqual(1, '1'));
 
-        $nodes = (new NodeFinder())->findInstanceOf((new ParserFactory())->createForHostVersion()->parse('<?php $left === $right; $left === $right;') ?? [], BinaryOp::class);
+        $nodes = (new NodeFinder())->findInstanceOf((new ParserFactory())->createForNewestSupportedVersion()->parse('<?php $left === $right; $left === $right;') ?? [], BinaryOp::class);
         $nodes[0]->left->setAttribute('ignored', 'left');
         self::assertTrue($expressions->areEqual($nodes[0]->left, $nodes[1]->left));
         self::assertFalse($expressions->areEqual($nodes[0]->left, $nodes[0]->right));
@@ -97,7 +109,7 @@ final class RepeatedExpressionsTest extends TestCase
     private function binary(string $expression): BinaryOp
     {
         $binary = (new NodeFinder())->findFirstInstanceOf(
-            (new ParserFactory())->createForHostVersion()->parse("<?php {$expression};") ?? [],
+            (new ParserFactory())->createForNewestSupportedVersion()->parse("<?php {$expression};") ?? [],
             BinaryOp::class,
         );
         self::assertInstanceOf(BinaryOp::class, $binary);

@@ -17,6 +17,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\AggregationStrategy;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationIndexAwareInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
+use Qualimetrix\Core\Ast\CaptureInvocation;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 use SplFileInfo;
@@ -1064,6 +1065,34 @@ PHP;
         yield 'function with a variadic placeholder' => ['normal(?, ...);', 'normal(...);'];
     }
 
+    /**
+     * A capture called at once, and the same capture and value with nothing
+     * consuming it.
+     *
+     * @return iterable<string, array{string, string}>
+     */
+    public static function provideCapturesCalledAtOnce(): iterable
+    {
+        yield 'piped function partial application' => ['$service |> normal(?);', '$service; normal(?);'];
+        yield 'piped method first-class callable' => ['$service |> $service->run(...);', '$service; $service->run(...);'];
+        yield 'immediately called static partial application' => ['(Factory::build(?))($service);', 'Factory::build(?); $service;'];
+    }
+
+    #[Test]
+    #[DataProvider('provideCapturesCalledAtOnce')]
+    public function itCountsTheTargetOfACaptureCalledAtOnceAsAnOperand(string $calledAtOnce, string $kept): void
+    {
+        $called = $this->collectHalsteadMetrics($this->captureClass($calledAtOnce), 'CaptureFactory::capture');
+        $capture = $this->collectHalsteadMetrics($this->captureClass($kept), 'CaptureFactory::capture');
+
+        // The capture operator stays; the pipe or the call is one more
+        // operator, and the target it now runs is one more operand.
+        self::assertSame($capture->n1 + 1, $called->n1);
+        self::assertSame($capture->N1 + 1, $called->N1);
+        self::assertSame($capture->n2 + 1, $called->n2);
+        self::assertSame($capture->N2 + 1, $called->N2);
+    }
+
     #[Test]
     public function itKeepsBoundArgumentsOfAPartialApplicationAsOrdinaryOperands(): void
     {
@@ -1131,8 +1160,9 @@ class CallbackConfiguration
 }
 PHP;
 
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
+        CaptureInvocation::mark($ast);
         $visitor = new HalsteadVisitor();
         $traverser = new NodeTraverser();
         $registrar = (new DeclarationRegistrarFactory())->createForFile();
@@ -1155,8 +1185,9 @@ PHP;
 
     private function collectMetrics(string $code): MetricBag
     {
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
+        CaptureInvocation::mark($ast);
 
         $traverser = new NodeTraverser();
         $registrar = (new DeclarationRegistrarFactory())->createForFile();
@@ -1175,8 +1206,9 @@ PHP;
      */
     private function collectHalsteadMetrics(string $code, string $methodFqn): HalsteadMetrics
     {
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
+        CaptureInvocation::mark($ast);
 
         $visitor = new HalsteadVisitor();
         $traverser = new NodeTraverser();

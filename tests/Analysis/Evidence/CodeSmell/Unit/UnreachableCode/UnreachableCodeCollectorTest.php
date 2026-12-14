@@ -14,6 +14,7 @@ use Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeVisit
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\AggregationStrategy;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationIndexAwareInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory;
+use Qualimetrix\Core\Ast\CaptureInvocation;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 use SplFileInfo;
 
@@ -840,6 +841,48 @@ PHP);
     }
 
     #[Test]
+    public function itTreatsAnExitCaptureCalledAtOnceAsTerminal(): void
+    {
+        $metrics = $this->collectMetrics(<<<'PHP'
+<?php
+
+namespace App;
+
+class Runner
+{
+    public function piped(int $code): void
+    {
+        $code |> \exit(...);
+        $dead = 1;
+    }
+
+    public function pipedPartial(int $code): void
+    {
+        $code |> \die(?);
+        $dead = 1;
+    }
+
+    public function calledAtOnce(int $code): void
+    {
+        (\exit(?))($code);
+        $dead = 1;
+    }
+
+    public function pipedIntoACapture(int $code): \Closure
+    {
+        $stop = $code |> \exit(?)(?);
+        return $stop;
+    }
+}
+PHP);
+
+        self::assertSame(1, $metrics->get('code-smell.unreachable-code:App\Runner::piped'));
+        self::assertSame(1, $metrics->get('code-smell.unreachable-code:App\Runner::pipedPartial'));
+        self::assertSame(1, $metrics->get('code-smell.unreachable-code:App\Runner::calledAtOnce'));
+        self::assertSame(0, $metrics->get('code-smell.unreachable-code:App\Runner::pipedIntoACapture'));
+    }
+
+    #[Test]
     public function itResetsReachabilityAtAGotoLabelInsideANestedList(): void
     {
         $metrics = $this->collectMetrics(<<<'PHP'
@@ -891,8 +934,9 @@ PHP);
 
     private function collectMetrics(string $code): \Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag
     {
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
+        CaptureInvocation::mark($ast);
 
         $traverser = new NodeTraverser();
         $registrar = (new DeclarationRegistrarFactory())->createForFile();

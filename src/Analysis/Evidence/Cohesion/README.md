@@ -123,7 +123,8 @@ point.
 LCOM4 counts connected groups of instance methods through shared property
 access or calls to instance methods through `$this`, `self`, or `static`,
 including first-class callables and PHP 8.6 partial applications of those
-calls; no other syntactic form adds an
+calls (a deferred edge, or an immediate one when the pipe or an immediate call
+runs the capture at once); no other syntactic form adds an
 edge, so LCOM4 and TCC/LCC read the same call map as before initialization
 helpers existed.
 Method names follow PHP's case-insensitive matching. Constructors and destructors are excluded
@@ -142,7 +143,7 @@ registers behaviour and is never a candidate. Every other method — public and
 protected ones (even when the constructor calls them), static methods and
 `exclude_methods` entries — is a root of ordinary use, and so are the callees
 of deferred calls made by lifecycle bodies and candidates. Every closure, arrow
-function, first-class callable and partial application counts as deferred,
+function, and first-class callable or partial application kept for later counts as deferred,
 including one the
 constructor invokes at once (`array_map(fn ($i) => $this->wrap($i), ...)`):
 the approximation keeps such callees in the graph rather than telling

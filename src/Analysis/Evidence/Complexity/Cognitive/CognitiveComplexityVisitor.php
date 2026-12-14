@@ -11,6 +11,7 @@ use PhpParser\Node\Expr\BinaryOp\BooleanAnd;
 use PhpParser\Node\Expr\BinaryOp\BooleanOr;
 use PhpParser\Node\Expr\BinaryOp\LogicalAnd;
 use PhpParser\Node\Expr\BinaryOp\LogicalOr;
+use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Match_;
@@ -42,6 +43,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\ResettableVisitorInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorCallableScope;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorMethodTrackingTrait;
+use Qualimetrix\Core\Ast\CaptureInvocation;
 use Qualimetrix\Core\Ast\ResolvedName;
 use Qualimetrix\Core\Path\RelativePath;
 use SplObjectStorage;
@@ -83,7 +85,9 @@ use SplObjectStorage;
  *   (including aliases and namespace-relative names), or a function calling
  *   itself by its short, fully qualified or namespace-relative name.
  *   A cycle through other methods, and a call through a variable or a
- *   callable, is not detected.
+ *   callable, is not detected. A first-class callable or a partial
+ *   application of the unit itself is a self-call only when the pipe or an
+ *   immediate call consumes it at once.
  *
  * @see https://www.sonarsource.com/docs/CognitiveComplexity.pdf
  *
@@ -490,7 +494,7 @@ final class CognitiveComplexityVisitor extends NodeVisitorAbstract implements De
     private function isRecursiveCall(Node $node, string $unit): bool
     {
         $scope = $this->scopes[$unit] ?? null;
-        if ($scope === null) {
+        if ($scope === null || $node instanceof CallLike && !CaptureInvocation::invokes($node)) {
             return false;
         }
 

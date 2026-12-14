@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\Complexity\Cognitive\CognitiveComplexityVisitor;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory;
+use Qualimetrix\Core\Ast\CaptureInvocation;
 use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Core\Path\RelativePath;
 
@@ -29,7 +30,7 @@ final class CognitiveComplexityVisitorTest extends TestCase
     public function itComputesComplexity(string $code, array $expected): void
     {
         $visitor = new CognitiveComplexityVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
         NameResolution::resolve($ast);
 
@@ -679,7 +680,7 @@ class Service
 PHP;
 
         $visitor = new CognitiveComplexityVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
         NameResolution::resolve($ast);
 
@@ -717,7 +718,7 @@ class Service
 PHP;
 
         $visitor = new CognitiveComplexityVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
         NameResolution::resolve($ast);
 
@@ -732,6 +733,39 @@ PHP;
 
         // +1 (if) + 1 (recursion) = 2
         self::assertSame(2, $complexities['App\Service::process']);
+    }
+
+    /**
+     * @return iterable<string, array{string, int}>
+     */
+    public static function provideSelfCaptures(): iterable
+    {
+        yield 'own first-class callable kept for later' => ['$later = $this->process(...);', 0];
+        yield 'own partial application kept for later' => ['$later = self::process(?);', 0];
+        yield 'own capture piped into' => ['$value |> $this->process(...);', 1];
+        yield 'own partial application piped into' => ['$value |> static::process(?);', 1];
+        yield 'own capture called at once' => ['$this->process(...)($value);', 1];
+    }
+
+    #[Test]
+    #[DataProvider('provideSelfCaptures')]
+    public function itCountsAnOwnCaptureAsRecursionOnlyWhenCalledAtOnce(string $statement, int $expected): void
+    {
+        $code = "<?php\nnamespace App;\nclass Service\n{\n    public function process(\$value = null) {\n        {$statement}\n    }\n}\n";
+
+        $visitor = new CognitiveComplexityVisitor();
+        $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse($code) ?? [];
+        NameResolution::resolve($ast);
+        CaptureInvocation::mark($ast);
+
+        $traverser = new NodeTraverser();
+        $registrar = (new DeclarationRegistrarFactory())->createForFile();
+        $traverser->addVisitor($registrar);
+        $visitor->useDeclarationIndex($registrar->index());
+        $traverser->addVisitor($visitor);
+        $traverser->traverse($ast);
+
+        self::assertSame($expected, $visitor->getComplexities()['App\Service::process']);
     }
 
     /**
@@ -755,7 +789,7 @@ class Service
 PHP;
 
         $visitor = new CognitiveComplexityVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
         NameResolution::resolve($ast);
 
@@ -793,7 +827,7 @@ class Service
 PHP;
 
         $visitor = new CognitiveComplexityVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
         NameResolution::resolve($ast);
 
@@ -832,7 +866,7 @@ function nestedElse($a, $b, $c) {
 PHP;
 
         $visitor = new CognitiveComplexityVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
         NameResolution::resolve($ast);
 
@@ -886,7 +920,7 @@ class Outer
 PHP;
 
         $visitor = new CognitiveComplexityVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
         NameResolution::resolve($ast);
 
@@ -927,7 +961,7 @@ class MyClass
 PHP;
 
         $visitor = new CognitiveComplexityVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
         NameResolution::resolve($ast);
 
@@ -961,7 +995,7 @@ function myRecursive($n) {
 PHP;
 
         $visitor = new CognitiveComplexityVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
         NameResolution::resolve($ast);
 
@@ -987,7 +1021,7 @@ PHP;
         $code = '<?php function f($a, $b, $c) { if ($a) { if ($b) {} elseif ($c) {} } }';
 
         $visitor = new CognitiveComplexityVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
         NameResolution::resolve($ast);
 
@@ -1035,7 +1069,7 @@ class Outer
 PHP;
 
         $visitor = new CognitiveComplexityVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
         NameResolution::resolve($ast);
 
@@ -1077,7 +1111,7 @@ class Outer
 PHP;
 
         $visitor = new CognitiveComplexityVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
         NameResolution::resolve($ast);
 
@@ -1114,7 +1148,7 @@ function f($a, $b) {
 PHP;
 
         $visitor = new CognitiveComplexityVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
         NameResolution::resolve($ast);
 
@@ -1152,7 +1186,7 @@ function f() {
 PHP;
 
         $visitor = new CognitiveComplexityVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
         NameResolution::resolve($ast);
 
@@ -1193,7 +1227,7 @@ function outer($a, $b) {
 PHP;
 
         $visitor = new CognitiveComplexityVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
         NameResolution::resolve($ast);
 
@@ -1231,7 +1265,7 @@ function outer($a, $b, $c) {
 PHP;
 
         $visitor = new CognitiveComplexityVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
         NameResolution::resolve($ast);
 
@@ -1265,7 +1299,7 @@ function foo($n) {
 PHP;
 
         $visitor = new CognitiveComplexityVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
         NameResolution::resolve($ast);
 
@@ -1299,7 +1333,7 @@ function factorial($n) {
 PHP;
 
         $visitor = new CognitiveComplexityVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
         NameResolution::resolve($ast);
 
@@ -1337,7 +1371,7 @@ class Child
 PHP;
 
         $visitor = new CognitiveComplexityVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
         NameResolution::resolve($ast);
 
@@ -1375,7 +1409,7 @@ class Service
 PHP;
 
         $visitor = new CognitiveComplexityVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
         NameResolution::resolve($ast);
 
@@ -1396,7 +1430,7 @@ PHP;
     public function itResetsState(): void
     {
         $visitor = new CognitiveComplexityVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
 
         $code1 = <<<'PHP'
 <?php
@@ -1470,7 +1504,7 @@ class Service
 PHP;
 
         $visitor = new CognitiveComplexityVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
         NameResolution::resolve($ast);
 
@@ -1524,7 +1558,7 @@ function f($a, $b) {
 PHP;
 
         $visitor = new CognitiveComplexityVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
         NameResolution::resolve($ast);
 
@@ -1544,7 +1578,7 @@ PHP;
     #[Test]
     public function itRefusesAnElseWithALoneIfWhenTheParserLeftNoEndPosition(): void
     {
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse('<?php function f($a, $b) { if ($a) {} else if ($b) {} }') ?? [];
         NameResolution::resolve($ast);
         $outerIf = (new NodeFinder())->findFirstInstanceOf($ast, If_::class);
@@ -1569,7 +1603,7 @@ PHP;
         $code = '<?php function f($a, $b) { $a ??= $b ?? 1; return $a ? 1 : 2; }';
 
         $visitor = new CognitiveComplexityVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
         NameResolution::resolve($ast);
 
@@ -1606,7 +1640,7 @@ class Service
 PHP;
 
         $visitor = new CognitiveComplexityVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
         NameResolution::resolve($ast);
 
@@ -1638,7 +1672,7 @@ PHP;
     public function itFollowsTheWhitepaperSpecification(string $code, array $expected, ?int $whitepaperTotal = null): void
     {
         $visitor = new CognitiveComplexityVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
         NameResolution::resolve($ast);
 

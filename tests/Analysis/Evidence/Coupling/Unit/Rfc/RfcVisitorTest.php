@@ -12,6 +12,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcClassFacts;
 use Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcVisitor;
+use Qualimetrix\Core\Ast\CaptureInvocation;
 use Qualimetrix\Tests\Analysis\Evidence\Coupling\Support\Rfc\RfcMeasurement;
 
 #[CoversClass(RfcVisitor::class)]
@@ -816,8 +817,9 @@ class Profile
 PHP;
 
         $visitor = new RfcVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
+        CaptureInvocation::mark($ast);
         \Qualimetrix\Core\Ast\NameResolution::resolve($ast);
 
         $traverser = new NodeTraverser();
@@ -848,8 +850,9 @@ class Profile
 PHP;
 
         $visitor = new RfcVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
+        CaptureInvocation::mark($ast);
         \Qualimetrix\Core\Ast\NameResolution::resolve($ast);
 
         $traverser = new NodeTraverser();
@@ -885,8 +888,9 @@ class Captures
 PHP;
 
         $visitor = new RfcVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
+        CaptureInvocation::mark($ast);
         \Qualimetrix\Core\Ast\NameResolution::resolve($ast);
 
         $traverser = new NodeTraverser();
@@ -929,10 +933,34 @@ PHP;
     }
 
     #[Test]
+    public function itTreatsCapturesCalledAtOnceAsRfcExecution(): void
+    {
+        $code = <<<'PHP'
+<?php
+class Partials
+{
+    public function capture(object $service, int $x): void
+    {
+        $x |> external(?);
+        $x |> $service->run(...);
+        (Factory::build(?, 1))($x);
+        $later = $service->stop(...);
+    }
+}
+PHP;
+
+        $data = RfcMeasurement::byName(RfcMeasurement::measure(['Case.php' => $code]))['Partials'];
+
+        // M = 1; external(), run() and build() are called, stop() is only captured.
+        self::assertSame(4, $data->get('coupling.rfc'));
+        self::assertSame(3, $data->get('coupling.rfc-external'));
+    }
+
+    #[Test]
     public function itClearsStateOnReset(): void
     {
         $visitor = new RfcVisitor();
-        $parser = (new ParserFactory())->createForHostVersion();
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
 
         $code1 = <<<'PHP'
 <?php

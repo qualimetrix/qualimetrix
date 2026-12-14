@@ -29,6 +29,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricReach;
 use Qualimetrix\Analysis\Evidence\Measurement\FileMeasurement\CompositeCollector;
 use Qualimetrix\Analysis\Evidence\Measurement\Repository\InMemoryMetricRepository;
+use Qualimetrix\Core\Ast\CaptureInvocation;
 use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Profiler\Contract\ProfilerInterface;
@@ -106,7 +107,8 @@ class Candidate {
     }
 }
 PHP;
-        $ast = (new ParserFactory())->createForHostVersion()->parse($source) ?? [];
+        $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse($source) ?? [];
+        CaptureInvocation::mark($ast);
         NameResolution::resolve($ast);
         $visitor = new LcomVisitor();
         $traverser = new NodeTraverser();
@@ -455,6 +457,14 @@ PHP;
         ];
         yield 'lifecycle and helper names fold case' => [
             'class Candidate { public function __CONSTRUCT() { $this->HELPER(1); } private function helper(int $c): void ' . $throws . ' ' . $readers . ' }',
+            2, 1,
+        ];
+        yield 'helper capture the constructor pipes into is called now' => [
+            'class Candidate { public function __construct() { 1 |> $this->helper(?); } private function helper(int $c): void ' . $throws . ' ' . $readers . ' }',
+            2, 1,
+        ];
+        yield 'helper capture the constructor calls at once is called now' => [
+            'class Candidate { public function __construct() { $this->helper(...)(1); } private function helper(int $c): void ' . $throws . ' ' . $readers . ' }',
             2, 1,
         ];
         yield 'static caller keeps the helper' => [
@@ -815,7 +825,8 @@ PHP;
     /** @param list<string> $excludedMethods */
     private static function measureCandidate(string $members, array $excludedMethods = []): MetricBag
     {
-        $ast = (new ParserFactory())->createForHostVersion()->parse('<?php namespace App; ' . $members) ?? [];
+        $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse('<?php namespace App; ' . $members) ?? [];
+        CaptureInvocation::mark($ast);
         NameResolution::resolve($ast);
         $lcomVisitor = new LcomVisitor();
         $tccVisitor = new TccLccVisitor();
