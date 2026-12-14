@@ -7025,6 +7025,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itForgetsTheReportedReadsOnReset
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itGetsLocationsByType
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itNamesTheReadEachQueryReportsWhenASubqueryHidesBehindACall
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itReportsAPipedQueryOnceWhenTheSinkBindsAnotherRead
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itReportsASuperglobalReadOnceWhateverWrapsIt"command function with a backtick command"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itReportsASuperglobalReadOnceWhateverWrapsIt"command function with an interpolated command as is"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itReportsASuperglobalReadOnceWhateverWrapsIt"command function with an interpolated command assigned"
@@ -12212,6 +12213,7 @@ Available tests:
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"surplus to the variadic position"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"too few arguments throw before the target runs"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"unpacked argument keeps later placeholders"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"unpacked argument keeps the named placeholder it may fill"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itRefusesACaptureFromAnUnmarkedAst
  - Qualimetrix\Tests\Core\Unit\Ast\NameResolutionTest::itAnnotatesTheOriginalNameNodesBeforeConsumersVisitTheirParents
  - Qualimetrix\Tests\Core\Unit\Ast\NameResolutionTest::itCollectsAliasErrorsWithoutFailingTheFile

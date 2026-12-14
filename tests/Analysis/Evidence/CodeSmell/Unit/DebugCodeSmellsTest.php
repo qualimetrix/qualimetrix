@@ -51,7 +51,7 @@ final class DebugCodeSmellsTest extends TestCase
     public function itTreatsAnOutputCaptureCalledAtOnceAsDebugCode(): void
     {
         $calls = (new NodeFinder())->find(
-            self::marked((new ParserFactory())->createForNewestSupportedVersion()->parse('<?php $x |> var_dump(?); $x |> var_dump(...); (print_r(?))($x); dd(...)($x); $x |> print_r(?, true); $x |> var_export(?, return: true); print_r(?, true)(value: $x);') ?? []),
+            self::marked((new ParserFactory())->createForNewestSupportedVersion()->parse('<?php $x |> var_dump(?); $x |> var_dump(...); (print_r(?))($x); dd(...)($x); $x |> print_r(?, true); $x |> var_export(?, return: true); print_r(?, true)(value: $x); print_r(return: ?, value: true)(...$flags); print_r(value: $x, return: ?)(true);') ?? []),
             static fn(\PhpParser\Node $node): bool => $node instanceof FuncCall && $node->name instanceof \PhpParser\Node\Name,
         );
         $smells = new DebugCodeSmells();
@@ -62,7 +62,7 @@ final class DebugCodeSmellsTest extends TestCase
             $found[] = $smells->location($call, 'file')?->type;
         }
 
-        self::assertSame(['debug_code', 'debug_code', 'debug_code', 'debug_code', null, null, null], $found);
+        self::assertSame(['debug_code', 'debug_code', 'debug_code', 'debug_code', null, null, null, 'debug_code', null], $found);
     }
 
     #[Test]

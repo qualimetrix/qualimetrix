@@ -163,6 +163,11 @@ final class CaptureInvocation
                     return null;
                 }
                 $spread = $spread || $next?->unpack === true;
+                if ($next !== null && $next->unpack && $raw->name !== null) {
+                    // An unpacked argument may not reach a named `?`: keep both.
+                    array_push($arguments, $next, $raw);
+                    continue;
+                }
                 $arguments[] = match (true) {
                     $next === null => $raw,
                     $raw->name === null || $next->unpack => $next,

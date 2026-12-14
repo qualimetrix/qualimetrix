@@ -53,7 +53,9 @@ final class DebugCodeSmells
             }
         }
 
-        return $hasPositionalReturn && $this->isTrue($arguments[1] ?? null);
+        $positional = array_values(array_filter($arguments, static fn(Node $argument): bool => !$argument instanceof Arg || $argument->name === null));
+
+        return $hasPositionalReturn && $this->isTrue($positional[1] ?? null);
     }
 
     private function isTrue(?Node $argument): bool

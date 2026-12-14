@@ -50,6 +50,7 @@ final class CaptureInvocationTest extends TestCase
         yield 'surplus discarded without a variadic placeholder' => ['t(?, 1)($a, $b);', 't($a, 1)'];
         yield 'named arguments follow' => ['t(?, ...)($a, c: $c);', 't($a, c: $c)'];
         yield 'unpacked argument keeps later placeholders' => ['t(?, ?, 1)(...$all);', 't(...$all, ?, 1)'];
+        yield 'unpacked argument keeps the named placeholder it may fill' => ['t(return: ?, value: 1)(...$all);', 't(...$all, return: ?, value: 1)'];
         yield 'arguments after an unpacked one are kept' => ['t(?, ?)(...$none, ...$all);', 't(...$none, ?, ...$all)'];
         yield 'named argument keeps the placeholder it may fill' => ['t(?, 2)(a: $a);', 't(?, 2, a: $a)'];
         yield 'named argument after positional ones' => ['t(?, ?, 3)($a, b: $b);', 't($a, ?, 3, b: $b)'];

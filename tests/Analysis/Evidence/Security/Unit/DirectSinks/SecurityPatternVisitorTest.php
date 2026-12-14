@@ -554,6 +554,19 @@ PHP;
     }
 
     #[Test]
+    public function itReportsAPipedQueryOnceWhenTheSinkBindsAnotherRead(): void
+    {
+        $visitor = new SecurityPatternVisitor();
+        $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse('<?php ("SELECT " . $_GET["a"]) |> pg_query_params($conn, ?, $_GET["b"]);') ?? [];
+        CaptureInvocation::mark($ast);
+        $traverser = new NodeTraverser();
+        $traverser->addVisitor($visitor);
+        $traverser->traverse($ast);
+
+        self::assertCount(1, $visitor->getLocationsByType('sql_injection'));
+    }
+
+    #[Test]
     public function itForgetsTheReportedReadsOnReset(): void
     {
         $visitor = new SecurityPatternVisitor();
