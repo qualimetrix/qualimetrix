@@ -20,9 +20,11 @@ use PhpParser\Node\MatchArm;
  * ternary, `?:`, `??`, `??=` or `match`, the assigned value of `=` and the
  * cloned value of `clone`, recursively.
  *
- * A capture, a closure and a `new` object are truthy and never null: when
- * every alternative on the left of `?:` or `??` is one, the right side never
- * runs. A `match` no arm matches throws, so it has only its arms.
+ * A capture and a closure are truthy and never null, and a `new` object is
+ * never null: when every alternative on the left of `?:` is truthy, or on the
+ * left of `??` never null, the right side never runs. A `new` object may be
+ * falsy (`new SimpleXMLElement('<a/>')`). A `match` no arm matches throws, so
+ * it has only its arms.
  */
 final class ConditionalValue
 {
@@ -31,8 +33,8 @@ final class ConditionalValue
     {
         return match (true) {
             $expr instanceof Ternary && $expr->if !== null => [...self::alternatives($expr->if), ...self::alternatives($expr->else)],
-            $expr instanceof Ternary => self::unlessObjects($expr->cond, $expr->else),
-            $expr instanceof Coalesce => self::unlessObjects($expr->left, $expr->right),
+            $expr instanceof Ternary => self::unless($expr->cond, $expr->else, self::isTruthy(...)),
+            $expr instanceof Coalesce => self::unless($expr->left, $expr->right, self::isNeverNull(...)),
             $expr instanceof Match_ => array_merge(...array_map(static fn(MatchArm $arm): array => self::alternatives($arm->body), $expr->arms)),
             $expr instanceof Assign, $expr instanceof Clone_ => self::alternatives($expr->expr),
             $expr instanceof AssignOp\Coalesce => [$expr->var, ...self::alternatives($expr->expr)],
@@ -41,19 +43,27 @@ final class ConditionalValue
     }
 
     /**
-     * The alternatives of `$left ?: $right` or `$left ?? $right`.
+     * The alternatives of `$left ?: $right` or `$left ?? $right`: the right side's
+     * only when some left alternative may fail $keepsLeft.
+     *
+     * @param callable(Expr): bool $keepsLeft
      *
      * @return list<Expr>
      */
-    private static function unlessObjects(Expr $left, Expr $right): array
+    private static function unless(Expr $left, Expr $right, callable $keepsLeft): array
     {
         $alternatives = self::alternatives($left);
 
-        return array_all($alternatives, self::isObject(...)) ? $alternatives : [...$alternatives, ...self::alternatives($right)];
+        return array_all($alternatives, $keepsLeft) ? $alternatives : [...$alternatives, ...self::alternatives($right)];
     }
 
-    private static function isObject(Expr $expr): bool
+    private static function isTruthy(Expr $expr): bool
     {
-        return $expr instanceof FunctionLike || $expr instanceof New_ || CaptureInvocation::isCapture($expr);
+        return $expr instanceof FunctionLike || CaptureInvocation::isCapture($expr);
+    }
+
+    private static function isNeverNull(Expr $expr): bool
+    {
+        return $expr instanceof New_ || self::isTruthy($expr);
     }
 }

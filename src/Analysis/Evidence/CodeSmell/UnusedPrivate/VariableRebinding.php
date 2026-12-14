@@ -23,6 +23,9 @@ use PhpParser\NodeFinder;
  * Whether code gives a local variable a new value or binds it: an assignment, a reference, a
  * loop or catch target, `global`, `static`, `unset` or a by-reference closure use.
  *
+ * Only the code of the variable's own scope is read ({@see LocalScope}): a write in a nested
+ * closure reaches it only through a by-reference closure use.
+ *
  * A write through `extract()`, `$$name` or a by-reference argument is not seen.
  */
 final class VariableRebinding
@@ -30,7 +33,7 @@ final class VariableRebinding
     /** @param array<Node> $nodes */
     public static function occursIn(array $nodes, string $name): bool
     {
-        return (new NodeFinder())->findFirst($nodes, static fn(Node $node): bool => self::rebinds($node, $name)) !== null;
+        return array_any(LocalScope::nodes($nodes), static fn(Node $node): bool => self::rebinds($node, $name));
     }
 
     private static function rebinds(Node $node, string $name): bool

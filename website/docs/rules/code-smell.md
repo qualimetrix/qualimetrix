@@ -18,9 +18,10 @@ is `App\var_dump`, not the built-in), a qualified name (`Foo\var_dump()`) and a
 string-literal callee (`'var_dump'($x)`). The rules that look for a function by
 name (`debug-code`, `exit`, `count-in-loop`, `unreachable-code`, `error-suppression`)
 and the security rules read all of them alike. An unqualified function inside a
-namespace without an import is read as the global one: PHP falls back to it unless
-a function of that name exists in the namespace, declared in another file, and
-the analysis does not see across files.
+namespace without an import calls the namespaced function when the same file
+declares it unconditionally in that namespace, and is otherwise read as the
+global one: PHP falls back to it unless a function of that name is declared in
+another file, and the analysis does not see across files.
 
 ---
 
@@ -820,7 +821,7 @@ Detects identical sub-expressions that indicate copy-paste errors or logic bugs.
 5. **Duplicate switch cases** (`duplicate_switch_case`) -- the same `case` value repeated in a `switch`, where only the first case is ever entered.
 
 Operators with legitimate identical-operand use cases are not flagged: `+`, `*`, `**`, `.`, `&`, `|`, `<<`, `>>`.
-Expressions are compared as PHP reads them, not as they are spelled: `true`/`TRUE`, `null`/`NULL`, a class name in any letter case or spelling (`Foo::BAR`, `foo::BAR`, `\App\Foo::BAR`, `namespace\Foo::BAR`), `$a[0]` and `$a['0']`, and `$a->x` and `$a->{'x'}` are the same. A class constant name stays case-sensitive, and a constant such as `PHP_INT_MAX` and `\PHP_INT_MAX` inside a namespace are not assumed equal.
+Expressions are compared as PHP reads them, not as they are spelled: `true`/`TRUE`, `null`/`NULL`, a class name in any letter case or spelling (`Foo::BAR`, `foo::BAR`, `\App\Foo::BAR`, `namespace\Foo::BAR`), and `$a->x` and `$a->{'x'}` are the same. A class constant name stays case-sensitive, a `::class` string keeps its written case (`Foo::class` and `foo::class` differ), `$a[0]` and `$a['0']` are not assumed equal (an `ArrayAccess` object receives an int and a string key), and a constant such as `PHP_INT_MAX` and `\PHP_INT_MAX` inside a namespace are not assumed equal.
 
 Side effects are treated differently per pattern:
 
@@ -979,7 +980,7 @@ Detects code that can never be executed because it appears after a terminal stat
 
 Every statement list of a method, function, closure or property hook is checked on its own: the body itself and each block nested in `if`/`elseif`/`else`, loops, `try`/`catch`/`finally`, `switch` cases and plain blocks. A dead statement is counted once, without looking inside it, and a `goto` label makes the statements after it reachable again. A `break` placed after a `return` in a `switch` case is unreachable too and is counted.
 
-Terminality is decided per statement list, without flow analysis across branches: code after an `if`/`else` whose every branch returns is not reported. Within one expression statement, a conditional (`?:`, `??`, `match`), an assignment or a conditional the pipe calls ends the run only when every value it may take does: `$c ? exit(1) : throw $e;`, `$code |> ($c ? exit(...) : die(...));` and `$status = exit(1);`, `echo exit(1);` and `print exit(1);` are terminal, `$c ? exit(1) : log($c);` is not. A `match` whose arms all end the run is terminal with or without `default`, since a value no arm matches throws.
+Terminality is decided per statement list, without flow analysis across branches: code after an `if`/`else` whose every branch returns is not reported. Within one expression statement, a conditional (`?:`, `??`, `match`), an assignment or a conditional the pipe calls ends the run only when every value it may take does: `$c ? exit(1) : throw $e;`, `$code |> ($c ? exit(...) : die(...));` and `$status = exit(1);`, `echo exit(1);` and `print exit(1);` are terminal, `$c ? exit(1) : log($c);` is not. A `match` whose arms all end the run is terminal with or without `default`, since a value no arm matches throws. A condition, the left side of `??` and a `match` subject are always evaluated, so a terminal one ends the run too (`exit(1) ?: 2;`); other operands, such as a call argument, are not followed.
 
 <!-- llms:skip-end -->
 

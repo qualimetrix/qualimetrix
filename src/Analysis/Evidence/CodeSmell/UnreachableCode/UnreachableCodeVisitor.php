@@ -233,7 +233,9 @@ final class UnreachableCodeVisitor extends NodeVisitorAbstract implements Declar
      * `\die()` and `'exit'()` parse as function calls since PHP 8.4, and an
      * `exit(...)` the pipe or an immediate call consumes exits as well. A
      * conditional (`?:`, `??`, `match`), an assignment or a consumer ends the run
-     * only when every value it may take or call does.
+     * when every value it may take or call does, and a conditional also when the
+     * operand it always evaluates first does: the condition of a ternary, the
+     * left side of `??` or the subject of `match`.
      */
     private function isTerminalExpression(Expr $expr): bool
     {
@@ -246,15 +248,32 @@ final class UnreachableCodeVisitor extends NodeVisitorAbstract implements Declar
         if ($expr instanceof Expr\Print_) {
             return $this->isTerminalExpression($expr->expr);
         }
+        return $this->endsThroughOperands($expr);
+    }
+
+    /** A conditional or a consumer: by the operand it evaluates first, then by every value it may take or call. */
+    private function endsThroughOperands(Expr $expr): bool
+    {
+        $evaluatedFirst = self::evaluatedFirst($expr);
+        if ($evaluatedFirst !== null && $this->isTerminalExpression($evaluatedFirst)) {
+            return true;
+        }
         $alternatives = ConditionalValue::alternatives($expr);
         if ($alternatives !== [$expr]) {
             return array_all($alternatives, $this->isTerminalExpression(...));
         }
         $callee = CaptureMarking::callee($expr);
-        if ($callee !== null) {
-            return array_all(ConditionalValue::alternatives($callee), $this->isTerminalExpression(...));
-        }
 
-        return false;
+        return $callee !== null && array_all(ConditionalValue::alternatives($callee), $this->isTerminalExpression(...));
+    }
+
+    /** The operand a conditional always evaluates before choosing a branch. */
+    private static function evaluatedFirst(Expr $expr): ?Expr
+    {
+        return match (true) {
+            $expr instanceof Expr\Ternary, $expr instanceof Expr\Match_ => $expr->cond,
+            $expr instanceof Expr\BinaryOp && $expr->getOperatorSigil() === '??' => $expr->left,
+            default => null,
+        };
     }
 }

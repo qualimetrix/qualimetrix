@@ -44,6 +44,12 @@ final class UnusedPrivateClassData
         public readonly int $startFilePos = 0,
     ) {}
 
+    /** The fully qualified name of the class. */
+    public function qualifiedName(): string
+    {
+        return $this->namespace === null || $this->namespace === '' ? $this->className : $this->namespace . '\\' . $this->className;
+    }
+
     /**
      * Records the dynamic access a declared magic method opens for the whole class, whatever its
      * visibility and letter case, and whether it is declared in the class or in a used trait.

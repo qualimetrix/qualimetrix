@@ -9,6 +9,7 @@ use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\NullableType;
 use PhpParser\Node\UnionType;
+use Qualimetrix\Core\Ast\OwnClass;
 
 /**
  * Parameters that hold an object of this class: typed `self`, the own name, `?self` or `self|null`,
@@ -50,6 +51,6 @@ final class SameClassParameters
             return \count($others) === 1 && \count($type->types) === 2 && self::isOwnType($others[0], $data);
         }
 
-        return $type instanceof Node\Name && OwnClassReference::node($type, $data);
+        return $type instanceof Node\Name && OwnClass::denotes($type, $data->qualifiedName());
     }
 }

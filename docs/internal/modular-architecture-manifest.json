@@ -2450,6 +2450,13 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\RepeatedExpression\\ClassSpelling": {
+      "path": "src/Analysis/Evidence/CodeSmell/RepeatedExpression/ClassSpelling.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.CodeSmell",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\RepeatedExpression\\EquivalentSpellings": {
       "path": "src/Analysis/Evidence/CodeSmell/RepeatedExpression/EquivalentSpellings.php",
       "kind": "class",
@@ -2550,6 +2557,13 @@
     },
     "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\LiteralCallableUse": {
       "path": "src/Analysis/Evidence/CodeSmell/UnusedPrivate/LiteralCallableUse.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.CodeSmell",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\LocalScope": {
+      "path": "src/Analysis/Evidence/CodeSmell/UnusedPrivate/LocalScope.php",
       "kind": "class",
       "owner": "Analysis.Evidence.CodeSmell",
       "visibility": "internal",
@@ -2854,20 +2868,6 @@
     },
     "Qualimetrix\\Analysis\\Evidence\\Cohesion\\LcomVisitor": {
       "path": "src/Analysis/Evidence/Cohesion/LcomVisitor.php",
-      "kind": "class",
-      "owner": "Analysis.Evidence.Cohesion",
-      "visibility": "internal",
-      "consumers": []
-    },
-    "Qualimetrix\\Analysis\\Evidence\\Cohesion\\OwnReference\\CallablePair": {
-      "path": "src/Analysis/Evidence/Cohesion/OwnReference/CallablePair.php",
-      "kind": "class",
-      "owner": "Analysis.Evidence.Cohesion",
-      "visibility": "internal",
-      "consumers": []
-    },
-    "Qualimetrix\\Analysis\\Evidence\\Cohesion\\OwnReference\\OwnClass": {
-      "path": "src/Analysis/Evidence/Cohesion/OwnReference/OwnClass.php",
       "kind": "class",
       "owner": "Analysis.Evidence.Cohesion",
       "visibility": "internal",
@@ -19327,15 +19327,7 @@
         },
         {
           "owner": "Analysis.Evidence.CodeSmell",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\OwnClassReference"
-        },
-        {
-          "owner": "Analysis.Evidence.CodeSmell",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\OwnMemberText"
-        },
-        {
-          "owner": "Analysis.Evidence.Cohesion",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Cohesion\\OwnReference\\OwnClass"
         },
         {
           "owner": "Analysis.Evidence.Cohesion",
@@ -19367,6 +19359,13 @@
         }
       ]
     },
+    "Qualimetrix\\Core\\Ast\\CallablePair": {
+      "path": "src/Core/Ast/CallablePair.php",
+      "kind": "class",
+      "owner": "Core.Neutral",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Core\\Ast\\CaptureInvocation": {
       "path": "src/Core/Ast/CaptureInvocation.php",
       "kind": "class",
@@ -19388,10 +19387,6 @@
         {
           "owner": "Analysis.Evidence.CodeSmell",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnreachableCode\\UnreachableCodeVisitor"
-        },
-        {
-          "owner": "Analysis.Evidence.Cohesion",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Cohesion\\OwnReference\\OwnClass"
         },
         {
           "owner": "Analysis.Evidence.Cohesion",
@@ -19438,10 +19433,6 @@
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnreachableCode\\UnreachableCodeVisitor"
         },
         {
-          "owner": "Analysis.Evidence.Cohesion",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Cohesion\\OwnReference\\OwnClass"
-        },
-        {
           "owner": "Analysis.Evidence.Measurement",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Measurement\\FileMeasurement\\CompositeCollector"
         },
@@ -19451,6 +19442,13 @@
         }
       ]
     },
+    "Qualimetrix\\Core\\Ast\\ClassNameCall": {
+      "path": "src/Core/Ast/ClassNameCall.php",
+      "kind": "class",
+      "owner": "Core.Neutral",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Core\\Ast\\ConditionalValue": {
       "path": "src/Core/Ast/ConditionalValue.php",
       "kind": "class",
@@ -19459,11 +19457,11 @@
       "consumers": [
         {
           "owner": "Analysis.Evidence.CodeSmell",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnreachableCode\\UnreachableCodeVisitor"
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\CodeSmellVisitor"
         },
         {
-          "owner": "Analysis.Evidence.Cohesion",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Cohesion\\OwnReference\\OwnClass"
+          "owner": "Analysis.Evidence.CodeSmell",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnreachableCode\\UnreachableCodeVisitor"
         }
       ]
     },
@@ -19535,6 +19533,46 @@
         }
       ]
     },
+    "Qualimetrix\\Core\\Ast\\OwnCallable": {
+      "path": "src/Core/Ast/OwnCallable.php",
+      "kind": "class",
+      "owner": "Core.Neutral",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Analysis.Evidence.CodeSmell",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\LiteralCallableUse"
+        },
+        {
+          "owner": "Analysis.Evidence.CodeSmell",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\OwnMemberText"
+        },
+        {
+          "owner": "Analysis.Evidence.Cohesion",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Cohesion\\OwnReference\\OwnMethod"
+        }
+      ]
+    },
+    "Qualimetrix\\Core\\Ast\\OwnClass": {
+      "path": "src/Core/Ast/OwnClass.php",
+      "kind": "class",
+      "owner": "Core.Neutral",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Analysis.Evidence.CodeSmell",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\OwnClassReference"
+        },
+        {
+          "owner": "Analysis.Evidence.CodeSmell",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\SameClassParameters"
+        },
+        {
+          "owner": "Analysis.Evidence.Cohesion",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Cohesion\\OwnReference\\OwnMethod"
+        }
+      ]
+    },
     "Qualimetrix\\Core\\Ast\\ParseException": {
       "path": "src/Core/Ast/ParseException.php",
       "kind": "class",
@@ -19563,23 +19601,11 @@
       "consumers": [
         {
           "owner": "Analysis.Evidence.CodeSmell",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\LiteralCallableUse"
-        },
-        {
-          "owner": "Analysis.Evidence.CodeSmell",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\OwnClassReference"
-        },
-        {
-          "owner": "Analysis.Evidence.CodeSmell",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\TraitUsageResolver"
         },
         {
           "owner": "Analysis.Evidence.Cohesion",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Cohesion\\CohesionTraitUses"
-        },
-        {
-          "owner": "Analysis.Evidence.Cohesion",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Cohesion\\OwnReference\\CallablePair"
         },
         {
           "owner": "Analysis.Evidence.Complexity",

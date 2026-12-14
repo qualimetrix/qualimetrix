@@ -13,17 +13,20 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\LiteralCallableUse;
+use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\LocalScope;
 use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\OwnClassReference;
 use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\OwnMemberText;
 use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\SameClassParameters;
 use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateClassData;
 use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateVisitor;
+use Qualimetrix\Core\Ast\CaptureMarking;
 use Qualimetrix\Core\Ast\NameResolution;
 
 #[CoversClass(OwnClassReference::class)]
 #[CoversClass(OwnMemberText::class)]
 #[CoversClass(SameClassParameters::class)]
 #[CoversClass(LiteralCallableUse::class)]
+#[CoversClass(LocalScope::class)]
 #[CoversClass(UnusedPrivateVisitor::class)]
 final class UnusedPrivateStaticallyDecidableFormsTest extends TestCase
 {
@@ -45,6 +48,9 @@ final class UnusedPrivateStaticallyDecidableFormsTest extends TestCase
                 'new self' => 'return (new self)->p;',
                 'new static' => 'return (new static)->p;',
                 'clone of $this' => 'return (clone $this)->p;',
+                'self-typed parameter, a closure writes its own variable' => '$cb = function ($o) { $o = null; }; $cb2 = function () { $o = 1; }; return $o->p;',
+                'self-typed parameter, an arrow function writes its own copy' => '$cb = fn() => $o = null; return $o->p;',
+                'self-typed parameter, a nested function writes its own variable' => 'function inner() { $o = null; } return $o->p;',
             ],
             'h' => [
                 'nullsafe call' => 'return $this?->h();',
@@ -64,6 +70,18 @@ final class UnusedPrivateStaticallyDecidableFormsTest extends TestCase
                 'ReflectionMethod with object' => 'return new \ReflectionMethod($this, "h");',
                 'ReflectionMethod with class name' => 'return new \ReflectionMethod(self::class, "h");',
                 'ReflectionMethod with concatenated name' => 'return new \ReflectionMethod(self::class . "::h");',
+                'ReflectionMethod with named arguments' => 'return new \ReflectionMethod(method: "h", objectOrMethod: $this);',
+                'ReflectionMethod in another letter case' => 'return new \reflectionmethod($this, "h");',
+                'get_class through the pipe' => 'return [$this |> get_class(...), "h"];',
+                'get_class capture called at once' => 'return [(get_class(...))($this), "h"];',
+                'get_class with a named argument' => 'return [get_class(object: $this), "h"];',
+                'get_class of a self-typed parameter' => 'return [get_class($o), "h"];',
+                'class name of a self-typed parameter' => 'return [$o::class, "h"];',
+                'numeric string keys' => 'return ["0" => $this, "1" => "h"];',
+                'conditional owner' => 'return [$name ? $this : self::class, "h"];',
+                'conditional self-typed parameter' => 'return [$name ? $z : $o, "h"];',
+                'own name string and member text' => 'return "self" . "::h";',
+                'qualified own name string and member text' => 'return "App\\\\Own" . "::h";',
             ],
             'C' => [
                 'constant through $this' => 'return $this::C;',
@@ -73,6 +91,8 @@ final class UnusedPrivateStaticallyDecidableFormsTest extends TestCase
                 'constant() with own class name text' => 'return constant(self::class . "::C");',
                 'constant() with qualified own name' => 'return constant("App\\\\Own::C");',
                 'qualified constant()' => 'return \constant("static::C");',
+                'constant() with own name string and member text' => 'return constant("self" . "::C");',
+                'constant() with a named argument' => 'return constant(name: "self::C");',
             ],
         ];
 
@@ -96,6 +116,7 @@ final class UnusedPrivateStaticallyDecidableFormsTest extends TestCase
     public static function provideForms(): Generator
     {
         yield 'parameter typed with another class' => ['p', 'return $z->p;'];
+        yield 'self-typed parameter rebound through a by-reference closure use' => ['p', '$cb = function () use (&$o) { $o = null; }; return $o->p;'];
         yield 'reassigned self-typed parameter' => ['p', '$o = $this->other(); return $o->p;'];
         yield 'self-typed parameter assigned by foreach' => ['p', 'foreach ($list as $o) {} return $o->p;'];
         yield 'self-typed parameter destructured' => ['p', '[$o] = $list; return $o->p;'];
@@ -107,6 +128,13 @@ final class UnusedPrivateStaticallyDecidableFormsTest extends TestCase
         yield 'constant() of a foreign class' => ['C', 'return constant("Other::C");'];
         yield 'namespace-relative get_class is another function' => ['h', 'return [namespace\\get_class($this), "h"];'];
         yield 'namespace-relative constant() is another function' => ['C', 'return namespace\\constant("self::C");'];
+        yield 'unqualified ReflectionMethod in a namespace is another class' => ['h', 'return new ReflectionMethod($this, "h");'];
+        yield 'ReflectionMethod with named arguments and a foreign object' => ['h', 'return new \ReflectionMethod(objectOrMethod: $z, method: "h");'];
+        yield 'get_class of a foreign object through the pipe' => ['h', 'return [$z |> get_class(...), "h"];'];
+        yield 'get_class with an argument of another name' => ['h', 'return [get_class(value: $this), "h"];'];
+        yield 'numeric string keys beyond a pair' => ['h', 'return ["0" => $this, "2" => "h"];'];
+        yield 'conditional between foreign owners' => ['h', 'return [$name ? $z : \Other::class, "h"];'];
+        yield 'untyped variable' => ['h', 'return [$q, "h"];'];
         yield 'nullsafe call on a foreign receiver' => ['h', 'return $z?->h();'];
         yield 'dynamic non-literal name' => ['p', 'return $this->{$name};'];
     }
@@ -144,6 +172,7 @@ class Own {
 PHP;
         $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse($code) ?? [];
         NameResolution::resolve($ast);
+        CaptureMarking::mark($ast);
         $visitor = new UnusedPrivateVisitor();
         (new NodeTraverser($visitor))->traverse($ast);
         $classes = array_values($visitor->getClassData());

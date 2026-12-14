@@ -176,13 +176,13 @@ PHP) ?? []),
     public function itReadsATruthyLiteralReturnFlagAsReturnMode(): void
     {
         $calls = (new NodeFinder())->findInstanceOf(
-            self::marked((new ParserFactory())->createForNewestSupportedVersion()->parse('<?php print_r($x, 1); print_r($x, "1"); print_r($x, 2.5); var_export($x, "yes"); print_r($x, 0); print_r($x, "0"); print_r($x, ""); print_r($x, 0.0); print_r($x, false);') ?? []),
+            self::marked((new ParserFactory())->createForNewestSupportedVersion()->parse('<?php print_r($x, 1); print_r($x, "1"); print_r($x, 2.5); var_export($x, "yes"); print_r($x, -1); print_r($x, +2); print_r($x, -0.5); print_r($x, - -1); print_r($x, 0); print_r($x, "0"); print_r($x, ""); print_r($x, 0.0); print_r($x, false); print_r($x, -0); print_r($x, -0.0);') ?? []),
             FuncCall::class,
         );
         $smells = new DebugCodeSmells();
 
         self::assertSame(
-            [false, false, false, false, true, true, true, true, true],
+            [false, false, false, false, false, false, false, false, true, true, true, true, true, true, true],
             array_map(static fn(FuncCall $call): bool => $smells->location($call, 'file') !== null, $calls),
         );
     }

@@ -23,7 +23,8 @@ recursively. `CaptureMarking::consumed()` returns every capture among the
 alternatives of the callee and fills each with the same supplied arguments; a
 branch with too few still throws before its target runs.
 
-A capture, a closure and a `new` object are truthy and never null, so when
+A capture and a closure are truthy and never null (a `new` object is not
+always truthy: `new SimpleXMLElement('<a/>')` is falsy), so when
 every alternative on the left of `?:` or `??` is one of them the right side is
 not an alternative: `$x |> (f(...) ?: g(...))` never runs `g`.
 
@@ -64,6 +65,10 @@ arm matches throws. The rule is applied to the direct spelling too, so
   miss a finding.
 - A conditional reached through a variable (`$f = $c ? g(...) : h(...); $x |> $f`)
   is value flow and stays outside the model.
-- Own-class recognition moved into `Analysis\Evidence\Cohesion\OwnReference`
-  (`OwnClass`, `OwnMethod`, `CallablePair`), a sub-subject that depends on
-  nothing in its parent.
+- Which class an expression denotes and which method a callable array,
+  `ReflectionMethod` or callable text names are PHP semantics with no subject
+  owner, and cohesion and unused-private ask the same question: one neutral
+  recogniser in `Core\Ast` (`OwnClass`, `ClassNameCall`, `CallablePair`,
+  `OwnCallable`) answers both, parameterised by the own class name and the
+  variables an owner proves to hold an own object. Cohesion keeps only its call
+  edges (`OwnReference\OwnMethod`).

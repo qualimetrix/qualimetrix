@@ -18,7 +18,9 @@ use PhpParser\Node\Scalar\String_;
  * An imported alias, a qualified or a namespace-relative name call the
  * function they resolve to; an unqualified name inside a namespace without an
  * import calls the namespaced function when one is defined and the global one
- * otherwise, which this answers as the global one. A string literal callee
+ * otherwise. A namespaced function the file declares at its top level is
+ * defined ({@see NameResolution}); any other is answered as the global one,
+ * since its declaration in another file is not seen. A string literal callee
  * (`'var_dump'($x)`) is fully qualified. Function answers are lower-case,
  * without a leading backslash, because function names are case-insensitive.
  * A member name written as a string literal (`$this->{'m'}()`) names that

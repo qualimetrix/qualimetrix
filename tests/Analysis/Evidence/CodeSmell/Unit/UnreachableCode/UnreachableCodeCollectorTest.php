@@ -969,6 +969,59 @@ PHP);
     }
 
     #[Test]
+    public function itTreatsAConditionalWithATerminalOperandItAlwaysEvaluatesAsTerminal(): void
+    {
+        $metrics = $this->collectMetrics(<<<'PHP'
+<?php
+
+namespace App;
+
+class Runner
+{
+    public function shortTernaryCondition(): void
+    {
+        exit(1) ?: 2;
+        $dead = 1;
+    }
+
+    public function ternaryCondition(): void
+    {
+        exit(1) ? 1 : 2;
+        $dead = 1;
+    }
+
+    public function coalesceLeft(): void
+    {
+        (throw new \RuntimeException()) ?? 2;
+        $dead = 1;
+    }
+
+    public function matchSubject(): void
+    {
+        match (exit(1)) { default => 1 };
+        $dead = 1;
+    }
+
+    public function terminalBranchOnly(bool $c): void
+    {
+        $c ?: exit(1);
+        $alive = 1;
+    }
+
+    public function terminalArmOnly(int $m): void
+    {
+        match ($m) { 1 => exit(1), default => 2 };
+        $alive = 1;
+    }
+}
+PHP);
+
+        foreach (['shortTernaryCondition' => 1, 'ternaryCondition' => 1, 'coalesceLeft' => 1, 'matchSubject' => 1, 'terminalBranchOnly' => 0, 'terminalArmOnly' => 0] as $method => $expected) {
+            self::assertSame($expected, $metrics->get('code-smell.unreachable-code:App\\Runner::' . $method), $method);
+        }
+    }
+
+    #[Test]
     public function itResetsReachabilityAtAGotoLabelInsideANestedList(): void
     {
         $metrics = $this->collectMetrics(<<<'PHP'

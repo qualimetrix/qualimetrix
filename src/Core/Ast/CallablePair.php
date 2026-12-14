@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Evidence\Cohesion\OwnReference;
+namespace Qualimetrix\Core\Ast;
 
 use PhpParser\Node;
 use PhpParser\Node\Arg;
@@ -11,7 +11,6 @@ use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\String_;
-use Qualimetrix\Core\Ast\ResolvedName;
 
 /**
  * The owner and method a callable array or `new ReflectionMethod(...)` names, bound

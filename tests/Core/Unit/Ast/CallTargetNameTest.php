@@ -43,6 +43,34 @@ PHP);
         );
     }
 
+    /**
+     * PHP declares a function written at the top level of a file before the file runs, so an
+     * unqualified call in that namespace calls it, even before the declaration or from another
+     * block of that namespace. A declaration in a branch or in a function body does not count.
+     */
+    #[Test]
+    public function itReadsAnUnqualifiedCallOfAFunctionTheFileDeclaresAsThatFunction(): void
+    {
+        $calls = self::calls(<<<'PHP'
+<?php
+namespace App { count($x); COUNT($x); strlen($x); dump($x); helper($x); later($x);
+    function count($a) { return 0; }
+    if (true) { function dump($a) {} }
+    function outer() { function helper($a) {} }
+}
+namespace Other { count($x); }
+namespace App { function later() {} }
+PHP);
+
+        self::assertSame(
+            [
+                [null, 'app\count'], [null, 'app\count'], ['strlen', 'app\strlen'], ['dump', 'app\dump'],
+                ['helper', 'app\helper'], [null, 'app\later'], ['count', 'other\count'],
+            ],
+            array_map(static fn(FuncCall $call): array => [CallTargetName::globalFunction($call), CallTargetName::qualifiedFunction($call)], $calls),
+        );
+    }
+
     #[Test]
     public function itReadsALiteralMemberNameInEitherSpelling(): void
     {

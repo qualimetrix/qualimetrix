@@ -13,12 +13,14 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Evidence\CodeSmell\RepeatedExpression\ClassSpelling;
 use Qualimetrix\Analysis\Evidence\CodeSmell\RepeatedExpression\EquivalentSpellings;
 use Qualimetrix\Analysis\Evidence\CodeSmell\RepeatedExpression\RepeatedConditions;
 use Qualimetrix\Analysis\Evidence\CodeSmell\RepeatedExpression\RepeatedExpressions;
 use Qualimetrix\Core\Ast\NameResolution;
 
 #[CoversClass(EquivalentSpellings::class)]
+#[CoversClass(ClassSpelling::class)]
 #[CoversClass(RepeatedExpressions::class)]
 final class EquivalentSpellingsTest extends TestCase
 {
@@ -43,15 +45,23 @@ final class EquivalentSpellingsTest extends TestCase
         yield 'class constant, namespace relative' => ['Foo::BAR', 'namespace\Foo::BAR', true];
         yield 'class constant, imported' => ['Foo::BAR', 'Alias::BAR', true];
         yield 'class constant name is case sensitive' => ['Foo::BAR', 'Foo::bar', false];
-        yield 'class keyword case' => ['Foo::class', 'foo::CLASS', true];
+        yield 'class keyword case' => ['Foo::class', 'Foo::CLASS', true];
+        // `::class` keeps the class name as written: `Foo::class` is 'App\Foo', `foo::class` is 'App\foo'.
+        yield 'class name fetch keeps the class case' => ['Foo::class', 'foo::class', false];
+        yield 'class name fetch, qualified' => ['Foo::class', '\App\Foo::class', true];
+        yield 'class name fetch, imported' => ['Foo::class', 'Alias::class', true];
+        yield 'class name fetch, other class' => ['Foo::class', 'Other::class', false];
+        yield 'class name fetch of static' => ['static::class', 'STATIC::class', true];
         yield 'other class' => ['Foo::BAR', 'Other::BAR', false];
         yield 'constant case is significant' => ['M_PI', 'm_pi', false];
         yield 'unqualified constant may be namespaced' => ['PHP_INT_MAX', '\PHP_INT_MAX', false];
         yield 'same unqualified constant' => ['PHP_INT_MAX', 'PHP_INT_MAX', true];
         yield 'static property class case' => ['Foo::$p', 'foo::$p', true];
         yield 'instanceof class case' => ['$a instanceof Foo', '$a instanceof foo', true];
-        yield 'integer key as string' => ['$a[0]', '$a[\'0\']', true];
-        yield 'negative integer key as string' => ['$a[-1]', '$a[\'-1\']', true];
+        // An ArrayAccess object receives the key as written: int 0 and string '0' may differ.
+        yield 'integer key as string' => ['$a[0]', '$a[\'0\']', false];
+        yield 'negative integer key as string' => ['$a[-1]', '$a[\'-1\']', false];
+        yield 'same integer key' => ['$a[0]', '$a[0]', true];
         yield 'leading zero string key stays a string' => ['$a[0]', '$a[\'00\']', false];
         yield 'fraction string key stays a string' => ['$a[0]', '$a[\'0.0\']', false];
         yield 'plus sign string key stays a string' => ['$a[1]', '$a[\'+1\']', false];
@@ -79,7 +89,8 @@ final class EquivalentSpellingsTest extends TestCase
     /** @return iterable<string, array{string, int}> */
     public static function provideConditionCases(): iterable
     {
-        yield 'elseif spelled with a string key' => ['if ($a[0]) {} elseif ($a[\'0\']) {}', 1];
+        yield 'elseif spelled with a string key' => ['if ($a[0]) {} elseif ($a[\'0\']) {}', 0];
+        yield 'elseif spelled with a double-quoted key' => ['if ($a[\'x\']) {} elseif ($a["x"]) {}', 1];
         yield 'match arm spelled with a quoted property' => ['match (true) { $a->x => 1, $a->{\'x\'} => 2, default => 3 };', 1];
         yield 'switch case with an aliased class' => ['switch ($a) { case Foo::A: break; case Alias::A: break; }', 1];
         yield 'switch case with a different class' => ['switch ($a) { case Foo::A: break; case Other::A: break; }', 0];

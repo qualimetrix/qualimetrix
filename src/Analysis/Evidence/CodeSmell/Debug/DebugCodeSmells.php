@@ -9,6 +9,8 @@ use PhpParser\Node\Arg;
 use PhpParser\Node\ArgPlaceholder;
 use PhpParser\Node\Expr\ConstFetch;
 use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\UnaryMinus;
+use PhpParser\Node\Expr\UnaryPlus;
 use PhpParser\Node\Scalar\Float_;
 use PhpParser\Node\Scalar\Int_;
 use PhpParser\Node\Scalar\String_;
@@ -64,11 +66,15 @@ final class DebugCodeSmells
     /**
      * A literal `$return` flag PHP reads as true: `true`, or a non-zero number
      * or a string other than '' and '0', which coerce to it (or, under
-     * strict_types, throw before anything is printed).
+     * strict_types, throw before anything is printed). A sign keeps a number's
+     * truthiness.
      */
     private function isTrue(?Node $argument): bool
     {
         $value = $argument instanceof Arg ? $argument->value : null;
+        while ($value instanceof UnaryMinus || $value instanceof UnaryPlus) {
+            $value = $value->expr;
+        }
 
         return match (true) {
             $value instanceof ConstFetch => $value->name->toLowerString() === 'true',

@@ -23,7 +23,14 @@ handler by default, so collection keeps its established best-effort behaviour.
 Readers that publish declaration metadata may pass PHP-Parser's throwing error
 handler and turn an ambiguous or duplicate import into an explicit unreadable
 answer. Both modes use the same resolver; no consumer implements PHP name
-grammar itself.
+grammar itself. It also records an unqualified call of a function the file
+declares at the top level of its namespace as resolved to that function, as an
+import would: PHP declares such a function before the file runs.
+
+`Ast/OwnClass`, `Ast/OwnCallable` and `Ast/CallablePair` answer, for the class
+code is written in, which expressions denote it and which of its methods a
+callable value names. This is language semantics with no subject owner: Cohesion
+and unused-private detection ask the same question and must answer alike.
 
 Trait-composition values are published under `Symbol/TraitComposition/Contract`.
 The executable composition service and its recursive scope and method pool stay
@@ -36,11 +43,15 @@ values never import the algorithm.
 Core/
 ├── Ast/
 │   ├── CallTargetName.php  # The function or member a call names as PHP resolves it (aliases, `namespace\`, string callees)
+│   ├── CallablePair.php  # The owner and method of a callable array or `new ReflectionMethod(...)`, bound by key or parameter name
 │   ├── CaptureInvocation.php  # Whether a call runs its target where written, and with what arguments
+│   ├── ClassNameCall.php  # Whether a value is what `get_class()` or `get_called_class()` returns for a given class
 │   ├── CaptureMarking.php  # Marks which captures (`f(...)`, `f(?)`) the pipe or an immediate call runs at once, in any branch
 │   ├── ConditionalValue.php  # The expressions a ternary, `?:`, `??`, `match`, `=` or `clone` may evaluate to
 │   ├── FileParserInterface.php  # AST parsing contract
-│   ├── NameResolution.php  # Class-name resolution before collection
+│   ├── NameResolution.php  # Name resolution before collection, including calls of functions the file declares
+│   ├── OwnCallable.php  # The own method a callable array, `ReflectionMethod` or callable text names
+│   ├── OwnClass.php  # Whether an expression denotes the class it is written in: name, object or class-name value
 │   ├── ParseException.php  # Parse error value
 │   ├── ResolvedName.php  # Resolved declaration-name query
 │   └── SuperglobalRead.php  # Finite direct superglobal read shapes

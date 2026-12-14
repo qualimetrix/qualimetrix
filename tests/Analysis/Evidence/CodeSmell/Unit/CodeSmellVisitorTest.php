@@ -772,6 +772,52 @@ PHP);
         );
     }
 
+    /**
+     * An `@` names one function only when every call it may run is that function: a branch that
+     * calls any other callable, or takes no call at all, leaves the silenced function unknown.
+     */
+    #[Test]
+    public function itNamesASilencedFunctionOnlyWhenEveryAlternativeCallsIt(): void
+    {
+        $visitor = $this->analyze(<<<'PHP'
+<?php
+function silenced($f, $c, $cb): void {
+    @($f |> ($c ? unlink(...) : $cb));
+    @(($c ? unlink(...) : $cb)($f));
+    @($c ? unlink($f) : $f);
+    @($c ? unlink($f) : touch($f));
+    @($c ? unlink($f) : \unlink($f));
+    @($f |> ($c ? unlink(...) : unlink(...)));
+}
+PHP);
+
+        self::assertSame(
+            [null, null, null, null, 'unlink', 'unlink'],
+            array_map(static fn(CodeSmellLocation $location): ?string => $location->extra, $visitor->getLocationsByType('error_suppression')),
+        );
+    }
+
+    /**
+     * A function the file declares at the top level of its namespace exists before the file runs:
+     * an unqualified call there calls it, not the built-in of the same name.
+     */
+    #[Test]
+    public function itJudgesACallOfAFunctionTheFileDeclaresAsThatFunction(): void
+    {
+        $visitor = $this->analyze(<<<'PHP'
+<?php
+namespace App;
+function var_dump($x) { return $x; }
+function count($a) { for ($i = 0; $i < count($a); $i++) {} return 0; }
+function f1($x) { var_dump($x); @count($x); }
+function f2($a) { for ($i = 0; $i < strlen($a); $i++) {} print_r($a); }
+PHP);
+
+        self::assertSame([], $visitor->getLocationsByType('count_in_loop'));
+        self::assertSame(['print_r'], array_map(static fn(CodeSmellLocation $location): ?string => $location->extra, $visitor->getLocationsByType('debug_code')));
+        self::assertSame(['app\count'], array_map(static fn(CodeSmellLocation $location): ?string => $location->extra, $visitor->getLocationsByType('error_suppression')));
+    }
+
     private function analyze(string $code): CodeSmellVisitor
     {
         $visitor = new CodeSmellVisitor();
