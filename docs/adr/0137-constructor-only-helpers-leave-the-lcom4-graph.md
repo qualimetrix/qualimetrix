@@ -75,12 +75,18 @@ calls, transitively, and no other method reaches it.
    interpolated string starts with an own prefix plus `::` without being a plain
    callable string; or a concatenation starts with the own class name.
 10. **Limitations.** Not recorded, so a helper used only that way counts as
-    initialization: `$o->m()` on another instance (including `$self = $this`),
-    `$this?->m()`, `parent::`, the short class name, callable strings built by
+    initialization: `$o->m()` on an object whose class only value flow decides,
+    `parent::`, callable strings built by
     `sprintf()` or from a variable class name, `getMethod('m')`, a property
     passed by reference as an argument, and an object taken from a property and
     captured by value in a static closure. `call_user_func($this)` reaches only
     the public `__invoke`, an ordinary root.
+
+Amended by [ADR 0145](0145-another-own-object-is-a-reference-and-own-name-calls-are-edges.md):
+a call through the own class name or `$this::` is an edge like `self::`, a call
+on another object of decidable class (`(new self)->m()`, a `self`-typed
+parameter, `$self = $this`) is a reference of decision 5, and `$this?->m()` has
+been an edge since the nullsafe forms were recognised.
 
 ## Measurement
 

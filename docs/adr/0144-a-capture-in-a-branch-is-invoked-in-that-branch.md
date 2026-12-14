@@ -71,6 +71,7 @@ arm matches throws. The rule is applied to the direct spelling too, so
   recogniser in `Core\Ast` (`OwnClass`, `ClassNameCall`, `CallablePair`,
   `OwnCallable`) answers both, parameterised by the own class name and the
   variables an owner proves to hold an own object. Each owner keeps its own
-  policy on top: Cohesion keeps its call edges (`OwnReference\OwnMethod`) and
-  ignores another instance (`(new self)->m()`), unused-private counts a callable
-  text only as a call argument.
+  policy on top: Cohesion keeps its call edges (`OwnReference\OwnMethod`) and,
+  since [ADR 0145](0145-another-own-object-is-a-reference-and-own-name-calls-are-edges.md),
+  counts another object of the class as a reference; unused-private counts a
+  callable text only as a call argument.

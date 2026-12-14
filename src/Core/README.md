@@ -31,9 +31,13 @@ import would: PHP declares such a function before the file runs.
 code is written in, which expressions denote it and which of its methods a
 callable value names. This is language semantics with no subject owner: Cohesion
 and unused-private detection ask the same question through this one recogniser.
-Each keeps its own policy on top: unused-private counts a callable text only as
-a call argument and a dynamic method name as no use; Cohesion ignores another
-instance (`new self`) and keeps every helper on a dynamic name.
+`Ast/OwnObjectVariables` answers which variables of a function hold another
+object of that class (a parameter typed `self`, a local bound once to `$this` or
+`new self`, and such a variable a nested function captures by value), reading
+variable scopes through `Ast/VariableScope`. Each owner keeps its own policy on
+top: unused-private counts a callable text only as a call argument and a dynamic
+method name as no use; Cohesion counts a call on another object as a reference
+that keeps a helper, never as an edge, and keeps every helper on a dynamic name.
 
 Trait-composition values are published under `Symbol/TraitComposition/Contract`.
 The executable composition service and its recursive scope and method pool stay

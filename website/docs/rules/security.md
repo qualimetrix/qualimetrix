@@ -23,6 +23,7 @@ Detects hardcoded credentials in PHP code -- string literal values assigned to v
 - Property assignment: `$this->apiKey = '...';`, `self::$secret = '...';` (also with `??=`)
 - Array element assignment: `$config['password'] = '...';`
 - Array item: `['api_key' => 'abc123']`
+- Named argument: `new Client(password: '...')`, `connect(apiKey: '...')` (also in an attribute)
 - Class constant: `const DB_PASSWORD = 'root';`
 - Namespace or global constant: `const API_PASSWORD = 'root';` (including several constants in one declaration)
 - `define()` call: `define('API_KEY', '...');` (also with named arguments in any order: `define(value: '...', constant_name: 'API_KEY')`)

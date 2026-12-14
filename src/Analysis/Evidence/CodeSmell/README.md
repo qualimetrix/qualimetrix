@@ -128,6 +128,7 @@ the visitor evaluates the chain once, at its head.
 - `UnusedPrivate/LiteralCallableUse.php` — reads literal callables targeting that class through Core's `OwnCallable`; a callable text only as an argument
 - `UnusedPrivate/OwnMemberText.php` — reads an own member named by text (`'self::m'`, `constant('self::C')`)
 - `UnusedPrivate/` — declaration facts, collector, visitor, rule, options, trait usage resolver, and usage tracking
+- `UnreachableCode/AlwaysEvaluatedOperands.php` — the operands PHP evaluates every time it evaluates an expression, through which a nested `exit`/`throw` ends the run
 - `UnreachableCode/` — collector, visitor, rule, and options for unreachable statements
 - `ParameterCount/` — parameter collector and visitor, value-object constructor classification, long parameter list rule, constructor overinjection rule, and their options
 
