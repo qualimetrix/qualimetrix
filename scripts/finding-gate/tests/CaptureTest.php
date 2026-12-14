@@ -715,6 +715,7 @@ final class CaptureTest extends TestCase
             foreach (['--format-opt=top=7', '--rule-opt=complexity.ccn:threshold=99', '--detail=all', '--format-opt=violations=all'] as $argument) {
                 self::assertContains($argument, $physical['argv']);
             }
+            self::assertIsArray($physical['argv']);
             self::assertSame('--top=13', $physical['argv'][\count($physical['argv']) - 1]);
             self::assertSame([], glob($temporary . '/capture-candidate-cache-*'));
             $expected = [];

@@ -44,6 +44,9 @@ final class LocCollector extends AbstractCollector implements DeclarationIndexAw
 {
     use DeclarationIndexAwareTrait;
 
+    /** Pinned: PHP 8.6 added the form feed to `trim()`'s default set, and LOC must not depend on the runtime. */
+    private const string BLANK_CHARACTERS = " \t\n\r\0\x0B";
+
     private const NAME = 'loc';
 
     /** @var list<NamespaceWithMetrics> */
@@ -166,7 +169,7 @@ final class LocCollector extends AbstractCollector implements DeclarationIndexAw
         /** @var array<int, true> */
         $emptyLines = [];
         foreach ($lines as $lineNumber => $line) {
-            if (trim($line) === '') {
+            if (trim($line, self::BLANK_CHARACTERS) === '') {
                 $emptyLines[$lineNumber + 1] = true;
             }
         }

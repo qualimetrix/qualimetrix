@@ -13,9 +13,6 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\WordComparison;
 /** The JSON Schema of a last-writer-wins scalar: its forms and the constraints on its value. */
 final class ScalarProjection
 {
-    /** What `trim()` removes by default, so non-blank text is text holding anything else. */
-    private const string TRIMMED = " \t\n\r\0\x0B";
-
     /** @return array<string, mixed> */
     public static function of(NodeScalarFacts $facts, NullAdmission $null): array
     {
@@ -30,7 +27,7 @@ final class ScalarProjection
         }
 
         if ($facts->textRequirement === TextRequirement::NonBlank) {
-            $schema['pattern'] = PortableRegex::holdingCharacterOutside(self::TRIMMED);
+            $schema['pattern'] = PortableRegex::holdingCharacterOutside(TextRequirement::BLANK_CHARACTERS);
         }
 
         return $facts->words === null ? $schema : self::withWords($schema, $facts->words, $types, $null);

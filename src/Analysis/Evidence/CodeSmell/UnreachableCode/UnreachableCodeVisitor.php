@@ -234,7 +234,7 @@ final class UnreachableCodeVisitor extends NodeVisitorAbstract implements Declar
 
         return $expr instanceof Expr\FuncCall
             && $expr->name instanceof Node\Name
-            && !$expr->isFirstClassCallable()
+            && !$expr->isPartialFunctionApplication()
             && \in_array($expr->name->toLowerString(), ['exit', 'die'], true);
     }
 }

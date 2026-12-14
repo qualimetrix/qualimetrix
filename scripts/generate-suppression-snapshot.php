@@ -507,18 +507,29 @@ function describeSuppressionSnapshotMismatch(string $onDisk, string $fresh, stri
     return $summary . implode("\n", $shown) . "\n";
 }
 
+/** PHP 8.6 dropped the arguments from a builtin's warning, so the call is named here. */
+function failedFileOperation(string $call): string
+{
+    $message = error_get_last()['message'] ?? null;
+    if ($message === null) {
+        return $call . ': failed without an error.';
+    }
+
+    return $call . ': ' . (preg_replace('/^\w+\([^)]*\): /', '', $message) ?? $message);
+}
+
 function writeSuppressionSnapshotAtomically(string $path, string $contents): void
 {
     $tmpPath = $path . '.tmp.' . getmypid();
     try {
         error_clear_last();
         if (@file_put_contents($tmpPath, $contents) === false) {
-            throw new RuntimeException(error_get_last()['message'] ?? 'file_put_contents() failed without an error.');
+            throw new RuntimeException(failedFileOperation("file_put_contents({$tmpPath})"));
         }
 
         error_clear_last();
         if (!@rename($tmpPath, $path)) {
-            throw new RuntimeException(error_get_last()['message'] ?? 'rename() failed without an error.');
+            throw new RuntimeException(failedFileOperation("rename({$tmpPath},{$path})"));
         }
     } finally {
         if (is_file($tmpPath) || is_link($tmpPath)) {

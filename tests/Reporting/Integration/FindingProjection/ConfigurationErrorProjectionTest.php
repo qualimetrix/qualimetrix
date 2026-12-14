@@ -70,7 +70,7 @@ final class ConfigurationErrorProjectionTest extends TestCase
 
     private const string FILE = 'src/Service/UserService.php';
 
-    private const string NAMESPACE = 'App\\Service';
+    private const string ROOT_NAMESPACE = 'App\\Service';
 
     private ChannelPublication $publication;
 
@@ -183,7 +183,7 @@ final class ConfigurationErrorProjectionTest extends TestCase
             [$ordinary, $configurationError],
             new FindingProjectionOptions(
                 exclusions: new ConfiguredFindingExclusions(suppressNamespaces: [
-                    new NamespacePattern(SelectorDefinition::fromKindAndValue(SelectorKind::Subtree->value, self::NAMESPACE)),
+                    new NamespacePattern(SelectorDefinition::fromKindAndValue(SelectorKind::Subtree->value, self::ROOT_NAMESPACE)),
                 ]),
             ),
         );
@@ -272,7 +272,7 @@ final class ConfigurationErrorProjectionTest extends TestCase
     private function makeFinding(string $ruleName, string $code): Finding
     {
         $path = RelativePath::fromString(self::FILE);
-        $symbol = SymbolPath::forClass(self::NAMESPACE, 'UserService');
+        $symbol = SymbolPath::forClass(self::ROOT_NAMESPACE, 'UserService');
 
         return new Finding(
             location: new Location($path, 10),

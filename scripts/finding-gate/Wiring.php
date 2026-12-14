@@ -130,8 +130,8 @@ final class Wiring
                 throw new GateError(\sprintf('%s registers under unknown key(s): %s.', $path, implode(', ', $unknown)));
             }
 
-            foreach ($wiring as $key => $entries) {
-                $lists[$key] = [...$lists[$key] ?? [], ...self::entriesOf($path, $key, $entries)];
+            foreach ($wiring as $wiredKey => $entries) {
+                $lists[$wiredKey] = [...$lists[$wiredKey] ?? [], ...self::entriesOf($path, $wiredKey, $entries)];
             }
 
             foreach (['caseChecks', 'surfaceStages', 'runChecks', 'derivations'] as $key) {

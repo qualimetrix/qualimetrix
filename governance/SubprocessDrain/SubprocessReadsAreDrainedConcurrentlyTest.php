@@ -280,10 +280,10 @@ final class SubprocessReadsAreDrainedConcurrentlyTest extends TestCase
             . 'repository for the case under test: both streams go to `/dev/null` and no pipe is opened, so only '
             . 'the exit status is read.',
 
-        'src/Analysis/Evidence/Security/DirectSinks/CommandInjectionDetector.php:27' => 'Rule data: the name of one of the '
+        'src/Analysis/Evidence/Security/DirectSinks/CommandInjectionDetector.php:28' => 'Rule data: the name of one of the '
             . 'functions the command-injection rule detects.',
 
-        'src/Analysis/Evidence/Security/DirectSinks/CommandInjectionDetector.php:28' => 'Rule data, the single-stream spawner: '
+        'src/Analysis/Evidence/Security/DirectSinks/CommandInjectionDetector.php:29' => 'Rule data, the single-stream spawner: '
             . 'the next name in the same list.',
 
         'tests/Analysis/Evidence/Security/Unit/DirectSinks/CommandInjectionDetectorTest.php:59' => 'The data-provider case for '

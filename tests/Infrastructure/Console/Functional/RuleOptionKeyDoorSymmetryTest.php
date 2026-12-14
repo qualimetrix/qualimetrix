@@ -45,9 +45,9 @@ final class RuleOptionKeyDoorSymmetryTest extends TestCase
 
     /** @param 'file'|'alias'|'flag' $door */
     #[Test]
-    #[TestWith(['file', '+2'])]
-    #[TestWith(['alias', '+2'])]
-    #[TestWith(['flag', '+2'])]
+    #[TestWith(['file', '+2.0'])]
+    #[TestWith(['alias', '+2.0'])]
+    #[TestWith(['flag', '+2.0'])]
     #[TestWith(['file', '2.0'])]
     #[TestWith(['alias', '2.0'])]
     #[TestWith(['flag', '2.0'])]
@@ -62,7 +62,7 @@ final class RuleOptionKeyDoorSymmetryTest extends TestCase
         $run = $this->check($input);
         self::assertSame(3, $run['exit'], $run['stderr']);
         self::assertStringContainsString('read as float (2.0)', $run['refusal']);
-        self::assertStringContainsString('YAML interprets signed and decimal spellings as float; write 2 for an integer.', $run['refusal']);
+        self::assertStringContainsString('YAML reads this spelling as float; write 2 for an integer.', $run['refusal']);
         self::assertStringContainsString(match ($door) {
             'file' => $path,
             'alias' => '--cyclomatic-warning=' . $written,
@@ -71,7 +71,7 @@ final class RuleOptionKeyDoorSymmetryTest extends TestCase
     }
 
     #[Test]
-    #[TestWith(['+12', 'write 12 for an integer.'])]
+    #[TestWith(['+12.0', 'write 12 for an integer.'])]
     #[TestWith(['1e1', 'write 10 for an integer.'])]
     #[TestWith(['7.5', null])]
     public function itSuggestsOnlyAnExactIntegerSpelling(string $written, ?string $suggestion): void

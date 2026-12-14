@@ -30,6 +30,23 @@ final class DebugCodeSmellsTest extends TestCase
     }
 
     #[Test]
+    public function itDoesNotTreatPartialApplicationOfAnOutputFunctionAsDebugCode(): void
+    {
+        $calls = (new NodeFinder())->findInstanceOf(
+            (new ParserFactory())->createForHostVersion()->parse('<?php var_dump(?); print_r(?, true); dd(?, ...); var_dump($x);') ?? [],
+            FuncCall::class,
+        );
+        $smells = new DebugCodeSmells();
+
+        $found = [];
+        foreach ($calls as $call) {
+            $found[] = $smells->location($call, 'file')?->type;
+        }
+
+        self::assertSame([null, null, null, 'debug_code'], $found);
+    }
+
+    #[Test]
     public function itDetectsDebugZvalDump(): void
     {
         $calls = (new NodeFinder())->findInstanceOf(

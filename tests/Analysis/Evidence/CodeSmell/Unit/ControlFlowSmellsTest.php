@@ -74,6 +74,18 @@ PHP);
     }
 
     #[Test]
+    public function itDoesNotTreatPartialApplicationOfCountOrExitAsALoopInvocationOrExit(): void
+    {
+        $smells = new ControlFlowSmells();
+        $locations = [];
+        foreach ($this->nodes('<?php while (count(?)) {} while (count(?, COUNT_RECURSIVE)) {} \\exit(?); \\die(?);') as $node) {
+            array_push($locations, ...$smells->locations($node, 'file'));
+        }
+
+        self::assertSame([], $locations);
+    }
+
+    #[Test]
     public function itRecognizesAChainAttemptEndingInABranchThatEndsTheIteration(): void
     {
         $loop = $this->firstForeach(<<<'PHP'

@@ -295,9 +295,9 @@ final class HalsteadVisitor extends NodeVisitorAbstract implements DeclarationIn
     {
         return match (true) {
             $node instanceof Expr\FuncCall && $this->isCloneWithCall($node) => 'clone',
-            $node instanceof Expr\FuncCall && $node->isFirstClassCallable() => 'callable_function',
-            $node instanceof Expr\MethodCall && $node->isFirstClassCallable() => 'callable_method',
-            $node instanceof Expr\StaticCall && $node->isFirstClassCallable() => 'callable_static_method',
+            $node instanceof Expr\FuncCall && $node->isPartialFunctionApplication() => 'callable_function',
+            ($node instanceof Expr\MethodCall || $node instanceof Expr\NullsafeMethodCall) && $node->isPartialFunctionApplication() => 'callable_method',
+            $node instanceof Expr\StaticCall && $node->isPartialFunctionApplication() => 'callable_static_method',
             $node instanceof Expr\MethodCall => '->',
             $node instanceof Expr\PropertyFetch => '->',
             $node instanceof Expr\StaticCall => '::',
@@ -463,26 +463,31 @@ final class HalsteadVisitor extends NodeVisitorAbstract implements DeclarationIn
         }
 
         // Method/function names are operands only for invocations. A first-class
-        // callable capture does not execute the target and has its own operator.
+        // callable or a partial application does not execute the target and has
+        // its own operator.
         if ($node instanceof Expr\MethodCall && $node->name instanceof Node\Identifier) {
-            if ($node->isFirstClassCallable()) {
+            if ($node->isPartialFunctionApplication()) {
                 return null;
             }
 
             return 'method:' . $node->name->toString();
         }
         if ($node instanceof Expr\NullsafeMethodCall && $node->name instanceof Node\Identifier) {
+            if ($node->isPartialFunctionApplication()) {
+                return null;
+            }
+
             return 'method:' . $node->name->toString();
         }
         if ($node instanceof Expr\StaticCall && $node->name instanceof Node\Identifier) {
-            if ($node->isFirstClassCallable()) {
+            if ($node->isPartialFunctionApplication()) {
                 return null;
             }
 
             return 'method:' . $node->name->toString();
         }
         if ($node instanceof Expr\FuncCall && $node->name instanceof Node\Name) {
-            if ($this->isCloneWithCall($node) || $node->isFirstClassCallable()) {
+            if ($this->isCloneWithCall($node) || $node->isPartialFunctionApplication()) {
                 return null;
             }
 

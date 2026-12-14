@@ -133,11 +133,11 @@ the detector's memory-limited CLI path and highly repetitive inputs; these test
 limits are regression fixtures, not a general time or memory guarantee. Its
 60-file lifecycle case runs only in the existing `benchmark` group; the ordinary
 20-file JSON memory guard remains in the default suite. Run the manual case
-with `vendor/bin/phpunit --no-coverage --group=benchmark --filter=itCompletesTheDuplicationLifetimePipelineUnder128M`.
+with `vendor/bin/phpunit --no-coverage --group=benchmark --filter=itCompletesTheDuplicationLifetimePipelineUnder136M`.
 
 > **Limitation:** the ordinary suite has no 128M full-lifecycle guarantee. A
 > 40-file/128M trial passed but exceeded the five-second ordinary-test budget;
-> `itCompletesTheDuplicationLifetimePipelineUnder128M` therefore remains the
+> `itCompletesTheDuplicationLifetimePipelineUnder136M` therefore remains the
 > 60-file manual benchmark. The ordinary memory guard uses 20 files at 64M.
 
 It is the reason the module has a Functional level at all. `DuplicationGitScopeProcessTest`

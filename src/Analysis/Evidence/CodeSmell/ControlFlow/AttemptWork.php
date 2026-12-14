@@ -51,7 +51,7 @@ final class AttemptWork
             private function isExecutedWork(Node $node): bool
             {
                 if ($node instanceof FuncCall || $node instanceof MethodCall || $node instanceof NullsafeMethodCall || $node instanceof StaticCall) {
-                    return !$node->isFirstClassCallable();
+                    return !$node->isPartialFunctionApplication();
                 }
 
                 return $node instanceof New_

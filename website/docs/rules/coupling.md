@@ -367,7 +367,7 @@ cannot identify its declaring body and uses the method-name fallback.
 | Chained return, array element, variadic parameter or untyped receiver                   | Method-name fallback, shared by repeated calls to that name                           |
 | Variable-class static call (`$class::method()`)                                         | Resolved class and method for a known object receiver; otherwise method-name fallback |
 | Global function                                                                         | A separate function response, independent of method responses                         |
-| First-class callable or dynamic method name                                             | Excluded                                                                              |
+| First-class callable, partial application (`f(?)`) or dynamic method name               | Excluded                                                                              |
 
 The fallback also applies when ancestry or a trait is unreadable, or method
 lookup is ambiguous. Declared types provide static evidence; RFC does not
@@ -383,8 +383,8 @@ rule or configurable finding threshold.
       property sources are omitted; PHP property compatibility is not validated.
     - Trait methods and adaptations use PHP composition rules, including nested
       traits, aliases, visibility changes and `insteadof`.
-    - First-class callables are not invocations; dynamic method names are not
-      resolved and do not contribute a response.
+    - First-class callables and partial applications are not invocations;
+      dynamic method names are not resolved and do not contribute a response.
     - An unresolved receiver, unread trait or ancestor outside the analysed paths
       falls back to the method name. The result does not claim complete runtime
       dispatch resolution.

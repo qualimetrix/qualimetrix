@@ -42,7 +42,7 @@ final class ControlFlowSmells
     private function isExitCall(FuncCall $call): bool
     {
         return $call->name instanceof Name
-            && !$call->isFirstClassCallable()
+            && !$call->isPartialFunctionApplication()
             && \in_array($call->name->toLowerString(), ['exit', 'die'], true);
     }
 
@@ -94,7 +94,7 @@ final class ControlFlowSmells
                 continue;
             }
             if ($current instanceof FuncCall
-                && !$current->isFirstClassCallable()
+                && !$current->isPartialFunctionApplication()
                 && $current->name instanceof Name
                 && \in_array($current->name->toLowerString(), ['count', 'sizeof'], true)) {
                 return true;

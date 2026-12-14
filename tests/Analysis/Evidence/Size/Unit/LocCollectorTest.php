@@ -142,6 +142,16 @@ PHP;
         self::assertSame(0, $metrics->get('size.cloc'));
     }
 
+    /** PHP 8.6 added the form feed to trim()'s default set; LLOC must not follow the runtime. */
+    #[Test]
+    public function itCountsAFormFeedLineAsLogicalOnEveryRuntime(): void
+    {
+        $metrics = $this->collectMetrics("<?php\n\$a = '\n\f\n';\n");
+
+        self::assertSame(4, $metrics->get('size.loc'));
+        self::assertSame(4, $metrics->get('size.lloc'));
+    }
+
     #[Test]
     public function itCountsSingleLineComment(): void
     {

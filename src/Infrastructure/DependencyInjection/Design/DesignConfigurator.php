@@ -16,7 +16,7 @@ use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 /** Registers the exact collector and rule roots owned by Design. */
 final class DesignConfigurator implements ContainerConfiguratorInterface
 {
-    private const string NAMESPACE = 'Qualimetrix\\Analysis\\Evidence\\Design\\';
+    private const string ROOT_NAMESPACE = 'Qualimetrix\\Analysis\\Evidence\\Design\\';
 
     private const string AUTOLOAD_MAP = 'Qualimetrix\\Infrastructure\\Composer\\ComposerAutoloadMap';
 
@@ -42,7 +42,7 @@ final class DesignConfigurator implements ContainerConfiguratorInterface
         $loader = new PhpFileLoader($container, new FileLocator($this->srcDir));
         $loader->registerClasses(
             (new Definition())->setAutoconfigured(true)->setAutowired(true),
-            self::NAMESPACE,
+            self::ROOT_NAMESPACE,
             $this->srcDir . '/Analysis/Evidence/Design/**/*Collector.php',
         );
 
@@ -52,7 +52,7 @@ final class DesignConfigurator implements ContainerConfiguratorInterface
         $this->registerExternalAncestry($container);
 
         foreach (self::RULES as $rule) {
-            $container->register(self::NAMESPACE . $rule)
+            $container->register(self::ROOT_NAMESPACE . $rule)
                 ->setAutoconfigured(true)
                 ->setAutowired(false)
                 ->setLazy(true);
@@ -70,7 +70,7 @@ final class DesignConfigurator implements ContainerConfiguratorInterface
     {
         $container->register(self::AUTOLOAD_MAP)->setAutowired(true);
         $container->register(self::PARENT_READER)->setAutowired(true);
-        $container->register(self::NAMESPACE . 'Inheritance\\ExternalAncestry')->setAutowired(true);
+        $container->register(self::ROOT_NAMESPACE . 'Inheritance\\ExternalAncestry')->setAutowired(true);
 
         $container->setAlias(ExternalParentSourceInterface::class, self::PARENT_READER);
         $container->setAlias(AnalysedInstallAnchorInterface::class, self::PARENT_READER);

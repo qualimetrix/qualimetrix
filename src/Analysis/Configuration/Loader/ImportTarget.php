@@ -49,7 +49,7 @@ final readonly class ImportTarget
             default => null,
         };
         if ($problem !== null || $identity === null) {
-            throw ConfigurationRefusal::aboutDocument($origin, \sprintf('%s %s.', ucfirst($origin->describe()), $problem ?? 'was not found or is not accessible'));
+            throw ConfigurationRefusal::aboutDocument($origin, \sprintf('%s %s.', ucfirst($origin->describe()), $problem));
         }
 
         return new self(self::keyOf($identity), $physicalPath, $origin, is_link($physicalPath));

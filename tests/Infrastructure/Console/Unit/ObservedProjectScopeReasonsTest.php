@@ -20,9 +20,9 @@ final class ObservedProjectScopeReasonsTest extends TestCase
     #[Test]
     public function itDoesNotPublishAnAbsoluteCandidateOutsideTheProject(): void
     {
-        $snapshot = $this->createMock(ManifestSnapshotControlInterface::class);
+        $snapshot = self::createStub(ManifestSnapshotControlInterface::class);
         $snapshot->method('observedIssues')->willReturn([]);
-        $anchor = $this->createMock(AnalysedInstallAnchorInterface::class);
+        $anchor = self::createStub(AnalysedInstallAnchorInterface::class);
         $anchor->method('observedRootOmissions')->willReturn([
             ComposerRootOmission::unresolvable('/private/tmp/secret-external/src'),
         ]);
@@ -34,9 +34,9 @@ final class ObservedProjectScopeReasonsTest extends TestCase
     #[Test]
     public function itPublishesOnlyProjectRelativeOmissionLocations(): void
     {
-        $snapshot = $this->createMock(ManifestSnapshotControlInterface::class);
+        $snapshot = self::createStub(ManifestSnapshotControlInterface::class);
         $snapshot->method('observedIssues')->willReturn([]);
-        $anchor = $this->createMock(AnalysedInstallAnchorInterface::class);
+        $anchor = self::createStub(AnalysedInstallAnchorInterface::class);
         $anchor->method('observedRootOmissions')->willReturn([
             ComposerRootOmission::walkLimitReached('/project/src', '/project/src', '/private/tmp/outside', 12),
         ]);
@@ -47,9 +47,9 @@ final class ObservedProjectScopeReasonsTest extends TestCase
     #[Test]
     public function itOmitsRootSearchReasonsWhenTheManifestIsAbsent(): void
     {
-        $snapshot = $this->createMock(ManifestSnapshotControlInterface::class);
+        $snapshot = self::createStub(ManifestSnapshotControlInterface::class);
         $snapshot->method('observedIssues')->willReturn([]);
-        $anchor = $this->createMock(AnalysedInstallAnchorInterface::class);
+        $anchor = self::createStub(AnalysedInstallAnchorInterface::class);
         $anchor->method('observedRootOmissions')->willReturn([ComposerRootOmission::unresolvable('/project/src')]);
         self::assertSame([], (new ObservedProjectScopeReasons($snapshot, $anchor))->forMainSource('/project/composer.json', ManifestReadState::Absent, AbsolutePath::fromString('/project')));
     }

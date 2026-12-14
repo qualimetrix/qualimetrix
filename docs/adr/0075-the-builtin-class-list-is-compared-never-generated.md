@@ -53,7 +53,10 @@ class that is builtin in 8.5 is still builtin when 8.5 source is analysed on an
 8.4 runtime, so a version gate inside the product would make it answer wrongly.
 The same facts are legitimate in the control, where they mean something
 narrower — what *this environment* is allowed to demand. An int cell there is
-therefore **checked-from, not added-in**. Keeping the product a flat constant
+therefore **checked-from, not added-in**. A version is not always enough: php-src
+registers sodium's XOF state classes only when libsodium provides that API, so
+such a name is demanded only where a constant from the same `#ifdef` is defined,
+and a build that declares the name without that constant is refused. Keeping the product a flat constant
 also keeps the finding gate readable: when the lookup mechanism does not move in
 the same commit as the list's contents, every gate delta is attributable to
 content alone.

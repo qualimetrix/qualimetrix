@@ -45,6 +45,11 @@ final class ChainOfAttemptsTest extends TestCase
         yield 'first class function callable before guard is not work' => ['<?php foreach ($a as $x) { try { $later = work(...); if ($x === null) { continue; } work($x); } catch (Throwable) {} fallback($x); }', 0];
         yield 'first class method callable before guard is not work' => ['<?php foreach ($a as $x) { try { $later = $obj->work(...); if ($x === null) { continue; } work($x); } catch (Throwable) {} fallback($x); }', 0];
         yield 'first class static callable before guard is not work' => ['<?php foreach ($a as $x) { try { $later = Worker::work(...); if ($x === null) { continue; } work($x); } catch (Throwable) {} fallback($x); }', 0];
+        yield 'partial function application alone is not an attempt' => ['<?php foreach ($a as $x) { try { $later = work(?, 1); continue; } catch (Throwable) {} fallback($x); }', 0];
+        yield 'partial method application alone is not an attempt' => ['<?php foreach ($a as $x) { try { $later = $obj->work(?); continue; } catch (Throwable) {} fallback($x); }', 0];
+        yield 'partial nullsafe application alone is not an attempt' => ['<?php foreach ($a as $x) { try { $later = $obj?->work(?); continue; } catch (Throwable) {} fallback($x); }', 0];
+        yield 'partial static application alone is not an attempt' => ['<?php foreach ($a as $x) { try { $later = Worker::work(?, n: ?); continue; } catch (Throwable) {} fallback($x); }', 0];
+        yield 'first class callable alone is not an attempt' => ['<?php foreach ($a as $x) { try { $later = work(...); continue; } catch (Throwable) {} fallback($x); }', 0];
         yield 'outer call with arrow argument is work' => ['<?php foreach ($a as $x) { try { consume(fn () => work($x)); continue; } catch (Throwable) {} fallback($x); }', 1];
         yield 'outer call with closure argument is work' => ['<?php foreach ($a as $x) { try { consume(function () use ($x) { work($x); }); continue; } catch (Throwable) {} fallback($x); }', 1];
         yield 'invoking a callback is work' => ['<?php foreach ($a as $x) { try { $later = fn () => work($x); $later(); continue; } catch (Throwable) {} fallback($x); }', 1];

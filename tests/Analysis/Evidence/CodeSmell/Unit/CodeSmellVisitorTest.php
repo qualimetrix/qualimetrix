@@ -712,6 +712,16 @@ PHP);
     }
 
     #[Test]
+    public function itDoesNotTreatPartialApplicationOfExitCountOrDebugOutputAsASmell(): void
+    {
+        $visitor = $this->analyze('<?php function f(array $a): void { $x = \\exit(?); while (count(?)) {} var_dump(?); print_r(?, true); }');
+
+        self::assertCount(0, $visitor->getLocationsByType('exit'));
+        self::assertCount(0, $visitor->getLocationsByType('count_in_loop'));
+        self::assertCount(0, $visitor->getLocationsByType('debug_code'));
+    }
+
+    #[Test]
     public function itDetectsALiteralVariableVariableSpellingOfASuperglobal(): void
     {
         $visitor = $this->analyze('<?php function read(): mixed { return ${\'_GET\'}[\'id\'] ?? $_SERVER[\'x\']; }');

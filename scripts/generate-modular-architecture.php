@@ -98,7 +98,7 @@ try {
             $root . '/qmx.architecture.yaml',
             $targetDirectory,
             GENERATED_ARTIFACTS,
-            $failAfterPublish === false ? null : $failAfterPublish,
+            is_int($failAfterPublish) ? $failAfterPublish : null,
         );
     }
 

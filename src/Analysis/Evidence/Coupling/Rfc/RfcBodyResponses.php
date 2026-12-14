@@ -132,11 +132,11 @@ final class RfcBodyResponses
     private function response(Node $node, array $variables): void
     {
         if ($node instanceof Node\Expr\MethodCall || $node instanceof Node\Expr\NullsafeMethodCall) {
-            if ($node->name instanceof Node\Identifier && !$node->isFirstClassCallable()) {
+            if ($node->name instanceof Node\Identifier && !$node->isPartialFunctionApplication()) {
                 $this->add('method', $node->name->toString(), RfcReceiverTypes::receiver($node->var, $variables));
             }
         } elseif ($node instanceof Node\Expr\StaticCall) {
-            if ($node->name instanceof Node\Identifier && !$node->isFirstClassCallable()) {
+            if ($node->name instanceof Node\Identifier && !$node->isPartialFunctionApplication()) {
                 $this->add('method', $node->name->toString(), RfcReceiverTypes::receiver($node->class, $variables));
             }
         } else {
@@ -148,7 +148,7 @@ final class RfcBodyResponses
     {
         if ($node instanceof Node\Expr\New_ && $node->class instanceof Node\Name) {
             $this->add('method', '__construct', RfcReceiverTypes::typeName($node->class));
-        } elseif ($node instanceof Node\Expr\FuncCall && $node->name instanceof Node\Name && !$node->isFirstClassCallable()) {
+        } elseif ($node instanceof Node\Expr\FuncCall && $node->name instanceof Node\Name && !$node->isPartialFunctionApplication()) {
             $this->functionResponse($node->name);
         }
     }

@@ -17,7 +17,10 @@ $finder = PhpCsFixer\Finder::create()
     ->notPath('Infrastructure/Console/Fixtures/parser_refuses_it.php')
     ->notPath('Fixtures/OutputFormats/broken/src/Unparsable.php');
 
+// CI runs cs-check on every supported runtime, including ones newer than the
+// fixer has certified; the lowest-runtime leg stays the authority on style.
 return (new PhpCsFixer\Config())
+    ->setUnsupportedPhpVersionAllowed(true)
     ->setRiskyAllowed(true)
     ->setRules([
         '@PER-CS2.0' => true,

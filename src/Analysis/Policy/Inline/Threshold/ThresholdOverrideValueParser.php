@@ -11,6 +11,9 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\Override\ThresholdOverrideRequest
 /** A threshold value is one number or one or two distinct authored axis tokens. */
 final class ThresholdOverrideValueParser
 {
+    /** Pinned: PHP 8.6 added the form feed to `trim()`'s default set, and a directive must read alike on every runtime. */
+    private const string BLANK = " \t\n\r\0\x0B";
+
     public function parse(string $valueString): ?ThresholdOverrideRequest
     {
         $values = self::beforeReason($valueString);
@@ -23,7 +26,7 @@ final class ThresholdOverrideValueParser
 
     private static function beforeReason(string $valueString): ?string
     {
-        $valueString = trim($valueString);
+        $valueString = trim($valueString, self::BLANK);
         if ($valueString === '') {
             return null;
         }
@@ -31,8 +34,8 @@ final class ThresholdOverrideValueParser
         if ($parts === false) {
             return null;
         }
-        $values = trim($parts[0]);
-        if ($values === '' || (isset($parts[1]) && trim($parts[1]) === '')) {
+        $values = trim($parts[0], self::BLANK);
+        if ($values === '' || (isset($parts[1]) && trim($parts[1], self::BLANK) === '')) {
             return null;
         }
         return $values;

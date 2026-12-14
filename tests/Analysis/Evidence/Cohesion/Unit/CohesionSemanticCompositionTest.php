@@ -493,6 +493,10 @@ PHP;
             'class Candidate { ' . $handler . ' public function __construct() { $this->callback = $this->handle(...); } }',
             2, 1,
         ];
+        yield 'partial application passed by the constructor keeps its handler' => [
+            'class Candidate { ' . $handler . ' public function __construct() { $this->callback = $this->handle(?); } }',
+            2, 1,
+        ];
         yield 'handler called directly and from a closure keeps its deferred reach' => [
             'class Candidate { ' . $handler . ' public function __construct() { $this->handle(0); $this->callback = fn() => $this->handle(); } }',
             2, 1,
@@ -567,6 +571,7 @@ PHP;
             'literal dynamic method name' => '$this->{"load"}()',
             'literal dynamic self call' => 'self::{"load"}()',
             'own class first-class callable' => '$f = Candidate::load(...)',
+            'own class partial application' => '$f = Candidate::load(?)',
             'callable array on __CLASS__' => '$f = [__CLASS__, "load"]',
             'callable array on this class constant' => '$f = [$this::class, "load"]',
             'callable array on own class constant' => '$f = [Candidate::class, "load"]',
@@ -715,6 +720,10 @@ PHP;
             'class Candidate { ' . $handler . ' public function __construct() { $this->callback = self::handle(...); } }',
             2, 1,
         ];
+        yield 'static partial application passed by the constructor keeps its handler' => [
+            'class Candidate { ' . $handler . ' public function __construct() { $this->callback = self::handle(?); } }',
+            2, 1,
+        ];
         yield 'closure of a removed helper keeps a helper the constructor also calls' => [
             'class Candidate { ' . $handler . ' public function __construct() { $this->handle(1); $this->registerListeners(); }
                 private function registerListeners(): void { $this->listeners[] = fn() => $this->handle(2); }
@@ -768,6 +777,8 @@ PHP;
             'call through the own class name' => 'Candidate::m()',
             'call through this as a class' => '$this::m()',
             'first-class callable through the own class name' => 'Candidate::m(...)',
+            'partial application through the own class name' => 'Candidate::m(?)',
+            'reflection method with an unbound member name' => 'new \\ReflectionMethod($this, ?)',
             'literal dynamic method name' => '$this->{"m"}()',
             'dynamic method name' => '$this->$name()',
             'interpolated callable string' => '"static::$name"',

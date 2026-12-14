@@ -1075,23 +1075,23 @@ final class RankingCheckTest extends TestCase
             $records = self::records(2);
             $issues = self::issues($records, [30, 20]);
             if ($change === 'removed-probe') {
-                foreach ($issues as &$issue) {
-                    $issue['probe'] = 7;
+                foreach ($issues as &$probed) {
+                    $probed['probe'] = 7;
                 }
-                unset($issue);
+                unset($probed);
             }
             $tree = self::rankedTree($records, $issues, 0);
             [$direction, $field] = explode('-', $change, 2);
             $tree['declarations'][DeclaredFields::INDEX] = Tsv::render(DeclaredFields::COLUMNS, [[$direction, 'json', 'ranking', $field, 'Change the explicitly classified ranked member.']]);
             $candidate = $issues;
-            foreach ($candidate as &$issue) {
+            foreach ($candidate as &$changed) {
                 if ($direction === 'added') {
-                    $issue[$field] = 7;
+                    $changed[$field] = 7;
                 } else {
-                    unset($issue[$field]);
+                    unset($changed[$field]);
                 }
             }
-            unset($issue);
+            unset($changed);
             self::publish($tree, 'candidateAnswers', $records, $candidate, 0);
             $rows = [];
             if ($direction === 'added') {

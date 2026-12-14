@@ -141,6 +141,24 @@ final class PhpBuiltinClassRegistryCensusTest extends TestCase
     private const array ALIAS_SPELLINGS = ['Dom\\DOMException' => true];
 
     /**
+     * Names php-src registers only when the extension was compiled against a
+     * library that provides them, each mapped to a constant registered under
+     * the same `#ifdef`. A PHP version alone cannot demand these: the 8.6
+     * runner's sodium is linked against a libsodium without the XOF API.
+     *
+     * The witness is a constant rather than the class, so a build that has the
+     * API but lost the class is still refused.
+     *
+     * @var array<string, string>
+     */
+    private const array BUILD_CONDITIONAL = [
+        'SodiumCryptoXofShake128State' => 'SODIUM_CRYPTO_XOF_SHAKE128_STATEBYTES',
+        'SodiumCryptoXofShake256State' => 'SODIUM_CRYPTO_XOF_SHAKE128_STATEBYTES',
+        'SodiumCryptoXofTurboshake128State' => 'SODIUM_CRYPTO_XOF_SHAKE128_STATEBYTES',
+        'SodiumCryptoXofTurboshake256State' => 'SODIUM_CRYPTO_XOF_SHAKE128_STATEBYTES',
+    ];
+
+    /**
      * The fewest names a supported environment compares, so that a run which
      * quietly compared less is refused rather than read as agreement.
      *
@@ -186,6 +204,7 @@ final class PhpBuiltinClassRegistryCensusTest extends TestCase
             'DateMalformedStringException' => true, 'DateObjectError' => true, 'DatePeriod' => true,
             'DateRangeError' => true, 'DateTime' => true, 'DateTimeImmutable' => true, 'DateTimeInterface' => true,
             'DateTimeZone' => true,
+            'Time\\Duration' => 80600, 'Time\\TimeException' => 80600,
         ],
         'dba' => [
             'Dba\\Connection' => true,
@@ -240,6 +259,7 @@ final class PhpBuiltinClassRegistryCensusTest extends TestCase
             'IntlTimeZone' => true, 'Locale' => true, 'MessageFormatter' => true, 'Normalizer' => true,
             'NumberFormatter' => true, 'ResourceBundle' => true, 'Spoofchecker' => true, 'Transliterator' => true,
             'UConverter' => true,
+            'IntlNumberRangeFormatter' => 80600,
         ],
         'json' => [
             'JsonException' => true, 'JsonSerializable' => true,
@@ -260,6 +280,7 @@ final class PhpBuiltinClassRegistryCensusTest extends TestCase
         'openssl' => [
             'OpenSSLAsymmetricKey' => true, 'OpenSSLCertificate' => true,
             'OpenSSLCertificateSigningRequest' => true,
+            'Openssl\\OpensslException' => 80600, 'Openssl\\Psk' => 80600, 'Openssl\\Session' => 80600,
         ],
         'pcntl' => [
             'Pcntl\\QosClass' => true,
@@ -321,6 +342,8 @@ final class PhpBuiltinClassRegistryCensusTest extends TestCase
         ],
         'snmp' => [
             'SNMP' => true, 'SNMPException' => true,
+            'Snmp\\Mib' => 80600, 'Snmp\\OidOutput' => 80600, 'Snmp\\Output' => 80600,
+            'Snmp\\StringOutput' => 80600,
         ],
         'soap' => [
             'SoapClient' => true, 'SoapFault' => true, 'SoapHeader' => true, 'SoapParam' => true,
@@ -331,6 +354,8 @@ final class PhpBuiltinClassRegistryCensusTest extends TestCase
         ],
         'sodium' => [
             'SodiumException' => true,
+            'SodiumCryptoXofShake128State' => 80600, 'SodiumCryptoXofShake256State' => 80600,
+            'SodiumCryptoXofTurboshake128State' => 80600, 'SodiumCryptoXofTurboshake256State' => 80600,
         ],
         'SPL' => [
             'AppendIterator' => true, 'ArrayIterator' => true, 'ArrayObject' => true,
@@ -358,6 +383,17 @@ final class PhpBuiltinClassRegistryCensusTest extends TestCase
         'standard' => [
             'AssertionError' => true, 'Directory' => true, 'php_user_filter' => true, 'RoundingMode' => true,
             'StreamBucket' => true, '__PHP_Incomplete_Class' => true,
+            'Io\\IoException' => 80600, 'Io\\Poll\\Backend' => 80600,
+            'Io\\Poll\\BackendUnavailableException' => 80600, 'Io\\Poll\\Context' => 80600,
+            'Io\\Poll\\Event' => 80600, 'Io\\Poll\\FailedContextInitializationException' => 80600,
+            'Io\\Poll\\FailedHandleAddException' => 80600, 'Io\\Poll\\FailedPollOperationException' => 80600,
+            'Io\\Poll\\FailedPollWaitException' => 80600,
+            'Io\\Poll\\FailedWatcherModificationException' => 80600, 'Io\\Poll\\Handle' => 80600,
+            'Io\\Poll\\HandleAlreadyWatchedException' => 80600, 'Io\\Poll\\InactiveWatcherException' => 80600,
+            'Io\\Poll\\InvalidHandleException' => 80600, 'Io\\Poll\\PollException' => 80600,
+            'Io\\Poll\\Watcher' => 80600, 'SortDirection' => 80600, 'StreamError' => 80600,
+            'StreamErrorCode' => 80600, 'StreamErrorMode' => 80600, 'StreamErrorStore' => 80600,
+            'StreamException' => 80600, 'StreamPollHandle' => 80600,
         ],
         'sysvmsg' => [
             'SysvMessageQueue' => true,
@@ -379,6 +415,9 @@ final class PhpBuiltinClassRegistryCensusTest extends TestCase
             'Uri\\UriError' => true, 'Uri\\UriException' => true, 'Uri\\WhatWg\\InvalidUrlException' => true,
             'Uri\\WhatWg\\Url' => true, 'Uri\\WhatWg\\UrlValidationError' => true,
             'Uri\\WhatWg\\UrlValidationErrorType' => true,
+            'Uri\\Rfc3986\\UriBuilder' => 80600, 'Uri\\Rfc3986\\UriHostType' => 80600,
+            'Uri\\Rfc3986\\UriType' => 80600, 'Uri\\WhatWg\\UrlBuilder' => 80600,
+            'Uri\\WhatWg\\UrlHostType' => 80600, 'Uri\\WhatWg\\UrlPercentEncodingMode' => 80600,
         ],
         'xml' => [
             'XMLParser' => true,
@@ -515,7 +554,8 @@ final class PhpBuiltinClassRegistryCensusTest extends TestCase
             $declared = self::canonicalClassNames($extension);
             $claimed = array_keys(array_filter(
                 $names,
-                static fn(bool|int $from): bool => $from === true || \PHP_VERSION_ID >= $from,
+                static fn(bool|int $from, string $name): bool => self::isDemanded($name, $from),
+                \ARRAY_FILTER_USE_BOTH,
             ));
 
             // Alias spellings are registered so that source written against them
@@ -621,7 +661,7 @@ final class PhpBuiltinClassRegistryCensusTest extends TestCase
                 continue;
             }
             foreach ($names as $name => $from) {
-                if ($from !== true && \PHP_VERSION_ID < $from) {
+                if (!self::isDemanded($name, $from)) {
                     continue;
                 }
                 if (class_exists($name, false) || interface_exists($name, false) || enum_exists($name, false)) {
@@ -694,6 +734,27 @@ final class PhpBuiltinClassRegistryCensusTest extends TestCase
         sort($names);
 
         return $names;
+    }
+
+    private static function isDemanded(string $name, bool|int $from): bool
+    {
+        if (\is_int($from) && \PHP_VERSION_ID < $from) {
+            return false;
+        }
+
+        $witness = self::BUILD_CONDITIONAL[$name] ?? null;
+        if ($witness === null) {
+            return true;
+        }
+
+        // A misspelt witness would never be defined and would exempt the name
+        // forever; a build that declares the name proves the witness is real.
+        self::assertFalse(
+            class_exists($name, false) && !\defined($witness),
+            \sprintf('%s is declared, but its build witness %s is not defined.', $name, $witness),
+        );
+
+        return \defined($witness);
     }
 
     /**

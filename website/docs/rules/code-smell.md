@@ -162,6 +162,8 @@ Return mode (`var_export($value, true)`, `print_r($value, return: true)`) is exe
 
 `debug_backtrace()` is not flagged: it returns the trace instead of printing it and is a common part of error handling.
 
+A first-class callable (`var_dump(...)`) or a PHP 8.6 partial application (`print_r(?, true)`) is not flagged: it creates a closure and prints nothing where it is written. A closure the pipe operator calls at once (`$x |> var_dump(?)`) is not flagged either.
+
 <!-- llms:skip-end -->
 
 <!-- llms:skip-begin -->

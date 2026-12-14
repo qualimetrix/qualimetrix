@@ -639,8 +639,6 @@ PHP;
         $traverser->addVisitor($this->collector->getVisitor());
         $traverser->traverse($ast);
 
-        $this->collector->collect(new SplFileInfo(__FILE__), $ast);
-
         $classes = $this->collector->getClassesWithMetrics(\Qualimetrix\Core\Path\RelativePath::fromString('TestClass.php'));
 
         self::assertCount(1, $classes);

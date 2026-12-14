@@ -1,4 +1,4 @@
-PHPUnit 12.5.25 by Sebastian Bergmann and contributors.
+PHPUnit 13.5.2 by Sebastian Bergmann and contributors.
 
 Available tests:
  - QmxDirectiveAudit\Tests\DirectiveAuditGateTest::itAcceptsATreeWhoseSitesMatchAndWhereSomethingWasMeasured
@@ -181,6 +181,7 @@ Available tests:
  - QmxFindingGate\Tests\CaseOutcomeCheckTest::itJudgesNormalizationMeasurementsByTheirCanonicalOutcomeSide
  - QmxFindingGate\Tests\CaseOutcomeCheckTest::itRaisesRunFailedForAJsonPublicationWithNoFindingsSection
  - QmxFindingGate\Tests\CaseOutcomeCheckTest::itReadsTheExplicitEnvelopeFromTheRepairingEncoder
+ - QmxFindingGate\Tests\CaseOutcomeCheckTest::itRefusesAnEncoderThatIsOnlyAPartialApplication
  - QmxFindingGate\Tests\CaseOutcomeCheckTest::itRefusesInvalidCorpusMetadataBeforeEveryCorpusReadingModeWrites
  - QmxFindingGate\Tests\CaseOutcomeCheckTest::itRequiresACoherentRefusalEnvelope"a different exit"
  - QmxFindingGate\Tests\CaseOutcomeCheckTest::itRequiresACoherentRefusalEnvelope"a malformed position"
@@ -2344,6 +2345,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\CommandLineValueTest::itKeepsTheAuthoredExpressionWhenYamlScalarSyntaxIsMalformed
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\CommandLineValueTest::itParsesBooleanIntegerFloatAndStringThroughTheirDeclaredForms
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\CommandLineValueTest::itReadsOnlyFlowListsAndPreservesQuotedCommas
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\CommandLineValueTest::itRefusesANulByteInTheValue
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\CommandLineValueTest::itRefusesNullAndMappingsAtTheCliDoor
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\ImportChainTest::itFlattensASelectorsMatchesInByteOrderAtTheEntrysPlaceAndReadsEachFileOnce
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\ImportChainTest::itFollowsABuiltInPresetNamedInANestedFile
@@ -2526,6 +2528,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itRefusesAListRootWrittenAsAMap#4
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itRefusesAListRootWrittenAsAMap#5
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itRefusesAListRootWrittenAsAMap#6
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itRefusesANulByteAnywhereInTheDocument
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itRefusesANulByteInAKey
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itRefusesARetiredRootOptionInTheSpellingItsAuthorUsed"camel"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itRefusesARetiredRootOptionInTheSpellingItsAuthorUsed"snake"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Loader\YamlConfigLoaderTest::itRefusesARetiredRuleOptionInTheSpellingItsAuthorUsed"camel"
@@ -2873,6 +2877,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ChainOfAttemptsTest::itRecognizesOnlyTheChainAttemptShape"early guard return does not excuse catch"
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ChainOfAttemptsTest::itRecognizesOnlyTheChainAttemptShape"eval return"
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ChainOfAttemptsTest::itRecognizesOnlyTheChainAttemptShape"extra statements retain the attempt exemption"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ChainOfAttemptsTest::itRecognizesOnlyTheChainAttemptShape"first class callable alone is not an attempt"
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ChainOfAttemptsTest::itRecognizesOnlyTheChainAttemptShape"first class function callable before guard is not work"
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ChainOfAttemptsTest::itRecognizesOnlyTheChainAttemptShape"first class method callable before guard is not work"
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ChainOfAttemptsTest::itRecognizesOnlyTheChainAttemptShape"first class static callable before guard is not work"
@@ -2886,6 +2891,10 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ChainOfAttemptsTest::itRecognizesOnlyTheChainAttemptShape"nullsafe return"
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ChainOfAttemptsTest::itRecognizesOnlyTheChainAttemptShape"outer call with arrow argument is work"
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ChainOfAttemptsTest::itRecognizesOnlyTheChainAttemptShape"outer call with closure argument is work"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ChainOfAttemptsTest::itRecognizesOnlyTheChainAttemptShape"partial function application alone is not an attempt"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ChainOfAttemptsTest::itRecognizesOnlyTheChainAttemptShape"partial method application alone is not an attempt"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ChainOfAttemptsTest::itRecognizesOnlyTheChainAttemptShape"partial nullsafe application alone is not an attempt"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ChainOfAttemptsTest::itRecognizesOnlyTheChainAttemptShape"partial static application alone is not an attempt"
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ChainOfAttemptsTest::itRecognizesOnlyTheChainAttemptShape"prepared value branch ends an attempt when it skips the fallback"
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ChainOfAttemptsTest::itRecognizesOnlyTheChainAttemptShape"prepared value guard before work is not an attempt"
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ChainOfAttemptsTest::itRecognizesOnlyTheChainAttemptShape"resolveFirst assignment and break remain an attempt"
@@ -2966,6 +2975,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\CodeSmellVisitorTest::itDoesNotFlagVarExportInsideDebugInfo
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\CodeSmellVisitorTest::itDoesNotResolveAnImportedCountAlias
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\CodeSmellVisitorTest::itDoesNotTreatAFirstClassExitReferenceAsAnExit
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\CodeSmellVisitorTest::itDoesNotTreatPartialApplicationOfExitCountOrDebugOutputAsASmell
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\CodeSmellVisitorTest::itFlagsACatchBlockContainingOnlyAComment
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\CodeSmellVisitorTest::itFlagsACatchBlockWithNoStatements
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\CodeSmellVisitorTest::itFlagsAnEmptyCatchInAForeachThatDoesNotReturn
@@ -2989,6 +2999,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\CodeSmellVisitorTest::itRecognizesFullyQualifiedAndUppercaseSpellingsOfNamedCalls
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\CodeSmellVisitorTest::itRecognizesLiteralAndConcatenatedVariableVariablesButNotUnknownNames
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ControlFlowSmellsTest::itDoesNotTreatFirstClassCountSyntaxAsALoopInvocation
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ControlFlowSmellsTest::itDoesNotTreatPartialApplicationOfCountOrExitAsALoopInvocationOrExit
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ControlFlowSmellsTest::itLeavesResidualAndOtherCategoryNodesToTheirOwners
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ControlFlowSmellsTest::itPrunesCountCallsInsideARealClosure
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ControlFlowSmellsTest::itRecognizesAChainAttemptEndingInABranchThatEndsTheIteration
@@ -3019,6 +3030,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\DebugCodeSmellsTest::itDetectsDebugZvalDump
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\DebugCodeSmellsTest::itDoesNotDetectDebugBacktraceBecauseItOnlyReturnsData
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\DebugCodeSmellsTest::itDoesNotResolveAnImportedFunctionAlias
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\DebugCodeSmellsTest::itDoesNotTreatPartialApplicationOfAnOutputFunctionAsDebugCode
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\DebugCodeSmellsTest::itRecognizesOutputCallsButNotReturnModeOrDebugApis
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\DuplicateDeclarationWireSubjectTest::itTransportsTheOrdinalOfTheSecondDeclarationOfOneIdentity
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ErrorSuppressionOptionsTest::itDefaultsToEnabledWithNoAllowedFunctions
@@ -3357,6 +3369,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itDoesNotDescendIntoClosuresOrDeclarationsNestedInTheBody
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itDoesNotMarkCodeAfterIfUnreachableWhenReturnIsInsideIf
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itDoesNotTreatAFirstClassExitCallableStatementAsTerminal
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itDoesNotTreatAPartialExitApplicationStatementAsTerminal
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itDoesNotTreatAnIfElseWhoseBranchesAllTerminateAsTerminal
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itKeepsCodeUnreachableWhenGotoHasNoSubsequentLabel
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itProducesZeroForMethodWithNoUnreachableCode
@@ -3540,6 +3553,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itKeepsOwnReferencesOutOfLcomAndTccEdges"first-class callable through the own class name"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itKeepsOwnReferencesOutOfLcomAndTccEdges"interpolated callable string"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itKeepsOwnReferencesOutOfLcomAndTccEdges"literal dynamic method name"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itKeepsOwnReferencesOutOfLcomAndTccEdges"partial application through the own class name"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itKeepsOwnReferencesOutOfLcomAndTccEdges"reflection method with an unbound member name"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itKeepsOwnReferencesOutOfLcomAndTccEdges"reflection method"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itKeepsUnnamedHandOffsOutOfSharedProperties
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itOmitsLcomWithoutVerticesAndPublishesCompleteness
@@ -3605,6 +3620,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through literal dynamic self call keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through own class callable string keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through own class first-class callable keeps the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through own class partial application keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through own qualified class name keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through own short class name keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through reflection method from a callable string keeps the helper"
@@ -3614,6 +3630,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through this used as a class keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"pair with an empty class string is no reference"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"parent constructor call does not keep the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"partial application passed by the constructor keeps its handler"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"private trait helper called by the constructor leaves"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"protected method called only by the constructor stays"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"public method called only by the constructor stays"
@@ -3623,6 +3640,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"static caller keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"static first-class callable passed by the constructor keeps its handler"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"static helpers were already outside the graph"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"static partial application passed by the constructor keeps its handler"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"trait helper whose closure touches host state stays"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"trait method adapted to private leaves"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"trait method kept public stays"
@@ -5290,6 +5308,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcVisitorTest::itCountsPropertyHooksAndTheirLexicallyNestedCallableCalls
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcVisitorTest::itDeduplicatesNullsafeAndRegularCalls
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcVisitorTest::itDoesNotTreatCapturesOrCloneWithAsRfcExecution
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcVisitorTest::itDoesNotTreatPartialApplicationsAsRfcExecution
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcVisitorTest::itKeepsUnreadConstructorsDistinctFromKnownExternalConstructors
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcVisitorTest::itSharesUnknownMethodChainResponseNames
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\UnmatchedFramework\UnmatchedFrameworkNamespaceRuleTest::itCountsASourceOnceTheTargetIsMeasuredToo
@@ -5868,7 +5887,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationGitScopeProcessTest::itReportsADenselyWrittenNewCopyStagedAloneOnTheCopyItself
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationGitScopeProcessTest::itReportsANewCopyStagedAloneOnTheCopyItself
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationMemoryLimitProcessTest::itBuildsTheExactCandidateIndexWithinABoundedMemoryLimit
- - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationMemoryLimitProcessTest::itCompletesTheDuplicationLifetimePipelineUnder128M
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationMemoryLimitProcessTest::itCompletesTheDuplicationLifetimePipelineUnder136M
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationMemoryLimitProcessTest::itFindsADuplicateWithCompleteCoverageUnderTheMemoryLimit
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationMemoryLimitProcessTest::itReportsEveryCopyOfABlockUnderTheDefaultMemoryLimit"100 copies"
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Functional\DuplicationMemoryLimitProcessTest::itReportsEveryCopyOfABlockUnderTheDefaultMemoryLimit"101 copies"
@@ -6101,10 +6120,16 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itCountsEchoAsOperator
  - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itCountsMatchAndSwitchOperatorsSymmetrically
  - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itCountsMatchArmAsOperator
+ - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itCountsPartialApplicationLikeAFirstClassCallableCapture"function with a variadic placeholder"
+ - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itCountsPartialApplicationLikeAFirstClassCallableCapture"function"
+ - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itCountsPartialApplicationLikeAFirstClassCallableCapture"method"
+ - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itCountsPartialApplicationLikeAFirstClassCallableCapture"nullsafe method"
+ - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itCountsPartialApplicationLikeAFirstClassCallableCapture"static method"
  - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itDistinguishesFirstClassCallableCapturesFromInvocations
  - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itDoesNotAttributeAnonymousClassMethodsToOuterClass
  - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itExcludesClosureInsideAnonymousClassFromOuterMetrics
  - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itGetsName
+ - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itKeepsBoundArgumentsOfAPartialApplicationAsOrdinaryOperands
  - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itProvides
  - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itProvidesMethodsWithMetrics
  - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itProvidesMetricDefinitions
@@ -6764,6 +6789,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesFixtureAndVendorValues"unqualified Slack token name"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesFixtureAndVendorValues"vendor accessor string"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesFixtureAndVendorValues"vendor type string"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itJudgesTheLiteralsAPartialDefineBinds
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itJudgesTheSlackValueWhenTokenIsConfiguredAsSensitive
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itRejectsEveryNamedSensitiveValueExclusion"array element assignment with a variable key"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itRejectsEveryNamedSensitiveValueExclusion"bare key"
@@ -6793,6 +6819,9 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itRejectsNonStringAndMalformedDefineValues
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itReportsEveryNamespaceAndGlobalConstantDeclarator
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itTreatsFirstClassCallableCapturesAsNonInvocations
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itTreatsPartialApplicationOfDefineAsNonInvocation"name unbound"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itTreatsPartialApplicationOfDefineAsNonInvocation"value unbound"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itTreatsPartialApplicationOfDefineAsNonInvocation"variadic placeholder after a bound name"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\CommandInjectionDetectorTest::itDetectsConcatSuperglobalInExec
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\CommandInjectionDetectorTest::itDetectsDirectSuperglobalInCommandFunction"exec"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\CommandInjectionDetectorTest::itDetectsDirectSuperglobalInCommandFunction"passthru"
@@ -6866,6 +6895,9 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"exec with safe variable"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"exec with superglobal in a ternary branch"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"first-class callable of exec"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"partial exec application binding only a safe output argument"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"partial exec application with a bound superglobal command"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"partial exec application with an unbound command"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"passthru with $_REQUEST"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"popen with $_POST"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"proc_open with $_GET"
@@ -6903,6 +6935,9 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsSqlInjectionThroughValuePassingWrappers"concat with superglobal only as an array key"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsSqlInjectionThroughValuePassingWrappers"first-class callable of mysqli_query"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsSqlInjectionThroughValuePassingWrappers"mysqli_query with coalesced superglobal"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsSqlInjectionThroughValuePassingWrappers"partial mysqli_query application with a bound tainted query"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsSqlInjectionThroughValuePassingWrappers"partial mysqli_query application with an unbound query"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsSqlInjectionThroughValuePassingWrappers"partial sprintf application with an unbound format"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsSqlInjectionThroughValuePassingWrappers"sprintf with coalesced superglobal"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsXss"$_SERVER not dangerous for XSS"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsXss"$_SESSION not dangerous for XSS"
@@ -7354,6 +7389,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\ClassCount\ClassCountRuleTest::itReturnsEmptyWhenDisabled
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\ClassCount\ClassCountRuleTest::itStaysSilentWhenOnlySubtreeCountCrossesThreshold
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\ClassCount\ClassCountRuleTest::itUsesConstructorDefaultsForAnEmptyBodyAndHonoursExplicitDisablement
+ - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\LocCollectorTest::itCountsAFormFeedLineAsLogicalOnEveryRuntime
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\LocCollectorTest::itCountsATrailingBlankLineBeforeTheTerminatingBreak
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\LocCollectorTest::itCountsComplexFile
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\LocCollectorTest::itCountsDocBlock
@@ -7933,6 +7969,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Rule\OptionLanguage\RuleOptionSurfaceTest::itPublishesTheDeclaredIngressFormOfAClassValidatedWritableKey
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Rule\OptionLanguage\RuleOptionSurfaceTest::itReadsADotThatNamesNoSlotAsPartOfTheKey
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Rule\OptionLanguage\RuleOptionSurfaceTest::itSortsWhatIsWritableAtEachDepth
+ - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Rule\OptionLanguage\RuleOptionValueFormTest::itAcceptsAFormFeedAsNonEmptyTextOnEveryRuntime
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Rule\OptionLanguage\ThresholdParserTest::itAcceptsACamelCaseLegacyKeyForACustomThresholdKey
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Rule\OptionLanguage\ThresholdParserTest::itAppliesTheLegacyErrorFallbackIndependentlyOfTheWarningResolution
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Rule\OptionLanguage\ThresholdParserTest::itDoesNotTreatALegacyWarningKeyAsAThresholdKey
@@ -10797,6 +10834,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Threshold\ThresholdOverrideExtractorTest::itReturnsEmptyForNoDocComment
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Threshold\ThresholdOverrideExtractorTest::itSkipsInvalidSyntax
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Threshold\ThresholdOverrideExtractorTest::itSkipsWarningGreaterThanError
+ - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Threshold\ThresholdOverrideValueParserTest::itDoesNotTreatAFormFeedAsBlankOnAnyRuntime
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\WarningOnlyValidatorTest::itAcceptsShorthandFormEvenThoughErrorEqualsWarning
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\WarningOnlyValidatorTest::itAcceptsWarningOnly
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\WarningOnlyValidatorTest::itIsASharedSingleton
@@ -11769,10 +11807,27 @@ Available tests:
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"IntlGregorianCalendar"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"IntlIterator"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"IntlListFormatter"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"IntlNumberRangeFormatter"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"IntlPartsIterator"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"IntlRuleBasedBreakIterator"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"IntlTimeZone"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"InvalidArgumentException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\IoException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\Backend"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\BackendUnavailableException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\Context"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\Event"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\FailedContextInitializationException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\FailedHandleAddException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\FailedPollOperationException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\FailedPollWaitException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\FailedWatcherModificationException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\Handle"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\HandleAlreadyWatchedException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\InactiveWatcherException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\InvalidHandleException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\PollException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Io\Poll\Watcher"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Iterator"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"IteratorAggregate"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"IteratorIterator"
@@ -11797,6 +11852,9 @@ Available tests:
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"OpenSSLAsymmetricKey"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"OpenSSLCertificate"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"OpenSSLCertificateSigningRequest"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Openssl\OpensslException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Openssl\Psk"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Openssl\Session"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"OutOfBoundsException"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"OutOfRangeException"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"OuterIterator"
@@ -11893,6 +11951,10 @@ Available tests:
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Shmop"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SimpleXMLElement"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SimpleXMLIterator"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Snmp\Mib"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Snmp\OidOutput"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Snmp\Output"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Snmp\StringOutput"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SoapClient"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SoapFault"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SoapHeader"
@@ -11902,7 +11964,12 @@ Available tests:
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Soap\Sdl"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Soap\Url"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Socket"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SodiumCryptoXofShake128State"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SodiumCryptoXofShake256State"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SodiumCryptoXofTurboshake128State"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SodiumCryptoXofTurboshake256State"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SodiumException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SortDirection"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SplDoublyLinkedList"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SplFileInfo"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SplFileObject"
@@ -11919,11 +11986,19 @@ Available tests:
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SplTempFileObject"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Spoofchecker"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"StreamBucket"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"StreamError"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"StreamErrorCode"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"StreamErrorMode"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"StreamErrorStore"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"StreamException"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"StreamPollHandle"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Stringable"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SysvMessageQueue"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SysvSemaphore"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"SysvSharedMemory"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Throwable"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Time\Duration"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Time\TimeException"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Transliterator"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Traversable"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"TypeError"
@@ -11934,11 +12009,17 @@ Available tests:
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"UnitEnum"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\InvalidUriException"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\Rfc3986\Uri"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\Rfc3986\UriBuilder"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\Rfc3986\UriHostType"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\Rfc3986\UriType"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\UriComparisonMode"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\UriError"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\UriException"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\WhatWg\InvalidUrlException"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\WhatWg\Url"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\WhatWg\UrlBuilder"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\WhatWg\UrlHostType"
+ - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\WhatWg\UrlPercentEncodingMode"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\WhatWg\UrlValidationError"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"Uri\WhatWg\UrlValidationErrorType"
  - Qualimetrix\Tests\Core\Symbol\Unit\PhpBuiltinClassRegistryTest::itRecognisesARegisteredNameInAnyCaseSpelling"ValueError"
@@ -12179,6 +12260,11 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\PhpFileParserTest::itIncludesFilePathInParseException
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\PhpFileParserTest::itParsesAndReturnsCorrectAstStructure
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\PhpFileParserTest::itParsesMinimalPhpFile
+ - Qualimetrix\Tests\Infrastructure\Ast\Unit\PhpFileParserTest::itParsesPartialFunctionApplication"function with a bound argument"
+ - Qualimetrix\Tests\Infrastructure\Ast\Unit\PhpFileParserTest::itParsesPartialFunctionApplication"function with a variadic placeholder"
+ - Qualimetrix\Tests\Infrastructure\Ast\Unit\PhpFileParserTest::itParsesPartialFunctionApplication"method"
+ - Qualimetrix\Tests\Infrastructure\Ast\Unit\PhpFileParserTest::itParsesPartialFunctionApplication"nullsafe method"
+ - Qualimetrix\Tests\Infrastructure\Ast\Unit\PhpFileParserTest::itParsesPartialFunctionApplication"static method with a named placeholder"
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\PhpFileParserTest::itParsesValidPhpFile
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\PhpFileParserTest::itPreservesOriginalFileIdentityForProvidedInvalidContent
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\PhpFileParserTest::itPreservesPreviousExceptionOnParseError

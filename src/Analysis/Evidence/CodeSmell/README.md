@@ -63,8 +63,9 @@ end the search on success after work: it holds a `return` or `break`, or a
 `continue` skips nothing are reported.
 `ControlFlow/AttemptWork` recognizes eager function, method, nullsafe method and
 static calls, object construction, include, throw, shell execution and eval.
-Deferred function-like bodies and first-class callable creation do not count as
-executed work; eager receiver or argument evaluation still does.
+Deferred function-like bodies, first-class callable creation and PHP 8.6
+partial application do not count as executed work; eager receiver or argument
+evaluation still does.
 A direct, top-level `if` in the `try` is treated as an early guard only when
 its then-branch contains exactly one bare `continue` and later executed work
 follows in the same `try`. Other branches keep their ordinary attempt semantics.

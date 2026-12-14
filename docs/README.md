@@ -85,10 +85,10 @@ Quick reference for key concepts:
 ## Technology Stack
 
 - **PHP:** ^8.4
-- **Parser:** nikic/php-parser ^5.0
+- **Parser:** nikic/php-parser ^5.9
 - **DI Container:** symfony/dependency-injection ^7.4 || ^8.0
 - **Console:** symfony/console ^7.4 || ^8.0
-- **Testing:** PHPUnit ^12.0
+- **Testing:** PHPUnit ^13.0
 - **Static Analysis:** PHPStan ^2.0 (level 8)
 - **Code Style:** PHP-CS-Fixer ^3.0 (PER-CS 2.0)
 - **Architecture:** enforced by Qualimetrix itself (`architecture.layer-violation` + the generated `qmx.architecture.yaml` that `qmx.yaml` imports) — deptrac was dropped in [ADR 0014](adr/0014-deptrac-retirement.md)

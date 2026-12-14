@@ -92,7 +92,8 @@ selections and class overrides; an unread trait is reported, not assumed empty.
     when the constructor calls them, nor are static methods or `exclude_methods`
     entries, and the callees of those are ordinary. A closure, arrow function or
     first-class callable created in the constructor or in a helper runs after
-    construction, so the method it names stays in the graph; every closure counts
+    construction, so the method it names stays in the graph (a PHP 8.6 partial
+    application counts as a first-class callable); every closure counts
     this way, even one invoked at once (`array_map`), which keeps its callees in
     the graph. A helper that hands state on registers behavior and stays as well:
     it touches a property inside a closure, arrow function or nested function (by

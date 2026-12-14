@@ -1,6 +1,7 @@
 PhpParser\Comment
 PhpParser\Comment\Doc
 PhpParser\Node\Arg
+PhpParser\Node\ArgPlaceholder
 PhpParser\Node\ArrayItem
 PhpParser\Node\Attribute
 PhpParser\Node\AttributeGroup

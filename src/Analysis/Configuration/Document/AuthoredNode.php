@@ -72,6 +72,33 @@ final readonly class AuthoredNode
             : self::mapping(array_combine(array_map('strval', array_keys($children)), $children), null, $locator, $authoredExpression);
     }
 
+    /**
+     * Where the first NUL byte sits in a parsed value or key, or null. PHP 8.6
+     * file functions throw on a path holding one, so a configuration refuses it
+     * before any value can reach one.
+     */
+    public static function firstNulByte(mixed $value, string $at = ''): ?string
+    {
+        if (\is_string($value)) {
+            return str_contains($value, "\0") ? ($at === '' ? 'the document' : $at) : null;
+        }
+        if (!\is_array($value)) {
+            return null;
+        }
+        foreach ($value as $key => $child) {
+            $here = ltrim($at . '.' . str_replace("\0", '\\0', (string) $key), '.');
+            if (str_contains((string) $key, "\0")) {
+                return $here;
+            }
+            $found = self::firstNulByte($child, $here);
+            if ($found !== null) {
+                return $found;
+            }
+        }
+
+        return null;
+    }
+
     public function isUnwritten(): bool
     {
         return $this->shape === AuthoredShape::Scalar && $this->scalar === null;

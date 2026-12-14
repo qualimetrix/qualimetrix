@@ -377,11 +377,7 @@ fprintf(
 );
 fprintf(STDERR, "%s\n", str_repeat('-', 85));
 foreach ($results['projects'] as $p) {
-    $hc = $p['distributions']['health.coupling'] ?? null;
-
-    if ($hc === null) {
-        continue;
-    }
+    $hc = $p['distributions']['health.coupling'];
     fprintf(
         STDERR,
         "%-25s %4d %4d  %4.0f %4.0f %4.0f %4.0f %4.0f  %5d\n",

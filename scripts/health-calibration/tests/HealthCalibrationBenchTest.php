@@ -1006,6 +1006,7 @@ final class HealthCalibrationBenchTest extends TestCase
         self::assertSame(['pass'], array_values(array_unique(array_column($rows, 'verdict'))));
         unset($evaluations['flysystem']);
         self::assertCount(2, array_filter(FormalRanking::judge(array_values($evaluations)), static fn(array $row): bool => $row['verdict'] === 'unjudged'));
+        self::assertArrayHasKey('wordpress', $evaluations);
         $project = $evaluations['wordpress']->capture->project();
         self::assertNotNull($project);
         $evaluations['wordpress'] = new Evaluation($evaluations['wordpress']->capture, AggregationScheme::current(), [Evaluation::key($project) => ['health.overall' => new DimensionOutcome('health.overall', 51.0, [], [], [])]], []);

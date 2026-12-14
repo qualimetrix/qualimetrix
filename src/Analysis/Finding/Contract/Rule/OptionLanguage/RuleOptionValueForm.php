@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage;
 
+use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\TextRequirement;
+
 /**
  * The plain forms a configuration value takes, and the words a refusal names
  * them by.
@@ -67,7 +69,7 @@ enum RuleOptionValueForm
             self::WholeNumber => \is_int($value),
             self::Number, self::SignedNumber => \in_array(get_debug_type($value), ['int', 'float'], true),
             self::Text => \is_string($value),
-            self::NonEmptyText => \is_string($value) && trim($value) !== '',
+            self::NonEmptyText => \is_string($value) && trim($value, TextRequirement::BLANK_CHARACTERS) !== '',
             self::Block => \is_array($value),
         };
     }
@@ -124,7 +126,7 @@ enum RuleOptionValueForm
         }
 
         if (\is_string($value)) {
-            return trim($value) === '' ? 'an empty string' : 'a string';
+            return trim($value, TextRequirement::BLANK_CHARACTERS) === '' ? 'an empty string' : 'a string';
         }
 
         return match (true) {
