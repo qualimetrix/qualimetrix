@@ -2474,8 +2474,8 @@ Qualimetrix\Core\Ast\OwnCallable	Core.Neutral	Qualimetrix\Analysis\Evidence\Code
 Qualimetrix\Core\Ast\OwnCallable	Core.Neutral	Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\OwnMemberText	Analysis.Evidence.CodeSmell	src/Analysis/Evidence/CodeSmell/UnusedPrivate/OwnMemberText.php	ast-name
 Qualimetrix\Core\Ast\OwnCallable	Core.Neutral	Qualimetrix\Analysis\Evidence\Cohesion\OwnReference\OwnMethod	Analysis.Evidence.Cohesion	src/Analysis/Evidence/Cohesion/OwnReference/OwnMethod.php	ast-name
 Qualimetrix\Core\Ast\OwnClass	Core.Neutral	Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\OwnClassReference	Analysis.Evidence.CodeSmell	src/Analysis/Evidence/CodeSmell/UnusedPrivate/OwnClassReference.php	ast-name
-Qualimetrix\Core\Ast\OwnClass	Core.Neutral	Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\SameClassParameters	Analysis.Evidence.CodeSmell	src/Analysis/Evidence/CodeSmell/UnusedPrivate/SameClassParameters.php	ast-name
 Qualimetrix\Core\Ast\OwnClass	Core.Neutral	Qualimetrix\Analysis\Evidence\Cohesion\OwnReference\OwnMethod	Analysis.Evidence.Cohesion	src/Analysis/Evidence/Cohesion/OwnReference/OwnMethod.php	ast-name
+Qualimetrix\Core\Ast\OwnObjectVariables	Core.Neutral	Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateVisitor	Analysis.Evidence.CodeSmell	src/Analysis/Evidence/CodeSmell/UnusedPrivate/UnusedPrivateVisitor.php	ast-name
 Qualimetrix\Core\Ast\ParseException	Core.Neutral	Qualimetrix\Analysis\Run\Collection\FileProcessor	Analysis.Run	src/Analysis/Run/Collection/FileProcessor.php	ast-name
 Qualimetrix\Core\Ast\ParseException	Core.Neutral	Qualimetrix\Analysis\Run\Pipeline\DependencyGraphAnalyzer	Analysis.Run	src/Analysis/Run/Pipeline/DependencyGraphAnalyzer.php	ast-name
 Qualimetrix\Core\Ast\ParseException	Core.Neutral	Qualimetrix\Infrastructure\Ast\PhpFileParser	Infrastructure.Ast	src/Infrastructure/Ast/PhpFileParser.php	ast-name

@@ -13,18 +13,18 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\LiteralCallableUse;
-use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\LocalScope;
 use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\OwnClassReference;
 use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\OwnMemberText;
-use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\SameClassParameters;
 use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateClassData;
 use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateVisitor;
 use Qualimetrix\Core\Ast\CaptureMarking;
+use Qualimetrix\Core\Ast\LocalScope;
 use Qualimetrix\Core\Ast\NameResolution;
+use Qualimetrix\Core\Ast\OwnObjectVariables;
 
 #[CoversClass(OwnClassReference::class)]
 #[CoversClass(OwnMemberText::class)]
-#[CoversClass(SameClassParameters::class)]
+#[CoversClass(OwnObjectVariables::class)]
 #[CoversClass(LiteralCallableUse::class)]
 #[CoversClass(LocalScope::class)]
 #[CoversClass(UnusedPrivateVisitor::class)]

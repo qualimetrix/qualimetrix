@@ -18,6 +18,7 @@ use PhpParser\Node\Stmt\Property;
 use PhpParser\Node\Stmt\Trait_;
 use PhpParser\NodeVisitorAbstract;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\ResettableVisitorInterface;
+use Qualimetrix\Core\Ast\OwnObjectVariables;
 
 /**
  * AST visitor for detecting unused private class members.
@@ -153,7 +154,7 @@ final class UnusedPrivateVisitor extends NodeVisitorAbstract implements Resettab
         $classData = $currentPosition === null ? null : ($this->classData[$currentPosition] ?? null);
 
         if ($classData !== null && $node instanceof Node\FunctionLike) {
-            $this->sameClassReceiverScopes[array_key_last($this->sameClassReceiverScopes)] = SameClassParameters::of($node, $classData);
+            $this->sameClassReceiverScopes[array_key_last($this->sameClassReceiverScopes)] = OwnObjectVariables::of($node, $classData->qualifiedName());
         }
 
         if ($node instanceof ClassMethod) {

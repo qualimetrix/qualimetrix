@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate;
+namespace Qualimetrix\Core\Ast;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr\Closure;
