@@ -43,6 +43,7 @@ final class OwnCallableTest extends TestCase
     public static function provideCallableValues(): iterable
     {
         yield 'this' => ['[$this, "h"]', 'h'];
+        yield 'non-ASCII method name in callable text' => ['"self::hé"', 'hé'];
         yield 'own object variable' => ['[$same, "h"]', 'h'];
         yield 'other variable' => ['[$other, "h"]', null];
         yield 'new self' => ['[new self(), "h"]', 'h'];

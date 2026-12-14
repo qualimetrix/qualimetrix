@@ -62,7 +62,7 @@ final class OwnCallable
     private static function textMethod(?array $text, string $ownClass): ?string
     {
         $own = '(?:self|static|' . preg_quote($ownClass, '/') . ')';
-        if ($text === null || preg_match('/^\\\\?' . $own . '::(\w*)(.*)$/is', $text[0], $match) !== 1) {
+        if ($text === null || preg_match('/^\\\\?' . $own . '::([a-z_\x80-\xff][a-z0-9_\x80-\xff]*|)(.*)$/is', $text[0], $match) !== 1) {
             return null;
         }
 

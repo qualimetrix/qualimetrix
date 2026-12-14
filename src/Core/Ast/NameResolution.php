@@ -10,6 +10,7 @@ use PhpParser\Node;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Name;
 use PhpParser\Node\Name\FullyQualified;
+use PhpParser\Node\Stmt\Block;
 use PhpParser\Node\Stmt\Function_;
 use PhpParser\Node\Stmt\Namespace_;
 use PhpParser\NodeFinder;
@@ -63,8 +64,11 @@ final class NameResolution
         $declared = [];
         foreach ($ast as $statement) {
             foreach ($statement instanceof Namespace_ ? $statement->stmts : [$statement] as $member) {
-                if ($member instanceof Function_ && $member->namespacedName instanceof Name) {
-                    $declared[$member->namespacedName->toLowerString()] = true;
+                // A plain block is hoisted like the file around it.
+                foreach ($member instanceof Block ? $member->stmts : [$member] as $declaration) {
+                    if ($declaration instanceof Function_ && $declaration->namespacedName instanceof Name) {
+                        $declared[$declaration->namespacedName->toLowerString()] = true;
+                    }
                 }
             }
         }

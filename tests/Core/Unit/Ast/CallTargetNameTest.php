@@ -53,8 +53,9 @@ PHP);
     {
         $calls = self::calls(<<<'PHP'
 <?php
-namespace App { count($x); COUNT($x); strlen($x); dump($x); helper($x); later($x);
+namespace App { count($x); COUNT($x); strlen($x); dump($x); helper($x); later($x); blocked($x);
     function count($a) { return 0; }
+    { function blocked($a) {} }
     if (true) { function dump($a) {} }
     function outer() { function helper($a) {} }
 }
@@ -65,7 +66,7 @@ PHP);
         self::assertSame(
             [
                 [null, 'app\count'], [null, 'app\count'], ['strlen', 'app\strlen'], ['dump', 'app\dump'],
-                ['helper', 'app\helper'], [null, 'app\later'], ['count', 'other\count'],
+                ['helper', 'app\helper'], [null, 'app\later'], [null, 'app\blocked'], ['count', 'other\count'],
             ],
             array_map(static fn(FuncCall $call): array => [CallTargetName::globalFunction($call), CallTargetName::qualifiedFunction($call)], $calls),
         );

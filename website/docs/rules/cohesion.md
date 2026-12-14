@@ -131,9 +131,10 @@ selections and class overrides; an unread trait is reported, not assumed empty.
     (`$this->$name()`, `self::$name()`, `$this::{$x}()`, `[$this, $name]`), when a
     string or interpolated string starts with an own prefix plus `::` without
     being a plain callable string, or when a concatenation starts with the own
-    class name. Not recorded, so a helper used only that way counts as
-    initialization: calls on another instance (`$other->m()`, including an alias
-    `$self = $this`), `parent::m()`, a short class
+    class name and is not followed by a literal `'::m'` (`self::class . '::m'`
+    names `m`, as `'self::m'` does). Not recorded, so a helper used only that way
+    counts as initialization: calls on another instance (`$other->m()`,
+    `(new self)->m()`, `[new static, 'm']`, including an alias `$self = $this`), `parent::m()`, a short class
     name, a callable string built by `sprintf()` or from a variable class name,
     reflection lookups such as `getMethod('m')`, a property passed by reference
     as an argument, and an object taken from a property and captured by value in a

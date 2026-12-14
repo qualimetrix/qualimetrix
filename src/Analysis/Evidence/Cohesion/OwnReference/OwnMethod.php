@@ -6,9 +6,11 @@ namespace Qualimetrix\Analysis\Evidence\Cohesion\OwnReference;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Name;
+use PhpParser\NodeFinder;
 use Qualimetrix\Core\Ast\CallTargetName;
 use Qualimetrix\Core\Ast\CaptureInvocation;
 use Qualimetrix\Core\Ast\OwnCallable;
@@ -27,6 +29,11 @@ final class OwnMethod
 
     public static function referenced(Node $node, string $ownClass): ?string
     {
+        // Cohesion measures one object: another instance (`(new self)->m()`,
+        // `[new static, 'm']`) names no method of it.
+        if ((new NodeFinder())->findFirstInstanceOf($node instanceof New_ ? $node->args : [$node], New_::class) !== null) {
+            return null;
+        }
         $call = match (true) {
             $node instanceof MethodCall, $node instanceof NullsafeMethodCall => [$node->var, $node->name],
             $node instanceof StaticCall => [$node->class, $node->name],

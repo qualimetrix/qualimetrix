@@ -658,6 +658,8 @@ PHP;
             'global class of the same short name' => '\\Candidate::load()',
             'global class string of the same short name' => '$f = "Candidate::load"',
             'reflection of another object' => '$f = new \\ReflectionMethod($other, "load")',
+            'call on another own instance' => '(new self())->load()',
+            'callable array on another own instance' => '$f = [new static(), "load"]',
             'namespaced class of the reflection short name' => '$f = new ReflectionMethod($this, "load")',
             'qualified class of the reflection name' => '$f = new Foo\\ReflectionMethod($this, "load")',
             'namespace-relative class of the reflection name' => '$f = new namespace\\ReflectionMethod($this, "load")',

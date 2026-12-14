@@ -30,7 +30,10 @@ import would: PHP declares such a function before the file runs.
 `Ast/OwnClass`, `Ast/OwnCallable` and `Ast/CallablePair` answer, for the class
 code is written in, which expressions denote it and which of its methods a
 callable value names. This is language semantics with no subject owner: Cohesion
-and unused-private detection ask the same question and must answer alike.
+and unused-private detection ask the same question through this one recogniser.
+Each keeps its own policy on top: unused-private counts a callable text only as
+a call argument and a dynamic method name as no use; Cohesion ignores another
+instance (`new self`) and keeps every helper on a dynamic name.
 
 Trait-composition values are published under `Symbol/TraitComposition/Contract`.
 The executable composition service and its recursive scope and method pool stay
