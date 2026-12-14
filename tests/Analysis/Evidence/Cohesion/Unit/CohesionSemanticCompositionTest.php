@@ -587,6 +587,8 @@ PHP;
             'callable array on own class constant' => '$f = [Candidate::class, "load"]',
             'callable array on get_class' => '$f = [get_class($this), "load"]',
             'callable array on get_called_class' => '$f = [get_called_class(), "load"]',
+            'callable array on this piped into get_class' => '$f = [$this |> get_class(...), "load"]',
+            'callable array on get_called_class called at once' => '$f = [(get_called_class(...))(), "load"]',
             'closure from callable array' => '$f = \\Closure::fromCallable([$this, "load"])',
             'self callable string' => '$f = "self::load"',
             'static callable string' => '$f = "static::load"',

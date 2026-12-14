@@ -66,7 +66,10 @@ Per-site decisions under the Metrics Policy:
   "a call through a callable is not detected".
 - **Security** keeps reading bound arguments of a capture kept for later
   (the closure will receive them); a consumed one is read once, with the
-  supplied value, so `$y |> exec($_GET['c'], ?)` stays one finding.
+  supplied value, so `$y |> exec($_GET['c'], ?)` stays one finding. The pipe's
+  left side is entered before its right, so the visitor judges the consumed
+  sink when it enters the pipe: a query built in the piped value is anchored
+  at the sink, where the direct call anchors it.
 - A pipe always calls its right side, so chain-of-attempts work and
   identical sub-expressions treat any `Pipe` as a call, whatever its right side.
 
@@ -78,7 +81,8 @@ Per-site decisions under the Metrics Policy:
 - A capture called with arguments the target refuses (a surplus argument to an
   internal function, an unknown name) throws at run time but still counts as an
   invocation: an over-approximation that can only add a finding.
-- Identity facts that read call arguments without asking whether the call runs
-  (`get_class($this)` in cohesion's own-class references) are unchanged.
+- Cohesion's own-class references read `get_class($this)` and
+  `get_called_class()` through the primitive too, so `$this |> get_class(...)`
+  names the own class.
 - A future site that tells a call from a capture asks `CaptureInvocation`; a
   test that drives a visitor directly must call `mark()` after parsing.

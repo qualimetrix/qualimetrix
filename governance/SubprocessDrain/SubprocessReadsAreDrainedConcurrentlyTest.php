@@ -280,10 +280,10 @@ final class SubprocessReadsAreDrainedConcurrentlyTest extends TestCase
             . 'repository for the case under test: both streams go to `/dev/null` and no pipe is opened, so only '
             . 'the exit status is read.',
 
-        'src/Analysis/Evidence/Security/DirectSinks/CommandInjectionDetector.php:28' => 'Rule data: the name of one of the '
+        'src/Analysis/Evidence/Security/DirectSinks/CommandInjectionDetector.php:29' => 'Rule data: the name of one of the '
             . 'functions the command-injection rule detects.',
 
-        'src/Analysis/Evidence/Security/DirectSinks/CommandInjectionDetector.php:29' => 'Rule data, the single-stream spawner: '
+        'src/Analysis/Evidence/Security/DirectSinks/CommandInjectionDetector.php:30' => 'Rule data, the single-stream spawner: '
             . 'the next name in the same list.',
 
         'tests/Analysis/Evidence/Security/Unit/DirectSinks/CommandInjectionDetectorTest.php:59' => 'The data-provider case for '
@@ -292,16 +292,16 @@ final class SubprocessReadsAreDrainedConcurrentlyTest extends TestCase
         'tests/Analysis/Evidence/Security/Unit/DirectSinks/CommandInjectionDetectorTest.php:60' => 'The same shape for the '
             . 'single-stream spawner: the case label and the case value on one line.',
 
-        'tests/Analysis/Evidence/Security/Unit/DirectSinks/SecurityPatternVisitorTest.php:351' => 'The data-provider case label '
+        'tests/Analysis/Evidence/Security/Unit/DirectSinks/SecurityPatternVisitorTest.php:352' => 'The data-provider case label '
             . 'for the command-injection visitor.',
 
-        'tests/Analysis/Evidence/Security/Unit/DirectSinks/SecurityPatternVisitorTest.php:352' => 'PHP source inside the '
+        'tests/Analysis/Evidence/Security/Unit/DirectSinks/SecurityPatternVisitorTest.php:353' => 'PHP source inside the '
             . 'fixture string that case hands to the parser — embedded source, never executed by this process.',
 
-        'tests/Analysis/Evidence/Security/Unit/DirectSinks/SecurityPatternVisitorTest.php:356' => 'The case label for the same '
+        'tests/Analysis/Evidence/Security/Unit/DirectSinks/SecurityPatternVisitorTest.php:357' => 'The case label for the same '
             . 'visitor, naming the single-stream spawner.',
 
-        'tests/Analysis/Evidence/Security/Unit/DirectSinks/SecurityPatternVisitorTest.php:357' => 'PHP source inside that '
+        'tests/Analysis/Evidence/Security/Unit/DirectSinks/SecurityPatternVisitorTest.php:358' => 'PHP source inside that '
             . 'case\'s fixture string — embedded source, never executed by this process.',
 
         'tests/Analysis/Evidence/Duplication/Unit/Normalization/DataDeclarationTaggerTest.php:380' => 'Not a spawn and not the '

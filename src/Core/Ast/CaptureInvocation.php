@@ -171,6 +171,8 @@ final class CaptureInvocation
             }
         }
 
-        return [...$arguments, ...$named];
+        // Past an unpacked argument the positions are unknown, so a later
+        // argument may still reach a `?`; it is kept rather than discarded.
+        return [...$arguments, ...($spread ? $positional : []), ...$named];
     }
 }

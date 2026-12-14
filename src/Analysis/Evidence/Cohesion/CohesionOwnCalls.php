@@ -19,6 +19,7 @@ use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\InterpolatedString;
 use PhpParser\Node\Scalar\MagicConst;
 use PhpParser\Node\Scalar\String_;
+use Qualimetrix\Core\Ast\CaptureInvocation;
 
 /**
  * Names the own method a node refers to without an LCOM4 call edge: a call through the own
@@ -114,21 +115,24 @@ final class CohesionOwnCalls
         };
     }
 
-    /** `__CLASS__`, `self::class`, `static::class`, `Own::class`, `$this::class`, `get_class($this)`, `get_class()` or `get_called_class()`. */
+    /** `__CLASS__`, `self::class`, `static::class`, `Own::class`, `$this::class`, `get_class($this)`, `get_class()` or `get_called_class()`, also as a capture called at once. */
     private static function isOwnClassName(Node $node, LcomClassData $data): bool
     {
         if ($node instanceof ClassConstFetch) {
             return $node->name instanceof Identifier && $node->name->toLowerString() === 'class' && self::isOwnValue($node->class, $data);
         }
 
+        $node = CaptureInvocation::consumed($node) ?? $node;
+
         return $node instanceof FuncCall ? self::callsOwnClassFunction($node) : $node instanceof MagicConst\Class_;
     }
 
     private static function callsOwnClassFunction(FuncCall $node): bool
     {
-        $arguments = $node->getRawArgs();
+        $arguments = CaptureInvocation::arguments($node);
 
-        return self::isNamed($node->name, ['get_class', 'get_called_class'])
+        return $arguments !== null
+            && self::isNamed($node->name, ['get_class', 'get_called_class'])
             && ($arguments === [] || $arguments[0] instanceof Node\Arg && self::isThis($arguments[0]->value));
     }
 

@@ -7,6 +7,8 @@ namespace Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\FileMeasurement;
 use ArrayIterator;
 use Generator;
 use PhpParser\Node;
+use PhpParser\Node\Expr\FuncCall;
+use PhpParser\NodeFinder;
 use PhpParser\NodeVisitorAbstract;
 use PhpParser\ParserFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -26,6 +28,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricCollectorInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricDefinition;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\SourceMeasuringCollectorInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\FileMeasurement\CompositeCollector;
+use Qualimetrix\Core\Ast\CaptureInvocation;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\CallableKind;
 use Qualimetrix\Core\Symbol\DeclarationOrdinal;
@@ -67,6 +70,25 @@ final class CompositeCollectorTest extends TestCase
             array_map(static fn(string $namespace): array => ['namespace' => $namespace], $expected),
             $output->metrics->entries(FileNamespaceIndex::LEXICAL_NAMESPACE_ENTRY),
         );
+    }
+
+    #[Test]
+    public function itMarksCapturesBeforeCollectorsReadThem(): void
+    {
+        $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse('<?php $x |> exec(?); $later = exec(...);');
+        self::assertNotNull($ast);
+        $collector = self::createStub(MetricCollectorInterface::class);
+        $collector->method('getVisitor')->willReturn(new class extends NodeVisitorAbstract {});
+        $collector->method('collect')->willReturn(new MetricBag());
+
+        (new CompositeCollector([$collector], new DeclarationRegistrarFactory()))->collect(
+            new SplFileInfo(__FILE__),
+            $ast,
+            RelativePath::fromString('Sample.php'),
+        );
+
+        $captures = (new NodeFinder())->findInstanceOf($ast, FuncCall::class);
+        self::assertSame([true, false], array_map(CaptureInvocation::invokes(...), $captures));
     }
 
     #[Test]

@@ -19281,6 +19281,10 @@
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Cohesion\\CohesionAstFacts"
         },
         {
+          "owner": "Analysis.Evidence.Cohesion",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Cohesion\\CohesionOwnCalls"
+        },
+        {
           "owner": "Analysis.Evidence.Complexity",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Complexity\\Cognitive\\CognitiveComplexityVisitor"
         },
@@ -19303,6 +19307,10 @@
         {
           "owner": "Analysis.Evidence.Security",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Security\\DirectSinks\\CommandInjectionDetector"
+        },
+        {
+          "owner": "Analysis.Evidence.Security",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Security\\DirectSinks\\SecurityPatternVisitor"
         },
         {
           "owner": "Analysis.Evidence.Security",

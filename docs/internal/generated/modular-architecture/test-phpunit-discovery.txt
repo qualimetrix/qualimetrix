@@ -3618,12 +3618,14 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"ordinary method aliased to the constructor defers its closure calls"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"ordinary self caller keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on __CLASS__ keeps the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on get_called_class called at once keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on get_called_class keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on get_class keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on own class constant keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on the own class name string keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on the self string keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on this class constant keeps the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on this piped into get_class keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through closure from callable array keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through concatenated literal callable string keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through literal dynamic method name keeps the helper"
@@ -6452,6 +6454,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\FileMeasurement\CompositeCollectorTest::itHandlesMultipleFqnsInDerivedCollector
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\FileMeasurement\CompositeCollectorTest::itHandlesSingleCollector
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\FileMeasurement\CompositeCollectorTest::itHandsSourceBytesOnlyToCollectorsThatMeasureSource
+ - Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\FileMeasurement\CompositeCollectorTest::itMarksCapturesBeforeCollectorsReadThem
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\FileMeasurement\CompositeCollectorTest::itMergesDuplicateMetricKeys
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\FileMeasurement\CompositeCollectorTest::itMergesMetricsFromAllCollectors
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\FileMeasurement\CompositeCollectorTest::itRecordsDistinctLexicalNamespacesWithoutConfiguredCollectors"braced blocks"
@@ -6899,6 +6902,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternFindingTest::itRejectsInvalidEntries"string collision ordinal"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternFindingTest::itRejectsInvalidEntries"unknown logical kind"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternFindingTest::itRejectsInvalidEntries"unknown subject kind"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itAnchorsAQueryPipedIntoASinkAtTheSink
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDeduplicatesNestedSqlQueriesByTheActualGlobalsReadNode
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"$_SERVER not dangerous"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"$_SESSION not dangerous"
@@ -6931,6 +6935,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"superglobal escaped before the pipe reaches exec"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"superglobal piped into a first-class system callable"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"superglobal piped into a partial exec application"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"superglobal unpacked after another unpacked argument"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"system with $_POST"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"system with escapeshellcmd"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"system with nested array access"
@@ -12176,6 +12181,7 @@ Available tests:
  - Qualimetrix\Tests\Core\Symbol\Unit\TraitComposition\TraitCompositionTest::itRefusesKnownConflicts"qualifier must be direct trait"
  - Qualimetrix\Tests\Core\Symbol\Unit\TraitComposition\TraitCompositionTest::itRefusesKnownConflicts"unqualified alias searches original pool after precedence"
  - Qualimetrix\Tests\Core\Symbol\Unit\TraitComposition\TraitCompositionTest::itRefusesKnownConflicts"unqualified missing method is invalid when complete"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"arguments after an unpacked one are kept"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"capture inside a ternary stays unconsumed"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"chain: the first stage"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"chain: the last stage"

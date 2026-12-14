@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Evidence\Security\DirectSinks;
 
 use LogicException;
 use PhpParser\Node;
+use PhpParser\Node\Expr\BinaryOp\Pipe;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Print_;
 use PhpParser\Node\Expr\ShellExec;
@@ -13,6 +14,7 @@ use PhpParser\NodeVisitorAbstract;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationIndexAwareInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\ResettableVisitorInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorMethodTrackingTrait;
+use Qualimetrix\Core\Ast\CaptureInvocation;
 
 /**
  * AST visitor that detects security patterns: SQL injection, XSS, command injection.
@@ -66,6 +68,13 @@ final class SecurityPatternVisitor extends NodeVisitorAbstract implements Declar
     public function enterNode(Node $node): ?int
     {
         $this->enterVisitorMethodContext($node);
+        // The piped value is entered before the capture it reaches, so the
+        // sink reports first and a query built in the piped value is
+        // anchored where the direct call would anchor it.
+        $sink = $node instanceof Pipe ? CaptureInvocation::consumed($node) : null;
+        if ($sink !== null) {
+            $this->detectSqlInjection($sink);
+        }
         $this->detectSqlInjection($node);
         $this->addLocations(match (true) {
             $node instanceof Node\Stmt\Echo_ => $this->xssDetector->detectInEcho($node),

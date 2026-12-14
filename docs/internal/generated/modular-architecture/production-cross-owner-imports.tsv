@@ -264,6 +264,7 @@ Qualimetrix\Analysis\Evidence\Cohesion\CohesionFactProjectionTrait	Analysis.Evid
 Qualimetrix\Analysis\Evidence\Cohesion\CohesionFactProjectionTrait	Analysis.Evidence.Cohesion	Qualimetrix\Core\Path\RelativePath	Core.Path	contract
 Qualimetrix\Analysis\Evidence\Cohesion\CohesionFactProjectionTrait	Analysis.Evidence.Cohesion	Qualimetrix\Core\Symbol\SymbolPath	Core.Symbol	contract
 Qualimetrix\Analysis\Evidence\Cohesion\CohesionMethodReachability	Analysis.Evidence.Cohesion	Qualimetrix\Core\Symbol\ClassNameSpelling	Core.Symbol	contract
+Qualimetrix\Analysis\Evidence\Cohesion\CohesionOwnCalls	Analysis.Evidence.Cohesion	Qualimetrix\Core\Ast\CaptureInvocation	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\Cohesion\CohesionTraitComposition	Analysis.Evidence.Cohesion	Qualimetrix\Core\Symbol\ClassNameSpelling	Core.Symbol	contract
 Qualimetrix\Analysis\Evidence\Cohesion\CohesionTraitComposition	Analysis.Evidence.Cohesion	Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitDefinitionFacts	Core.Symbol	contract
 Qualimetrix\Analysis\Evidence\Cohesion\CohesionTraitComposition	Analysis.Evidence.Cohesion	Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitMethodSource	Core.Symbol	contract
@@ -1410,6 +1411,7 @@ Qualimetrix\Analysis\Evidence\Security\DirectSinks\SecurityPatternOptions	Analys
 Qualimetrix\Analysis\Evidence\Security\DirectSinks\SecurityPatternVisitor	Analysis.Evidence.Security	Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationIndexAwareInterface	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Evidence\Security\DirectSinks\SecurityPatternVisitor	Analysis.Evidence.Security	Qualimetrix\Analysis\Evidence\Measurement\Contract\ResettableVisitorInterface	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Evidence\Security\DirectSinks\SecurityPatternVisitor	Analysis.Evidence.Security	Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorMethodTrackingTrait	Analysis.Evidence.Measurement	contract
+Qualimetrix\Analysis\Evidence\Security\DirectSinks\SecurityPatternVisitor	Analysis.Evidence.Security	Qualimetrix\Core\Ast\CaptureInvocation	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\Security\DirectSinks\SqlInjectionDetector	Analysis.Evidence.Security	Qualimetrix\Core\Ast\CaptureInvocation	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\Security\DirectSinks\SuperglobalAnalyzer	Analysis.Evidence.Security	Qualimetrix\Core\Ast\SuperglobalRead	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\Security\HardcodedCredentialsOptions	Analysis.Evidence.Security	Qualimetrix\Analysis\Finding\Contract\Rule\EnablementOptionsTrait	Analysis.Finding	contract

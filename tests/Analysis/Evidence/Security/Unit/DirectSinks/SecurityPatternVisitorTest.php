@@ -454,6 +454,11 @@ final class SecurityPatternVisitorTest extends TestCase
             'expectedCount' => 1,
         ];
 
+        yield 'superglobal unpacked after another unpacked argument' => [
+            'code' => '<?php (exec(?, ?))(...$options, ...$_GET);',
+            'expectedCount' => 1,
+        ];
+
         yield 'superglobal escaped before the pipe reaches exec' => [
             'code' => '<?php $_GET["cmd"] |> escapeshellarg(...) |> exec(...);',
             'expectedCount' => 0,
@@ -525,6 +530,27 @@ final class SecurityPatternVisitorTest extends TestCase
 
         $visitor->reset();
         self::assertCount(0, $visitor->getLocations());
+    }
+
+    #[Test]
+    public function itAnchorsAQueryPipedIntoASinkAtTheSink(): void
+    {
+        $visitor = new SecurityPatternVisitor();
+        $code = <<<'PHP'
+<?php
+"SELECT * FROM t WHERE id = {$_GET['id']}"
+    |> mysqli_query($db, ?);
+PHP;
+        $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse($code) ?? [];
+        CaptureInvocation::mark($ast);
+        $traverser = new NodeTraverser();
+        $traverser->addVisitor($visitor);
+        $traverser->traverse($ast);
+
+        $locations = $visitor->getLocationsByType('sql_injection');
+        self::assertCount(1, $locations);
+        self::assertSame(3, $locations[0]->line);
+        self::assertSame('$_GET in mysqli_query() call', $locations[0]->context);
     }
 
     #[Test]
