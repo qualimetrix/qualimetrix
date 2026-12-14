@@ -42,6 +42,7 @@ final class HardcodedCredentialsRule extends AbstractRule
     private const array PATTERN_MESSAGES = [
         'variable' => 'Hardcoded credential in variable assignment',
         'array_key' => 'Hardcoded credential in array key',
+        'named_argument' => 'Hardcoded credential in named argument',
         'class_const' => 'Hardcoded credential in class constant',
         'file_const' => 'Hardcoded credential in file constant',
         'define' => 'Hardcoded credential in define() call',

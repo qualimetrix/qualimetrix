@@ -29,8 +29,10 @@ final class CohesionAstFacts
      * Records what a node in a method body does now: an own property access, a hand-off of
      * own state to later code (a property bound by reference, a generator body), an own call
      * edge (a capture nobody calls at once is a deferred one) and any other own-method reference.
+     *
+     * @param array<string, true> $ownObjectVariables variables of the enclosing function that hold an object of the class
      */
-    public static function captureBody(Node $node, LcomClassData $data, string $method): void
+    public static function captureBody(Node $node, LcomClassData $data, string $method, array $ownObjectVariables = []): void
     {
         if (self::isOwnPropertyFetch($node)) {
             $name = self::literalName($node);
@@ -47,9 +49,9 @@ final class CohesionAstFacts
         foreach ($handedOff as $property) {
             $data->addDeferredPropertyAccess($method, $property);
         }
-        $edge = OwnMethod::callEdge($node);
+        $edge = OwnMethod::callEdge($node, $data->declaration()->qualifiedName());
         if ($edge === null) {
-            self::captureReference($node, $data, $method);
+            self::captureReference($node, $data, $method, $ownObjectVariables);
         } elseif ($edge[1]) {
             $data->addDeferredMethodCall($method, $edge[0]);
         } else {
@@ -57,24 +59,29 @@ final class CohesionAstFacts
         }
     }
 
-    /** Records what a closure, arrow function or nested function in a method body does: all of it is deferred. */
-    public static function captureDeferredBody(Node $node, LcomClassData $data, string $method): void
+    /**
+     * Records what a closure, arrow function or nested function in a method body does: all of it is deferred.
+     *
+     * @param array<string, true> $ownObjectVariables
+     */
+    public static function captureDeferredBody(Node $node, LcomClassData $data, string $method, array $ownObjectVariables = []): void
     {
         $properties = self::isOwnPropertyFetch($node) ? [self::propertyName($node)] : self::boundProperties($node);
         foreach ($properties as $property) {
             $data->addDeferredPropertyAccess($method, $property);
         }
-        $edge = OwnMethod::callEdge($node);
+        $edge = OwnMethod::callEdge($node, $data->declaration()->qualifiedName());
         if ($edge === null) {
-            self::captureReference($node, $data, $method);
+            self::captureReference($node, $data, $method, $ownObjectVariables);
         } else {
             $data->addDeferredMethodCall($method, $edge[0]);
         }
     }
 
-    private static function captureReference(Node $node, LcomClassData $data, string $method): void
+    /** @param array<string, true> $ownObjectVariables */
+    private static function captureReference(Node $node, LcomClassData $data, string $method, array $ownObjectVariables): void
     {
-        $referenced = OwnMethod::referenced($node, $data->declaration()->qualifiedName());
+        $referenced = OwnMethod::referenced($node, $data->declaration()->qualifiedName(), $ownObjectVariables);
         if ($referenced !== null) {
             $data->addMethodReference($method, $referenced === OwnMethod::UNNAMED ? LcomMethodPopulation::ANY_METHOD : $referenced);
         }

@@ -31,9 +31,13 @@ import would: PHP declares such a function before the file runs.
 code is written in, which expressions denote it and which of its methods a
 callable value names. This is language semantics with no subject owner: Cohesion
 and unused-private detection ask the same question through this one recogniser.
-Each keeps its own policy on top: unused-private counts a callable text only as
-a call argument and a dynamic method name as no use; Cohesion ignores another
-instance (`new self`) and keeps every helper on a dynamic name.
+`Ast/OwnObjectVariables` answers which variables of a function hold another
+object of that class (a parameter typed `self`, a local bound once to `$this` or
+`new self`, and such a variable a nested function captures by value), reading
+variable scopes through `Ast/VariableScope`. Each owner keeps its own policy on
+top: unused-private counts a callable text only as a call argument and a dynamic
+method name as no use; Cohesion counts a call on another object as a reference
+that keeps a helper, never as an edge, and keeps every helper on a dynamic name.
 
 Trait-composition values are published under `Symbol/TraitComposition/Contract`.
 The executable composition service and its recursive scope and method pool stay
@@ -55,9 +59,13 @@ Core/
 │   ├── NameResolution.php  # Name resolution before collection, including calls of functions the file declares
 │   ├── OwnCallable.php  # The own method a callable array, `ReflectionMethod` or callable text names
 │   ├── OwnClass.php  # Whether an expression denotes the class it is written in: name, object or class-name value
+│   ├── OwnObjectVariables.php  # The variables of a function that hold an object of the class it is written in
 │   ├── ParseException.php  # Parse error value
 │   ├── ResolvedName.php  # Resolved declaration-name query
-│   └── SuperglobalRead.php  # Finite direct superglobal read shapes
+│   ├── SuperglobalRead.php  # Finite direct superglobal read shapes
+│   └── VariableScope/
+│       ├── LocalScope.php  # The nodes that run in a body's own variable scope, without nested closure, arrow function, function or class bodies
+│       └── VariableRebinding.php  # Whether code writes to or binds a local variable in its own scope
 ├── Environment/
 │   └── EnvironmentFailureInterface.php  # Neutral delivery/storage failure marker
 ├── FileTarget/

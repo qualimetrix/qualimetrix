@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate;
+namespace Qualimetrix\Core\Ast\VariableScope;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr\Array_;
@@ -33,7 +33,17 @@ final class VariableRebinding
     /** @param array<Node> $nodes */
     public static function occursIn(array $nodes, string $name): bool
     {
-        return array_any(LocalScope::nodes($nodes), static fn(Node $node): bool => self::rebinds($node, $name));
+        return self::count($nodes, $name) > 0;
+    }
+
+    /**
+     * How many nodes of the code's own scope bind the variable.
+     *
+     * @param array<Node> $nodes
+     */
+    public static function count(array $nodes, string $name): int
+    {
+        return \count(array_filter(LocalScope::nodes($nodes), static fn(Node $node): bool => self::rebinds($node, $name)));
     }
 
     private static function rebinds(Node $node, string $name): bool

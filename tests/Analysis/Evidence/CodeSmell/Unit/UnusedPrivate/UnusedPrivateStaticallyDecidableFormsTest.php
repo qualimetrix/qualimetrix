@@ -13,21 +13,23 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\LiteralCallableUse;
-use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\LocalScope;
 use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\OwnClassReference;
 use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\OwnMemberText;
-use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\SameClassParameters;
+use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\TraitUsageResolver;
 use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateClassData;
 use Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateVisitor;
 use Qualimetrix\Core\Ast\CaptureMarking;
 use Qualimetrix\Core\Ast\NameResolution;
+use Qualimetrix\Core\Ast\OwnObjectVariables;
+use Qualimetrix\Core\Ast\VariableScope\LocalScope;
 
 #[CoversClass(OwnClassReference::class)]
 #[CoversClass(OwnMemberText::class)]
-#[CoversClass(SameClassParameters::class)]
+#[CoversClass(OwnObjectVariables::class)]
 #[CoversClass(LiteralCallableUse::class)]
 #[CoversClass(LocalScope::class)]
 #[CoversClass(UnusedPrivateVisitor::class)]
+#[CoversClass(TraitUsageResolver::class)]
 final class UnusedPrivateStaticallyDecidableFormsTest extends TestCase
 {
     /** @return Generator<string, array{string, string}> member kind and the body of use_() */
@@ -51,11 +53,19 @@ final class UnusedPrivateStaticallyDecidableFormsTest extends TestCase
                 'self-typed parameter, a closure writes its own variable' => '$cb = function ($o) { $o = null; }; $cb2 = function () { $o = 1; }; return $o->p;',
                 'self-typed parameter, an arrow function writes its own copy' => '$cb = fn() => $o = null; return $o->p;',
                 'self-typed parameter, a nested function writes its own variable' => 'function inner() { $o = null; } return $o->p;',
+                'local assigned $this once' => '$self = $this; return $self->p;',
+                'local assigned $this once, read in a later branch' => '$self = $this; if ($name) { return $self->p; } return 1;',
+                'local assigned $this, captured by value in a closure' => '$self = $this; return function () use ($self) { return $self->p; };',
+                'local assigned $this, read in an arrow function' => '$self = $this; return fn() => $self->p;',
+                'self-typed parameter read in an arrow function' => 'return fn() => $o->p;',
+                'self-typed parameter captured by value in a closure' => 'return function () use ($o) { return $o->p; };',
             ],
             'h' => [
                 'nullsafe call' => 'return $this?->h();',
                 'nullsafe first-class callable' => 'return $this?->h(...);',
                 'nullsafe call on new self' => 'return (new self)?->h();',
+                'local assigned $this once' => '$self = $this; return $self->h();',
+                'callable array on a local assigned $this' => '$self = $this; return [$self, "h"];',
                 'literal dynamic method' => 'return $this->{"h"}();',
                 'static call through $this' => 'return $this::h();',
                 'self-typed parameter' => 'return $o->h();',
@@ -137,6 +147,10 @@ final class UnusedPrivateStaticallyDecidableFormsTest extends TestCase
         yield 'untyped variable' => ['h', 'return [$q, "h"];'];
         yield 'nullsafe call on a foreign receiver' => ['h', 'return $z?->h();'];
         yield 'dynamic non-literal name' => ['p', 'return $this->{$name};'];
+        yield 'local reassigned after $this' => ['p', '$self = $this; $self = $z; return $self->p;'];
+        yield 'local a closure rebinds' => ['p', '$self = $this; return function () use ($self) { $self = new \stdClass(); return $self->p; };'];
+        yield 'local a closure does not import' => ['p', '$self = $this; return function () { return $self->p; };'];
+        yield 'closure parameter shadowing a self-typed parameter' => ['p', 'return function ($o) { return $o->p; };'];
     }
 
     #[Test]
@@ -151,6 +165,90 @@ final class UnusedPrivateStaticallyDecidableFormsTest extends TestCase
             array_keys($class->getUnusedConstants()),
         );
         self::assertContains($member, $unused);
+    }
+
+    /** @return Generator<string, array{string}> the body of a method of a trait the class uses */
+    public static function provideTraitForms(): Generator
+    {
+        yield 'callable array on $this' => ['return [$this, "h"];'];
+        yield 'callable array on self::class' => ['return [self::class, "h"];'];
+        yield 'callable text as an argument' => ['return array_map("self::h", []);'];
+        yield 'concatenated callable text' => ['return self::class . "::h";'];
+        yield 'ReflectionMethod' => ['return new \\ReflectionMethod($this, "h");'];
+        yield 'self-typed parameter' => ['return $o->h();'];
+        yield 'local assigned $this once' => ['$self = $this; return [$self, "h"];'];
+        yield 'self-typed parameter of an arrow function' => ['return fn(self $p) => $p->h();'];
+        yield 'local assigned new self in a closure' => ['return function () { $s = new self(); return $s->h(); };'];
+        yield 'self-typed parameter read in an arrow function' => ['return fn() => $o->h();'];
+    }
+
+    /** @return Generator<string, array{string}> the body of a method of a trait the class uses */
+    public static function provideForeignTraitForms(): Generator
+    {
+        yield 'closure parameter shadowing a self-typed parameter' => ['return function (\\stdClass $o) { return [$o, "h"]; };'];
+        yield 'variable a closure does not import' => ['$self = $this; return function () { return [$self, "h"]; };'];
+        yield '$this of an anonymous class' => ['return new class { public function m() { return [$this, "h"]; } };'];
+    }
+
+    #[Test]
+    public function itReadsTheParameterDefaultsOfASameFileTraitMethod(): void
+    {
+        $code = <<<'PHP'
+<?php
+namespace App;
+trait Helps {
+    public function help($v = self::K) { return $v; }
+}
+class Own {
+    use Helps;
+    private const K = 1;
+}
+PHP;
+        $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse($code) ?? [];
+        NameResolution::resolve($ast);
+        CaptureMarking::mark($ast);
+        $visitor = new UnusedPrivateVisitor();
+        (new NodeTraverser($visitor))->traverse($ast);
+
+        self::assertSame([], array_values($visitor->getClassData())[0]->getUnusedConstants());
+    }
+
+    #[Test]
+    #[DataProvider('provideForeignTraitForms')]
+    public function itKeepsReportingAForeignReceiverInASameFileTraitBody(string $body): void
+    {
+        self::assertArrayHasKey('h', $this->analyseTrait($body)->getUnusedMethods());
+    }
+
+    #[Test]
+    #[DataProvider('provideTraitForms')]
+    public function itCountsAUseInASameFileTraitBody(string $body): void
+    {
+        self::assertSame([], $this->analyseTrait($body)->getUnusedMethods());
+    }
+
+    private function analyseTrait(string $body): UnusedPrivateClassData
+    {
+        $code = <<<PHP
+<?php
+namespace App;
+trait Helps {
+    public function help(self \$o) { $body }
+}
+class Own {
+    use Helps;
+    private function h() { return 1; }
+}
+PHP;
+        $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse($code) ?? [];
+        NameResolution::resolve($ast);
+        CaptureMarking::mark($ast);
+        $visitor = new UnusedPrivateVisitor();
+        (new NodeTraverser($visitor))->traverse($ast);
+        $classes = array_values($visitor->getClassData());
+        self::assertCount(1, $classes);
+
+        return $classes[0];
     }
 
     private function analyse(string $member, string $body): UnusedPrivateClassData

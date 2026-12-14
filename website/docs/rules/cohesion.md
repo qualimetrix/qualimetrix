@@ -15,7 +15,8 @@ See also: [LCOM (Lack of Cohesion of Methods)](#lcom----lack-of-cohesion-of-meth
 LCOM4 counts disconnected groups of related instance methods. A value of `1`
 means that the class is cohesive; values above `1` indicate independent groups
 of responsibilities that may be split. Qualimetrix connects methods that share
-a property or call one another through `$this->method()`, `self::method()` or `static::method()`, excludes static,
+a property or call one another through `$this->method()`, `self::method()`, `static::method()`, the own class name
+(`Own::method()`) or `$this::method()`, excludes static,
 constructor and destructor methods, and groups only uncalled stateless constant methods
 into one virtual node. A called method remains its own graph vertex. Private helpers
 that only the constructor or destructor reaches are initialization, not behavior, and
@@ -85,7 +86,7 @@ selections and class overrides; an unread trait is reported, not assumed empty.
     constructor edges must not bridge unrelated responsibilities.
 
     The private instance methods that only the constructor or destructor reaches
-    through `$this->`, `self::` or `static::` calls, directly or through other such
+    through `$this->`, `self::`, `static::`, own class name or `$this::` calls, directly or through other such
     helpers, are initialization helpers and are excluded as well. Otherwise each
     would form its own disconnected component, since the constructor edge that
     would join it to the class is removed. A method stays in the graph when any
@@ -107,9 +108,18 @@ selections and class overrides; an unread trait is reported, not assumed empty.
     can raise LCOM when it was the only bridge between two property groups, and
     can empty the graph, which then publishes no value. TCC/LCC are unchanged.
 
+    A non-static call through the own class name (`Own::m()`, `\App\Own::m()`,
+    in any letter case) or through `$this::m()` forwards `$this` exactly as
+    `self::m()` does, so it is the same LCOM4 and TCC/LCC edge.
+
     Other references to an own method only protect their target from this
-    removal; they are never LCOM4 or TCC/LCC edges. They are: a call through the
-    own fully qualified class name or `$this::`, a literal name in braces
+    removal; they are never LCOM4 or TCC/LCC edges. They are: a call or callable
+    on another object of the class, whose class the code decides —
+    `(new self)->m()`, `(new static)::m()`, `[new static, 'm']`, a parameter typed
+    `self`, `?self`, `self|null` or with the own name that the body never
+    rebinds, a local bound exactly once to `$this` or a new own object
+    (`$self = $this`), and such a variable an arrow function sees or a closure
+    imports by value —, a literal name in braces
     (`$this->{'m'}()`, `self::{'m'}()`), a two-element array or
     `new ReflectionMethod(X, 'm')` with `X` being `$this`, `self::class`,
     `static::class`, the own `::class`, `$this::class`, `__CLASS__`,
@@ -133,9 +143,9 @@ selections and class overrides; an unread trait is reported, not assumed empty.
     being a plain callable string, or when a concatenation starts with the own
     class name and is not followed by a literal `'::m'` (`self::class . '::m'`
     names `m`, as `'self::m'` does). Not recorded, so a helper used only that way
-    counts as initialization: calls on another instance (`$other->m()`,
-    `(new self)->m()`, `[new static, 'm']`, including an alias `$self = $this`), `parent::m()`, a short class
-    name, a callable string built by `sprintf()` or from a variable class name,
+    counts as initialization: calls on an object whose class only value flow
+    decides (a parameter of another or no type, a property, a local bound more
+    than once, a variable a closure takes by reference), `parent::m()`, a callable string built by `sprintf()` or from a variable class name,
     reflection lookups such as `getMethod('m')`, a property passed by reference
     as an argument, and an object taken from a property and captured by value in a
     static closure. `call_user_func($this)` reaches only the public `__invoke`, an

@@ -5,27 +5,22 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate;
 
 use PhpParser\Node;
-use PhpParser\Node\Expr\ClassConstFetch;
-use PhpParser\Node\Expr\FuncCall;
-use PhpParser\Node\Expr\MethodCall;
-use PhpParser\Node\Expr\NullsafeMethodCall;
-use PhpParser\Node\Expr\NullsafePropertyFetch;
-use PhpParser\Node\Expr\PropertyFetch;
-use PhpParser\Node\Expr\StaticCall;
-use PhpParser\Node\Expr\StaticPropertyFetch;
+use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Name;
+use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Trait_;
 use PhpParser\Node\Stmt\TraitUse;
 use PhpParser\NodeFinder;
+use Qualimetrix\Core\Ast\OwnObjectVariables;
 use Qualimetrix\Core\Ast\ResolvedName;
 
 /**
  * Resolves same-file trait usages for unused private member detection.
  *
  * When a class uses a trait defined in the same file, this resolver scans the trait's
- * method bodies for member references ($this->method(), $this->prop, self::CONST, etc.)
- * and records them in the class's usage sets to prevent false positives. A magic method the trait
+ * method bodies for member references ($this->method(), $this->prop, self::CONST, a literal
+ * callable or callable text, a parameter typed `self`, etc.) and records them in the class's usage sets to prevent false positives. A magic method the trait
  * declares (__call, __get, ...) switches the class's magic-access protection on.
  *
  * Supports recursive trait resolution (trait using another trait in the same file)
@@ -111,8 +106,6 @@ final readonly class TraitUsageResolver
      */
     private function scanTraitForUsages(Trait_ $trait, UnusedPrivateClassData $data): void
     {
-        $finder = new NodeFinder();
-
         foreach ($trait->stmts as $stmt) {
             if (!$stmt instanceof ClassMethod) {
                 continue;
@@ -124,18 +117,31 @@ final readonly class TraitUsageResolver
                 continue;
             }
 
-            // Find all usage nodes within the method body
-            $nodes = $finder->find($stmt->stmts, fn(Node $node): bool => $node instanceof MethodCall
-                    || $node instanceof NullsafeMethodCall
-                    || $node instanceof NullsafePropertyFetch
-                    || $node instanceof FuncCall
-                    || $node instanceof StaticCall
-                    || $node instanceof PropertyFetch
-                    || $node instanceof StaticPropertyFetch
-                    || $node instanceof ClassConstFetch);
+            $this->scanScope([$stmt], $data, []);
+        }
+    }
 
-            foreach ($nodes as $usageNode) {
-                $this->trackUsage($usageNode, $data);
+    /**
+     * Tracks every node, parameter defaults and attributes included, each with the own-object
+     * variables of the function it runs in ({@see OwnObjectVariables}); a nested class body belongs
+     * to another class. The class visitor's flow-sensitive `$v = new self` tracking is not applied,
+     * so a variable assigned an own object more than once is no receiver here.
+     *
+     * @param array<Node> $nodes
+     * @param array<string, true> $receivers
+     */
+    private function scanScope(array $nodes, UnusedPrivateClassData $data, array $receivers): void
+    {
+        foreach ($nodes as $node) {
+            $this->trackUsage($node, $data, $receivers);
+            if ($node instanceof ClassLike) {
+                continue;
+            }
+            $inner = $node instanceof FunctionLike ? OwnObjectVariables::of($node, $data->qualifiedName(), $receivers) : $receivers;
+            $properties = get_object_vars($node);
+            foreach ($node->getSubNodeNames() as $name) {
+                $value = $properties[$name] ?? null;
+                $this->scanScope(array_filter(\is_array($value) ? $value : [$value], static fn(mixed $child): bool => $child instanceof Node), $data, $inner);
             }
         }
     }

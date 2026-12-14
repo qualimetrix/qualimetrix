@@ -2562,13 +2562,6 @@
       "visibility": "internal",
       "consumers": []
     },
-    "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\LocalScope": {
-      "path": "src/Analysis/Evidence/CodeSmell/UnusedPrivate/LocalScope.php",
-      "kind": "class",
-      "owner": "Analysis.Evidence.CodeSmell",
-      "visibility": "internal",
-      "consumers": []
-    },
     "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\OwnClassReference": {
       "path": "src/Analysis/Evidence/CodeSmell/UnusedPrivate/OwnClassReference.php",
       "kind": "class",
@@ -2578,13 +2571,6 @@
     },
     "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\OwnMemberText": {
       "path": "src/Analysis/Evidence/CodeSmell/UnusedPrivate/OwnMemberText.php",
-      "kind": "class",
-      "owner": "Analysis.Evidence.CodeSmell",
-      "visibility": "internal",
-      "consumers": []
-    },
-    "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\SameClassParameters": {
-      "path": "src/Analysis/Evidence/CodeSmell/UnusedPrivate/SameClassParameters.php",
       "kind": "class",
       "owner": "Analysis.Evidence.CodeSmell",
       "visibility": "internal",
@@ -2635,13 +2621,6 @@
     "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\UsageTrackingTrait": {
       "path": "src/Analysis/Evidence/CodeSmell/UnusedPrivate/UsageTrackingTrait.php",
       "kind": "trait",
-      "owner": "Analysis.Evidence.CodeSmell",
-      "visibility": "internal",
-      "consumers": []
-    },
-    "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\VariableRebinding": {
-      "path": "src/Analysis/Evidence/CodeSmell/UnusedPrivate/VariableRebinding.php",
-      "kind": "class",
       "owner": "Analysis.Evidence.CodeSmell",
       "visibility": "internal",
       "consumers": []
@@ -19565,7 +19544,7 @@
         },
         {
           "owner": "Analysis.Evidence.CodeSmell",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\SameClassParameters"
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\UnusedPrivateVisitor"
         },
         {
           "owner": "Analysis.Evidence.Cohesion",
@@ -28911,6 +28890,47 @@
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\CheckReport\\Assembly\\ReportAssembler"
         }
       ]
+    },
+    "Qualimetrix\\Core\\Ast\\OwnObjectVariables": {
+      "path": "src/Core/Ast/OwnObjectVariables.php",
+      "kind": "class",
+      "owner": "Core.Neutral",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Analysis.Evidence.CodeSmell",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\TraitUsageResolver"
+        },
+        {
+          "owner": "Analysis.Evidence.CodeSmell",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\UnusedPrivateVisitor"
+        },
+        {
+          "owner": "Analysis.Evidence.Cohesion",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Cohesion\\LcomVisitor"
+        }
+      ]
+    },
+    "Qualimetrix\\Core\\Ast\\VariableScope\\LocalScope": {
+      "path": "src/Core/Ast/VariableScope/LocalScope.php",
+      "kind": "class",
+      "owner": "Core.Neutral",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Core\\Ast\\VariableScope\\VariableRebinding": {
+      "path": "src/Core/Ast/VariableScope/VariableRebinding.php",
+      "kind": "class",
+      "owner": "Core.Neutral",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnreachableCode\\AlwaysEvaluatedOperands": {
+      "path": "src/Analysis/Evidence/CodeSmell/UnreachableCode/AlwaysEvaluatedOperands.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.CodeSmell",
+      "visibility": "internal",
+      "consumers": []
     }
   },
   "enforcement_seams": {}

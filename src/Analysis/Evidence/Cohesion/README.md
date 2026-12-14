@@ -12,7 +12,9 @@ accesses, hand-offs of own state, own call edges and own-method references, keep
 apart as deferred; `OwnReference/OwnMethod` names the own method a node calls
 through an edge or refers to without one (any method when only a dynamic name is
 given), reading own-class expressions and callable values through Core's
-`OwnClass` and `OwnCallable`, which unused-private detection shares; `CohesionTraitUses` preserves
+`OwnClass` and `OwnCallable`, which unused-private detection shares; `LcomVisitor`
+asks Core's `OwnObjectVariables` per method, closure and arrow function which
+variables hold another object of the class; `CohesionTraitUses` preserves
 resolved trait adaptations across the worker boundary. `CohesionMemberWire`
 encodes declaration member facts, deferred-access and method-reference rows, and
 `CohesionFactWire` owns the exact serializable row format, while
@@ -123,8 +125,9 @@ worker payload; it is Cohesion-owned invocation state with an explicit reset
 point.
 
 LCOM4 counts connected groups of instance methods through shared property
-access or calls to instance methods through `$this`, `self`, or `static`,
-including first-class callables and PHP 8.6 partial applications of those
+access or calls to instance methods through `$this`, `self`, `static`, the own
+class name or `$this::` (a non-static call through the own name forwards `$this`
+as `self::` does), including first-class callables and PHP 8.6 partial applications of those
 calls (a deferred edge, or an immediate one when the pipe or an immediate call
 runs the capture at once); no other syntactic form adds an
 edge, so LCOM4 and TCC/LCC read the same call map as before initialization
@@ -157,8 +160,11 @@ ordinary methods they are edges and accesses like any other, and TCC/LCC
 reachability reads both kinds alike.
 
 Every other reference to an own method only keeps its target, wherever it
-appears: a call through the own fully qualified class name or `$this::`, a
-literal name in braces (`$this->{'m'}()`), an unkeyed two-element array or a
+appears: a call or callable on another object of the class whose class the code
+decides (`(new self)->m()`, `[new static, 'm']`, a parameter typed `self`,
+`?self`, `self|null` or with the own name and never rebound, a local bound once
+to `$this` or a new own object, and such a variable an arrow function sees or a
+closure imports by value), a literal name in braces (`$this->{'m'}()`), an unkeyed two-element array or a
 two-argument `new ReflectionMethod(...)` whose first element is `$this`,
 `self::class`, `static::class`, the own `::class`, `$this::class`, `__CLASS__`,
 `get_class($this)`, `get_class()`, `get_called_class()` or the string `'self'`,
@@ -176,10 +182,10 @@ qualified name and `::` without being a plain callable string, or a
 concatenation starting with the own class name. Invoking `$this` itself
 (`call_user_func($this)`) reaches only the public `__invoke`, a root of
 ordinary use, and records nothing. Not recorded, so a helper reached only
-through them is taken for an initialization helper: calls on another instance
-(including an alias such as `$self = $this`), the nullsafe `$this?->m()`,
-`parent::` calls, a short class name (in a namespace it names another class),
-a callable string built by `sprintf()` or from a variable class name, and
+through them is taken for an initialization helper: calls on an object whose
+class only value flow decides (a parameter of another or no type, a property, a
+local bound more than once, a variable a closure takes by reference), `parent::`
+calls, a callable string built by `sprintf()` or from a variable class name, and
 reflection lookups such as `getMethod('m')`. By-reference argument passing and
 an object-valued property captured by value in a static closure do not count
 as a hand-off. Uncalled stateless

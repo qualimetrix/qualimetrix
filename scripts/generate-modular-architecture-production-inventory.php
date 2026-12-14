@@ -2505,6 +2505,7 @@ function documentationDisposition(string $path): array
         'docs/adr/0142-installed-configuration-values.md' => 'Analysis.Finding',
         'docs/adr/0143-a-capture-called-at-once-is-an-invocation.md' => 'Core.Neutral',
         'docs/adr/0144-a-capture-in-a-branch-is-invoked-in-that-branch.md' => 'Core.Neutral',
+        'docs/adr/0145-another-own-object-is-a-reference-and-own-name-calls-are-edges.md' => 'Analysis.Evidence.Cohesion',
         'src/Analysis/README.md' => 'Analysis.Run',
         'src/Analysis/Configuration/README.md' => 'Analysis.Configuration',
         'src/Analysis/ProjectManifest/README.md' => 'Analysis.ProjectManifest',

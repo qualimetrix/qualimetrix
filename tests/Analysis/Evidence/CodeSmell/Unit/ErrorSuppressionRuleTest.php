@@ -205,6 +205,31 @@ final class ErrorSuppressionRuleTest extends TestCase
     }
 
     #[Test]
+    public function itAllowsAnOperandWhoseEveryFunctionIsAllowedAndNamesThemAllOtherwise(): void
+    {
+        $rule = new ErrorSuppressionRule(new ErrorSuppressionOptions(allowedFunctions: ['rmdir', 'unlink']));
+
+        $symbolPath = SymbolPath::forFile(RelativePath::fromString('src/File.php'));
+        $fileInfo = new SymbolInfo($symbolPath, RelativePath::fromString('src/File.php'), null);
+
+        $metricBag = (new MetricBag())
+            ->withEntry('codeSmell.error_suppression', ['subjectKind' => 'file', 'line' => 10, 'extra' => 'rmdir,unlink'])
+            ->withEntry('codeSmell.error_suppression', ['subjectKind' => 'file', 'line' => 20, 'extra' => 'touch,unlink']);
+
+        $repository = self::createStub(MetricRepositoryInterface::class);
+        $repository->method('all')
+            ->willReturnCallback(fn(SymbolLevel $level) => $level === SymbolLevel::File ? [$fileInfo] : []);
+        $repository->method('get')
+            ->willReturn($metricBag);
+
+        $findings = $rule->analyze(new AnalysisContext($repository));
+
+        self::assertCount(1, $findings);
+        self::assertSame(20, $findings[0]->location->line);
+        self::assertSame('Error suppression (@) on touch(), unlink() - handle errors explicitly', $findings[0]->message);
+    }
+
+    #[Test]
     public function itFallsBackToTheBaseMessageWhenNoFunctionNameIsKnown(): void
     {
         $rule = new ErrorSuppressionRule(new ErrorSuppressionOptions());

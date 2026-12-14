@@ -19,6 +19,9 @@ use Qualimetrix\Analysis\Finding\Contract\Severity;
  */
 final readonly class ErrorSuppressionOptions implements RuleOptionsInterface, EntryFilteringOptionsInterface
 {
+    /** Joins the functions one `@` silences in an entry; no function name contains it. */
+    public const string NAME_SEPARATOR = ',';
+
     /**
      * @param list<string> $allowedFunctions Lowercase function names where @ is allowed
      */
@@ -51,9 +54,10 @@ final readonly class ErrorSuppressionOptions implements RuleOptionsInterface, En
             && \in_array(strtolower($funcName), $this->allowedFunctions, true);
     }
 
+    /** Allowed when every function the `@` silences is allowed. */
     public function isExtraAllowed(string $extra): bool
     {
-        return $this->isFunctionAllowed($extra);
+        return array_all(explode(self::NAME_SEPARATOR, $extra), $this->isFunctionAllowed(...));
     }
 
     public static function acceptedOptionKeys(): RuleOptionKeySet
