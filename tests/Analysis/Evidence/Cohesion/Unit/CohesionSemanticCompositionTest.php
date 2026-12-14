@@ -475,9 +475,9 @@ PHP;
             'class Candidate { public function __construct() { $this->v(1); } public function check(): void { self::v($this->p); } private function v(int $c): void ' . $throws . ' ' . $readers . ' }',
             4, 1,
         ];
-        yield 'call on another instance is not recorded' => [
+        yield 'call on another instance keeps the helper without an edge' => [
             'class Candidate { public function __construct() { $this->v(1); } public static function make(): self { $o = new self(); $o->v(1); return $o; } private function v(int $c): void ' . $throws . ' ' . $readers . ' }',
-            2, 1,
+            3, 2,
         ];
         yield 'excluded caller keeps the helper' => [
             'class Candidate { public function __construct() { $this->v(1); } public function skipMe(): void { $this->v(2); } private function v(int $c): void ' . $throws . ' ' . $readers . ' }',
@@ -575,11 +575,6 @@ PHP;
             ];
         }
         foreach ([
-            'own short class name' => 'Candidate::load()',
-            'own qualified class name' => '\\App\\Candidate::load()',
-            'this used as a class' => '$this::load()',
-            'own class first-class callable' => '$f = Candidate::load(...)',
-            'own class partial application' => '$f = Candidate::load(?)',
             'callable array on __CLASS__' => '$f = [__CLASS__, "load"]',
             'callable array on this class constant' => '$f = [$this::class, "load"]',
             'callable array on own class constant' => '$f = [Candidate::class, "load"]',
@@ -619,6 +614,12 @@ PHP;
             'nullsafe call on this with a literal dynamic name' => '$this?->{"load"}()',
             'first-class callable on this' => '$f = $this->load(...)',
             'nullsafe first-class callable on this' => '$f = $this?->load(...)',
+            'own short class name' => 'Candidate::load()',
+            'own qualified class name' => '\\App\\Candidate::load()',
+            'own short class name in another letter case' => 'CANDIDATE::load()',
+            'this used as a class' => '$this::load()',
+            'own class first-class callable' => '$f = Candidate::load(...)',
+            'own class partial application' => '$f = Candidate::load(?)',
         ] as $form => $call) {
             // PHP calls load() exactly as `$this->load()`, or creates the closure `$this->load(...)`
             // does: an edge joins again() to it and to x(), y().
@@ -651,6 +652,51 @@ PHP;
             ];
         }
         foreach ([
+            'call on another own instance' => '(new self())->load()',
+            'nullsafe call on another own instance' => '(new static())?->load()',
+            'callable array on another own instance' => '$f = [new static(), "load"]',
+            'static call on another own instance' => '(new self())::load()',
+            'call on a self-typed parameter' => '$typed->load()',
+            'call on a nullable self parameter' => '$nullable->load()',
+            'call on a self-or-null parameter' => '$orNull?->load()',
+            'call on an own-name parameter' => '$named->load()',
+            'static call on a self-typed parameter' => '$typed::load()',
+            'callable array on a self-typed parameter' => '$f = [$typed, "load"]',
+            'call on a local assigned this once' => '$self = $this; $self->load()',
+            'call on a local assigned new self once' => '$o = new self(); $o->load()',
+            'call on a local used before its only assignment' => 'if ($c) { $self->load(); } $self = $this',
+            'call on a captured local in a closure' => '$self = $this; $f = function () use ($self) { $self->load(); }',
+            'call on a self-typed parameter in an arrow function' => '$f = fn() => $typed->load()',
+        ] as $form => $call) {
+            // Another object of the class: a reference protects load() but adds no edge.
+            yield 'reference on another own object keeps the helper: ' . $form => [
+                'class Candidate { private int $a = 0; private int $b = 0;
+                    public function __construct() { $this->load(); } private function load(): void { $this->a = 1; $this->b = 1; }
+                    public function again(bool $c, self $typed, ?self $nullable, self|null $orNull, Candidate $named): void { ' . $call . '; }
+                    public function x(): int { return $this->a; } public function y(): int { return $this->b; } }',
+                4, 2,
+            ];
+        }
+        foreach ([
+            'call on an untyped parameter' => '$untyped->load()',
+            'call on a rebound self-typed parameter' => '$typed = $untyped; $typed->load()',
+            'call on a local assigned twice' => '$self = $this; $self = $untyped; $self->load()',
+            'call on a local bound by foreach' => '$self = $this; foreach ([$untyped] as $self) {} $self->load()',
+            'call on a local taken by reference in a closure' => '$self = $this; $f = function () use (&$self) { $self->load(); }',
+            'call on a local the closure rebinds' => '$self = $this; $f = function () use ($self) { $self = $GLOBALS["x"]; $self->load(); }',
+            'call on an own-name variable of a nested closure parameter' => '$f = function ($typed) { $typed->load(); }',
+            'call on a variable a closure does not import' => '$self = $this; $f = function () { $self->load(); }',
+            'call on a self-typed variadic parameter' => '$variadic[0]->load()',
+        ] as $form => $call) {
+            yield 'foreign reference does not keep the helper: ' . $form => [
+                'class Candidate { private int $a = 0; private int $b = 0;
+                    public function __construct() { $this->load(); } private function load(): void { $this->a = 1; $this->b = 1; }
+                    public function again(object $untyped, self $typed, self ...$variadic): void { ' . $call . '; }
+                    public function x(): int { return $this->a; } public function y(): int { return $this->b; } }',
+                3, 3,
+            ];
+        }
+        foreach ([
             'own class of someone else' => '$f = [get_class($other), "load"]',
             'own class of someone else through the pipe' => '$f = [$other |> get_class(...), "load"]',
             'class-name capture kept for later' => '$f = [get_class(...), "load"]',
@@ -658,8 +704,6 @@ PHP;
             'global class of the same short name' => '\\Candidate::load()',
             'global class string of the same short name' => '$f = "Candidate::load"',
             'reflection of another object' => '$f = new \\ReflectionMethod($other, "load")',
-            'call on another own instance' => '(new self())->load()',
-            'callable array on another own instance' => '$f = [new static(), "load"]',
             'namespaced class of the reflection short name' => '$f = new ReflectionMethod($this, "load")',
             'qualified class of the reflection name' => '$f = new Foo\\ReflectionMethod($this, "load")',
             'namespace-relative class of the reflection name' => '$f = new namespace\\ReflectionMethod($this, "load")',
@@ -818,12 +862,45 @@ PHP;
     {
         $metrics = self::measureCandidate('class Candidate { private int $a = 0; private int $b = 0;
             public function m(): int { return $this->a; }
-            public function other(string $name): int { $f = ' . $reference . '; return $this->b; } }');
+            public function other(string $name, self $typed): int { $f = ' . $reference . '; return $this->b; } }');
 
         self::assertSame(2, $metrics->get('cohesion.lcom-method-count'));
         self::assertSame(2, $metrics->get('cohesion.lcom'));
         self::assertSame(0.0, $metrics->get('cohesion.tcc'));
         self::assertSame(0.0, $metrics->get('cohesion.lcc'));
+    }
+
+    /**
+     * A non-static call through the own class name or `$this::` forwards `$this` exactly as
+     * `self::m()` does, so it is the same LCOM4 and TCC/LCC edge.
+     */
+    #[Test]
+    #[DataProvider('ownClassNameCalls')]
+    public function itCountsACallThroughTheOwnClassNameAsAnEdge(string $call): void
+    {
+        $metrics = self::measureCandidate('class Candidate { private int $a = 0; private int $b = 0;
+            public function m(): int { return $this->a; }
+            public function other(): int { $f = ' . $call . '; return $this->b; } }');
+
+        self::assertSame(2, $metrics->get('cohesion.lcom-method-count'));
+        self::assertSame(1, $metrics->get('cohesion.lcom'));
+        self::assertSame(1.0, $metrics->get('cohesion.tcc'));
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function ownClassNameCalls(): iterable
+    {
+        foreach ([
+            'self' => 'self::m()',
+            'own short class name' => 'Candidate::m()',
+            'own fully qualified class name' => '\\App\\Candidate::m()',
+            'own class name in another letter case' => 'candidate::m()',
+            'this as a class' => '$this::m()',
+            'first-class callable through the own class name' => 'Candidate::m(...)',
+            'partial application through the own class name' => 'Candidate::m(?)',
+        ] as $form => $call) {
+            yield $form => [$call];
+        }
     }
 
     /** @return iterable<string, array{string}> */
@@ -837,10 +914,10 @@ PHP;
             'closure from a callable array' => '\\Closure::fromCallable([$this, "m"])',
             'callable string' => '"self::m"',
             'reflection method' => 'new \\ReflectionMethod($this, "m")',
-            'call through the own class name' => 'Candidate::m()',
-            'call through this as a class' => '$this::m()',
-            'first-class callable through the own class name' => 'Candidate::m(...)',
-            'partial application through the own class name' => 'Candidate::m(?)',
+            'call on another own instance' => '(new self())->m()',
+            'call on a self-typed parameter' => '$typed->m()',
+            'static call on a self-typed parameter' => '$typed::m()',
+            'static call on another own instance' => '(new static())::m()',
             'reflection method with an unbound member name' => 'new \\ReflectionMethod($this, ?)',
             'dynamic method name' => '$this->$name()',
             'interpolated callable string' => '"static::$name"',

@@ -11,8 +11,10 @@ use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Identifier;
 use PhpParser\Node\Name;
+use PhpParser\Node\NullableType;
 use PhpParser\Node\Scalar\MagicConst;
 use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\UnionType;
 
 /**
  * Whether code denotes the class it is written in, given that class's fully qualified
@@ -70,6 +72,24 @@ final class OwnClass
             ConditionalValue::alternatives($expr),
             static fn(Expr $value): bool => self::namesClass($value, $ownClass, $ownObjectVariables),
         );
+    }
+
+    /** A declared type that admits only objects of the class, and null: `self`, the own name, `?self`, `self|null`. */
+    public static function isOwnType(?Node $type, string $ownClass): bool
+    {
+        if ($type instanceof NullableType) {
+            return self::isOwnType($type->type, $ownClass);
+        }
+        if ($type instanceof UnionType) {
+            $others = array_values(array_filter(
+                $type->types,
+                static fn(Node $member): bool => !($member instanceof Identifier && $member->toLowerString() === 'null'),
+            ));
+
+            return \count($others) === 1 && \count($type->types) === 2 && self::isOwnType($others[0], $ownClass);
+        }
+
+        return $type instanceof Name && self::denotes($type, $ownClass);
     }
 
     public static function isThis(Node $node): bool

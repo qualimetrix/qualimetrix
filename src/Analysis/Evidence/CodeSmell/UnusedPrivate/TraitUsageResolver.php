@@ -5,27 +5,20 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate;
 
 use PhpParser\Node;
-use PhpParser\Node\Expr\ClassConstFetch;
-use PhpParser\Node\Expr\FuncCall;
-use PhpParser\Node\Expr\MethodCall;
-use PhpParser\Node\Expr\NullsafeMethodCall;
-use PhpParser\Node\Expr\NullsafePropertyFetch;
-use PhpParser\Node\Expr\PropertyFetch;
-use PhpParser\Node\Expr\StaticCall;
-use PhpParser\Node\Expr\StaticPropertyFetch;
 use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Trait_;
 use PhpParser\Node\Stmt\TraitUse;
 use PhpParser\NodeFinder;
+use Qualimetrix\Core\Ast\OwnObjectVariables;
 use Qualimetrix\Core\Ast\ResolvedName;
 
 /**
  * Resolves same-file trait usages for unused private member detection.
  *
  * When a class uses a trait defined in the same file, this resolver scans the trait's
- * method bodies for member references ($this->method(), $this->prop, self::CONST, etc.)
- * and records them in the class's usage sets to prevent false positives. A magic method the trait
+ * method bodies for member references ($this->method(), $this->prop, self::CONST, a literal
+ * callable or callable text, a parameter typed `self`, etc.) and records them in the class's usage sets to prevent false positives. A magic method the trait
  * declares (__call, __get, ...) switches the class's magic-access protection on.
  *
  * Supports recursive trait resolution (trait using another trait in the same file)
@@ -124,18 +117,11 @@ final readonly class TraitUsageResolver
                 continue;
             }
 
-            // Find all usage nodes within the method body
-            $nodes = $finder->find($stmt->stmts, fn(Node $node): bool => $node instanceof MethodCall
-                    || $node instanceof NullsafeMethodCall
-                    || $node instanceof NullsafePropertyFetch
-                    || $node instanceof FuncCall
-                    || $node instanceof StaticCall
-                    || $node instanceof PropertyFetch
-                    || $node instanceof StaticPropertyFetch
-                    || $node instanceof ClassConstFetch);
-
-            foreach ($nodes as $usageNode) {
-                $this->trackUsage($usageNode, $data);
+            // Every node, as the class body is read: a literal callable or callable text names
+            // the class's member as much as a call does.
+            $receivers = OwnObjectVariables::of($stmt, $data->qualifiedName());
+            foreach ($finder->find($stmt->stmts, static fn(Node $node): bool => true) as $usageNode) {
+                $this->trackUsage($usageNode, $data, $receivers);
             }
         }
     }

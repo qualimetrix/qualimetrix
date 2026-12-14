@@ -6,7 +6,6 @@ namespace Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr\Assign;
-use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Param;
 use PhpParser\Node\Stmt\Class_;
@@ -18,6 +17,7 @@ use PhpParser\Node\Stmt\Property;
 use PhpParser\Node\Stmt\Trait_;
 use PhpParser\NodeVisitorAbstract;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\ResettableVisitorInterface;
+use Qualimetrix\Core\Ast\OwnClass;
 use Qualimetrix\Core\Ast\OwnObjectVariables;
 
 /**
@@ -31,7 +31,9 @@ use Qualimetrix\Core\Ast\OwnObjectVariables;
  * - Static methods via self::method() / static::method()
  * - Literal callable arrays [$this, 'method'], [self::class, 'method'], [static::class, 'method'],
  *   [__CLASS__, 'method'] and a proven same-class receiver variable
- * - A parameter typed with this class (`self`, `?self`, the own name) that the body never assigns is a same-class receiver
+ * - A parameter typed with this class (`self`, `?self`, the own name) that the body never assigns, a local
+ *   assigned `$this` or `new self` once, and such a variable an arrow function or a by-value closure
+ *   `use` sees are same-class receivers ({@see OwnObjectVariables})
  * - Properties via $this->prop / self::$prop / static::$prop
  * - Constants via self::CONST / static::CONST
  * - Constructor promoted properties
@@ -87,8 +89,8 @@ final class UnusedPrivateVisitor extends NodeVisitorAbstract implements Resettab
     private array $traitDefinitions = [];
 
     /**
-     * Callable-scoped variables proven to hold an instance created by
-     * new self() or new static().
+     * Callable-scoped variables proven to hold an object of the class: {@see OwnObjectVariables},
+     * and a variable from the point it is assigned `$this` or `new self` until it is reassigned.
      *
      * @var list<array<string, true>>
      */
@@ -145,16 +147,13 @@ final class UnusedPrivateVisitor extends NodeVisitorAbstract implements Resettab
             return $this->enterClassLike($node);
         }
 
-        // Pushed for every callable, tracked or not: leaveNode() pops for every callable.
-        if ($node instanceof Node\FunctionLike) {
-            $this->sameClassReceiverScopes[] = [];
-        }
-
         $currentPosition = $this->getCurrentClassPosition();
         $classData = $currentPosition === null ? null : ($this->classData[$currentPosition] ?? null);
 
-        if ($classData !== null && $node instanceof Node\FunctionLike) {
-            $this->sameClassReceiverScopes[array_key_last($this->sameClassReceiverScopes)] = OwnObjectVariables::of($node, $classData->qualifiedName());
+        // Pushed for every callable, tracked or not: leaveNode() pops for every callable.
+        if ($node instanceof Node\FunctionLike) {
+            $enclosing = $this->sameClassReceiverScopes === [] ? [] : $this->sameClassReceiverScopes[array_key_last($this->sameClassReceiverScopes)];
+            $this->sameClassReceiverScopes[] = $classData === null ? [] : OwnObjectVariables::of($node, $classData->qualifiedName(), $enclosing);
         }
 
         if ($node instanceof ClassMethod) {
@@ -348,10 +347,7 @@ final class UnusedPrivateVisitor extends NodeVisitorAbstract implements Resettab
 
         $scopeIndex = array_key_last($this->sameClassReceiverScopes);
         $name = $node->var->name;
-        if ($node->expr instanceof New_
-            && $node->expr->class instanceof Node\Name
-            && $this->isOwnClassNode($node->expr->class, $data)
-        ) {
+        if (OwnClass::holdsObject($node->expr, $data->qualifiedName())) {
             $this->sameClassReceiverScopes[$scopeIndex][$name] = true;
 
             return;

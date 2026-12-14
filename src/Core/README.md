@@ -52,7 +52,6 @@ Core/
 │   ├── CaptureMarking.php  # Marks which captures (`f(...)`, `f(?)`) the pipe or an immediate call runs at once, in any branch
 │   ├── ConditionalValue.php  # The expressions a ternary, `?:`, `??`, `match`, `=` or `clone` may evaluate to
 │   ├── FileParserInterface.php  # AST parsing contract
-│   ├── LocalScope.php  # The nodes that run in a body's own variable scope, without nested closure, arrow function, function or class bodies
 │   ├── NameResolution.php  # Name resolution before collection, including calls of functions the file declares
 │   ├── OwnCallable.php  # The own method a callable array, `ReflectionMethod` or callable text names
 │   ├── OwnClass.php  # Whether an expression denotes the class it is written in: name, object or class-name value
@@ -60,7 +59,9 @@ Core/
 │   ├── ParseException.php  # Parse error value
 │   ├── ResolvedName.php  # Resolved declaration-name query
 │   ├── SuperglobalRead.php  # Finite direct superglobal read shapes
-│   └── VariableRebinding.php  # Whether code writes to or binds a local variable in its own scope
+│   └── VariableScope/
+│       ├── LocalScope.php  # The nodes that run in a body's own variable scope, without nested closure, arrow function, function or class bodies
+│       └── VariableRebinding.php  # Whether code writes to or binds a local variable in its own scope
 ├── Environment/
 │   └── EnvironmentFailureInterface.php  # Neutral delivery/storage failure marker
 ├── FileTarget/

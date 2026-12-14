@@ -18,6 +18,7 @@ use PhpParser\Node\Stmt\Return_;
 use PhpParser\Node\Stmt\Trait_;
 use PhpParser\NodeVisitorAbstract;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\ResettableVisitorInterface;
+use Qualimetrix\Core\Ast\OwnObjectVariables;
 
 /**
  * Visitor for collecting method-property relationships for LCOM calculation.
@@ -58,6 +59,14 @@ final class LcomVisitor extends NodeVisitorAbstract implements ResettableVisitor
      */
     private array $enclosingClosureDepths = [];
 
+    /**
+     * Variables holding an object of the class, per enclosing method, closure, arrow function or
+     * nested function, innermost last ({@see OwnObjectVariables}).
+     *
+     * @var list<array<string, true>>
+     */
+    private array $ownObjectScopes = [];
+
     public function reset(): void
     {
         $this->classData = [];
@@ -65,6 +74,7 @@ final class LcomVisitor extends NodeVisitorAbstract implements ResettableVisitor
         $this->methodStack = [];
         $this->closureDepth = 0;
         $this->enclosingClosureDepths = [];
+        $this->ownObjectScopes = [];
     }
 
     /**
@@ -126,6 +136,7 @@ final class LcomVisitor extends NodeVisitorAbstract implements ResettableVisitor
         }
         if ($node instanceof Node\FunctionLike) {
             ++$this->closureDepth;
+            $this->pushOwnObjectScope($node);
 
             return null;
         }
@@ -138,10 +149,11 @@ final class LcomVisitor extends NodeVisitorAbstract implements ResettableVisitor
             return null;
         }
 
+        $ownObjects = $this->ownObjectScopes === [] ? [] : $this->ownObjectScopes[array_key_last($this->ownObjectScopes)];
         if ($this->closureDepth > 0) {
-            CohesionAstFacts::captureDeferredBody($node, $this->classData[$position], $currentMethod);
+            CohesionAstFacts::captureDeferredBody($node, $this->classData[$position], $currentMethod, $ownObjects);
         } else {
-            CohesionAstFacts::captureBody($node, $this->classData[$position], $currentMethod);
+            CohesionAstFacts::captureBody($node, $this->classData[$position], $currentMethod, $ownObjects);
         }
 
         return null;
@@ -153,6 +165,7 @@ final class LcomVisitor extends NodeVisitorAbstract implements ResettableVisitor
         $this->methodStack[] = $methodName;
         $this->enclosingClosureDepths[] = $this->closureDepth;
         $this->closureDepth = 0;
+        $this->pushOwnObjectScope($node);
 
         $position = $this->getCurrentClassPosition();
         ($position === null ? null : ($this->classData[$position] ?? null))?->declaration()->declareClassMethod($node);
@@ -178,12 +191,25 @@ final class LcomVisitor extends NodeVisitorAbstract implements ResettableVisitor
     {
         if ($node instanceof ClassMethod) {
             $this->closureDepth = array_pop($this->enclosingClosureDepths) ?? 0;
+            array_pop($this->ownObjectScopes);
         } elseif ($node instanceof Node\FunctionLike && $this->methodStack !== []) {
             --$this->closureDepth;
+            array_pop($this->ownObjectScopes);
         }
         $this->leaveClassVisitorNode($node);
 
         return null;
+    }
+
+    /** A method or a function nested in one opens a scope; an untracked class contributes none. */
+    private function pushOwnObjectScope(Node\FunctionLike $function): void
+    {
+        $position = $this->getCurrentClassPosition();
+        $data = $position === null ? null : ($this->classData[$position] ?? null);
+        $enclosing = $this->ownObjectScopes === [] ? [] : $this->ownObjectScopes[array_key_last($this->ownObjectScopes)];
+        $this->ownObjectScopes[] = $data === null || $this->getCurrentClass() === null
+            ? []
+            : OwnObjectVariables::of($function, $data->declaration()->qualifiedName(), $enclosing);
     }
 
     /**

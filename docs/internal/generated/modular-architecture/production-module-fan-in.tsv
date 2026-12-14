@@ -355,8 +355,8 @@ Qualimetrix\Core\Ast\ConditionalValue	Core.Neutral	2	1
 Qualimetrix\Core\Ast\FileParserInterface	Core.Neutral	9	3
 Qualimetrix\Core\Ast\NameResolution	Core.Neutral	4	3
 Qualimetrix\Core\Ast\OwnCallable	Core.Neutral	3	2
-Qualimetrix\Core\Ast\OwnClass	Core.Neutral	2	2
-Qualimetrix\Core\Ast\OwnObjectVariables	Core.Neutral	1	1
+Qualimetrix\Core\Ast\OwnClass	Core.Neutral	3	2
+Qualimetrix\Core\Ast\OwnObjectVariables	Core.Neutral	3	2
 Qualimetrix\Core\Ast\ParseException	Core.Neutral	3	2
 Qualimetrix\Core\Ast\ResolvedName	Core.Neutral	9	7
 Qualimetrix\Core\Ast\SuperglobalRead	Core.Neutral	2	2

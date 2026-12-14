@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Core\Ast;
+namespace Qualimetrix\Core\Ast\VariableScope;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr\Closure;

@@ -19543,6 +19543,10 @@
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\OwnClassReference"
         },
         {
+          "owner": "Analysis.Evidence.CodeSmell",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\UnusedPrivateVisitor"
+        },
+        {
           "owner": "Analysis.Evidence.Cohesion",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Cohesion\\OwnReference\\OwnMethod"
         }
@@ -28887,20 +28891,6 @@
         }
       ]
     },
-    "Qualimetrix\\Core\\Ast\\LocalScope": {
-      "path": "src/Core/Ast/LocalScope.php",
-      "kind": "class",
-      "owner": "Core.Neutral",
-      "visibility": "internal",
-      "consumers": []
-    },
-    "Qualimetrix\\Core\\Ast\\VariableRebinding": {
-      "path": "src/Core/Ast/VariableRebinding.php",
-      "kind": "class",
-      "owner": "Core.Neutral",
-      "visibility": "internal",
-      "consumers": []
-    },
     "Qualimetrix\\Core\\Ast\\OwnObjectVariables": {
       "path": "src/Core/Ast/OwnObjectVariables.php",
       "kind": "class",
@@ -28909,9 +28899,31 @@
       "consumers": [
         {
           "owner": "Analysis.Evidence.CodeSmell",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\TraitUsageResolver"
+        },
+        {
+          "owner": "Analysis.Evidence.CodeSmell",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnusedPrivate\\UnusedPrivateVisitor"
+        },
+        {
+          "owner": "Analysis.Evidence.Cohesion",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Cohesion\\LcomVisitor"
         }
       ]
+    },
+    "Qualimetrix\\Core\\Ast\\VariableScope\\LocalScope": {
+      "path": "src/Core/Ast/VariableScope/LocalScope.php",
+      "kind": "class",
+      "owner": "Core.Neutral",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Core\\Ast\\VariableScope\\VariableRebinding": {
+      "path": "src/Core/Ast/VariableScope/VariableRebinding.php",
+      "kind": "class",
+      "owner": "Core.Neutral",
+      "visibility": "internal",
+      "consumers": []
     }
   },
   "enforcement_seams": {}
