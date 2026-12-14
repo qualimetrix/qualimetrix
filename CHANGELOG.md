@@ -15,11 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - With symfony/expression-language 8.2, `??` in a computed-metric formula also covers indexing a number (`m["x"][0] ?? 80` yields 80 where it used to fail).
 - A global-namespace class named like one of the PHP 8.6 additions (`StreamException`, `SortDirection`, …) is now read as the built-in one, as for every earlier built-in name.
 - The PHAR needs PHP 8.4.1 or newer; a Composer install still accepts PHP 8.4.0.
-- Partial applications and first-class callables called at once by the pipe operator (`$x |> exec(?)`) are still read as captures, not calls: the piped value is not checked by the security rules.
 
 ### Fixed
 
 - Files using PHP 8.6 partial function application were skipped from analysis with a parse error or a crash.
+- A first-class callable or partial application called at once — by the pipe operator (`$_GET['cmd'] |> exec(?)`) or an immediate call (`(exec(?))($x)`) — is analysed as the call it makes, with the supplied value in its placeholder: command and SQL injection, hardcoded `define()` credentials, debug code, `exit`, count-in-loop, unreachable code, RFC, Halstead operands, cohesion's construction calls and cognitive recursion see it. Cognitive complexity no longer counts an own first-class callable kept for later as recursion, and identical sub-expressions no longer treat a pipe as free of side effects.
 - Running on PHP 8.6 printed deprecation notices for qmx's own code.
 - A NUL byte in configuration text (`imports`, `cache.dir`, any value or key) is refused as a configuration error; on PHP 8.6 it crashed with an internal error.
 - Non-blank configuration text, non-empty rule-option text, `@qmx-threshold` values and LOC's blank-line test no longer depend on the PHP version: PHP 8.6 started treating a form feed as blank in `trim()`. Elsewhere a form feed at the edge of a name or reason may still read differently on 8.4 and 8.6 (for example a `@qmx-ignore` reason, or the wording of a refusal); no exit code or finding verdict changes.

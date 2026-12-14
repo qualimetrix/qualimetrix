@@ -164,7 +164,7 @@ The raw MI value (0-171 scale) is normalized to a **0-100 scale**: `max(0, MI x 
 
 **Scope:** MI is calculated per method, then aggregated to class/namespace/project level using average and minimum values.
 
-**Callables:** a first-class callable (`f(...)`) or a PHP 8.6 partial application (`f(?, $x)`) creates a closure instead of calling the target, so Halstead counts one capture operator and no operand for the target; bound arguments stay ordinary operands. A closure consumed at once by the pipe operator (`$x |> f(?)`) is counted the same way.
+**Callables:** a first-class callable (`f(...)`) or a PHP 8.6 partial application (`f(?, $x)`) counts one capture operator; bound arguments stay ordinary operands. The target is an operand only when the capture runs it where it is written: kept for later (`$g = f(?)`) it is not, called at once by the pipe operator (`$x |> f(?)`) or an immediate call (`(f(?))($x)`) it is, and the pipe or the call is its own operator. The same spelling therefore counts differently by context.
 
 **Health score mapping:** The `health.maintainability` dimension uses a penalty-based formula that considers MI average (base quality), MI 5th percentile (main differentiator for outlier methods), and MI minimum (extreme outliers). This multi-term approach produces good discrimination across projects — from well-maintained libraries (score ~95) to complex frameworks (score ~48). See [Health Scores](../reference/health-scores.md) for details and customization options.
 
