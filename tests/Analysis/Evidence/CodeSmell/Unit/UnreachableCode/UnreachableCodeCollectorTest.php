@@ -1211,9 +1211,45 @@ class Runner
         $after = 1;
     }
 
-    public function captureArgument(bool $c, ?object $o, ?int $x, array $a): void
+    public function partialApplicationBoundArgument(bool $c, ?object $o, ?int $x, array $a): void
     {
         $f = f(exit(1), ?);
+        $after = 1;
+    }
+
+    public function nullsafeChainLaterArgument(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $o?->first()->second(exit(1));
+        $after = 1;
+    }
+
+    public function nullsafeChainLaterDimension(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $x = $o?->p[exit(1)];
+        $after = 1;
+    }
+
+    public function nullsafeChainLaterStaticCall(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $o?->p::m(exit(1));
+        $after = 1;
+    }
+
+    public function nullsafeChainReceiver(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        f(exit(1))?->first()->second();
+        $after = 1;
+    }
+
+    public function issetLaterVariable(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $y = isset($x, $a[exit(1)]);
+        $after = 1;
+    }
+
+    public function issetFirstVariable(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $y = isset($a[exit(1)], $x);
         $after = 1;
     }
 
@@ -1225,7 +1261,7 @@ class Runner
 }
 PHP);
 
-        foreach (['assignedTernaryOnExit' => 1, 'callArgument' => 1, 'methodArgument' => 1, 'newArgument' => 1, 'arrayItem' => 1, 'arrayKey' => 1, 'nestedCallArgument' => 1, 'bothOperandsLeft' => 1, 'bothOperandsRight' => 1, 'pipeLeft' => 1, 'andLeft' => 1, 'orLeft' => 1, 'coalesceLeftInAssignment' => 1, 'matchSubjectInAssignment' => 1, 'unaryOperand' => 1, 'castOperand' => 1, 'assignmentTargetDimension' => 1, 'echoArgument' => 1, 'andRight' => 0, 'orRight' => 0, 'logicalAndRight' => 0, 'logicalOrRight' => 0, 'coalesceRight' => 0, 'coalesceAssignRight' => 0, 'shortTernaryRight' => 0, 'ternaryBranch' => 0, 'nullsafeArgument' => 0, 'arrowFunctionBody' => 0, 'closureBody' => 0, 'anonymousClassBody' => 0, 'captureArgument' => 0, 'namespaceRelativeExitArgument' => 0] as $method => $expected) {
+        foreach (['assignedTernaryOnExit' => 1, 'callArgument' => 1, 'methodArgument' => 1, 'newArgument' => 1, 'arrayItem' => 1, 'arrayKey' => 1, 'nestedCallArgument' => 1, 'bothOperandsLeft' => 1, 'bothOperandsRight' => 1, 'pipeLeft' => 1, 'andLeft' => 1, 'orLeft' => 1, 'coalesceLeftInAssignment' => 1, 'matchSubjectInAssignment' => 1, 'unaryOperand' => 1, 'castOperand' => 1, 'assignmentTargetDimension' => 1, 'echoArgument' => 1, 'andRight' => 0, 'orRight' => 0, 'logicalAndRight' => 0, 'logicalOrRight' => 0, 'coalesceRight' => 0, 'coalesceAssignRight' => 0, 'shortTernaryRight' => 0, 'ternaryBranch' => 0, 'nullsafeArgument' => 0, 'arrowFunctionBody' => 0, 'closureBody' => 0, 'anonymousClassBody' => 0, 'partialApplicationBoundArgument' => 1, 'nullsafeChainLaterArgument' => 0, 'nullsafeChainLaterDimension' => 0, 'nullsafeChainLaterStaticCall' => 0, 'nullsafeChainReceiver' => 1, 'issetLaterVariable' => 0, 'issetFirstVariable' => 1, 'namespaceRelativeExitArgument' => 0] as $method => $expected) {
             self::assertSame($expected, $metrics->get('code-smell.unreachable-code:App\\Runner::' . $method), $method);
         }
     }

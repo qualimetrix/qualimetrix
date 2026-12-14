@@ -18,9 +18,12 @@ use PhpParser\Node\FunctionLike;
  *
  * - the right side of `&&`, `||`, `and`, `or` and `??`, and of `??=`;
  * - the branches of a ternary, `?:` and `match` (their condition or subject is evaluated);
- * - anything after `?->`, skipped when the receiver is null;
- * - the arguments of a capture (`f(exit(), ?)`), which are not a call written here;
+ * - everything in a chain after `?->` — later `->`, `?->`, `[]` and `::` links and their
+ *   arguments — which the null receiver skips as a whole (`$a?->b->c(exit())`);
+ * - every `isset()` variable after the first, which a null one skips;
  * - the body of a closure or arrow function, which runs later or never.
+ *
+ * The bound arguments of a partial application are evaluated when it is created.
  *
  * An anonymous class body is a statement, not an operand.
  */
@@ -49,12 +52,49 @@ final class AlwaysEvaluatedOperands
         };
     }
 
-    /** The receiver of `?->`, or the condition or subject a ternary or `match` chooses a branch by. */
+    /** The receiver of a nullsafe chain, the first `isset()` variable, or what a ternary or `match` chooses a branch by. */
     private static function chosenFrom(Expr $expr): ?Expr
     {
         return match (true) {
-            $expr instanceof Expr\NullsafeMethodCall, $expr instanceof Expr\NullsafePropertyFetch => $expr->var,
             $expr instanceof Expr\Ternary, $expr instanceof Expr\Match_ => $expr->cond,
+            $expr instanceof Expr\Isset_ => $expr->vars[0] ?? null,
+            default => self::nullsafeReceiver($expr),
+        };
+    }
+
+    /** The receiver of the innermost `?->` in a chain of `->`, `?->`, `[]` and `::` links ending at the expression. */
+    private static function nullsafeReceiver(Expr $expr): ?Expr
+    {
+        $receiver = null;
+        for ($link = $expr; $link !== null; $link = self::chainedFrom($link)) {
+            if ($link instanceof Expr\NullsafeMethodCall || $link instanceof Expr\NullsafePropertyFetch) {
+                $receiver = $link->var;
+            }
+        }
+
+        return $receiver;
+    }
+
+    private static function chainedFrom(Expr $link): ?Expr
+    {
+        $previous = self::receiverOf($link) ?? self::classOf($link);
+
+        return $previous instanceof Expr ? $previous : null;
+    }
+
+    private static function receiverOf(Expr $link): ?Expr
+    {
+        return match (true) {
+            $link instanceof Expr\MethodCall, $link instanceof Expr\NullsafeMethodCall, $link instanceof Expr\PropertyFetch,
+            $link instanceof Expr\NullsafePropertyFetch, $link instanceof Expr\ArrayDimFetch => $link->var,
+            default => null,
+        };
+    }
+
+    private static function classOf(Expr $link): ?Node
+    {
+        return match (true) {
+            $link instanceof Expr\StaticCall, $link instanceof Expr\StaticPropertyFetch, $link instanceof Expr\ClassConstFetch => $link->class,
             default => null,
         };
     }
@@ -65,9 +105,6 @@ final class AlwaysEvaluatedOperands
         $operands = [];
         $properties = get_object_vars($expr);
         foreach ($expr->getSubNodeNames() as $name) {
-            if ($name === 'args' && $expr instanceof Expr\CallLike && $expr->isPartialFunctionApplication()) {
-                continue;
-            }
             $value = $properties[$name] ?? null;
             foreach (\is_array($value) ? $value : [$value] as $child) {
                 array_push($operands, ...self::operands($child));

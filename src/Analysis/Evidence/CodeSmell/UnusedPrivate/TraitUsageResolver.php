@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate;
 
 use PhpParser\Node;
+use PhpParser\Node\FunctionLike;
 use PhpParser\Node\Name;
+use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Trait_;
 use PhpParser\Node\Stmt\TraitUse;
@@ -104,8 +106,6 @@ final readonly class TraitUsageResolver
      */
     private function scanTraitForUsages(Trait_ $trait, UnusedPrivateClassData $data): void
     {
-        $finder = new NodeFinder();
-
         foreach ($trait->stmts as $stmt) {
             if (!$stmt instanceof ClassMethod) {
                 continue;
@@ -117,11 +117,29 @@ final readonly class TraitUsageResolver
                 continue;
             }
 
-            // Every node, as the class body is read: a literal callable or callable text names
-            // the class's member as much as a call does.
-            $receivers = OwnObjectVariables::of($stmt, $data->qualifiedName());
-            foreach ($finder->find($stmt->stmts, static fn(Node $node): bool => true) as $usageNode) {
-                $this->trackUsage($usageNode, $data, $receivers);
+            $this->scanScope($stmt->stmts, $data, OwnObjectVariables::of($stmt, $data->qualifiedName()));
+        }
+    }
+
+    /**
+     * Tracks every node as the class visitor does, each with the own-object variables of the
+     * function it runs in; a nested class body belongs to another class.
+     *
+     * @param array<Node> $nodes
+     * @param array<string, true> $receivers
+     */
+    private function scanScope(array $nodes, UnusedPrivateClassData $data, array $receivers): void
+    {
+        foreach ($nodes as $node) {
+            $this->trackUsage($node, $data, $receivers);
+            if ($node instanceof ClassLike) {
+                continue;
+            }
+            $inner = $node instanceof FunctionLike ? OwnObjectVariables::of($node, $data->qualifiedName(), $receivers) : $receivers;
+            $properties = get_object_vars($node);
+            foreach ($node->getSubNodeNames() as $name) {
+                $value = $properties[$name] ?? null;
+                $this->scanScope(array_filter(\is_array($value) ? $value : [$value], static fn(mixed $child): bool => $child instanceof Node), $data, $inner);
             }
         }
     }

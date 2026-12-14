@@ -26,7 +26,10 @@ use Qualimetrix\Core\Ast\VariableScope\VariableRebinding;
  *
  * PHP lets a method read the private members of any object of its own class, so `$other->p` in
  * `equals(self $other)` uses `p`. A value reached through another variable, a property or a
- * call is value flow and stays outside the rule.
+ * call is value flow and stays outside the rule. The rule leans towards inclusion, since its
+ * consumers only keep a member or a helper on it: an assignment counts when any branch of a
+ * conditional holds an own object, and a write through a reference alias, `extract()` or
+ * `$$name` is not seen.
  */
 final class OwnObjectVariables
 {

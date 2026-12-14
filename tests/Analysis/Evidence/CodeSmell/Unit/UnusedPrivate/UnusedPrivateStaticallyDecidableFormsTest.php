@@ -177,11 +177,34 @@ final class UnusedPrivateStaticallyDecidableFormsTest extends TestCase
         yield 'ReflectionMethod' => ['return new \\ReflectionMethod($this, "h");'];
         yield 'self-typed parameter' => ['return $o->h();'];
         yield 'local assigned $this once' => ['$self = $this; return [$self, "h"];'];
+        yield 'self-typed parameter of an arrow function' => ['return fn(self $p) => $p->h();'];
+        yield 'local assigned new self in a closure' => ['return function () { $s = new self(); return $s->h(); };'];
+        yield 'self-typed parameter read in an arrow function' => ['return fn() => $o->h();'];
+    }
+
+    /** @return Generator<string, array{string}> the body of a method of a trait the class uses */
+    public static function provideForeignTraitForms(): Generator
+    {
+        yield 'closure parameter shadowing a self-typed parameter' => ['return function (\\stdClass $o) { return [$o, "h"]; };'];
+        yield 'variable a closure does not import' => ['$self = $this; return function () { return [$self, "h"]; };'];
+        yield '$this of an anonymous class' => ['return new class { public function m() { return [$this, "h"]; } };'];
+    }
+
+    #[Test]
+    #[DataProvider('provideForeignTraitForms')]
+    public function itKeepsReportingAForeignReceiverInASameFileTraitBody(string $body): void
+    {
+        self::assertArrayHasKey('h', $this->analyseTrait($body)->getUnusedMethods());
     }
 
     #[Test]
     #[DataProvider('provideTraitForms')]
     public function itCountsAUseInASameFileTraitBody(string $body): void
+    {
+        self::assertSame([], $this->analyseTrait($body)->getUnusedMethods());
+    }
+
+    private function analyseTrait(string $body): UnusedPrivateClassData
     {
         $code = <<<PHP
 <?php
@@ -202,7 +225,7 @@ PHP;
         $classes = array_values($visitor->getClassData());
         self::assertCount(1, $classes);
 
-        self::assertSame([], $classes[0]->getUnusedMethods());
+        return $classes[0];
     }
 
     private function analyse(string $member, string $body): UnusedPrivateClassData

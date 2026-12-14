@@ -41,7 +41,13 @@ stay references.
 **Another object of decidable class is a reference, not an edge.** LCOM4
 measures the cohesion of one object; a call on a second object does not connect
 two methods through shared state of the first. It still proves the method is
-behaviour, so it protects an initialization helper (ADR 0137 decision 5). Which
+behaviour, so it protects an initialization helper (ADR 0137 decision 5). A
+local bound to `$this` (`$self = $this`) holds the same object, yet it is a
+reference too: the edge set stays the syntactic calls on `$this`, `self`,
+`static` and the own name, and following an alias of `$this` into edges would
+start value flow in the graph, which every other spelling keeps out. The cost
+is measured: LCOM may be one higher for a class that calls through such an
+alias. Which
 variables hold such an object is PHP scope semantics with no subject owner:
 `Core\Ast\OwnObjectVariables` answers it for Cohesion and unused-private alike,
 from the function's own scope:
@@ -56,23 +62,31 @@ from the function's own scope:
 `Core\Ast\VariableScope` holds the scope reading this needs (`LocalScope`,
 `VariableRebinding`). A value that reaches a variable any other way — a second
 assignment, a property, a by-reference capture, a call — is value flow and
-stays outside the rule. Unused-private keeps its flow-sensitive tracking of
+stays outside the rule. The rule leans towards inclusion where both owners only
+keep something: an assignment counts when any branch of a conditional holds an
+own object, and a write through a reference alias (`$r = &$self`, a
+by-reference array item), `extract()` or `$$name` is not seen. Unused-private keeps its flow-sensitive tracking of
 `$v = new self` on top, now extended to `$v = $this`.
 
 **A trait body is read like the class body.** Unused-private passes every node
-of a same-file trait method to the same usage tracking as the class, with the
-method's own-object variables, so literal callables and callable texts there
-keep the class's private members.
+of a same-file trait method to the same usage tracking as the class, each with
+the own-object variables of the function it runs in (the method, or a closure
+or arrow function inside it), so literal callables and callable texts there keep
+the class's private members. An anonymous class body inside belongs to another
+class and is skipped, as in the class body.
 
 **Terminality follows every operand PHP always evaluates.** An expression ends
 the run when an operand evaluated every time it is evaluated does, at any
 depth: every sub-expression, argument value and array item, except the right
 side of `&&`, `||`, `and`, `or`, `??` and `??=`, the branches of a ternary,
-`?:` and `match` (their condition and subject do count), anything after `?->`,
-the arguments of a capture and the body of a closure or arrow function. The
-rule is written as these exclusions over the parser's sub-nodes: they are the
-whole set of PHP's conditionally evaluated positions. ADR 0144's "every branch"
-rule is unchanged. Only expression and `echo` statements are read; an `if` or
+`?:` and `match` (their condition and subject do count), everything in a chain
+after a `?->` (later `->`, `?->`, `[]` and `::` links and their arguments,
+which a null receiver skips as a whole: `$a?->b->c(exit())`), every `isset()`
+variable after the first, and the body of a closure or arrow function. The
+bound arguments of a partial application are evaluated when it is created, so
+`f(exit(), ?)` counts. The rule is written as these exclusions over the
+parser's sub-nodes, so a conditional position missing from it reads as always
+evaluated: the list, not the visitor, is where such a defect is fixed. ADR 0144's "every branch" rule is unchanged. Only expression and `echo` statements are read; an `if` or
 loop condition is not.
 
 **An `@` records every function its alternatives call.** The entry lists the
@@ -112,4 +126,6 @@ are identical on the corpus: none of the new forms occurs there.
 - `$t = $this->next; $t->m()` and other value flow stay unrecorded (ADR 0137
   decision 10).
 - The error-suppression entry is a comma-joined list; a consumer reading it as
-  one name sees `rmdir,unlink` only for an operand whose branches differ.
+  one name sees `rmdir,unlink` only for an operand whose branches differ. The
+  entry is part of the finding's identity, so such a finding's baseline entry,
+  SARIF and GitLab fingerprints change (CHANGELOG Breaking).
