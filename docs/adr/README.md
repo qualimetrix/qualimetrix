@@ -192,6 +192,7 @@ What follows from the decision: trade-offs, constraints, and implications.
 - [0141 — Committed Dist Configuration Discovery](0141-committed-dist-configuration-discovery.md) — with no `qmx.yaml`/`qmx.yml`, discovery reads `qmx.dist.yaml`/`qmx.dist.yml`; a local file wins alone and builds on it only by importing it, an unimported dist file is reported, a dist file selected as a preset stays in that band.
 - [0142 — A Configured Value a Package Installed Is Named, and Judged Only Where It Can Be Removed](0142-installed-configuration-values.md) — every "configured value matches nothing" finding names the files that wrote the value; an `exclude`/`suppress_paths`/`suppress_namespaces` entry only a Composer-installed file wrote is listed as unjudged instead of reported, because the project can neither edit nor remove it.
 - [0143 — A Capture Called at Once Is an Invocation](0143-a-capture-called-at-once-is-an-invocation.md) — a first-class callable or partial application that the pipe or an immediate call runs at once is analysed as that call, with the supplied value in its placeholder; one Core primitive marks captures once per file, and every evidence site asks it instead of looking at parents.
+- [0144 — A Capture in a Branch Is Invoked in That Branch](0144-a-capture-in-a-branch-is-invoked-in-that-branch.md) — a capture in a branch of a conditional the pipe or an immediate call runs is the call of that branch, as in the direct spelling; unreachable code alone needs every branch to end the run.
 
 ## Superseded history
 

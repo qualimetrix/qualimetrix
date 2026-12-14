@@ -99,6 +99,18 @@ PHP);
     }
 
     #[Test]
+    public function itTreatsCountOrExitCapturesInABranchOfAConsumerAsInvocations(): void
+    {
+        $smells = new ControlFlowSmells();
+        $locations = [];
+        foreach ($this->nodes('<?php while ($items |> ($c ? count(...) : strlen(...))) {} $code |> match ($m) { 1 => \\exit(?), default => log(...) }; $f = $c ? \\die(...) : null;') as $node) {
+            array_push($locations, ...$smells->locations($node, 'file'));
+        }
+
+        self::assertSame(['count_in_loop', 'exit'], array_column($locations, 'type'));
+    }
+
+    #[Test]
     public function itRecognizesAChainAttemptEndingInABranchThatEndsTheIteration(): void
     {
         $loop = $this->firstForeach(<<<'PHP'

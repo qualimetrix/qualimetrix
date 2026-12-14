@@ -469,6 +469,26 @@ final class SecurityPatternVisitorTest extends TestCase
             'expectedCount' => 0,
         ];
 
+        yield 'superglobal piped into a conditional command sink' => [
+            'code' => '<?php $_GET["cmd"] |> ($c ? exec(...) : strlen(...));',
+            'expectedCount' => 1,
+        ];
+
+        yield 'superglobal piped into two conditional command sinks' => [
+            'code' => '<?php $_GET["cmd"] |> ($c ? exec(...) : system(...));',
+            'expectedCount' => 2,
+        ];
+
+        yield 'superglobal piped into a command sink match arm' => [
+            'code' => '<?php $_GET["cmd"] |> match ($mode) { "a" => passthru(...), default => strlen(...) };',
+            'expectedCount' => 1,
+        ];
+
+        yield 'command sink never reached after a capture coalesce' => [
+            'code' => '<?php $_GET["cmd"] |> (strlen(...) ?? exec(...));',
+            'expectedCount' => 0,
+        ];
+
         yield 'exec with escaped coalesced superglobal' => [
             'code' => '<?php exec("ls " . escapeshellarg($_GET["d"] ?? "."));',
             'expectedCount' => 0,
@@ -687,6 +707,16 @@ PHP;
         yield 'superglobal piped into the format of a sprintf application' => [
             'code' => '<?php $_GET["id"] |> sprintf(?, "x");',
             'expectedCount' => 0,
+        ];
+
+        yield 'superglobal piped into two conditional query sinks' => [
+            'code' => '<?php $_GET["q"] |> ($c ? mysqli_query($db, ?) : pg_query($pg, ?));',
+            'expectedCount' => 2,
+        ];
+
+        yield 'superglobal in two direct conditional query sinks' => [
+            'code' => '<?php $c ? mysqli_query($db, $_GET["q"]) : pg_query($pg, $_GET["q"]);',
+            'expectedCount' => 2,
         ];
 
         yield 'named argument leaves the bound query in its position' => [

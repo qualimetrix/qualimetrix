@@ -1076,6 +1076,7 @@ PHP;
         yield 'piped function partial application' => ['$service |> normal(?);', '$service; normal(?);'];
         yield 'piped method first-class callable' => ['$service |> $service->run(...);', '$service; $service->run(...);'];
         yield 'immediately called static partial application' => ['(Factory::build(?))($service);', 'Factory::build(?); $service;'];
+        yield 'piped short ternary whose right side never runs' => ['$service |> (normal(?) ?: other(?));', '$service; (normal(?) ?: other(?));'];
     }
 
     #[Test]
@@ -1091,6 +1092,19 @@ PHP;
         self::assertSame($capture->N1 + 1, $called->N1);
         self::assertSame($capture->n2 + 1, $called->n2);
         self::assertSame($capture->N2 + 1, $called->N2);
+    }
+
+    #[Test]
+    public function itCountsTheTargetsOfCapturesInBranchesOfAConsumerAsOperands(): void
+    {
+        $called = $this->collectHalsteadMetrics($this->captureClass('$service |> ($service ? normal(?) : other(?));'), 'CaptureFactory::capture');
+        $capture = $this->collectHalsteadMetrics($this->captureClass('$service; ($service ? normal(?) : other(?));'), 'CaptureFactory::capture');
+
+        // One more operator, the pipe; each branch's target is one more operand.
+        self::assertSame($capture->n1 + 1, $called->n1);
+        self::assertSame($capture->N1 + 1, $called->N1);
+        self::assertSame($capture->n2 + 2, $called->n2);
+        self::assertSame($capture->N2 + 2, $called->N2);
     }
 
     #[Test]

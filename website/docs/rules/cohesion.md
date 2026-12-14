@@ -95,7 +95,8 @@ selections and class overrides; an unread trait is reported, not assumed empty.
     construction, so the method it names stays in the graph (a PHP 8.6 partial
     application counts as a first-class callable). A first-class callable or
     partial application that the pipe operator or an immediate call runs at once
-    (`1 |> $this->init(?)`) is a call made now, like `$this->init(1)`. Every
+    (`1 |> $this->init(?)`) is a call made now, like `$this->init(1)`, also in a
+    branch of a conditional the pipe calls (`1 |> ($c ? $this->init(?) : $this->reset(?))`). Every
     closure counts as running later, even one invoked at once (`array_map`),
     which keeps its callees in the graph. A helper that hands state on registers behavior and stays as well:
     it touches a property inside a closure, arrow function or nested function (by
@@ -111,8 +112,10 @@ selections and class overrides; an unread trait is reported, not assumed empty.
     (`$this->{'m'}()`, `self::{'m'}()`), a two-element array or
     `new ReflectionMethod(X, 'm')` with `X` being `$this`, `self::class`,
     `static::class`, the own `::class`, `$this::class`, `__CLASS__`,
-    `get_class($this)`, `get_class()`, `get_called_class()` or the string
-    `'self'`, `'static'` or the own fully qualified name, and the callable strings
+    `get_class($this)`, `get_class()`, `get_called_class()` (also run by the pipe
+    or an immediate call: `$this |> get_class(...)`, `(get_called_class(...))()`)
+    or the string `'self'`, `'static'` or the own fully qualified name, any of
+    these in a branch of a conditional, and the callable strings
     `'self::m'`, `'static::m'` and `'App\Own::m'`. Matching is deliberately broad:
     a false reference only keeps a helper in the graph.
 

@@ -36,7 +36,8 @@ values never import the algorithm.
 Core/
 ├── Ast/
 │   ├── CaptureInvocation.php  # Whether a call runs its target where written, and with what arguments
-│   ├── CaptureMarking.php  # Marks which captures (`f(...)`, `f(?)`) the pipe or an immediate call runs at once
+│   ├── CaptureMarking.php  # Marks which captures (`f(...)`, `f(?)`) the pipe or an immediate call runs at once, in any branch
+│   ├── ConditionalValue.php  # The expressions a ternary, `?:`, `??`, `match`, `=` or `clone` may evaluate to
 │   ├── FileParserInterface.php  # AST parsing contract
 │   ├── NameResolution.php  # Class-name resolution before collection
 │   ├── ParseException.php  # Parse error value

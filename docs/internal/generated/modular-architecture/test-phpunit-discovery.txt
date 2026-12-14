@@ -3011,6 +3011,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ControlFlowSmellsTest::itReportsAnEmptyCatchOfATryThatIsNotAChainAttempt
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ControlFlowSmellsTest::itSkipsCountCallsInsideClosuresAndArrows
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ControlFlowSmellsTest::itTreatsCountOrExitCapturesCalledAtOnceAsInvocations
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ControlFlowSmellsTest::itTreatsCountOrExitCapturesInABranchOfAConsumerAsInvocations
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ControlFlow\EmptyCatchRuleTest::itDeclaresCodeSmellOptionsAsItsOptionsClass
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ControlFlow\EmptyCatchRuleTest::itExposesItsRuleNameAndDescription
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ControlFlow\EmptyCatchRuleTest::itKeysOccurrenceToItsOwnSmellType
@@ -3038,6 +3039,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\DebugCodeSmellsTest::itDoesNotTreatPartialApplicationOfAnOutputFunctionAsDebugCode
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\DebugCodeSmellsTest::itRecognizesOutputCallsButNotReturnModeOrDebugApis
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\DebugCodeSmellsTest::itTreatsAnOutputCaptureCalledAtOnceAsDebugCode
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\DebugCodeSmellsTest::itTreatsAnOutputCaptureInABranchOfAConsumerAsDebugCode
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\DuplicateDeclarationWireSubjectTest::itTransportsTheOrdinalOfTheSecondDeclarationOfOneIdentity
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ErrorSuppressionOptionsTest::itDefaultsToEnabledWithNoAllowedFunctions
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ErrorSuppressionOptionsTest::itFromArrayDisabled
@@ -3389,6 +3391,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itReturnsCollectorName
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itReturnsCorrectMetricDefinitions
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itSkipsAnonymousClassMethodsInsideNamedClass
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itTreatsAConditionalAsTerminalOnlyWhenEveryBranchEnds
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itTreatsAFullyQualifiedDieCallInAnyLetterCaseAsTerminal
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itTreatsAFullyQualifiedExitCallAsTerminal
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itTreatsAnExitCaptureCalledAtOnceAsTerminal
@@ -3620,6 +3623,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"ordinary method aliased to the constructor defers its closure calls"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"ordinary self caller keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on __CLASS__ keeps the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on a class-name function in a direct branch keeps the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on a class-name function in a piped branch keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on get_called_class called at once keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on get_called_class keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on get_class called at once keeps the helper"
@@ -3630,6 +3635,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on the own class name string keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on the self string keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on this class constant keeps the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on this in a branch keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable string on get_class through the pipe keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through closure from callable array keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through concatenated literal callable string keeps the helper"
@@ -3930,7 +3936,10 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Complexity\Unit\Cognitive\CognitiveComplexityVisitorTest::itComputesComplexity"three consecutive ifs with logical operators"
  - Qualimetrix\Tests\Analysis\Evidence\Complexity\Unit\Cognitive\CognitiveComplexityVisitorTest::itComputesComplexity"triple nested"
  - Qualimetrix\Tests\Analysis\Evidence\Complexity\Unit\Cognitive\CognitiveComplexityVisitorTest::itComputesComplexity"try-catch"
+ - Qualimetrix\Tests\Analysis\Evidence\Complexity\Unit\Cognitive\CognitiveComplexityVisitorTest::itCountsAnOwnCaptureAsRecursionOnlyWhenCalledAtOnce"own call in a direct branch"
  - Qualimetrix\Tests\Analysis\Evidence\Complexity\Unit\Cognitive\CognitiveComplexityVisitorTest::itCountsAnOwnCaptureAsRecursionOnlyWhenCalledAtOnce"own capture called at once"
+ - Qualimetrix\Tests\Analysis\Evidence\Complexity\Unit\Cognitive\CognitiveComplexityVisitorTest::itCountsAnOwnCaptureAsRecursionOnlyWhenCalledAtOnce"own capture in a piped branch"
+ - Qualimetrix\Tests\Analysis\Evidence\Complexity\Unit\Cognitive\CognitiveComplexityVisitorTest::itCountsAnOwnCaptureAsRecursionOnlyWhenCalledAtOnce"own capture in a ternary kept for later"
  - Qualimetrix\Tests\Analysis\Evidence\Complexity\Unit\Cognitive\CognitiveComplexityVisitorTest::itCountsAnOwnCaptureAsRecursionOnlyWhenCalledAtOnce"own capture piped into"
  - Qualimetrix\Tests\Analysis\Evidence\Complexity\Unit\Cognitive\CognitiveComplexityVisitorTest::itCountsAnOwnCaptureAsRecursionOnlyWhenCalledAtOnce"own first-class callable kept for later"
  - Qualimetrix\Tests\Analysis\Evidence\Complexity\Unit\Cognitive\CognitiveComplexityVisitorTest::itCountsAnOwnCaptureAsRecursionOnlyWhenCalledAtOnce"own partial application kept for later"
@@ -5334,6 +5343,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcVisitorTest::itKeepsUnreadConstructorsDistinctFromKnownExternalConstructors
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcVisitorTest::itSharesUnknownMethodChainResponseNames
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcVisitorTest::itTreatsCapturesCalledAtOnceAsRfcExecution
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcVisitorTest::itTreatsCapturesInABranchOfAConsumerAsRfcExecution
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\UnmatchedFramework\UnmatchedFrameworkNamespaceRuleTest::itCountsASourceOnceTheTargetIsMeasuredToo
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\UnmatchedFramework\UnmatchedFrameworkNamespaceRuleTest::itDistinguishesScopeSelectorsUnknownGraphAndKnownEmptyClassification
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\UnmatchedFramework\UnmatchedFrameworkNamespaceRuleTest::itDoesNotCountASourceTheCollectorNeverClassifies
@@ -6151,6 +6161,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itCountsTheTargetOfACaptureCalledAtOnceAsAnOperand"immediately called static partial application"
  - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itCountsTheTargetOfACaptureCalledAtOnceAsAnOperand"piped function partial application"
  - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itCountsTheTargetOfACaptureCalledAtOnceAsAnOperand"piped method first-class callable"
+ - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itCountsTheTargetOfACaptureCalledAtOnceAsAnOperand"piped short ternary whose right side never runs"
+ - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itCountsTheTargetsOfCapturesInBranchesOfAConsumerAsOperands
  - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itDistinguishesFirstClassCallableCapturesFromInvocations
  - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itDoesNotAttributeAnonymousClassMethodsToOuterClass
  - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itExcludesClosureInsideAnonymousClassFromOuterMetrics
@@ -6914,6 +6926,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"backticks with braced superglobal"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"backticks with simple superglobal interpolation"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"backticks without a superglobal"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"command sink never reached after a capture coalesce"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"exec with $_GET"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"exec with coalesced superglobal"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"exec with concat of coalesced superglobal"
@@ -6938,8 +6951,11 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"safe value piped into exec"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"shell_exec with $_COOKIE"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"superglobal escaped before the pipe reaches exec"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"superglobal piped into a command sink match arm"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"superglobal piped into a conditional command sink"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"superglobal piped into a first-class system callable"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"superglobal piped into a partial exec application"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"superglobal piped into two conditional command sinks"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"superglobal unpacked after another unpacked argument"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"system with $_POST"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"system with escapeshellcmd"
@@ -6980,10 +6996,12 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsSqlInjectionThroughValuePassingWrappers"partial mysqli_query application with an unbound query"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsSqlInjectionThroughValuePassingWrappers"partial sprintf application with an unbound format"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsSqlInjectionThroughValuePassingWrappers"sprintf with coalesced superglobal"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsSqlInjectionThroughValuePassingWrappers"superglobal in two direct conditional query sinks"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsSqlInjectionThroughValuePassingWrappers"superglobal piped into a first-class pg_query callable"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsSqlInjectionThroughValuePassingWrappers"superglobal piped into a partial SQL sprintf application"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsSqlInjectionThroughValuePassingWrappers"superglobal piped into a partial mysqli_query application"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsSqlInjectionThroughValuePassingWrappers"superglobal piped into the format of a sprintf application"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsSqlInjectionThroughValuePassingWrappers"superglobal piped into two conditional query sinks"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsXss"$_SERVER not dangerous for XSS"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsXss"$_SESSION not dangerous for XSS"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsXss"echo $_COOKIE"
@@ -12189,22 +12207,35 @@ Available tests:
  - Qualimetrix\Tests\Core\Symbol\Unit\TraitComposition\TraitCompositionTest::itRefusesKnownConflicts"unqualified missing method is invalid when complete"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"arguments after an unpacked one are kept"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"arguments after an unpacked one fill no fewer placeholders"
- - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"capture inside a ternary stays unconsumed"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"assigned capture"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"branch of an immediately called ternary"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"branch with too few arguments"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"chain: the first stage"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"chain: the last stage"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"chained ternary stage"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"cloned capture"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"coalesce: the right never runs after a capture"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"coalesce: the right never runs after a closure"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"coalesce: the right never runs after a conditional capture"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"coalesce: the right runs after a value"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"coalescing assignment"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"consumed by a capture nobody calls"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"consumed by a capture that is called"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"else branch of a pipe consumer"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"first-class callable"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"immediately called first-class callable"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"immediately called partial application"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"immediately called pipe consumer"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"match arm of a pipe consumer"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"named argument after positional ones"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"named argument keeps the placeholder it may fill"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"named arguments follow"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"named placeholders keep their names"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"nested in a piped value"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"nested in a supplied argument"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"nested ternary branch"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"ordinary call"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"outer capture of a ternary stays uncalled"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"partial application"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"piped first-class callable"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"piped into a later placeholder"
@@ -12215,8 +12246,13 @@ Available tests:
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"piped partial application"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"piped static capture"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"placeholders in order"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"short ternary: a capture on the left always runs"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"short ternary: the right never runs after a capture"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"short ternary: the right runs after a value"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"surplus discarded without a variadic placeholder"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"surplus to the variadic position"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"ternary branch of a pipe consumer"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"ternary kept for later"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"too few arguments throw before the target runs"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"unpacked argument keeps later placeholders"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"unpacked argument keeps the named placeholder it may fill"

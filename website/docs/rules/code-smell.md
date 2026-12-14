@@ -162,7 +162,7 @@ Return mode (`var_export($value, true)`, `print_r($value, return: true)`) is exe
 
 `debug_backtrace()` is not flagged: it returns the trace instead of printing it and is a common part of error handling.
 
-A first-class callable (`var_dump(...)`) or a PHP 8.6 partial application (`print_r(?, true)`) kept for later is not flagged: it creates a closure and prints nothing where it is written. One called at once is a call: `$x |> var_dump(?)` and `(var_dump(...))($x)` are flagged, `$x |> print_r(?, true)` is return mode and is not. The same holds for `exit`/`die` (`$code |> exit(...)` is flagged and ends reachability for [Unreachable Code](#unreachable-code)) and for `count()` in a loop condition.
+A first-class callable (`var_dump(...)`) or a PHP 8.6 partial application (`print_r(?, true)`) kept for later is not flagged: it creates a closure and prints nothing where it is written. One called at once is a call: `$x |> var_dump(?)` and `(var_dump(...))($x)` are flagged, `$x |> print_r(?, true)` is return mode and is not. The same holds for `exit`/`die` (`$code |> exit(...)` is flagged and ends reachability for [Unreachable Code](#unreachable-code)) and for `count()` in a loop condition. A capture in a branch of a conditional the pipe or an immediate call runs is the call of that branch, as in the direct spelling: `$x |> ($c ? var_dump(...) : strlen(...))` is flagged like `$c ? var_dump($x) : strlen($x)`. A capture is a closure, truthy and never null, so after `$x |> (strlen(...) ?: var_dump(...))` or `??` the right side never runs and is not flagged.
 
 <!-- llms:skip-end -->
 
@@ -971,7 +971,7 @@ Detects code that can never be executed because it appears after a terminal stat
 
 Every statement list of a method, function, closure or property hook is checked on its own: the body itself and each block nested in `if`/`elseif`/`else`, loops, `try`/`catch`/`finally`, `switch` cases and plain blocks. A dead statement is counted once, without looking inside it, and a `goto` label makes the statements after it reachable again. A `break` placed after a `return` in a `switch` case is unreachable too and is counted.
 
-Terminality is decided per statement list, without flow analysis across branches: code after an `if`/`else` whose every branch returns is not reported.
+Terminality is decided per statement list, without flow analysis across branches: code after an `if`/`else` whose every branch returns is not reported. Within one expression statement, a conditional (`?:`, `??`, `match`), an assignment or a conditional the pipe calls ends the run only when every value it may take does: `$c ? exit(1) : throw $e;`, `$code |> ($c ? exit(...) : die(...));` and `$status = exit(1);` are terminal, `$c ? exit(1) : log($c);` is not. A `match` whose arms all end the run is terminal with or without `default`, since a value no arm matches throws.
 
 <!-- llms:skip-end -->
 

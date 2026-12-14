@@ -214,7 +214,7 @@ Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeVisitor	A
 Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeVisitor	Analysis.Evidence.CodeSmell	Qualimetrix\Analysis\Evidence\Measurement\Contract\ResettableVisitorInterface	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeVisitor	Analysis.Evidence.CodeSmell	Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorMethodTrackingTrait	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeVisitor	Analysis.Evidence.CodeSmell	Qualimetrix\Core\Ast\CaptureInvocation	Core.Neutral	contract
-Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeVisitor	Analysis.Evidence.CodeSmell	Qualimetrix\Core\Ast\CaptureMarking	Core.Neutral	contract
+Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeVisitor	Analysis.Evidence.CodeSmell	Qualimetrix\Core\Ast\ConditionalValue	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeVisitor	Analysis.Evidence.CodeSmell	Qualimetrix\Core\Path\RelativePath	Core.Path	contract
 Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\OwnClassReference	Analysis.Evidence.CodeSmell	Qualimetrix\Core\Ast\ResolvedName	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\TraitUsageResolver	Analysis.Evidence.CodeSmell	Qualimetrix\Core\Ast\ResolvedName	Core.Neutral	contract
@@ -324,6 +324,7 @@ Qualimetrix\Analysis\Evidence\Cohesion\LcomRule	Analysis.Evidence.Cohesion	Quali
 Qualimetrix\Analysis\Evidence\Cohesion\LcomVisitor	Analysis.Evidence.Cohesion	Qualimetrix\Analysis\Evidence\Measurement\Contract\ResettableVisitorInterface	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Evidence\Cohesion\OwnReference\OwnClass	Analysis.Evidence.Cohesion	Qualimetrix\Core\Ast\CaptureInvocation	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\Cohesion\OwnReference\OwnClass	Analysis.Evidence.Cohesion	Qualimetrix\Core\Ast\CaptureMarking	Core.Neutral	contract
+Qualimetrix\Analysis\Evidence\Cohesion\OwnReference\OwnClass	Analysis.Evidence.Cohesion	Qualimetrix\Core\Ast\ConditionalValue	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\Cohesion\OwnReference\OwnMethod	Analysis.Evidence.Cohesion	Qualimetrix\Core\Ast\CaptureInvocation	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\Cohesion\TccLccCollector	Analysis.Evidence.Cohesion	Qualimetrix\Analysis\Evidence\Measurement\Contract\AbstractCollector	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Evidence\Cohesion\TccLccCollector	Analysis.Evidence.Cohesion	Qualimetrix\Analysis\Evidence\Measurement\Contract\ClassMetricsProviderInterface	Analysis.Evidence.Measurement	contract

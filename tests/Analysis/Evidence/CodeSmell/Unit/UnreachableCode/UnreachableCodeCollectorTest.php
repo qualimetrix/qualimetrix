@@ -868,7 +868,13 @@ class Runner
         $dead = 1;
     }
 
-    public function pipedIntoACapture(int $code): \Closure
+    public function keptCapture(): \Closure
+    {
+        $stop = \exit(?)(?);
+        return $stop;
+    }
+
+    public function assignedFromAPipe(int $code): mixed
     {
         $stop = $code |> \exit(?)(?);
         return $stop;
@@ -879,7 +885,86 @@ PHP);
         self::assertSame(1, $metrics->get('code-smell.unreachable-code:App\Runner::piped'));
         self::assertSame(1, $metrics->get('code-smell.unreachable-code:App\Runner::pipedPartial'));
         self::assertSame(1, $metrics->get('code-smell.unreachable-code:App\Runner::calledAtOnce'));
-        self::assertSame(0, $metrics->get('code-smell.unreachable-code:App\Runner::pipedIntoACapture'));
+        self::assertSame(0, $metrics->get('code-smell.unreachable-code:App\Runner::keptCapture'));
+        // The pipe calls the outer capture, which calls exit($code): the assignment never completes.
+        self::assertSame(1, $metrics->get('code-smell.unreachable-code:App\Runner::assignedFromAPipe'));
+    }
+
+    #[Test]
+    public function itTreatsAConditionalAsTerminalOnlyWhenEveryBranchEnds(): void
+    {
+        $metrics = $this->collectMetrics(<<<'PHP'
+<?php
+
+namespace App;
+
+class Runner
+{
+    public function pipedBranches(int $code, bool $c): void
+    {
+        $code |> ($c ? \exit(...) : \die(?));
+        $dead = 1;
+    }
+
+    public function pipedBranchToAValue(int $code, bool $c, \Closure $handler): void
+    {
+        $code |> ($c ? \exit(...) : $handler);
+        $alive = 1;
+    }
+
+    public function pipedBranchToAnotherCapture(int $code, bool $c): void
+    {
+        $code |> ($c ? \exit(...) : log(...));
+        $alive = 1;
+    }
+
+    public function directBranches(bool $c): void
+    {
+        $c ? exit(1) : throw new \RuntimeException();
+        $dead = 1;
+    }
+
+    public function directBranchToACall(bool $c): void
+    {
+        $c ? exit(1) : foo();
+        $alive = 1;
+    }
+
+    public function matchWithoutDefault(int $m): void
+    {
+        match ($m) { 1 => exit(1), 2 => throw new \RuntimeException() };
+        $dead = 1;
+    }
+
+    public function matchWithDefault(int $m): void
+    {
+        match ($m) { 1 => exit(1), default => \die() };
+        $dead = 1;
+    }
+
+    public function matchWithAValueArm(int $m): void
+    {
+        match ($m) { 1 => exit(1), default => null };
+        $alive = 1;
+    }
+
+    public function coalesceOnAValue(?int $code): void
+    {
+        $code ?? exit(1);
+        $alive = 1;
+    }
+
+    public function assignedExit(): void
+    {
+        $status = exit(1);
+        $dead = 1;
+    }
+}
+PHP);
+
+        foreach (['pipedBranches' => 1, 'pipedBranchToAValue' => 0, 'pipedBranchToAnotherCapture' => 0, 'directBranches' => 1, 'directBranchToACall' => 0, 'matchWithoutDefault' => 1, 'matchWithDefault' => 1, 'matchWithAValueArm' => 0, 'coalesceOnAValue' => 0, 'assignedExit' => 1] as $method => $expected) {
+            self::assertSame($expected, $metrics->get('code-smell.unreachable-code:App\\Runner::' . $method), $method);
+        }
     }
 
     #[Test]

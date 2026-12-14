@@ -385,7 +385,8 @@ rule or configurable finding threshold.
       traits, aliases, visibility changes and `insteadof`.
     - First-class callables and partial applications are not invocations,
       unless the pipe operator or an immediate call runs them at once
-      (`$x |> $this->m(?)`, `(f(...))($x)`); dynamic method names are not
+      (`$x |> $this->m(?)`, `(f(...))($x)`), also in a branch of a conditional
+      they call (`$x |> ($c ? f(...) : g(...))`); dynamic method names are not
       resolved and do not contribute a response.
     - An unresolved receiver, unread trait or ancestor outside the analysed paths
       falls back to the method name. The result does not claim complete runtime

@@ -66,6 +66,25 @@ final class DebugCodeSmellsTest extends TestCase
     }
 
     #[Test]
+    public function itTreatsAnOutputCaptureInABranchOfAConsumerAsDebugCode(): void
+    {
+        $calls = (new NodeFinder())->find(
+            self::marked((new ParserFactory())->createForNewestSupportedVersion()->parse('<?php $x |> ($c ? var_dump(...) : strlen(...)); $x |> match ($m) { 1 => print_r(?), default => print_r(?, true) }; $x |> (strlen(...) ?: dump(...)); $f = $c ? dd(...) : null;') ?? []),
+            static fn(\PhpParser\Node $node): bool => $node instanceof FuncCall && $node->name instanceof \PhpParser\Node\Name,
+        );
+        $smells = new DebugCodeSmells();
+
+        $found = [];
+        foreach ($calls as $call) {
+            \assert($call instanceof FuncCall);
+            $found[] = $smells->location($call, 'file')?->type;
+        }
+
+        // dump() never runs after a truthy capture; dd() is only kept for later.
+        self::assertSame(['debug_code', null, 'debug_code', null, null, null, null], $found);
+    }
+
+    #[Test]
     public function itDetectsDebugZvalDump(): void
     {
         $calls = (new NodeFinder())->findInstanceOf(

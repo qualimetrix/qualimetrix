@@ -15,7 +15,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\ResettableVisitorInterfac
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorCallableScope;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorMethodTrackingTrait;
 use Qualimetrix\Core\Ast\CaptureInvocation;
-use Qualimetrix\Core\Ast\CaptureMarking;
+use Qualimetrix\Core\Ast\ConditionalValue;
 use Qualimetrix\Core\Path\RelativePath;
 
 /**
@@ -227,21 +227,37 @@ final class UnreachableCodeVisitor extends NodeVisitorAbstract implements Declar
 
     /**
      * throw and exit/die; `\exit()` / `\die()` parse as function calls since PHP 8.4,
-     * and an `exit(...)` the pipe or an immediate call consumes exits as well.
+     * and an `exit(...)` the pipe or an immediate call consumes exits as well. A
+     * conditional (`?:`, `??`, `match`), an assignment or a consumer ends the run
+     * only when every value it may take or call does.
      */
     private function isTerminalExpression(Expr $expr): bool
     {
         if ($expr instanceof Expr\Throw_ || $expr instanceof Expr\Exit_) {
             return true;
         }
-        $consumed = CaptureMarking::consumed($expr);
-        if ($consumed !== null) {
-            return $this->isTerminalExpression($consumed);
+        $alternatives = ConditionalValue::alternatives($expr);
+        if ($alternatives !== [$expr]) {
+            return array_all($alternatives, $this->isTerminalExpression(...));
+        }
+        $callee = $this->consumedCallee($expr);
+        if ($callee !== null) {
+            return array_all(ConditionalValue::alternatives($callee), $this->isTerminalExpression(...));
         }
 
         return $expr instanceof Expr\FuncCall
             && $expr->name instanceof Node\Name
             && CaptureInvocation::invokes($expr)
             && \in_array($expr->name->toLowerString(), ['exit', 'die'], true);
+    }
+
+    /** What a pipe or a call through an expression calls. */
+    private function consumedCallee(Expr $expr): ?Expr
+    {
+        return match (true) {
+            $expr instanceof Expr\BinaryOp\Pipe => $expr->right,
+            $expr instanceof Expr\FuncCall && $expr->name instanceof Expr => $expr->name,
+            default => null,
+        };
     }
 }

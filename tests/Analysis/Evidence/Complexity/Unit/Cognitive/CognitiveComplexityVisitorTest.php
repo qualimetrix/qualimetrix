@@ -745,6 +745,9 @@ PHP;
         yield 'own capture piped into' => ['$value |> $this->process(...);', 1];
         yield 'own partial application piped into' => ['$value |> static::process(?);', 1];
         yield 'own capture called at once' => ['$this->process(...)($value);', 1];
+        yield 'own capture in a piped branch' => ['$value |> ($value ? $this->process(...) : strlen(...));', 2];
+        yield 'own call in a direct branch' => ['$value ? $this->process($value) : strlen($value);', 2];
+        yield 'own capture in a ternary kept for later' => ['$later = $value ? $this->process(...) : null;', 1];
     }
 
     #[Test]

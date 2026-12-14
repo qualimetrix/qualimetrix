@@ -957,6 +957,29 @@ PHP;
     }
 
     #[Test]
+    public function itTreatsCapturesInABranchOfAConsumerAsRfcExecution(): void
+    {
+        $code = <<<'PHP'
+<?php
+class Partials
+{
+    public function capture(object $service, int $x, bool $c): void
+    {
+        $x |> ($c ? external(...) : $service->run(?));
+        $x |> (other(...) ?? never(...));
+        $later = $c ? $service->stop(...) : null;
+    }
+}
+PHP;
+
+        $data = RfcMeasurement::byName(RfcMeasurement::measure(['Case.php' => $code]))['Partials'];
+
+        // M = 1; external(), run() and other() may be called; never() and stop() are not.
+        self::assertSame(4, $data->get('coupling.rfc'));
+        self::assertSame(3, $data->get('coupling.rfc-external'));
+    }
+
+    #[Test]
     public function itClearsStateOnReset(): void
     {
         $visitor = new RfcVisitor();

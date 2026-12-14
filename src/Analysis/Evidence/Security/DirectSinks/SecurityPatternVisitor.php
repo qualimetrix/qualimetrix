@@ -71,9 +71,11 @@ final class SecurityPatternVisitor extends NodeVisitorAbstract implements Declar
         // The piped value is entered before the capture it reaches, so the
         // sink reports first and a query built in the piped value is
         // anchored where the direct call would anchor it.
-        $sink = $node instanceof Pipe ? CaptureMarking::consumed($node) : null;
-        if ($sink !== null) {
-            $this->detectSqlInjection($sink);
+        // Every branch a conditional consumer may call shares the piped value's
+        // reads; each sink judges them as they stood before the pipe.
+        $before = $this->reportedReads;
+        foreach ($node instanceof Pipe ? CaptureMarking::consumed($node) : [] as $sink) {
+            $this->detectSqlInjection($sink, $before);
         }
         $this->detectSqlInjection($node);
         $this->addLocations(match (true) {
@@ -115,9 +117,10 @@ final class SecurityPatternVisitor extends NodeVisitorAbstract implements Declar
         );
     }
 
-    private function detectSqlInjection(Node $node): void
+    /** @param array<int, true>|null $reported the reads already reported; null for the current ones */
+    private function detectSqlInjection(Node $node, ?array $reported = null): void
     {
-        $locations = $this->sqlInjectionDetector->detect($node, $this->reportedReads);
+        $locations = $this->sqlInjectionDetector->detect($node, $reported ?? $this->reportedReads);
         if ($locations === []) {
             return;
         }

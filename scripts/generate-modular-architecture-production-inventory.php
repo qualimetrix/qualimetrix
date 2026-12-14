@@ -2504,6 +2504,7 @@ function documentationDisposition(string $path): array
         'docs/adr/0141-committed-dist-configuration-discovery.md' => 'Analysis.Configuration',
         'docs/adr/0142-installed-configuration-values.md' => 'Analysis.Finding',
         'docs/adr/0143-a-capture-called-at-once-is-an-invocation.md' => 'Core.Neutral',
+        'docs/adr/0144-a-capture-in-a-branch-is-invoked-in-that-branch.md' => 'Core.Neutral',
         'src/Analysis/README.md' => 'Analysis.Run',
         'src/Analysis/Configuration/README.md' => 'Analysis.Configuration',
         'src/Analysis/ProjectManifest/README.md' => 'Analysis.ProjectManifest',

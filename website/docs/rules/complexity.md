@@ -273,7 +273,7 @@ public function activeNames(array $users): array  // cognitive complexity: 0
       Qualimetrix does not, and it does not follow a call through a variable or a callable.
       A first-class callable or partial application of the unit itself is a self-call
       only when the pipe operator or an immediate call runs it at once
-      (`$x |> $this->method(...)`).
+      (`$x |> $this->method(...)`), also in a branch of a conditional it calls.
 
 <!-- llms:skip-end -->
 
@@ -284,7 +284,8 @@ fully qualified and namespace-relative names), compared case-insensitively to
 the owning class. self/static retain their self-call treatment; parent does
 not. Indirect cycles and calls through variables or callables are not followed;
 an own first-class callable or partial application is a self-call only when
-the pipe operator or an immediate call runs it at once.
+the pipe operator or an immediate call runs it at once, also in a branch of a
+conditional it calls.
 -->
 
 ### Configuration

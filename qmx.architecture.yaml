@@ -1165,6 +1165,7 @@ architecture:
       patterns:
         - 'Qualimetrix\Core\Ast\CaptureInvocation'
         - 'Qualimetrix\Core\Ast\CaptureMarking'
+        - 'Qualimetrix\Core\Ast\ConditionalValue'
         - 'Qualimetrix\Core\Ast\FileParserInterface'
         - 'Qualimetrix\Core\Ast\NameResolution'
         - 'Qualimetrix\Core\Ast\ParseException'

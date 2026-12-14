@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Evidence\Cohesion\OwnReference;
 
 use PhpParser\Node;
 use PhpParser\Node\Arg;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Variable;
@@ -15,16 +16,22 @@ use PhpParser\Node\Scalar\MagicConst;
 use PhpParser\Node\Scalar\String_;
 use Qualimetrix\Core\Ast\CaptureInvocation;
 use Qualimetrix\Core\Ast\CaptureMarking;
+use Qualimetrix\Core\Ast\ConditionalValue;
 
 /**
  * Whether an expression denotes the object or class $ownClass (fully qualified) that is
  * written in: `$this`, `self`, `static` or the own fully qualified name, as a name or a string, or a value naming
- * the own class. A short name in a namespace denotes another class.
+ * the own class, in any branch of a conditional: over-matching only keeps helpers. A short
+ * name in a namespace denotes another class.
  */
 final class OwnClass
 {
     public static function denotes(Node $node, string $ownClass): bool
     {
+        $alternatives = $node instanceof Expr ? ConditionalValue::alternatives($node) : [];
+        if ($alternatives !== [] && $alternatives !== [$node]) {
+            return array_any($alternatives, static fn(Expr $alternative): bool => self::denotes($alternative, $ownClass));
+        }
         $resolved = $node instanceof Name ? $node->getAttribute('resolvedName') : null;
 
         return match (true) {
@@ -44,9 +51,12 @@ final class OwnClass
         if ($node instanceof ClassConstFetch) {
             return $node->name instanceof Identifier && $node->name->toLowerString() === 'class' && self::denotes($node->class, $ownClass);
         }
-        $call = CaptureMarking::consumed($node) ?? $node;
+        $consumed = CaptureMarking::consumed($node);
+        if ($consumed !== []) {
+            return array_any($consumed, static fn(Node $capture): bool => $capture instanceof FuncCall && self::callsClassFunction($capture));
+        }
 
-        return $call instanceof FuncCall ? self::callsClassFunction($call) : $node instanceof MagicConst\Class_;
+        return $node instanceof FuncCall ? self::callsClassFunction($node) : $node instanceof MagicConst\Class_;
     }
 
     public static function isThis(Node $node): bool
