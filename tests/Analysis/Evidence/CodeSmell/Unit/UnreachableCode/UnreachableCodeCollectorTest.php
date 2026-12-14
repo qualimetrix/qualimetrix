@@ -14,7 +14,7 @@ use Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeVisit
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\AggregationStrategy;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationIndexAwareInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory;
-use Qualimetrix\Core\Ast\CaptureInvocation;
+use Qualimetrix\Core\Ast\CaptureMarking;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 use SplFileInfo;
 
@@ -936,7 +936,7 @@ PHP);
     {
         $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
-        CaptureInvocation::mark($ast);
+        CaptureMarking::mark($ast);
 
         $traverser = new NodeTraverser();
         $registrar = (new DeclarationRegistrarFactory())->createForFile();

@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\CodeSmell\CodeSmellLocation;
 use Qualimetrix\Analysis\Evidence\CodeSmell\CodeSmellVisitor;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory;
-use Qualimetrix\Core\Ast\CaptureInvocation;
+use Qualimetrix\Core\Ast\CaptureMarking;
 
 #[CoversClass(CodeSmellVisitor::class)]
 #[CoversClass(CodeSmellLocation::class)]
@@ -755,7 +755,7 @@ PHP);
         $visitor = new CodeSmellVisitor();
         $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
-        CaptureInvocation::mark($ast);
+        CaptureMarking::mark($ast);
 
         $traverser = new NodeTraverser();
         $registrar = (new DeclarationRegistrarFactory())->createForFile();

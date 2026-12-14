@@ -15,7 +15,7 @@ use Qualimetrix\Analysis\Evidence\Security\Credential\CredentialDeclarations;
 use Qualimetrix\Analysis\Evidence\Security\Credential\CredentialLiterals;
 use Qualimetrix\Analysis\Evidence\Security\Credential\CredentialValue;
 use Qualimetrix\Analysis\Evidence\Security\SensitiveNameMatcher;
-use Qualimetrix\Core\Ast\CaptureInvocation;
+use Qualimetrix\Core\Ast\CaptureMarking;
 
 #[CoversClass(CredentialLiterals::class)]
 #[CoversClass(CredentialDeclarations::class)]
@@ -272,7 +272,7 @@ final class CredentialLiteralsTest extends TestCase
      */
     private static function marked(array $ast): array
     {
-        CaptureInvocation::mark($ast);
+        CaptureMarking::mark($ast);
 
         return $ast;
     }

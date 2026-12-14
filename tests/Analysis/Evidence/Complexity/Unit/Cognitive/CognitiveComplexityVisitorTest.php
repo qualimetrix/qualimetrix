@@ -15,7 +15,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\Complexity\Cognitive\CognitiveComplexityVisitor;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory;
-use Qualimetrix\Core\Ast\CaptureInvocation;
+use Qualimetrix\Core\Ast\CaptureMarking;
 use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Core\Path\RelativePath;
 
@@ -756,7 +756,7 @@ PHP;
         $visitor = new CognitiveComplexityVisitor();
         $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse($code) ?? [];
         NameResolution::resolve($ast);
-        CaptureInvocation::mark($ast);
+        CaptureMarking::mark($ast);
 
         $traverser = new NodeTraverser();
         $registrar = (new DeclarationRegistrarFactory())->createForFile();

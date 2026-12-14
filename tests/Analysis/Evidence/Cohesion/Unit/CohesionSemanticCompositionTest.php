@@ -29,7 +29,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricReach;
 use Qualimetrix\Analysis\Evidence\Measurement\FileMeasurement\CompositeCollector;
 use Qualimetrix\Analysis\Evidence\Measurement\Repository\InMemoryMetricRepository;
-use Qualimetrix\Core\Ast\CaptureInvocation;
+use Qualimetrix\Core\Ast\CaptureMarking;
 use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Profiler\Contract\ProfilerInterface;
@@ -108,7 +108,7 @@ class Candidate {
 }
 PHP;
         $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse($source) ?? [];
-        CaptureInvocation::mark($ast);
+        CaptureMarking::mark($ast);
         NameResolution::resolve($ast);
         $visitor = new LcomVisitor();
         $traverser = new NodeTraverser();
@@ -828,7 +828,7 @@ PHP;
     private static function measureCandidate(string $members, array $excludedMethods = []): MetricBag
     {
         $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse('<?php namespace App; ' . $members) ?? [];
-        CaptureInvocation::mark($ast);
+        CaptureMarking::mark($ast);
         NameResolution::resolve($ast);
         $lcomVisitor = new LcomVisitor();
         $tccVisitor = new TccLccVisitor();

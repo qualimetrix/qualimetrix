@@ -14,7 +14,7 @@ use PhpParser\NodeVisitorAbstract;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationIndexAwareInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\ResettableVisitorInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorMethodTrackingTrait;
-use Qualimetrix\Core\Ast\CaptureInvocation;
+use Qualimetrix\Core\Ast\CaptureMarking;
 
 /**
  * AST visitor that detects security patterns: SQL injection, XSS, command injection.
@@ -71,7 +71,7 @@ final class SecurityPatternVisitor extends NodeVisitorAbstract implements Declar
         // The piped value is entered before the capture it reaches, so the
         // sink reports first and a query built in the piped value is
         // anchored where the direct call would anchor it.
-        $sink = $node instanceof Pipe ? CaptureInvocation::consumed($node) : null;
+        $sink = $node instanceof Pipe ? CaptureMarking::consumed($node) : null;
         if ($sink !== null) {
             $this->detectSqlInjection($sink);
         }

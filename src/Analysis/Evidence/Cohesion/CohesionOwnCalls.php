@@ -20,6 +20,7 @@ use PhpParser\Node\Scalar\InterpolatedString;
 use PhpParser\Node\Scalar\MagicConst;
 use PhpParser\Node\Scalar\String_;
 use Qualimetrix\Core\Ast\CaptureInvocation;
+use Qualimetrix\Core\Ast\CaptureMarking;
 
 /**
  * Names the own method a node refers to without an LCOM4 call edge: a call through the own
@@ -122,7 +123,7 @@ final class CohesionOwnCalls
             return $node->name instanceof Identifier && $node->name->toLowerString() === 'class' && self::isOwnValue($node->class, $data);
         }
 
-        $node = CaptureInvocation::consumed($node) ?? $node;
+        $node = CaptureMarking::consumed($node) ?? $node;
 
         return $node instanceof FuncCall ? self::callsOwnClassFunction($node) : $node instanceof MagicConst\Class_;
     }

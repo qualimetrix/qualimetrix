@@ -11,7 +11,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\CodeSmell\Debug\DebugCodeSmells;
-use Qualimetrix\Core\Ast\CaptureInvocation;
+use Qualimetrix\Core\Ast\CaptureMarking;
 
 #[CoversClass(DebugCodeSmells::class)]
 final class DebugCodeSmellsTest extends TestCase
@@ -145,7 +145,7 @@ final class DebugCodeSmellsTest extends TestCase
      */
     private static function marked(array $ast): array
     {
-        CaptureInvocation::mark($ast);
+        CaptureMarking::mark($ast);
 
         return $ast;
     }

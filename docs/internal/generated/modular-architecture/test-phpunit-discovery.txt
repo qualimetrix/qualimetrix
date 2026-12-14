@@ -12183,6 +12183,7 @@ Available tests:
  - Qualimetrix\Tests\Core\Symbol\Unit\TraitComposition\TraitCompositionTest::itRefusesKnownConflicts"unqualified alias searches original pool after precedence"
  - Qualimetrix\Tests\Core\Symbol\Unit\TraitComposition\TraitCompositionTest::itRefusesKnownConflicts"unqualified missing method is invalid when complete"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"arguments after an unpacked one are kept"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"arguments after an unpacked one fill no fewer placeholders"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"capture inside a ternary stays unconsumed"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"chain: the first stage"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"chain: the last stage"

@@ -11,7 +11,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\Security\DirectSinks\SecurityPatternVisitor;
-use Qualimetrix\Core\Ast\CaptureInvocation;
+use Qualimetrix\Core\Ast\CaptureMarking;
 
 #[CoversClass(SecurityPatternVisitor::class)]
 final class SecurityPatternVisitorTest extends TestCase
@@ -520,7 +520,7 @@ final class SecurityPatternVisitorTest extends TestCase
         $code = '<?php echo $_GET["name"];';
         $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
-        CaptureInvocation::mark($ast);
+        CaptureMarking::mark($ast);
 
         $traverser = new NodeTraverser();
         $traverser->addVisitor($visitor);
@@ -542,7 +542,7 @@ final class SecurityPatternVisitorTest extends TestCase
     |> mysqli_query($db, ?);
 PHP;
         $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse($code) ?? [];
-        CaptureInvocation::mark($ast);
+        CaptureMarking::mark($ast);
         $traverser = new NodeTraverser();
         $traverser->addVisitor($visitor);
         $traverser->traverse($ast);
@@ -558,7 +558,7 @@ PHP;
     {
         $visitor = new SecurityPatternVisitor();
         $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse('<?php ("SELECT " . $_GET["a"]) |> pg_query_params($conn, ?, $_GET["b"]);') ?? [];
-        CaptureInvocation::mark($ast);
+        CaptureMarking::mark($ast);
         $traverser = new NodeTraverser();
         $traverser->addVisitor($visitor);
         $traverser->traverse($ast);
@@ -571,7 +571,7 @@ PHP;
     {
         $visitor = new SecurityPatternVisitor();
         $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse('<?php $q = "SELECT * FROM t WHERE id = " . $_GET["id"];') ?? [];
-        CaptureInvocation::mark($ast);
+        CaptureMarking::mark($ast);
         $traverser = new NodeTraverser();
         $traverser->addVisitor($visitor);
 
@@ -596,7 +596,7 @@ PHP;
 
         $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
-        CaptureInvocation::mark($ast);
+        CaptureMarking::mark($ast);
 
         $traverser = new NodeTraverser();
         $traverser->addVisitor($visitor);
@@ -981,7 +981,7 @@ PHP, 'sql_injection');
 
         $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
-        CaptureInvocation::mark($ast);
+        CaptureMarking::mark($ast);
 
         $traverser = new NodeTraverser();
         $traverser->addVisitor($visitor);

@@ -12,7 +12,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcClassFacts;
 use Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcVisitor;
-use Qualimetrix\Core\Ast\CaptureInvocation;
+use Qualimetrix\Core\Ast\CaptureMarking;
 use Qualimetrix\Tests\Analysis\Evidence\Coupling\Support\Rfc\RfcMeasurement;
 
 #[CoversClass(RfcVisitor::class)]
@@ -819,7 +819,7 @@ PHP;
         $visitor = new RfcVisitor();
         $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
-        CaptureInvocation::mark($ast);
+        CaptureMarking::mark($ast);
         \Qualimetrix\Core\Ast\NameResolution::resolve($ast);
 
         $traverser = new NodeTraverser();
@@ -852,7 +852,7 @@ PHP;
         $visitor = new RfcVisitor();
         $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
-        CaptureInvocation::mark($ast);
+        CaptureMarking::mark($ast);
         \Qualimetrix\Core\Ast\NameResolution::resolve($ast);
 
         $traverser = new NodeTraverser();
@@ -890,7 +890,7 @@ PHP;
         $visitor = new RfcVisitor();
         $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
-        CaptureInvocation::mark($ast);
+        CaptureMarking::mark($ast);
         \Qualimetrix\Core\Ast\NameResolution::resolve($ast);
 
         $traverser = new NodeTraverser();

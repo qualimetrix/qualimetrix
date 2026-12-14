@@ -19,8 +19,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Core\Ast\CaptureInvocation;
+use Qualimetrix\Core\Ast\CaptureMarking;
 
 #[CoversClass(CaptureInvocation::class)]
+#[CoversClass(CaptureMarking::class)]
 final class CaptureInvocationTest extends TestCase
 {
     /**
@@ -51,7 +53,8 @@ final class CaptureInvocationTest extends TestCase
         yield 'named arguments follow' => ['t(?, ...)($a, c: $c);', 't($a, c: $c)'];
         yield 'unpacked argument keeps later placeholders' => ['t(?, ?, 1)(...$all);', 't(...$all, ?, 1)'];
         yield 'unpacked argument keeps the named placeholder it may fill' => ['t(return: ?, value: 1)(...$all);', 't(...$all, return: ?, value: 1)'];
-        yield 'arguments after an unpacked one are kept' => ['t(?, ?)(...$none, ...$all);', 't(...$none, ?, ...$all)'];
+        yield 'arguments after an unpacked one fill no fewer placeholders' => ['t(?)(...$none, ...$all);', 't(...$none, ...$all)'];
+        yield 'arguments after an unpacked one are kept' => ['t(?, ?)(...$none, ...$all);', 't(...$none, ...$all)'];
         yield 'named argument keeps the placeholder it may fill' => ['t(?, 2)(a: $a);', 't(?, 2, a: $a)'];
         yield 'named argument after positional ones' => ['t(?, ?, 3)($a, b: $b);', 't($a, ?, 3, b: $b)'];
         yield 'immediately called pipe consumer' => ['$x |> (t(?))(?);', 't($x)'];
@@ -86,7 +89,7 @@ final class CaptureInvocationTest extends TestCase
         self::assertInstanceOf(FuncCall::class, $call);
 
         $this->expectException(LogicException::class);
-        $this->expectExceptionMessage('CaptureInvocation::mark() did not run');
+        $this->expectExceptionMessage('CaptureMarking::mark() did not run');
 
         CaptureInvocation::arguments($call);
     }
@@ -94,7 +97,7 @@ final class CaptureInvocationTest extends TestCase
     private function call(string $source): CallLike
     {
         $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse('<?php ' . $source) ?? [];
-        CaptureInvocation::mark($ast);
+        CaptureMarking::mark($ast);
         $call = (new NodeFinder())->findFirst($ast, static fn($node): bool => match (true) {
             $node instanceof FuncCall => $node->name instanceof Name && $node->name->toString() === 't',
             $node instanceof MethodCall, $node instanceof StaticCall, $node instanceof \PhpParser\Node\Expr\NullsafeMethodCall => $node->name instanceof Identifier && $node->name->toString() === 't',

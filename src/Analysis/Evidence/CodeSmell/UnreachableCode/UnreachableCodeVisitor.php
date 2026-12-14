@@ -15,6 +15,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\ResettableVisitorInterfac
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorCallableScope;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorMethodTrackingTrait;
 use Qualimetrix\Core\Ast\CaptureInvocation;
+use Qualimetrix\Core\Ast\CaptureMarking;
 use Qualimetrix\Core\Path\RelativePath;
 
 /**
@@ -233,7 +234,7 @@ final class UnreachableCodeVisitor extends NodeVisitorAbstract implements Declar
         if ($expr instanceof Expr\Throw_ || $expr instanceof Expr\Exit_) {
             return true;
         }
-        $consumed = CaptureInvocation::consumed($expr);
+        $consumed = CaptureMarking::consumed($expr);
         if ($consumed !== null) {
             return $this->isTerminalExpression($consumed);
         }

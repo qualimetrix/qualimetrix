@@ -23,13 +23,14 @@ walk, ad hoc traversers in code-smell helpers).
 
 ## Decision
 
-One neutral primitive, `Core\Ast\CaptureInvocation`, answers the question for
-every site: `arguments($call)` returns what the target receives where the call
+One neutral pair in `Core\Ast` answers the question for every site.
+`CaptureMarking` records which captures are consumed and how their placeholders
+are filled; `CaptureInvocation` answers the sites: `arguments($call)` returns what the target receives where the call
 is written — an ordinary call's own arguments, a consumed capture's filled
 placeholders, or null for a capture nobody calls there. `invokes($call)` is
 `arguments() !== null`.
 
-- **One marking pass.** `mark($ast)` runs once per file in
+- **One marking pass.** `CaptureMarking::mark($ast)` runs once per file in
   `CompositeCollector::collect()`, right after `NameResolution::resolve()`, and
   stamps every capture with an attribute. A consumer (a `Pipe`, or a `FuncCall`
   whose name is a capture) is entered before its child, so the stamp is in place
@@ -47,8 +48,10 @@ placeholders, or null for a capture nobody calls there. `invokes($call)` is
   second argument or `sprintf`'s format never reads a shifted one.
 - **Sites dispatch on the call node they already handled**, so lines and token
   positions do not move; only the guard changes. A site that steps from a
-  statement to its expression (unreachable code) uses `consumed($node)` to
-  reach the capture the expression runs.
+  statement to its expression (unreachable code) uses
+  `CaptureMarking::consumed($node)` to reach the capture the expression runs.
+  The pair is split so that neither class carries both the sites' readership
+  and the marking's dependence on php-parser's traversal types.
 
 Per-site decisions under the Metrics Policy:
 
@@ -85,4 +88,8 @@ Per-site decisions under the Metrics Policy:
   `get_called_class()` through the primitive too, so `$this |> get_class(...)`
   names the own class.
 - A future site that tells a call from a capture asks `CaptureInvocation`; a
-  test that drives a visitor directly must call `mark()` after parsing.
+  test that drives a visitor directly must call `CaptureMarking::mark()` after
+  parsing.
+- `Core\Ast`'s namespace CBO, an exact contract-readership exception in
+  `qmx.yaml`, rises from warning to error with the new readers; the suppression
+  composition snapshot records it.

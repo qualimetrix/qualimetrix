@@ -12,7 +12,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\CodeSmell\ControlFlow\ChainOfAttempts;
-use Qualimetrix\Core\Ast\CaptureInvocation;
+use Qualimetrix\Core\Ast\CaptureMarking;
 
 #[CoversClass(ChainOfAttempts::class)]
 final class ChainOfAttemptsTest extends TestCase
@@ -98,7 +98,7 @@ final class ChainOfAttemptsTest extends TestCase
      */
     private static function marked(array $ast): array
     {
-        CaptureInvocation::mark($ast);
+        CaptureMarking::mark($ast);
 
         return $ast;
     }
