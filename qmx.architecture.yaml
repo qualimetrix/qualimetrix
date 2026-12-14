@@ -171,6 +171,7 @@ architecture:
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\RepeatedExpression\RepeatedConditions'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\RepeatedExpression\RepeatedExpressions'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\SuperglobalsRule'
+        - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\AlwaysEvaluatedOperands'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeCollector'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeOptions'
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeRule'

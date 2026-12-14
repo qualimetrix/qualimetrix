@@ -150,6 +150,7 @@ src/Analysis/Evidence/CodeSmell/RepeatedExpression/IfChain.php	Qualimetrix\Analy
 src/Analysis/Evidence/CodeSmell/RepeatedExpression/RepeatedConditions.php	Qualimetrix\Analysis\Evidence\CodeSmell\RepeatedExpression\RepeatedConditions	class	Analysis.Evidence.CodeSmell	internal	[]
 src/Analysis/Evidence/CodeSmell/RepeatedExpression/RepeatedExpressions.php	Qualimetrix\Analysis\Evidence\CodeSmell\RepeatedExpression\RepeatedExpressions	class	Analysis.Evidence.CodeSmell	internal	[]
 src/Analysis/Evidence/CodeSmell/SuperglobalsRule.php	Qualimetrix\Analysis\Evidence\CodeSmell\SuperglobalsRule	class	Analysis.Evidence.CodeSmell	internal	[]
+src/Analysis/Evidence/CodeSmell/UnreachableCode/AlwaysEvaluatedOperands.php	Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\AlwaysEvaluatedOperands	class	Analysis.Evidence.CodeSmell	internal	[]
 src/Analysis/Evidence/CodeSmell/UnreachableCode/UnreachableCodeCollector.php	Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeCollector	class	Analysis.Evidence.CodeSmell	internal	[]
 src/Analysis/Evidence/CodeSmell/UnreachableCode/UnreachableCodeOptions.php	Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeOptions	class	Analysis.Evidence.CodeSmell	internal	[]
 src/Analysis/Evidence/CodeSmell/UnreachableCode/UnreachableCodeRule.php	Qualimetrix\Analysis\Evidence\CodeSmell\UnreachableCode\UnreachableCodeRule	class	Analysis.Evidence.CodeSmell	internal	[]

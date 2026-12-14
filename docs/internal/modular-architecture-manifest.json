@@ -28924,6 +28924,13 @@
       "owner": "Core.Neutral",
       "visibility": "internal",
       "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnreachableCode\\AlwaysEvaluatedOperands": {
+      "path": "src/Analysis/Evidence/CodeSmell/UnreachableCode/AlwaysEvaluatedOperands.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.CodeSmell",
+      "visibility": "internal",
+      "consumers": []
     }
   },
   "enforcement_seams": {}

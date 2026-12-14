@@ -3440,6 +3440,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itTreatsAFullyQualifiedDieCallInAnyLetterCaseAsTerminal
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itTreatsAFullyQualifiedExitCallAsTerminal
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itTreatsAnExitCaptureCalledAtOnceAsTerminal
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itTreatsAnExpressionAsTerminalWhenAnOperandItAlwaysEvaluatesEndsTheRun
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itTreatsGotoAsTerminalAndDetectsUnreachableStatement
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeRuleTest::itAnalyzeDisabledReturnsEmpty
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeRuleTest::itConstructorRejectsWrongOptionsType

@@ -1022,6 +1022,215 @@ PHP);
     }
 
     #[Test]
+    public function itTreatsAnExpressionAsTerminalWhenAnOperandItAlwaysEvaluatesEndsTheRun(): void
+    {
+        $metrics = $this->collectMetrics(<<<'PHP'
+<?php
+
+namespace App;
+
+class Runner
+{
+    public function assignedTernaryOnExit(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $x = exit(1) ? 1 : 2;
+        $after = 1;
+    }
+
+    public function callArgument(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        f(exit());
+        $after = 1;
+    }
+
+    public function methodArgument(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $this->run(exit(1));
+        $after = 1;
+    }
+
+    public function newArgument(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        new \ArrayObject(throw new \RuntimeException());
+        $after = 1;
+    }
+
+    public function arrayItem(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $a = [1, throw new \RuntimeException()];
+        $after = 1;
+    }
+
+    public function arrayKey(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $a = [exit(1) => 1];
+        $after = 1;
+    }
+
+    public function nestedCallArgument(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $x = f(g(1, exit(2)));
+        $after = 1;
+    }
+
+    public function bothOperandsLeft(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $x = exit(1) + 1;
+        $after = 1;
+    }
+
+    public function bothOperandsRight(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $x = 1 . exit(1);
+        $after = 1;
+    }
+
+    public function pipeLeft(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $x = exit(1) |> strlen(...);
+        $after = 1;
+    }
+
+    public function andLeft(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $x = exit(1) && $c;
+        $after = 1;
+    }
+
+    public function orLeft(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        exit(1) || $c;
+        $after = 1;
+    }
+
+    public function coalesceLeftInAssignment(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $x = exit(1) ?? 2;
+        $after = 1;
+    }
+
+    public function matchSubjectInAssignment(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $x = match (exit(1)) { default => 1 };
+        $after = 1;
+    }
+
+    public function unaryOperand(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $x = !exit(1);
+        $after = 1;
+    }
+
+    public function castOperand(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $x = (string) exit(1);
+        $after = 1;
+    }
+
+    public function assignmentTargetDimension(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $a[exit(1)] = 1;
+        $after = 1;
+    }
+
+    public function echoArgument(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        echo f(exit(1));
+        $after = 1;
+    }
+
+    public function andRight(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $c && exit(1);
+        $after = 1;
+    }
+
+    public function orRight(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $c || exit(1);
+        $after = 1;
+    }
+
+    public function logicalAndRight(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $c and exit(1);
+        $after = 1;
+    }
+
+    public function logicalOrRight(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $c or exit(1);
+        $after = 1;
+    }
+
+    public function coalesceRight(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $x = $c ?? exit(1);
+        $after = 1;
+    }
+
+    public function coalesceAssignRight(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $x ??= exit(1);
+        $after = 1;
+    }
+
+    public function shortTernaryRight(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $x = $c ?: exit(1);
+        $after = 1;
+    }
+
+    public function ternaryBranch(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $x = $c ? exit(1) : 2;
+        $after = 1;
+    }
+
+    public function nullsafeArgument(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $o?->run(exit(1));
+        $after = 1;
+    }
+
+    public function arrowFunctionBody(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $f = fn() => exit(1);
+        $after = 1;
+    }
+
+    public function closureBody(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $f = function () { exit(1); };
+        $after = 1;
+    }
+
+    public function anonymousClassBody(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $o = new class { public function m(): void { exit(1); } };
+        $after = 1;
+    }
+
+    public function captureArgument(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        $f = f(exit(1), ?);
+        $after = 1;
+    }
+
+    public function namespaceRelativeExitArgument(bool $c, ?object $o, ?int $x, array $a): void
+    {
+        f(namespace\exit(1));
+        $after = 1;
+    }
+}
+PHP);
+
+        foreach (['assignedTernaryOnExit' => 1, 'callArgument' => 1, 'methodArgument' => 1, 'newArgument' => 1, 'arrayItem' => 1, 'arrayKey' => 1, 'nestedCallArgument' => 1, 'bothOperandsLeft' => 1, 'bothOperandsRight' => 1, 'pipeLeft' => 1, 'andLeft' => 1, 'orLeft' => 1, 'coalesceLeftInAssignment' => 1, 'matchSubjectInAssignment' => 1, 'unaryOperand' => 1, 'castOperand' => 1, 'assignmentTargetDimension' => 1, 'echoArgument' => 1, 'andRight' => 0, 'orRight' => 0, 'logicalAndRight' => 0, 'logicalOrRight' => 0, 'coalesceRight' => 0, 'coalesceAssignRight' => 0, 'shortTernaryRight' => 0, 'ternaryBranch' => 0, 'nullsafeArgument' => 0, 'arrowFunctionBody' => 0, 'closureBody' => 0, 'anonymousClassBody' => 0, 'captureArgument' => 0, 'namespaceRelativeExitArgument' => 0] as $method => $expected) {
+            self::assertSame($expected, $metrics->get('code-smell.unreachable-code:App\\Runner::' . $method), $method);
+        }
+    }
+
+    #[Test]
     public function itResetsReachabilityAtAGotoLabelInsideANestedList(): void
     {
         $metrics = $this->collectMetrics(<<<'PHP'

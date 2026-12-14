@@ -32,6 +32,8 @@ use Qualimetrix\Core\Path\RelativePath;
  * A dead statement is counted once, without descending into it. Nested closures, functions and
  * class declarations are not descended into: they are scopes of their own. Terminality is not
  * propagated across branches, so code after an if/else whose every branch returns is not reported.
+ * Only expression and `echo` statements are read for a terminal expression; a terminal operand of
+ * an `if` or loop condition, a `return` value or another statement's expression is not.
  */
 final class UnreachableCodeVisitor extends NodeVisitorAbstract implements DeclarationIndexAwareInterface, ResettableVisitorInterface
 {
@@ -229,13 +231,10 @@ final class UnreachableCodeVisitor extends NodeVisitorAbstract implements Declar
     }
 
     /**
-     * throw and exit/die, also as the operand of `print` or `echo`; `\exit()`,
-     * `\die()` and `'exit'()` parse as function calls since PHP 8.4, and an
-     * `exit(...)` the pipe or an immediate call consumes exits as well. A
-     * conditional (`?:`, `??`, `match`), an assignment or a consumer ends the run
-     * when every value it may take or call does, and a conditional also when the
-     * operand it always evaluates first does: the condition of a ternary, the
-     * left side of `??` or the subject of `match`.
+     * throw and exit/die; `\exit()`, `\die()` and `'exit'()` parse as function calls since PHP 8.4,
+     * and an `exit(...)` the pipe or an immediate call consumes exits as well. Any other expression
+     * ends the run when an operand PHP always evaluates does ({@see AlwaysEvaluatedOperands}), or
+     * when every value a conditional, an assignment or a consumer may take or call does.
      */
     private function isTerminalExpression(Expr $expr): bool
     {
@@ -245,17 +244,7 @@ final class UnreachableCodeVisitor extends NodeVisitorAbstract implements Declar
         if ($expr instanceof Expr\FuncCall && \in_array(CallTargetName::globalFunction($expr), ['exit', 'die'], true)) {
             return CaptureInvocation::invokes($expr);
         }
-        if ($expr instanceof Expr\Print_) {
-            return $this->isTerminalExpression($expr->expr);
-        }
-        return $this->endsThroughOperands($expr);
-    }
-
-    /** A conditional or a consumer: by the operand it evaluates first, then by every value it may take or call. */
-    private function endsThroughOperands(Expr $expr): bool
-    {
-        $evaluatedFirst = self::evaluatedFirst($expr);
-        if ($evaluatedFirst !== null && $this->isTerminalExpression($evaluatedFirst)) {
+        if (array_any(AlwaysEvaluatedOperands::of($expr), $this->isTerminalExpression(...))) {
             return true;
         }
         $alternatives = ConditionalValue::alternatives($expr);
@@ -265,15 +254,5 @@ final class UnreachableCodeVisitor extends NodeVisitorAbstract implements Declar
         $callee = CaptureMarking::callee($expr);
 
         return $callee !== null && array_all(ConditionalValue::alternatives($callee), $this->isTerminalExpression(...));
-    }
-
-    /** The operand a conditional always evaluates before choosing a branch. */
-    private static function evaluatedFirst(Expr $expr): ?Expr
-    {
-        return match (true) {
-            $expr instanceof Expr\Ternary, $expr instanceof Expr\Match_ => $expr->cond,
-            $expr instanceof Expr\BinaryOp && $expr->getOperatorSigil() === '??' => $expr->left,
-            default => null,
-        };
     }
 }
