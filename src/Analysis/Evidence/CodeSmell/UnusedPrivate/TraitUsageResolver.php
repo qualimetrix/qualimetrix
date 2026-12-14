@@ -117,13 +117,15 @@ final readonly class TraitUsageResolver
                 continue;
             }
 
-            $this->scanScope($stmt->stmts, $data, OwnObjectVariables::of($stmt, $data->qualifiedName()));
+            $this->scanScope([$stmt], $data, []);
         }
     }
 
     /**
-     * Tracks every node as the class visitor does, each with the own-object variables of the
-     * function it runs in; a nested class body belongs to another class.
+     * Tracks every node, parameter defaults and attributes included, each with the own-object
+     * variables of the function it runs in ({@see OwnObjectVariables}); a nested class body belongs
+     * to another class. The class visitor's flow-sensitive `$v = new self` tracking is not applied,
+     * so a variable assigned an own object more than once is no receiver here.
      *
      * @param array<Node> $nodes
      * @param array<string, true> $receivers

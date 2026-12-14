@@ -191,6 +191,29 @@ final class UnusedPrivateStaticallyDecidableFormsTest extends TestCase
     }
 
     #[Test]
+    public function itReadsTheParameterDefaultsOfASameFileTraitMethod(): void
+    {
+        $code = <<<'PHP'
+<?php
+namespace App;
+trait Helps {
+    public function help($v = self::K) { return $v; }
+}
+class Own {
+    use Helps;
+    private const K = 1;
+}
+PHP;
+        $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse($code) ?? [];
+        NameResolution::resolve($ast);
+        CaptureMarking::mark($ast);
+        $visitor = new UnusedPrivateVisitor();
+        (new NodeTraverser($visitor))->traverse($ast);
+
+        self::assertSame([], array_values($visitor->getClassData())[0]->getUnusedConstants());
+    }
+
+    #[Test]
     #[DataProvider('provideForeignTraitForms')]
     public function itKeepsReportingAForeignReceiverInASameFileTraitBody(string $body): void
     {

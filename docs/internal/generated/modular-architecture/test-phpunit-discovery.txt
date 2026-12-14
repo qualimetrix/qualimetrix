@@ -3684,6 +3684,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"self-typed parameter rebound through a by-reference closure use"
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"unqualified ReflectionMethod in a namespace is another class"
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"untyped variable"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itReadsTheParameterDefaultsOfASameFileTraitMethod
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Integration\UnmatchedExcludeMethodWritersIntegrationTest::itNamesTheConfigurationFileThatWroteTheList
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionCompositionCollectorTest::itKeepsSerializedSameNameDeclarationsSeparate
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionCompositionCollectorTest::itRefusesTruncatedRawFacts

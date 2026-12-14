@@ -19,7 +19,8 @@ use PhpParser\Node\FunctionLike;
  * - the right side of `&&`, `||`, `and`, `or` and `??`, and of `??=`;
  * - the branches of a ternary, `?:` and `match` (their condition or subject is evaluated);
  * - everything in a chain after `?->` — later `->`, `?->`, `[]` and `::` links and their
- *   arguments — which the null receiver skips as a whole (`$a?->b->c(exit())`);
+ *   arguments — which the null receiver skips as a whole (`$a?->b->c(exit())`); a `::K` or
+ *   `::class` link throws on null instead, which this reads as skipped: a missed finding only;
  * - every `isset()` variable after the first, which a null one skips;
  * - the body of a closure or arrow function, which runs later or never.
  *
