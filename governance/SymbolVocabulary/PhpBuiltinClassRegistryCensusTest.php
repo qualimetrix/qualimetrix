@@ -141,6 +141,24 @@ final class PhpBuiltinClassRegistryCensusTest extends TestCase
     private const array ALIAS_SPELLINGS = ['Dom\\DOMException' => true];
 
     /**
+     * Names php-src registers only when the extension was compiled against a
+     * library that provides them, each mapped to a constant registered under
+     * the same `#ifdef`. A PHP version alone cannot demand these: the 8.6
+     * runner's sodium is linked against a libsodium without the XOF API.
+     *
+     * The witness is a constant rather than the class, so a build that has the
+     * API but lost the class is still refused.
+     *
+     * @var array<string, string>
+     */
+    private const array BUILD_CONDITIONAL = [
+        'SodiumCryptoXofShake128State' => 'SODIUM_CRYPTO_XOF_SHAKE128_STATEBYTES',
+        'SodiumCryptoXofShake256State' => 'SODIUM_CRYPTO_XOF_SHAKE128_STATEBYTES',
+        'SodiumCryptoXofTurboshake128State' => 'SODIUM_CRYPTO_XOF_SHAKE128_STATEBYTES',
+        'SodiumCryptoXofTurboshake256State' => 'SODIUM_CRYPTO_XOF_SHAKE128_STATEBYTES',
+    ];
+
+    /**
      * The fewest names a supported environment compares, so that a run which
      * quietly compared less is refused rather than read as agreement.
      *
@@ -536,7 +554,8 @@ final class PhpBuiltinClassRegistryCensusTest extends TestCase
             $declared = self::canonicalClassNames($extension);
             $claimed = array_keys(array_filter(
                 $names,
-                static fn(bool|int $from): bool => $from === true || \PHP_VERSION_ID >= $from,
+                static fn(bool|int $from, string $name): bool => self::isDemanded($name, $from),
+                \ARRAY_FILTER_USE_BOTH,
             ));
 
             // Alias spellings are registered so that source written against them
@@ -642,7 +661,7 @@ final class PhpBuiltinClassRegistryCensusTest extends TestCase
                 continue;
             }
             foreach ($names as $name => $from) {
-                if ($from !== true && \PHP_VERSION_ID < $from) {
+                if (!self::isDemanded($name, $from)) {
                     continue;
                 }
                 if (class_exists($name, false) || interface_exists($name, false) || enum_exists($name, false)) {
@@ -715,6 +734,27 @@ final class PhpBuiltinClassRegistryCensusTest extends TestCase
         sort($names);
 
         return $names;
+    }
+
+    private static function isDemanded(string $name, bool|int $from): bool
+    {
+        if (\is_int($from) && \PHP_VERSION_ID < $from) {
+            return false;
+        }
+
+        $witness = self::BUILD_CONDITIONAL[$name] ?? null;
+        if ($witness === null) {
+            return true;
+        }
+
+        // A misspelt witness would never be defined and would exempt the name
+        // forever; a build that declares the name proves the witness is real.
+        self::assertFalse(
+            class_exists($name, false) && !\defined($witness),
+            \sprintf('%s is declared, but its build witness %s is not defined.', $name, $witness),
+        );
+
+        return \defined($witness);
     }
 
     /**
