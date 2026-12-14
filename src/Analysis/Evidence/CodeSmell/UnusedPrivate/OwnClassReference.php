@@ -6,59 +6,45 @@ namespace Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr;
-use PhpParser\Node\Expr\New_;
-use PhpParser\Node\Expr\Variable;
-use PhpParser\Node\Name;
-use Qualimetrix\Core\Ast\ResolvedName;
+use PhpParser\Node\Identifier;
+use PhpParser\Node\Scalar\String_;
+use Qualimetrix\Core\Ast\OwnClass;
 
-/** Recognizes references to the class whose private members are being inspected. */
+/**
+ * Recognizes references to the class whose private members are being inspected, as
+ * {@see OwnClass} reads them, with the variables proven to hold an object of the class.
+ */
 final class OwnClassReference
 {
-    public static function node(Node $class, UnusedPrivateClassData $data): bool
+    /**
+     * A class position: a name, or an expression whose value is an object or the name of the class
+     * (`$this::C`, `$other::h()`).
+     *
+     * @param array<string, true> $sameClassReceiverVariables
+     */
+    public static function node(Node $class, UnusedPrivateClassData $data, array $sameClassReceiverVariables = []): bool
     {
-        if (!$class instanceof Name) {
-            return false;
-        }
-
-        if (self::isSelfOrStatic($class)) {
-            return true;
-        }
-
-        $resolved = ResolvedName::className($class);
-
-        return $resolved !== null && self::literal($resolved, $data);
+        return OwnClass::denotes($class, $data->qualifiedName(), $sameClassReceiverVariables);
     }
 
     /**
+     * An expression whose value is an object of this class: `$this`, `new self`, `clone` of such
+     * an object, or a variable proven to hold one.
+     *
      * @param array<string, true> $sameClassReceiverVariables
      */
     public static function receiver(Expr $receiver, UnusedPrivateClassData $data, array $sameClassReceiverVariables): bool
     {
-        if ($receiver instanceof New_) {
-            return self::node($receiver->class, $data);
-        }
-
-        return $receiver instanceof Variable
-            && ($receiver->name === 'this' || (\is_string($receiver->name) && isset($sameClassReceiverVariables[$receiver->name])));
+        return OwnClass::holdsObject($receiver, $data->qualifiedName(), $sameClassReceiverVariables);
     }
 
-    public static function literal(string $class, UnusedPrivateClassData $data): bool
+    /** A member name written as an identifier or as a string literal (`$this->{'p'}`). */
+    public static function memberName(Node $name): ?string
     {
-        if (\in_array(strtolower($class), ['self', 'static'], true)) {
-            return true;
-        }
-
-        $own = ($data->namespace === null || $data->namespace === '')
-            ? $data->className
-            : $data->namespace . '\\' . $data->className;
-
-        return ResolvedName::sameClass(ltrim($class, '\\'), $own);
-    }
-
-    private static function isSelfOrStatic(Name $name): bool
-    {
-        $lower = $name->toLowerString();
-
-        return $lower === 'self' || $lower === 'static';
+        return match (true) {
+            $name instanceof Identifier => $name->toString(),
+            $name instanceof String_ => $name->value,
+            default => null,
+        };
     }
 }

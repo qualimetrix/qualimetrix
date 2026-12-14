@@ -28,6 +28,7 @@ CBO counts the total number of **other classes that this class is connected to**
 CBO = |Ca ∪ Ce| (the number of unique classes in the union of both sets).
 
 For example, if `UserService` uses `UserRepository`, `Logger`, `Validator`, and `Mailer` (Ce = 4), and is used by `UserController` and `AdminController` (Ca = 2), its CBO = 6 (no overlap).
+A class named by a string literal is a dependency on that class: `new ('Ns\T')()`, `'Ns\T'::make()` and `$x instanceof ('Ns\T')` count like their plain spellings.
 
 **How to read the value:**
 
@@ -366,7 +367,8 @@ cannot identify its declaring body and uses the method-name fallback.
 | Nullsafe call                                                                            | The same target as the ordinary method call                                           |
 | Chained return, array element, variadic parameter or untyped receiver                    | Method-name fallback, shared by repeated calls to that name                           |
 | Variable-class static call (`$class::method()`)                                          | Resolved class and method for a known object receiver; otherwise method-name fallback |
-| Global function                                                                          | A separate function response, independent of method responses                         |
+| Global function; string-literal callee (`'f'($x)`)                                       | A separate function response, independent of method responses                         |
+| Literal method name in braces (`$o->{'m'}()`)                                            | The same response as `$o->m()`                                                        |
 | First-class callable or partial application (`f(?)`) kept for later, dynamic method name | Excluded                                                                              |
 
 The fallback also applies when ancestry or a trait is unreadable, or method
@@ -385,7 +387,8 @@ rule or configurable finding threshold.
       traits, aliases, visibility changes and `insteadof`.
     - First-class callables and partial applications are not invocations,
       unless the pipe operator or an immediate call runs them at once
-      (`$x |> $this->m(?)`, `(f(...))($x)`); dynamic method names are not
+      (`$x |> $this->m(?)`, `(f(...))($x)`), also in a branch of a conditional
+      they call (`$x |> ($c ? f(...) : g(...))`); dynamic method names are not
       resolved and do not contribute a response.
     - An unresolved receiver, unread trait or ancestor outside the analysed paths
       falls back to the method name. The result does not claim complete runtime

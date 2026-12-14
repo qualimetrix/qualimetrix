@@ -9,13 +9,13 @@ use PhpParser\Node;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\FuncCall;
-use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\Catch_;
 use PhpParser\Node\Stmt\Do_;
 use PhpParser\Node\Stmt\For_;
 use PhpParser\Node\Stmt\TryCatch;
 use PhpParser\Node\Stmt\While_;
 use Qualimetrix\Analysis\Evidence\CodeSmell\CodeSmellLocation;
+use Qualimetrix\Core\Ast\CallTargetName;
 use Qualimetrix\Core\Ast\CaptureInvocation;
 
 /** Evaluates control-flow code smells without owning AST traversal state. */
@@ -42,9 +42,8 @@ final class ControlFlowSmells
      */
     private function isExitCall(FuncCall $call): bool
     {
-        return $call->name instanceof Name
-            && CaptureInvocation::invokes($call)
-            && \in_array($call->name->toLowerString(), ['exit', 'die'], true);
+        return CaptureInvocation::invokes($call)
+            && \in_array(CallTargetName::globalFunction($call), ['exit', 'die'], true);
     }
 
     /** @return list<CodeSmellLocation> */
@@ -96,8 +95,7 @@ final class ControlFlowSmells
             }
             if ($current instanceof FuncCall
                 && CaptureInvocation::invokes($current)
-                && $current->name instanceof Name
-                && \in_array($current->name->toLowerString(), ['count', 'sizeof'], true)) {
+                && \in_array(CallTargetName::globalFunction($current), ['count', 'sizeof'], true)) {
                 return true;
             }
             array_push($pending, ...$this->children($current));

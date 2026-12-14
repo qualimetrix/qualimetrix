@@ -8,7 +8,6 @@ use PhpParser\Node;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Expr\StaticCall;
 use PhpParser\Node\Expr\StaticPropertyFetch;
-use PhpParser\Node\Name;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 
 final readonly class StaticAccessHandler implements NodeDependencyHandlerInterface
@@ -42,18 +41,9 @@ final readonly class StaticAccessHandler implements NodeDependencyHandlerInterfa
 
     private function processStaticAccess(Node $class, DependencyType $type, int $line, DependencyContext $context): void
     {
-        if (!$class instanceof Name) {
-            return;
+        $target = $context->getResolver()->operand($class);
+        if ($target !== null) {
+            $context->addDependency($target, $type, $line);
         }
-
-        if (TypeDependencyHelper::isSelfOrParent($class->toString())) {
-            return;
-        }
-
-        $context->addDependency(
-            $context->getResolver()->resolve($class),
-            $type,
-            $line,
-        );
     }
 }

@@ -7,6 +7,7 @@ namespace Qualimetrix\Core\Ast;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\ArgPlaceholder;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\BinaryOp\Pipe;
 use PhpParser\Node\Expr\CallLike;
 use PhpParser\Node\Expr\FuncCall;
@@ -32,11 +33,12 @@ use PhpParser\NodeVisitorAbstract;
  * unpacked argument the positions are unknown: later arguments fill the next
  * `?` or are kept, never discarded.
  *
- * Only a capture that is itself the pipe's right side or the called name is
- * consumed: `$x |> ($c ? f(...) : g(...))` calls a capture through a ternary
- * and leaves both unconsumed. A capture called with more arguments than an
- * internal function accepts, or with a name the target lacks, throws at run
- * time and still counts as an invocation.
+ * A capture the pipe's right side or the called name may evaluate to is
+ * consumed too ({@see ConditionalValue}): `$x |> ($c ? f(...) : g(...))` runs
+ * f or g, as `$c ? f($x) : g($x)` does, so each is invoked in its branch. A
+ * capture called with more arguments than an internal function accepts, or
+ * with a name the target lacks, throws at run time and still counts as an
+ * invocation.
  */
 final class CaptureMarking
 {
@@ -60,18 +62,30 @@ final class CaptureMarking
     }
 
     /**
-     * The capture $node calls at once, as its pipe's right side or its called
-     * name, whether or not that call reaches the capture's target.
+     * The captures $node may call at once, as its pipe's right side or its
+     * called name, directly or through a branch, whether or not that call
+     * reaches a capture's target.
+     *
+     * @return list<CallLike>
      */
-    public static function consumed(Node $node): ?CallLike
+    public static function consumed(Node $node): array
     {
-        $callee = match (true) {
+        $callee = self::callee($node);
+
+        return $callee === null ? [] : array_values(array_filter(
+            ConditionalValue::alternatives($callee),
+            CaptureInvocation::isCapture(...),
+        ));
+    }
+
+    /** What $node calls at once: its pipe's right side or its called name; null for any other node. */
+    public static function callee(Node $node): ?Expr
+    {
+        return match (true) {
             $node instanceof Pipe => $node->right,
-            $node instanceof FuncCall => $node->name,
+            $node instanceof FuncCall && $node->name instanceof Expr => $node->name,
             default => null,
         };
-
-        return $callee instanceof CallLike && CaptureInvocation::isCapture($callee) ? $callee : null;
     }
 
     /**
@@ -80,11 +94,11 @@ final class CaptureMarking
      */
     public static function markNode(Node $node): void
     {
-        if ($node instanceof CallLike && CaptureInvocation::isCapture($node)) {
+        if (CaptureInvocation::isCapture($node)) {
             CaptureInvocation::recordUncalled($node);
         }
-        $capture = self::consumed($node);
-        if ($capture === null) {
+        $captures = self::consumed($node);
+        if ($captures === []) {
             return;
         }
         $supplied = match (true) {
@@ -92,7 +106,9 @@ final class CaptureMarking
             $node instanceof CallLike => CaptureInvocation::arguments($node),
             default => null,
         };
-        CaptureInvocation::record($capture, $supplied === null ? null : self::fill($capture, $supplied));
+        foreach ($captures as $capture) {
+            CaptureInvocation::record($capture, $supplied === null ? null : self::fill($capture, $supplied));
+        }
     }
 
     /**

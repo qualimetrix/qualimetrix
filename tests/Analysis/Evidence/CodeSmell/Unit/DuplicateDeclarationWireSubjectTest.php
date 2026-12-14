@@ -12,6 +12,7 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\CodeSmell\CodeSmellCollector;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationIndexAwareInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory;
+use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\MetricSubjectCodec;
 use SplFileInfo;
@@ -56,6 +57,7 @@ final class DuplicateDeclarationWireSubjectTest extends TestCase
 
         try {
             $ast = (new ParserFactory())->createForHostVersion()->parse($source) ?? [];
+            NameResolution::resolve($ast);
             $collector = new CodeSmellCollector();
             $registrar = (new DeclarationRegistrarFactory())->createForFile();
             $traverser = new NodeTraverser();

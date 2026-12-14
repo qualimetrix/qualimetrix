@@ -12,6 +12,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\CodeSmell\Debug\DebugCodeSmells;
 use Qualimetrix\Core\Ast\CaptureMarking;
+use Qualimetrix\Core\Ast\NameResolution;
 
 #[CoversClass(DebugCodeSmells::class)]
 final class DebugCodeSmellsTest extends TestCase
@@ -63,6 +64,25 @@ final class DebugCodeSmellsTest extends TestCase
         }
 
         self::assertSame(['debug_code', 'debug_code', 'debug_code', 'debug_code', null, null, null, 'debug_code', null], $found);
+    }
+
+    #[Test]
+    public function itTreatsAnOutputCaptureInABranchOfAConsumerAsDebugCode(): void
+    {
+        $calls = (new NodeFinder())->find(
+            self::marked((new ParserFactory())->createForNewestSupportedVersion()->parse('<?php $x |> ($c ? var_dump(...) : strlen(...)); $x |> match ($m) { 1 => print_r(?), default => print_r(?, true) }; $x |> (strlen(...) ?: dump(...)); $f = $c ? dd(...) : null;') ?? []),
+            static fn(\PhpParser\Node $node): bool => $node instanceof FuncCall && $node->name instanceof \PhpParser\Node\Name,
+        );
+        $smells = new DebugCodeSmells();
+
+        $found = [];
+        foreach ($calls as $call) {
+            \assert($call instanceof FuncCall);
+            $found[] = $smells->location($call, 'file')?->type;
+        }
+
+        // dump() never runs after a truthy capture; dd() is only kept for later.
+        self::assertSame(['debug_code', null, 'debug_code', null, null, null, null], $found);
     }
 
     #[Test]
@@ -126,16 +146,45 @@ final class DebugCodeSmellsTest extends TestCase
         self::assertSame('debug_print_backtrace', $smells->location($calls[1], 'file')?->extra);
     }
 
+    /**
+     * The function a call invokes, not the name it is written with: an import alias or a
+     * string callee names the global function, `namespace\f()`, `Foo\f()` and an import of a
+     * namespaced function of the same short name name another one.
+     */
     #[Test]
-    public function itDoesNotResolveAnImportedFunctionAlias(): void
+    public function itJudgesTheFunctionTheCallInvokes(): void
     {
-        // Function aliases are still read as written by this detector.
         $calls = (new NodeFinder())->findInstanceOf(
-            self::marked((new ParserFactory())->createForNewestSupportedVersion()->parse('<?php use function var_dump as vd; vd($x);') ?? []),
+            self::marked((new ParserFactory())->createForNewestSupportedVersion()->parse(<<<'PHP'
+<?php
+namespace App { use function var_dump as vd; use function print_r as pr;
+    vd($x); $x |> vd(...); pr($x); pr($x, true); 'var_dump'($x); "\\var_dump"($x);
+    namespace\var_dump($x); Foo\var_dump($x); var_dump($x); }
+namespace Other { use function Lib\var_dump; var_dump($x); }
+PHP) ?? []),
             FuncCall::class,
         );
+        $smells = new DebugCodeSmells();
 
-        self::assertNull((new DebugCodeSmells())->location($calls[0], 'file'));
+        self::assertSame(
+            ['var_dump', 'var_dump', 'print_r', null, 'var_dump', 'var_dump', null, null, 'var_dump', null],
+            array_map(static fn(FuncCall $call): ?string => $smells->location($call, 'file')?->extra, $calls),
+        );
+    }
+
+    #[Test]
+    public function itReadsATruthyLiteralReturnFlagAsReturnMode(): void
+    {
+        $calls = (new NodeFinder())->findInstanceOf(
+            self::marked((new ParserFactory())->createForNewestSupportedVersion()->parse('<?php print_r($x, 1); print_r($x, "1"); print_r($x, 2.5); var_export($x, "yes"); print_r($x, -1); print_r($x, +2); print_r($x, -0.5); print_r($x, - -1); print_r($x, 0); print_r($x, "0"); print_r($x, ""); print_r($x, 0.0); print_r($x, false); print_r($x, -0); print_r($x, -0.0);') ?? []),
+            FuncCall::class,
+        );
+        $smells = new DebugCodeSmells();
+
+        self::assertSame(
+            [false, false, false, false, false, false, false, false, true, true, true, true, true, true, true],
+            array_map(static fn(FuncCall $call): bool => $smells->location($call, 'file') !== null, $calls),
+        );
     }
 
     /**
@@ -145,6 +194,7 @@ final class DebugCodeSmellsTest extends TestCase
      */
     private static function marked(array $ast): array
     {
+        NameResolution::resolve($ast);
         CaptureMarking::mark($ast);
 
         return $ast;

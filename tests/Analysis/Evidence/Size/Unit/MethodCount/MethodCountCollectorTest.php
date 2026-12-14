@@ -1138,6 +1138,49 @@ PHP);
         self::assertSame([1, 2], array_map(static fn(MethodCountMetrics $class): int => $class->methodCount(), $classes));
     }
 
+    #[Test]
+    public function itReadsAConstructorWhateverItsLetterCase(): void
+    {
+        $metrics = $this->collectMetrics(<<<'PHP'
+<?php
+namespace App;
+class Plain { private $x; public function __construct() {} public function getX() { return $this->x; } public function work() {} }
+class Shouting { private $x; public function __CONSTRUCT() {} public function getX() { return $this->x; } public function work() {} }
+PHP);
+
+        self::assertSame($metrics->get('design.woc:App\Plain'), $metrics->get('design.woc:App\Shouting'));
+        self::assertNotSame(0, $metrics->get('design.woc:App\Plain'));
+        self::assertNotNull($metrics->get('design.woc:App\Shouting'));
+    }
+
+    #[Test]
+    public function itCountsAGetterThroughNullsafeAndLiteralDynamicPropertyNames(): void
+    {
+        $metrics = $this->collectMetrics(<<<'PHP'
+<?php
+namespace App;
+class Nullsafe { private $x; public function getX() { return $this?->x; } public function isOk() { return $this?->x; } }
+class Dynamic { private $x; public function getX() { return $this->{'x'}; } public function setX($v) { $this->{'x'} = $v; } }
+PHP);
+
+        self::assertSame(2, $metrics->get('size.getter-count:App\Nullsafe'));
+        self::assertSame(1, $metrics->get('size.getter-count:App\Dynamic'));
+        self::assertSame(0, $metrics->get('size.method-count:App\Nullsafe'));
+        self::assertSame(0, $metrics->get('size.method-count:App\Dynamic'));
+    }
+
+    #[Test]
+    public function itDoesNotCountADynamicNonLiteralPropertyAsAGetter(): void
+    {
+        $metrics = $this->collectMetrics(<<<'PHP'
+<?php
+namespace App;
+class Variable { private $x; public function getX($n = 'x') { return $this->$n; } public function getY() { $n = 'y'; return $this->$n; } }
+PHP);
+
+        self::assertSame(0, $metrics->get('size.getter-count:App\Variable'));
+    }
+
     private function collectMetrics(string $code): MetricBag
     {
         $parser = (new ParserFactory())->createForHostVersion();

@@ -1262,6 +1262,38 @@ PHP);
         self::assertSame([1.0, 0.0], array_map(static fn(TccLccClassData $class): float => $class->calculateTcc(), $classes));
     }
 
+    #[Test]
+    public function itReadsNullsafeAndLiteralDynamicPropertyAccessesAsOwnAccesses(): void
+    {
+        $metrics = $this->collectMetrics(<<<'PHP'
+<?php
+namespace App;
+class Plain { private $x; private $y;
+  public function a() { return $this->y; } public function b() { $this->x; } public function c() { $this->x; } }
+class Nullsafe { private $x; private $y;
+  public function a() { return $this->y; } public function b() { $this?->x; } public function c() { $this?->x; } }
+class Dynamic { private $x; private $y;
+  public function a() { return $this->y; } public function b() { $this->{'x'}; } public function c() { $this->{'x'}; } }
+PHP);
+
+        self::assertEqualsWithDelta(0.333, $metrics->get('cohesion.tcc:App\Plain'), 0.001);
+        self::assertSame($metrics->get('cohesion.tcc:App\Plain'), $metrics->get('cohesion.tcc:App\Nullsafe'));
+        self::assertSame($metrics->get('cohesion.tcc:App\Plain'), $metrics->get('cohesion.tcc:App\Dynamic'));
+    }
+
+    #[Test]
+    public function itTreatsAConstructorAndDestructorAsSuchWhateverTheirLetterCase(): void
+    {
+        $metrics = $this->collectMetrics(<<<'PHP'
+<?php
+namespace App;
+class Shouting { public function __CONSTRUCT(private int $y = 0) {} public function a() { return 1; } public function b() { return 2; } public function __DESTRUCT() { $this->y; } }
+PHP);
+
+        self::assertSame(2, $metrics->get('cohesion.pure-method-count:App\Shouting'));
+        self::assertSame(0.0, $metrics->get('cohesion.tcc:App\Shouting'));
+    }
+
     private function collectMetrics(string $code): MetricBag
     {
         $parser = (new ParserFactory())->createForHostVersion();

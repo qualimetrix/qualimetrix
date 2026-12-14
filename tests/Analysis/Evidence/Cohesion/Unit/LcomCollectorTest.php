@@ -17,6 +17,7 @@ use Qualimetrix\Analysis\Evidence\Cohesion\LcomCollector;
 use Qualimetrix\Analysis\Evidence\Cohesion\LcomVisitor;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\AggregationStrategy;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
+use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 use SplFileInfo;
 
@@ -1657,10 +1658,30 @@ PHP);
         self::assertSame([1, 2], array_map(static fn(LcomClassData $class): int => $class->calculateLcom([], 0), $classes));
     }
 
+    #[Test]
+    public function itReadsNullsafeAndLiteralDynamicPropertyAccessesAsOwnAccesses(): void
+    {
+        $metrics = $this->collectMetrics(<<<'PHP'
+<?php
+namespace App;
+class Plain { private $x; private $y;
+  public function a() { return $this->y; } public function b() { $this->x; } public function c() { $this->x; } }
+class Nullsafe { private $x; private $y;
+  public function a() { return $this->y; } public function b() { $this?->x; } public function c() { $this?->x; } }
+class Dynamic { private $x; private $y;
+  public function a() { return $this->y; } public function b() { $this->{'x'}; } public function c() { $this->{'x'}; } }
+PHP);
+
+        self::assertSame(2, $metrics->get('cohesion.lcom:App\Plain'));
+        self::assertSame(2, $metrics->get('cohesion.lcom:App\Nullsafe'));
+        self::assertSame(2, $metrics->get('cohesion.lcom:App\Dynamic'));
+    }
+
     private function collectMetrics(string $code): MetricBag
     {
         $parser = (new ParserFactory())->createForHostVersion();
         $ast = $parser->parse($code) ?? [];
+        NameResolution::resolve($ast);
 
         $traverser = new NodeTraverser();
         $traverser->addVisitor($this->collector->getVisitor());

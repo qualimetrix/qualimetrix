@@ -9,8 +9,10 @@ needed by its named sequential and parallel consumers.
 `ClassVisitorStackTrait` is private scaffolding shared only by the two Cohesion
 visitors. `CohesionAstFacts` captures what method bodies do: own property
 accesses, hand-offs of own state, own call edges and own-method references, keeping what closures, arrow functions and first-class callables do
-apart as deferred; `CohesionOwnCalls` names the own method a node refers to
-without a call edge, or any method when only a dynamic name is given; `CohesionTraitUses` preserves
+apart as deferred; `OwnReference/OwnMethod` names the own method a node calls
+through an edge or refers to without one (any method when only a dynamic name is
+given), reading own-class expressions and callable values through Core's
+`OwnClass` and `OwnCallable`, which unused-private detection shares; `CohesionTraitUses` preserves
 resolved trait adaptations across the worker boundary. `CohesionMemberWire`
 encodes declaration member facts, deferred-access and method-reference rows, and
 `CohesionFactWire` owns the exact serializable row format, while
@@ -38,7 +40,6 @@ Cohesion/
 ├── CohesionFactWire.php
 ├── CohesionMemberWire.php
 ├── CohesionMethodReachability.php
-├── CohesionOwnCalls.php
 ├── CohesionTraitComposition.php
 ├── CohesionTraitUses.php
 ├── Contract/
@@ -55,6 +56,7 @@ Cohesion/
 ├── LcomRule.php
 ├── LcomVisitor.php
 ├── Configuration/           # projection of the prepared typed LCOM options
+├── OwnReference/            # own-method call edges and references (OwnMethod)
 ├── Runtime/                 # invocation-owned LCOM store
 ├── TccLccClassData.php
 ├── TccLccCollector.php

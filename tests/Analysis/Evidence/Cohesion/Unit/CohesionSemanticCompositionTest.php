@@ -578,8 +578,6 @@ PHP;
             'own short class name' => 'Candidate::load()',
             'own qualified class name' => '\\App\\Candidate::load()',
             'this used as a class' => '$this::load()',
-            'literal dynamic method name' => '$this->{"load"}()',
-            'literal dynamic self call' => 'self::{"load"}()',
             'own class first-class callable' => '$f = Candidate::load(...)',
             'own class partial application' => '$f = Candidate::load(?)',
             'callable array on __CLASS__' => '$f = [__CLASS__, "load"]',
@@ -587,6 +585,14 @@ PHP;
             'callable array on own class constant' => '$f = [Candidate::class, "load"]',
             'callable array on get_class' => '$f = [get_class($this), "load"]',
             'callable array on get_called_class' => '$f = [get_called_class(), "load"]',
+            'callable array on get_class through the pipe' => '$f = [$this |> get_class(...), "load"]',
+            'callable array on get_class partially applied through the pipe' => '$f = [$this |> get_class(?), "load"]',
+            'callable array on get_class called at once' => '$f = [(get_class(...))($this), "load"]',
+            'callable array on get_called_class called at once' => '$f = [(get_called_class(...))(), "load"]',
+            'callable string on get_class through the pipe' => '$f = ($this |> get_class(...)) . "::load"',
+            'callable array on a class-name function in a piped branch' => '$f = [$this |> ($c ? get_class(...) : strval(...)), "load"]',
+            'callable array on a class-name function in a direct branch' => '$f = [$c ? get_class($this) : strval($this), "load"]',
+            'callable array on this in a branch' => '$f = [$c ? $this : $other, "load"]',
             'closure from callable array' => '$f = \\Closure::fromCallable([$this, "load"])',
             'self callable string' => '$f = "self::load"',
             'static callable string' => '$f = "static::load"',
@@ -607,11 +613,58 @@ PHP;
             ];
         }
         foreach ([
+            'literal dynamic method name' => '$this->{"load"}()',
+            'literal dynamic self call' => 'self::{"load"}()',
+            'nullsafe call on this' => '$this?->load()',
+            'nullsafe call on this with a literal dynamic name' => '$this?->{"load"}()',
+            'first-class callable on this' => '$f = $this->load(...)',
+            'nullsafe first-class callable on this' => '$f = $this?->load(...)',
+        ] as $form => $call) {
+            // PHP calls load() exactly as `$this->load()`, or creates the closure `$this->load(...)`
+            // does: an edge joins again() to it and to x(), y().
+            yield 'own call edge through ' . $form . ' keeps the helper' => [
+                'class Candidate { private int $a = 0; private int $b = 0;
+                    public function __construct() { $this->load(); } private function load(): void { $this->a = 1; $this->b = 1; }
+                    public function again(): void { ' . $call . '; }
+                    public function x(): int { return $this->a; } public function y(): int { return $this->b; } }',
+                4, 1,
+            ];
+        }
+        foreach ([
+            'callable array keyed 0 and 1' => '$f = [0 => $this, 1 => "load"]',
+            'callable array keyed 1 and 0' => '$f = [1 => "load", 0 => $this]',
+            'callable array keyed by integer strings' => '$f = ["1" => "load", "0" => $this]',
+            'callable array keyed 0 then implicitly' => '$f = [0 => $this, "load"]',
+            'reflection method with named arguments in reverse' => '$f = new \\ReflectionMethod(method: "load", objectOrMethod: $this)',
+            'reflection method imported under an alias' => '$f = new RM($this, "load")',
+            'callable array on get_class through an alias' => '$f = [gc($this), "load"]',
+            'callable array on get_class through an alias in the pipe' => '$f = [$this |> gc(...), "load"]',
+            'callable array on a string-named get_class' => '$f = ["get_class"($this), "load"]',
+        ] as $form => $call) {
+            yield 'own reference through ' . $form . ' keeps the helper' => [
+                'use ReflectionMethod as RM; use function get_class as gc;
+                class Candidate { private int $a = 0; private int $b = 0;
+                    public function __construct() { $this->load(); } private function load(): void { $this->a = 1; $this->b = 1; }
+                    public function again(): void { ' . $call . '; }
+                    public function x(): int { return $this->a; } public function y(): int { return $this->b; } }',
+                4, 2,
+            ];
+        }
+        foreach ([
             'own class of someone else' => '$f = [get_class($other), "load"]',
+            'own class of someone else through the pipe' => '$f = [$other |> get_class(...), "load"]',
+            'class-name capture kept for later' => '$f = [get_class(...), "load"]',
             'keyed record' => '$f = ["owner" => $this, "label" => "load"]',
             'global class of the same short name' => '\\Candidate::load()',
             'global class string of the same short name' => '$f = "Candidate::load"',
             'reflection of another object' => '$f = new \\ReflectionMethod($other, "load")',
+            'call on another own instance' => '(new self())->load()',
+            'callable array on another own instance' => '$f = [new static(), "load"]',
+            'namespaced class of the reflection short name' => '$f = new ReflectionMethod($this, "load")',
+            'qualified class of the reflection name' => '$f = new Foo\\ReflectionMethod($this, "load")',
+            'namespace-relative class of the reflection name' => '$f = new namespace\\ReflectionMethod($this, "load")',
+            'qualified function of the get_class name' => '$f = [Foo\\get_class($this), "load"]',
+            'namespace-relative function of the get_class name' => '$f = [namespace\\get_class($this), "load"]',
         ] as $form => $call) {
             yield 'foreign reference does not keep the helper: ' . $form => [
                 'class Candidate { private int $a = 0; private int $b = 0;
@@ -694,7 +747,7 @@ PHP;
             'class Candidate { private int $a = 0; private int $b = 0;
                 public function __construct() { $this->load(); $this->reset(); }
                 private function load(): void { $this->a = 1; } private function reset(): void { $this->b = 0; }
-                public function again(): void { $this->{"load"}(); }
+                public function again(): void { $f = [$this, "load"]; }
                 public function x(): int { return $this->a; } public function y(): int { return $this->b; } }',
             4, 3,
         ];
@@ -789,7 +842,6 @@ PHP;
             'first-class callable through the own class name' => 'Candidate::m(...)',
             'partial application through the own class name' => 'Candidate::m(?)',
             'reflection method with an unbound member name' => 'new \\ReflectionMethod($this, ?)',
-            'literal dynamic method name' => '$this->{"m"}()',
             'dynamic method name' => '$this->$name()',
             'interpolated callable string' => '"static::$name"',
         ] as $form => $reference) {

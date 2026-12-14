@@ -8,8 +8,8 @@ use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\BinaryOp\Concat;
 use PhpParser\Node\Expr\FuncCall;
-use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\InterpolatedString;
+use Qualimetrix\Core\Ast\CallTargetName;
 use Qualimetrix\Core\Ast\CaptureInvocation;
 use Qualimetrix\Core\Ast\SuperglobalRead;
 
@@ -109,11 +109,11 @@ final readonly class SqlInjectionDetector
      */
     private function callQuery(FuncCall $node): ?array
     {
-        if (!$node->name instanceof Name) {
+        $functionName = CallTargetName::globalFunction($node);
+        if ($functionName === null) {
             return null;
         }
 
-        $functionName = $node->name->toLowerString();
         // A closure called later receives the arguments a partial application
         // binds now, a placeholder keeping its position unbound; one called at
         // once receives the supplied ones as well.

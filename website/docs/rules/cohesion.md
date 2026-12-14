@@ -78,7 +78,8 @@ selections and class overrides; an unread trait is reported, not assumed empty.
     instance state, so they are all recognized as constant expressions. A
     dynamic class or constant name (`$var::X`, `Foo::{$name}`) is resolved at
     run time and is not.
-    Constructors and destructors (`__construct`, `__destruct`) are excluded
+    The nullsafe `$this?->p` and `$this?->m()` are ordinary own accesses and calls.
+    Constructors and destructors (`__construct`, `__destruct`, in any letter case) are excluded
     from the LCOM method population as a scope adaptation. TCC/LCC also exclude
     them, as Bieman and Kang specify. Initialization is not a behavioral group;
     constructor edges must not bridge unrelated responsibilities.
@@ -95,7 +96,8 @@ selections and class overrides; an unread trait is reported, not assumed empty.
     construction, so the method it names stays in the graph (a PHP 8.6 partial
     application counts as a first-class callable). A first-class callable or
     partial application that the pipe operator or an immediate call runs at once
-    (`1 |> $this->init(?)`) is a call made now, like `$this->init(1)`. Every
+    (`1 |> $this->init(?)`) is a call made now, like `$this->init(1)`, also in a
+    branch of a conditional the pipe calls (`1 |> ($c ? $this->init(?) : $this->reset(?))`). Every
     closure counts as running later, even one invoked at once (`array_map`),
     which keeps its callees in the graph. A helper that hands state on registers behavior and stays as well:
     it touches a property inside a closure, arrow function or nested function (by
@@ -111,10 +113,17 @@ selections and class overrides; an unread trait is reported, not assumed empty.
     (`$this->{'m'}()`, `self::{'m'}()`), a two-element array or
     `new ReflectionMethod(X, 'm')` with `X` being `$this`, `self::class`,
     `static::class`, the own `::class`, `$this::class`, `__CLASS__`,
-    `get_class($this)`, `get_class()`, `get_called_class()` or the string
-    `'self'`, `'static'` or the own fully qualified name, and the callable strings
-    `'self::m'`, `'static::m'` and `'App\Own::m'`. Matching is deliberately broad:
-    a false reference only keeps a helper in the graph.
+    `get_class($this)`, `get_class()`, `get_called_class()` (also run by the pipe
+    or an immediate call: `$this |> get_class(...)`, `(get_called_class(...))()`)
+    or the string `'self'`, `'static'` or the own fully qualified name, any of
+    these in a branch of a conditional, and the callable strings
+    `'self::m'`, `'static::m'` and `'App\Own::m'`. `get_class()` and
+    `ReflectionMethod` are resolved like any function or class name, through an
+    import or alias, and the `ReflectionMethod` arguments are bound by name
+    (`new ReflectionMethod(method: 'm', objectOrMethod: $this)`); an unimported
+    `ReflectionMethod` in a namespace is `App\ReflectionMethod`, not the built-in.
+    Matching is deliberately broad: a false reference only keeps a helper in the
+    graph.
 
     No method leaves the graph when the call map may be incomplete: when a used
     trait was not read (`cohesion.unread-trait-count` above zero), when a
@@ -122,9 +131,10 @@ selections and class overrides; an unread trait is reported, not assumed empty.
     (`$this->$name()`, `self::$name()`, `$this::{$x}()`, `[$this, $name]`), when a
     string or interpolated string starts with an own prefix plus `::` without
     being a plain callable string, or when a concatenation starts with the own
-    class name. Not recorded, so a helper used only that way counts as
-    initialization: calls on another instance (`$other->m()`, including an alias
-    `$self = $this`), the nullsafe `$this?->m()`, `parent::m()`, a short class
+    class name and is not followed by a literal `'::m'` (`self::class . '::m'`
+    names `m`, as `'self::m'` does). Not recorded, so a helper used only that way
+    counts as initialization: calls on another instance (`$other->m()`,
+    `(new self)->m()`, `[new static, 'm']`, including an alias `$self = $this`), `parent::m()`, a short class
     name, a callable string built by `sprintf()` or from a variable class name,
     reflection lookups such as `getMethod('m')`, a property passed by reference
     as an argument, and an object taken from a property and captured by value in a

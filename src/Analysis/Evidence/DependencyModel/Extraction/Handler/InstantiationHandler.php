@@ -6,7 +6,6 @@ namespace Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\Handler;
 
 use PhpParser\Node;
 use PhpParser\Node\Expr\New_;
-use PhpParser\Node\Name;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 
 final readonly class InstantiationHandler implements NodeDependencyHandlerInterface
@@ -23,17 +22,9 @@ final readonly class InstantiationHandler implements NodeDependencyHandlerInterf
     {
         \assert($node instanceof New_);
 
-        if ($node->class instanceof Name) {
-            // self, static, parent are special class names — not real dependencies
-            if ($node->class->isSpecialClassName()) {
-                return;
-            }
-
-            $context->addDependency(
-                $context->getResolver()->resolve($node->class),
-                DependencyType::New_,
-                $node->getStartLine(),
-            );
+        $target = $context->getResolver()->operand($node->class);
+        if ($target !== null) {
+            $context->addDependency($target, DependencyType::New_, $node->getStartLine());
         }
     }
 }

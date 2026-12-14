@@ -18,6 +18,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationIndexAwareInte
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
 use Qualimetrix\Core\Ast\CaptureMarking;
+use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 use SplFileInfo;
@@ -1076,6 +1077,7 @@ PHP;
         yield 'piped function partial application' => ['$service |> normal(?);', '$service; normal(?);'];
         yield 'piped method first-class callable' => ['$service |> $service->run(...);', '$service; $service->run(...);'];
         yield 'immediately called static partial application' => ['(Factory::build(?))($service);', 'Factory::build(?); $service;'];
+        yield 'piped short ternary whose right side never runs' => ['$service |> (normal(?) ?: other(?));', '$service; (normal(?) ?: other(?));'];
     }
 
     #[Test]
@@ -1091,6 +1093,19 @@ PHP;
         self::assertSame($capture->N1 + 1, $called->N1);
         self::assertSame($capture->n2 + 1, $called->n2);
         self::assertSame($capture->N2 + 1, $called->N2);
+    }
+
+    #[Test]
+    public function itCountsTheTargetsOfCapturesInBranchesOfAConsumerAsOperands(): void
+    {
+        $called = $this->collectHalsteadMetrics($this->captureClass('$service |> ($service ? normal(?) : other(?));'), 'CaptureFactory::capture');
+        $capture = $this->collectHalsteadMetrics($this->captureClass('$service; ($service ? normal(?) : other(?));'), 'CaptureFactory::capture');
+
+        // One more operator, the pipe; each branch's target is one more operand.
+        self::assertSame($capture->n1 + 1, $called->n1);
+        self::assertSame($capture->N1 + 1, $called->N1);
+        self::assertSame($capture->n2 + 2, $called->n2);
+        self::assertSame($capture->N2 + 2, $called->N2);
     }
 
     #[Test]
@@ -1143,6 +1158,38 @@ PHP;
         self::assertSame(5, $halstead->N2);
     }
 
+    /**
+     * A function operand is the function the call invokes: names compare case-insensitively,
+     * and `namespace\\f()` is another function than `f()`, `namespace\\clone()` no clone.
+     */
+    #[Test]
+    public function itCountsTheFunctionTheCallInvokesAsTheOperand(): void
+    {
+        $code = <<<'PHP'
+<?php
+
+namespace App;
+
+class Names
+{
+    public function cased(string $a): int { return strlen($a) + STRLEN($a); }
+    public function relative(string $a): int { return namespace\strlen($a) + strlen($a); }
+    public function relativeClone(object $a): object { return namespace\clone($a); }
+}
+PHP;
+
+        $operands = fn(string $method): array => [
+            $this->collectHalsteadMetrics($code, 'App\\Names::' . $method)->n1,
+            $this->collectHalsteadMetrics($code, 'App\\Names::' . $method)->n2,
+        ];
+
+        // Operators: return, +, call; operands: func:strlen, $a.
+        self::assertSame([3, 2], $operands('cased'));
+        self::assertSame([3, 3], $operands('relative'));
+        // Operators: return, call; operands: func:app\clone, $a.
+        self::assertSame([2, 2], $operands('relativeClone'));
+    }
+
     #[Test]
     public function itAttributesPromotedParameterCaptureDefaultOnlyToConstructor(): void
     {
@@ -1162,6 +1209,7 @@ PHP;
 
         $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
+        NameResolution::resolve($ast);
         CaptureMarking::mark($ast);
         $visitor = new HalsteadVisitor();
         $traverser = new NodeTraverser();
@@ -1187,6 +1235,7 @@ PHP;
     {
         $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
+        NameResolution::resolve($ast);
         CaptureMarking::mark($ast);
 
         $traverser = new NodeTraverser();
@@ -1208,6 +1257,7 @@ PHP;
     {
         $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
+        NameResolution::resolve($ast);
         CaptureMarking::mark($ast);
 
         $visitor = new HalsteadVisitor();

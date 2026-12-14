@@ -80,13 +80,15 @@ Per-site decisions under the Metrics Policy:
 
 - Only a capture that is itself the pipe's right side or the called name is
   consumed. `$x |> ($c ? f(...) : g(...))` and `$o->m(...)->__invoke($x)` leave
-  their captures unconsumed.
+  their captures unconsumed. *Amended by [ADR 0144](0144-a-capture-in-a-branch-is-invoked-in-that-branch.md):
+  a capture in a branch of a conditional consumer is consumed in that branch.*
 - A capture called with arguments the target refuses (a surplus argument to an
   internal function, an unknown name) throws at run time but still counts as an
   invocation: an over-approximation that can only add a finding.
 - Identity facts that read call arguments without asking whether the call runs
   are unchanged: cohesion's own-class references do not recognise
-  `$this |> get_class(...)` as naming the own class.
+  `$this |> get_class(...)` as naming the own class. *Amended by
+  [ADR 0144](0144-a-capture-in-a-branch-is-invoked-in-that-branch.md): they do.*
 - A future site that tells a call from a capture asks `CaptureInvocation`; a
   test that drives a visitor directly must call `CaptureMarking::mark()` after
   parsing.

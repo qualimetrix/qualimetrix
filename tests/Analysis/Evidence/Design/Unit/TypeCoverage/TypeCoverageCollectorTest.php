@@ -732,6 +732,19 @@ PHP);
         self::assertSame([1, 0], array_column($classes, 'paramTyped'));
     }
 
+    #[Test]
+    public function itExcludesMagicMethodsFromReturnCountingWhateverTheirLetterCase(): void
+    {
+        $metrics = $this->collectMetrics(<<<'PHP'
+<?php
+namespace App;
+class Shouting { public function __CONSTRUCT() {} public function __DESTRUCT() {} public function __Clone() {} public function work(): int { return 1; } }
+PHP);
+
+        self::assertSame(1, $metrics->get('design.type-coverage.return.total:App\Shouting'));
+        self::assertSame(1, $metrics->get('design.type-coverage.return.typed:App\Shouting'));
+    }
+
     private function collectMetrics(string $code): MetricBag
     {
         $parser = (new ParserFactory())->createForHostVersion();

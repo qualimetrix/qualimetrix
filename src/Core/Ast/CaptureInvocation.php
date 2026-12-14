@@ -32,7 +32,7 @@ final class CaptureInvocation
      */
     public static function arguments(CallLike $call): ?array
     {
-        if (!self::isCapture($call)) {
+        if (!$call->isPartialFunctionApplication()) {
             return array_values(array_filter($call->getRawArgs(), static fn(Node $arg): bool => $arg instanceof Arg));
         }
 
@@ -52,10 +52,14 @@ final class CaptureInvocation
         return self::arguments($call) !== null;
     }
 
-    /** A call with a `?` or `...` placeholder. */
-    public static function isCapture(CallLike $call): bool
+    /**
+     * A call with a `?` or `...` placeholder.
+     *
+     * @phpstan-assert-if-true CallLike $node
+     */
+    public static function isCapture(Node $node): bool
     {
-        return $call->isPartialFunctionApplication();
+        return $node instanceof CallLike && $node->isPartialFunctionApplication();
     }
 
     /**

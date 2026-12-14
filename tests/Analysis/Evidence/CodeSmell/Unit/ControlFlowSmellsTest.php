@@ -12,6 +12,7 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\CodeSmell\ControlFlow\ChainOfAttempts;
 use Qualimetrix\Analysis\Evidence\CodeSmell\ControlFlow\ControlFlowSmells;
 use Qualimetrix\Core\Ast\CaptureMarking;
+use Qualimetrix\Core\Ast\NameResolution;
 
 #[CoversClass(ControlFlowSmells::class)]
 final class ControlFlowSmellsTest extends TestCase
@@ -99,6 +100,18 @@ PHP);
     }
 
     #[Test]
+    public function itTreatsCountOrExitCapturesInABranchOfAConsumerAsInvocations(): void
+    {
+        $smells = new ControlFlowSmells();
+        $locations = [];
+        foreach ($this->nodes('<?php while ($items |> ($c ? count(...) : strlen(...))) {} $code |> match ($m) { 1 => \\exit(?), default => log(...) }; $f = $c ? \\die(...) : null;') as $node) {
+            array_push($locations, ...$smells->locations($node, 'file'));
+        }
+
+        self::assertSame(['count_in_loop', 'exit'], array_column($locations, 'type'));
+    }
+
+    #[Test]
     public function itRecognizesAChainAttemptEndingInABranchThatEndsTheIteration(): void
     {
         $loop = $this->firstForeach(<<<'PHP'
@@ -162,6 +175,7 @@ PHP);
      */
     private static function marked(array $ast): array
     {
+        NameResolution::resolve($ast);
         CaptureMarking::mark($ast);
 
         return $ast;

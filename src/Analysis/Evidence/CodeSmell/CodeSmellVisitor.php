@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\CodeSmell;
 
 use PhpParser\Node;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\ErrorSuppress;
 use PhpParser\Node\Expr\Eval_;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Variable;
-use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Foreach_;
 use PhpParser\Node\Stmt\Function_;
@@ -23,6 +23,9 @@ use Qualimetrix\Analysis\Evidence\CodeSmell\Debug\DebugCodeSmells;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationIndexAwareInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\ResettableVisitorInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorMethodTrackingTrait;
+use Qualimetrix\Core\Ast\CallTargetName;
+use Qualimetrix\Core\Ast\CaptureMarking;
+use Qualimetrix\Core\Ast\ConditionalValue;
 use Qualimetrix\Core\Ast\SuperglobalRead;
 
 /** Traverses AST nodes and delegates code-smell semantics to subject companions. */
@@ -105,6 +108,37 @@ final class CodeSmellVisitor extends NodeVisitorAbstract implements DeclarationI
         return $this->fileEntrySubjectComponents($location->subjectId);
     }
 
+    /**
+     * The function an `@` silences when every call it may run is one function, fully qualified and
+     * lower-case: a call written directly, or a capture the pipe or an immediate call runs, in each
+     * branch of a conditional. A branch with any other callable or no call leaves it unknown.
+     */
+    private function suppressedFunction(Expr $expr): ?string
+    {
+        $names = array_unique(array_merge(...array_map(self::calledFunctions(...), ConditionalValue::alternatives($expr))));
+
+        return \count($names) === 1 ? $names[array_key_first($names)] : null;
+    }
+
+    /**
+     * The functions one alternative of an `@` operand calls: itself as a call, or each capture its
+     * pipe or immediate call runs; null for an alternative that calls anything else.
+     *
+     * @return list<?string>
+     */
+    private static function calledFunctions(Expr $alternative): array
+    {
+        $consumed = CaptureMarking::consumed($alternative) !== [];
+        $calls = $consumed ? ConditionalValue::alternatives(CaptureMarking::callee($alternative) ?? $alternative) : [$alternative];
+
+        return array_map(
+            static fn(Expr $call): ?string => $call instanceof FuncCall && (!$consumed || $call->isPartialFunctionApplication())
+                ? CallTargetName::globalFunction($call) ?? CallTargetName::qualifiedFunction($call)
+                : null,
+            $calls,
+        );
+    }
+
     /** @param list<CodeSmellLocation> $locations */
     private function append(array $locations): void
     {
@@ -116,7 +150,7 @@ final class CodeSmellVisitor extends NodeVisitorAbstract implements DeclarationI
         if ($node instanceof Eval_) {
             $this->append([new CodeSmellLocation('eval', $node->getStartLine(), $node->getStartTokenPos(), $subjectId)]);
         } elseif ($node instanceof ErrorSuppress) {
-            $name = $node->expr instanceof FuncCall && $node->expr->name instanceof Name ? $node->expr->name->toLowerString() : null;
+            $name = $this->suppressedFunction($node->expr);
             $this->append([new CodeSmellLocation('error_suppression', $node->getStartLine(), $node->getStartTokenPos(), $subjectId, $name)]);
         } elseif ($node instanceof Variable && ($name = SuperglobalRead::ofVariable($node)) !== null) {
             $this->append([new CodeSmellLocation('superglobals', $node->getStartLine(), $node->getStartTokenPos(), $subjectId, $name)]);

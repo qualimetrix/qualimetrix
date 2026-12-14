@@ -30,6 +30,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\ResettableVisitorInterfac
  * - Static methods via self::method() / static::method()
  * - Literal callable arrays [$this, 'method'], [self::class, 'method'], [static::class, 'method'],
  *   [__CLASS__, 'method'] and a proven same-class receiver variable
+ * - A parameter typed with this class (`self`, `?self`, the own name) that the body never assigns is a same-class receiver
  * - Properties via $this->prop / self::$prop / static::$prop
  * - Constants via self::CONST / static::CONST
  * - Constructor promoted properties
@@ -150,6 +151,10 @@ final class UnusedPrivateVisitor extends NodeVisitorAbstract implements Resettab
 
         $currentPosition = $this->getCurrentClassPosition();
         $classData = $currentPosition === null ? null : ($this->classData[$currentPosition] ?? null);
+
+        if ($classData !== null && $node instanceof Node\FunctionLike) {
+            $this->sameClassReceiverScopes[array_key_last($this->sameClassReceiverScopes)] = SameClassParameters::of($node, $classData);
+        }
 
         if ($node instanceof ClassMethod) {
             $this->methodStack[] = $classData === null ? null : $node->name->toLowerString();

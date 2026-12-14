@@ -745,6 +745,9 @@ PHP;
         yield 'own capture piped into' => ['$value |> $this->process(...);', 1];
         yield 'own partial application piped into' => ['$value |> static::process(?);', 1];
         yield 'own capture called at once' => ['$this->process(...)($value);', 1];
+        yield 'own capture in a piped branch' => ['$value |> ($value ? $this->process(...) : strlen(...));', 2];
+        yield 'own call in a direct branch' => ['$value ? $this->process($value) : strlen($value);', 2];
+        yield 'own capture in a ternary kept for later' => ['$later = $value ? $this->process(...) : null;', 1];
     }
 
     #[Test]
@@ -766,6 +769,55 @@ PHP;
         $traverser->traverse($ast);
 
         self::assertSame($expected, $visitor->getComplexities()['App\Service::process']);
+    }
+
+    /**
+     * A self-call in every spelling PHP resolves to the unit: an import alias or a string
+     * callee of the own function, `$this::m()` and a literal `{'m'}` member name. A string
+     * callee is fully qualified, and an alias of another function is no self-call.
+     */
+    #[Test]
+    public function itCountsEverySpellingOfASelfCallAsRecursion(): void
+    {
+        $code = <<<'PHP'
+<?php
+namespace App;
+use function App\aliased as own;
+use function Other\shadowed as foreign;
+function aliased($n) { return own($n); }
+function literal($n) { return 'App\literal'($n); }
+function globalLiteral($n) { return 'globalLiteral'($n); }
+function shadowed($n) { return foreign($n); }
+class Service
+{
+    public function thisAsClass($n) { return $this::thisAsClass($n); }
+    public function literalMember($n) { return $this->{'literalMember'}($n); }
+    public function nullsafeLiteralMember($n) { return $this?->{'nullsafeLiteralMember'}($n); }
+    public function literalStatic($n) { return self::{'literalStatic'}($n); }
+}
+PHP;
+
+        $visitor = new CognitiveComplexityVisitor();
+        $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse($code) ?? [];
+        NameResolution::resolve($ast);
+        CaptureMarking::mark($ast);
+        $traverser = new NodeTraverser();
+        $registrar = (new DeclarationRegistrarFactory())->createForFile();
+        $traverser->addVisitor($registrar);
+        $visitor->useDeclarationIndex($registrar->index());
+        $traverser->addVisitor($visitor);
+        $traverser->traverse($ast);
+
+        self::assertSame([
+            'App\\aliased' => 1,
+            'App\\literal' => 1,
+            'App\\globalLiteral' => 0,
+            'App\\shadowed' => 0,
+            'App\\Service::thisAsClass' => 1,
+            'App\\Service::literalMember' => 1,
+            'App\\Service::nullsafeLiteralMember' => 1,
+            'App\\Service::literalStatic' => 1,
+        ], $visitor->getComplexities());
     }
 
     /**

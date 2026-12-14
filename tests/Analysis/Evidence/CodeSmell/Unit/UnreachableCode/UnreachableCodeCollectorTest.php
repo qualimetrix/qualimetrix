@@ -15,6 +15,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\AggregationStrategy;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationIndexAwareInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory;
 use Qualimetrix\Core\Ast\CaptureMarking;
+use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 use SplFileInfo;
 
@@ -868,7 +869,13 @@ class Runner
         $dead = 1;
     }
 
-    public function pipedIntoACapture(int $code): \Closure
+    public function keptCapture(): \Closure
+    {
+        $stop = \exit(?)(?);
+        return $stop;
+    }
+
+    public function assignedFromAPipe(int $code): mixed
     {
         $stop = $code |> \exit(?)(?);
         return $stop;
@@ -879,7 +886,139 @@ PHP);
         self::assertSame(1, $metrics->get('code-smell.unreachable-code:App\Runner::piped'));
         self::assertSame(1, $metrics->get('code-smell.unreachable-code:App\Runner::pipedPartial'));
         self::assertSame(1, $metrics->get('code-smell.unreachable-code:App\Runner::calledAtOnce'));
-        self::assertSame(0, $metrics->get('code-smell.unreachable-code:App\Runner::pipedIntoACapture'));
+        self::assertSame(0, $metrics->get('code-smell.unreachable-code:App\Runner::keptCapture'));
+        // The pipe calls the outer capture, which calls exit($code): the assignment never completes.
+        self::assertSame(1, $metrics->get('code-smell.unreachable-code:App\Runner::assignedFromAPipe'));
+    }
+
+    #[Test]
+    public function itTreatsAConditionalAsTerminalOnlyWhenEveryBranchEnds(): void
+    {
+        $metrics = $this->collectMetrics(<<<'PHP'
+<?php
+
+namespace App;
+
+class Runner
+{
+    public function pipedBranches(int $code, bool $c): void
+    {
+        $code |> ($c ? \exit(...) : \die(?));
+        $dead = 1;
+    }
+
+    public function pipedBranchToAValue(int $code, bool $c, \Closure $handler): void
+    {
+        $code |> ($c ? \exit(...) : $handler);
+        $alive = 1;
+    }
+
+    public function pipedBranchToAnotherCapture(int $code, bool $c): void
+    {
+        $code |> ($c ? \exit(...) : log(...));
+        $alive = 1;
+    }
+
+    public function directBranches(bool $c): void
+    {
+        $c ? exit(1) : throw new \RuntimeException();
+        $dead = 1;
+    }
+
+    public function directBranchToACall(bool $c): void
+    {
+        $c ? exit(1) : foo();
+        $alive = 1;
+    }
+
+    public function matchWithoutDefault(int $m): void
+    {
+        match ($m) { 1 => exit(1), 2 => throw new \RuntimeException() };
+        $dead = 1;
+    }
+
+    public function matchWithDefault(int $m): void
+    {
+        match ($m) { 1 => exit(1), default => \die() };
+        $dead = 1;
+    }
+
+    public function matchWithAValueArm(int $m): void
+    {
+        match ($m) { 1 => exit(1), default => null };
+        $alive = 1;
+    }
+
+    public function coalesceOnAValue(?int $code): void
+    {
+        $code ?? exit(1);
+        $alive = 1;
+    }
+
+    public function assignedExit(): void
+    {
+        $status = exit(1);
+        $dead = 1;
+    }
+}
+PHP);
+
+        foreach (['pipedBranches' => 1, 'pipedBranchToAValue' => 0, 'pipedBranchToAnotherCapture' => 0, 'directBranches' => 1, 'directBranchToACall' => 0, 'matchWithoutDefault' => 1, 'matchWithDefault' => 1, 'matchWithAValueArm' => 0, 'coalesceOnAValue' => 0, 'assignedExit' => 1] as $method => $expected) {
+            self::assertSame($expected, $metrics->get('code-smell.unreachable-code:App\\Runner::' . $method), $method);
+        }
+    }
+
+    #[Test]
+    public function itTreatsAConditionalWithATerminalOperandItAlwaysEvaluatesAsTerminal(): void
+    {
+        $metrics = $this->collectMetrics(<<<'PHP'
+<?php
+
+namespace App;
+
+class Runner
+{
+    public function shortTernaryCondition(): void
+    {
+        exit(1) ?: 2;
+        $dead = 1;
+    }
+
+    public function ternaryCondition(): void
+    {
+        exit(1) ? 1 : 2;
+        $dead = 1;
+    }
+
+    public function coalesceLeft(): void
+    {
+        (throw new \RuntimeException()) ?? 2;
+        $dead = 1;
+    }
+
+    public function matchSubject(): void
+    {
+        match (exit(1)) { default => 1 };
+        $dead = 1;
+    }
+
+    public function terminalBranchOnly(bool $c): void
+    {
+        $c ?: exit(1);
+        $alive = 1;
+    }
+
+    public function terminalArmOnly(int $m): void
+    {
+        match ($m) { 1 => exit(1), default => 2 };
+        $alive = 1;
+    }
+}
+PHP);
+
+        foreach (['shortTernaryCondition' => 1, 'ternaryCondition' => 1, 'coalesceLeft' => 1, 'matchSubject' => 1, 'terminalBranchOnly' => 0, 'terminalArmOnly' => 0] as $method => $expected) {
+            self::assertSame($expected, $metrics->get('code-smell.unreachable-code:App\\Runner::' . $method), $method);
+        }
     }
 
     #[Test]
@@ -932,10 +1071,39 @@ PHP);
         self::assertSame(0, $metrics->get('code-smell.unreachable-code:App\Branches::run'));
     }
 
+    /**
+     * `namespace\\exit()` calls another function; a string callee, and an exit evaluated as an
+     * operand of `echo` or `print`, end the run.
+     */
+    #[Test]
+    public function itJudgesTheExitTheCallInvokes(): void
+    {
+        $metrics = $this->collectMetrics(<<<'PHP'
+<?php
+
+namespace App;
+
+class Exits
+{
+    public function relative(): void { namespace\exit(1); $reached = 1; }
+    public function literal(): void { 'exit'(1); $dead = 1; }
+    public function aliased(): void { 'die'(); $dead = 1; }
+    public function echoed(): void { echo 'a', exit(1); $dead = 1; }
+    public function printed(): void { print exit(1); $dead = 1; }
+    public function echoedRelative(): void { echo namespace\exit(1); $reached = 1; }
+}
+PHP);
+
+        foreach (['relative' => 0, 'literal' => 1, 'aliased' => 1, 'echoed' => 1, 'printed' => 1, 'echoedRelative' => 0] as $method => $count) {
+            self::assertSame($count, $metrics->get('code-smell.unreachable-code:App\\Exits::' . $method), $method);
+        }
+    }
+
     private function collectMetrics(string $code): \Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag
     {
         $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
+        NameResolution::resolve($ast);
         CaptureMarking::mark($ast);
 
         $traverser = new NodeTraverser();

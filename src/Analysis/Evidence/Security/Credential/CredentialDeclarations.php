@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\Security\Credential;
 
 use PhpParser\Node;
+use PhpParser\Node\Arg;
+use PhpParser\Node\Expr;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Param;
@@ -14,6 +16,7 @@ use PhpParser\Node\Stmt\Const_;
 use PhpParser\Node\Stmt\EnumCase;
 use PhpParser\Node\Stmt\Property;
 use Qualimetrix\Analysis\Evidence\Security\SensitiveNameMatcher;
+use Qualimetrix\Core\Ast\CallTargetName;
 use Qualimetrix\Core\Ast\CaptureInvocation;
 
 /** Classifies literals in named declaration defaults and define() calls. */
@@ -96,18 +99,51 @@ final readonly class CredentialDeclarations
     /** @return list<CredentialLocation> */
     private function define(FuncCall $node, string $subject): array
     {
-        if ($node->name instanceof Node\Expr || $node->name->toLowerString() !== 'define') {
+        if (CallTargetName::globalFunction($node) !== 'define') {
             return [];
         }
 
         // A partial application binds these literals now, or receives them
         // when called at once; a placeholder left unfilled leaves nothing to judge.
-        $args = CaptureInvocation::arguments($node) ?? $node->getRawArgs();
+        $bound = $this->defineParameters(CaptureInvocation::arguments($node) ?? $node->getRawArgs());
+        $name = $bound['constant_name'] ?? null;
+        $value = $bound['value'] ?? null;
 
-        return \count($args) >= 2 && $args[0] instanceof Node\Arg && $args[1] instanceof Node\Arg
-            && $args[0]->value instanceof String_ && $args[1]->value instanceof String_
-            ? $this->match($args[0]->value->value, $args[1]->value->value, $node->getStartLine(), 'define', $subject)
+        return $name instanceof String_ && $value instanceof String_
+            ? $this->match($name->value, $value->value, $node->getStartLine(), 'define', $subject)
             : [];
+    }
+
+    /**
+     * The values define()'s parameters receive, by name: positional arguments fill
+     * `constant_name`, `value` and `case_insensitive` in order, a placeholder keeping
+     * its position; past an unpacked argument the positions are unknown.
+     *
+     * @param array<Node> $arguments
+     *
+     * @return array<string, Expr>
+     */
+    private function defineParameters(array $arguments): array
+    {
+        $bound = [];
+        $positions = ['constant_name', 'value', 'case_insensitive'];
+        foreach ($arguments as $argument) {
+            if ($argument instanceof Arg && $argument->unpack) {
+                break;
+            }
+            if (!$argument instanceof Arg) {
+                // A placeholder: positional ones precede every named one and `...` comes last.
+                array_shift($positions);
+
+                continue;
+            }
+            $parameter = $argument->name?->toString() ?? array_shift($positions);
+            if ($parameter !== null) {
+                $bound[$parameter] = $argument->value;
+            }
+        }
+
+        return $bound;
     }
 
     /** @return list<CredentialLocation> */

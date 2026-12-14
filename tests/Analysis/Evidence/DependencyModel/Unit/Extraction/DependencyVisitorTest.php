@@ -150,6 +150,44 @@ PHP;
     }
 
     #[Test]
+    #[DataProvider('provideStringLiteralClassOperands')]
+    public function itRecordsAStringLiteralClassOperandAsADependencyOnThatClass(string $operand, DependencyType $type): void
+    {
+        $deps = $this->analyze("<?php\nnamespace App;\n\nclass MyClass {\n    public function test(\$x) {\n        return {$operand};\n    }\n}\n");
+
+        self::assertCount(1, $deps);
+        self::assertSame('Ns\\T', $deps[0]->targetLogical()->toString());
+        self::assertSame($type, $deps[0]->type);
+    }
+
+    /** @return iterable<string, array{string, DependencyType}> */
+    public static function provideStringLiteralClassOperands(): iterable
+    {
+        yield 'new' => ["new ('Ns\\T')()", DependencyType::New_];
+        yield 'new, leading backslash' => ["new ('\\Ns\\T')()", DependencyType::New_];
+        yield 'static call' => ["'Ns\\T'::make()", DependencyType::StaticCall];
+        yield 'static property' => ["'Ns\\T'::\$p", DependencyType::StaticPropertyFetch];
+        yield 'class constant' => ["'Ns\\T'::C", DependencyType::ClassConstFetch];
+        yield 'instanceof' => ["\$x instanceof ('Ns\\T')", DependencyType::Instanceof_];
+    }
+
+    #[Test]
+    #[DataProvider('provideUndecidableStringOperands')]
+    public function itIgnoresAStringOperandThatNamesNoLiteralClass(string $operand): void
+    {
+        self::assertSame([], $this->analyze("<?php\nnamespace App;\n\nclass MyClass {\n    public function test(\$x) {\n        return {$operand};\n    }\n}\n"));
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function provideUndecidableStringOperands(): iterable
+    {
+        yield 'self' => ["new ('self')()"];
+        yield 'not a class name' => ["'Ns T'::make()"];
+        yield 'trailing separator' => ["'Ns\\\\'::make()"];
+        yield 'variable' => ["new (\$x)()"];
+    }
+
+    #[Test]
     public function itRecordsAStaticCallDependency(): void
     {
         $code = <<<'PHP'

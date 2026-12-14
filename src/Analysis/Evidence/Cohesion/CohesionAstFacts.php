@@ -10,20 +10,18 @@ use PhpParser\Node\Expr\ArrayDimFetch;
 use PhpParser\Node\Expr\Assign;
 use PhpParser\Node\Expr\AssignRef;
 use PhpParser\Node\Expr\List_;
-use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\NullsafePropertyFetch;
 use PhpParser\Node\Expr\PropertyFetch;
-use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Expr\Variable;
 use PhpParser\Node\Expr\Yield_;
 use PhpParser\Node\Expr\YieldFrom;
 use PhpParser\Node\Identifier;
-use PhpParser\Node\Name;
+use PhpParser\Node\Scalar\String_;
 use PhpParser\Node\Stmt\Foreach_;
-use Qualimetrix\Core\Ast\CaptureInvocation;
+use Qualimetrix\Analysis\Evidence\Cohesion\OwnReference\OwnMethod;
 
 /**
  * Captures what method bodies do for class cohesion: own property accesses, state hand-offs, own call edges and references.
- *
- * @qmx-threshold coupling.cbo 21 -- An AST fact extractor names each node type it reads; telling a deferred call edge from an immediate one adds the neutral invocation query, and a finite ceiling still reports one more node vocabulary.
  */
 final class CohesionAstFacts
 {
@@ -35,8 +33,9 @@ final class CohesionAstFacts
     public static function captureBody(Node $node, LcomClassData $data, string $method): void
     {
         if (self::isOwnPropertyFetch($node)) {
-            if ($node->name instanceof Identifier) {
-                $data->addPropertyAccess($method, $node->name->toString());
+            $name = self::literalName($node);
+            if ($name !== null) {
+                $data->addPropertyAccess($method, $name);
             }
 
             return;
@@ -48,7 +47,7 @@ final class CohesionAstFacts
         foreach ($handedOff as $property) {
             $data->addDeferredPropertyAccess($method, $property);
         }
-        $edge = self::callEdge($node);
+        $edge = OwnMethod::callEdge($node);
         if ($edge === null) {
             self::captureReference($node, $data, $method);
         } elseif ($edge[1]) {
@@ -65,7 +64,7 @@ final class CohesionAstFacts
         foreach ($properties as $property) {
             $data->addDeferredPropertyAccess($method, $property);
         }
-        $edge = self::callEdge($node);
+        $edge = OwnMethod::callEdge($node);
         if ($edge === null) {
             self::captureReference($node, $data, $method);
         } else {
@@ -73,31 +72,11 @@ final class CohesionAstFacts
         }
     }
 
-    /**
-     * The callee of an LCOM4 call edge — `$this->m()`, `self::m()` or `static::m()` with a
-     * literal name — and whether it is a capture nobody calls at once, which only names the method.
-     *
-     * @return array{string, bool}|null
-     */
-    private static function callEdge(Node $node): ?array
-    {
-        $own = match (true) {
-            $node instanceof MethodCall => CohesionOwnCalls::isThis($node->var),
-            $node instanceof StaticCall => $node->class instanceof Name && \in_array($node->class->toLowerString(), ['self', 'static'], true),
-            default => false,
-        };
-        if (!$own || !($node instanceof MethodCall || $node instanceof StaticCall) || !$node->name instanceof Identifier) {
-            return null;
-        }
-
-        return [$node->name->toString(), !CaptureInvocation::invokes($node)];
-    }
-
     private static function captureReference(Node $node, LcomClassData $data, string $method): void
     {
-        $referenced = CohesionOwnCalls::referenced($node, $data);
+        $referenced = OwnMethod::referenced($node, $data->declaration()->qualifiedName());
         if ($referenced !== null) {
-            $data->addMethodReference($method, $referenced);
+            $data->addMethodReference($method, $referenced === OwnMethod::UNNAMED ? LcomMethodPopulation::ANY_METHOD : $referenced);
         }
     }
 
@@ -149,15 +128,31 @@ final class CohesionAstFacts
         return null;
     }
 
-    /** @phpstan-assert-if-true PropertyFetch $node */
+    /**
+     * `$this?->p` is `$this->p`: `$this` is never null.
+     *
+     * @phpstan-assert-if-true PropertyFetch|NullsafePropertyFetch $node
+     */
     private static function isOwnPropertyFetch(Node $node): bool
     {
-        return $node instanceof PropertyFetch && CohesionOwnCalls::isThis($node->var);
+        return ($node instanceof PropertyFetch || $node instanceof NullsafePropertyFetch)
+            && $node->var instanceof Variable
+            && $node->var->name === 'this';
     }
 
     /** A literal property name, or {@see LcomMethodPopulation::ANY_PROPERTY} for a dynamic one. */
-    private static function propertyName(PropertyFetch $node): string
+    private static function propertyName(PropertyFetch|NullsafePropertyFetch $node): string
     {
-        return $node->name instanceof Identifier ? $node->name->toString() : LcomMethodPopulation::ANY_PROPERTY;
+        return self::literalName($node) ?? LcomMethodPopulation::ANY_PROPERTY;
+    }
+
+    /** A property name written as an identifier or as a string literal (`$this->{'p'}`). */
+    private static function literalName(PropertyFetch|NullsafePropertyFetch $node): ?string
+    {
+        return match (true) {
+            $node->name instanceof Identifier => $node->name->toString(),
+            $node->name instanceof String_ => $node->name->value,
+            default => null,
+        };
     }
 }

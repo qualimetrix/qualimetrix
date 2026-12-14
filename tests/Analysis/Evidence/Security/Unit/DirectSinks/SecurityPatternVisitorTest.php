@@ -12,6 +12,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\Security\DirectSinks\SecurityPatternVisitor;
 use Qualimetrix\Core\Ast\CaptureMarking;
+use Qualimetrix\Core\Ast\NameResolution;
 
 #[CoversClass(SecurityPatternVisitor::class)]
 final class SecurityPatternVisitorTest extends TestCase
@@ -469,6 +470,26 @@ final class SecurityPatternVisitorTest extends TestCase
             'expectedCount' => 0,
         ];
 
+        yield 'superglobal piped into a conditional command sink' => [
+            'code' => '<?php $_GET["cmd"] |> ($c ? exec(...) : strlen(...));',
+            'expectedCount' => 1,
+        ];
+
+        yield 'superglobal piped into two conditional command sinks' => [
+            'code' => '<?php $_GET["cmd"] |> ($c ? exec(...) : system(...));',
+            'expectedCount' => 2,
+        ];
+
+        yield 'superglobal piped into a command sink match arm' => [
+            'code' => '<?php $_GET["cmd"] |> match ($mode) { "a" => passthru(...), default => strlen(...) };',
+            'expectedCount' => 1,
+        ];
+
+        yield 'command sink never reached after a capture coalesce' => [
+            'code' => '<?php $_GET["cmd"] |> (strlen(...) ?? exec(...));',
+            'expectedCount' => 0,
+        ];
+
         yield 'exec with escaped coalesced superglobal' => [
             'code' => '<?php exec("ls " . escapeshellarg($_GET["d"] ?? "."));',
             'expectedCount' => 0,
@@ -520,6 +541,7 @@ final class SecurityPatternVisitorTest extends TestCase
         $code = '<?php echo $_GET["name"];';
         $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
+        NameResolution::resolve($ast);
         CaptureMarking::mark($ast);
 
         $traverser = new NodeTraverser();
@@ -542,6 +564,7 @@ final class SecurityPatternVisitorTest extends TestCase
     |> mysqli_query($db, ?);
 PHP;
         $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse($code) ?? [];
+        NameResolution::resolve($ast);
         CaptureMarking::mark($ast);
         $traverser = new NodeTraverser();
         $traverser->addVisitor($visitor);
@@ -558,6 +581,7 @@ PHP;
     {
         $visitor = new SecurityPatternVisitor();
         $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse('<?php ("SELECT " . $_GET["a"]) |> pg_query_params($conn, ?, $_GET["b"]);') ?? [];
+        NameResolution::resolve($ast);
         CaptureMarking::mark($ast);
         $traverser = new NodeTraverser();
         $traverser->addVisitor($visitor);
@@ -571,6 +595,7 @@ PHP;
     {
         $visitor = new SecurityPatternVisitor();
         $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse('<?php $q = "SELECT * FROM t WHERE id = " . $_GET["id"];') ?? [];
+        NameResolution::resolve($ast);
         CaptureMarking::mark($ast);
         $traverser = new NodeTraverser();
         $traverser->addVisitor($visitor);
@@ -596,6 +621,7 @@ PHP;
 
         $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
+        NameResolution::resolve($ast);
         CaptureMarking::mark($ast);
 
         $traverser = new NodeTraverser();
@@ -687,6 +713,16 @@ PHP;
         yield 'superglobal piped into the format of a sprintf application' => [
             'code' => '<?php $_GET["id"] |> sprintf(?, "x");',
             'expectedCount' => 0,
+        ];
+
+        yield 'superglobal piped into two conditional query sinks' => [
+            'code' => '<?php $_GET["q"] |> ($c ? mysqli_query($db, ?) : pg_query($pg, ?));',
+            'expectedCount' => 2,
+        ];
+
+        yield 'superglobal in two direct conditional query sinks' => [
+            'code' => '<?php $c ? mysqli_query($db, $_GET["q"]) : pg_query($pg, $_GET["q"]);',
+            'expectedCount' => 2,
         ];
 
         yield 'named argument leaves the bound query in its position' => [
@@ -973,6 +1009,34 @@ PHP, 'sql_injection');
     }
 
     /**
+     * A sink is the function the call invokes: an import alias or a string callee names the
+     * global function, `namespace\\exec()` another one. An unpacked array literal passes its
+     * elements.
+     */
+    #[Test]
+    public function itJudgesTheSinkTheCallInvokes(): void
+    {
+        $code = <<<'PHP'
+<?php
+namespace App;
+use function shell_exec as sh;
+use function mysqli_query as mq;
+sh($_GET['c']);
+$_GET['c'] |> sh(...);
+'exec'($_GET['c']);
+exec(...[$_GET['c']]);
+namespace\exec($_GET['c']);
+mq($c, $_GET['q']);
+'mysqli_query'($c, $_GET['q']);
+namespace\mysqli_query($c, $_GET['q']);
+PHP;
+        $lines = static fn(array $locations): array => array_map(static fn($location): int => $location->line, $locations);
+
+        self::assertSame([5, 6, 7, 8], $lines($this->analyze($code, 'command_injection')));
+        self::assertSame([10, 11], $lines($this->analyze($code, 'sql_injection')));
+    }
+
+    /**
      * @return list<\Qualimetrix\Analysis\Evidence\Security\DirectSinks\SecurityPatternLocation>
      */
     private function analyze(string $code, string $type): array
@@ -981,6 +1045,7 @@ PHP, 'sql_injection');
 
         $parser = (new ParserFactory())->createForNewestSupportedVersion();
         $ast = $parser->parse($code) ?? [];
+        NameResolution::resolve($ast);
         CaptureMarking::mark($ast);
 
         $traverser = new NodeTraverser();

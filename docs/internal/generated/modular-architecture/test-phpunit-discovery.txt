@@ -2977,7 +2977,6 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\CodeSmellVisitorTest::itDoesNotFlagVarExportCalledWithANamedReturnArgument
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\CodeSmellVisitorTest::itDoesNotFlagVarExportCalledWithReturnTrue
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\CodeSmellVisitorTest::itDoesNotFlagVarExportInsideDebugInfo
- - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\CodeSmellVisitorTest::itDoesNotResolveAnImportedCountAlias
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\CodeSmellVisitorTest::itDoesNotTreatAFirstClassExitReferenceAsAnExit
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\CodeSmellVisitorTest::itDoesNotTreatPartialApplicationOfExitCountOrDebugOutputAsASmell
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\CodeSmellVisitorTest::itFlagsACatchBlockContainingOnlyAComment
@@ -2997,9 +2996,12 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\CodeSmellVisitorTest::itFlagsSizeofUsedInALoopCondition
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\CodeSmellVisitorTest::itFlagsVarExportCalledWithAnExplicitFalseReturnArgument
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\CodeSmellVisitorTest::itFlagsVarExportCalledWithoutReturnTrue
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\CodeSmellVisitorTest::itJudgesACallOfAFunctionTheFileDeclaresAsThatFunction
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\CodeSmellVisitorTest::itJudgesTheFunctionTheCallInvokes
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\CodeSmellVisitorTest::itKeepsTheChainExceptionForAContinueThatSkipsAFallback
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\CodeSmellVisitorTest::itKeepsTheChainExceptionForATryThatEndsByReturningAFoundValue
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\CodeSmellVisitorTest::itKeepsTheChainExceptionForAnAttemptThatReturnsOnSuccessAndCollectsOtherwise
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\CodeSmellVisitorTest::itNamesASilencedFunctionOnlyWhenEveryAlternativeCallsIt
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\CodeSmellVisitorTest::itRecognizesFullyQualifiedAndUppercaseSpellingsOfNamedCalls
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\CodeSmellVisitorTest::itRecognizesLiteralAndConcatenatedVariableVariablesButNotUnknownNames
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ControlFlowSmellsTest::itDoesNotTreatFirstClassCountSyntaxAsALoopInvocation
@@ -3011,6 +3013,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ControlFlowSmellsTest::itReportsAnEmptyCatchOfATryThatIsNotAChainAttempt
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ControlFlowSmellsTest::itSkipsCountCallsInsideClosuresAndArrows
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ControlFlowSmellsTest::itTreatsCountOrExitCapturesCalledAtOnceAsInvocations
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ControlFlowSmellsTest::itTreatsCountOrExitCapturesInABranchOfAConsumerAsInvocations
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ControlFlow\EmptyCatchRuleTest::itDeclaresCodeSmellOptionsAsItsOptionsClass
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ControlFlow\EmptyCatchRuleTest::itExposesItsRuleNameAndDescription
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ControlFlow\EmptyCatchRuleTest::itKeysOccurrenceToItsOwnSmellType
@@ -3034,10 +3037,12 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\DebugCodeSmellsTest::itAppliesThePositionalReturnFlagOnlyToFunctionsThatHaveOne
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\DebugCodeSmellsTest::itDetectsDebugZvalDump
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\DebugCodeSmellsTest::itDoesNotDetectDebugBacktraceBecauseItOnlyReturnsData
- - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\DebugCodeSmellsTest::itDoesNotResolveAnImportedFunctionAlias
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\DebugCodeSmellsTest::itDoesNotTreatPartialApplicationOfAnOutputFunctionAsDebugCode
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\DebugCodeSmellsTest::itJudgesTheFunctionTheCallInvokes
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\DebugCodeSmellsTest::itReadsATruthyLiteralReturnFlagAsReturnMode
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\DebugCodeSmellsTest::itRecognizesOutputCallsButNotReturnModeOrDebugApis
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\DebugCodeSmellsTest::itTreatsAnOutputCaptureCalledAtOnceAsDebugCode
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\DebugCodeSmellsTest::itTreatsAnOutputCaptureInABranchOfAConsumerAsDebugCode
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\DuplicateDeclarationWireSubjectTest::itTransportsTheOrdinalOfTheSecondDeclarationOfOneIdentity
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ErrorSuppressionOptionsTest::itDefaultsToEnabledWithNoAllowedFunctions
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\ErrorSuppressionOptionsTest::itFromArrayDisabled
@@ -3082,7 +3087,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\IdenticalSubExpressionCollectorTest::itReturnsCollectorName
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\IdenticalSubExpressionVisitorTest::itClearsStateOnReset
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\IdenticalSubExpressionVisitorTest::itComparesCallsInRepeatedConditionsStructurally
- - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\IdenticalSubExpressionVisitorTest::itComparesNamesAsWrittenEvenWherePhpIgnoresTheirCase
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\IdenticalSubExpressionVisitorTest::itComparesNamesWherePhpIgnoresTheirCase
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\IdenticalSubExpressionVisitorTest::itDoesNotCheckIfWithoutElseif
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\IdenticalSubExpressionVisitorTest::itDoesNotCompareMatchDefaultArm
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\IdenticalSubExpressionVisitorTest::itDoesNotCompareSwitchDefaultCase
@@ -3286,6 +3291,46 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedConditionsTest::itComparesConditionsWithTheirCalls
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedConditionsTest::itDelegatesNarrowStructuralComparisonForRepeatedIfConditions
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedConditionsTest::itFollowsAnElseHoldingOnlyAnIfAsTheSameChain
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"class constant name is case sensitive"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"class constant, class case"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"class constant, imported"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"class constant, namespace relative"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"class constant, qualified"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"class keyword case"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"class name fetch keeps the class case"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"class name fetch of static"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"class name fetch, imported"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"class name fetch, other class"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"class name fetch, qualified"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"constant case is significant"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"false fully qualified"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"fraction string key stays a string"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"instanceof class case"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"integer key as string"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"leading zero string key stays a string"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"negative integer key as string"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"null case"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"nullsafe is not plain"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"nullsafe property name literal"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"other class"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"other integer key"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"plus sign string key stays a string"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"property name case"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"property name literal differs"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"property name literal"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"same integer key"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"same unqualified constant"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"static property class case"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"string key"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"true case"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itComparesOperandsByTheValueTheLanguageReads"unqualified constant may be namespaced"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itFlagsDuplicateConditionsWrittenInEquivalentSpellings"distinct keys"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itFlagsDuplicateConditionsWrittenInEquivalentSpellings"elseif spelled with a double-quoted key"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itFlagsDuplicateConditionsWrittenInEquivalentSpellings"elseif spelled with a string key"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itFlagsDuplicateConditionsWrittenInEquivalentSpellings"match arm spelled with a quoted property"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itFlagsDuplicateConditionsWrittenInEquivalentSpellings"switch case with a case-folded class"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itFlagsDuplicateConditionsWrittenInEquivalentSpellings"switch case with a different class"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\EquivalentSpellingsTest::itFlagsDuplicateConditionsWrittenInEquivalentSpellings"switch case with an aliased class"
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\IdenticalSubExpressionRuleTest::itAnalyzeDisabledReturnsEmpty
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\IdenticalSubExpressionRuleTest::itGetDescription
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\RepeatedExpression\IdenticalSubExpressionRuleTest::itGetName
@@ -3378,6 +3423,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itDoesNotTreatAFirstClassExitCallableStatementAsTerminal
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itDoesNotTreatAPartialExitApplicationStatementAsTerminal
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itDoesNotTreatAnIfElseWhoseBranchesAllTerminateAsTerminal
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itJudgesTheExitTheCallInvokes
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itKeepsCodeUnreachableWhenGotoHasNoSubsequentLabel
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itProducesZeroForMethodWithNoUnreachableCode
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itProducesZeroWhenOnlyReturnWithNoCodeAfter
@@ -3389,6 +3435,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itReturnsCollectorName
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itReturnsCorrectMetricDefinitions
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itSkipsAnonymousClassMethodsInsideNamedClass
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itTreatsAConditionalAsTerminalOnlyWhenEveryBranchEnds
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itTreatsAConditionalWithATerminalOperandItAlwaysEvaluatesAsTerminal
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itTreatsAFullyQualifiedDieCallInAnyLetterCaseAsTerminal
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itTreatsAFullyQualifiedExitCallAsTerminal
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnreachableCode\UnreachableCodeCollectorTest::itTreatsAnExitCaptureCalledAtOnceAsTerminal
@@ -3533,6 +3581,82 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateRuleTest::itReturnsNoFindingsWhenNoPrivateMemberIsUnused
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateRuleTest::itSkipsDeclarationLookupAndReturnsNoFindingsWhenDisabled
  - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateRuleTest::itSkipsTypedNonClassDeclarationsBeforeReadingMetrics
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"C: constant through $this"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"C: constant() with a named argument"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"C: constant() with own class name text"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"C: constant() with own name string and member text"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"C: constant() with qualified own name"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"C: constant() with self text"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"C: literal dynamic constant"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"C: qualified constant()"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"C: self-typed parameter"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"h: ReflectionMethod in another letter case"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"h: ReflectionMethod with class name"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"h: ReflectionMethod with concatenated name"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"h: ReflectionMethod with named arguments"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"h: ReflectionMethod with object"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"h: class name of a self-typed parameter"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"h: clone of $this"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"h: concatenated class name callable"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"h: conditional owner"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"h: conditional self-typed parameter"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"h: fully qualified get_class($this) callable"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"h: get_called_class() callable"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"h: get_class capture called at once"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"h: get_class of a self-typed parameter"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"h: get_class through the pipe"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"h: get_class with a named argument"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"h: get_class($this) callable"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"h: integer keys in reverse order"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"h: integer keys"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"h: literal dynamic method"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"h: nullsafe call on new self"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"h: nullsafe call"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"h: nullsafe first-class callable"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"h: nullsafe on self-typed parameter"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"h: numeric string keys"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"h: own name string and member text"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"h: qualified own name string and member text"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"h: self-typed parameter"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"h: static call through $this"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"p: clone of $this"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"p: literal dynamic property element"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"p: literal dynamic property"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"p: literal dynamic static property"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"p: new self"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"p: new static"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"p: nullable self parameter"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"p: nullsafe on self-typed parameter"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"p: nullsafe property"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"p: own-name parameter"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"p: self-or-null parameter"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"p: self-typed parameter"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"p: self-typed parameter, a closure writes its own variable"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"p: self-typed parameter, a nested function writes its own variable"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"p: self-typed parameter, an arrow function writes its own copy"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itCountsStaticallyDecidableFormsAsUse"p: static property through $this"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"ReflectionMethod with a foreign object"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"ReflectionMethod with named arguments and a foreign object"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"callable array with a duplicated key"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"callable array with a foreign class"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"callable array with three integer keys"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"conditional between foreign owners"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"constant() of a foreign class"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"dynamic non-literal name"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"get_class of a foreign object through the pipe"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"get_class of a foreign object"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"get_class with an argument of another name"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"namespace-relative constant() is another function"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"namespace-relative get_class is another function"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"nullsafe call on a foreign receiver"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"numeric string keys beyond a pair"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"parameter typed with another class"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"reassigned self-typed parameter"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"self-typed parameter assigned by foreach"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"self-typed parameter destructured"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"self-typed parameter rebound through a by-reference closure use"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"unqualified ReflectionMethod in a namespace is another class"
+ - Qualimetrix\Tests\Analysis\Evidence\CodeSmell\Unit\UnusedPrivate\UnusedPrivateStaticallyDecidableFormsTest::itKeepsReportingWhenTheFormNamesAnotherReceiver"untyped variable"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Integration\UnmatchedExcludeMethodWritersIntegrationTest::itNamesTheConfigurationFileThatWroteTheList
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionCompositionCollectorTest::itKeepsSerializedSameNameDeclarationsSeparate
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionCompositionCollectorTest::itRefusesTruncatedRawFacts
@@ -3560,7 +3684,6 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itKeepsOwnReferencesOutOfLcomAndTccEdges"dynamic method name"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itKeepsOwnReferencesOutOfLcomAndTccEdges"first-class callable through the own class name"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itKeepsOwnReferencesOutOfLcomAndTccEdges"interpolated callable string"
- - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itKeepsOwnReferencesOutOfLcomAndTccEdges"literal dynamic method name"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itKeepsOwnReferencesOutOfLcomAndTccEdges"partial application through the own class name"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itKeepsOwnReferencesOutOfLcomAndTccEdges"reflection method with an unbound member name"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itKeepsOwnReferencesOutOfLcomAndTccEdges"reflection method"
@@ -3586,10 +3709,19 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"destructor helper leaves"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"excluded caller keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"first-class callable passed by the constructor keeps its handler"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"foreign reference does not keep the helper: call on another own instance"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"foreign reference does not keep the helper: callable array on another own instance"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"foreign reference does not keep the helper: class-name capture kept for later"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"foreign reference does not keep the helper: global class of the same short name"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"foreign reference does not keep the helper: global class string of the same short name"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"foreign reference does not keep the helper: keyed record"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"foreign reference does not keep the helper: namespace-relative class of the reflection name"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"foreign reference does not keep the helper: namespace-relative function of the get_class name"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"foreign reference does not keep the helper: namespaced class of the reflection short name"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"foreign reference does not keep the helper: own class of someone else through the pipe"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"foreign reference does not keep the helper: own class of someone else"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"foreign reference does not keep the helper: qualified class of the reflection name"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"foreign reference does not keep the helper: qualified function of the get_class name"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"foreign reference does not keep the helper: reflection of another object"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"generator helper stays"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"generators on disjoint state stay separate"
@@ -3617,24 +3749,45 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"literal reference keeps only its target"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"ordinary method aliased to the constructor defers its closure calls"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"ordinary self caller keeps the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own call edge through first-class callable on this keeps the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own call edge through literal dynamic method name keeps the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own call edge through literal dynamic self call keeps the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own call edge through nullsafe call on this keeps the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own call edge through nullsafe call on this with a literal dynamic name keeps the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own call edge through nullsafe first-class callable on this keeps the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array keyed 0 and 1 keeps the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array keyed 0 then implicitly keeps the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array keyed 1 and 0 keeps the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array keyed by integer strings keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on __CLASS__ keeps the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on a class-name function in a direct branch keeps the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on a class-name function in a piped branch keeps the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on a string-named get_class keeps the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on get_called_class called at once keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on get_called_class keeps the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on get_class called at once keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on get_class keeps the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on get_class partially applied through the pipe keeps the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on get_class through an alias in the pipe keeps the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on get_class through an alias keeps the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on get_class through the pipe keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on own class constant keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on the own class name string keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on the self string keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on this class constant keeps the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable array on this in a branch keeps the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through callable string on get_class through the pipe keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through closure from callable array keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through concatenated literal callable string keeps the helper"
- - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through literal dynamic method name keeps the helper"
- - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through literal dynamic self call keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through own class callable string keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through own class first-class callable keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through own class partial application keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through own qualified class name keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through own short class name keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through reflection method from a callable string keeps the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through reflection method imported under an alias keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through reflection method keeps the helper"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through reflection method with named arguments in reverse keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through self callable string keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through static callable string keeps the helper"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itRemovesInitializationHelpersWithTheirLifecycleBody"own reference through this used as a class keeps the helper"
@@ -3737,6 +3890,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\LcomCollectorTest::itOmitsLcomForEmptyClass
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\LcomCollectorTest::itOmitsLcomWhenOnlyStaticMethods
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\LcomCollectorTest::itProvides
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\LcomCollectorTest::itReadsNullsafeAndLiteralDynamicPropertyAccessesAsOwnAccesses
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\LcomCollectorTest::itReducesLcomByGroupingStatelessMethods
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\LcomCollectorTest::itResetsState
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\LcomCollectorTest::itRespectsExcludeMethodsFromConfig
@@ -3830,6 +3984,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\TccLccCollectorTest::itKeepsDistinctPropertySharingForSameFileDeclarations
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\TccLccCollectorTest::itPreventsConstructorFromInflatingTccLcc
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\TccLccCollectorTest::itProvidesExpectedMetricNames
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\TccLccCollectorTest::itReadsNullsafeAndLiteralDynamicPropertyAccessesAsOwnAccesses
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\TccLccCollectorTest::itReturnsClassesWithComputedMetrics
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\TccLccCollectorTest::itReturnsCollectorName
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\TccLccCollectorTest::itReturnsCorrectMetricDefinitions
@@ -3840,6 +3995,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\TccLccCollectorTest::itSkipsInterfacesForTccLcc
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\TccLccCollectorTest::itSkipsPureMethodCountWhenTooFewMethods
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\TccLccCollectorTest::itTracksMultipleClassesIndependently
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\TccLccCollectorTest::itTreatsAConstructorAndDestructorAsSuchWhateverTheirLetterCase
  - Qualimetrix\Tests\Analysis\Evidence\Complexity\Integration\WmcIntegrationTest::itCarriesAnonymousClassContextFromSourceIntoCallableRecords
  - Qualimetrix\Tests\Analysis\Evidence\Complexity\Integration\WmcIntegrationTest::itKeepsEachClassSumInItsOwnDeclaration
  - Qualimetrix\Tests\Analysis\Evidence\Complexity\Integration\WmcIntegrationTest::itPublishesTheSameMethodSumAsWmc
@@ -3923,11 +4079,15 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Complexity\Unit\Cognitive\CognitiveComplexityVisitorTest::itComputesComplexity"three consecutive ifs with logical operators"
  - Qualimetrix\Tests\Analysis\Evidence\Complexity\Unit\Cognitive\CognitiveComplexityVisitorTest::itComputesComplexity"triple nested"
  - Qualimetrix\Tests\Analysis\Evidence\Complexity\Unit\Cognitive\CognitiveComplexityVisitorTest::itComputesComplexity"try-catch"
+ - Qualimetrix\Tests\Analysis\Evidence\Complexity\Unit\Cognitive\CognitiveComplexityVisitorTest::itCountsAnOwnCaptureAsRecursionOnlyWhenCalledAtOnce"own call in a direct branch"
  - Qualimetrix\Tests\Analysis\Evidence\Complexity\Unit\Cognitive\CognitiveComplexityVisitorTest::itCountsAnOwnCaptureAsRecursionOnlyWhenCalledAtOnce"own capture called at once"
+ - Qualimetrix\Tests\Analysis\Evidence\Complexity\Unit\Cognitive\CognitiveComplexityVisitorTest::itCountsAnOwnCaptureAsRecursionOnlyWhenCalledAtOnce"own capture in a piped branch"
+ - Qualimetrix\Tests\Analysis\Evidence\Complexity\Unit\Cognitive\CognitiveComplexityVisitorTest::itCountsAnOwnCaptureAsRecursionOnlyWhenCalledAtOnce"own capture in a ternary kept for later"
  - Qualimetrix\Tests\Analysis\Evidence\Complexity\Unit\Cognitive\CognitiveComplexityVisitorTest::itCountsAnOwnCaptureAsRecursionOnlyWhenCalledAtOnce"own capture piped into"
  - Qualimetrix\Tests\Analysis\Evidence\Complexity\Unit\Cognitive\CognitiveComplexityVisitorTest::itCountsAnOwnCaptureAsRecursionOnlyWhenCalledAtOnce"own first-class callable kept for later"
  - Qualimetrix\Tests\Analysis\Evidence\Complexity\Unit\Cognitive\CognitiveComplexityVisitorTest::itCountsAnOwnCaptureAsRecursionOnlyWhenCalledAtOnce"own partial application kept for later"
  - Qualimetrix\Tests\Analysis\Evidence\Complexity\Unit\Cognitive\CognitiveComplexityVisitorTest::itCountsAnOwnCaptureAsRecursionOnlyWhenCalledAtOnce"own partial application piped into"
+ - Qualimetrix\Tests\Analysis\Evidence\Complexity\Unit\Cognitive\CognitiveComplexityVisitorTest::itCountsEverySpellingOfASelfCallAsRecursion
  - Qualimetrix\Tests\Analysis\Evidence\Complexity\Unit\Cognitive\CognitiveComplexityVisitorTest::itDetectsFullyQualifiedSameFunctionAsRecursion
  - Qualimetrix\Tests\Analysis\Evidence\Complexity\Unit\Cognitive\CognitiveComplexityVisitorTest::itDetectsFuncCallInStandaloneFunctionAsRecursion
  - Qualimetrix\Tests\Analysis\Evidence\Complexity\Unit\Cognitive\CognitiveComplexityVisitorTest::itDetectsSelfStaticCallAsRecursion
@@ -5291,6 +5451,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcResponseFormsTest::itResolvesEveryResponseForm"F28"
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcResponseFormsTest::itResolvesEveryResponseForm"external static case and alias"
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcResponseFormsTest::itResolvesEveryResponseForm"external typed case and alias"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcResponseFormsTest::itResolvesEveryResponseForm"literal method name on a typed receiver and statically"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcResponseFormsTest::itResolvesEveryResponseForm"literal method name on this"
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcVisitorTest::itCalculatesRfcCorrectly"abstract methods"
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcVisitorTest::itCalculatesRfcCorrectly"anonymous classes ignored"
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcVisitorTest::itCalculatesRfcCorrectly"another enum's implicit method remains an external response"
@@ -5317,6 +5479,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcVisitorTest::itCalculatesRfcCorrectly"static calls"
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcVisitorTest::itCalculatesRfcCorrectly"trait with concrete methods"
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcVisitorTest::itClearsStateOnReset
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcVisitorTest::itCountsAStringLiteralCalleeAsTheFunctionItNames
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcVisitorTest::itCountsMultipleNullsafeCallsSeparately
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcVisitorTest::itCountsNullsafeMethodCallInRfc
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcVisitorTest::itCountsPromotedPropertyHooks
@@ -5327,6 +5490,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcVisitorTest::itKeepsUnreadConstructorsDistinctFromKnownExternalConstructors
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcVisitorTest::itSharesUnknownMethodChainResponseNames
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcVisitorTest::itTreatsCapturesCalledAtOnceAsRfcExecution
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcVisitorTest::itTreatsCapturesInABranchOfAConsumerAsRfcExecution
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\UnmatchedFramework\UnmatchedFrameworkNamespaceRuleTest::itCountsASourceOnceTheTargetIsMeasuredToo
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\UnmatchedFramework\UnmatchedFrameworkNamespaceRuleTest::itDistinguishesScopeSelectorsUnknownGraphAndKnownEmptyClassification
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\UnmatchedFramework\UnmatchedFrameworkNamespaceRuleTest::itDoesNotCountASourceTheCollectorNeverClassifies
@@ -5439,6 +5603,10 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\DependencyVisitorTest::itFlagsAnAttributeOnAnAnonymousClassHeaderAsADeclarationFactOfTheAnonymousClassNotTheEnclosingClass
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\DependencyVisitorTest::itFlagsAnonymousClassExtendsAndImplementsAsDeclarationFactsOfTheAnonymousClassNotTheEnclosingClass
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\DependencyVisitorTest::itIgnoresAReturnTypeReferencingTheEnclosingClassItself
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\DependencyVisitorTest::itIgnoresAStringOperandThatNamesNoLiteralClass"not a class name"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\DependencyVisitorTest::itIgnoresAStringOperandThatNamesNoLiteralClass"self"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\DependencyVisitorTest::itIgnoresAStringOperandThatNamesNoLiteralClass"trailing separator"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\DependencyVisitorTest::itIgnoresAStringOperandThatNamesNoLiteralClass"variable"
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\DependencyVisitorTest::itIgnoresAnAnonymousClassWithoutAnEnclosingNamedClass
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\DependencyVisitorTest::itIgnoresBuiltinScalarAndArrayTypes
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\DependencyVisitorTest::itIgnoresClosureSignatureOutsideAnyEnclosingClass
@@ -5485,6 +5653,12 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\DependencyVisitorTest::itRecordsAReferenceInAnAttributeArgumentAsAnAttributeArgumentAtEverySite"trait"
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\DependencyVisitorTest::itRecordsAStaticCallDependency
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\DependencyVisitorTest::itRecordsAStaticPropertyFetchDependency
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\DependencyVisitorTest::itRecordsAStringLiteralClassOperandAsADependencyOnThatClass"class constant"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\DependencyVisitorTest::itRecordsAStringLiteralClassOperandAsADependencyOnThatClass"instanceof"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\DependencyVisitorTest::itRecordsAStringLiteralClassOperandAsADependencyOnThatClass"new"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\DependencyVisitorTest::itRecordsAStringLiteralClassOperandAsADependencyOnThatClass"new, leading backslash"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\DependencyVisitorTest::itRecordsAStringLiteralClassOperandAsADependencyOnThatClass"static call"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\DependencyVisitorTest::itRecordsAStringLiteralClassOperandAsADependencyOnThatClass"static property"
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\DependencyVisitorTest::itRecordsATraitUseDependency
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\DependencyVisitorTest::itRecordsATypeHintDependencyForAParameter
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\DependencyVisitorTest::itRecordsATypeHintDependencyForAReturnType
@@ -5814,6 +5988,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Design\Unit\TypeCoverage\TypeCoverageCollectorTest::itExcludesCloneFromReturnTypeCount
  - Qualimetrix\Tests\Analysis\Evidence\Design\Unit\TypeCoverage\TypeCoverageCollectorTest::itExcludesConstructorFromReturnTypeCount
  - Qualimetrix\Tests\Analysis\Evidence\Design\Unit\TypeCoverage\TypeCoverageCollectorTest::itExcludesDestructorFromReturnTypeCount
+ - Qualimetrix\Tests\Analysis\Evidence\Design\Unit\TypeCoverage\TypeCoverageCollectorTest::itExcludesMagicMethodsFromReturnCountingWhateverTheirLetterCase
  - Qualimetrix\Tests\Analysis\Evidence\Design\Unit\TypeCoverage\TypeCoverageCollectorTest::itHandlesClassWithNoMethods
  - Qualimetrix\Tests\Analysis\Evidence\Design\Unit\TypeCoverage\TypeCoverageCollectorTest::itHandlesClassWithNoProperties
  - Qualimetrix\Tests\Analysis\Evidence\Design\Unit\TypeCoverage\TypeCoverageCollectorTest::itIncludesToStringInReturnTypeCount
@@ -6141,9 +6316,12 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itCountsPartialApplicationLikeAFirstClassCallableCapture"method"
  - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itCountsPartialApplicationLikeAFirstClassCallableCapture"nullsafe method"
  - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itCountsPartialApplicationLikeAFirstClassCallableCapture"static method"
+ - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itCountsTheFunctionTheCallInvokesAsTheOperand
  - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itCountsTheTargetOfACaptureCalledAtOnceAsAnOperand"immediately called static partial application"
  - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itCountsTheTargetOfACaptureCalledAtOnceAsAnOperand"piped function partial application"
  - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itCountsTheTargetOfACaptureCalledAtOnceAsAnOperand"piped method first-class callable"
+ - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itCountsTheTargetOfACaptureCalledAtOnceAsAnOperand"piped short ternary whose right side never runs"
+ - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itCountsTheTargetsOfCapturesInBranchesOfAConsumerAsOperands
  - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itDistinguishesFirstClassCallableCapturesFromInvocations
  - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itDoesNotAttributeAnonymousClassMethodsToOuterClass
  - Qualimetrix\Tests\Analysis\Evidence\Maintainability\Unit\Halstead\HalsteadCollectorTest::itExcludesClosureInsideAnonymousClassFromOuterMetrics
@@ -6784,6 +6962,9 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesEverySupportedLiteralShape"dotted password mixing case across a hyphen"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesEverySupportedLiteralShape"dotted password with a capitalised hyphenated segment"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesEverySupportedLiteralShape"enum case"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesEverySupportedLiteralShape"folded concatenated array key"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesEverySupportedLiteralShape"folded concatenated element key"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesEverySupportedLiteralShape"folded concatenated value"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesEverySupportedLiteralShape"fused name"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesEverySupportedLiteralShape"hyphenated key without dots"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesEverySupportedLiteralShape"jwt"
@@ -6792,10 +6973,13 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesEverySupportedLiteralShape"plus-separated secret"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesEverySupportedLiteralShape"property assignment"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesEverySupportedLiteralShape"property default"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesEverySupportedLiteralShape"property named by a literal"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesEverySupportedLiteralShape"sensitive accessor name"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesEverySupportedLiteralShape"slash-separated secret"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesEverySupportedLiteralShape"static property assignment"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesEverySupportedLiteralShape"static property named by a literal"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesEverySupportedLiteralShape"uuid-shaped secret"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesEverySupportedLiteralShape"variable named by a literal"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesFixtureAndVendorValues"PascalCase path"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesFixtureAndVendorValues"SendGrid dotted token"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itClassifiesFixtureAndVendorValues"capitalized dotted password"
@@ -6814,6 +6998,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itJudgesTheLiteralsADefineCalledAtOnceReceives"value piped into a partial application"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itJudgesTheLiteralsAPartialDefineBinds
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itJudgesTheSlackValueWhenTokenIsConfiguredAsSensitive
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itRejectsAConcatenationThatIsNotAllLiteral
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itRejectsEveryNamedSensitiveValueExclusion"array element assignment with a variable key"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itRejectsEveryNamedSensitiveValueExclusion"bare key"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\CredentialLiteralsTest::itRejectsEveryNamedSensitiveValueExclusion"bare token"
@@ -6907,6 +7092,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"backticks with braced superglobal"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"backticks with simple superglobal interpolation"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"backticks without a superglobal"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"command sink never reached after a capture coalesce"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"exec with $_GET"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"exec with coalesced superglobal"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"exec with concat of coalesced superglobal"
@@ -6931,8 +7117,11 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"safe value piped into exec"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"shell_exec with $_COOKIE"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"superglobal escaped before the pipe reaches exec"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"superglobal piped into a command sink match arm"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"superglobal piped into a conditional command sink"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"superglobal piped into a first-class system callable"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"superglobal piped into a partial exec application"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"superglobal piped into two conditional command sinks"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"superglobal unpacked after another unpacked argument"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"system with $_POST"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsCommandInjection"system with escapeshellcmd"
@@ -6973,10 +7162,12 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsSqlInjectionThroughValuePassingWrappers"partial mysqli_query application with an unbound query"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsSqlInjectionThroughValuePassingWrappers"partial sprintf application with an unbound format"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsSqlInjectionThroughValuePassingWrappers"sprintf with coalesced superglobal"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsSqlInjectionThroughValuePassingWrappers"superglobal in two direct conditional query sinks"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsSqlInjectionThroughValuePassingWrappers"superglobal piped into a first-class pg_query callable"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsSqlInjectionThroughValuePassingWrappers"superglobal piped into a partial SQL sprintf application"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsSqlInjectionThroughValuePassingWrappers"superglobal piped into a partial mysqli_query application"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsSqlInjectionThroughValuePassingWrappers"superglobal piped into the format of a sprintf application"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsSqlInjectionThroughValuePassingWrappers"superglobal piped into two conditional query sinks"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsXss"$_SERVER not dangerous for XSS"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsXss"$_SESSION not dangerous for XSS"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsXss"echo $_COOKIE"
@@ -7022,6 +7213,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itDetectsXssThroughValuePassingWrappers"print coalesced superglobal"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itForgetsTheReportedReadsOnReset
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itGetsLocationsByType
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itJudgesTheSinkTheCallInvokes
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itNamesTheReadEachQueryReportsWhenASubqueryHidesBehindACall
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itReportsAPipedQueryOnceWhenTheSinkBindsAnotherRead
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\DirectSinks\SecurityPatternVisitorTest::itReportsASuperglobalReadOnceWhateverWrapsIt"command function with a backtick command"
@@ -7214,6 +7406,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\HardcodedCredentialsVisitorTest::itDetectsCredentials"translation string in array (long sentence)"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\HardcodedCredentialsVisitorTest::itDetectsCredentials"unit enum case (no value) ignored"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\HardcodedCredentialsVisitorTest::itDetectsCredentials"variable from other variable"
+ - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\HardcodedCredentialsVisitorTest::itJudgesTheDefineTheCallInvokes
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\HardcodedCredentialsVisitorTest::itResetsState
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\SecurityRuleSelectionTest::itPublishesEachProducedCredentialOrSecurityPatternLevel"SQL file"
  - Qualimetrix\Tests\Analysis\Evidence\Security\Unit\SecurityRuleSelectionTest::itPublishesEachProducedCredentialOrSecurityPatternLevel"XSS file"
@@ -7462,6 +7655,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\LocCollectorTest::itResetsState
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\LocCollectorTest::itSkipsAnonymousClassForClassLoc
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\MethodCount\MethodCountCollectorTest::itCountsADelegatingMethodAsBehaviour
+ - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\MethodCount\MethodCountCollectorTest::itCountsAGetterThroughNullsafeAndLiteralDynamicPropertyNames
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\MethodCount\MethodCountCollectorTest::itCountsAccessorsAgainstWocRatherThanTowardsIt
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\MethodCount\MethodCountCollectorTest::itCountsEnumMethods
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\MethodCount\MethodCountCollectorTest::itCountsGetters
@@ -7484,6 +7678,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\MethodCount\MethodCountCollectorTest::itDeliberatelyDoesNotProvideCallableMetrics
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\MethodCount\MethodCountCollectorTest::itDetectsExactPrefixMatchAsAccessor
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\MethodCount\MethodCountCollectorTest::itDetectsGetterSetterCaseInsensitively
+ - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\MethodCount\MethodCountCollectorTest::itDoesNotCountADynamicNonLiteralPropertyAsAGetter
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\MethodCount\MethodCountCollectorTest::itDoesNotCountConstructorAsGetter
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\MethodCount\MethodCountCollectorTest::itDoesNotCountPropertyHooksAsMethods
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\MethodCount\MethodCountCollectorTest::itDoesNotDetectFalsePositiveGetterSetterPrefixes
@@ -7496,6 +7691,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\MethodCount\MethodCountCollectorTest::itLeavesExceptionClassificationToGlobalInheritanceEvidence
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\MethodCount\MethodCountCollectorTest::itProjectsTheSameClassMetricsAsTheFileBagIncludingDegenerateWoc
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\MethodCount\MethodCountCollectorTest::itProvides
+ - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\MethodCount\MethodCountCollectorTest::itReadsAConstructorWhateverItsLetterCase
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\MethodCount\MethodCountCollectorTest::itRejectsComputedAndMultiStepAccessorBodies
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\MethodCount\MethodCountCollectorTest::itResetsState
  - Qualimetrix\Tests\Analysis\Evidence\Size\Unit\MethodCount\MethodCountCollectorTest::itReturns100WocForAClassWithoutPublicMembers
@@ -12180,24 +12376,41 @@ Available tests:
  - Qualimetrix\Tests\Core\Symbol\Unit\TraitComposition\TraitCompositionTest::itRefusesKnownConflicts"qualifier must be direct trait"
  - Qualimetrix\Tests\Core\Symbol\Unit\TraitComposition\TraitCompositionTest::itRefusesKnownConflicts"unqualified alias searches original pool after precedence"
  - Qualimetrix\Tests\Core\Symbol\Unit\TraitComposition\TraitCompositionTest::itRefusesKnownConflicts"unqualified missing method is invalid when complete"
+ - Qualimetrix\Tests\Core\Unit\Ast\CallTargetNameTest::itAnswersTheFunctionPhpCallsRatherThanTheWrittenName
+ - Qualimetrix\Tests\Core\Unit\Ast\CallTargetNameTest::itReadsALiteralMemberNameInEitherSpelling
+ - Qualimetrix\Tests\Core\Unit\Ast\CallTargetNameTest::itReadsAnUnqualifiedCallOfAFunctionTheFileDeclaresAsThatFunction
+ - Qualimetrix\Tests\Core\Unit\Ast\CallTargetNameTest::itRefusesANameThatWasNeverResolved
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"arguments after an unpacked one are kept"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"arguments after an unpacked one fill no fewer placeholders"
- - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"capture inside a ternary stays unconsumed"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"assigned capture"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"branch of an immediately called ternary"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"branch with too few arguments"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"chain: the first stage"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"chain: the last stage"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"chained ternary stage"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"cloned capture"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"coalesce: the right never runs after a capture"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"coalesce: the right never runs after a closure"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"coalesce: the right never runs after a conditional capture"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"coalesce: the right runs after a value"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"coalescing assignment"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"consumed by a capture nobody calls"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"consumed by a capture that is called"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"else branch of a pipe consumer"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"first-class callable"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"immediately called first-class callable"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"immediately called partial application"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"immediately called pipe consumer"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"match arm of a pipe consumer"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"named argument after positional ones"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"named argument keeps the placeholder it may fill"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"named arguments follow"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"named placeholders keep their names"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"nested in a piped value"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"nested in a supplied argument"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"nested ternary branch"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"ordinary call"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"outer capture of a ternary stays uncalled"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"partial application"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"piped first-class callable"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"piped into a later placeholder"
@@ -12208,15 +12421,58 @@ Available tests:
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"piped partial application"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"piped static capture"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"placeholders in order"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"short ternary: a capture on the left always runs"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"short ternary: the right never runs after a capture"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"short ternary: the right runs after a value"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"surplus discarded without a variadic placeholder"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"surplus to the variadic position"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"ternary branch of a pipe consumer"
+ - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"ternary kept for later"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"too few arguments throw before the target runs"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"unpacked argument keeps later placeholders"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itReadsWhatTheTargetReceivesWhereTheCallIsWritten"unpacked argument keeps the named placeholder it may fill"
  - Qualimetrix\Tests\Core\Unit\Ast\CaptureInvocationTest::itRefusesACaptureFromAnUnmarkedAst
+ - Qualimetrix\Tests\Core\Unit\Ast\ConditionalValueTest::itAnswersTheValuesAnExpressionMayTake"a capture is never null"
+ - Qualimetrix\Tests\Core\Unit\Ast\ConditionalValueTest::itAnswersTheValuesAnExpressionMayTake"a capture is truthy"
+ - Qualimetrix\Tests\Core\Unit\Ast\ConditionalValueTest::itAnswersTheValuesAnExpressionMayTake"a closure is truthy"
+ - Qualimetrix\Tests\Core\Unit\Ast\ConditionalValueTest::itAnswersTheValuesAnExpressionMayTake"a new object is never null"
+ - Qualimetrix\Tests\Core\Unit\Ast\ConditionalValueTest::itAnswersTheValuesAnExpressionMayTake"a new object may be falsy"
+ - Qualimetrix\Tests\Core\Unit\Ast\ConditionalValueTest::itAnswersTheValuesAnExpressionMayTake"a variable may be null"
+ - Qualimetrix\Tests\Core\Unit\Ast\ConditionalValueTest::itAnswersTheValuesAnExpressionMayTake"ternary"
  - Qualimetrix\Tests\Core\Unit\Ast\NameResolutionTest::itAnnotatesTheOriginalNameNodesBeforeConsumersVisitTheirParents
  - Qualimetrix\Tests\Core\Unit\Ast\NameResolutionTest::itCollectsAliasErrorsWithoutFailingTheFile
  - Qualimetrix\Tests\Core\Unit\Ast\NameResolutionTest::itLetsAConsumerRefuseNameResolutionErrors
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"ReflectionMethod by name"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"ReflectionMethod resolved in the namespace"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"built callable text"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"callable text"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"class name of an own object"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"clone of an own object"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"either branch"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"foreign name string and member text"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"foreign text"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"get_called_class with an argument throws"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"get_class of an own object"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"get_class of another object"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"get_class through the pipe"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"imported own name"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"new of an own object"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"new self"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"non-ASCII method name in callable text"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"non-canonical string key"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"non-literal method"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"other variable"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"own name in another case"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"own name string and member text"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"own name string"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"own name value and computed member"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"own name value and member text"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"own name value and other text"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"own object variable"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"qualified callable text"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"short name string is another class"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"string keys"
+ - Qualimetrix\Tests\Core\Unit\Ast\OwnCallableTest::itAnswersTheOwnMethodACallableValueNames"this"
  - Qualimetrix\Tests\Core\Unit\Ast\ResolvedNameTest::itExplainsAnUnannotatedNamespaceOrUseItemName
  - Qualimetrix\Tests\Core\Unit\Ast\ResolvedNameTest::itReadsOnlyAnAnnotatedClassNameAndComparesItCaseInsensitively
  - Qualimetrix\Tests\Core\Unit\Ast\ResolvedNameTest::itRejectsAnUnqualifiedFunctionNameAsARuntimeResolution

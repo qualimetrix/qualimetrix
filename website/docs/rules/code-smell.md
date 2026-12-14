@@ -11,10 +11,17 @@ unchanged.
 Findings inside named declarations carry the class, method, or function symbol;
 file-scope and anonymous evidence retain a file symbol and null namespace.
 
-Function names are matched as they are written in the call. Imports are not
-resolved, so a function called through an alias (`use function var_dump as vd;
-vd($x);`) is not recognized by the rules that look for a function by name
-(`debug-code`, `count-in-loop`).
+A function called by name is resolved as PHP resolves it, whatever the
+spelling: an imported alias (`use function var_dump as vd; vd($x);`), a fully
+qualified name (`\var_dump()`), a namespace-relative name (`namespace\var_dump()`
+is `App\var_dump`, not the built-in), a qualified name (`Foo\var_dump()`) and a
+string-literal callee (`'var_dump'($x)`). The rules that look for a function by
+name (`debug-code`, `exit`, `count-in-loop`, `unreachable-code`, `error-suppression`)
+and the security rules read all of them alike. An unqualified function inside a
+namespace without an import calls the namespaced function when the same file
+declares it unconditionally in that namespace, and is otherwise read as the
+global one: PHP falls back to it unless a function of that name is declared in
+another file, and the analysis does not see across files.
 
 ---
 
@@ -159,10 +166,11 @@ foreach ($items as $item) {
 Detects debugging functions left in production code: `var_dump()`, `print_r()`, `var_export()`, `dd()`, `dump()`, `debug_print_backtrace()`, and `debug_zval_dump()`.
 
 Return mode (`var_export($value, true)`, `print_r($value, return: true)`) is exempt only for `print_r()` and `var_export()`. A positional or named `true` does not exempt `var_dump()`, `dd()`, or `dump()`. Calls inside debug API methods such as `dump()` or `debug()` are also flagged; use a reasoned `@qmx-ignore code-smell.debug-code` for an intentional call.
+A truthy literal return flag counts as return mode too (`print_r($x, 1)`).
 
 `debug_backtrace()` is not flagged: it returns the trace instead of printing it and is a common part of error handling.
 
-A first-class callable (`var_dump(...)`) or a PHP 8.6 partial application (`print_r(?, true)`) kept for later is not flagged: it creates a closure and prints nothing where it is written. One called at once is a call: `$x |> var_dump(?)` and `(var_dump(...))($x)` are flagged, `$x |> print_r(?, true)` is return mode and is not. The same holds for `exit`/`die` (`$code |> exit(...)` is flagged and ends reachability for [Unreachable Code](#unreachable-code)) and for `count()` in a loop condition.
+A first-class callable (`var_dump(...)`) or a PHP 8.6 partial application (`print_r(?, true)`) kept for later is not flagged: it creates a closure and prints nothing where it is written. One called at once is a call: `$x |> var_dump(?)` and `(var_dump(...))($x)` are flagged, `$x |> print_r(?, true)` is return mode and is not. The same holds for `exit`/`die` (`$code |> exit(...)` is flagged and ends reachability for [Unreachable Code](#unreachable-code)) and for `count()` in a loop condition. A capture in a branch of a conditional the pipe or an immediate call runs is the call of that branch, as in the direct spelling: `$x |> ($c ? var_dump(...) : strlen(...))` is flagged like `$c ? var_dump($x) : strlen($x)`. A capture is a closure, truthy and never null, so after `$x |> (strlen(...) ?: var_dump(...))` or `??` the right side never runs and is not flagged.
 
 <!-- llms:skip-end -->
 
@@ -286,7 +294,7 @@ try {
 <!-- llms:skip-begin -->
 ### What it measures
 
-Detects use of the `@` error suppression operator. The `@` operator hides PHP errors and warnings, making it harder to find and fix problems.
+Detects use of the `@` error suppression operator. The `@` operator hides PHP errors and warnings, making it harder to find and fix problems. The suppressed call is judged by its resolved lower-case name, which is what `allowed_functions` is matched against and what the finding message shows: `@Foo\bar()` in namespace `App` reports `app\foo\bar`, and `@($f |> unlink(...))` is judged as `unlink`.
 
 <!-- llms:skip-end -->
 
@@ -391,7 +399,7 @@ eval('$config = ' . var_export($data, true) . ';');
 <!-- llms:skip-begin -->
 ### What it measures
 
-Detects use of `exit()` and `die()`, including the fully qualified function-call spelling `\exit()` / `\die()` that PHP 8.4 introduced. These functions terminate the entire PHP process immediately, which:
+Detects use of `exit()` and `die()`, including the fully qualified function-call spelling `\exit()` / `\die()` that PHP 8.4 introduced, and any other spelling PHP resolves to them (see the function-name note above). `echo exit(1);` and `print exit(1);` end the run, so code after them is unreachable. These functions terminate the entire PHP process immediately, which:
 
 - Prevents proper error handling
 - Makes the code untestable (PHPUnit cannot catch `exit`)
@@ -813,6 +821,7 @@ Detects identical sub-expressions that indicate copy-paste errors or logic bugs.
 5. **Duplicate switch cases** (`duplicate_switch_case`) -- the same `case` value repeated in a `switch`, where only the first case is ever entered.
 
 Operators with legitimate identical-operand use cases are not flagged: `+`, `*`, `**`, `.`, `&`, `|`, `<<`, `>>`.
+Expressions are compared as PHP reads them, not as they are spelled: `true`/`TRUE`, `null`/`NULL`, a class name in any letter case or spelling (`Foo::BAR`, `foo::BAR`, `\App\Foo::BAR`, `namespace\Foo::BAR`), and `$a->x` and `$a->{'x'}` are the same. A class constant name stays case-sensitive, a `::class` string keeps its written case (`Foo::class` and `foo::class` differ), `$a[0]` and `$a['0']` are not assumed equal (an `ArrayAccess` object receives an int and a string key), and a constant such as `PHP_INT_MAX` and `\PHP_INT_MAX` inside a namespace are not assumed equal.
 
 Side effects are treated differently per pattern:
 
@@ -916,8 +925,8 @@ The rule is smart about edge cases:
 - **Constructor promotion:** promoted properties are tracked correctly
 - **Anonymous classes:** private members in anonymous classes are isolated and don't leak to the parent class
 - **Analyzed types:** classes and enums; interfaces and traits are not analyzed
-- **Access patterns:** recognizes `$this->method()`, `self::method()`, `static::method()`, property access, and constant access. Method names are matched case-insensitively, as PHP resolves them; property and constant names are case-sensitive
-- **Callables:** a literal callable array counts as a use of the method: `[$this, 'method']`, `[self::class, 'method']`, `[static::class, 'method']`, `[__CLASS__, 'method']`, also inside `Closure::fromCallable()` or `array_map()`. Literal callable strings naming the same class, such as `'self::method'` or `'App\Subject::method'`, count too. A method named by a variable (`[$this, $name]`, `$this->$name()`) remains unknown; short callable strings such as `'Subject::method'` are not resolved through the current namespace
+- **Access patterns:** recognizes `$this->method()`, `self::method()`, `static::method()`, property access, and constant access, including the nullsafe `$this?->p` / `$this?->m()`, a literal name in braces (`$this->{'p'}`, `self::{'C'}`) and `$this::C` / `$this::m()`. A parameter typed `self`, `?self`, `self|null` or the own class and never reassigned in the body is an own-class receiver, so `equals(self $other)` uses `$other->p`. Method names (and magic methods such as `__CONSTRUCT`) are matched case-insensitively, as PHP resolves them; property and constant names are case-sensitive
+- **Callables:** a literal callable array counts as a use of the method: `[$this, 'method']`, `[self::class, 'method']`, `[static::class, 'method']`, `[__CLASS__, 'method']`, `[get_class($this), 'method']`, `[0 => $this, 1 => 'method']`, `new ReflectionMethod($this, 'method')` and `constant('self::C')` for a constant, also inside `Closure::fromCallable()` or `array_map()`. Literal callable strings naming the same class, such as `'self::method'` or `'App\Subject::method'`, count too. A method named by a variable (`[$this, $name]`, `$this->$name()`) remains unknown; short callable strings such as `'Subject::method'` are not resolved through the current namespace
 - **Recursion:** a private method that is only called from its own body is reported as unused; a callable array naming the method inside its own body is a self-reference too
 - **Trait resolution:** calls to methods defined in traits used by the same class (in the same file) are recognized, reducing false positives
 
@@ -971,7 +980,7 @@ Detects code that can never be executed because it appears after a terminal stat
 
 Every statement list of a method, function, closure or property hook is checked on its own: the body itself and each block nested in `if`/`elseif`/`else`, loops, `try`/`catch`/`finally`, `switch` cases and plain blocks. A dead statement is counted once, without looking inside it, and a `goto` label makes the statements after it reachable again. A `break` placed after a `return` in a `switch` case is unreachable too and is counted.
 
-Terminality is decided per statement list, without flow analysis across branches: code after an `if`/`else` whose every branch returns is not reported.
+Terminality is decided per statement list, without flow analysis across branches: code after an `if`/`else` whose every branch returns is not reported. Within one expression statement, a conditional (`?:`, `??`, `match`), an assignment or a conditional the pipe calls ends the run only when every value it may take does: `$c ? exit(1) : throw $e;`, `$code |> ($c ? exit(...) : die(...));` and `$status = exit(1);`, `echo exit(1);` and `print exit(1);` are terminal, `$c ? exit(1) : log($c);` is not. A `match` whose arms all end the run is terminal with or without `default`, since a value no arm matches throws. A condition, the left side of `??` and a `match` subject are always evaluated, so a terminal one at the top of the statement ends the run too (`exit(1) ?: 2;`); the same operand nested deeper (`$x = exit(1) ? 1 : 2;`) and other operands, such as a call argument, are not followed.
 
 <!-- llms:skip-end -->
 

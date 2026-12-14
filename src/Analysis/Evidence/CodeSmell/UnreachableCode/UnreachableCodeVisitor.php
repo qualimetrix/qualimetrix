@@ -14,8 +14,10 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\ResettableVisitorInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorCallableScope;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorMethodTrackingTrait;
+use Qualimetrix\Core\Ast\CallTargetName;
 use Qualimetrix\Core\Ast\CaptureInvocation;
 use Qualimetrix\Core\Ast\CaptureMarking;
+use Qualimetrix\Core\Ast\ConditionalValue;
 use Qualimetrix\Core\Path\RelativePath;
 
 /**
@@ -222,26 +224,56 @@ final class UnreachableCodeVisitor extends NodeVisitorAbstract implements Declar
             || $stmt instanceof Stmt\Continue_
             || $stmt instanceof Stmt\Break_
             || $stmt instanceof Stmt\Goto_
-            || ($stmt instanceof Stmt\Expression && $this->isTerminalExpression($stmt->expr));
+            || ($stmt instanceof Stmt\Expression && $this->isTerminalExpression($stmt->expr))
+            || ($stmt instanceof Stmt\Echo_ && array_any($stmt->exprs, $this->isTerminalExpression(...)));
     }
 
     /**
-     * throw and exit/die; `\exit()` / `\die()` parse as function calls since PHP 8.4,
-     * and an `exit(...)` the pipe or an immediate call consumes exits as well.
+     * throw and exit/die, also as the operand of `print` or `echo`; `\exit()`,
+     * `\die()` and `'exit'()` parse as function calls since PHP 8.4, and an
+     * `exit(...)` the pipe or an immediate call consumes exits as well. A
+     * conditional (`?:`, `??`, `match`), an assignment or a consumer ends the run
+     * when every value it may take or call does, and a conditional also when the
+     * operand it always evaluates first does: the condition of a ternary, the
+     * left side of `??` or the subject of `match`.
      */
     private function isTerminalExpression(Expr $expr): bool
     {
         if ($expr instanceof Expr\Throw_ || $expr instanceof Expr\Exit_) {
             return true;
         }
-        $consumed = CaptureMarking::consumed($expr);
-        if ($consumed !== null) {
-            return $this->isTerminalExpression($consumed);
+        if ($expr instanceof Expr\FuncCall && \in_array(CallTargetName::globalFunction($expr), ['exit', 'die'], true)) {
+            return CaptureInvocation::invokes($expr);
         }
+        if ($expr instanceof Expr\Print_) {
+            return $this->isTerminalExpression($expr->expr);
+        }
+        return $this->endsThroughOperands($expr);
+    }
 
-        return $expr instanceof Expr\FuncCall
-            && $expr->name instanceof Node\Name
-            && CaptureInvocation::invokes($expr)
-            && \in_array($expr->name->toLowerString(), ['exit', 'die'], true);
+    /** A conditional or a consumer: by the operand it evaluates first, then by every value it may take or call. */
+    private function endsThroughOperands(Expr $expr): bool
+    {
+        $evaluatedFirst = self::evaluatedFirst($expr);
+        if ($evaluatedFirst !== null && $this->isTerminalExpression($evaluatedFirst)) {
+            return true;
+        }
+        $alternatives = ConditionalValue::alternatives($expr);
+        if ($alternatives !== [$expr]) {
+            return array_all($alternatives, $this->isTerminalExpression(...));
+        }
+        $callee = CaptureMarking::callee($expr);
+
+        return $callee !== null && array_all(ConditionalValue::alternatives($callee), $this->isTerminalExpression(...));
+    }
+
+    /** The operand a conditional always evaluates before choosing a branch. */
+    private static function evaluatedFirst(Expr $expr): ?Expr
+    {
+        return match (true) {
+            $expr instanceof Expr\Ternary, $expr instanceof Expr\Match_ => $expr->cond,
+            $expr instanceof Expr\BinaryOp && $expr->getOperatorSigil() === '??' => $expr->left,
+            default => null,
+        };
     }
 }

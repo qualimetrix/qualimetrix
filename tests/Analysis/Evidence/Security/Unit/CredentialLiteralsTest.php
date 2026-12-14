@@ -16,6 +16,7 @@ use Qualimetrix\Analysis\Evidence\Security\Credential\CredentialLiterals;
 use Qualimetrix\Analysis\Evidence\Security\Credential\CredentialValue;
 use Qualimetrix\Analysis\Evidence\Security\SensitiveNameMatcher;
 use Qualimetrix\Core\Ast\CaptureMarking;
+use Qualimetrix\Core\Ast\NameResolution;
 
 #[CoversClass(CredentialLiterals::class)]
 #[CoversClass(CredentialDeclarations::class)]
@@ -61,7 +62,24 @@ final class CredentialLiteralsTest extends TestCase
         yield 'jwt' => ['<?php $authToken = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U";', 'variable'];
         yield 'capitalized dotted value' => ['<?php $secret = "App.Models.User";', 'variable'];
         yield 'camelCase dotted value' => ['<?php $password = "auth.passwordReset.subject";', 'variable'];
+        yield 'variable named by a literal' => ['<?php ${"password"} = "secret123";', 'variable'];
+        yield 'property named by a literal' => ['<?php $client->{"password"} = "sk0live0AAAABBBBCCCC";', 'property_assignment'];
+        yield 'static property named by a literal' => ['<?php Client::${"password"} = "sk0live0AAAABBBBCCCC";', 'property_assignment'];
+        yield 'folded concatenated value' => ['<?php $password = "S3cr3t" . "Value1!";', 'variable'];
+        yield 'folded concatenated array key' => ['<?php $a = ["pass" . "word" => "secret123"];', 'array_key'];
+        yield 'folded concatenated element key' => ['<?php $config["pass" . "word"] = "sk0live0AAAABBBBCCCC";', 'array_key'];
         yield 'sensitive accessor name' => ['<?php $config = ["setPassword" => "sk_live_1234567890"];', 'array_key'];
+    }
+
+    #[Test]
+    public function itRejectsAConcatenationThatIsNotAllLiteral(): void
+    {
+        $locations = [];
+        foreach ($this->nodes('<?php $password = "S3cr3t" . $suffix; ${$name} = "secret123"; $o->{$name . "x"} = "secret123";') as $node) {
+            array_push($locations, ...(new CredentialLiterals(new SensitiveNameMatcher(), 4))->locations($node, 'file'));
+        }
+
+        self::assertSame([], $locations);
     }
 
     #[Test]
@@ -272,6 +290,7 @@ final class CredentialLiteralsTest extends TestCase
      */
     private static function marked(array $ast): array
     {
+        NameResolution::resolve($ast);
         CaptureMarking::mark($ast);
 
         return $ast;
