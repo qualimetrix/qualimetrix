@@ -15,7 +15,6 @@ use PhpParser\Node\InterpolatedStringPart;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\InterpolatedString;
 use PhpParser\Node\Scalar\String_;
-use Qualimetrix\Analysis\Evidence\Cohesion\LcomMethodPopulation;
 use Qualimetrix\Core\Ast\CaptureInvocation;
 
 /**
@@ -25,10 +24,13 @@ use Qualimetrix\Core\Ast\CaptureInvocation;
  * or `new ReflectionMethod(...)` whose first element names this object or class, or a callable
  * string `'self::m'`, `'static::m'` or `'App\Own::m'`. A string built from such a prefix, a
  * concatenation starting with the own class name, and a non-literal method name in any of
- * these forms give {@see LcomMethodPopulation::ANY_METHOD}. Over-matching only keeps helpers.
+ * these forms give {@see self::UNNAMED}. Over-matching only keeps helpers.
  */
 final class OwnMethod
 {
+    /** An own method the reference names only dynamically: no method is named ''. */
+    public const string UNNAMED = '';
+
     public static function referenced(Node $node, string $ownClass): ?string
     {
         $pair = self::ownerAndMethod($node);
@@ -78,13 +80,13 @@ final class OwnMethod
         return \count($parts) === 2 && isset($parts[0], $parts[1]) ? [$parts[0], $parts[1]] : null;
     }
 
-    /** A literal name, or {@see LcomMethodPopulation::ANY_METHOD} when the facts cannot read it. */
+    /** A literal name, or {@see self::UNNAMED} when the facts cannot read it. */
     private static function methodName(Node $name): string
     {
         return match (true) {
             $name instanceof Identifier => $name->toString(),
             $name instanceof String_ => $name->value,
-            default => LcomMethodPopulation::ANY_METHOD,
+            default => self::UNNAMED,
         };
     }
 
@@ -96,7 +98,7 @@ final class OwnMethod
             return null;
         }
 
-        return $leading[1] && $match[1] !== '' && $match[2] === '' ? $match[1] : LcomMethodPopulation::ANY_METHOD;
+        return $leading[1] && $match[1] !== '' && $match[2] === '' ? $match[1] : self::UNNAMED;
     }
 
     /**

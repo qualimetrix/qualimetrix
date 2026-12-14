@@ -75,7 +75,7 @@ final class CohesionAstFacts
     {
         $referenced = OwnMethod::referenced($node, $data->declaration()->qualifiedName());
         if ($referenced !== null) {
-            $data->addMethodReference($method, $referenced);
+            $data->addMethodReference($method, $referenced === OwnMethod::UNNAMED ? LcomMethodPopulation::ANY_METHOD : $referenced);
         }
     }
 
