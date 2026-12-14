@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\Coupling\Rfc;
 
 use PhpParser\Node;
+use Qualimetrix\Core\Ast\CaptureInvocation;
 
 /** Extracts direct responses with callable-local, conservative receiver facts. */
 final class RfcBodyResponses
@@ -132,11 +133,11 @@ final class RfcBodyResponses
     private function response(Node $node, array $variables): void
     {
         if ($node instanceof Node\Expr\MethodCall || $node instanceof Node\Expr\NullsafeMethodCall) {
-            if ($node->name instanceof Node\Identifier && !$node->isPartialFunctionApplication()) {
+            if ($node->name instanceof Node\Identifier && CaptureInvocation::invokes($node)) {
                 $this->add('method', $node->name->toString(), RfcReceiverTypes::receiver($node->var, $variables));
             }
         } elseif ($node instanceof Node\Expr\StaticCall) {
-            if ($node->name instanceof Node\Identifier && !$node->isPartialFunctionApplication()) {
+            if ($node->name instanceof Node\Identifier && CaptureInvocation::invokes($node)) {
                 $this->add('method', $node->name->toString(), RfcReceiverTypes::receiver($node->class, $variables));
             }
         } else {
@@ -148,7 +149,7 @@ final class RfcBodyResponses
     {
         if ($node instanceof Node\Expr\New_ && $node->class instanceof Node\Name) {
             $this->add('method', '__construct', RfcReceiverTypes::typeName($node->class));
-        } elseif ($node instanceof Node\Expr\FuncCall && $node->name instanceof Node\Name && !$node->isPartialFunctionApplication()) {
+        } elseif ($node instanceof Node\Expr\FuncCall && $node->name instanceof Node\Name && CaptureInvocation::invokes($node)) {
             $this->functionResponse($node->name);
         }
     }

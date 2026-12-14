@@ -14,6 +14,7 @@ use PhpParser\Node\Stmt\Const_;
 use PhpParser\Node\Stmt\EnumCase;
 use PhpParser\Node\Stmt\Property;
 use Qualimetrix\Analysis\Evidence\Security\SensitiveNameMatcher;
+use Qualimetrix\Core\Ast\CaptureInvocation;
 
 /** Classifies literals in named declaration defaults and define() calls. */
 final readonly class CredentialDeclarations
@@ -99,9 +100,9 @@ final readonly class CredentialDeclarations
             return [];
         }
 
-        // A partial application binds these literals now; a placeholder in
-        // either position leaves nothing to judge.
-        $args = $node->getRawArgs();
+        // A partial application binds these literals now, or receives them
+        // when called at once; a placeholder left unfilled leaves nothing to judge.
+        $args = CaptureInvocation::arguments($node) ?? $node->getRawArgs();
 
         return \count($args) >= 2 && $args[0] instanceof Node\Arg && $args[1] instanceof Node\Arg
             && $args[0]->value instanceof String_ && $args[1]->value instanceof String_

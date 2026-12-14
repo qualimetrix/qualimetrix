@@ -230,7 +230,7 @@ Detects superglobals (`$_GET`, `$_POST`, `$_REQUEST`, `$_COOKIE`) passed as argu
 
 The superglobal is found through the same value-passing wrappers as for XSS (`??`, `?:`, `(string)`, concatenation, interpolation, ...). A violation is **not** reported when the value passes through a function call — `escapeshellarg()`, `escapeshellcmd()` and any other — or an `(int)`/`(float)` cast.
 
-A PHP 8.6 partial application binds its arguments when it is created, so `exec($_GET['cmd'], ?)` is reported; a value supplied later through a placeholder, including from the pipe operator (`$_GET['cmd'] |> exec(?)`), is not seen. The same holds for the SQL functions above.
+A PHP 8.6 partial application binds its arguments when it is created, so `exec($_GET['cmd'], ?)` is reported. A first-class callable or a partial application called at once receives the supplied value in its placeholder, so `$_GET['cmd'] |> exec(?)`, `$_GET['cmd'] |> system(...)` and `(exec(?))($_GET['cmd'])` are reported as well; a value supplied to a closure called later is not seen. The same holds for the SQL functions above and for `define()` in [Hardcoded Credentials](#hardcoded-credentials).
 
 <!-- llms:skip-end -->
 

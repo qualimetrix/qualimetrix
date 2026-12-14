@@ -348,6 +348,8 @@ Qualimetrix\Analysis\Run\Contract\FileSetInspectionParticipantInterface	Analysis
 Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface	Analysis.Run	3	2
 Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult	Analysis.Run	10	1
 Qualimetrix\Analysis\Run\Contract\Progress\ProgressReporterInterface	Analysis.Run	4	2
+Qualimetrix\Core\Ast\CaptureInvocation	Core.Neutral	11	6
+Qualimetrix\Core\Ast\CaptureMarking	Core.Neutral	3	3
 Qualimetrix\Core\Ast\FileParserInterface	Core.Neutral	9	3
 Qualimetrix\Core\Ast\NameResolution	Core.Neutral	4	3
 Qualimetrix\Core\Ast\ParseException	Core.Neutral	3	2

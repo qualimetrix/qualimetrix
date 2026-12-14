@@ -15,6 +15,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\ResettableVisitorInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorCallableScope;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorMethodTrackingTrait;
+use Qualimetrix\Core\Ast\CaptureInvocation;
 use Qualimetrix\Core\Path\RelativePath;
 
 /**
@@ -463,31 +464,32 @@ final class HalsteadVisitor extends NodeVisitorAbstract implements DeclarationIn
         }
 
         // Method/function names are operands only for invocations. A first-class
-        // callable or a partial application does not execute the target and has
-        // its own operator.
+        // callable or a partial application has its own operator and executes
+        // the target only when the pipe or an immediate call, whose own operator
+        // is the call, consumes it at once.
         if ($node instanceof Expr\MethodCall && $node->name instanceof Node\Identifier) {
-            if ($node->isPartialFunctionApplication()) {
+            if (!CaptureInvocation::invokes($node)) {
                 return null;
             }
 
             return 'method:' . $node->name->toString();
         }
         if ($node instanceof Expr\NullsafeMethodCall && $node->name instanceof Node\Identifier) {
-            if ($node->isPartialFunctionApplication()) {
+            if (!CaptureInvocation::invokes($node)) {
                 return null;
             }
 
             return 'method:' . $node->name->toString();
         }
         if ($node instanceof Expr\StaticCall && $node->name instanceof Node\Identifier) {
-            if ($node->isPartialFunctionApplication()) {
+            if (!CaptureInvocation::invokes($node)) {
                 return null;
             }
 
             return 'method:' . $node->name->toString();
         }
         if ($node instanceof Expr\FuncCall && $node->name instanceof Node\Name) {
-            if ($this->isCloneWithCall($node) || $node->isPartialFunctionApplication()) {
+            if ($this->isCloneWithCall($node) || !CaptureInvocation::invokes($node)) {
                 return null;
             }
 

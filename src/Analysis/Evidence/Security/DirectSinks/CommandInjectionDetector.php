@@ -8,6 +8,7 @@ use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Expr\ShellExec;
 use PhpParser\Node\Name;
+use Qualimetrix\Core\Ast\CaptureInvocation;
 
 /**
  * Detects command injection patterns: a superglobal reaching a command
@@ -40,7 +41,7 @@ final readonly class CommandInjectionDetector
      */
     public function detectInFuncCall(FuncCall $node): array
     {
-        if (!$node->name instanceof Name || $node->isFirstClassCallable()) {
+        if (!$node->name instanceof Name) {
             return [];
         }
 
@@ -50,9 +51,9 @@ final readonly class CommandInjectionDetector
             return [];
         }
 
-        // A partial application binds these values now and passes them to the
-        // sink when the closure runs, so bound arguments are read as well.
-        foreach ($node->getRawArgs() as $arg) {
+        // A closure called later receives the arguments a partial application
+        // binds now; one called at once receives the supplied ones as well.
+        foreach (CaptureInvocation::arguments($node) ?? $node->getRawArgs() as $arg) {
             if (!$arg instanceof Arg) {
                 continue;
             }

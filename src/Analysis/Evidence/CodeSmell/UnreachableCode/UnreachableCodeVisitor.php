@@ -14,6 +14,8 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\ResettableVisitorInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorCallableScope;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorMethodTrackingTrait;
+use Qualimetrix\Core\Ast\CaptureInvocation;
+use Qualimetrix\Core\Ast\CaptureMarking;
 use Qualimetrix\Core\Path\RelativePath;
 
 /**
@@ -224,17 +226,22 @@ final class UnreachableCodeVisitor extends NodeVisitorAbstract implements Declar
     }
 
     /**
-     * throw and exit/die; `\exit()` / `\die()` parse as function calls since PHP 8.4.
+     * throw and exit/die; `\exit()` / `\die()` parse as function calls since PHP 8.4,
+     * and an `exit(...)` the pipe or an immediate call consumes exits as well.
      */
     private function isTerminalExpression(Expr $expr): bool
     {
         if ($expr instanceof Expr\Throw_ || $expr instanceof Expr\Exit_) {
             return true;
         }
+        $consumed = CaptureMarking::consumed($expr);
+        if ($consumed !== null) {
+            return $this->isTerminalExpression($consumed);
+        }
 
         return $expr instanceof Expr\FuncCall
             && $expr->name instanceof Node\Name
-            && !$expr->isPartialFunctionApplication()
+            && CaptureInvocation::invokes($expr)
             && \in_array($expr->name->toLowerString(), ['exit', 'die'], true);
     }
 }

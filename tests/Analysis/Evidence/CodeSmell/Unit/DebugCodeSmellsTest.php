@@ -11,6 +11,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\CodeSmell\Debug\DebugCodeSmells;
+use Qualimetrix\Core\Ast\CaptureMarking;
 
 #[CoversClass(DebugCodeSmells::class)]
 final class DebugCodeSmellsTest extends TestCase
@@ -19,7 +20,7 @@ final class DebugCodeSmellsTest extends TestCase
     public function itRecognizesOutputCallsButNotReturnModeOrDebugApis(): void
     {
         $calls = (new NodeFinder())->findInstanceOf(
-            (new ParserFactory())->createForHostVersion()->parse('<?php var_dump($x); var_export($x, true); function dump() { dd($x); }') ?? [],
+            self::marked((new ParserFactory())->createForNewestSupportedVersion()->parse('<?php var_dump($x); var_export($x, true); function dump() { dd($x); }') ?? []),
             FuncCall::class,
         );
         $smells = new DebugCodeSmells();
@@ -33,7 +34,7 @@ final class DebugCodeSmellsTest extends TestCase
     public function itDoesNotTreatPartialApplicationOfAnOutputFunctionAsDebugCode(): void
     {
         $calls = (new NodeFinder())->findInstanceOf(
-            (new ParserFactory())->createForHostVersion()->parse('<?php var_dump(?); print_r(?, true); dd(?, ...); var_dump($x);') ?? [],
+            self::marked((new ParserFactory())->createForNewestSupportedVersion()->parse('<?php var_dump(?); print_r(?, true); dd(?, ...); var_dump($x);') ?? []),
             FuncCall::class,
         );
         $smells = new DebugCodeSmells();
@@ -47,10 +48,28 @@ final class DebugCodeSmellsTest extends TestCase
     }
 
     #[Test]
+    public function itTreatsAnOutputCaptureCalledAtOnceAsDebugCode(): void
+    {
+        $calls = (new NodeFinder())->find(
+            self::marked((new ParserFactory())->createForNewestSupportedVersion()->parse('<?php $x |> var_dump(?); $x |> var_dump(...); (print_r(?))($x); dd(...)($x); $x |> print_r(?, true); $x |> var_export(?, return: true); print_r(?, true)(value: $x); print_r(return: ?, value: true)(...$flags); print_r(value: $x, return: ?)(true);') ?? []),
+            static fn(\PhpParser\Node $node): bool => $node instanceof FuncCall && $node->name instanceof \PhpParser\Node\Name,
+        );
+        $smells = new DebugCodeSmells();
+
+        $found = [];
+        foreach ($calls as $call) {
+            \assert($call instanceof FuncCall);
+            $found[] = $smells->location($call, 'file')?->type;
+        }
+
+        self::assertSame(['debug_code', 'debug_code', 'debug_code', 'debug_code', null, null, null, 'debug_code', null], $found);
+    }
+
+    #[Test]
     public function itDetectsDebugZvalDump(): void
     {
         $calls = (new NodeFinder())->findInstanceOf(
-            (new ParserFactory())->createForHostVersion()->parse('<?php debug_zval_dump($x);') ?? [],
+            self::marked((new ParserFactory())->createForNewestSupportedVersion()->parse('<?php debug_zval_dump($x);') ?? []),
             FuncCall::class,
         );
         $smells = new DebugCodeSmells();
@@ -66,7 +85,7 @@ final class DebugCodeSmellsTest extends TestCase
     {
         // var_dump(), dd() and dump() print every argument: a second `true` is one more printed value.
         $calls = (new NodeFinder())->findInstanceOf(
-            (new ParserFactory())->createForHostVersion()->parse('<?php var_dump($x, true); dd($x, true); dump($x, true); print_r($x, true); var_export($x, TRUE); print_r($x, return: true); var_export($x, false);') ?? [],
+            self::marked((new ParserFactory())->createForNewestSupportedVersion()->parse('<?php var_dump($x, true); dd($x, true); dump($x, true); print_r($x, true); var_export($x, TRUE); print_r($x, return: true); var_export($x, false);') ?? []),
             FuncCall::class,
         );
         $smells = new DebugCodeSmells();
@@ -83,7 +102,7 @@ final class DebugCodeSmellsTest extends TestCase
     public function itAppliesTheNamedReturnFlagOnlyToFunctionsThatHaveOne(): void
     {
         $calls = (new NodeFinder())->findInstanceOf(
-            (new ParserFactory())->createForHostVersion()->parse('<?php dump($x, return: true); dd($x, return: true); var_dump($x, return: true); print_r($x, return: true);') ?? [],
+            self::marked((new ParserFactory())->createForNewestSupportedVersion()->parse('<?php dump($x, return: true); dd($x, return: true); var_dump($x, return: true); print_r($x, return: true);') ?? []),
             FuncCall::class,
         );
         $smells = new DebugCodeSmells();
@@ -98,7 +117,7 @@ final class DebugCodeSmellsTest extends TestCase
     public function itDoesNotDetectDebugBacktraceBecauseItOnlyReturnsData(): void
     {
         $calls = (new NodeFinder())->findInstanceOf(
-            (new ParserFactory())->createForHostVersion()->parse('<?php debug_backtrace(); debug_print_backtrace();') ?? [],
+            self::marked((new ParserFactory())->createForNewestSupportedVersion()->parse('<?php debug_backtrace(); debug_print_backtrace();') ?? []),
             FuncCall::class,
         );
         $smells = new DebugCodeSmells();
@@ -112,10 +131,22 @@ final class DebugCodeSmellsTest extends TestCase
     {
         // Function aliases are still read as written by this detector.
         $calls = (new NodeFinder())->findInstanceOf(
-            (new ParserFactory())->createForHostVersion()->parse('<?php use function var_dump as vd; vd($x);') ?? [],
+            self::marked((new ParserFactory())->createForNewestSupportedVersion()->parse('<?php use function var_dump as vd; vd($x);') ?? []),
             FuncCall::class,
         );
 
         self::assertNull((new DebugCodeSmells())->location($calls[0], 'file'));
+    }
+
+    /**
+     * @param array<\PhpParser\Node> $ast
+     *
+     * @return array<\PhpParser\Node>
+     */
+    private static function marked(array $ast): array
+    {
+        CaptureMarking::mark($ast);
+
+        return $ast;
     }
 }

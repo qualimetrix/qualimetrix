@@ -1162,6 +1162,8 @@ architecture:
         - 'Qualimetrix\Core\FileTarget\TemporarySibling'
     - name: core-neutral
       patterns:
+        - 'Qualimetrix\Core\Ast\CaptureInvocation'
+        - 'Qualimetrix\Core\Ast\CaptureMarking'
         - 'Qualimetrix\Core\Ast\FileParserInterface'
         - 'Qualimetrix\Core\Ast\NameResolution'
         - 'Qualimetrix\Core\Ast\ParseException'
@@ -1718,6 +1720,7 @@ architecture:
     analysis-evidence-maintainability:
       - analysis-evidence-measurement
       - analysis-finding
+      - core-neutral
       - core-path
       - core-symbol
       - external

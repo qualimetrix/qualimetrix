@@ -356,7 +356,8 @@ contents and PHPDoc do not supply receiver types.
 
 > **Note:** Global functions contribute separate response identities; property
 > hooks contribute members. These adapt the original C&K class metric to PHP.
-> First-class callables, PHP 8.6 partial applications and dynamic method
+> First-class callables and PHP 8.6 partial applications are excluded unless
+> the pipe or an immediate call runs them at once; dynamic method
 > names are excluded, as are nested
 > anonymous-class bodies and expressions outside methods. Unread traits add
 > no invented methods; unresolved invocation targets retain their known

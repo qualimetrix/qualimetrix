@@ -11,6 +11,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\CodeSmell\ControlFlow\ChainOfAttempts;
 use Qualimetrix\Analysis\Evidence\CodeSmell\ControlFlow\ControlFlowSmells;
+use Qualimetrix\Core\Ast\CaptureMarking;
 
 #[CoversClass(ControlFlowSmells::class)]
 final class ControlFlowSmellsTest extends TestCase
@@ -86,6 +87,18 @@ PHP);
     }
 
     #[Test]
+    public function itTreatsCountOrExitCapturesCalledAtOnceAsInvocations(): void
+    {
+        $smells = new ControlFlowSmells();
+        $locations = [];
+        foreach ($this->nodes('<?php while ($items |> count(...)) {} while ((count(?))($items)) {} $code |> \\exit(?); (\\die(...))(1);') as $node) {
+            array_push($locations, ...$smells->locations($node, 'file'));
+        }
+
+        self::assertSame(['count_in_loop', 'count_in_loop', 'exit', 'exit'], array_column($locations, 'type'));
+    }
+
+    #[Test]
     public function itRecognizesAChainAttemptEndingInABranchThatEndsTheIteration(): void
     {
         $loop = $this->firstForeach(<<<'PHP'
@@ -139,6 +152,18 @@ PHP);
     /** @return list<\PhpParser\Node> */
     private function nodes(string $code): array
     {
-        return array_values((new NodeFinder())->findInstanceOf((new ParserFactory())->createForHostVersion()->parse($code) ?? [], \PhpParser\Node::class));
+        return array_values((new NodeFinder())->findInstanceOf(self::marked((new ParserFactory())->createForNewestSupportedVersion()->parse($code) ?? []), \PhpParser\Node::class));
+    }
+
+    /**
+     * @param array<\PhpParser\Node> $ast
+     *
+     * @return array<\PhpParser\Node>
+     */
+    private static function marked(array $ast): array
+    {
+        CaptureMarking::mark($ast);
+
+        return $ast;
     }
 }

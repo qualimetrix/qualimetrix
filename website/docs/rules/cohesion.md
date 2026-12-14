@@ -93,9 +93,11 @@ selections and class overrides; an unread trait is reported, not assumed empty.
     entries, and the callees of those are ordinary. A closure, arrow function or
     first-class callable created in the constructor or in a helper runs after
     construction, so the method it names stays in the graph (a PHP 8.6 partial
-    application counts as a first-class callable); every closure counts
-    this way, even one invoked at once (`array_map`), which keeps its callees in
-    the graph. A helper that hands state on registers behavior and stays as well:
+    application counts as a first-class callable). A first-class callable or
+    partial application that the pipe operator or an immediate call runs at once
+    (`1 |> $this->init(?)`) is a call made now, like `$this->init(1)`. Every
+    closure counts as running later, even one invoked at once (`array_map`),
+    which keeps its callees in the graph. A helper that hands state on registers behavior and stays as well:
     it touches a property inside a closure, arrow function or nested function (by
     name or dynamically), binds a property or its element or member by reference
     (on either side of `=&`, as an array element, as a `foreach` value or through

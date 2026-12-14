@@ -105,6 +105,7 @@ final class RepeatedExpressions
             'Expr_New', 'Expr_Yield', 'Expr_YieldFrom', 'Expr_PreInc', 'Expr_PreDec',
             'Expr_PostInc', 'Expr_PostDec', 'Expr_Assign', 'Expr_AssignOp', 'Expr_AssignRef',
             'Expr_ShellExec', 'Expr_Eval', 'Expr_Exit', 'Expr_Print', 'Expr_Include', 'Expr_Throw',
+            'Expr_BinaryOp_Pipe',
         ], true);
     }
 

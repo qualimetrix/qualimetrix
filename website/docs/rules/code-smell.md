@@ -162,7 +162,7 @@ Return mode (`var_export($value, true)`, `print_r($value, return: true)`) is exe
 
 `debug_backtrace()` is not flagged: it returns the trace instead of printing it and is a common part of error handling.
 
-A first-class callable (`var_dump(...)`) or a PHP 8.6 partial application (`print_r(?, true)`) is not flagged: it creates a closure and prints nothing where it is written. A closure the pipe operator calls at once (`$x |> var_dump(?)`) is not flagged either.
+A first-class callable (`var_dump(...)`) or a PHP 8.6 partial application (`print_r(?, true)`) kept for later is not flagged: it creates a closure and prints nothing where it is written. One called at once is a call: `$x |> var_dump(?)` and `(var_dump(...))($x)` are flagged, `$x |> print_r(?, true)` is return mode and is not. The same holds for `exit`/`die` (`$code |> exit(...)` is flagged and ends reachability for [Unreachable Code](#unreachable-code)) and for `count()` in a loop condition.
 
 <!-- llms:skip-end -->
 
