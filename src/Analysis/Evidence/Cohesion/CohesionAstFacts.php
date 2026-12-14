@@ -20,7 +20,11 @@ use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\Foreach_;
 use Qualimetrix\Core\Ast\CaptureInvocation;
 
-/** Captures what method bodies do for class cohesion: own property accesses, state hand-offs, own call edges and references. */
+/**
+ * Captures what method bodies do for class cohesion: own property accesses, state hand-offs, own call edges and references.
+ *
+ * @qmx-threshold coupling.cbo 21 -- An AST fact extractor names each node type it reads; telling a deferred call edge from an immediate one adds the neutral invocation query, and a finite ceiling still reports one more node vocabulary.
+ */
 final class CohesionAstFacts
 {
     /**

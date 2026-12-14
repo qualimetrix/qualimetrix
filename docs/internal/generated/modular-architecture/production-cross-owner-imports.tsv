@@ -265,8 +265,6 @@ Qualimetrix\Analysis\Evidence\Cohesion\CohesionFactProjectionTrait	Analysis.Evid
 Qualimetrix\Analysis\Evidence\Cohesion\CohesionFactProjectionTrait	Analysis.Evidence.Cohesion	Qualimetrix\Core\Path\RelativePath	Core.Path	contract
 Qualimetrix\Analysis\Evidence\Cohesion\CohesionFactProjectionTrait	Analysis.Evidence.Cohesion	Qualimetrix\Core\Symbol\SymbolPath	Core.Symbol	contract
 Qualimetrix\Analysis\Evidence\Cohesion\CohesionMethodReachability	Analysis.Evidence.Cohesion	Qualimetrix\Core\Symbol\ClassNameSpelling	Core.Symbol	contract
-Qualimetrix\Analysis\Evidence\Cohesion\CohesionOwnCalls	Analysis.Evidence.Cohesion	Qualimetrix\Core\Ast\CaptureInvocation	Core.Neutral	contract
-Qualimetrix\Analysis\Evidence\Cohesion\CohesionOwnCalls	Analysis.Evidence.Cohesion	Qualimetrix\Core\Ast\CaptureMarking	Core.Neutral	contract
 Qualimetrix\Analysis\Evidence\Cohesion\CohesionTraitComposition	Analysis.Evidence.Cohesion	Qualimetrix\Core\Symbol\ClassNameSpelling	Core.Symbol	contract
 Qualimetrix\Analysis\Evidence\Cohesion\CohesionTraitComposition	Analysis.Evidence.Cohesion	Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitDefinitionFacts	Core.Symbol	contract
 Qualimetrix\Analysis\Evidence\Cohesion\CohesionTraitComposition	Analysis.Evidence.Cohesion	Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitMethodSource	Core.Symbol	contract

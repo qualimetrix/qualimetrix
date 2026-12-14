@@ -19281,10 +19281,6 @@
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Cohesion\\CohesionAstFacts"
         },
         {
-          "owner": "Analysis.Evidence.Cohesion",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Cohesion\\CohesionOwnCalls"
-        },
-        {
           "owner": "Analysis.Evidence.Complexity",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Complexity\\Cognitive\\CognitiveComplexityVisitor"
         },
@@ -19319,10 +19315,6 @@
         {
           "owner": "Analysis.Evidence.CodeSmell",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CodeSmell\\UnreachableCode\\UnreachableCodeVisitor"
-        },
-        {
-          "owner": "Analysis.Evidence.Cohesion",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Cohesion\\CohesionOwnCalls"
         },
         {
           "owner": "Analysis.Evidence.Measurement",

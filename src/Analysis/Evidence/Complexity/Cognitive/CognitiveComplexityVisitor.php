@@ -405,7 +405,7 @@ final class CognitiveComplexityVisitor extends NodeVisitorAbstract implements De
 
     private function recursionIncrement(Node $node, string $unit): int
     {
-        if (isset($this->recursionCounted[$unit]) || !$this->isRecursiveCall($node, $unit)) {
+        if (isset($this->recursionCounted[$unit]) || $node instanceof CallLike && !CaptureInvocation::invokes($node) || !$this->isRecursiveCall($node, $unit)) {
             return 0;
         }
 
@@ -494,7 +494,7 @@ final class CognitiveComplexityVisitor extends NodeVisitorAbstract implements De
     private function isRecursiveCall(Node $node, string $unit): bool
     {
         $scope = $this->scopes[$unit] ?? null;
-        if ($scope === null || $node instanceof CallLike && !CaptureInvocation::invokes($node)) {
+        if ($scope === null) {
             return false;
         }
 

@@ -84,9 +84,9 @@ Per-site decisions under the Metrics Policy:
 - A capture called with arguments the target refuses (a surplus argument to an
   internal function, an unknown name) throws at run time but still counts as an
   invocation: an over-approximation that can only add a finding.
-- Cohesion's own-class references read `get_class($this)` and
-  `get_called_class()` through the primitive too, so `$this |> get_class(...)`
-  names the own class.
+- Identity facts that read call arguments without asking whether the call runs
+  are unchanged: cohesion's own-class references do not recognise
+  `$this |> get_class(...)` as naming the own class.
 - A future site that tells a call from a capture asks `CaptureInvocation`; a
   test that drives a visitor directly must call `CaptureMarking::mark()` after
   parsing.

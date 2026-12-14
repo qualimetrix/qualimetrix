@@ -56,12 +56,11 @@ final class AttemptWork
                     return CaptureInvocation::invokes($node);
                 }
 
-                return $node instanceof New_
-                    || $node instanceof Pipe
-                    || $node instanceof Include_
-                    || $node instanceof Throw_
-                    || $node instanceof ShellExec
-                    || $node instanceof Eval_;
+                // A pipe always calls its right side.
+                return array_any(
+                    [New_::class, Pipe::class, Include_::class, Throw_::class, ShellExec::class, Eval_::class],
+                    static fn(string $work): bool => $node instanceof $work,
+                );
             }
         };
 
