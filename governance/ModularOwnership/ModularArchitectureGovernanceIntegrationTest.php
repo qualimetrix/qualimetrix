@@ -106,12 +106,12 @@ final class ModularArchitectureGovernanceIntegrationTest extends TestCase
             'php bin/qmx check src/ --baseline=qmx-baseline.json --fail-on=warning --memory-limit=512M',
             $scripts['selfcheck:analysis'],
         );
-        self::assertContains(
-            "python3 -m unittest discover -s scripts/phpunit-aggregate/tests -p 'test_*.py'",
-            $this->scriptSteps($scripts, 'test:cross-tool'),
-        );
-        self::assertContains(
-            "python3 -m unittest discover -s scripts/check-code-parallel/tests -p 'test_*.py'",
+        self::assertSame(
+            [
+                'python3 --version',
+                "python3 -m unittest discover -s scripts/cross-tool-comparison/tests -p 'test_*.py'",
+                'python3 scripts/check-code-parallel/check-code-parallel.py --python-tests',
+            ],
             $this->scriptSteps($scripts, 'test:cross-tool'),
         );
         self::assertSame(
@@ -166,17 +166,27 @@ import sys
 
 with open(sys.argv[1], encoding='utf-8') as source:
     tree = ast.parse(source.read())
-assignments = [
-    node.value
-    for node in tree.body
-    if isinstance(node, ast.Assign)
-    and any(isinstance(target, ast.Name) and target.id == 'COMMANDS' for target in node.targets)
-]
-if len(assignments) != 1:
-    raise ValueError('Expected one literal COMMANDS assignment')
-commands = ast.literal_eval(assignments[0])
+
+def commands_for(name):
+    assignments = [
+        node.value
+        for node in tree.body
+        if isinstance(node, ast.Assign)
+        and any(isinstance(target, ast.Name) and target.id == name for target in node.targets)
+    ]
+    if len(assignments) != 1:
+        raise ValueError(f'Expected one literal {name} assignment')
+    return ast.literal_eval(assignments[0])
+
+expected = tuple(
+    ('python3', '-m', 'unittest', 'discover', '-s', f'scripts/{name}/tests', '-p', 'test_*.py')
+    for name in ('phpunit-aggregate', 'check-code-parallel')
+)
+if tuple(command for _, command in commands_for('PYTHON_TESTS')) != expected:
+    raise ValueError('Expected both coordinator test discoveries in failure priority order')
+
 scripts = []
-for _, command in commands:
+for _, command in commands_for('COMMANDS'):
     if len(command) != 2 or command[0] != 'composer':
         raise ValueError('Expected a composer script command')
     scripts.append(command[1])

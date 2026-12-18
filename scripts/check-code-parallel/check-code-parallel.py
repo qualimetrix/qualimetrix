@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run PHPStan beside documentation, artifact and self-analysis checks.
+"""Run independent validation commands or the two coordinator test suites.
 
 Each child writes to regular files, so verbose output cannot block either
 process. Normal output is published when the whole child process group is gone,
@@ -24,6 +24,10 @@ ROOT = Path(__file__).resolve().parents[2]
 COMMANDS = (
     ("phpstan", ("composer", "phpstan")),
     ("check:remaining", ("composer", "check:remaining")),
+)
+PYTHON_TESTS = (
+    ("phpunit-aggregate", ("python3", "-m", "unittest", "discover", "-s", "scripts/phpunit-aggregate/tests", "-p", "test_*.py")),
+    ("check-code-parallel", ("python3", "-m", "unittest", "discover", "-s", "scripts/check-code-parallel/tests", "-p", "test_*.py")),
 )
 SHUTDOWN_GRACE_SECONDS = 30.0
 # Long enough for a descendant that flushes and exits just after its leader;
@@ -73,6 +77,8 @@ def group_alive(process: subprocess.Popen[bytes]) -> bool:
 def stop_groups(
     children: Sequence[Child],
     grace_seconds: float,
+    *,
+    drain: bool = False,
 ) -> str | None:
     """Attempt cleanup of every group and report the first OS refusal.
 
@@ -102,7 +108,7 @@ def stop_groups(
 
     owned = [index for index, child in enumerate(children) if child.process is not None]
     for index in owned:
-        if not children[index].group_stopped:
+        if not drain and not children[index].group_stopped:
             try:
                 signal_group(children[index].process, signal.SIGTERM)
             except OSError as error:
@@ -128,6 +134,8 @@ def stop_groups(
         child = children[index]
         if child.group_stopped or not inspect(index):
             continue
+        if drain:
+            errors.append(f"{child.name} did not finish cleanup; nested sessions may still be running")
         try:
             signal_group(child.process, signal.SIGKILL)
         except OSError as error:
@@ -272,6 +280,7 @@ def run_checks(
     stdout: BinaryIO | None = None,
     stderr: BinaryIO | None = None,
     shutdown_grace_seconds: float = SHUTDOWN_GRACE_SECONDS,
+    drain: bool = False,
 ) -> int:
     """Wait for every command; a failure does not cancel its peers."""
     if stdout is None:
@@ -321,7 +330,7 @@ def run_checks(
 
                 if launch_error is not None or interrupted is not None:
                     cleanup_attempted = True
-                    cleanup_error = stop_groups(children, shutdown_grace_seconds)
+                    cleanup_error = stop_groups(children, shutdown_grace_seconds, drain=drain)
                 else:
                     while any(child.process is not None and not child.published for child in children):
                         if interrupted is not None:
@@ -339,7 +348,7 @@ def run_checks(
                     if interrupted is not None or cleanup_error is not None:
                         cleanup_attempted = True
                         # The inspection refusal that started cleanup stays the reported cause.
-                        stop_error = stop_groups(children, shutdown_grace_seconds)
+                        stop_error = stop_groups(children, shutdown_grace_seconds, drain=drain)
                         cleanup_error = cleanup_error or stop_error
             finally:
                 # An unexpected Python exception must not orphan the checks.
@@ -347,7 +356,7 @@ def run_checks(
                     interrupted is not None
                     or any(child.process is not None and child.exit_code is None for child in children)
                 ):
-                    cleanup_error = stop_groups(children, shutdown_grace_seconds) or cleanup_error
+                    cleanup_error = stop_groups(children, shutdown_grace_seconds, drain=drain) or cleanup_error
 
             if cleanup_attempted:
                 publish_all(children, stdout, stderr)
@@ -373,6 +382,13 @@ def run_checks(
 
 
 def main() -> int:
+    if sys.argv[1:] == ["--python-tests"]:
+        # TERM bypasses unittest's finally blocks, leaving its separate
+        # process groups alive. Let both suites drain within the cleanup grace.
+        return run_checks(PYTHON_TESTS, drain=True)
+    if sys.argv[1:]:
+        print("usage: check-code-parallel.py [--python-tests]", file=sys.stderr)
+        return REFUSAL_EXIT
     return run_checks()
 
 

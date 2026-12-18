@@ -30,6 +30,82 @@ SPEC.loader.exec_module(MODULE)
 
 
 class CheckCodeParallelTest(unittest.TestCase):
+    def test_expired_drain_refuses_to_certify_nested_cleanup(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            command = [sys.executable, "-c", "import time; time.sleep(10)"]
+            child = MODULE.Child("tests", command, root / "out", root / "err")
+            with subprocess.Popen(command, start_new_session=True) as process:
+                child.process = process
+                try:
+                    refusal = MODULE.stop_groups([child], 0, drain=True)
+                    self.assertIn("nested sessions", refusal)
+                    self.assertEqual(-signal.SIGKILL, process.poll())
+                finally:
+                    process.kill()
+
+    def test_python_mode_runs_both_discoveries_in_failure_priority_order(self) -> None:
+        with patch.object(sys, "argv", [str(SCRIPT), "--python-tests"]), patch.object(
+            MODULE, "run_checks", return_value=7,
+        ) as run:
+            self.assertEqual(7, MODULE.main())
+        run.assert_called_once_with(tuple(
+            (name, ("python3", "-m", "unittest", "discover", "-s", f"scripts/{name}/tests", "-p", "test_*.py"))
+            for name in ("phpunit-aggregate", "check-code-parallel")
+        ), drain=True)
+
+    def test_interrupted_python_suites_can_reap_their_own_children(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            script = root / "scripts/check-code-parallel/check-code-parallel.py"
+            script.parent.mkdir(parents=True)
+            script.write_bytes(SCRIPT.read_bytes())
+            for name in ("phpunit-aggregate", "check-code-parallel"):
+                tests = root / "scripts" / name / "tests"
+                tests.mkdir(parents=True)
+                (tests / "test_nested.py").write_text("""
+import subprocess, sys, time, unittest
+from pathlib import Path
+
+class Cleanup(unittest.TestCase):
+    def test_nested(self):
+        name = Path(__file__).parents[1].name
+        child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(10)"], start_new_session=True)
+        try:
+            marker = Path(name + ".tmp")
+            marker.write_text(str(child.pid))
+            marker.rename(name)
+            deadline = time.monotonic() + 4
+            while not Path("finish").exists():
+                if time.monotonic() > deadline:
+                    self.fail("parent did not release fixture")
+                time.sleep(.01)
+        finally:
+            child.terminate()
+            child.wait()
+""")
+            for sig in (signal.SIGINT, signal.SIGTERM):
+                markers = [root / name for name in ("phpunit-aggregate", "check-code-parallel")]
+                proc = subprocess.Popen([sys.executable, str(script), "--python-tests"], cwd=root,
+                                        stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                try:
+                    wait_for_files(markers)
+                    proc.send_signal(sig)
+                    (root / "finish").touch()
+                    output = proc.communicate(timeout=5)
+                    self.assertEqual(128 + sig, proc.returncode, output)
+                    for marker in markers:
+                        self.assertFalse(process_is_running(int(marker.read_text())))
+                finally:
+                    (root / "finish").unlink(missing_ok=True)
+                    if proc.poll() is None:
+                        proc.kill()
+                        proc.communicate()
+                    for marker in markers:
+                        if marker.exists():
+                            kill_group_if_running(int(marker.read_text()))
+                            marker.unlink()
+
     def test_review_broken_stdout_during_interrupt_cannot_abort_group_cleanup(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -407,7 +483,7 @@ class CheckCodeParallelTest(unittest.TestCase):
                 "    raise SystemExit(0)",
                 "signal.signal(signal.SIGTERM, finish)",
                 "Path(sys.argv[2]).write_text('ready')",
-                "while True: time.sleep(1)",
+                "time.sleep(10)",
             ))
             for child, command in zip(children, (
                 [sys.executable, "-c", "import time; time.sleep(30)"],
@@ -523,7 +599,7 @@ class CheckCodeParallelTest(unittest.TestCase):
                 "    raise SystemExit(0)",
                 "signal.signal(signal.SIGTERM, stop)",
                 "Path(sys.argv[1]).write_text('ready')",
-                "while True: time.sleep(1)",
+                "time.sleep(10)",
             ))
             commands = [
                 ("fast", [sys.executable, "-c", program, str(ready_files[0]), "0", "-", "fast output", "-", "-"]),
