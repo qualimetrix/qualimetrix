@@ -60,9 +60,11 @@ final class CacheKeyGeneratorTest extends TestCase
         $key1 = $this->key();
 
         // A metadata-only timestamp change must not invalidate the AST cache.
-        sleep(1);
-        touch($this->tempFile);
+        $mtime = filemtime($this->tempFile);
+        self::assertNotFalse($mtime);
+        self::assertTrue(touch($this->tempFile, $mtime - 60));
         clearstatcache(true, $this->tempFile);
+        self::assertSame($mtime - 60, filemtime($this->tempFile));
 
         $key2 = $this->key();
 
