@@ -108,6 +108,24 @@ composer phpstan   # Static analysis
 composer check     # Full validation
 ```
 
+For a local edit to Complexity, Cohesion or Design, run the subject tests
+alongside the aggregation and CLI checks from the repository root:
+
+```bash
+subject=Complexity  # or Cohesion or Design
+vendor/bin/phpunit -c phpunit.xml.dist --no-coverage \
+  --exclude-group=benchmark --exclude-group=live-freshness --exclude-group=finding-gate-e2e \
+  "tests/Analysis/Evidence/$subject/Unit" "tests/Analysis/Evidence/$subject/Integration" \
+  tests/Analysis/Evidence/Measurement/Integration/Aggregation/MetricInvariantTest.php \
+  tests/Analysis/Evidence/Measurement/Integration/Aggregation/GoldenFileAggregationTest.php \
+  tests/Infrastructure/Console/Functional/Check/CheckCommandTest.php
+```
+
+This is a focused check. It omits other consumers, governance and static
+analysis. Run `composer check` before review. For Finding Gate or corpus
+changes, also run `composer check:gate`; see the [gate guide](finding-gate/README.md)
+for comparisons against a reference revision.
+
 ## License
 
 MIT

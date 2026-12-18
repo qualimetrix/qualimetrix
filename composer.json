@@ -109,8 +109,7 @@
         "test:cross-tool": [
             "python3 --version",
             "python3 -m unittest discover -s scripts/cross-tool-comparison/tests -p 'test_*.py'",
-            "python3 -m unittest discover -s scripts/phpunit-aggregate/tests -p 'test_*.py'",
-            "python3 -m unittest discover -s scripts/check-code-parallel/tests -p 'test_*.py'"
+            "python3 scripts/check-code-parallel/check-code-parallel.py --python-tests"
         ],
         "dangling-names": "python3 scripts/dangling-test-names.py",
         "build:js": "cd html-report && npm run build",

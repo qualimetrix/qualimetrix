@@ -11,6 +11,18 @@ selection, deadlines and failure rules. Once both start, the coordinator waits f
 one exits nonzero; a launch refusal cancels any started peer. The first failing
 command in the fixed order determines the nonzero exit code.
 
+`composer test:cross-tool` runs the comparison tests first, then invokes
+`check-code-parallel.py --python-tests` to run the PHPUnit aggregate and
+parallel coordinator Python tests together. Each uses its own temporary
+directories. The aggregate tests take precedence if both fail. This pair
+stays after PHPUnit: Python imports can create bytecode files under the
+test directories copied by the architecture refusal tests.
+
+An interrupted Python pair can take up to 30 seconds to finish. If a
+test runner still needs to be killed, the coordinator reports a cleanup
+refusal (exit 2): it cannot certify that a test's separate sessions have
+exited. Long-lived fixture processes have their own time limits.
+
 The full-validation CI job also uses this coordinator for its independent
 Composer, documentation and report-template dependency installations, after
 setting up their runtimes. It waits for all three and fails if any installation
@@ -33,7 +45,9 @@ The remaining-check Composer process disables its own process timeout, as
 the previous complete check did. That setting is local to each Composer
 process, so the child declares it explicitly; leaf-tool deadlines remain.
 
-On SIGINT or SIGTERM, the coordinator sends TERM to all owned process groups,
+On SIGINT or SIGTERM, the coordinator sends TERM to owned process groups
+(except in `--python-tests` mode, where tests need to finish their own
+cleanup of processes in separate sessions),
 waits up to 30 seconds for the complete groups, sends KILL to any survivors,
 reaps every direct child, and only then publishes the captures if every group
 is proven gone. If one group remains unreadable, no interrupt capture is
