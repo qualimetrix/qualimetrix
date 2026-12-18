@@ -28,9 +28,8 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  * a namespaced namesake — has no telling suffix at all, so it is anchored at
  * the root instead: `\Writer`, the way PHP itself writes it.
  *
- * These labels are for reading only. Machine consumers must use the fully
- * qualified names from `Cycle::toStructuredData()`, and the cycle's identity
- * comes from `Cycle::getClasses()`.
+ * These labels are for reading only: the cycle's identity comes from the
+ * fully qualified names of `Cycle::getClasses()`.
  */
 final readonly class CycleMemberLabels
 {

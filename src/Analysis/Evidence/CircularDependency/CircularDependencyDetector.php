@@ -17,9 +17,9 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  *
  * Tarjan's algorithm yields a unique SCC *partition*, but the order of members
  * within an SCC — and the order of the SCCs themselves — depends on the graph
- * traversal order, which in turn depends on file discovery order. Since the
- * first class of a cycle becomes the finding's symbol path (and therefore its
- * baseline hash), that ordering is normalised here:
+ * traversal order, which in turn depends on file discovery order. The
+ * displayed path and the order of reported cycles must not depend on it, so
+ * that ordering is normalised here:
  *
  * - members of each SCC are sorted by their canonical symbol key, so the first
  *   member is the lexicographically smallest one (the cycle *representative*);
@@ -105,7 +105,7 @@ class CircularDependencyDetector
         foreach ($this->sccs as $scc) {
             if (\count($scc) > 1) {
                 // Canonical member order: the smallest key becomes the cycle
-                // representative, making the cycle identity traversal-independent.
+                // representative, making the displayed path traversal-independent.
                 sort($scc, \SORT_STRING);
                 $representative = $scc[0];
 
