@@ -318,7 +318,7 @@ final class SurfaceComparisonTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->root = SyntheticTree::create(SyntheticTree::clean());
+        $this->root = SyntheticTree::fixture(SyntheticTree::clean(), candidate: false);
     }
 
     protected function tearDown(): void
