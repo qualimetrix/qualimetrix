@@ -104,7 +104,7 @@ wiring, reflection, events and string class names are invisible. Every output sa
   - unreached counts with a Symfony entry-point config;
   - a manual sample of 20 unreached classes, classified as truly unused or used
     dynamically. The measured precision goes into the docs.
-- Runtime: per rule, on the largest private application.
+- Runtime: per rule, on the largest corpus application.
 
 ## Definition of done
 
