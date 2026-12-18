@@ -205,11 +205,25 @@ condition. When an issue closes, drop its line here.
 - [#164](https://github.com/qualimetrix/qualimetrix/issues/164) hardcoded-credentials misses lowercase dotted secret phrases
 - [#166](https://github.com/qualimetrix/qualimetrix/issues/166) Duplication can report one copy in two overlapping groups
 
+### Architecture views campaign
+
+Stages 01–03 can run in parallel; 04 → 05 → 06 → 07 → 08 run in order. Stage 09 is #171.
+
+- [#240](https://github.com/qualimetrix/qualimetrix/issues/240) Architecture views campaign: overview, shared decisions and code enumerations
+- [#241](https://github.com/qualimetrix/qualimetrix/issues/241) Stage 01: acceptance corpus and refuting experiment
+- [#242](https://github.com/qualimetrix/qualimetrix/issues/242) Stage 02: discoverability and explanations
+- [#243](https://github.com/qualimetrix/qualimetrix/issues/243) Stage 03: architecture-only run
+- [#244](https://github.com/qualimetrix/qualimetrix/issues/244) Stage 04: views
+- [#245](https://github.com/qualimetrix/qualimetrix/issues/245) Stage 05: group cycles and acyclicity
+- [#246](https://github.com/qualimetrix/qualimetrix/issues/246) Stage 06: debt identity and drift events
+- [#247](https://github.com/qualimetrix/qualimetrix/issues/247) Stage 07: snapshot and query CLI
+- [#248](https://github.com/qualimetrix/qualimetrix/issues/248) Stage 08: reachability and entry points
+
 ### Product improvements
 
 - [#168](https://github.com/qualimetrix/qualimetrix/issues/168) Report-target preflight is best-effort
 - [#169](https://github.com/qualimetrix/qualimetrix/issues/169) `--format=metrics` key vocabularies and class owner
-- [#171](https://github.com/qualimetrix/qualimetrix/issues/171) Dependency graph: PHPDoc types as dependency edges
+- [#171](https://github.com/qualimetrix/qualimetrix/issues/171) Dependency graph: PHPDoc types as dependency edges (stage 09 of #240)
 - [#172](https://github.com/qualimetrix/qualimetrix/issues/172) Dependency graph: global functions as nodes
 - [#173](https://github.com/qualimetrix/qualimetrix/issues/173) New-findings-only CI gate against a base revision
 - [#174](https://github.com/qualimetrix/qualimetrix/issues/174) Phar as a required check and the Docker image built from it
