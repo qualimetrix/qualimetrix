@@ -54,9 +54,12 @@ Circular dependencies cause real problems:
 
 ### How a cycle is identified
 
-A cycle has no natural starting point, so one member is picked as its representative: the first fully qualified class name of the cycle in byte order (`Beta` before `alpha`, since uppercase sorts first). The violation is reported against that class, the displayed path starts and ends there, and the baseline entry is keyed by it.
+A cycle has no natural starting point, so one member is picked as its representative: the first fully qualified class name of the cycle in byte order (`Beta` before `alpha`, since uppercase sorts first). The displayed path starts and ends there.
 
-The choice is deliberate rather than incidental. It depends only on the names of the classes in the cycle, so adding or removing unrelated files never re-keys an existing cycle and never silently invalidates its baseline entry. A change to the cycle's own membership can still re-key it -- that is unavoidable under any choice of representative.
+The violation itself belongs to the project, not to a class: it has no file location, and its identity -- the baseline key -- is the complete sorted list of the cycle's members (the strongly connected component), not the representative. Both depend only on the names of the classes in the cycle, so adding or removing unrelated files never re-keys an existing cycle and never silently invalidates its baseline entry. Two consequences follow:
+
+- A new dependency between classes that are already members leaves the cycle's identity and size unchanged, so the cycle is not reported as new. It can shorten the displayed path, but the baseline does not show debt added inside a known cycle.
+- A change of membership re-keys the cycle. A class joining or leaving it, or two cycles merging into one, produces a new finding, and the entries of the previous cycles become stale. The displayed path of a merged cycle is still the shortest loop through its representative, so it need not show the dependency that joined the cycles.
 
 The representative is not "the cause" of the cycle: every class in a cycle participates equally. Note also that the displayed path is the **shortest** loop through the representative, not a tour of every member -- a class that only lies on a longer route back does not appear in it. The `(N classes)` counter in the message is the authoritative size of the cycle.
 
@@ -74,18 +77,7 @@ rather than the useless `Service → Service → Service`. Disambiguation is com
 
 For cycles in the `large` category (21+ classes), the message truncates the displayed path to the first 5 members plus `... (N more)`, and the recommendation truncates further, to 3, when pointing at entry-point classes to focus on. A loop short enough to fit is printed whole -- the displayed loop can be much shorter than the cycle it belongs to.
 
-!!! info
-    The recommendation also carries a `Cycle data:` JSON trailer meant for AI agent consumption rather than reading. Its `cycle` array uses fully qualified class names -- the short labels used elsewhere are ambiguous across namespaces and would defeat automated processing. `length` is the number of distinct classes; `category` is `small` (2-5), `medium` (6-20), or `large` (21+).
-
-    ```json
-    {
-      "cycle": ["App\\Billing\\Service", "App\\Orders\\Service", "App\\Billing\\Service"],
-      "length": 2,
-      "category": "small"
-    }
-    ```
-
-Cycle *identity* -- the violation's symbol path and the baseline key -- is unaffected by any of this: it still comes from the representative class described above.
+Cycle *identity* -- the baseline key -- is unaffected by any of this: it is the member list described above.
 
 ### Options
 
