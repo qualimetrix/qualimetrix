@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-18
+
 ### Breaking
 
 - `code-smell.error-suppression` `allowed_functions` now matches the function a suppressed call invokes, by its resolved lower-case name, and the finding names it the same way: `@vd($x)` after `use function var_dump as vd` is `var_dump`, `@Foo\bar()` in namespace `App` is `app\foo\bar`, `@namespace\unlink()` is `app\unlink`, not `unlink`. Migration: list a namespaced function by its fully qualified name, and the target instead of an alias.
@@ -1885,7 +1887,8 @@ Initial release.
 [0.9.0]: https://github.com/qualimetrix/qualimetrix/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/qualimetrix/qualimetrix/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/qualimetrix/qualimetrix/compare/v0.7.0...v0.7.1
-[Unreleased]: https://github.com/qualimetrix/qualimetrix/compare/v0.32.1...HEAD
+[Unreleased]: https://github.com/qualimetrix/qualimetrix/compare/v0.33.0...HEAD
+[0.33.0]: https://github.com/qualimetrix/qualimetrix/compare/v0.32.1...v0.33.0
 [0.32.1]: https://github.com/qualimetrix/qualimetrix/compare/v0.32.0...v0.32.1
 [0.32.0]: https://github.com/qualimetrix/qualimetrix/compare/v0.31.0...v0.32.0
 [0.31.0]: https://github.com/qualimetrix/qualimetrix/compare/v0.30.0...v0.31.0
