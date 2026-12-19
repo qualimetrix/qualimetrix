@@ -1123,8 +1123,8 @@ and graph ends; install-only classes do not enlarge that population. ASCII
 case variants resolve to observed spelling, and parser-observed high-byte names
 work. Only an empty normalized name is refused before analysis; other unknown
 input exits 3 after lookup even with disabled policy. Informational answers exit 0.
-Configure all layer-policy rules, including `architecture.group-cycle`, in YAML; this command does not add
-the check command's `--disable-rule` option.
+Enable or disable layer-policy rules, including `architecture.group-cycle`,
+in YAML. This command has no `--disable-rule` option.
 
 `--view` filters only this answer. Unknown names exit 3, including `default` with no views. `check` always evaluates all views for the selected rules.
 

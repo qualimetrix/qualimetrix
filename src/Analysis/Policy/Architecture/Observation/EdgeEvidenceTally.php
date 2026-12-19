@@ -138,20 +138,25 @@ final class EdgeEvidenceTally
             return;
         }
 
-        $this->recordAllowed($edge, $admitted);
+        if ($edge->certain) {
+            $this->allowed?->add($from, $to, $edge->dependency);
+        }
+        $this->recordAllowedSite($edge, $admitted);
     }
 
     /** @param array<string, bool> $admitted */
-    private function recordAllowed(LayerEdge $edge, array $admitted): void
+    private function recordAllowedSite(LayerEdge $edge, array $admitted): void
     {
-        if ($edge->certain) {
-            $this->allowed?->add($edge->fromMatch->layerName, $edge->toMatch->layerName, $edge->dependency);
+        $internal = $admitted[ArchitectureChannels::INTERNAL_ACCESS] ?? false;
+        $cycle = $admitted[ArchitectureChannels::GROUP_CYCLE] ?? false;
+        if (!$internal && !$cycle) {
+            return;
         }
         if ($this->isInternal($edge->toMatch, $edge->dependency)) {
-            if ($admitted[ArchitectureChannels::INTERNAL_ACCESS] ?? false) {
+            if ($internal) {
                 $this->internal[] = $edge;
             }
-        } elseif ($admitted[ArchitectureChannels::GROUP_CYCLE] ?? false) {
+        } elseif ($cycle) {
             $this->publicSites[] = $edge;
         }
     }
