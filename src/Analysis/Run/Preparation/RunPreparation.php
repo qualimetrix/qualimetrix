@@ -78,57 +78,58 @@ final class RunPreparation
         $profiler = $this->profiler;
 
         $profiler->start('analysis', 'pipeline');
+        try {
+            $pathList = $configuration->paths;
 
-        $pathList = $configuration->paths;
+            $this->logger->info('Starting analysis', [
+                'paths' => array_map(static fn(AbsolutePath $p): string => $p->value(), $pathList),
+            ]);
 
-        $this->logger->info('Starting analysis', [
-            'paths' => array_map(static fn(AbsolutePath $p): string => $p->value(), $pathList),
-        ]);
+            $populationPublication = $this->rulePublication->publication();
+            $discovery = $this->discover($configuration);
+            $discoveryPopulation = $this->unmatchedExcludeAudit->population(
+                $discovery->measuredScope->judgement(),
+                $populationPublication,
+            );
+            $collection = $this->collectWithTraitRetry($discovery->files, $discovery->publishedByInput, $configuration, $mode);
 
-        $populationPublication = $this->rulePublication->publication();
-        $discovery = $this->discover($configuration);
-        $discoveryPopulation = $this->unmatchedExcludeAudit->population(
-            $discovery->measuredScope->judgement(),
-            $populationPublication,
-        );
-        $collection = $this->collectWithTraitRetry($discovery->files, $discovery->publishedByInput, $configuration, $mode);
+            // Phase 5: Circular dependency preparation.
+            $this->ruleProducerPreparation->prepareCircularDependencies(
+                $collection->graph,
+                $profiler,
+            );
 
-        // Phase 5: Circular dependency preparation.
-        $this->ruleProducerPreparation->prepareCircularDependencies(
-            $collection->graph,
-            $profiler,
-        );
+            // Phase 6: File-set inspection.
+            $inspectionFailures = $this->ruleProducerPreparation->inspectFiles(
+                $collection->files,
+                $configuration->projectRoot,
+                $discovery->publishedByInput,
+            );
 
-        // Phase 6: File-set inspection.
-        $inspectionFailures = $this->ruleProducerPreparation->inspectFiles(
-            $collection->files,
-            $configuration->projectRoot,
-            $discovery->publishedByInput,
-        );
+            // Phase 6.5: hand this run's inline directives to their owning
+            // capability, so the rule that reports on them reads prepared state
+            // rather than receiving it through the shared analysis context.
+            $this->inlineDirectiveRun->prepare(
+                $collection->suppressions,
+                $collection->thresholdOverrides,
+                $collection->thresholdDiagnostics,
+            );
 
-        // Phase 6.5: hand this run's inline directives to their owning
-        // capability, so the rule that reports on them reads prepared state
-        // rather than receiving it through the shared analysis context.
-        $this->inlineDirectiveRun->prepare(
-            $collection->suppressions,
-            $collection->thresholdOverrides,
-            $collection->thresholdDiagnostics,
-        );
-
-        $context = new AnalysisContext(
-            metrics: $collection->repository,
-            dependencyGraph: $collection->graph,
-            namespaceTree: $collection->measurements->namespaceTree,
-            thresholdOverrides: $collection->thresholdOverrides,
-            projectScope: $discovery->measuredScope->judgement(),
-        );
-        $unmatchedTypeWarning = $this->ruleProducerPreparation->unmatchedTypeWarning(
-            $context->projectScope,
-            $populationPublication,
-        );
-        $ruleExecution = $this->executeRules($context, $unmatchedTypeWarning);
-
-        $profiler->stop('analysis');
+            $context = new AnalysisContext(
+                metrics: $collection->repository,
+                dependencyGraph: $collection->graph,
+                namespaceTree: $collection->measurements->namespaceTree,
+                thresholdOverrides: $collection->thresholdOverrides,
+                projectScope: $discovery->measuredScope->judgement(),
+            );
+            $unmatchedTypeWarning = $this->ruleProducerPreparation->unmatchedTypeWarning(
+                $context->projectScope,
+                $populationPublication,
+            );
+            $ruleExecution = $this->executeRules($context, $unmatchedTypeWarning);
+        } finally {
+            $profiler->stop('analysis');
+        }
 
         $coverage = $discovery->coverage(
             analyzedFiles: $collection->analyzedFiles,
@@ -208,8 +209,11 @@ final class RunPreparation
                 $this->logger->debug('Starting collection phase', ['files' => \count($files)]);
 
                 $this->profiler->start('collection', 'pipeline');
-                $collectionResult = $this->collectionOrchestrator->collect($files, $repository, $configuration->projectRoot, $mode);
-                $this->profiler->stop('collection');
+                try {
+                    $collectionResult = $this->collectionOrchestrator->collect($files, $repository, $configuration->projectRoot, $mode);
+                } finally {
+                    $this->profiler->stop('collection');
+                }
 
                 $this->logPhaseCompleted('Collection', $phaseStartTime, [
                     'processed' => $collectionResult->filesAnalyzed,
