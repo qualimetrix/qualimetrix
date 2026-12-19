@@ -81,9 +81,9 @@ final class LayerDeclarationSelectionDoorsTest extends TestCase
     }
 
     #[Test]
-    public function itBuildsDeclarationEvidenceWhenBothOtherConsumersAreDisabled(): void
+    public function itBuildsDeclarationEvidenceWhenAllOtherConsumersAreDisabled(): void
     {
-        file_put_contents($this->directory . '/qmx.yaml', "\nrules:\n  architecture.layer-violation:\n    enabled: false\n  architecture.unassigned-class:\n    enabled: false\n", \FILE_APPEND);
+        file_put_contents($this->directory . '/qmx.yaml', "\nrules:\n  architecture.layer-violation:\n    enabled: false\n  architecture.unassigned-class:\n    enabled: false\n  architecture.internal-access:\n    enabled: false\n", \FILE_APPEND);
         [$exit, $report, $display] = $this->check([]);
         self::assertSame(2, $exit, $display);
         self::assertContains('architecture.coverage-gap', array_column($report['violations'], 'rule'));

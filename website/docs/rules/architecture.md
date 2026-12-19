@@ -1087,6 +1087,7 @@ the JSON response has this form:
 `meta` contains the tool/version, timestamp and documentation addresses.
 `fqn` is the observed spelling, not the query spelling. `edgeEndOnly` is true
 when the name was observed only in graph state rather than analysed declarations.
+Such names retain their layer matches but cannot trigger `architecture.potential-shadow`.
 `assigned` is null when no layer matched; with non-empty `undecided`, that
 means the run could not tell, rather than that no layer claims the class.
 `contenders` names the possible owners and `chainStopsAt` names unread links.
@@ -1237,8 +1238,9 @@ To suppress a layer violation, address the exact channel: `@qmx-ignore architect
     per exact target declaration. These count units share occurrence identity
     from view, exact source, logical target and dependency kind; selecting or renaming
     target files cannot change it. An unknown target's physical file and
-    declaration cardinality cannot be inferred. A narrowed Run-reach population
-    retains its matched accepted level as `not-compared`, with ordinary severity.
+    declaration cardinality cannot be inferred. A comparable source file can
+    establish a present edge during `check`. Proving its absence or lowering
+    its accepted count requires coverage of the whole recorded region.
     Symbol/namespace controls judge the source of each projection.
     Next-line/file controls use the physical dependency site. Repeated identical
     edges retain one count-bounded baseline identity without using its presentation line.

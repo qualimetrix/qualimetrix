@@ -722,8 +722,8 @@ classes and collapsing duplicate exact declarations through the repository's
 native logical roster.
 
 `UnmatchedExcludeDiagnostic::forInertClauses(evidence, channelName, context, populationDeclaration)`
-aggregates expanded instances before one admission per authored exclude clause.
-`clauses(evidence, context)` tests namespace scope before pending lifecycle; an
+admits each authored exclude clause once before aggregating expanded instances.
+`admittedClauses()` tests namespace scope before pending lifecycle; an
 inactive pending clause is unjudged, while an absent exclude is outside the
 roster. Its `populationGates()` contributes the lifecycle predicate to the
 producer's complete declaration. The matched/excluded/unanswered comparison

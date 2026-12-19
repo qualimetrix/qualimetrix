@@ -405,6 +405,7 @@ final class LayerAssignmentCommandTest extends TestCase
     {
         $configPath = $this->writeConfig([
             ['vendor', ['Vendor\\Lib\\**']],
+            ['specific', ['Vendor\\Lib\\Thing']],
         ]);
         $this->declareClassExtending('App\\Child', 'Vendor\\Lib\\Thing');
 
@@ -420,6 +421,24 @@ final class LayerAssignmentCommandTest extends TestCase
         self::assertSame('Vendor\\Lib\\Thing', $decoded['fqn']);
         self::assertSame('vendor', $decoded['views'][0]['assigned']['layer']);
         self::assertTrue($decoded['edgeEndOnly']);
+        self::assertSame('specific', $decoded['views'][0]['shadowed'][0]['layer']);
+        self::assertFalse($decoded['views'][0]['shadowed'][0]['reported']);
+
+        $text = $this->newTester();
+        self::assertSame(Command::SUCCESS, $text->execute(['fqn' => 'Vendor\\Lib\\Thing', '--config' => $configPath]));
+        self::assertStringContainsString('specific', $text->getDisplay());
+        self::assertStringNotContainsString('architecture.potential-shadow', $text->getDisplay());
+
+        $this->declareClasses(['Vendor\\Lib\\Thing']);
+        $local = $this->newTester();
+        self::assertSame(Command::SUCCESS, $local->execute([
+            'fqn' => 'Vendor\\Lib\\Thing',
+            '--config' => $configPath,
+            '--format' => 'json',
+        ], ['capture_stderr_separately' => true]));
+        $declared = json_decode($local->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertFalse($declared['edgeEndOnly']);
+        self::assertTrue($declared['views'][0]['shadowed'][0]['reported']);
     }
 
     /**

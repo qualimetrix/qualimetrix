@@ -474,13 +474,17 @@ or formula is refused. A metric formula is a grammar, so a name map does not
 silently rewrite its expressions.
 Architecture symbol paths cover shorthand and named-view layers, including
 `exposes` on the layer itself and the existing criteria inside `exclude`.
-The gate translates literal FQNs only. For a wildcard or capture it refuses
+The gate translates literal FQNs in list entries only. In those entries,
+for a wildcard or capture it refuses
 an FQN map if the pattern contains either spelling or either spelling starts
 with the literal prefix before the first `*`, `?` or `{`.
 This conservative check can reject a disjoint suffix; a
 pattern without a literal prefix rules out any FQN map. File paths containing
 `/` or `.` do not trigger this check. The gate does not prove equivalence of
-subtree membership after a rename.
+subtree membership after a rename. Scalar shorthand for criteria such as
+`patterns` and `exclude.patterns` is outside this check: it can pass through
+unchanged even when a rename changes which classes it matches. Write such
+criteria as lists in cases used with symbol maps.
 
 `PhpInputMap` translates named qmx directive targets in real comments and
 exact executable FQNs or explicitly aliased imports. Backtick/fenced examples
