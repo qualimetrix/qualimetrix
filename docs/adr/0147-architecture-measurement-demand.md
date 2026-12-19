@@ -28,6 +28,13 @@ the graph's exact declaration population, both owners' distinct trait
 checks and local callable bindings for inline controls. Discard method
 body facts before retaining file results.
 
+Use sequential execution for declaration collection when the worker count
+is automatic. A serialization round trip for each file reproduces the extra
+memory retained by the coordinator even without a pool. Smaller batches and
+fewer workers still leave the coordinator holding all decoded results.
+Explicit worker counts retain the requested execution model. This trades
+parallel speed and per-file fault isolation for lower default memory use.
+
 ## Consequences
 
 The completed run supplies the reason for omitted measurements. Reports

@@ -13,7 +13,13 @@ its constructor rejects a negative programmatic count with
 `InvalidArgumentException`. The schema keeps authored provenance when
 refusing the same count through a pure `IntegerJudgement` declaration.
 
-**Worker count.** `WorkerCountDetector` reads `NUMBER_OF_PROCESSORS` only on
+**Worker count.** With no configured count, `StrategySelector` validates
+CPU detection for both modes and keeps declaration collection in-process.
+This avoids retaining deserialized file results in the coordinator. Explicit
+counts still apply to both modes. An in-process memory fatal ends the run;
+only a separate worker can isolate that failure to one file.
+
+`WorkerCountDetector` reads `NUMBER_OF_PROCESSORS` only on
 Windows, accepting a positive decimal integer within PHP's integer range and
 refusing another authored value. On Linux it takes the smaller of the CPU
 stanza count and `Cpus_allowed_list`. It then caps that count by the smallest

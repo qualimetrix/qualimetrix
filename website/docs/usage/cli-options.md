@@ -696,7 +696,10 @@ bin/qmx check src/ --report=git:main..HEAD --report-strict
 
 ### `--workers`, `-w`
 
-Control parallel processing. Default: auto-detect based on CPU count.
+Control parallel processing. By default, full measurement uses CPU detection.
+Architecture checks that skip numeric metrics run in one process unless you
+set a worker count. This saves memory, but a memory fatal ends the whole run.
+Use `--workers=2` to isolate file processing in workers when memory permits.
 
 ```bash
 # Disable parallel processing (single process)
@@ -710,7 +713,7 @@ bin/qmx check src/ --workers=4
 ```
 
 !!! tip
-    Use `--workers=1` for debugging or single-process environments. `--workers=0` disables parallelism (sequential execution); auto-detect is the default when omitted. Worker transport uses processes, not threads or forks. It requires `proc_open` and, outside Windows, `ext-posix`. On an eligible run, an explicit count above one refuses with environment exit 3 if the first worker cannot start or answer within 10 seconds; automatic selection warns and falls back to sequential processing. `NUMBER_OF_PROCESSORS` is read only on Windows and must be a positive decimal integer there.
+    Use `--workers=1` for debugging or single-process environments. `--workers=0` disables parallelism (sequential execution). Worker transport uses processes, not threads or forks. It requires `proc_open` and, outside Windows, `ext-posix`. On an eligible run, an explicit count above one refuses with environment exit 3 if the first worker cannot start or answer within 10 seconds; automatic selection warns and falls back to sequential processing. `NUMBER_OF_PROCESSORS` is read only on Windows and must be a positive decimal integer there.
 
 ### `--memory-limit`
 

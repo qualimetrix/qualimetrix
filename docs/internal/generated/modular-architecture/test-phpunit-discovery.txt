@@ -14747,11 +14747,13 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\SequentialStrategyTest::itReturnsEmptyArrayForNoFiles
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\StrategySelectorTest::itDisablesWorkerCacheWhenTheOwnerConfigurationDisablesIt
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\StrategySelectorTest::itFallsBackToSequentialForAMissingProjectRoot
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\StrategySelectorTest::itKeepsAutomaticDeclarationCollectionInProcessOnlyForThatInvocation
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\StrategySelectorTest::itOpensTheCacheBeforeReturningTheSequentialStrategy
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\StrategySelectorTest::itPassesTheOwnerCacheConfigurationToParallelWorkers
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\StrategySelectorTest::itSelectsAndConfiguresParallelForAnExplicitWorkerCount
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\StrategySelectorTest::itSelectsSequentialForOneWorker
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\StrategySelectorTest::itSelectsSequentialForZeroWorkers
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\StrategySelectorTest::itValidatesAutomaticCpuInputAndHonoursExplicitDeclarationWorkers
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\WorkerCountDetectorTest::itCapsTheWorkerCountByTheControlGroupQuota"cgroup namespace inaccessible own path uses mount root"
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\WorkerCountDetectorTest::itCapsTheWorkerCountByTheControlGroupQuota"cgroup v1 three CPUs"
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\WorkerCountDetectorTest::itCapsTheWorkerCountByTheControlGroupQuota"cgroup v1 unlimited"

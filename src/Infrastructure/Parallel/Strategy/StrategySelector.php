@@ -43,7 +43,8 @@ final class StrategySelector implements StrategySelectorInterface
      * Returns the configured strategy; parallel worker startup is judged during execution.
      *
      * Configures the strategy based on:
-     * - workers setting (null = auto-detect, 0/1 = sequential, >1 = parallel)
+     * - workers setting (null = automatic, 0/1 = sequential, >1 = parallel)
+     * - collection mode (automatic declaration collection stays in-process)
      * - projectRoot (required for parallel processing)
      * - cacheDir (optional, for AST caching in workers)
      */
@@ -70,6 +71,14 @@ final class StrategySelector implements StrategySelectorInterface
         $workerCount = $requestedWorkers === null
             ? $this->workerCountDetector->detect()
             : $requestedWorkers;
+
+        // Deserializing every file's facts can cost more memory than collecting
+        // declarations in-process. Still validate automatic CPU inputs above.
+        if ($requestedWorkers === null && $mode === CollectionMode::Declarations) {
+            $this->logger->debug('StrategySelector: collecting declarations in-process');
+
+            return $this->sequentialStrategy;
+        }
 
         // If only 1 worker detected, use sequential
         if ($workerCount <= 1) {
