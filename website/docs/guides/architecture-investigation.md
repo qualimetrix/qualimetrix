@@ -38,7 +38,7 @@ bin/qmx check src/ --namespace='subtree:App\Domain\Order'
 The namespace view shows per-namespace health, child namespaces, and the worst classes within that scope. Look for namespaces with health below 50 (Poor or Critical).
 
 !!! note
-    You may see two scores: a **rolled-up** score (including sub-namespaces) and a **direct** score (only classes directly in that namespace). A namespace with rolled-up 79.7% but direct 39.5% means the direct classes are problematic, while sub-namespaces are fine.
+    Repeat the command with `--namespace='exact:App\Domain\Order'` to inspect just the named namespace. Compare its health and worst classes with the subtree report. A healthier subtree can hide problems in the parent.
 
 ### Step 3: Investigate Specific Classes
 
@@ -351,6 +351,7 @@ For CI pipelines or AI-assisted architecture reviews, the JSON output provides s
 bin/qmx check src/ --format=json --workers=1
 
 # Step 2: Deep dive into a specific namespace
+bin/qmx check src/ --namespace='exact:App\Domain' --format=json --workers=1
 bin/qmx check src/ --namespace='subtree:App\Domain' --format=json --workers=1
 
 # Step 3: Raw metrics for custom analysis
@@ -359,13 +360,13 @@ bin/qmx check src/ --format=metrics --workers=1
 
 ### Most Useful JSON Fields
 
-| Field                                                                                         | Purpose                                                           |
-| --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `health.*`                                                                                    | Quick project health assessment across 5 dimensions               |
-| `worstNamespaces[].healthScores`                                                              | Identifies the worst dimension per namespace                      |
-| `worstClasses[].metrics.{coupling.cbo, cohesion.tcc, complexity.wmc, maintainability.mi.avg}` | Class-level diagnosis                                             |
-| `violationsMeta.byRule`                                                                       | Violation distribution without needing all individual violations  |
-| `health.overall.directScore`                                                                  | Distinguishes "this namespace is bad" from "its children are bad" |
+| Field                                                                                         | Purpose                                                               |
+| --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `health.*`                                                                                    | Quick project health assessment across 5 dimensions                   |
+| `worstNamespaces[].healthScores`                                                              | Identifies the worst dimension per namespace                          |
+| `worstClasses[].metrics.{coupling.cbo, cohesion.tcc, complexity.wmc, maintainability.mi.avg}` | Class-level diagnosis                                                 |
+| `violationsMeta.byRule`                                                                       | Violation distribution without needing all individual violations      |
+| `health.overall.score`                                                                        | Compare the `exact:` and `subtree:` reports when scores are available |
 
 !!! tip
     JSON includes all findings by default. Check `violationsMeta.truncated` before interpreting a limited list. Use `--namespace` to focus on one subtree.

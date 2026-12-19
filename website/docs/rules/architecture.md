@@ -1142,7 +1142,7 @@ final class UserController
 }
 ```
 
-With the policy `controller: [service]`, this produces one violation per use-site (constructor type hint, plus any method call) under `architecture.layer-violation`.
+With `controller: [service]`, the `UserRepository` constructor type creates a forbidden dependency. Calling `find()` on the instance adds no separate edge.
 
 **Allowed — go through the service layer:**
 
@@ -1181,9 +1181,13 @@ final class UserPresenter
 
 <!-- llms:skip-end -->
 
-<!-- llms:skip-begin -->
 ### Suppression
 
+Text reports show the source line recorded for the dependency. For a multiline
+`instanceof`, this is the start of the expression, which can precede the type
+name. Use that line when placing a next-line suppression.
+
+<!-- llms:skip-begin -->
 Per-class or per-method `@qmx-ignore` works the same way as for any other rule:
 
 ```php
@@ -1198,6 +1202,7 @@ final class LegacyAdminController
     // ...
 }
 ```
+<!-- llms:skip-end -->
 
 To suppress a layer violation, address the exact channel: `@qmx-ignore architecture.layer-violation` on the source declaration suppresses its outgoing projections. A target annotation does not suppress them and may be unused when its coverage can be judged. `architecture.layer-violation.*` matches nothing; `architecture.*` also reaches independent circular-dependency. Project diagnostics have their separate [selection doors](#layer-declaration).
 
@@ -1226,9 +1231,6 @@ rules:
 
 The framework (`RuleOptionsBuild`) extracts `suppress_namespaces` / `suppress_paths` for producers that report on code before building their Options. The exception is a producer whose every channel is project-scoped, such as `architecture.circular-dependency`, `architecture.layer-declaration` and `architecture.unassigned-class`: a non-empty list on it is refused at load (exit 3), because its findings are about the project and cannot be addressed by path or namespace. For cycles, narrow what counts as an edge with `ignore-relations` (see above); the rule's page says what else applies. Per-rule exclusions are counted and reported like those of other rules; see [Visibility](../getting-started/configuration.md#rules).
 
-<!-- llms:skip-end -->
-
-<!-- llms:skip-begin -->
 ### Implementation notes
 
 - **Six membership criteria, default `match: any`.** Membership is decided by `patterns`, `suffix`, `attributes`, `member_attributes`, `implements`, `extends` — combined per-entry via `match: any` (default) or `match: all`. The default lets the rule meet legacy code where naming and namespace conventions are inconsistent. See [ADR 0059](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0059-declared-layer-policy-and-architecture-governance.md) for the rationale.
@@ -1236,13 +1238,11 @@ The framework (`RuleOptionsBuild`) extracts `suppress_namespaces` / `suppress_pa
 - **Templates expand by observed binding tuples, after collection.** A template layer like `'domain-{module}'` is expanded by `LayerExpansionStage` (which runs between Collection and RuleExecution), producing one concrete `LayerDefinition` per binding tuple actually observed in the codebase — never the cartesian product of distinct values. Capture-binding in the allow-list (`'app-{m}': ['domain-{m}']`) ships in the same release as the templates themselves, not as a follow-up. See [ADR 0059](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0059-declared-layer-policy-and-architecture-governance.md).
 - **`relations:` is a whitelist; aliases expand reflectively.** Long-form allow targets accept a `relations:` list that constrains which `DependencyType` kinds are permitted. Direct values are validated against `DependencyType::cases()` reflectively, so adding a new dependency kind to the collector automatically becomes accepted in YAML. There is no `forbid_relations:` — whitelist-only avoids resolution ambiguity and the maintenance cost of a parallel enum.
 - **Vendor namespaces are first-class layers.** Name patterns work on external edge ends. `extends` and `implements` follow exactly placed installed declarations as data; missing, conflicting or cut branches remain undecidable. Own attributes of an unanalysed external declaration are not inferred from its ancestry. Place a namespace-pattern fallback before an unresolved criterion when that is the intended policy.
-- **Same-layer dependencies are always allowed** in the MVP. Sub-module isolation within a single layer is deferred to Phase 2.
+- **Same-layer dependencies are always allowed.** Use separate layers to enforce a boundary between submodules.
 - **Exact source and logical target occurrences.** A forbidden dependency is attributed to its exact source declaration. Zero owned targets gives one count unit; owned targets give one unit per exact target declaration, all sharing the source/logical-target/dependency-kind occurrence. A narrowed population does not tighten the accepted count.
 - **Out-of-layer ends are silently ignored** for layer-violation purposes. Their count is reported separately via the `coverage-gap` mode, which splits it: classes every declared criterion answered "no" about, and classes some criterion could not be answered for at all. Assignments that stand on a layer the run could not fully answer are not part of the gap; [`architecture.doubted-assignment`](#doubted-assignment) counts them.
-- **Default-enabled, but inert without layers.** The rule reports `enabled: true` by default and short-circuits when `architecture.layers` is empty, so projects without architecture configuration see zero overhead.
+- **Enabled by default.** With no declared layers, the rule reports no layer violations. Other rules can still require the dependency graph.
 - **Safety nets, not ambiguity errors.** The previous specificity-based algorithm rejected ambiguous configurations at load time. Under declaration-order matching, ambiguity does not exist — the order disambiguates — but the user can still **misorder** layers. Two diagnostics catch this: `architecture.unreachable-layer` (a layer that captured nothing) and `architecture.potential-shadow` (an earlier layer that silently stole classes from a later one). Both are configuration diagnostics — they fail the run unconditionally and have no severity option (see the note under [Coverage modes](#coverage-modes)). See the dedicated sections above.
-
-<!-- llms:skip-end -->
 
 ### Limitations / Future work
 
