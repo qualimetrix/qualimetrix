@@ -29,14 +29,16 @@ final readonly class ControlCaseRun
         $findings = $diagnostics = $stale = [];
         foreach ($rows as $row) {
             Assert::assertIsArray($row);
+            Assert::assertArrayHasKey('view', $row);
             if ($row['channel'] === 'baseline.unused-entry' && str_contains($row['message'], ' is stale:')) {
+                Assert::assertNull($row['view']);
                 $stale[] = $row['message'];
                 continue;
             }
             $diagnostics[] = $row;
             $findings[] = [
                 $row['channel'],
-                $row['view'] ?? '',
+                $row['view'],
                 $row['symbol'],
                 $row['edge']['target'] ?? null,
                 $row['edge']['type'] ?? null,
@@ -80,16 +82,24 @@ final readonly class ControlCaseRun
         return self::json($tester);
     }
 
-    public function assigned(string $case, string $config, string $fqn): ?string
+    public function assigned(string $case, string $config, string $fqn, string $view = 'default'): ?string
     {
         $tester = $this->execute($case, LayerAssignmentCommand::class, [
             'fqn' => $fqn,
+            '--view' => $view,
             '--config' => $config,
             '--format' => 'json',
         ]);
         Assert::assertSame(0, $tester->getStatusCode(), $tester->getDisplay() . $tester->getErrorOutput());
 
-        return self::json($tester)['assigned']['layer'] ?? null;
+        $views = self::json($tester)['views'];
+        Assert::assertIsList($views);
+        Assert::assertCount(1, $views);
+        Assert::assertSame($view, $views[0]['view']);
+        Assert::assertArrayHasKey('assigned', $views[0]);
+        $assigned = $views[0]['assigned'];
+
+        return $assigned === null ? null : $assigned['layer'];
     }
 
     private function check(string $case, string $config, ?string $baseline, string $format): CommandTester

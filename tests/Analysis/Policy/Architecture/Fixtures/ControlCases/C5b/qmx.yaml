@@ -2,13 +2,17 @@ paths: [src]
 cache: { enabled: false }
 parallel: { workers: 0 }
 architecture:
-  coverage: ignore
-  layers:
-    - name: "contract-{ctx}"
-      patterns: ['App\{ctx}\Contract\**']
-    - name: "{ctx}"
-      patterns: ['App\{ctx}\**']
-  allow:
-    '{ctx}':
-      - target: 'contract-{ctx}'
-        allow_cross_instance: true
+  views:
+    contexts:
+      acyclic: false
+      coverage: error
+      layers:
+        - name: billing
+          patterns: ['App\Billing']
+          exposes: ['App\Billing\Contract\**']
+        - name: orders
+          patterns: ['App\Orders']
+          exposes: ['App\Orders\Contract\**']
+      allow:
+        billing: [orders]
+        orders: [billing]

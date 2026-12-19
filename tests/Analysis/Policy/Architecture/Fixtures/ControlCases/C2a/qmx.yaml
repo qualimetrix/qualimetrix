@@ -2,9 +2,18 @@ paths: [src]
 cache: { enabled: false }
 parallel: { workers: 0 }
 architecture:
-  coverage: ignore
-  layers:
-    - name: "commerce-billing-domain"
-      patterns: ['App\Commerce\Billing\Domain']
-    - name: "commerce-orders-api"
-      patterns: ['App\Commerce\Orders\Api']
+  views:
+    roles:
+      coverage: ignore
+      layers:
+        - name: "domain"
+          patterns: ['App\Commerce\*\Domain\**']
+        - name: "api"
+          patterns: ['App\Commerce\*\Api\**']
+    subjects:
+      coverage: ignore
+      layers:
+        - name: "billing"
+          patterns: ['App\Commerce\Billing']
+        - name: "orders"
+          patterns: ['App\Commerce\Orders']

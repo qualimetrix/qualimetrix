@@ -18,7 +18,7 @@ use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ControlCaseRun;
 final class AcceptedCyclesTest extends TestCase
 {
     private const string ROOT = __DIR__ . '/../Fixtures/ControlCases/';
-    private const array CYCLE = ['architecture.circular-dependency', '', '(project)', null, null, null];
+    private const array CYCLE = ['architecture.circular-dependency', null, '(project)', null, null, null];
 
     #[Test]
     public function itAcceptsTheC6eShortcutInsideAnExistingCycle(): void

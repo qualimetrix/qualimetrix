@@ -75,7 +75,7 @@ final class GitMembershipTest extends TestCase
         $result = $run->run($repo, 'qmx.yaml', $baseline);
         self::assertSame(0, $result->exitCode, $result->stderr);
         self::assertSame([
-            [self::CHANNEL, '', 'App\Shipping\TariffPolicy', self::TARGET, 'property_type', 11],
+            [self::CHANNEL, 'default', 'App\Shipping\TariffPolicy', self::TARGET, 'property_type', 11],
         ], $result->findings);
         self::assertCount(1, $result->staleEntries);
         self::assertStringContainsString('App\Billing\TariffPolicy', $result->staleEntries[0]);
@@ -88,7 +88,7 @@ final class GitMembershipTest extends TestCase
         $repo = self::base('C7a');
         $before = (new ControlCaseRun())->run($repo, 'qmx.yaml');
         self::assertSame([
-            [self::CHANNEL, '', 'App\Billing\TariffPolicy', self::TARGET, 'property_type', 11],
+            [self::CHANNEL, 'default', 'App\Billing\TariffPolicy', self::TARGET, 'property_type', 11],
         ], $before->findings);
 
         self::stageRename($repo, 'C7a', 'OrdersTariff.php');

@@ -29,19 +29,39 @@ final class AcceptedEdgesTest extends TestCase
         self::assertSame(0, $result->exitCode, $result->stderr);
         self::assertSame([], $result->staleEntries);
         self::assertSame([
-            [self::CHANNEL, '', 'App\Billing\Discounts', 'class:App\Orders\Channel', 'property_type', 16],
+            [self::CHANNEL, 'default', 'App\Billing\Discounts', 'class:App\Orders\Channel', 'property_type', 16],
         ], $result->findings);
     }
 
     #[Test]
-    public function itAcceptsTheSameC2bEdgeAcrossIndependentConfigs(): void
+    public function itKeepsTheC2bSubjectViolationWhenOnlyTheRoleViolationWasAccepted(): void
+    {
+        $run = new ControlCaseRun(path: '.');
+        $case = self::ROOT . 'C2b';
+        $source = 'App\Commerce\Billing\Domain\Amount';
+        $target = 'class:App\Commerce\Orders\Api\Checkout';
+        $role = [self::CHANNEL, 'roles', $source, $target, 'property_type', 9];
+        $subject = [self::CHANNEL, 'subjects', $source, $target, 'property_type', 9];
+        self::assertSame([$role], $run->run($case, 'roles-only.yaml')->findings);
+        $both = $run->run($case, 'views.yaml');
+        self::assertEqualsCanonicalizing([$role, $subject], $both->findings);
+        self::assertNotSame($both->diagnostics[0]['occurrence'], $both->diagnostics[1]['occurrence']);
+
+        $result = $run->run($case, 'views.yaml', $run->capture($case, 'roles-only.yaml'));
+        self::assertSame(0, $result->exitCode, $result->stderr);
+        self::assertSame([], $result->staleEntries);
+        self::assertSame([$subject], $result->findings);
+    }
+
+    #[Test]
+    public function itAcceptsTheSameC2bEdgeAcrossTwoShorthandConfigsSharingDefault(): void
     {
         $run = new ControlCaseRun(path: '.');
         $case = self::ROOT . 'C2b';
         foreach (['qmx.yaml' => 'domain', 'subjects.yaml' => 'billing'] as $config => $layer) {
             $before = $run->run($case, $config);
             self::assertSame([
-                [self::CHANNEL, '', 'App\Commerce\Billing\Domain\Amount', 'class:App\Commerce\Orders\Api\Checkout', 'property_type', 9],
+                [self::CHANNEL, 'default', 'App\Commerce\Billing\Domain\Amount', 'class:App\Commerce\Orders\Api\Checkout', 'property_type', 9],
             ], $before->findings);
             self::assertStringContainsString('Layer "' . $layer . '" must not depend', $before->diagnostics[0]['message']);
         }
@@ -59,7 +79,7 @@ final class AcceptedEdgesTest extends TestCase
         $result = $run->run(self::ROOT . 'C6a', 'qmx.yaml', $baseline);
         self::assertSame(0, $result->exitCode, $result->stderr);
         self::assertSame([
-            [self::CHANNEL, '', 'App\Billing\E', 'class:App\Orders\F', 'property_type', 16],
+            [self::CHANNEL, 'default', 'App\Billing\E', 'class:App\Orders\F', 'property_type', 16],
         ], $result->findings);
         self::assertCount(1, $result->staleEntries);
         self::assertStringContainsString('App\Billing\A', $result->staleEntries[0]);
@@ -76,8 +96,8 @@ final class AcceptedEdgesTest extends TestCase
         self::assertSame(2, $result->exitCode, $result->stderr);
         self::assertSame([], $result->staleEntries);
         self::assertEqualsCanonicalizing([
-            [self::CHANNEL, '', 'App\Billing\A', 'class:App\Orders\B', 'property_type', 9],
-            [self::CHANNEL, '', 'App\Billing\A', 'class:App\Orders\B', 'property_type', 10],
+            [self::CHANNEL, 'default', 'App\Billing\A', 'class:App\Orders\B', 'property_type', 9],
+            [self::CHANNEL, 'default', 'App\Billing\A', 'class:App\Orders\B', 'property_type', 10],
         ], $result->findings);
         self::assertSame(['error', 'error'], array_column($result->diagnostics, 'severity'));
         self::assertSame(['breached', 'breached'], array_column($result->diagnostics, 'baselineVerdict'));
@@ -104,7 +124,7 @@ final class AcceptedEdgesTest extends TestCase
         $result = $run->run(self::ROOT . 'C6d', 'qmx.yaml');
         self::assertSame(0, $result->exitCode, $result->stderr);
         self::assertSame([
-            [self::CHANNEL, '', 'App\Orders\Checkout', 'class:App\Billing\Amount', 'property_type', 83],
+            [self::CHANNEL, 'default', 'App\Orders\Checkout', 'class:App\Billing\Amount', 'property_type', 83],
         ], $result->findings);
     }
 }

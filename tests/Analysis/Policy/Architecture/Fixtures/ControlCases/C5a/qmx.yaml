@@ -2,13 +2,12 @@ paths: [src]
 cache: { enabled: false }
 parallel: { workers: 0 }
 architecture:
-  coverage: ignore
+  coverage: error
   layers:
-    - name: "contract-{ctx}"
-      patterns: ['App\{ctx}\Contract\**']
     - name: "{ctx}"
       patterns: ['App\{ctx}\**']
+      exposes: ['App\{ctx}\Contract\**']
   allow:
     '{ctx}':
-      - target: 'contract-{ctx}'
+      - target: '{ctx}'
         allow_cross_instance: true
