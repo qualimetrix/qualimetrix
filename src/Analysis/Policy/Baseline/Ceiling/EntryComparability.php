@@ -13,9 +13,7 @@ use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectEntryPresence;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 
-/** One proof that a recorded entry's population was measured again.
- * @qmx-threshold coupling.instability 0.800001 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
- */
+/** One proof that a recorded entry's population was measured again. */
 final readonly class EntryComparability
 {
     private function __construct(public ?IncomparabilityReason $reason) {}
