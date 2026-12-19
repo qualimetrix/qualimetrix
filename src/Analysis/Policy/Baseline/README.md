@@ -329,6 +329,10 @@ built-in omitted directory floors retain exact metadata queries.
 
 ### `BaselineUpdater` — direction-aware monotonic tightening
 
+For a run-dependent edge, a measured source can establish presence while
+the omitted targets still affect multiplicity. Tightening a lower count
+requires coverage of the whole recorded region, including in suppress mode.
+
 Ordinary update only tightens existing accepted groups. It preserves recorded
 scope, exclusions, inert payload and modes. Equal acceptance is `unchanged`;
 a no-op does not publish, change generated time or acquire a writer lock.

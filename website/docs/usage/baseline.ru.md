@@ -203,6 +203,8 @@ bin/qmx baseline:update baseline.json src/ --accept-new=architecture.layer-viola
 bin/qmx baseline:update baseline.json src/ --record-exclusions
 ```
 
+Для `architecture.layer-violation` и `architecture.internal-access` проверка одного исходного файла может показать зависимость и пропустить другие объявления целевого класса. Если из-за этого счётчик стал меньше, `baseline:update` помечает группу как несопоставленную и сохраняет лимит. Чтобы подтвердить уменьшение, повтори обновление на всей области, записанной в baseline.
+
 Обычный update только ужесточает имеющиеся группы, сохраняя scope, exclusions,
 inert payload и modes. Равное принятие — unchanged; отсутствие изменений не вызывает
 writer, не меняет generated/байты и не создаёт блокировку. Отсутствующие/несравнимые

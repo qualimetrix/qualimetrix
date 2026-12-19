@@ -10,23 +10,19 @@ use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclarationRegistryInte
 
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelShape;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
-use Qualimetrix\Analysis\Policy\Baseline\Ceiling\EntryComparability;
+use Qualimetrix\Analysis\Policy\Baseline\Ceiling\BaselineCeilingStage;
 use Qualimetrix\Analysis\Policy\Baseline\Ceiling\GroupAcceptance;
 use Qualimetrix\Analysis\Policy\Baseline\Ceiling\GroupMeasurement;
-use Qualimetrix\Analysis\Policy\Baseline\Ceiling\Region;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\CeilingOutcome;
-use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\Baseline;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineEntry;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineEntryMode;
-use Qualimetrix\Analysis\Policy\Baseline\Contract\RunCoverage;
 
 /** Tightens one existing entry against the shared ceiling verdict. */
 final readonly class BaselineEntryTightening
 {
     public function __construct(
         private ChannelDeclarationRegistryInterface $declarations,
-        private Baseline $baseline,
-        private RunCoverage $coverage,
+        private BaselineCeilingStage $ceiling,
     ) {}
 
     /**
@@ -111,9 +107,9 @@ final readonly class BaselineEntryTightening
 
         // The source file can prove a visible edge, but omitted target declarations can lower its count.
         if ($currentCount < $entry->count && $entry->identity->edge !== null && $declaration->readsRunEvidence) {
-            $reason = EntryComparability::judge(Region::whole(), $this->baseline, $this->coverage)->reason;
+            $reason = $this->ceiling->wholeRunIncomparabilityReason();
             if ($reason !== null) {
-                return [$entry, BaselineEntryUpdateOutcome::notCompared($entry->identity, $reason->value)];
+                return [$entry, BaselineEntryUpdateOutcome::notCompared($entry->identity, $reason)];
             }
         }
 

@@ -209,6 +209,8 @@ bin/qmx baseline:update baseline.json src/ --accept-new=architecture.layer-viola
 bin/qmx baseline:update baseline.json src/ --record-exclusions
 ```
 
+For `architecture.layer-violation` and `architecture.internal-access`, a scan of the source file can show an edge but miss other declarations of the target class. If this reduces the count, `baseline:update` reports the group as not compared and keeps its limit. Run the update over the recorded scope to confirm a reduction.
+
 Ordinary update only tightens existing accepted groups. Its recorded-scope guard
 can be bypassed with --force, which cannot establish comparability or permit
 incomplete analysis. It preserves recorded

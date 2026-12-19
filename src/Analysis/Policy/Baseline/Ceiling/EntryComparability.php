@@ -35,6 +35,11 @@ final readonly class EntryComparability
         return $this->reason === null;
     }
 
+    public static function wholeRun(Baseline $baseline, RunCoverage $run): self
+    {
+        return self::judge(Region::whole(), $baseline, $run);
+    }
+
     public static function judge(Region $region, Baseline $baseline, RunCoverage $run): self
     {
         if (!$run->analysis->isComplete()) {
