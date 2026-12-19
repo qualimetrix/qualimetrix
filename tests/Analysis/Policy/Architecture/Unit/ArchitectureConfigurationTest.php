@@ -15,6 +15,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
 use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
+use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\AllowListBuilder;
 
@@ -69,7 +70,7 @@ final class ArchitectureConfigurationTest extends TestCase
     }
 
     #[Test]
-    public function itKeepsTheLayerWritersThroughExpansion(): void
+    public function itKeepsTheNamedViewAndLayerWritersThroughExpansion(): void
     {
         $writers = new ConfiguredValueWriters([ConfigurationOrigin::of(ConfigurationSource::ConfigFile, '/project/qmx.yaml')]);
         $config = new ViewDefinition(
@@ -77,11 +78,16 @@ final class ArchitectureConfigurationTest extends TestCase
             new LayerPolicy([]),
             CoverageMode::Ignore,
             layerWriters: $writers,
+            named: new NamedView('default', acyclic: false, refines: 'parent'),
         );
 
         $expanded = $config->withExpansion([], ['module-{module}'], $config->registry()->contextFactory());
 
         self::assertSame($writers, $expanded->layerWriters);
+        self::assertSame('default', $expanded->name());
+        self::assertSame('architecture.views.default.layers', $expanded->layersPath());
+        self::assertFalse($expanded->acyclic());
+        self::assertSame('parent', $expanded->refines());
         self::assertSame(' Written by configuration file "/project/qmx.yaml".', $expanded->layerWritersSentence());
         self::assertSame(['module-{module}'], $expanded->emptyTemplateNames());
     }

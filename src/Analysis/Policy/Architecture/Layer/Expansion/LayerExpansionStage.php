@@ -83,7 +83,7 @@ final class LayerExpansionStage
     }
 
     /**
-     * @param array<string,list<LayerDefinition|TemplateLayerDefinition>> $entriesByView
+     * @param array<string,array{entries:list<LayerDefinition|TemplateLayerDefinition>,path:string}> $entriesByView
      * @param ClassSet $classes Project class set + context resolver.
      * @param int $maxExpansion Hard ceiling on cumulative template-produced
      *                          layers ({@code architecture.max_expanded_layers}).
@@ -105,9 +105,9 @@ final class LayerExpansionStage
         $results = [];
         $counts = array_fill_keys(array_keys($entriesByView), null);
         $total = 0;
-        foreach ($entriesByView as $view => $entries) {
+        foreach ($entriesByView as $view => $input) {
             $counts[$view] = 0;
-            $results[$view] = $this->expandView($entries, $classes, $view, static function (string $template, int $count) use (&$counts, &$total, $view, $maxExpansion): void {
+            $results[$view] = $this->expandView($input['entries'], $classes, $view, $input['path'], static function (string $template, int $count) use (&$counts, &$total, $view, $maxExpansion): void {
                 $counts[$view] = ($counts[$view] ?? 0) + $count;
                 $total += $count;
                 if ($total > $maxExpansion) {
@@ -138,7 +138,7 @@ final class LayerExpansionStage
      * @param list<LayerDefinition|TemplateLayerDefinition> $entries
      * @param Closure(string, int): void $reserve
      */
-    private function expandView(array $entries, ClassSet $classes, string $view, Closure $reserve): LayerExpansionResult
+    private function expandView(array $entries, ClassSet $classes, string $view, string $path, Closure $reserve): LayerExpansionResult
     {
         $expandedLayers = [];
         $emptyTemplates = [];
@@ -147,7 +147,7 @@ final class LayerExpansionStage
 
         foreach ($entries as $entry) {
             if ($entry instanceof LayerDefinition) {
-                self::recordName($seenNames, $entry->name(), 'static layer', $entry->name(), $view);
+                self::recordName($seenNames, $entry->name(), 'static layer', $entry->name(), $view, $path);
                 $expandedLayers[] = $entry;
 
                 continue;
@@ -164,13 +164,14 @@ final class LayerExpansionStage
             $reserve($entry->nameTemplate(), \count($tuples));
 
             foreach ($tuples as $tuple) {
-                $concreteLayer = $this->layerInstantiator->instantiate($entry, $tuple);
+                $concreteLayer = $this->layerInstantiator->instantiate($entry, $tuple, $path);
                 self::recordName(
                     $seenNames,
                     $concreteLayer->name(),
                     'template "' . $entry->nameTemplate() . '"',
                     $entry->nameTemplate(),
                     $view,
+                    $path,
                 );
                 $expandedLayers[] = $concreteLayer;
             }
@@ -184,10 +185,10 @@ final class LayerExpansionStage
      *
      * @param-out array<string, array{source: string, origin: string}> $seenNames
      */
-    private static function recordName(array &$seenNames, string $name, string $source, string $origin, string $view): void
+    private static function recordName(array &$seenNames, string $name, string $source, string $origin, string $view, string $path): void
     {
         if (isset($seenNames[$name])) {
-            self::refuse($view === 'default' ? 'architecture.layers' : 'architecture.views.' . $view . '.layers', \sprintf(
+            self::refuse($path, \sprintf(
                 'LayerExpansionStage: layer name "%s" produced by %s "%s" collides with %s "%s" in view "%s". '
                 . 'Each expanded layer name must be unique — rename one of the templates or static layers.',
                 $name,

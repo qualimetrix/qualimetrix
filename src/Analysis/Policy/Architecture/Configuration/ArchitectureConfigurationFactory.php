@@ -16,6 +16,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
+use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 
@@ -188,9 +189,11 @@ final class ArchitectureConfigurationFactory
             coverage: $coverage,
             entries: $entries,
             layerWriters: $layers->isWritten() ? $layers->writers() : null,
-            name: $name,
-            acyclic: $acyclic,
-            refines: $section->child('refines')->value(),
+            named: $section->path === [ArchitectureSection::KEY] ? null : new NamedView(
+                $name,
+                $acyclic,
+                $section->child('refines')->value(),
+            ),
         );
     }
 

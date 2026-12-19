@@ -31,6 +31,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Observation\EdgeEvidenceTally;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\EdgeEvidenceWalk;
 use Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassOptions;
 use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
+use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use Qualimetrix\Core\Path\RelativePath;
@@ -68,7 +69,7 @@ final class EvidenceWalkTest extends TestCase
         $doubted = new LayerDefinition('app', new MembershipSpec(['App\\**'], exclude: new ExcludeSpec(extends: ['Vendor\\Base'])));
         $views = [];
         foreach (['owner' => [$certain], 'earlier' => [$unknown, $certain], 'exclude' => [$doubted], 'gap' => [$unknown]] as $name => $layers) {
-            $views[] = new ViewDefinition(new LayerRegistry($layers, $contexts), new LayerPolicy([]), CoverageMode::Ignore, name: $name);
+            $views[] = new ViewDefinition(new LayerRegistry($layers, $contexts), new LayerPolicy([]), CoverageMode::Ignore, named: new NamedView($name));
         }
 
         $walk = new ClassEvidenceWalk(new ViewSet($views), new AnalysisContext($metrics, $graph), new UnassignedClassOptions());
@@ -162,8 +163,8 @@ final class EvidenceWalkTest extends TestCase
         ])]);
 
         return new ViewSet([
-            new ViewDefinition(new LayerRegistry($layers), $allow, CoverageMode::Ignore, name: 'roles'),
-            new ViewDefinition(new LayerRegistry($layers), new LayerPolicy([]), CoverageMode::Ignore, name: 'contexts'),
+            new ViewDefinition(new LayerRegistry($layers), $allow, CoverageMode::Ignore, named: new NamedView('roles')),
+            new ViewDefinition(new LayerRegistry($layers), new LayerPolicy([]), CoverageMode::Ignore, named: new NamedView('contexts')),
         ]);
     }
 
