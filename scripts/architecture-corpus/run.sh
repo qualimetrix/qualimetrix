@@ -6,6 +6,13 @@ exec 2>/dev/null
 trap 'echo "Corpus capture failed at line $LINENO."' ERR
 root=$(cd "$(dirname "$0")/../.." && pwd -P)
 [[ $# == 2 && -f $2 ]] || { echo "Usage: bash run.sh ID CONFIG"; exit 2; }
+# A hook can select another repository even when git receives -C.
+local_vars=$(git rev-parse --local-env-vars)
+while IFS= read -r name; do
+    [[ $name == GIT_* ]]
+    unset "$name"
+done <<< "$local_vars"
+export GIT_NO_REPLACE_OBJECTS=1
 source_dir=$(jq -er --arg id "$1" '
     [.projects[] | select(.id == $id)] | select(length == 1) | .[0].path
     | select(type == "string" and startswith("/"))
@@ -13,6 +20,7 @@ source_dir=$(jq -er --arg id "$1" '
 revision=$(git -C "$source_dir" rev-parse --verify --end-of-options "${QMX_CORPUS_REVISION:-HEAD}^{commit}")
 repo=$(git -C "$source_dir" rev-parse --show-toplevel)
 prefix=$(git -C "$source_dir" rev-parse --show-prefix)
+[[ "$source_dir" -ef "$repo/$prefix" ]]
 config=$(cd "$(dirname "$2")" && pwd -P)/$(basename "$2")
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
