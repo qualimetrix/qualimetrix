@@ -22,7 +22,6 @@ final readonly class Finding
      * @param ?AcceptedLevel $acceptedLevel The recorded level on a measured breach or an explicitly
      *                                      uncompared group. Null when no applicable entry was found.
      * @param ?string $uncomparedReason Exact reason code when a recorded level could not be compared.
-     * @param ?string $view Declared architecture view; the occurrence key carries its identity.
      *
       * @qmx-threshold code-smell.long-parameter-list 18 -- Identity, measurement, diagnostic and optional baseline judgement describe one published finding; splitting them would permit mismatched judgement and location.
      */
@@ -44,8 +43,13 @@ final readonly class Finding
         public ?OccurrenceKey $occurrenceKey = null,
         public ?string $addressedProducer = null,
         public ?string $uncomparedReason = null,
-        public ?string $view = null,
     ) {}
+
+    /** The published view must agree with the evidence used for identity. */
+    public function view(): ?string
+    {
+        return $this->occurrenceKey?->view;
+    }
 
     /**
      * The same finding, reported as a measured breach of what a baseline
@@ -91,7 +95,6 @@ final readonly class Finding
             occurrenceKey: $this->occurrenceKey,
             addressedProducer: $this->addressedProducer,
             uncomparedReason: null,
-            view: $this->view,
         );
     }
 
@@ -115,7 +118,6 @@ final readonly class Finding
             occurrenceKey: $this->occurrenceKey,
             addressedProducer: $this->addressedProducer,
             uncomparedReason: $reason,
-            view: $this->view,
         );
     }
 

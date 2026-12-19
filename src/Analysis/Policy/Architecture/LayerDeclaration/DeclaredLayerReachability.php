@@ -123,7 +123,6 @@ final class DeclaredLayerReachability
             symbolPath: SymbolPath::forProject(),
             ruleName: ArchitectureChannels::COVERAGE_DIAGNOSTIC_NAME,
             code: ArchitectureChannels::COVERAGE_DIAGNOSTIC_NAME,
-            view: $evidence->architecture->name(),
             message: $evidence->message(\sprintf(
                 'Architecture coverage-gap: %d edge(s) with unmatched source layer, %d edge(s) with unmatched target layer, %d class(es) outside all declared layers.%s',
                 $state['sourceEdges'],
@@ -483,7 +482,6 @@ final class DeclaredLayerReachability
             symbolPath: SymbolPath::forProject(),
             ruleName: $channelName,
             code: $channelName,
-            view: $evidence->architecture->name(),
             message: $evidence->message($message),
             severity: self::DIAGNOSTIC_SEVERITY,
             occurrenceKey: OccurrenceKey::semantic(self::OCCURRENCE_KIND, ['view' => $evidence->architecture->name(), 'channel' => $channelName, 'layer' => $layer]),

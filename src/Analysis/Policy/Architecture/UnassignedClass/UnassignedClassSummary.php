@@ -96,7 +96,6 @@ final class UnassignedClassSummary
             symbolPath: SymbolPath::forProject(),
             ruleName: ArchitectureChannels::UNASSIGNED_CLASS_DIAGNOSTIC_NAME,
             code: ArchitectureChannels::UNASSIGNED_CLASS_DIAGNOSTIC_NAME,
-            view: $evidence->architecture->name(),
             message: $evidence->message(\sprintf(
                 '%d of %d analysed class-like declaration(s) (%.1f%%) are not assigned to any declared layer.',
                 $count,

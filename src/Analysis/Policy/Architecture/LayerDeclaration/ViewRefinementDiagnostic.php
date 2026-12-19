@@ -23,12 +23,12 @@ final class ViewRefinementDiagnostic
     {
         $witnesses = self::witnesses($child, $parent);
         $findings = [];
-        foreach ($child->assignments as $class => $member) {
+        foreach ($child->classes->assignments as $class => $member) {
             $layer = $member['layer'];
             if ($layer === null) {
                 continue;
             }
-            $owner = $parent->assignments[$class];
+            $owner = $parent->classes->assignments[$class];
             $reason = match (true) {
                 $member['uncertain'] => 'the child assignment is uncertain',
                 $owner['uncertain'] => 'the parent assignment is uncertain',
@@ -51,13 +51,13 @@ final class ViewRefinementDiagnostic
     private static function witnesses(LayerEvidence $child, LayerEvidence $parent): array
     {
         $examples = [];
-        foreach ($child->assignments as $class => $member) {
-            $owner = $parent->assignments[$class];
+        foreach ($child->classes->assignments as $class => $member) {
+            $owner = $parent->classes->assignments[$class];
             if ($member['uncertain'] || $owner['uncertain'] || $member['layer'] === null || $owner['layer'] === null) {
                 continue;
             }
-            $previous = $examples[$member['layer']][$owner['layer']] ?? null;
-            if ($previous === null || strcmp($member['display'], $previous) < 0) {
+            $previous = $examples[$member['layer']][$owner['layer']] ??= $member['display'];
+            if (strcmp($member['display'], $previous) < 0) {
                 $examples[$member['layer']][$owner['layer']] = $member['display'];
             }
         }
@@ -87,8 +87,7 @@ final class ViewRefinementDiagnostic
             symbolPath: SymbolPath::forProject(),
             ruleName: ArchitectureChannels::VIEW_REFINEMENT,
             code: ArchitectureChannels::VIEW_REFINEMENT,
-            view: $view,
-            message: $child->message(\sprintf('Layer "%s" cannot be placed inside one layer of view "%s" for %s: %s.', $layer, $parent, $child->assignments[$class]['display'], $reason)),
+            message: $child->message(\sprintf('Layer "%s" cannot be placed inside one layer of view "%s" for %s: %s.', $layer, $parent, $child->classes->assignments[$class]['display'], $reason)),
             severity: Severity::Error,
             recommendation: 'Inspect both assignments with qmx debug:layer-assignment and adjust the layer criteria or the refines declaration.',
             occurrenceKey: OccurrenceKey::semantic(self::OCCURRENCE_KIND, ['view' => $view, 'parent' => $parent, 'layer' => $layer, 'class' => $class]),

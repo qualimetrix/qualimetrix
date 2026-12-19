@@ -113,7 +113,7 @@ final class UnassignedClassRule extends AbstractRule
         }
         $findings = [];
         foreach ($views as $view => $evidence) {
-            foreach ($evidence->assignments as $class => $assignment) {
+            foreach ($evidence->classes->assignments as $class => $assignment) {
                 $context->admit(self::NAME, $channel, SymbolLevel::Project, PopulationIdentity::selector($view . ':' . $class, 'logical-class'), $declaration, [GateInput::context('preparedEvidenceAvailable', true)]);
             }
             array_push($findings, ...UnassignedClassSummary::unassignedClasses(

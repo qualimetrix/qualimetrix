@@ -9,7 +9,6 @@ use LogicException;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
-use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use WeakMap;
 
@@ -62,47 +61,10 @@ final class LayerEvidenceCollector
         $results = [];
         foreach ($views as $view) {
             $key = $view->name();
-            $results[$key] = self::combine($view, $classes[$key], $edges[$key], \count($views));
+            $results[$key] = new LayerEvidence($view, $classes[$key], $edges[$key], \count($views));
         }
 
         return $results;
-    }
-
-    private static function combine(ViewDefinition $architecture, ClassWalkEvidence $classWalk, EdgeWalkEvidence $edgeWalk, int $viewCount): LayerEvidence
-    {
-        $coverageState = $edgeWalk->coverageState;
-        $coverageState['classes'] += $classWalk->uncoveredClasses;
-        $coverageState['undecidableOutsidePaths'] = array_diff_key(
-            $coverageState['undecidable'],
-            $classWalk->undecidableClasses,
-        );
-        $coverageState['undecidable'] += $classWalk->undecidableClasses;
-        $coverageState['doubtedOutsidePaths'] = array_diff_key(
-            $coverageState['doubted'],
-            $classWalk->doubtedClasses,
-        );
-        $coverageState['doubted'] += $classWalk->doubtedClasses;
-
-        $symbolSets = $classWalk->symbolSets;
-        foreach ($symbolSets as $column => $sets) {
-            $symbolSets[$column] = LayerEvidenceTally::mergeSymbols($sets, $edgeWalk->symbolSets[$column]);
-        }
-
-        return new LayerEvidence(
-            architecture: $architecture,
-            forbiddenEdges: $edgeWalk->forbiddenEdges,
-            assignedHits: LayerEvidenceTally::mergeHits($classWalk->assignedHits, $edgeWalk->assignedHits),
-            symbolSets: $symbolSets,
-            shadowEvidence: $classWalk->shadowEvidence,
-            unassigned: ['classes' => $classWalk->uncoveredClasses, 'analysed' => $classWalk->analysedDeclarations],
-            coverageState: $coverageState,
-            excludedNames: $classWalk->excludedNames + $edgeWalk->excludedNames,
-            precedenceEvidence: $classWalk->precedenceEvidence,
-            assignedClassHits: $classWalk->assignedHits,
-            assignments: $classWalk->assignments,
-            internalEdges: $edgeWalk->internalEdges,
-            viewCount: $viewCount,
-        );
     }
 
     private function hasEnabledConsumer(RuleOptionsInterface $unassigned): bool

@@ -18,21 +18,22 @@ use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
- * Selection and suppression doors for all eight configuration diagnostics.
- * The five layer-declaration channels are filter-exempt; explicit disabled
+ * Selection and suppression doors for all nine configuration diagnostics.
+ * The six layer-declaration channels are filter-exempt; explicit disabled
  * selectors and their producer's enabled gate still switch them off. Inline
  * diagnostics retain their selectable role and file suppression semantics.
  * The registry census prevents a diagnostic from escaping this enumeration.
  */
 final class ConfigurationValidatorSilencingPathsTest extends TestCase
 {
-    /** The five that report on the layer declaration; none carries a file. */
+    /** The six that report on the layer declaration; none carries a file. */
     private const array LAYER_DIAGNOSTICS = [
         ArchitectureChannels::COVERAGE_DIAGNOSTIC_NAME,
         ArchitectureChannels::UNREACHABLE_LAYER_DIAGNOSTIC_NAME,
         ArchitectureChannels::PENDING_LAYER_MATCHED_DIAGNOSTIC_NAME,
         ArchitectureChannels::POTENTIAL_SHADOW_DIAGNOSTIC_NAME,
         ArchitectureChannels::EMPTY_TEMPLATE_DIAGNOSTIC_NAME,
+        ArchitectureChannels::VIEW_REFINEMENT,
     ];
 
     /** The three that report on an inline directive; each carries its file. */
@@ -115,25 +116,32 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
 
         file_put_contents($this->tempDir . '/qmx.yaml', <<<'YAML'
             architecture:
-              layers:
-                - name: controller
-                  patterns: ['Silencing\Controller\**']
-                - name: controller-exact
-                  patterns: ['Silencing\Controller\User*']
-                - name: repository
-                  patterns: ['Silencing\Repository\**']
-                - name: nowhere
-                  patterns: ['Silencing\NoSuchPlace\**']
-                - name: future
-                  patterns: ['Silencing\Controller\*']
-                  pending: true
-                - name: 'mod-{m}'
-                  patterns: ['Silencing\NoTemplate\{m}\**']
-              allow:
-                controller: []
-                controller-exact: []
-                repository: []
-              coverage: error
+              views:
+                roles:
+                  layers:
+                    - name: controller
+                      patterns: ['Silencing\Controller\**']
+                    - name: controller-exact
+                      patterns: ['Silencing\Controller\User*']
+                    - name: repository
+                      patterns: ['Silencing\Repository\**']
+                    - name: nowhere
+                      patterns: ['Silencing\NoSuchPlace\**']
+                    - name: future
+                      patterns: ['Silencing\Controller\*']
+                      pending: true
+                    - name: 'mod-{m}'
+                      patterns: ['Silencing\NoTemplate\{m}\**']
+                  allow:
+                    controller: []
+                    controller-exact: []
+                    repository: []
+                  coverage: error
+                subjects:
+                  refines: roles
+                  layers:
+                    - name: orphan
+                      patterns: ['Silencing\Orphan\**']
             YAML);
     }
 
@@ -149,7 +157,7 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
      * otherwise be silently untested.
      */
     #[Test]
-    public function itVerifiesTheEnumeratedEightAreExactlyTheConfigurationErrorChannels(): void
+    public function itVerifiesTheEnumeratedNineAreExactlyTheConfigurationErrorChannels(): void
     {
         $registry = (new ContainerFactory())->create()->get(ChannelDeclarationRegistryInterface::class);
         self::assertInstanceOf(ChannelDeclarationRegistryInterface::class, $registry);
@@ -171,11 +179,11 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
     /**
      * The binding itself, read off the assembled universe.
      *
-     * Every one of the eight resolves to the producer that owns it, and that
+     * Every one of the nine resolves to the producer that owns it, and that
      * one answer is what `--disable-rule`, `suppress_paths`, the channel
      * description, the documentation page and the remediation estimate are
      * all looked up through. A validator that named a different producer
-     * would move all five at once, silently.
+     * would move all six at once, silently.
      */
     /**
      * @param list<string> $owned
@@ -200,7 +208,7 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
 
     /**
      * Path 1: the diagnostic's own name. It is a channel selector, so it
-     * reaches exactly one of the eight.
+     * reaches exactly one of the nine.
      */
     #[Test]
     #[DataProvider('provideDiagnostics')]
@@ -254,7 +262,7 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
         self::assertSame(
             \in_array($diagnostic, self::LAYER_DIAGNOSTICS, true) ? self::LAYER_DIAGNOSTICS : [...self::LAYER_DIAGNOSTICS, $diagnostic],
             $this->diagnosticsFrom(['--only-rule' => [$diagnostic]]),
-            'A diagnostic filter cannot narrow the five filter-exempt layer channels.',
+            'A diagnostic filter cannot narrow the six filter-exempt layer channels.',
         );
     }
 
@@ -306,7 +314,7 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
      * file-level subject carries no namespace for the filter to compare.
      */
     #[Test]
-    public function itDoesNotLetNamespaceExclusionReachAnyOfTheEight(): void
+    public function itDoesNotLetNamespaceExclusionReachAnyOfTheNine(): void
     {
         self::assertSame(
             self::allDiagnostics(),

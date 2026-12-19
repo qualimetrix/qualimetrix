@@ -67,7 +67,6 @@ final class FindingFieldCensusTest extends TestCase
             'dependencyType' => [$original->dependencyType, $reported->dependencyType],
             'occurrenceKey' => [$original->occurrenceKey, $reported->occurrenceKey],
             'addressedProducer' => [$original->addressedProducer, $reported->addressedProducer],
-            'view' => [$original->view, $reported->view],
         ];
         if ($method === 'reportedUncompared') {
             $copied['severity'] = [$original->severity, $reported->severity];
@@ -78,6 +77,7 @@ final class FindingFieldCensusTest extends TestCase
         }
 
         self::assertSame($method === 'reportedAsBreach' ? Severity::Error : $original->severity, $reported->severity);
+        self::assertSame('roles', $reported->view());
         self::assertSame($acceptedLevel, $reported->acceptedLevel);
         self::assertSame($method === 'reportedAsBreach' ? null : 'different-reason', $reported->uncomparedReason);
         $accounted = [...array_keys($copied), ...$rewritten];
@@ -134,10 +134,9 @@ final class FindingFieldCensusTest extends TestCase
             dependencyTarget: SymbolPath::forClass('App', 'Bar'),
             dependencyType: DependencyType::New_,
             acceptedLevel: new AcceptedLevel([7.0], 1),
-            occurrenceKey: OccurrenceKey::semantic('kind', ['k' => 'v']),
+            occurrenceKey: OccurrenceKey::semantic('kind', ['k' => 'v', 'view' => 'roles']),
             addressedProducer: 'complexity.ccn',
             uncomparedReason: 'analysis-incomplete',
-            view: 'roles',
         );
     }
 

@@ -183,6 +183,11 @@ Architecture/
 │   ├── UnmatchedExcludeDiagnostic.php
 │   ├── UnmatchedTypeDiagnostic.php
 │   └── ViewRefinementDiagnostic.php
+├── LayerEdge/
+│   ├── AbstractLayerEdgeRule.php
+│   ├── LayerEdgeFinding.php
+│   ├── LayerEdgeOptions.php
+│   └── OwnedLayerTargets.php
 ├── LayerViolation/
 │   ├── LayerRoutingGuidance.php
 │   ├── LayerViolationFinding.php
@@ -197,11 +202,9 @@ Architecture/
 │   ├── EdgeEvidenceWalk.php
 │   ├── EdgeWalkEvidence.php
 │   ├── ForbiddenEdge.php
-│   ├── LayerEdgeFinding.php
 │   ├── LayerEvidence.php
 │   ├── LayerEvidenceCollector.php
 │   ├── LayerEvidenceTally.php
-│   ├── OwnedLayerTargets.php
 │   └── ShadowedClass.php
 ├── UnassignedClass/
 │   ├── UnassignedClassLayerRequirement.php
@@ -211,13 +214,14 @@ Architecture/
 │   └── UnassignedClassSummary.php
 ├── View/
 │   ├── CoverageMode.php
+│   ├── NamedView.php
 │   ├── ViewDefinition.php
 │   └── ViewSet.php
 └── ArchitecturePolicy.php
 ```
 
 `Configuration/`, `View/`, `Allow/`, `Layer/`, `InternalAccess/`, `Layer/ClassContext/`, `Layer/Expansion/`,
-`LayerAssignment/`, `Observation/`,
+`LayerAssignment/`, `Observation/`, `LayerEdge/`,
 `LayerViolation/`, `LayerDeclaration/`, `UnassignedClass/`, and the policy coordinator are internal zones of one leaf. The
 manifest-backed Architecture topology test enforces their exact DAG; sibling
 internals are not a public API. The generated qmx projection enforces the leaf owner boundary.
@@ -225,6 +229,8 @@ internals are not a public API. The generated qmx projection enforces the leaf o
 ## Configuration and lifecycle
 
 `View/` owns `ViewSet`, its ordered `ViewDefinition` entries and `CoverageMode`.
+`NamedView` retains the explicit name, refinement and cycle policy. This keeps
+an explicit `views.default` distinct from shorthand when locating errors.
 `ArchitecturePolicy` installs and prepares a set, binding one fresh class
 context factory to the graph and declaration universe. Each view has its own
 membership registry, expansion, permission policy, caches and evidence.
@@ -533,8 +539,8 @@ recorded source is narrowed.
 
 `Observation/` owns `LayerEvidenceCollector`: one `ClassEvidenceWalk` and one
 `EdgeEvidenceWalk` per `AnalysisContext`, memoised weakly so nothing survives
-into the next run. `LayerEvidenceTally` performs the shared hit and symbol-set
-combination after the two walks. Its `LayerEvidence` carries forbidden and internal edges, assignment/match/exclusion
+into the next run. `LayerEvidenceTally` counts hits and symbols during the walks.
+`LayerEvidence` combines both results and carries forbidden and internal edges, assignment/match/exclusion
 tallies, contested symbols, coverage, shadows, own-exclude samples and precedence
 losses. Analysed-class assignments remain separate from dependency-edge hits,
 because overlap requires at least one class owned by the late layer. `ClassWalkEvidence` and
@@ -543,7 +549,9 @@ and `ShadowedClass` retain their exact dependency and criterion facts.
 `DiagnosticSampleList` formats bounded samples without policy semantics.
 The collector reads four independent enabled gates through `RuleOptionsInterface`
 and returns no evidence when all four are off or no layers are declared.
-Each edge producer takes its population declaration from `EdgeEvidenceWalk::channelDeclaration()`. Its `populationGates()` supplies
+`AbstractLayerEdgeRule` shares execution and population declarations between
+the edge producers. `LayerEdgeOptions` reads their independent enablement and
+severity settings. Each producer takes its population declaration from `EdgeEvidenceWalk::channelDeclaration()`. Its `populationGates()` supplies
 only the ordered graph/source/target predicates attached by that authority.
 Both endpoints are resolved and tallied before source and target admission.
 Every native dependency-list event is one judgement attempt per view and active
@@ -567,7 +575,7 @@ option still govern that producer alone.
 `EdgeEvidenceTally` tests exposure only for allowed cross-layer edges.
 Omitted `exposes` permits all; an empty list exposes nothing. Templates
 substitute existing bindings into FQN patterns after tuple discovery.
-`Observation/LayerEdgeFinding` shares the source attribution and target
+`LayerEdge/LayerEdgeFinding` shares the source attribution and target
 multiplicity calculation across edge producers. Every layer-policy finding
 includes the view in its occurrence, independently of message formatting.
 

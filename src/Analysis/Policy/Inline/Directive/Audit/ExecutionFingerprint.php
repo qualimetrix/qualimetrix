@@ -72,7 +72,6 @@ final readonly class ExecutionFingerprint
         'acceptedLevel',
         'uncomparedReason',
         'occurrenceKey',
-        'view',
     ];
 
     /**
@@ -139,7 +138,7 @@ final readonly class ExecutionFingerprint
             $finding->acceptedLevel?->describe() ?? '',
             $finding->uncomparedReason ?? '',
             $finding->occurrenceKey->value ?? '',
-            $finding->view ?? '',
+            $finding->occurrenceKey->view ?? '',
         ]);
     }
 

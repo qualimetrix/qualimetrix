@@ -76,7 +76,7 @@ final class EvidenceWalkTest extends TestCase
         $result = $walk->collect();
         self::assertSame(['owner', 'earlier', 'exclude', 'gap'], array_keys($result));
         $key = $edge->sourceLogical()->toCanonical();
-        self::assertSame(1, $result['owner']->analysedDeclarations);
+        self::assertCount(1, $result['owner']->assignments);
         self::assertSame(['app' => 1], $result['owner']->assignedHits);
         self::assertSame([$key => ['display' => 'App\\Client', 'layer' => 'app', 'uncertain' => false]], $result['owner']->assignments);
         foreach (['earlier', 'exclude'] as $name) {

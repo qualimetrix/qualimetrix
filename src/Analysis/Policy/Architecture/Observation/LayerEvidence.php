@@ -20,69 +20,84 @@ use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 final readonly class LayerEvidence
 {
     /**
-     * @param ViewDefinition $architecture The prepared configuration the walk read.
-     * @param list<ForbiddenEdge> $forbiddenEdges Edges the allow-list rejects, in graph order.
-     *                                            The allow-list test is a pure function of the
-     *                                            policy and is applied during the walk so the
-     *                                            graph need not be materialised; what the edge
-     *                                            finding then *says* — severity, routing
-     *                                            guidance — stays with the rule.
-     * @param array<string, int> $assignedHits Layer name => number of classes and dependency-edge
-     *                                         ends assigned to it.
-     * @param SymbolSets $symbolSets
-     *                               The per-layer symbol sets the walk records, as one field: `matched` is every canonical symbol
-     *                               the layer's criteria matched at all, winning or not; `excluded` is every one its `exclude:`
-     *                               clause removed after those criteria had already succeeded; `unanswered` is every one the
-     *                               criteria matched while the clause could not be answered about it. One field rather than
-     *                               adjacent parameters of the same type because they are columns of a single observation —
-     *                               filled by the same tally helper and merged by the same merge. `excluded` is disjoint from
-     *                               the other two, since an excluded symbol is not a member; `unanswered` is a subset of
-     *                               `matched`. `undecided` is every symbol the layer could not answer about while it bore on
-     *                               the symbol's assignment, and `contended` every symbol the layer could still own once the
-     *                               run answers that — both straight from the registry's walk, never re-derived here.
-     *                               `ownsIfExcluded` is every symbol the layer would own if the unanswered `exclude:` of a
-     *                               match in front of it removed it. Read through {@see matchedCounts()},
-     *                               {@see excludedCounts()}, {@see unansweredExcludeCounts()}, {@see undecidedSymbolsByLayer()},
-     *                               {@see ownsIfExcludedSymbolsByLayer()}, {@see reachedCounts()} and
-     *                               {@see contests()}.
-     * @param array<string, array<string, list<ShadowedClass>>> $shadowEvidence (assigned, shadowed) => evidence.
-     * @param array{classes: array<string, string>, analysed: int} $unassigned What the analysed set left
-     *                                                                         outside every declared layer, and how many class-like declarations the walk saw — the
-     *                                                                         numerator and denominator `architecture.unassigned-class` reports. `classes` is empty
-     *                                                                         when {@see LayerEvidenceCollector::materializesUncovered()} found no consumer for
-     *                                                                         it. One field rather than two because neither half answers anything alone.
-     * @param array{sourceEdges: int, targetEdges: int, classes: array<string, string>, undecidable: array<string, string>, undecidableOutsidePaths: array<string, string>, doubted: array<string, string>, doubtedOutsidePaths: array<string, string>} $coverageState
-     *                                                                                                                                                                                                                                                                 `undecidable` is the symbols no layer claims because some layer's criteria
-     *                                                                                                                                                                                                                                                                 could not be answered about it at all — a chain that left the analysed set, or a symbol seen
-     *                                                                                                                                                                                                                                                                 only as the far end of an edge. It travels beside the count rather than inside it, because
-     *                                                                                                                                                                                                                                                                 subtracting it would hide the gap and folding it in would hide that a layer declared for it
-     *                                                                                                                                                                                                                                                                 only guesses. `doubted` is disjoint from `classes`: symbols that ARE assigned while a layer
-     *                                                                                                                                                                                                                                                                 bearing on the assignment went unanswered. Both are booked in every coverage mode, while the analysed share of `classes` is booked only when a consumer reads it. `undecidableOutsidePaths` and `doubtedOutsidePaths` are the subsets of `undecidable` and `doubted`
-     *                                                                                                                                                                                                                                                                 the run did not analyse — dependency-edge ends — kept apart because what settles the doubt
-     *                                                                                                                                                                                                                                                                 differs for them.
-     * @param array<string, string> $excludedNames Canonical excluded symbol => display FQN.
-     * @param array<string, array<string, array<string, ShadowedClass>>> $precedenceEvidence Later layer => earlier layer => canonical class => firing pair.
-     * @param array<string, int> $assignedClassHits Layer name => analysed classes assigned to it, excluding edge ends.
-     * @param array<string, array{display:string,layer:?string,uncertain:bool}> $assignments Logical roster keyed by canonical name.
-     * @param list<ForbiddenEdge> $internalEdges Allowed dependencies that reach private classes.
-     *
-      * @qmx-threshold code-smell.long-parameter-list 11 -- Assignments, coverage, exclusions and shadow evidence must refer to the same completed layer-policy observation.
+     * @var array{forbidden: list<ForbiddenEdge>, internal: list<ForbiddenEdge>} Disjoint verdicts in graph order.
      */
+    public array $edges;
+
+    /**
+     * @var array<string, int> Layer name => number of classes and dependency-edge
+     *                         ends assigned to it.
+     */
+    public array $assignedHits;
+
+    /**
+     * @var SymbolSets
+     *                 The per-layer symbol sets the walk records, as one field: `matched` is every canonical symbol
+     *                 the layer's criteria matched at all, winning or not; `excluded` is every one its `exclude:`
+     *                 clause removed after those criteria had already succeeded; `unanswered` is every one the
+     *                 criteria matched while the clause could not be answered about it. One field rather than
+     *                 adjacent parameters of the same type because they are columns of a single observation —
+     *                 filled by the same tally helper and merged by the same merge. `excluded` is disjoint from
+     *                 the other two, since an excluded symbol is not a member; `unanswered` is a subset of
+     *                 `matched`. `undecided` is every symbol the layer could not answer about while it bore on
+     *                 the symbol's assignment, and `contended` every symbol the layer could still own once the
+     *                 run answers that — both straight from the registry's walk, never re-derived here.
+     *                 `ownsIfExcluded` is every symbol the layer would own if the unanswered `exclude:` of a
+     *                 match in front of it removed it. Read through {@see matchedCounts()},
+     *                 {@see excludedCounts()}, {@see unansweredExcludeCounts()}, {@see undecidedSymbolsByLayer()},
+     *                 {@see ownsIfExcludedSymbolsByLayer()}, {@see reachedCounts()} and
+     *                 {@see contests()}.
+     */
+    public array $symbolSets;
+
+    /**
+     * @var array{sourceEdges: int, targetEdges: int, classes: array<string, string>, undecidable: array<string, string>, undecidableOutsidePaths: array<string, string>, doubted: array<string, string>, doubtedOutsidePaths: array<string, string>}
+     *                                                                                                                                                                                                                                                `undecidable` is the symbols no layer claims because some layer's criteria
+     *                                                                                                                                                                                                                                                could not be answered about it at all — a chain that left the analysed set, or a symbol seen
+     *                                                                                                                                                                                                                                                only as the far end of an edge. It travels beside the count rather than inside it, because
+     *                                                                                                                                                                                                                                                subtracting it would hide the gap and folding it in would hide that a layer declared for it
+     *                                                                                                                                                                                                                                                only guesses. `doubted` is disjoint from `classes`: symbols that ARE assigned while a layer
+     *                                                                                                                                                                                                                                                bearing on the assignment went unanswered. Both are booked in every coverage mode, while the analysed share of `classes` is booked only when a consumer reads it. `undecidableOutsidePaths` and `doubtedOutsidePaths` are the subsets of `undecidable` and `doubted`
+     *                                                                                                                                                                                                                                                the run did not analyse — dependency-edge ends — kept apart because what settles the doubt
+     *                                                                                                                                                                                                                                                differs for them.
+     */
+    public array $coverageState;
+
+    /**
+     * @var array<string, string> Canonical excluded symbol => display FQN.
+     */
+    public array $excludedNames;
+
     public function __construct(
         public ViewDefinition $architecture,
-        public array $forbiddenEdges,
-        public array $assignedHits,
-        public array $symbolSets,
-        public array $shadowEvidence,
-        public array $unassigned,
-        public array $coverageState,
-        public array $excludedNames,
-        public array $precedenceEvidence,
-        public array $assignedClassHits,
-        public array $assignments = [],
-        public array $internalEdges = [],
+        public ClassWalkEvidence $classes,
+        EdgeWalkEvidence $edgeWalk,
         private int $viewCount = 1,
-    ) {}
+    ) {
+        $coverageState = $edgeWalk->coverageState;
+        $coverageState['classes'] += $classes->uncoveredClasses;
+        $coverageState['undecidableOutsidePaths'] = array_diff_key(
+            $coverageState['undecidable'],
+            $classes->undecidableClasses,
+        );
+        $coverageState['undecidable'] += $classes->undecidableClasses;
+        $coverageState['doubtedOutsidePaths'] = array_diff_key(
+            $coverageState['doubted'],
+            $classes->doubtedClasses,
+        );
+        $coverageState['doubted'] += $classes->doubtedClasses;
+
+        $symbolSets = $classes->symbolSets;
+        foreach ($symbolSets as $column => $sets) {
+            $symbolSets[$column] = self::mergeSymbols($sets, $edgeWalk->symbolSets[$column]);
+        }
+
+        $this->edges = ['forbidden' => $edgeWalk->forbiddenEdges, 'internal' => $edgeWalk->internalEdges];
+        $this->assignedHits = self::mergeHits($classes->assignedHits, $edgeWalk->assignedHits);
+        $this->symbolSets = $symbolSets;
+        $this->coverageState = $coverageState;
+        $this->excludedNames = $classes->excludedNames + $edgeWalk->excludedNames;
+    }
 
     public function message(string $message): string
     {
@@ -100,7 +115,7 @@ final readonly class LayerEvidence
     public function lostByPrecedence(string $layer): array
     {
         $pairs = [];
-        foreach ($this->precedenceEvidence[$layer] ?? [] as $earlier => $entries) {
+        foreach ($this->classes->precedenceEvidence[$layer] ?? [] as $earlier => $entries) {
             $classes = array_values(array_map(
                 static fn(ShadowedClass $entry): string => $entry->fqn,
                 array_filter($entries, static fn(ShadowedClass $entry): bool => $entry->shadowedCriterion->kind !== MatchedCriterionKind::Pattern),
@@ -116,9 +131,9 @@ final readonly class LayerEvidence
     public function takenByPrecedence(string $layer): array
     {
         $pairs = [];
-        $owners = $this->precedenceEvidence[$layer] ?? [];
+        $owners = $this->classes->precedenceEvidence[$layer] ?? [];
         // The class tally is seeded in layer order, before any class is visited.
-        $ordered = \count($owners) > 1 ? array_intersect_key($this->assignedClassHits, $owners) : $owners;
+        $ordered = \count($owners) > 1 ? array_intersect_key($this->classes->assignedHits, $owners) : $owners;
         foreach (array_keys($ordered) as $earlier) {
             $entries = $owners[$earlier];
             $pairs[] = ['earlier' => (string) $earlier, 'classes' => array_values(array_map(static fn(ShadowedClass $entry): string => $entry->fqn, $entries))];
@@ -134,12 +149,12 @@ final readonly class LayerEvidence
      */
     public function uncoveredClasses(): array
     {
-        return $this->unassigned['classes'];
+        return $this->classes->uncoveredClasses;
     }
 
     public function analysedDeclarations(): int
     {
-        return $this->unassigned['analysed'];
+        return \count($this->classes->assignments);
     }
 
     /**
@@ -332,5 +347,35 @@ final readonly class LayerEvidence
         }
 
         return $byLayer;
+    }
+
+    /**
+     * @param array<string, int> $into
+     * @param array<string, int> $from
+     *
+     * @return array<string, int>
+     */
+    private static function mergeHits(array $into, array $from): array
+    {
+        foreach ($from as $layer => $count) {
+            $into[$layer] = ($into[$layer] ?? 0) + $count;
+        }
+
+        return $into;
+    }
+
+    /**
+     * @param array<string, array<string, true>> $into
+     * @param array<string, array<string, true>> $from
+     *
+     * @return array<string, array<string, true>>
+     */
+    private static function mergeSymbols(array $into, array $from): array
+    {
+        foreach ($from as $layer => $symbols) {
+            $into[$layer] = ($into[$layer] ?? []) + $symbols;
+        }
+
+        return $into;
     }
 }

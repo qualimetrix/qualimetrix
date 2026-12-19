@@ -156,7 +156,6 @@ final class ExecutionFingerprintFieldCoverageTest extends TestCase
             $f,
             uncomparedReason: 'analysis-incomplete',
         )];
-        yield 'view' => ['view', static fn(Finding $f): Finding => self::with($f, view: 'roles')];
         yield 'occurrenceKey' => ['occurrenceKey', static fn(Finding $f): Finding => self::with(
             $f,
             occurrenceKey: OccurrenceKey::semantic('sample', ['seed' => 'a']),
@@ -217,7 +216,6 @@ final class ExecutionFingerprintFieldCoverageTest extends TestCase
         ?OccurrenceKey $occurrenceKey = null,
         ?string $addressedProducer = null,
         ?string $uncomparedReason = null,
-        ?string $view = null,
     ): Finding {
         return new Finding(
             location: $location ?? $finding->location,
@@ -237,7 +235,6 @@ final class ExecutionFingerprintFieldCoverageTest extends TestCase
             occurrenceKey: $occurrenceKey ?? $finding->occurrenceKey,
             addressedProducer: $addressedProducer ?? $finding->addressedProducer,
             uncomparedReason: $uncomparedReason ?? $finding->uncomparedReason,
-            view: $view ?? $finding->view,
         );
     }
 

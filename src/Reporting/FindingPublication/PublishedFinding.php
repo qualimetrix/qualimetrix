@@ -77,11 +77,11 @@ final class PublishedFinding
     public static function interchangeMessage(Finding $finding): string
     {
         $message = self::locatedMessage($finding);
-        if ($finding->view === null) {
+        if ($finding->view() === null) {
             return $message;
         }
 
-        $prefix = \sprintf('View "%s": ', $finding->view);
+        $prefix = \sprintf('View "%s": ', $finding->view());
 
         return str_starts_with($finding->message, $prefix) ? $message : $prefix . $message;
     }

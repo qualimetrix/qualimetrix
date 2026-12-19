@@ -22,6 +22,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\MatchedCriterion;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MatchedCriterionKind;
 use Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationFinding;
 use Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule;
+use Qualimetrix\Analysis\Policy\Architecture\Observation\ForbiddenEdge;
 use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineEntryParser;
 use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineLoader;
 use Qualimetrix\Analysis\Policy\Baseline\EntryBinding\UnusedEntryAudit;
@@ -889,9 +890,7 @@ final class FindingProjectorTest extends TestCase
         $from = new LayerMatch('source', [new MatchedCriterion(MatchedCriterionKind::Pattern, 'App\\Source\\**')], true);
         $to = new LayerMatch('target', [new MatchedCriterion(MatchedCriterionKind::Pattern, 'App\\Target\\**')], true);
         $finding = (new LayerViolationFinding(
-            $dependency,
-            $from,
-            $to,
+            new ForbiddenEdge($dependency, $from, $to),
             [MetricSubject::declaration($target)],
             LayerViolationRule::NAME,
             Severity::Warning,

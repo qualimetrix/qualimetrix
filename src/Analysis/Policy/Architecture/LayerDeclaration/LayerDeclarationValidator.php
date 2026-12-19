@@ -140,7 +140,7 @@ final class LayerDeclarationValidator implements ConfigurationValidatorInterface
             ...DeclaredLayerReachability::coverage($evidence, $evidence->architecture->coverage(), $evidence->coverageState),
             ...($judgesAbsence ? DeclaredLayerReachability::unreachableLayers($evidence) : []),
             ...DeclaredLayerReachability::pendingLayersMatched($evidence, $definitions, $evidence->matchedCounts()),
-            ...PotentialShadowDiagnostic::forShadows($evidence->shadowEvidence, $evidence->architecture->name(), $evidence->message('')),
+            ...PotentialShadowDiagnostic::forShadows($evidence->classes->shadowEvidence, $evidence->architecture->name(), $evidence->message('')),
             ...($judgesAbsence ? DeclaredLayerReachability::emptyTemplates($evidence) : []),
         ];
     }

@@ -1148,8 +1148,8 @@
                                         "subject": "declaration:class:App\\Cx\\Bytes%FF@src/Growth.php",
                                         "symbol": "App\\Cx\\Bytes%FF",
                                         "channel": "architecture.layer-violation",
-                                        "view": null,
-                                        "occurrence": "23689553381cd4b5",
+                                        "view": "default",
+                                        "occurrence": "887444e50bde9401",
                                         "edge": {
                                             "type": "property_type",
                                             "target": "class:App\\Domain\\Port"

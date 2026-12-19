@@ -507,7 +507,9 @@ declaring type is still known. `ConfigurationErrorClassificationTopologyTest`
 counts that place, and pins that no other production file even names the wither, so
 an indirect call cannot hide from the count. Today the six layer-declaration verdicts and the three
 inline-directive errors carry it. Layer-policy findings preserve their nullable
-`view` attribution across copies; the occurrence embeds the same name for identity.
+`view` attribution across copies. `OccurrenceKey::semantic()` retains string
+evidence named `view` alongside its digest. `Finding` derives the published
+name from that key so it cannot contradict the accepted occurrence.
 
 A validator is not free-standing: `producerRuleName()` names the rule it belongs
 to, and that name is what registers its channels, what `--disable-rule`,

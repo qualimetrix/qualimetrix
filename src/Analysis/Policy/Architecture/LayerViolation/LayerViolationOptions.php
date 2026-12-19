@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerViolation;
 
-use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
-
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionShape;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionWordSet;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface;
-use Qualimetrix\Analysis\Finding\Contract\Severity;
+use Qualimetrix\Analysis\Policy\Architecture\LayerEdge\LayerEdgeOptions;
 
 /**
  * Options for forbidden-edge findings only. Declaration diagnostics and
@@ -22,6 +20,7 @@ use Qualimetrix\Analysis\Finding\Contract\Severity;
  */
 final readonly class LayerViolationOptions implements RuleOptionsInterface
 {
+    use LayerEdgeOptions;
     /**
      * Duplicates {@see LayerViolationRule::NAME} as a literal rather than
      * referencing the class constant, so this Options DTO does not gain a
@@ -30,23 +29,6 @@ final readonly class LayerViolationOptions implements RuleOptionsInterface
      * codebase follows).
      */
     private const string RULE_NAME = 'architecture.layer-violation';
-
-    /**
-     * @param bool $enabled Whether the rule is enabled.
-     * @param Severity $severity Severity assigned to every reported `architecture.layer-violation`.
-     */
-    public function __construct(
-        public bool $enabled = true,
-        public Severity $severity = Severity::Warning,
-    ) {}
-
-    public static function fromResolved(ResolvedRuleOptionValues $config): self
-    {
-        return new self(
-            enabled: $config->boolean('enabled', true),
-            severity: Severity::from(strtolower($config->text('severity', Severity::Warning->value))),
-        );
-    }
 
     /**
      * The three removed severity keys are retired with owner-declared wording,
@@ -77,26 +59,4 @@ final readonly class LayerViolationOptions implements RuleOptionsInterface
             self::RULE_NAME,
         );
     }
-
-    public function isEnabled(): bool
-    {
-        return $this->enabled;
-    }
-
-    /**
-     * Returns the configured severity for the rule.
-     *
-     * The rule has no numeric threshold — every forbidden edge is reported
-     * with the same severity. When the rule is disabled, returns null so the
-     * caller can treat "disabled" and "value within tolerance" uniformly.
-     */
-    public function getSeverity(int|float $value): ?Severity
-    {
-        if (!$this->enabled) {
-            return null;
-        }
-
-        return $this->severity;
-    }
-
 }

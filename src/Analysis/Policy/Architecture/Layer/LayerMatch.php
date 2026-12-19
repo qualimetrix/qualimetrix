@@ -60,4 +60,18 @@ final readonly class LayerMatch
     {
         return $this->matchedCriteria[0];
     }
+
+    public function isPlainPatternMatch(): bool
+    {
+        return \count($this->matchedCriteria) === 1
+            && $this->matchedCriteria[0]->kind === MatchedCriterionKind::Pattern;
+    }
+
+    public function describeCriteria(): string
+    {
+        return implode(', ', array_map(
+            static fn(MatchedCriterion $criterion): string => $criterion->describe(),
+            $this->matchedCriteria,
+        ));
+    }
 }

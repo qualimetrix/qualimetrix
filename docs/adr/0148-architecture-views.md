@@ -37,3 +37,12 @@ boundary can improve that score while hiding a dependency. With views,
 review coupling on the declared boundaries and keep namespace thresholds
 at warning level. The rule and its defaults stay unchanged; direct coupling
 queries over views remain future work.
+
+The Architecture owner accepts two warning-level `coupling.distance` ceilings:
+`Layer` at 0.666667 (previously 0.657143) and `View` at 0.652174. The
+declaration, assignment and observation paths read the same concrete policy
+values. Each view needs its own registry, while membership and matching
+remain independent of how views are selected. Merging these subjects would
+hide that dependency direction. An interface for each value would add no
+alternative behaviour. Keep the ceilings finite and remove each when a
+full `src/` run without the baseline measures it below 0.50.

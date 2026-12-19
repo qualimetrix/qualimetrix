@@ -156,7 +156,7 @@ final class SuppressedFormatterTest extends TestCase
         $project = SymbolPath::forProject();
         $entries = [];
         foreach (['roles', 'contexts'] as $view) {
-            $finding = new Finding(Location::none(), MetricSubject::aggregate($project), $project, 'architecture.layer-overlap', 'architecture.layer-overlap', 'Overlap', Severity::Warning, occurrenceKey: OccurrenceKey::semantic('overlap', ['view' => $view]), view: $view);
+            $finding = new Finding(Location::none(), MetricSubject::aggregate($project), $project, 'architecture.layer-overlap', 'architecture.layer-overlap', 'Overlap', Severity::Warning, occurrenceKey: OccurrenceKey::semantic('overlap', ['view' => $view]));
             $entries[] = new SuppressedFinding($finding, SuppressionMechanism::Suppression, 'fixture');
         }
         $data = $this->decode($this->format(new SuppressionComposition($entries)));

@@ -65,7 +65,6 @@ final class UnmatchedTypeDiagnostic
             symbolPath: SymbolPath::forProject(),
             ruleName: ArchitectureChannels::UNMATCHED_TYPE_DIAGNOSTIC_NAME,
             code: ArchitectureChannels::UNMATCHED_TYPE_DIAGNOSTIC_NAME,
-            view: $evidence->architecture->name(),
             message: $evidence->message(\sprintf(
                 'Layer criterion type "%s" declared by %s was not found in the analysed declarations, dependency graph, PHP built-ins, or the analysed project\'s Composer install.%s',
                 $type->fqn,

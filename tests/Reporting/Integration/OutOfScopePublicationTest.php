@@ -111,7 +111,7 @@ final class OutOfScopePublicationTest extends TestCase
     public function itPublishesTheViewOfTheOmittedFinding(): void
     {
         $project = SymbolPath::forProject();
-        $finding = new Finding(Location::none(), MetricSubject::aggregate($project), $project, 'architecture.layer-overlap', 'architecture.layer-overlap', 'Overlap', Severity::Warning, view: 'subjects');
+        $finding = new Finding(Location::none(), MetricSubject::aggregate($project), $project, 'architecture.layer-overlap', 'architecture.layer-overlap', 'Overlap', Severity::Warning, occurrenceKey: \Qualimetrix\Analysis\Finding\Contract\OccurrenceKey::semantic('overlap', ['view' => 'subjects']));
         $outside = OutOfScopeFindings::between([$finding], []);
         self::assertSame('subjects', $outside->published()['identities'][0]['view']);
     }

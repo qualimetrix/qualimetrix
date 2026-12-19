@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Qualimetrix\Tests\Analysis\Policy\Architecture\Unit;
 
 use LogicException;
-
 use PHPUnit\Framework\Attributes\CoversClass;
+
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -47,11 +47,12 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationOptions;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationValidator;
+use Qualimetrix\Analysis\Policy\Architecture\LayerEdge\OwnedLayerTargets;
 use Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationFinding;
 use Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationOptions;
 use Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule;
+use Qualimetrix\Analysis\Policy\Architecture\Observation\ForbiddenEdge;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidenceCollector;
-use Qualimetrix\Analysis\Policy\Architecture\Observation\OwnedLayerTargets;
 use Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassOptions;
 use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
@@ -634,9 +635,11 @@ final class LayerViolationRuleTest extends TestCase
         foreach ([$first, $second] as $declaration) {
             $dependency = Dependency::ofKind($declaration, new LogicalClassPath($target), DependencyType::New_, new Location(RelativePath::fromString('src/UseSite.php'), 5));
             $findings[] = (new LayerViolationFinding(
-                dependency: $dependency,
-                fromMatch: $registry->resolveAll($source)[0],
-                toMatch: $registry->resolveAll($target)[0],
+                edge: new ForbiddenEdge(
+                    dependency: $dependency,
+                    fromMatch: $registry->resolveAll($source)[0],
+                    toMatch: $registry->resolveAll($target)[0],
+                ),
                 ownedTargets: [$targetSubject],
                 ruleName: LayerViolationRule::NAME,
                 severity: Severity::Warning,
@@ -699,27 +702,33 @@ final class LayerViolationRuleTest extends TestCase
         $second = MetricSubject::declaration(DeclarationPath::of($target, RelativePath::fromString('src/RepositorySecond.php'), DeclarationOrdinal::fromRank(0)));
 
         $fallback = new LayerViolationFinding(
-            dependency: $dependency,
-            fromMatch: $fromMatch,
-            toMatch: $toMatch,
+            edge: new ForbiddenEdge(
+                dependency: $dependency,
+                fromMatch: $fromMatch,
+                toMatch: $toMatch,
+            ),
             ownedTargets: [],
             ruleName: LayerViolationRule::NAME,
             severity: Severity::Warning,
             recommendation: 'Policy recommendation.',
         );
         $one = new LayerViolationFinding(
-            dependency: $dependency,
-            fromMatch: $fromMatch,
-            toMatch: $toMatch,
+            edge: new ForbiddenEdge(
+                dependency: $dependency,
+                fromMatch: $fromMatch,
+                toMatch: $toMatch,
+            ),
             ownedTargets: [$first],
             ruleName: LayerViolationRule::NAME,
             severity: Severity::Warning,
             recommendation: 'Policy recommendation.',
         );
         $many = new LayerViolationFinding(
-            dependency: $dependency,
-            fromMatch: $fromMatch,
-            toMatch: $toMatch,
+            edge: new ForbiddenEdge(
+                dependency: $dependency,
+                fromMatch: $fromMatch,
+                toMatch: $toMatch,
+            ),
             ownedTargets: [$first, $second],
             ruleName: LayerViolationRule::NAME,
             severity: Severity::Warning,
@@ -754,14 +763,16 @@ final class LayerViolationRuleTest extends TestCase
         self::assertStringContainsString('Layer "controller" must not depend on layer "repository"', $manyFindings[0]->message);
 
         $sameEdgeAtAnotherLocation = new LayerViolationFinding(
-            dependency: $this->dependency(
-                $source,
-                $target,
-                DependencyType::New_,
-                new Location(RelativePath::fromString('src/Controller.php'), 24),
+            edge: new ForbiddenEdge(
+                dependency: $this->dependency(
+                    $source,
+                    $target,
+                    DependencyType::New_,
+                    new Location(RelativePath::fromString('src/Controller.php'), 24),
+                ),
+                fromMatch: $fromMatch,
+                toMatch: $toMatch,
             ),
-            fromMatch: $fromMatch,
-            toMatch: $toMatch,
             ownedTargets: [$first],
             ruleName: LayerViolationRule::NAME,
             severity: Severity::Warning,
@@ -1473,9 +1484,11 @@ final class LayerViolationRuleTest extends TestCase
         $target = SymbolPath::forClass('App\\Repository', 'Repository');
         $location = new Location(RelativePath::fromString('src/Controller.php'), 12);
         $finding = new LayerViolationFinding(
-            dependency: $this->dependency($source, $target, DependencyType::New_, $location),
-            fromMatch: (new LayerRegistry([new LayerDefinition('controller', new MembershipSpec(['App\\Controller']))]))->resolveAll($source)[0],
-            toMatch: (new LayerRegistry([new LayerDefinition('repository', new MembershipSpec(['App\\Repository']))]))->resolveAll($target)[0],
+            edge: new ForbiddenEdge(
+                dependency: $this->dependency($source, $target, DependencyType::New_, $location),
+                fromMatch: (new LayerRegistry([new LayerDefinition('controller', new MembershipSpec(['App\\Controller']))]))->resolveAll($source)[0],
+                toMatch: (new LayerRegistry([new LayerDefinition('repository', new MembershipSpec(['App\\Repository']))]))->resolveAll($target)[0],
+            ),
             ownedTargets: [],
             ruleName: LayerViolationRule::NAME,
             severity: Severity::Warning,
@@ -1508,9 +1521,11 @@ final class LayerViolationRuleTest extends TestCase
         $toMatch = (new LayerRegistry([new LayerDefinition('repository', new MembershipSpec(['App\\Repository']))]))->resolveAll($target)[0];
 
         $buildFinding = static fn(string $ruleName): LayerViolationFinding => new LayerViolationFinding(
-            dependency: $dependency,
-            fromMatch: $fromMatch,
-            toMatch: $toMatch,
+            edge: new ForbiddenEdge(
+                dependency: $dependency,
+                fromMatch: $fromMatch,
+                toMatch: $toMatch,
+            ),
             ownedTargets: [],
             ruleName: $ruleName,
             severity: Severity::Warning,
@@ -1555,14 +1570,16 @@ final class LayerViolationRuleTest extends TestCase
             }
         };
         $finding = new LayerViolationFinding(
-            dependency: Dependency::ofKind(
-                DeclarationPath::of($source, RelativePath::fromString('src/Controller.php'), DeclarationOrdinal::fromRank(0)),
-                new LogicalClassPath($target),
-                DependencyType::New_,
-                $location,
+            edge: new ForbiddenEdge(
+                dependency: Dependency::ofKind(
+                    DeclarationPath::of($source, RelativePath::fromString('src/Controller.php'), DeclarationOrdinal::fromRank(0)),
+                    new LogicalClassPath($target),
+                    DependencyType::New_,
+                    $location,
+                ),
+                fromMatch: (new LayerRegistry([new LayerDefinition('controller', new MembershipSpec(['App\\Controller']))]))->resolveAll($source)[0],
+                toMatch: (new LayerRegistry([new LayerDefinition('repository', new MembershipSpec(['App\\Repository']))]))->resolveAll($target)[0],
             ),
-            fromMatch: (new LayerRegistry([new LayerDefinition('controller', new MembershipSpec(['App\\Controller']))]))->resolveAll($source)[0],
-            toMatch: (new LayerRegistry([new LayerDefinition('repository', new MembershipSpec(['App\\Repository']))]))->resolveAll($target)[0],
             ownedTargets: [],
             ruleName: LayerViolationRule::NAME,
             severity: Severity::Warning,
@@ -1601,14 +1618,16 @@ final class LayerViolationRuleTest extends TestCase
             }
         };
         $finding = new LayerViolationFinding(
-            dependency: Dependency::ofKind(
-                DeclarationPath::of($source, RelativePath::fromString('src/Controller.php'), DeclarationOrdinal::fromRank(0)),
-                new LogicalClassPath($target),
-                DependencyType::New_,
-                $location,
+            edge: new ForbiddenEdge(
+                dependency: Dependency::ofKind(
+                    DeclarationPath::of($source, RelativePath::fromString('src/Controller.php'), DeclarationOrdinal::fromRank(0)),
+                    new LogicalClassPath($target),
+                    DependencyType::New_,
+                    $location,
+                ),
+                fromMatch: (new LayerRegistry([new LayerDefinition('controller', new MembershipSpec(['App\\Controller']))]))->resolveAll($source)[0],
+                toMatch: (new LayerRegistry([new LayerDefinition('repository', new MembershipSpec(['App\\Repository']))]))->resolveAll($target)[0],
             ),
-            fromMatch: (new LayerRegistry([new LayerDefinition('controller', new MembershipSpec(['App\\Controller']))]))->resolveAll($source)[0],
-            toMatch: (new LayerRegistry([new LayerDefinition('repository', new MembershipSpec(['App\\Repository']))]))->resolveAll($target)[0],
             ownedTargets: [],
             ruleName: LayerViolationRule::NAME,
             severity: Severity::Warning,

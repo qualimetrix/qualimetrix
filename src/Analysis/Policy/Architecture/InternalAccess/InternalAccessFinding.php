@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\InternalAccess;
 
 use Qualimetrix\Analysis\Finding\Contract\OccurrenceKey;
+use Qualimetrix\Analysis\Policy\Architecture\LayerEdge\LayerEdgeFinding;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\ForbiddenEdge;
-use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEdgeFinding;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidence;
 
 final readonly class InternalAccessFinding extends LayerEdgeFinding
@@ -14,12 +14,12 @@ final readonly class InternalAccessFinding extends LayerEdgeFinding
     // Keep accepted occurrences stable across future producer renames.
     private const string OCCURRENCE_KIND = 'architecture.internal-access';
 
-    protected static function edges(LayerEvidence $evidence): array
+    public static function edges(LayerEvidence $evidence): array
     {
-        return $evidence->internalEdges;
+        return $evidence->edges['internal'];
     }
 
-    protected static function recommendation(LayerEvidence $evidence, ForbiddenEdge $edge): string
+    public static function recommendation(LayerEvidence $evidence, ForbiddenEdge $edge): string
     {
         return 'Depend on an exposed class or ask the target layer owner to add the class to "exposes".';
     }

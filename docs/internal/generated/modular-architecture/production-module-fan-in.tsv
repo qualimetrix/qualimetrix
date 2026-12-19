@@ -70,7 +70,7 @@ Qualimetrix\Analysis\Evidence\Coupling\Contract\Configuration\CouplingConfigurat
 Qualimetrix\Analysis\Evidence\Coupling\Contract\Configuration\FrameworkNamespaces	Analysis.Evidence.Coupling	2	1
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\AttributeSite	Analysis.Evidence.DependencyModel	1	1
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration	Analysis.Evidence.DependencyModel	3	2
-Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency	Analysis.Evidence.DependencyModel	6	2
+Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency	Analysis.Evidence.DependencyModel	5	2
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface	Analysis.Evidence.DependencyModel	7	3
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface	Analysis.Evidence.DependencyModel	37	9
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyLocationInterface	Analysis.Evidence.DependencyModel	1	1
@@ -133,7 +133,7 @@ Qualimetrix\Analysis\Finding\Contract\Channel\ChannelPresentation	Analysis.Findi
 Qualimetrix\Analysis\Finding\Contract\Channel\ChannelPresentationInterface	Analysis.Finding	3	3
 Qualimetrix\Analysis\Finding\Contract\Channel\ChannelPublication	Analysis.Finding	12	4
 Qualimetrix\Analysis\Finding\Contract\Channel\ChannelSelectionRole	Analysis.Finding	3	3
-Qualimetrix\Analysis\Finding\Contract\Channel\ChannelShape	Analysis.Finding	50	17
+Qualimetrix\Analysis\Finding\Contract\Channel\ChannelShape	Analysis.Finding	49	17
 Qualimetrix\Analysis\Finding\Contract\Channel\ChannelUniverseInterface	Analysis.Finding	4	3
 Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel	Analysis.Finding	50	17
 Qualimetrix\Analysis\Finding\Contract\Channel\LevelActivity	Analysis.Finding	6	2
@@ -170,7 +170,7 @@ Qualimetrix\Analysis\Finding\Contract\ProjectScope\ExcludeSelectorOutcome	Analys
 Qualimetrix\Analysis\Finding\Contract\ProjectScope\ExcludeSelectorVerdict	Analysis.Finding	3	1
 Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeChannels	Analysis.Finding	3	3
 Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeDoor	Analysis.Finding	1	1
-Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement	Analysis.Finding	8	2
+Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement	Analysis.Finding	9	2
 Qualimetrix\Analysis\Finding\Contract\ProjectScope\RemovedCodeNamespaces	Analysis.Finding	2	1
 Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts	Analysis.Finding	9	3
 Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageObservation	Analysis.Finding	4	2
@@ -183,7 +183,7 @@ Qualimetrix\Analysis\Finding\Contract\RuleExecutionResult	Analysis.Finding	7	3
 Qualimetrix\Analysis\Finding\Contract\RuleMetadata	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\RuleOptionForms	Analysis.Finding	3	1
 Qualimetrix\Analysis\Finding\Contract\RulePublicationInterface	Analysis.Finding	6	3
-Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext	Analysis.Finding	53	15
+Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext	Analysis.Finding	51	15
 Qualimetrix\Analysis\Finding\Contract\Rule\Attribute\CliAlias	Analysis.Finding	26	9
 Qualimetrix\Analysis\Finding\Contract\Rule\ChannelDeclarationReader	Analysis.Finding	2	2
 Qualimetrix\Analysis\Finding\Contract\Rule\ChannelLevel\ChannelLevelAddressing	Analysis.Finding	1	1
@@ -201,7 +201,7 @@ Qualimetrix\Analysis\Finding\Contract\Rule\NameSelector	Analysis.Finding	3	2
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\BandDirection	Analysis.Finding	24	7
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\FrameworkOptionKeys	Analysis.Finding	3	1
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\NoConfiguredBoundary	Analysis.Finding	1	1
-Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues	Analysis.Finding	30	13
+Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues	Analysis.Finding	29	13
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionAddress	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionDocumentFormsInterface	Analysis.Finding	12	4
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKey	Analysis.Finding	1	1
@@ -227,7 +227,7 @@ Qualimetrix\Analysis\Finding\Contract\Rule\RuleChannelRegistryInterface	Analysis
 Qualimetrix\Analysis\Finding\Contract\Rule\RuleDescriptionReader	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Rule\RuleDocsPageReader	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Rule\RuleNameReader	Analysis.Finding	7	4
-Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface	Analysis.Finding	50	17
+Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface	Analysis.Finding	49	17
 Qualimetrix\Analysis\Finding\Contract\Rule\RuleRemediationMinutesReader	Analysis.Finding	2	2
 Qualimetrix\Analysis\Finding\Contract\Rule\RuleShapeReader	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdAwareOptionsInterface	Analysis.Finding	28	9
@@ -235,7 +235,7 @@ Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdOptionQueries	Analysis.Findi
 Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdOverrideSupportReader	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Selection\SelectionRecord	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Selection\StatedEnablement	Analysis.Finding	1	1
-Qualimetrix\Analysis\Finding\Contract\Severity	Analysis.Finding	89	18
+Qualimetrix\Analysis\Finding\Contract\Severity	Analysis.Finding	88	18
 Qualimetrix\Analysis\Finding\Contract\ThresholdCrossing	Analysis.Finding	14	6
 Qualimetrix\Analysis\Finding\Contract\Threshold\ThresholdOverride	Analysis.Finding	9	4
 Qualimetrix\Analysis\Finding\Contract\ValueReach	Analysis.Finding	6	3
@@ -243,7 +243,7 @@ Qualimetrix\Analysis\Finding\RuleConfiguration\RuleOptionsParser	Analysis.Findin
 Qualimetrix\Analysis\Finding\RuleConfiguration\RuleOptionsParserFactory	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\RuleConfiguration\Selection\RuleEnablementResolver	Analysis.Finding	4	2
 Qualimetrix\Analysis\Finding\RuleConfiguration\Selection\RuleNameJudge	Analysis.Finding	1	1
-Qualimetrix\Analysis\Finding\Rule\AbstractRule	Analysis.Finding	38	15
+Qualimetrix\Analysis\Finding\Rule\AbstractRule	Analysis.Finding	37	15
 Qualimetrix\Analysis\Finding\SuppressionBinding\UnboundSuppressionAudit	Analysis.Finding	2	1
 Qualimetrix\Analysis\Finding\SuppressionBinding\ValueScopeJudgement	Analysis.Finding	2	2
 Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels	Analysis.Policy.Architecture	4	3

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerViolation;
 
 use Qualimetrix\Analysis\Finding\Contract\OccurrenceKey;
+use Qualimetrix\Analysis\Policy\Architecture\LayerEdge\LayerEdgeFinding;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\ForbiddenEdge;
-use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEdgeFinding;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidence;
 
 final readonly class LayerViolationFinding extends LayerEdgeFinding
@@ -14,12 +14,12 @@ final readonly class LayerViolationFinding extends LayerEdgeFinding
     // Keep accepted occurrences stable across future producer renames.
     private const string OCCURRENCE_KIND = 'architecture.layer-violation';
 
-    protected static function edges(LayerEvidence $evidence): array
+    public static function edges(LayerEvidence $evidence): array
     {
-        return $evidence->forbiddenEdges;
+        return $evidence->edges['forbidden'];
     }
 
-    protected static function recommendation(LayerEvidence $evidence, ForbiddenEdge $edge): string
+    public static function recommendation(LayerEvidence $evidence, ForbiddenEdge $edge): string
     {
         return LayerRoutingGuidance::forForbiddenEdge($edge->fromMatch->layerName, $evidence->architecture);
     }

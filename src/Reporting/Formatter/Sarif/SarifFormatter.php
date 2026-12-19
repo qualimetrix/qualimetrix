@@ -220,7 +220,7 @@ final class SarifFormatter implements FormatterInterface
                     'ruleIndex' => $ruleIndexMap[$v->code] ?? 0,
                     'level' => $this->ruleCollector->mapLevel($v->severity),
                     'message' => ['text' => PublishedFinding::locatedMessage($v)],
-                    'properties' => ['view' => $v->view],
+                    'properties' => ['view' => $v->view()],
                     'partialFingerprints' => [
                         'primaryLocationLineHash' => $v->getFingerprint(),
                     ],

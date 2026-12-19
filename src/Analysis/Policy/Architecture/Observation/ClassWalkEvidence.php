@@ -33,7 +33,6 @@ final readonly class ClassWalkEvidence
         public array $symbolSets,
         public array $shadowEvidence,
         public array $uncoveredClasses,
-        public int $analysedDeclarations,
         public array $undecidableClasses,
         public array $doubtedClasses,
         public array $excludedNames,

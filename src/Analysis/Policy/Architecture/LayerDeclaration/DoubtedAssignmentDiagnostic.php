@@ -110,7 +110,6 @@ final class DoubtedAssignmentDiagnostic
             symbolPath: SymbolPath::forProject(),
             ruleName: $channelName,
             code: $channelName,
-            view: $evidence->architecture->name(),
             message: $evidence->message(implode('; ', $statements)
                 . '. Layers that could not answer: ' . self::layerList($undecidedByLayer, $state) . '.'
                 . ($ownsIfExcludedByLayer === [] ? '' : ' Layers that would own some of them if an unanswered "exclude"'

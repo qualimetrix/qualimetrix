@@ -411,9 +411,9 @@ final class ChannelPublicationConsistencyTest extends TestCase
         $path = 'website/docs/usage/baseline.md';
 
         foreach ([
-            'count' => ['the five layer-policy diagnostics', 'the four layer-policy diagnostics'],
+            'count' => ['the six layer-policy diagnostics', 'the five layer-policy diagnostics'],
             'enumeration' => ['`architecture.pending-layer-matched`, ', ''],
-            'numeral' => ['the five layer-policy diagnostics', 'the several layer-policy diagnostics'],
+            'numeral' => ['the six layer-policy diagnostics', 'the several layer-policy diagnostics'],
         ] as $case => [$search, $replacement]) {
             $mutated = $documentation;
             self::assertStringContainsString($search, $mutated[$path], "The {$case} fixture must apply.");
@@ -436,7 +436,7 @@ final class ChannelPublicationConsistencyTest extends TestCase
     {
         $documentation = $this->readSweptDocumentation();
         $path = 'website/docs/rules/annotation.md';
-        $statement = 'the five architecture configuration diagnostics do';
+        $statement = 'the six architecture configuration diagnostics do';
 
         foreach ([
             'missing' => str_replace($statement, 'they do', $documentation[$path]),

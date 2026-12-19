@@ -124,7 +124,6 @@ final class ClassEvidenceTally
             symbolSets: $this->sets,
             shadowEvidence: $this->shadowEvidence,
             uncoveredClasses: $this->uncoveredClasses,
-            analysedDeclarations: \count($this->assignments),
             undecidableClasses: $this->undecidableClasses,
             doubtedClasses: $this->doubtedClasses,
             excludedNames: $this->excludedNames,

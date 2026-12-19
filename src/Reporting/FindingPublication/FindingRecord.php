@@ -47,7 +47,7 @@ final readonly class FindingRecord
             'subject' => $finding->subject->toCanonical(),
             'symbol' => $finding->symbolPath->toString(),
             'channel' => $finding->channel()->code,
-            'view' => $finding->view,
+            'view' => $finding->view(),
             'occurrence' => $finding->occurrenceKey?->value,
             'edge' => PublishedFinding::edge($finding),
             'namespace' => \count($namespaces) === 1 ? $namespaces[0] : null,

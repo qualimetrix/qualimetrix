@@ -458,8 +458,8 @@ final class HtmlFindingPartitionerTest extends TestCase
         $node = new HtmlTreeNode('Service', 'App\\Service', 'class');
         $logical = SymbolPath::forMethod('App', 'Service', 'run');
         $subject = MetricSubject::declaration(DeclarationPath::of($logical, RelativePath::fromString('src/Service.php'), DeclarationOrdinal::fromRank(0)));
-        $occurrence = OccurrenceKey::semantic('test', ['id' => 1]);
-        $finding = new Finding(new Location(RelativePath::fromString('src/Service.php'), 10), $subject, $logical, 'r', 'r', 'message', Severity::Warning, occurrenceKey: $occurrence, view: 'roles');
+        $occurrence = OccurrenceKey::semantic('test', ['id' => 1, 'view' => 'roles']);
+        $finding = new Finding(new Location(RelativePath::fromString('src/Service.php'), 10), $subject, $logical, 'r', 'r', 'message', Severity::Warning, occurrenceKey: $occurrence);
 
         $this->partitioner->attach(['App\\Service' => $node], ['App\\Service' => [$finding]], new FormatterContext(), FileNamespaceIndex::fromRepository(null));
 

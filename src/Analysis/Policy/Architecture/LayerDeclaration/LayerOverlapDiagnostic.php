@@ -26,7 +26,7 @@ final class LayerOverlapDiagnostic
         sort($layers, \SORT_STRING);
         $findings = [];
         foreach ($layers as $later) {
-            if (($evidence->assignedClassHits[$later] ?? 0) === 0) {
+            if (($evidence->classes->assignedHits[$later] ?? 0) === 0) {
                 continue;
             }
             $pairs = $evidence->lostByPrecedence($later);
@@ -47,7 +47,6 @@ final class LayerOverlapDiagnostic
             symbolPath: SymbolPath::forProject(),
             ruleName: ArchitectureChannels::LAYER_OVERLAP_DIAGNOSTIC_NAME,
             code: ArchitectureChannels::LAYER_OVERLAP_DIAGNOSTIC_NAME,
-            view: $evidence->architecture->name(),
             message: $evidence->message(\sprintf('Layer "%s" owns analysed classes, but %d class(es) matching its non-pattern criteria were taken by earlier layer "%s": %s. Assignment follows declaration order.', $later, \count($classes), $earlier, DiagnosticSampleList::format($classes))),
             severity: Severity::Info,
             recommendation: \sprintf('If "%s" should own these classes, declare it before "%s"; otherwise keep this precedence or narrow its criteria.', $later, $earlier),

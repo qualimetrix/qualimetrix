@@ -203,7 +203,6 @@ final class UnmatchedExcludeDiagnostic
             symbolPath: SymbolPath::forProject(),
             ruleName: $channelName,
             code: $channelName,
-            view: $evidence->architecture->name(),
             message: $evidence->message(\sprintf(
                 'The "exclude" clause of layer "%s" (%s) removed no class from %s, while the layer\'s own criteria (%s) matched %d symbol(s). The layer is therefore wider than the declaration asks for, and every verdict about it is drawn from that wider set.%s',
                 $declaration,

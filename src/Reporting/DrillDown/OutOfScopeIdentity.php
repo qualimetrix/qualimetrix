@@ -22,7 +22,7 @@ final readonly class OutOfScopeIdentity
 
     public static function of(Finding $finding): self
     {
-        return new self($finding->channel()->code, $finding->subject->toCanonical(), $finding->view, $finding->occurrenceKey?->value, PublishedFinding::edge($finding), $finding->severity->value);
+        return new self($finding->channel()->code, $finding->subject->toCanonical(), $finding->view(), $finding->occurrenceKey?->value, PublishedFinding::edge($finding), $finding->severity->value);
     }
 
     /** @return array{channel: string, subject: string, view: ?string, occurrence: ?string, edge: ?array{target: string, type?: string}, severity: string} */

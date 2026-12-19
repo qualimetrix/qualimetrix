@@ -238,6 +238,70 @@ final class LayerDeclarationSelectionDoorsTest extends TestCase
     }
 
     #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function itDoesNotUseAnUncertainMemberAsARefinementWitness(bool $uncertainChild): void
+    {
+        file_put_contents($this->directory . '/src/Example.php', <<<'PHP'
+            <?php namespace Doors;
+            class Example {}
+            class Legacy extends \Vendor\Unknown {}
+            PHP);
+        $exclude = ", exclude: {extends: ['Vendor\\Base']}";
+        $config = <<<'YAML'
+            architecture:
+              views:
+                children:
+                  refines: parents
+                  layers:
+                    - {name: both, patterns: ['Doors\**']CHILD}
+                    - {name: empty, patterns: ['Future\**'], pending: true}
+                parents:
+                  layers:
+                    - {name: current, patterns: ['Doors\Example']}
+                    - {name: other, patterns: ['Doors\Legacy']PARENT}
+            YAML;
+        file_put_contents($this->directory . '/qmx.yaml', strtr($config, [
+            'CHILD' => $uncertainChild ? $exclude : '',
+            'PARENT' => $uncertainChild ? '' : $exclude,
+        ]));
+        [, $report, $output] = $this->check(['--only-rule' => ['architecture.*']]);
+        $rows = array_values(array_filter($report['violations'], static fn(array $row): bool => $row['rule'] === 'architecture.view-refinement'));
+        self::assertCount(1, $rows, $output);
+        self::assertStringContainsString('Doors\Legacy', $rows[0]['message']);
+        self::assertStringContainsString($uncertainChild ? 'child assignment is uncertain' : 'parent assignment is uncertain', $rows[0]['message']);
+    }
+
+    #[Test]
+    public function itUsesStableWitnessesAndCountsDuplicateDeclarationsOnce(): void
+    {
+        file_put_contents($this->directory . '/qmx.yaml', <<<'YAML'
+            architecture:
+              views:
+                coarse:
+                  layers:
+                    - {name: first, patterns: ['Doors\A', 'Doors\B']}
+                    - {name: second, patterns: ['Doors\C']}
+                fine:
+                  refines: coarse
+                  layers: [{name: all, patterns: ['Doors\**']}]
+            YAML);
+        $messages = [];
+        foreach (['class B {} class A {} class C {}', 'class C {} class A {} class B {}'] as $declarations) {
+            file_put_contents($this->directory . '/src/Example.php', '<?php namespace Doors; ' . $declarations . ' class A {}');
+            [, $report, $output] = $this->check(['--only-rule' => ['architecture.*']]);
+            $rows = array_filter($report['violations'], static fn(array $row): bool => $row['rule'] === 'architecture.view-refinement');
+            self::assertCount(3, $rows, $output);
+            $byOccurrence = array_column($rows, 'message', 'occurrence');
+            self::assertCount(3, $byOccurrence);
+            ksort($byOccurrence);
+            $messages[] = $byOccurrence;
+        }
+        self::assertSame($messages[0], $messages[1]);
+        self::assertStringContainsString('while Doors\A belongs to "first"', implode("\n", $messages[0]));
+    }
+
+    #[Test]
     public function itShowsTheDependencySiteInText(): void
     {
         file_put_contents($this->directory . '/src/Example.php', <<<'PHP'

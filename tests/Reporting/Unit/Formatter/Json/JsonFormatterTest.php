@@ -221,7 +221,6 @@ final class JsonFormatterTest extends TestCase
                 dependencyTarget: SymbolPath::forClass('App', 'Orders'),
                 dependencyType: \Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType::New_,
                 occurrenceKey: \Qualimetrix\Analysis\Finding\Contract\OccurrenceKey::semantic('test-edge', ['view' => $view]),
-                view: $view,
             );
             $findings[] = $finding;
             $ranked[] = new \Qualimetrix\Analysis\Evidence\Prioritization\Impact\RankedIssue($finding, 10, null, 5, 3);

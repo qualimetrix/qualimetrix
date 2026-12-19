@@ -76,12 +76,12 @@ final class ChannelUniverseCoverageTest extends TestCase
     /**
      * Eight subclasses of `AbstractCodeSmellRule`, three of
      * `AbstractSecurityPatternRule` and three of
-     * `AbstractTypeCoverageRule` declare their channel in the ancestor and
+     * `AbstractTypeCoverageRule` and two of `AbstractLayerEdgeRule` declare their channel in the ancestor and
      * bind their own name through late static binding. A scan over
      * `*Rule.php` files does not see them, which is exactly why this count is
      * pinned separately from the total.
      */
-    private const int CHANNELS_DECLARED_BY_AN_ANCESTOR = 14;
+    private const int CHANNELS_DECLARED_BY_AN_ANCESTOR = 16;
 
     #[Test]
     public function itRequiresEveryDeclaredChannelToHaveAProducer(): void
