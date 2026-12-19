@@ -72,6 +72,8 @@ final class LayerViolationIntegrationTest extends TestCase
             self::assertNotNull($declaration);
             self::assertSame($finding->symbolPath->toCanonical(), $declaration->logical->toCanonical());
             self::assertNotNull($finding->location->file);
+            self::assertTrue($finding->location->precise);
+            self::assertNotNull($finding->location->line);
             self::assertSame($finding->location->file->value(), $declaration->file->value());
             self::assertNotNull($finding->dependencyTarget);
             self::assertNotNull($finding->dependencyType);

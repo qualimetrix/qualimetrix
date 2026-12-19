@@ -20,6 +20,7 @@ use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
+use Qualimetrix\Reporting\Contract\Formatting\FormatterInterface;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterRegistryInterface;
 use Qualimetrix\Reporting\Coverage\ReportCoverage;
 use Qualimetrix\Reporting\DrillDown\OutOfScopeFindings;
@@ -221,7 +222,7 @@ final class OutOfScopePublicationTest extends TestCase
     /** @return iterable<string, array{string}> */
     public static function formatsWithoutAPlace(): iterable
     {
-        foreach (OutOfScopeFindings::FORMATS_WITHOUT_A_PLACE as $format) {
+        foreach (FormatterInterface::FORMATS_WITHOUT_PARTIAL_VIEW_NOTICE as $format) {
             yield $format => [$format];
         }
     }

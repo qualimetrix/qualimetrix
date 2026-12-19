@@ -15169,6 +15169,10 @@
       "consumers": [
         {
           "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\CheckReport\\FormatBinding\\FormatterContextFactory"
+        },
+        {
+          "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\LayerAssignment\\LayerAssignmentResolver"
         },
         {
@@ -27840,6 +27844,18 @@
         }
       ]
     },
+    "Qualimetrix\\Reporting\\Contract\\Formatting\\ReportRunFacts": {
+      "path": "src/Reporting/Contract/Formatting/ReportRunFacts.php",
+      "kind": "class",
+      "owner": "Reporting",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\CheckReport\\FormatBinding\\FormatterContextFactory"
+        }
+      ]
+    },
     "Qualimetrix\\Reporting\\Contract\\OutputFormat": {
       "path": "src/Reporting/Contract/OutputFormat.php",
       "kind": "class",
@@ -28010,10 +28026,6 @@
       "owner": "Reporting",
       "visibility": "contract",
       "consumers": [
-        {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\CheckReport\\FormatBinding\\FormatterContextFactory"
-        },
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\CheckReport\\Assembly\\ReportAssembler"

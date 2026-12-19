@@ -47,7 +47,8 @@ Reporting/
 │   │   ├── FormatterContext.php
 │   │   ├── FormatterInterface.php
 │   │   ├── FormatterRegistryInterface.php
-│   │   └── GroupBy.php
+│   │   ├── GroupBy.php
+│   │   └── ReportRunFacts.php
 │   ├── Report/
 │   │   ├── Report.php
 │   │   ├── ReportHealth.php
@@ -295,7 +296,7 @@ final readonly class FormatterContext
         public GroupBy $groupBy = GroupBy::None,
         public array $options = [],        // from --format-opt key=value
         public string $basePath = '',      // retained for SARIF %SRCROOT% URI builder
-        public bool $scopedReporting = false, // scoped reporting (e.g., --report=git:staged)
+        public ReportRunFacts $run = new ReportRunFacts(),
         public ?NamespacePattern $namespace = null, // bound exact/subtree/regex selector
         public ?string $class = null,      // --class filter (exact FQCN match)
         public int $terminalWidth = 0,     // adaptive rendering width (0 = default 80)
@@ -539,7 +540,7 @@ Worst namespaces
 
 1251 findings (384 errors, 867 warnings) | Tech debt: 63d 5h 35min
 
-Hints: --format=text to see all findings | --namespace='subtree:App\Metrics\Halstead' to drill down | --format=html -o report.html for full report
+Hints: --format=text to see all findings | --namespace='subtree:App\Metrics\Halstead' to drill down | declare architecture layers to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
 Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
 ```
 
@@ -631,7 +632,7 @@ Decode a key with `rawurldecode`; `file` remains display text.
 
 **`message` / `recommendation`:** the finding's message and its optional recommendation, under the same two keys in `violations` and `topIssues` (see `Formatter\PublishedFinding`).
 
-**`outOfScope`:** always present. `null` without `--namespace`/`--class`; under a selection, `{violationCount, errorCount, warningCount, infoCount, identities}` of the run's findings the selection left out, zeroes when it left none. The exit code is resolved over `summary` and `outOfScope` together. `metrics` publishes the same count names and identities; `sarif`, `github` and `html` add one diagnostic entry under `drill-down.out-of-scope` only when something lies outside (see `DrillDown\OutOfScopeFindings`). `gitlab` and `checkstyle` have no entry that is not a finding to their consumer, so `OutOfScopeFindings::FORMATS_WITHOUT_A_PLACE` names them and the command line refuses a selection under them. `suppressed` describes the whole run and refuses either selector before analysis.
+**`outOfScope`:** always present. `null` without `--namespace`/`--class`; under a selection, `{violationCount, errorCount, warningCount, infoCount, identities}` of the run's findings the selection left out, zeroes when it left none. The exit code is resolved over `summary` and `outOfScope` together. `metrics` publishes the same count names and identities; `sarif`, `github` and `html` add one diagnostic entry under `drill-down.out-of-scope` only when something lies outside (see `DrillDown\OutOfScopeFindings`). `gitlab` and `checkstyle` have no entry that is not a finding to their consumer, so `FormatterInterface::FORMATS_WITHOUT_PARTIAL_VIEW_NOTICE` names them and the command line refuses a selection under them. `suppressed` describes the whole run and refuses either selector before analysis.
 
 Namespace drill-down selects a file finding when any namespace in its captured
 file membership matches the selector. A namespace block can select the finding

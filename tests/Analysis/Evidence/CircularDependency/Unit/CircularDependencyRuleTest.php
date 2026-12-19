@@ -402,7 +402,7 @@ final class CircularDependencyRuleTest extends TestCase
 
         self::assertCount(1, $findings);
         self::assertNotNull($findings[0]->recommendation);
-        self::assertStringContainsString('Break by introducing an interface', $findings[0]->recommendation);
+        self::assertStringEndsWith('To invert one dependency, let the consumer own the interface and the provider implement it.', $findings[0]->recommendation);
     }
 
     #[Test]
@@ -454,6 +454,7 @@ final class CircularDependencyRuleTest extends TestCase
         self::assertSame(Severity::Warning, $findings[0]->severity);
         self::assertNotNull($findings[0]->recommendation);
         self::assertStringContainsString('focus on the entry-point classes', $findings[0]->recommendation);
+        self::assertStringEndsWith('Invert one dependency at a time using interfaces owned by their consumers.', $findings[0]->recommendation);
     }
 
     #[Test]

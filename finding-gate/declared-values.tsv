@@ -1,1 +1,2 @@
 kind	key	level	reason
+field	recommendation	*	Layer violations and class cycles explain dependency direction and ownership of the consumer interface.

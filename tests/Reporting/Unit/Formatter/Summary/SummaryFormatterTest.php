@@ -26,6 +26,7 @@ use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
 use Qualimetrix\Reporting\Contract\Formatting\GroupBy;
+use Qualimetrix\Reporting\Contract\Formatting\ReportRunFacts;
 use Qualimetrix\Reporting\Contract\Report\Report;
 use Qualimetrix\Reporting\DrillDown\FindingFilter;
 use Qualimetrix\Reporting\DrillDown\OutOfScopeFindings;
@@ -345,7 +346,7 @@ final class SummaryFormatterTest extends TestCase
             ],
         );
 
-        $context = new FormatterContext(useColor: false, scopedReporting: true, terminalWidth: 120);
+        $context = new FormatterContext(useColor: false, run: new ReportRunFacts(scopedReporting: true, hasDeclaredLayers: true), terminalWidth: 120);
         $output = $this->formatter->format($report, $context)->body;
 
         // Header annotated with scoped label
@@ -806,7 +807,7 @@ final class SummaryFormatterTest extends TestCase
     {
         $report = $this->createReport(findings: [], filesAnalyzed: 5, duration: 0.5);
 
-        $context = new FormatterContext(useColor: false, scopedReporting: true, terminalWidth: 120);
+        $context = new FormatterContext(useColor: false, run: new ReportRunFacts(scopedReporting: true, hasDeclaredLayers: true), terminalWidth: 120);
         $output = $this->formatter->format($report, $context)->body;
 
         self::assertStringContainsString('scoped analysis', $output);

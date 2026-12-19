@@ -19,7 +19,7 @@ final readonly class FormatterContext
      * @param GroupBy $groupBy How to group findings in output
      * @param array<string, string> $options Formatter-specific options from --format-opt
      * @param string $basePath Base directory for relativizing file paths in output (e.g., CWD)
-     * @param bool $scopedReporting Whether reporting is scoped (e.g., --report=git:main..HEAD). Metrics and health are always complete; only findings are filtered to scope.
+     * @param ReportRunFacts $run Facts about the invocation before finding selection.
      * @param NamespacePattern|null $namespace Executable namespace selector for drill-down
      * @param string|null $class Class filter for drill-down (exact FQCN match)
      * @param int $terminalWidth Terminal width for adaptive rendering (0 = use default 80)
@@ -34,7 +34,7 @@ final readonly class FormatterContext
         public GroupBy $groupBy = GroupBy::None,
         public array $options = [],
         public string $basePath = '',
-        public bool $scopedReporting = false,
+        public ReportRunFacts $run = new ReportRunFacts(),
         public ?NamespacePattern $namespace = null,
         public ?string $class = null,
         public int $terminalWidth = 0,
@@ -79,7 +79,7 @@ final readonly class FormatterContext
             groupBy: $this->groupBy,
             options: $this->options,
             basePath: $this->basePath,
-            scopedReporting: $this->scopedReporting,
+            run: $this->run,
             namespace: $this->namespace,
             class: $this->class,
             terminalWidth: $this->terminalWidth,

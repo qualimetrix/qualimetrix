@@ -20,6 +20,7 @@ use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
 use Qualimetrix\Reporting\Contract\Formatting\GroupBy;
+use Qualimetrix\Reporting\Contract\Formatting\ReportRunFacts;
 use Qualimetrix\Reporting\Coverage\CoverageFailure;
 use Qualimetrix\Reporting\Coverage\ReportCoverage;
 use Qualimetrix\Reporting\Formatter\Html\HtmlFormatter;
@@ -313,7 +314,7 @@ final class HtmlFormatterTest extends TestCase
             ->duration(0.1)
             ->build();
 
-        $context = new FormatterContext(scopedReporting: true);
+        $context = new FormatterContext(run: new ReportRunFacts(scopedReporting: true, hasDeclaredLayers: true));
         $output = $this->formatter->format($report, $context)->body;
 
         self::assertStringContainsString('"scopedReporting":true', $output);

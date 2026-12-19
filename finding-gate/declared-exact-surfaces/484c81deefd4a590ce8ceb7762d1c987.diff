@@ -1,0 +1,16 @@
+--- candidate
++++ reference (mapped)
+@@ -1,3 +1,3 @@
+-visible 739
+-src/Domain/Order.php:9: warning[architecture.layer-violation]: Layer "domain" must not depend on layer "persistence" (Corpus\AttributeArgumentEdges\Domain\Order → Corpus\AttributeArgumentEdges\Persistence\OrderRepository, uses in attribute argument) (Order)
+-src/Domain/Order.php:9: warning[architecture.layer-violation]: Layer "domain" must not depend on layer "persistence" (Corpus\AttributeArgumentEdges\Domain\Order → Corpus\AttributeArgumentEdges\Persistence\AuditListener, uses in attribute argument) (Order)
++visible 735
++src/Domain/Order.php: warning[architecture.layer-violation]: Layer "domain" must not depend on layer "persistence" (Corpus\AttributeArgumentEdges\Domain\Order → Corpus\AttributeArgumentEdges\Persistence\OrderRepository, uses in attribute argument) (Order)
++src/Domain/Order.php: warning[architecture.layer-violation]: Layer "domain" must not depend on layer "persistence" (Corpus\AttributeArgumentEdges\Domain\Order → Corpus\AttributeArgumentEdges\Persistence\AuditListener, uses in attribute argument) (Order)
+@@ -10,3 +10,3 @@
+-invocation-show-suppressed 739
+-src/Domain/Order.php:9: warning[architecture.layer-violation]: Layer "domain" must not depend on layer "persistence" (Corpus\AttributeArgumentEdges\Domain\Order → Corpus\AttributeArgumentEdges\Persistence\OrderRepository, uses in attribute argument) (Order)
+-src/Domain/Order.php:9: warning[architecture.layer-violation]: Layer "domain" must not depend on layer "persistence" (Corpus\AttributeArgumentEdges\Domain\Order → Corpus\AttributeArgumentEdges\Persistence\AuditListener, uses in attribute argument) (Order)
++invocation-show-suppressed 735
++src/Domain/Order.php: warning[architecture.layer-violation]: Layer "domain" must not depend on layer "persistence" (Corpus\AttributeArgumentEdges\Domain\Order → Corpus\AttributeArgumentEdges\Persistence\OrderRepository, uses in attribute argument) (Order)
++src/Domain/Order.php: warning[architecture.layer-violation]: Layer "domain" must not depend on layer "persistence" (Corpus\AttributeArgumentEdges\Domain\Order → Corpus\AttributeArgumentEdges\Persistence\AuditListener, uses in attribute argument) (Order)

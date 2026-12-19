@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
+use Qualimetrix\Reporting\Contract\Formatting\ReportRunFacts;
 
 #[CoversClass(FormatterContext::class)]
 final class FormatterContextTest extends TestCase
@@ -133,7 +134,7 @@ final class FormatterContextTest extends TestCase
             useColor: false,
             groupBy: \Qualimetrix\Reporting\Contract\Formatting\GroupBy::File,
             basePath: '/project',
-            scopedReporting: true,
+            run: new ReportRunFacts(scopedReporting: true, hasDeclaredLayers: true),
             namespace: \Qualimetrix\Tests\Core\Unit\Pattern\NamespacePatternStub::subtree('App\\Service'),
             class: 'App\\Service\\UserService',
             terminalWidth: 120,
@@ -147,7 +148,8 @@ final class FormatterContextTest extends TestCase
         self::assertFalse($result->useColor);
         self::assertSame(\Qualimetrix\Reporting\Contract\Formatting\GroupBy::File, $result->groupBy);
         self::assertSame('/project', $result->basePath);
-        self::assertTrue($result->scopedReporting);
+        self::assertTrue($result->run->scopedReporting);
+        self::assertTrue($result->run->hasDeclaredLayers);
         self::assertSame('subtree:App\\Service', $result->namespaceDisplay());
         self::assertSame('App\\Service\\UserService', $result->class);
         self::assertSame(120, $result->terminalWidth);

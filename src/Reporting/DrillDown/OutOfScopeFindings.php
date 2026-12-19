@@ -18,22 +18,13 @@ use Qualimetrix\Analysis\Finding\Contract\Severity;
  *
  * A structured format publishes them where it can say something about the
  * report itself: a document under a key of its own, `sarif` as a
- * notification, `github` as a notice, `html` as a banner. The formats in
- * {@see self::FORMATS_WITHOUT_A_PLACE} have no such place, and a selection
- * is refused with them.
+ * notification, `github` as a notice, `html` as a banner. The CLI refuses
+ * selections for formats that count every entry as a finding.
  */
 final readonly class OutOfScopeFindings
 {
     /** Check name / descriptor suffix the list formats publish the entry under. */
     public const string CHECK = 'drill-down.out-of-scope';
-
-    /**
-     * Formats whose consumer reads every entry as a finding — the GitLab
-     * merge-request widget counts an issue, a Checkstyle reader an error — so
-     * a note there would itself be counted, and no note would pass a failing
-     * run off as a clean report.
-     */
-    public const array FORMATS_WITHOUT_A_PLACE = ['gitlab', 'checkstyle'];
 
     /** @param list<OutOfScopeIdentity> $identities */
     public function __construct(

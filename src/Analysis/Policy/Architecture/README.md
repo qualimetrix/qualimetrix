@@ -6,6 +6,12 @@ configuration section, layer membership preparation, diagnostics, and
 Architecture vertical slice; circular-dependency evidence is owned separately
 by [`Analysis\\Evidence\\CircularDependency`](../../Evidence/CircularDependency/README.md).
 
+Layer violations use the dependency extractor's source line, shared with
+next-line controls. For `instanceof` this is the start of the expression,
+which can precede the target name. Recommendations list
+declared targets and explain the ownership decisions behind moving a dependency,
+introducing a source-owned port or revising the allowed direction.
+
 ## Public contracts
 
 External owners use only the contracts in `Contract/`:
@@ -25,6 +31,9 @@ External owners use only the contracts in `Contract/`:
   nullable explanation when authored layer types could not be judged. Run asks
   only after final publication selects the exact unmatched-type project channel.
 - `ShadowExemption` names established first-match exemptions for inspection.
+- `LayerAssignmentInspectorInterface::hasDeclaredLayers()` reads configured
+  entries even if preparation is disabled or templates expand to no layers.
+  It returns false before the first configuration is installed.
 - `LayerAssignmentInspectorInterface`, `LayerAssignment`,
   `LayerAssignmentMatch`, and `LayerAssignmentShadowVerdict` form the Console
   debug projection. The assignment carries the observed declaration spelling,

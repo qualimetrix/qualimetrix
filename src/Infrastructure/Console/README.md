@@ -514,10 +514,14 @@ existing inner claim cleanup and terminal-presenter fallback retain their own
 boundaries. `FormatOptionPairs` judges every written `--format-opt` pair
 before any fold by key and refuses a key written twice, and two keys that set
 one value (`violations` and `limit`, or `limit` beside `--all`);
+At report time `FormatterContextFactory` snapshots Git reporting scope and
+whether the configured policy declares layers into `ReportRunFacts`. The
+summary can therefore distinguish an undeclared policy from a clean run.
+
 `FormatterContextFactory` refuses `--detail` or `--detail=N` beside `--all` the
 same way, and — in `bindFormatBeforeAnalysis()`, against the resolved format,
 and again in `create()` — a `--namespace` or `--class` selection under a format
-`OutOfScopeFindings::FORMATS_WITHOUT_A_PLACE` names. `--report`
+`FormatterInterface::FORMATS_WITHOUT_PARTIAL_VIEW_NOTICE` names. `--report`
 is read here, through `CommandLineSpelling`, and handed to
 `Git\GitScopeResolver` as a string.
 `--format=suppressed` with `--namespace` or `--class` is refused before analysis

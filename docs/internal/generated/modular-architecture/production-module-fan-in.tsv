@@ -248,7 +248,7 @@ Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitecturePolicyConfigurator
 Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface	Analysis.Policy.Architecture	2	2
 Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes	Analysis.Policy.Architecture	2	1
 Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignment	Analysis.Policy.Architecture	4	1
-Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentInspectorInterface	Analysis.Policy.Architecture	2	2
+Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentInspectorInterface	Analysis.Policy.Architecture	3	2
 Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentMatch	Analysis.Policy.Architecture	2	1
 Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentShadowVerdict	Analysis.Policy.Architecture	2	1
 Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface	Analysis.Policy.Architecture	3	2
@@ -451,6 +451,7 @@ Qualimetrix\Reporting\Contract\Formatting\FormatterContext	Reporting	3	1
 Qualimetrix\Reporting\Contract\Formatting\FormatterInterface	Reporting	3	2
 Qualimetrix\Reporting\Contract\Formatting\FormatterRegistryInterface	Reporting	4	2
 Qualimetrix\Reporting\Contract\Formatting\GroupBy	Reporting	1	1
+Qualimetrix\Reporting\Contract\Formatting\ReportRunFacts	Reporting	1	1
 Qualimetrix\Reporting\Contract\OutputFormat	Reporting	4	1
 Qualimetrix\Reporting\Contract\OutputFormatResolverInterface	Reporting	2	2
 Qualimetrix\Reporting\Contract\Report\Report	Reporting	2	1
@@ -459,7 +460,7 @@ Qualimetrix\Reporting\Coverage\CoverageFailure	Reporting	1	1
 Qualimetrix\Reporting\Coverage\ReportCoverage	Reporting	5	1
 Qualimetrix\Reporting\DrillDown\DrillDownBinding	Reporting	1	1
 Qualimetrix\Reporting\DrillDown\FindingFilter	Reporting	2	2
-Qualimetrix\Reporting\DrillDown\OutOfScopeFindings	Reporting	2	1
+Qualimetrix\Reporting\DrillDown\OutOfScopeFindings	Reporting	1	1
 Qualimetrix\Reporting\FindingProjection\Contract\ConfiguredFindingExclusions	Reporting	3	1
 Qualimetrix\Reporting\FindingProjection\Contract\ConfiguredFindingExclusionsResolverInterface	Reporting	3	2
 Qualimetrix\Reporting\FindingProjection\Contract\FindingProjectionOptions	Reporting	11	1

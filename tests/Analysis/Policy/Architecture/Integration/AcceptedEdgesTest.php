@@ -67,7 +67,7 @@ final class AcceptedEdgesTest extends TestCase
     }
 
     #[Test]
-    public function itPromotesBothC6bSitesButOmitsTheirLinesInText(): void
+    public function itPromotesBothC6bSitesAndPrintsTheirDistinctLines(): void
     {
         $run = new ControlCaseRun(path: '.');
         $case = self::ROOT . 'C6b';
@@ -82,8 +82,8 @@ final class AcceptedEdgesTest extends TestCase
         self::assertSame(['error', 'error'], array_column($result->diagnostics, 'severity'));
         self::assertSame(['breached', 'breached'], array_column($result->diagnostics, 'baselineVerdict'));
         $text = $run->text($case, 'qmx.yaml', $baseline);
-        self::assertSame(2, substr_count($text, 'Edges.php: error[architecture.layer-violation]'));
-        self::assertDoesNotMatchRegularExpression('/Edges\.php:\d+/', $text);
+        self::assertSame(1, substr_count($text, 'Edges.php:9: error[architecture.layer-violation]'));
+        self::assertSame(1, substr_count($text, 'Edges.php:10: error[architecture.layer-violation]'));
     }
 
     #[Test]

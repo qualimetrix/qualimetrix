@@ -62,7 +62,7 @@ final class CycleFinding
     ): string {
         $guidance = match ($category) {
             'small' => \sprintf(
-                'Cycle path: %s (%d classes). Break by introducing an interface to invert one dependency.',
+                'Cycle path: %s (%d classes). To invert one dependency, let the consumer own the interface and the provider implement it.',
                 $cycle->toShortString(),
                 $cycle->getSize(),
             ),
@@ -73,7 +73,7 @@ final class CycleFinding
             ),
             'large' => \sprintf(
                 'Large cycle (%d classes) — focus on the entry-point classes: %s. '
-                . 'Break the cycle incrementally by introducing interfaces at key boundaries.',
+                . 'Invert one dependency at a time using interfaces owned by their consumers.',
                 $cycle->getSize(),
                 $cycle->toTruncatedShortString(3),
             ),

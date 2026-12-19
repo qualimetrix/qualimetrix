@@ -120,12 +120,99 @@ final class LayerDeclarationSelectionDoorsTest extends TestCase
         self::assertSame(['architecture.coverage-gap'], array_column($report['violations'], 'rule'));
     }
 
+    #[Test]
+    public function itUsesTheCurrentDeclaredPolicyForSummaryHints(): void
+    {
+        $guide = 'declare architecture layers to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/';
+        $debug = 'qmx debug:layer-assignment <FQN> to explain a class assignment';
+        [, $declared] = $this->display(['--format' => 'summary']);
+        self::assertStringContainsString($debug, $declared);
+        self::assertStringNotContainsString($guide, $declared);
+
+        [, $disabled] = $this->display(['--format' => 'summary', '--disable-rule' => ['architecture.*']]);
+        self::assertStringContainsString('Hints:', $disabled);
+        self::assertStringNotContainsString($guide, $disabled);
+        self::assertStringNotContainsString($debug, $disabled);
+
+        file_put_contents($this->directory . '/qmx.yaml', "rules: {}\n");
+        [, $empty] = $this->display(['--format' => 'summary']);
+        self::assertStringContainsString($guide, $empty);
+        self::assertStringNotContainsString($debug, $empty);
+
+        file_put_contents($this->directory . '/qmx.yaml', <<<'YAML'
+            architecture:
+              layers:
+                - name: 'domain-{module}'
+                  patterns: ['Doors\{module}\Domain\**']
+            YAML);
+        [$exit, $template] = $this->display(['--format' => 'summary']);
+        self::assertSame(2, $exit, $template);
+        self::assertStringContainsString($debug, $template);
+        self::assertStringNotContainsString($guide, $template);
+    }
+
+    #[Test]
+    #[TestWith(['json'])]
+    #[TestWith(['sarif'])]
+    #[TestWith(['checkstyle'])]
+    #[TestWith(['gitlab'])]
+    public function itKeepsSummaryHintsOutOfMachineReports(string $format): void
+    {
+        [$exit, $body] = $this->display(['--format' => $format]);
+        self::assertSame(2, $exit, $body);
+        self::assertStringNotContainsString('to explain a class assignment', $body);
+        self::assertStringNotContainsString('declare architecture layers to check module boundaries', $body);
+    }
+
+    #[Test]
+    public function itShowsTheDependencySiteInText(): void
+    {
+        file_put_contents($this->directory . '/src/Example.php', <<<'PHP'
+            <?php
+            namespace Doors;
+            class Example {
+                public function run(): void {
+                    new Target();
+                }
+            }
+            class Target {}
+            PHP);
+        file_put_contents($this->directory . '/qmx.yaml', <<<'YAML'
+            architecture:
+              layers:
+                - name: source
+                  patterns: ['Doors\Example']
+                - name: target
+                  patterns: ['Doors\Target']
+              allow:
+                source: []
+            YAML);
+
+        [, $text] = $this->display(['--format' => 'text', '--only-rule' => ['architecture.layer-violation']]);
+        self::assertStringContainsString('Example.php:5', $text);
+        self::assertStringContainsString('architecture.layer-violation', $text);
+    }
+
     /**
      * @param array<string, mixed> $arguments
      *
      * @return array{int, array<string, mixed>, string}
      */
     private function check(array $arguments): array
+    {
+        [$exit, $display] = $this->display($arguments);
+        $start = strpos($display, '{');
+        self::assertNotFalse($start, $display);
+
+        return [$exit, json_decode(substr($display, $start), true, 512, \JSON_THROW_ON_ERROR), $display];
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     *
+     * @return array{int, string}
+     */
+    private function display(array $arguments): array
     {
         $before = getcwd();
         self::assertNotFalse($before);
@@ -140,10 +227,7 @@ final class LayerDeclarationSelectionDoorsTest extends TestCase
                 '--format' => 'json', '--workers' => 0, '--no-cache' => true,
                 '--no-progress' => true, '--fail-on' => 'none', ...$arguments,
             ]);
-            $display = $tester->getDisplay();
-            $start = strpos($display, '{');
-            self::assertNotFalse($start, $display);
-            return [$exit, json_decode(substr($display, $start), true, 512, \JSON_THROW_ON_ERROR), $display];
+            return [$exit, $tester->getDisplay()];
         } finally {
             chdir($before);
         }

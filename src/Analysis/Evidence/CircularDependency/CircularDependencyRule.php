@@ -34,7 +34,7 @@ final class CircularDependencyRule extends AbstractRule
 {
     public const string NAME = CircularDependencyPreparationInterface::PRODUCER_RULE_NAME;
 
-    public const string DESCRIPTION = 'Detects circular dependencies between classes';
+    public const string DESCRIPTION = 'Detects circular dependencies between classes. For declared layer boundaries, see architecture.layer-violation.';
     public const string DOCS_PAGE = 'rules/architecture.md';
 
     public const int REMEDIATION_MINUTES = 120;

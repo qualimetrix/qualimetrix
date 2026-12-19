@@ -596,7 +596,7 @@ final class ReportAssemblerTest extends TestCase
         $remediation = new RemediationTimeRegistry(StubChannelDeclarationRegistry::alwaysHigherMagnitude(), StubRemediationMinutes::withRealValues());
 
         $error = new ErrorStream();
-        $contexts = new FormatterContextFactory($registry);
+        $contexts = new FormatterContextFactory($registry, self::createStub(\Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentInspectorInterface::class));
         return new \Qualimetrix\Tests\Infrastructure\Console\Support\ReportPresentationFixture(
             new ReportAssembler(
                 new FindingFilter(),

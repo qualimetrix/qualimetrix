@@ -31,7 +31,7 @@ final class FormatterContextFactoryTest extends TestCase
     {
         $registry = self::createStub(FormatterRegistryInterface::class);
         $registry->method('declaredFormatOptionKeys')->willReturn(['contributors', 'violations']);
-        $this->factory = new FormatterContextFactory($registry);
+        $this->factory = new FormatterContextFactory($registry, self::createStub(\Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentInspectorInterface::class));
         $this->formatter = self::createStub(FormatterInterface::class);
         $this->formatter->method('getDefaultGroupBy')->willReturn(GroupBy::None);
         $this->output = new NullOutput();
@@ -248,7 +248,7 @@ final class FormatterContextFactoryTest extends TestCase
     {
         $registry = self::createStub(FormatterRegistryInterface::class);
         $registry->method('declaredFormatOptionKeys')->willReturn(['contributors']);
-        $factory = new FormatterContextFactory($registry);
+        $factory = new FormatterContextFactory($registry, self::createStub(\Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentInspectorInterface::class));
 
         self::expectException(ConfigurationRefusal::class);
         self::expectExceptionMessage('Unknown --format-opt key "violations"');
@@ -331,7 +331,7 @@ final class FormatterContextFactoryTest extends TestCase
     {
         $registry = self::createStub(FormatterRegistryInterface::class);
         $registry->method('declaredFormatOptionKeys')->willReturn(FormatOptionValue::keys());
-        $factory = new FormatterContextFactory($registry);
+        $factory = new FormatterContextFactory($registry, self::createStub(\Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentInspectorInterface::class));
 
         $this->expectException(ConfigurationRefusal::class);
         $this->expectExceptionMessage(\sprintf('Invalid --format-opt value "%s": %s', $pair, $expected));

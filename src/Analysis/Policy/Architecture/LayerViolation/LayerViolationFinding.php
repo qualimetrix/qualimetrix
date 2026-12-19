@@ -59,14 +59,10 @@ final readonly class LayerViolationFinding
     private function toFinding(): Finding
     {
         $location = $this->dependency->location;
-        if (!$location instanceof Location) {
-            $file = $location->file();
-            $line = $location->line();
-            if ($file === null || $line === null) {
-                throw new LogicException('Layer violation findings require an exact dependency location.');
-            }
-
-            $location = new Location($file, $line);
+        $file = $location->file();
+        $line = $location->line();
+        if ($file === null || $line === null) {
+            throw new LogicException('Layer violation findings require an exact dependency location.');
         }
 
         $evidence = [
@@ -76,7 +72,7 @@ final readonly class LayerViolationFinding
         ];
 
         return new Finding(
-            location: $location,
+            location: new Location($file, $line, precise: true),
             subject: MetricSubject::declaration($this->dependency->source),
             symbolPath: $this->dependency->sourceLogical(),
             ruleName: $this->ruleName,

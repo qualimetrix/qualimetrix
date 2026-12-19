@@ -137,7 +137,7 @@ When adding a new page, decide its audience: if it's pure tutorial, add to `SKIP
 
 Two markers control per-section visibility in `llms-full.txt`. Both are HTML comments — invisible on the rendered website.
 
-**`<!-- llms:skip-begin --> ... <!-- llms:skip-end -->`** — content rendered on the website but stripped from `llms-full.txt`. Use for: tutorial prose, refactoring advice, code examples, duplicate threshold tables, large JSON example blobs, CI-yaml variations, "Read more →" cross-links.
+**`<!-- llms:skip-begin --> ... <!-- llms:skip-end -->`** — content rendered on the website but stripped from `llms-full.txt`. Use for tutorial prose, screenshots, duplicate examples and threshold tables, large JSON example blobs, CI variations and "Read more →" cross-links. Keep canonical configuration examples, commands, limitations, interpretation rules and fix guidance visible.
 
 ```markdown
 <!-- llms:skip-begin -->
@@ -180,9 +180,9 @@ Compact list for agents. See [Default Thresholds](../reference/default-threshold
 
 Per the single-source-of-truth principle:
 
-- `### What it measures` — pedagogical, agent already knows
-- `### Example` — illustration for humans
-- `### How to fix` — refactoring advice
+- `### What it measures` — skip introductory explanations only
+- `### Example` — skip illustrations that duplicate the reference
+- `### How to fix` — skip walkthroughs after preserving actionable advice
 - `### Implementation notes` — algorithm nuances (skip unless the page is the canonical home for the nuance)
 - `### Thresholds` (default value tables) — duplicates `reference/default-thresholds.md`
 - Educational page intros and analogies ("Think of complexity like…")

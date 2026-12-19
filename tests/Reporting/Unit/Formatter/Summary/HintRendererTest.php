@@ -24,6 +24,7 @@ use Qualimetrix\Core\Symbol\DeclarationPath;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
+use Qualimetrix\Reporting\Contract\Formatting\ReportRunFacts;
 use Qualimetrix\Reporting\Contract\Report\Report;
 use Qualimetrix\Reporting\DrillDown\FindingFilter;
 use Qualimetrix\Reporting\Formatter\Ansi\AnsiColor;
@@ -144,7 +145,7 @@ final class HintRendererTest extends TestCase
     public function itShowsHintForScopedReporting(): void
     {
         $report = $this->createNonEmptyReport();
-        $context = new FormatterContext(scopedReporting: true);
+        $context = new FormatterContext(run: new ReportRunFacts(scopedReporting: true, hasDeclaredLayers: true));
         $lines = [];
 
         $this->renderer->render($report, $context, $this->color, $lines);
@@ -328,7 +329,7 @@ final class HintRendererTest extends TestCase
     public function itSeparatesHintsWithPipe(): void
     {
         $report = $this->createNonEmptyReport();
-        $context = new FormatterContext(scopedReporting: true);
+        $context = new FormatterContext(run: new ReportRunFacts(scopedReporting: true, hasDeclaredLayers: true));
         $lines = [];
 
         $this->renderer->render($report, $context, $this->color, $lines);

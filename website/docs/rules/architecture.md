@@ -8,10 +8,9 @@ Architecture rules detect structural problems in your codebase that can lead to 
 
 **Rule ID:** `architecture.circular-dependency`
 
-<!-- llms:skip-begin -->
 ### What it measures
 
-Detects when classes depend on each other in a loop. A dependency means one class uses another (via constructor injection, method calls, type hints, etc.).
+The rule finds cycles between classes using recorded dependencies such as constructor parameter types, inheritance and static calls. Two modules can depend on each other through different classes without forming a class cycle. See [Modular monolith boundaries](../guides/modular-monolith-boundaries.md).
 
 **Direct cycle (size 2):**
 
@@ -19,7 +18,7 @@ Detects when classes depend on each other in a loop. A dependency means one clas
 OrderService --> PaymentService --> OrderService
 ```
 
-OrderService uses PaymentService, and PaymentService uses OrderService. Neither can exist without the other.
+Each service directly references the other.
 
 **Transitive cycle (size 3+):**
 
@@ -28,8 +27,6 @@ A --> B --> C --> A
 ```
 
 A depends on B, B depends on C, and C depends back on A. The loop is longer but the problem is the same.
-
-<!-- llms:skip-end -->
 
 ### Why it matters
 
@@ -162,10 +159,9 @@ class PaymentService
 
 <!-- llms:skip-end -->
 
-<!-- llms:skip-begin -->
 ### How to fix
 
-1. **Introduce an interface (Dependency Inversion).** Make one class depend on an abstraction instead of the concrete class:
+1. **Introduce a port owned by the consumer.** Here `PaymentService` needs an order total. Define `OrderTotalProviderInterface` on its side of the boundary and let `OrderService` implement it. Check the graph again for other return paths:
 
     ```php
     interface OrderTotalProviderInterface
@@ -220,24 +216,19 @@ class PaymentService
 !!! tip
     Use the `maxCycleSize` option to focus on the most critical cycles first. Direct cycles (size 2) are the easiest to fix and the most harmful. Start there, then work on larger cycles.
 
-<!-- llms:skip-end -->
-
 ---
 
 ## Layer Violations
 
 **Rule ID:** `architecture.layer-violation`
 
-<!-- llms:skip-begin -->
 ### What it measures
 
 Detects dependencies between **named layers** in your project that the architecture policy does not explicitly allow.
 
-You declare layers as an **ordered list** of `name`/`patterns` entries. Every class in the project is assigned to **at most one** layer based on namespace match — when a class FQN matches the patterns of multiple layers, the **first layer in declaration order wins** (same mechanism as deptrac, ArchUnit, `.gitignore`, Apache). For every dependency edge in the graph (`extends`, `implements`, type hint, method call, etc.), the rule looks up the source layer and the target layer; if the edge crosses two declared layers and the policy's allow-list does not permit that direction, a violation is reported.
+Qualimetrix assigns each class to **at most one layer**. When several layers match, the first in declaration order wins. For each recorded dependency (such as `extends`, `implements`, a type hint or a static call) between different layers, the rule checks whether the source layer allows that target and relation.
 
-Out-of-layer ends (a class that does not match any declared pattern) are silently ignored by default, so you can adopt the rule incrementally — start with the most important layers and grow coverage over time.
-
-<!-- llms:skip-end -->
+By default, the rule skips dependencies with an unassigned endpoint. Check coverage before treating a clean report as evidence of isolation.
 
 ### Why it matters
 
@@ -250,10 +241,9 @@ Layered architecture is a contract: each layer is allowed to depend on a fixed s
 
 Declaring layers as YAML and enforcing them in CI turns the architecture diagram into something the build can verify.
 
-<!-- llms:skip-begin -->
 ### Configuration
 
-`architecture.layers` is an **ordered list** of layer entries. Each entry has a `name` and a `patterns` list. When a class FQN matches the patterns of multiple layers, the **first match in declaration order wins** — the same mechanism used by deptrac, ArchUnit, `.gitignore`, and Apache config blocks.
+`architecture.layers` is an **ordered list**. Give each layer a `name` and at least one membership criterion: `patterns`, `suffix`, `attributes`, `member_attributes`, `implements` or `extends`. Use `allow` to list permitted targets for each source layer.
 
 ```yaml
 # qmx.yaml
@@ -329,8 +319,6 @@ architecture:
     cli:      [app, symfony]
     # symfony and doctrine omitted -- they are "leaf" vendor layers nobody is allowed to bypass
 ```
-
-<!-- llms:skip-end -->
 
 Architecture membership `patterns` and public selectors mutually reject
 the other's form. Write `patterns: ['App\Domain']` here and an explicit
@@ -1152,7 +1140,7 @@ final class UserController
 }
 ```
 
-With the policy `controller: [service]`, this produces one violation per use-site (constructor type hint, plus any method call) under `architecture.layer-violation`.
+With `controller: [service]`, the `UserRepository` constructor type creates a forbidden dependency. Calling `find()` on the instance adds no separate edge.
 
 **Allowed — go through the service layer:**
 
@@ -1191,9 +1179,13 @@ final class UserPresenter
 
 <!-- llms:skip-end -->
 
-<!-- llms:skip-begin -->
 ### Suppression
 
+Text reports show the source line recorded for the dependency. For a multiline
+`instanceof`, this is the start of the expression, which can precede the type
+name. Use that line when placing a next-line suppression.
+
+<!-- llms:skip-begin -->
 Per-class or per-method `@qmx-ignore` works the same way as for any other rule:
 
 ```php
@@ -1208,6 +1200,7 @@ final class LegacyAdminController
     // ...
 }
 ```
+<!-- llms:skip-end -->
 
 To suppress a layer violation, address the exact channel: `@qmx-ignore architecture.layer-violation` on the source declaration suppresses its outgoing projections. A target annotation does not suppress them and may be unused when its coverage can be judged. `architecture.layer-violation.*` matches nothing; `architecture.*` also reaches independent circular-dependency. Project diagnostics have their separate [selection doors](#layer-declaration).
 
@@ -1236,45 +1229,34 @@ rules:
 
 The framework (`RuleOptionsBuild`) extracts `suppress_namespaces` / `suppress_paths` for producers that report on code before building their Options. The exception is a producer whose every channel is project-scoped, such as `architecture.circular-dependency`, `architecture.layer-declaration` and `architecture.unassigned-class`: a non-empty list on it is refused at load (exit 3), because its findings are about the project and cannot be addressed by path or namespace. For cycles, narrow what counts as an edge with `ignore-relations` (see above); the rule's page says what else applies. Per-rule exclusions are counted and reported like those of other rules; see [Visibility](../getting-started/configuration.md#rules).
 
-<!-- llms:skip-end -->
-
-<!-- llms:skip-begin -->
 ### Implementation notes
 
 - **Six membership criteria, default `match: any`.** Membership is decided by `patterns`, `suffix`, `attributes`, `member_attributes`, `implements`, `extends` — combined per-entry via `match: any` (default) or `match: all`. The default lets the rule meet legacy code where naming and namespace conventions are inconsistent. See [ADR 0059](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0059-declared-layer-policy-and-architecture-governance.md) for the rationale.
-- **Single layer per class, declaration-order matching.** Every class belongs to at most one layer. When patterns from two layers match the same class, the **layer declared first** in `architecture.layers` wins (the same mechanism used by deptrac, ArchUnit, `.gitignore`, and Apache config). There is no specificity scoring — order is the user's tool to express intent, and the engine does not second-guess it. See [ADR 0006](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0006-architecture-rules-declaration-order.md) for the rationale.
+- **Declaration order.** A more specific pattern has no automatic priority. Place it before a broader pattern if it should win.
 - **Templates expand by observed binding tuples, after collection.** A template layer like `'domain-{module}'` is expanded by `LayerExpansionStage` (which runs between Collection and RuleExecution), producing one concrete `LayerDefinition` per binding tuple actually observed in the codebase — never the cartesian product of distinct values. Capture-binding in the allow-list (`'app-{m}': ['domain-{m}']`) ships in the same release as the templates themselves, not as a follow-up. See [ADR 0059](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0059-declared-layer-policy-and-architecture-governance.md).
 - **`relations:` is a whitelist; aliases expand reflectively.** Long-form allow targets accept a `relations:` list that constrains which `DependencyType` kinds are permitted. Direct values are validated against `DependencyType::cases()` reflectively, so adding a new dependency kind to the collector automatically becomes accepted in YAML. There is no `forbid_relations:` — whitelist-only avoids resolution ambiguity and the maintenance cost of a parallel enum.
 - **Vendor namespaces are first-class layers.** Name patterns work on external edge ends. `extends` and `implements` follow exactly placed installed declarations as data; missing, conflicting or cut branches remain undecidable. Own attributes of an unanalysed external declaration are not inferred from its ancestry. Place a namespace-pattern fallback before an unresolved criterion when that is the intended policy.
-- **Same-layer dependencies are always allowed** in the MVP. Sub-module isolation within a single layer is deferred to Phase 2.
+- **Same-layer dependencies are always allowed.** Use separate layers to enforce a boundary between submodules.
 - **Exact source and logical target occurrences.** A forbidden dependency is attributed to its exact source declaration. Zero owned targets gives one count unit; owned targets give one unit per exact target declaration, all sharing the source/logical-target/dependency-kind occurrence. A narrowed population does not tighten the accepted count.
 - **Out-of-layer ends are silently ignored** for layer-violation purposes. Their count is reported separately via the `coverage-gap` mode, which splits it: classes every declared criterion answered "no" about, and classes some criterion could not be answered for at all. Assignments that stand on a layer the run could not fully answer are not part of the gap; [`architecture.doubted-assignment`](#doubted-assignment) counts them.
-- **Default-enabled, but inert without layers.** The rule reports `enabled: true` by default and short-circuits when `architecture.layers` is empty, so projects without architecture configuration see zero overhead.
+- **Enabled by default.** With no declared layers, the rule reports no layer violations. Other rules can still require the dependency graph.
 - **Safety nets, not ambiguity errors.** The previous specificity-based algorithm rejected ambiguous configurations at load time. Under declaration-order matching, ambiguity does not exist — the order disambiguates — but the user can still **misorder** layers. Two diagnostics catch this: `architecture.unreachable-layer` (a layer that captured nothing) and `architecture.potential-shadow` (an earlier layer that silently stole classes from a later one). Both are configuration diagnostics — they fail the run unconditionally and have no severity option (see the note under [Coverage modes](#coverage-modes)). See the dedicated sections above.
 
-<!-- llms:skip-end -->
-
-<!-- llms:skip-begin -->
 ### Limitations / Future work
 
 - **No `forbid_relations:`.** Phase 2 ships whitelist-only — `relations:` lists what is permitted, and everything else is implicitly forbidden. A `forbid_relations:` keyword is rejected as redundant; if a real use case appears it can be added later without breaking whitelist users.
-- **No instance method-call relation kind.** The collector tracks `static_call` but not instance method invocation. Use the broader `type_reference` alias if your policy needs to constrain instance dependencies. Wiring an instance-call relation through requires extending the collector first and is a Phase 3 candidate.
-- **No per-edge severity.** Allow entries do not carry a `level:` field — every layer-violation reuses the rule's `severity` option. Workaround: split the policy across two named rules with different severity if you need a finer gradient.
-- **Sub-module isolation deferred.** There is no way to forbid edges within a single layer. Template layers reduce the need (`domain-{m}` produces one layer per module, so cross-module edges are naturally cross-layer), but a future `allow_same_layer: false` flag is still planned for teams that want intra-layer boundaries.
+- **Instance calls.** The collector records `static_call`. It does not infer a dependency from an instance method call alone. A declared type can supply a separate edge.
+- **Severity.** The `severity` option applies to all violations of this rule. Individual allow entries cannot override it.
+- **Within a layer.** Dependencies inside one layer are allowed. Use distinct layers for submodules whose dependencies you need to restrict.
 
-<!-- llms:skip-end -->
-
-<!-- llms:skip-begin -->
 ### Reference
 
 For users migrating from a dedicated architecture-testing tool:
 
-- [**deptrac**](https://github.com/qossmic/deptrac) — closest neighbour. After Phase 2, Qualimetrix covers the same ground for the common cases: multi-criterion membership (`patterns` + `suffix` + `attributes` + `implements` + `extends`), template layers with capture-binding for DDD bounded contexts, sub-tree exclusion within a layer, and a `relations:` whitelist on allow targets. The surface is still smaller than deptrac's (single allow-list per source layer, no full predicate DSL), but the rule covers the long-tail use cases without a second tool in CI.
-- [**ArchUnit**](https://www.archunit.org/) — Java-world inspiration for the "architecture as test" model. The capture-binding allow form (`'app-{m}': ['domain-{m}']`) is conceptually similar to ArchUnit's `slices()`. The model fits PHP just as well.
+- **Deptrac** collectors can assign a class to several layers. When migrating overlapping collectors, decide which Qualimetrix layer should win and verify it with `debug:layer-assignment`.
+- **ArchUnit** checks Java classes against layer predicates and can check package slices for cycles. A captured name in a Qualimetrix allow entry selects permitted targets; it does not check the resulting groups for cycles.
 
 For the design rationale behind the current layer policy — including why templates expand by observed binding tuples, why capture-binding is mandatory, and why `relations:` is whitelist-only — see [ADR 0059: Declared-Layer Policy and Architecture Governance](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0059-declared-layer-policy-and-architecture-governance.md).
-
-<!-- llms:skip-end -->
 
 ## Enablement and reportable mode
 
