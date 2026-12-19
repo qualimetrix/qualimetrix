@@ -14,6 +14,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\LayerAssignmentProjection;
 use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
+use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use Qualimetrix\Core\Symbol\SymbolPath;
@@ -53,7 +54,7 @@ final class LayerAssignmentProjectionTest extends TestCase
                 new LayerRegistry([$layer], $contexts),
                 new LayerPolicy([]),
                 CoverageMode::Ignore,
-                name: $name,
+                named: new NamedView($name),
             );
         }
 

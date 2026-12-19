@@ -9,8 +9,11 @@ use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
+use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
+use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureFactoryResult;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignment;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
@@ -22,10 +25,12 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\LayerAssignmentProjection;
 use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
+use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGraphBuilder;
+use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
 use ReflectionClass;
 
 /** Pins the replace, prepare, inspect and reset lifecycle of ArchitecturePolicy. */
@@ -159,7 +164,7 @@ final class ArchitectureProcessorTest extends TestCase
                 new LayerRegistry([new LayerDefinition('same', new MembershipSpec([$pattern]))]),
                 new LayerPolicy([]),
                 CoverageMode::Ignore,
-                name: $name,
+                named: new NamedView($name),
             );
         }
         $this->processor->replace(new ArchitectureFactoryResult(new ViewSet($views)));
@@ -184,6 +189,48 @@ final class ArchitectureProcessorTest extends TestCase
         self::assertNull($this->processor->getPreparedConfiguration());
         $this->processor->prepare(self::emptyGraph(), []);
         self::assertNotSame($contexts->contextFactory(), $this->processor->getPreparedConfiguration()?->get('contexts')->registry()->contextFactory());
+    }
+
+    #[Test]
+    public function itJudgesTypesFromLaterViewsAndClearsThemForAnEmptyPolicy(): void
+    {
+        $document = ArchitectureDocument::file(['views' => [
+            'first' => ['layers' => [['name' => 'app', 'patterns' => ['App']]]],
+            'second' => ['layers' => [['name' => 'app', 'implements' => ['App\Missing']]]],
+        ]]);
+        $this->processor->replace((new ArchitectureConfigurationFactory())->fromResolved($document));
+        $this->processor->prepare(self::emptyGraph(), []);
+        $scope = new ProjectScopeJudgement();
+        self::assertSame(
+            'Architecture unmatched type names were not judged: the project Composer install was not read.',
+            $this->processor->notJudgedWarning($scope),
+        );
+
+        $this->replace(self::emptyConfiguration());
+        $this->processor->prepare(self::emptyGraph(), []);
+        self::assertNull($this->processor->notJudgedWarning($scope));
+    }
+
+    #[Test]
+    public function itAddressesExpansionFailuresAtTheAuthoredDefaultLayers(): void
+    {
+        $section = ['layers' => [
+            ['name' => 'order-domain', 'patterns' => ['Legacy']],
+            ['name' => '{module}-domain', 'patterns' => ['App\{module}\Domain\**']],
+        ]];
+        foreach (['architecture.layers' => $section, 'architecture.views.default.layers' => ['views' => ['default' => $section]]] as $path => $input) {
+            $this->processor->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file($input)));
+            foreach (['order' => 'collides', '1Numeric' => 'invalid concrete layer name'] as $module => $reason) {
+                try {
+                    $this->processor->prepare(self::emptyGraph(), [SymbolPath::forClass("App\\$module\\Domain", 'Item')]);
+                    self::fail('Expected expansion to fail.');
+                } catch (ConfigurationRefusal $error) {
+                    self::assertStringContainsString($reason, $error->summary());
+                    self::assertSame(explode('.', $path), $error->position()?->segments);
+                    self::assertNull($this->processor->getPreparedConfiguration());
+                }
+            }
+        }
     }
 
     #[Test]

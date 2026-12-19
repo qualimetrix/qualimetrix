@@ -38,7 +38,7 @@ final class LayerExpansionStageTest extends TestCase
     /** @param list<LayerDefinition|TemplateLayerDefinition> $entries */
     private function expandDefault(array $entries, ClassSet $classes, int $limit): LayerExpansionResult
     {
-        return $this->stage->expand(['default' => $entries], $classes, $limit)['default'];
+        return $this->stage->expand(['default' => ['entries' => $entries, 'path' => 'architecture.layers']], $classes, $limit)['default'];
     }
 
     #[Test]
@@ -47,7 +47,10 @@ final class LayerExpansionStageTest extends TestCase
         $template = new TemplateLayerDefinition('domain-{module}', new MembershipSpec(['App\{module}\Domain\**']));
         $classes = self::classSet(['App\Orders\Domain\Order']);
         $entries = [new LayerDefinition('shared', new MembershipSpec(['Shared'])), $template];
-        $views = ['contexts' => $entries, 'roles' => $entries, 'subjects' => $entries];
+        $views = [];
+        foreach (['contexts', 'roles', 'subjects'] as $name) {
+            $views[$name] = ['entries' => $entries, 'path' => "architecture.views.$name.layers"];
+        }
         $results = $this->stage->expand($views, $classes, 3);
         foreach ($results as $result) {
             self::assertSame('domain-Orders', $result->expandedLayers[1]->name());

@@ -20,7 +20,6 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFact
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerExpansionStage;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\LayerAssignmentProjection;
-use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
@@ -98,11 +97,7 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
         $contextFactory->bindExternalSupertypeSource($this->install);
         $contextFactory->bindGraph($graph, $analysedClasses);
         $classes = new ClassSet($analysedClasses, $contextFactory);
-        $entries = [];
-        foreach ($configured->all() as $view) {
-            $entries[$view->name()] = $view->entries();
-        }
-        $expanded = $this->expansionStage->expand($entries, $classes, $configured->maxExpandedLayers);
+        $expanded = $this->expansionStage->expand($configured->expansionInputs(), $classes, $configured->maxExpandedLayers);
         $prepared = [];
         foreach ($configured->all() as $view) {
             $result = $expanded[$view->name()];
@@ -140,13 +135,8 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
     {
         $configuration = $this->prepared
             ?? throw new LogicException('ArchitecturePolicy::notJudgedWarning() requires prepare() to have been called.');
-        $views = $configuration->all();
-        if ($views === []) {
-            return null;
-        }
-        $types = array_merge(...array_map(static fn(ViewDefinition $view): array => $view->namedTypes(), $views));
-        $judgement = $views[0]->registry()->contextFactory()->knownTypes()->unmatched($types, $scope);
-        if ($judgement->occurrences === [] || $judgement->isJudged()) {
+        $judgement = $configuration->unmatchedTypes($scope);
+        if ($judgement === null || $judgement->occurrences === [] || $judgement->isJudged()) {
             return null;
         }
 

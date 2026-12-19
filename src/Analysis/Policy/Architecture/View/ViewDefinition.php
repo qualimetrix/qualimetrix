@@ -70,9 +70,7 @@ final readonly class ViewDefinition
         ?array $entries = null,
         public array $emptyTemplateNames = [],
         public ?ConfiguredValueWriters $layerWriters = null,
-        private string $name = 'default',
-        private bool $acyclic = true,
-        private ?string $refines = null,
+        private ?NamedView $named = null,
     ) {
         $this->entries = $entries ?? $registry->definitions();
     }
@@ -102,17 +100,22 @@ final readonly class ViewDefinition
 
     public function name(): string
     {
-        return $this->name;
+        return $this->named->name ?? 'default';
+    }
+
+    public function layersPath(): string
+    {
+        return $this->named === null ? 'architecture.layers' : 'architecture.views.' . $this->named->name . '.layers';
     }
 
     public function acyclic(): bool
     {
-        return $this->acyclic;
+        return $this->named->acyclic ?? true;
     }
 
     public function refines(): ?string
     {
-        return $this->refines;
+        return $this->named?->refines;
     }
 
     /** @return list<LayerDefinition> */
@@ -230,9 +233,7 @@ final readonly class ViewDefinition
             entries: $this->entries,
             emptyTemplateNames: $emptyTemplateNames,
             layerWriters: $this->layerWriters,
-            name: $this->name,
-            acyclic: $this->acyclic,
-            refines: $this->refines,
+            named: $this->named,
         );
     }
 }
