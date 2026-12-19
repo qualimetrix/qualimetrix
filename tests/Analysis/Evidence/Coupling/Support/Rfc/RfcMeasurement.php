@@ -9,6 +9,7 @@ use PhpParser\ParserFactory;
 use Qualimetrix\Analysis\Evidence\Complexity\Cyclomatic\CyclomaticComplexityCollector;
 use Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcCollector;
 use Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcGlobalCollector;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraphBuilder;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyVisitor;
@@ -28,11 +29,34 @@ final class RfcMeasurement
     /** @param array<string, string> $files */
     public static function measure(array $files): InMemoryMetricRepository
     {
+        [$graph, $repository, $aggregation] = self::collect($files, new RfcCollector(), new CyclomaticComplexityCollector());
+        $aggregation->aggregate($repository, $graph);
+
+        return $repository;
+    }
+
+    /**
+     * @param array<string, string> $files
+     *
+     * @return array{DependencyGraphInterface, InMemoryMetricRepository}
+     */
+    public static function composition(array $files): array
+    {
+        [$graph, $repository] = self::collect($files, (new RfcCollector())->forComposition(), null);
+
+        return [$graph, $repository];
+    }
+
+    /**
+     * @param array<string, string> $files
+     *
+     * @return array{DependencyGraphInterface, InMemoryMetricRepository, MeasurementAggregationService}
+     */
+    private static function collect(array $files, RfcCollector $rfc, ?CyclomaticComplexityCollector $callables): array
+    {
         $global = new RfcGlobalCollector();
-        $rfc = new RfcCollector();
-        $callables = new CyclomaticComplexityCollector();
         $dependency = new DependencyVisitor();
-        $composite = new CompositeCollector([$rfc, $callables], new DeclarationRegistrarFactory(), dependencyTraversalParticipant: $dependency);
+        $composite = new CompositeCollector($callables === null ? [$rfc] : [$rfc, $callables], new DeclarationRegistrarFactory(), dependencyTraversalParticipant: $dependency);
         $profiler = new class implements ProfilerInterface {
             public function start(string $name, ?string $category = null, array $attributes = []): void {}
             public function stop(string $name): void {}
@@ -50,7 +74,7 @@ final class RfcMeasurement
             foreach ($rfc->getClassesWithMetrics($file) as $class) {
                 $classes[$class->subject->toCanonical()] = ['subject' => $class->subject, 'metrics' => $class->metrics, 'line' => $class->line, 'start' => $class->startFilePos];
             }
-            $payload = new SuccessfulFileProcessing($result->metrics, $result->classLikeDeclarations, $callables->getCallablesWithMetrics($file), $classes, dependencies: $result->dependencies);
+            $payload = new SuccessfulFileProcessing($result->metrics, $result->classLikeDeclarations, $callables?->getCallablesWithMetrics($file) ?? [], $classes, dependencies: $result->dependencies);
             $restored = unserialize(serialize($payload));
             \assert($restored instanceof SuccessfulFileProcessing);
             array_push($dependencies, ...$restored->dependencies);
@@ -71,9 +95,7 @@ final class RfcMeasurement
             }
         };
         $graph = (new DependencyGraphBuilder($spelling))->build($dependencies, $declarations)->graph;
-        $aggregation->aggregate($repository, $graph);
-
-        return $repository;
+        return [$graph, $repository, $aggregation];
     }
 
     /** @return array<string, MetricBag> */

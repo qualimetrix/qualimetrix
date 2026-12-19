@@ -8,6 +8,11 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterf
 
 interface MeasurementAggregationInterface
 {
+    public function completeDeclarations(
+        MetricRepositoryInterface $repository,
+        DependencyGraphInterface $dependencies,
+    ): NamespaceTree;
+
     public function aggregate(
         MetricRepositoryInterface $repository,
         DependencyGraphInterface $dependencies,

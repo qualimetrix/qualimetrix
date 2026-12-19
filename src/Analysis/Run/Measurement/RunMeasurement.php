@@ -9,6 +9,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterf
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MeasurementAggregationInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryFactoryInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface;
+use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 
 /**
  * Starts a run's measurement repository and completes aggregation before formulas.
@@ -28,10 +29,17 @@ final readonly class RunMeasurement
         return $this->repositoryFactory->create();
     }
 
-    public function complete(MetricRepositoryInterface $repository, DependencyGraphInterface $graph, int $filesAnalyzed): CompletedMeasurements
-    {
+    public function complete(
+        MetricRepositoryInterface $repository,
+        DependencyGraphInterface $graph,
+        int $filesAnalyzed,
+        CollectionMode $mode = CollectionMode::Full,
+    ): CompletedMeasurements {
+        if ($mode === CollectionMode::Declarations) {
+            return new CompletedMeasurements($this->measurementAggregation->completeDeclarations($repository, $graph), $mode);
+        }
         $tree = $this->measurementAggregation->aggregate($repository, $graph);
         $evaluation = $this->computedMetricEvaluation->evaluate($repository, $filesAnalyzed);
-        return new CompletedMeasurements($tree, $evaluation);
+        return new CompletedMeasurements($tree, $mode, $evaluation);
     }
 }

@@ -21,6 +21,7 @@ and emits the generic
 Run/
 ├── Contract/
 │   ├── Collection/             # collection inputs and wire-safe outputs
+│   │   ├── CollectionMode.php  # full measurement or declaration evidence
 │   ├── Configuration/          # mandatory RunConfiguration, captured universe, current measurement and reasons
 │   ├── Coverage/               # terminal file coverage, failures and incomplete-run refusal
 │   ├── DependencyGraph/        # graph-analysis entry point and result
@@ -264,6 +265,10 @@ duration negative.
   discovery, analysis and reporting.
 - `ProjectFilesInterface`, `CollectionOrchestratorInterface`, and
   `FileProcessorInterface` describe Run-owned mechanics.
+  `CollectionMode` travels with the project root on every attempt. Declaration
+  collection keeps callable bindings local to source-control extraction and
+  verifies both owners' completion records and the exact class roster before
+  registering a successful result. It skips derived numeric metrics.
 - `ExecutionStrategyInterface` runs the selected file processor. The strategy
   selector chooses sequential or parallel execution; the parallel adapter
   checks process capability and probes worker startup during execution.

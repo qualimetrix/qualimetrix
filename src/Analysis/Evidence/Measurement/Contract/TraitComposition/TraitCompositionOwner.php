@@ -9,4 +9,6 @@ enum TraitCompositionOwner: string
 {
     case Cohesion = 'cohesion';
     case Rfc = 'rfc';
+
+    public const string FILE_COMPLETION = 'internal.trait-composition-complete';
 }

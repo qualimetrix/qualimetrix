@@ -1424,9 +1424,11 @@ PHP);
 
             public function __construct(private readonly FileProcessorInterface $delegate) {}
 
-            public function setProjectRoot(AbsolutePath $projectRoot): void
-            {
-                $this->delegate->setProjectRoot($projectRoot);
+            public function setProjectRoot(
+                AbsolutePath $projectRoot,
+                \Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode $mode = \Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode::Full,
+            ): void {
+                $this->delegate->setProjectRoot($projectRoot, $mode);
             }
 
             public function process(SplFileInfo $file): \Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult

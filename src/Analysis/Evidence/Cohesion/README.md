@@ -266,3 +266,20 @@ The primary LCOM population checks the class coordinate, configured readonly exc
 Invalid trait method composition carries the exact declaration through
 `TraitCompositionFailure`; Run refuses that source file and publishes the rest
 of the analysis with incomplete coverage.
+
+## Declaration-only composition
+
+`LcomCollector::forComposition()` returns a fresh collector whose `LcomVisitor`
+uses the same lexical stack. Anonymous classes shield their enclosing class;
+an enum nested in a method does not. This projection skips object scopes,
+method bodies and properties. Under `cohesion.lcom-facts`, each named class
+and trait carries a declaration header with its canonical key, kind and total
+row count. Only traits and consumers retain method headers. The projection
+uses the normal trait-use and adaptation rows and needs no TCC facts.
+
+`CohesionCompositionCollector::prepareCompositionCheck()` checks the complete
+payload against graph declarations and the canonical wire representation.
+Only the returned closure can refuse source. It visits consuming classes in
+graph order and shares `CohesionTraitComposition::composeDeclaration()` with
+full collection. Only trait definitions participate in folded lookup; a class
+of the same name does not make a trait ambiguous. No metric is published.

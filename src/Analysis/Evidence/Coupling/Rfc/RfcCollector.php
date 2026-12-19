@@ -11,16 +11,14 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\ClassWithMetrics;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationIndexAwareInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationIndexAwareTrait;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionOwner;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionSourceInterface;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use SplFileInfo;
 
-/**
- * Publishes raw declaration facts; final RFC is computed after collection.
- *
- * @qmx-threshold coupling.instability 0.800001 -- The collection adapter reads exact declaration and metric transports; its small incoming population does not model that required outward composition.
- */
-final class RfcCollector extends AbstractCollector implements DeclarationIndexAwareInterface, ClassMetricsProviderInterface
+/** Publishes raw declaration facts; final RFC is computed after collection. */
+final class RfcCollector extends AbstractCollector implements DeclarationIndexAwareInterface, ClassMetricsProviderInterface, TraitCompositionSourceInterface
 {
     use DeclarationIndexAwareTrait;
 
@@ -29,6 +27,19 @@ final class RfcCollector extends AbstractCollector implements DeclarationIndexAw
     public function __construct()
     {
         $this->visitor = new RfcVisitor();
+    }
+
+    public function owner(): TraitCompositionOwner
+    {
+        return TraitCompositionOwner::Rfc;
+    }
+
+    public function forComposition(): self
+    {
+        $projection = new self();
+        $projection->visitor = RfcVisitor::forComposition();
+
+        return $projection;
     }
 
     public function getName(): string
@@ -53,11 +64,12 @@ final class RfcCollector extends AbstractCollector implements DeclarationIndexAw
         \assert($this->visitor instanceof RfcVisitor);
         $classes = [];
         foreach ($this->visitor->getClassesData() as $facts) {
+            $path = $this->declarationPathOf(SymbolPath::forClass($facts->namespace, $facts->className), $file, $facts->startFilePos);
             $bag = new MetricBag();
-            foreach ($facts->rows as $row) {
+            foreach ($facts->wireRows($path->toCanonical()) as $row) {
                 $bag = $bag->withEntry(self::FACTS, $row);
             }
-            $classes[] = $this->classWithMetrics(SymbolPath::forClass($facts->namespace, $facts->className), $file, $facts->startFilePos, $facts->line, $bag);
+            $classes[] = new ClassWithMetrics($path, $facts->startFilePos, $facts->line, $bag);
         }
 
         return $classes;

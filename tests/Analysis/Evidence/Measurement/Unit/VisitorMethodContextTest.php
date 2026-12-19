@@ -195,7 +195,7 @@ final class VisitorMethodContextTest extends TestCase
     #[Test]
     public function itRejectsMembersThatContradictTheCallableKind(): void
     {
-        $scope = new VisitorLexicalScope(new FileEntrySubjectRegistry(), new DeclarationNumbering());
+        $scope = new VisitorLexicalScope(new DeclarationNumbering());
 
         try {
             $scope->enterCallable(null, null, 'named', 1, 1, CallableKind::AnonymousCallable, 'closure', null);

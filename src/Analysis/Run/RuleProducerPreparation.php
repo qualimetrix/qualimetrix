@@ -44,12 +44,8 @@ final readonly class RuleProducerPreparation
         private RuleSelectorProducerGate $producerGate,
     ) {}
 
-    /**
-     * @param iterable<SymbolPath> $classUniverse
-     */
     public function prepareArchitecture(
         DependencyGraphInterface $graph,
-        iterable $classUniverse,
         ProfilerInterface $profiler,
     ): void {
         $enabled = false;
@@ -75,8 +71,24 @@ final readonly class RuleProducerPreparation
         }
 
         $profiler->start('architecture-prepare', 'pipeline');
-        $this->layerPolicyPreparation->prepare($graph, $classUniverse);
+        $this->layerPolicyPreparation->prepare($graph, self::collectClassPaths($graph));
         $profiler->stop('architecture-prepare');
+    }
+
+    /**
+     * Include isolated declarations and exclude external dependency endpoints.
+     *
+     * @return list<SymbolPath>
+     */
+    private static function collectClassPaths(DependencyGraphInterface $graph): array
+    {
+        $paths = [];
+        foreach ($graph->getClassLikeDeclarations() as $declaration) {
+            $path = $declaration->logical->symbolPath;
+            $paths[$path->toCanonical()] = $path;
+        }
+
+        return array_values($paths);
     }
 
     public function prepareCircularDependencies(

@@ -8,7 +8,6 @@ use Amp\CancelledException;
 use Closure;
 use LogicException;
 use Psr\Log\LoggerInterface;
-use Psr\Log\NullLogger;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\ExecutionStrategyInterface;
 use Qualimetrix\Core\Path\AbsolutePath;
@@ -39,22 +38,25 @@ final class AmphpParallelStrategy implements ExecutionStrategyInterface
     private int $minFilesForParallel = self::DEFAULT_MIN_FILES_FOR_PARALLEL;
     private ?AbsolutePath $projectRoot = null;
     private ?AbsolutePath $cacheDir = null;
+    private FileProcessingTaskFactory $tasks;
 
     /** @param (Closure(Closure(): void): (Closure(): void))|null $registerExhaustion */
-    public function __construct(private readonly FileProcessingTaskFactory $fileProcessingTaskFactory, private readonly SequentialStrategy $sequentialStrategy, private readonly ProfilerInterface $profiler, private readonly WorkerDiagnosticsInterface $errorStream, private readonly LoggerInterface $logger = new NullLogger(), private readonly ?Closure $registerExhaustion = null)
+    public function __construct(private readonly FileProcessingTaskFactory $fileProcessingTaskFactory, private readonly SequentialStrategy $sequentialStrategy, private readonly ProfilerInterface $profiler, private readonly WorkerDiagnosticsInterface $errorStream, private readonly LoggerInterface $logger, private readonly ?Closure $registerExhaustion = null)
     {
         $this->request = new WorkerRequest(4);
+        $this->tasks = $fileProcessingTaskFactory;
     }
 
     public function setWorkerRequest(WorkerRequest $request): void
     {
+        $this->tasks = $this->fileProcessingTaskFactory->forMode($request->mode);
         $this->request = $request;
     }
 
     public function setWorkerCount(int $count): void
     {
         $count = max(1, $count);
-        $this->request = new WorkerRequest($count, 'parallel.workers=' . $count . ' (programmatic configuration)');
+        $this->setWorkerRequest(new WorkerRequest($count, 'parallel.workers=' . $count . ' (programmatic configuration)'));
     }
 
     public function getWorkerCount(): int
@@ -96,11 +98,11 @@ final class AmphpParallelStrategy implements ExecutionStrategyInterface
             $this->logger->warning('AmphpParallelStrategy: project root not set, using sequential fallback');
             return $this->executeSequential($files, $processor);
         }
-        if (!$this->fileProcessingTaskFactory->hasCollectors()) {
+        if (!$this->tasks->hasCollectors()) {
             $this->logger->warning('AmphpParallelStrategy: collector classes not configured, using sequential fallback');
             return $this->executeSequential($files, $processor);
         }
-        $this->fileProcessingTaskFactory->assertWorkerComposition();
+        $this->tasks->assertWorkerComposition();
         $capability = WorkerPool::unavailableCapability();
         if ($capability !== null) {
             return $this->startupFallback($files, $processor, WorkerStartFailure::capabilityMissing($capability, $this->request));
@@ -142,7 +144,7 @@ final class AmphpParallelStrategy implements ExecutionStrategyInterface
         $pool = WorkerPool::open($workerCount, $this->logger, $contexts, $notes);
         try {
             try {
-                $pool->probe($this->fileProcessingTaskFactory->probe($root, $this->cacheDir), $this->request);
+                $pool->probe($this->tasks->probe($root, $this->cacheDir), $this->request);
             } catch (WorkerStartFailure $failure) {
                 $pool->abort();
                 return $this->startupFallback($files, $processor, $failure);
@@ -219,7 +221,7 @@ final class AmphpParallelStrategy implements ExecutionStrategyInterface
         $failure = null;
         foreach ($batch as $file) {
             try {
-                $task = $this->fileProcessingTaskFactory->create($this->absolutePath($file), $root, $this->cacheDir);
+                $task = $this->tasks->create($this->absolutePath($file), $root, $this->cacheDir);
                 $executions[] = ['file' => $file, 'await' => $pool->submit($task)];
             } catch (Throwable $thrown) {
                 $failure = $pool->startupFailure($thrown);

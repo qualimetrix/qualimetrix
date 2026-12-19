@@ -34,6 +34,11 @@ final readonly class SourceControlExtractor implements SourceControlExtractorInt
         private ThresholdOverrideExtractor $thresholdOverrideExtractor = new ThresholdOverrideExtractor(),
     ) {}
 
+    public function needsCallableBindings(string $source): bool
+    {
+        return SuppressionExtractor::mayCarryDirective($source);
+    }
+
     /**
      * @param array<Node> $ast
      * @param list<CallableWithMetrics> $callableMetrics

@@ -7,6 +7,10 @@ Inline-owned extraction contract once; it owns no annotation policy state.
 
 ## Layout
 
+`SourceControlExtractorInterface::needsCallableBindings()` applies the same
+candidate grammar as suppression extraction to the captured file bytes.
+Declaration collection can omit local callable metadata on a negative answer.
+
 ```text
 Inline/
 ├── Contract/

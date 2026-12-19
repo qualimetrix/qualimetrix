@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Contract\Collection\Strategy;
 
+use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Core\Path\AbsolutePath;
 
 /**
@@ -21,5 +22,5 @@ interface StrategySelectorInterface
      * This method should be called lazily (when strategy is needed),
      * not at service construction time.
      */
-    public function select(AbsolutePath $projectRoot): ExecutionStrategyInterface;
+    public function select(AbsolutePath $projectRoot, CollectionMode $mode = CollectionMode::Full): ExecutionStrategyInterface;
 }

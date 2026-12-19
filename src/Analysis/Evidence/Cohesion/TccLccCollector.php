@@ -48,7 +48,7 @@ final class TccLccCollector extends AbstractCollector implements DeclarationInde
     use DeclarationIndexAwareTrait;
     use CohesionFactProjectionTrait;
 
-    public const string FACTS = 'cohesion.tcc-facts';
+    public const string FACTS = CohesionFactWire::TCC_FACTS;
 
     private const NAME = 'tcc_lcc';
 

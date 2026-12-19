@@ -28,6 +28,7 @@ Measurement/
 │   ├── MetricDefinitionCatalogInterface.php # measured definitions for composition
 │   └── FileNamespaceIndex.php # declared and lexical namespaces of each measured physical file
 ├── FileMeasurement/    # file collectors and derived metrics
+│   └── DeclarationBindings.php # namespaces and local callable identities
 ├── Namespace_/         # project namespace attribution
 ├── Repository/
 │   ├── InMemoryMetricRepository.php # routes the public repository contract
@@ -123,10 +124,10 @@ registrar and no error. Two traversal owners exist — `CompositeCollector` for
 the whole `check` analysis, and `DependencyGraphAnalyzer` for `graph:export` —
 and each owns an index per file.
 
-Three collaborators carry that between them, composed by `VisitorMethodContext`:
+`VisitorMethodContext` coordinates traversal and declaration numbering:
 `VisitorLexicalScope` knows where the traversal stands, `DeclarationNumbering`
 turns that position into the key a declaration is grouped under, and
-`FileEntrySubjectRegistry` holds the wire subjects minted along the way. Which
+the scope's `FileEntrySubjectRegistry` holds the wire subjects minted along the way. Which
 subject is *current* follows from the traversal and lives with the scope; what a
 subject is made of moves with the wire grammar and lives with the registry.
 

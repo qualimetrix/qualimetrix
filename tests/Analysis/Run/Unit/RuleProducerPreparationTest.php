@@ -121,7 +121,6 @@ final class RuleProducerPreparationTest extends TestCase
             disabled: ArchitectureChannels::PRODUCERS,
         )->prepareArchitecture(
             self::createStub(DependencyGraphInterface::class),
-            [],
             $profiler,
         );
     }
@@ -144,7 +143,7 @@ final class RuleProducerPreparationTest extends TestCase
             architecture: $architecture,
             only: $only,
             ruleOptions: [ArchitectureChannels::UNASSIGNED_CLASS_DIAGNOSTIC_NAME => ['mode' => 'warn']],
-        )->prepareArchitecture($graph, [], self::createStub(ProfilerInterface::class));
+        )->prepareArchitecture($graph, self::createStub(ProfilerInterface::class));
     }
 
     #[Test]
@@ -158,7 +157,7 @@ final class RuleProducerPreparationTest extends TestCase
         $profiler->expects(self::once())->method('start')->with('architecture-prepare', 'pipeline');
         $profiler->expects(self::once())->method('stop')->with('architecture-prepare');
 
-        $this->preparation(architecture: $architecture)->prepareArchitecture($graph, [], $profiler);
+        $this->preparation(architecture: $architecture)->prepareArchitecture($graph, $profiler);
     }
 
     #[Test]
@@ -227,7 +226,6 @@ final class RuleProducerPreparationTest extends TestCase
 
         $this->preparation(architecture: $architecture, ruleOptions: $ruleOptions)->prepareArchitecture(
             self::createStub(DependencyGraphInterface::class),
-            [],
             $profiler,
         );
     }
@@ -244,7 +242,6 @@ final class RuleProducerPreparationTest extends TestCase
             ruleOptions: [ArchitectureChannels::PRODUCER_RULE_NAME => ['enabled' => false]],
         )->prepareArchitecture(
             self::createStub(DependencyGraphInterface::class),
-            [],
             self::createStub(ProfilerInterface::class),
         );
     }
@@ -296,7 +293,6 @@ final class RuleProducerPreparationTest extends TestCase
             only: ['architecture.coverage-gap'],
         )->prepareArchitecture(
             self::createStub(DependencyGraphInterface::class),
-            [],
             self::createStub(ProfilerInterface::class),
         );
     }
