@@ -178,9 +178,7 @@ final class ArchitectureConfigurationFactory
             $warnings[] = new ArchitectureConfigurationWarning($warning->message, ['view' => $name, ...$warning->context]);
         }
         $acyclic = $section->child('acyclic')->value() !== false;
-        if ($acyclic) {
-            $this->exactAllowCycleValidator->validate($allowEntries, $allow);
-        }
+        $provenAcyclic = $acyclic && $this->exactAllowCycleValidator->validate($allowEntries, $allow);
 
         $coverageSpot = $section->child('coverage');
         $coverage = $this->coverageValidator->validate($coverageSpot);
@@ -191,7 +189,7 @@ final class ArchitectureConfigurationFactory
 
         return new ViewDefinition(
             registry: $initialRegistry,
-            policy: new LayerPolicy($allowEntries),
+            policy: new LayerPolicy($allowEntries, provenAcyclic: $provenAcyclic),
             coverage: $coverage,
             entries: $entries,
             layerWriters: $layers->isWritten() ? $layers->writers() : null,

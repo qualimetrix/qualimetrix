@@ -1,0 +1,29 @@
+--- candidate
++++ reference (mapped)
+@@ -1,16 +1,10 @@
+-visible 926
+-src/Edges.php:9: warning[architecture.group-cycle]: View "default": Allowed dependency from layer "group-orders" to layer "group-billing" participates in a group cycle (Corpus\Groups\Orders\Checkout → Corpus\Groups\Billing\Amount, uses as property type) [cycle 1] group-orders → group-billing: 1 class pair. Allowed cycle in view "default": group-billing, group-orders. (Checkout)
+-src/Edges.php:20: warning[architecture.group-cycle]: View "default": Allowed dependency from layer "group-billing" to layer "group-orders" participates in a group cycle (Corpus\Groups\Billing\Invoice → Corpus\Groups\Orders\Cart, uses as property type) [cycle 1] group-billing → group-orders: 1 class pair. (Invoice)
+-
+-Qualimetrix dev-main: 0 error(s), 2 warning(s) in 1 file(s)
+-Analysis complete: 1 analyzed, 0 generated file(s) excluded.
+-Technical debt: 30min
+-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+-
+-invocation-format:text 926
+-src/Edges.php:9: warning[architecture.group-cycle]: View "default": Allowed dependency from layer "group-orders" to layer "group-billing" participates in a group cycle (Corpus\Groups\Orders\Checkout → Corpus\Groups\Billing\Amount, uses as property type) [cycle 1] group-orders → group-billing: 1 class pair. Allowed cycle in view "default": group-billing, group-orders. (Checkout)
+-src/Edges.php:20: warning[architecture.group-cycle]: View "default": Allowed dependency from layer "group-billing" to layer "group-orders" participates in a group cycle (Corpus\Groups\Billing\Invoice → Corpus\Groups\Orders\Cart, uses as property type) [cycle 1] group-billing → group-orders: 1 class pair. (Invoice)
+-
+-Qualimetrix dev-main: 0 error(s), 2 warning(s) in 1 file(s)
+-Analysis complete: 1 analyzed, 0 generated file(s) excluded.
+-Technical debt: 30min
++visible 219
++Qualimetrix dev-main: 0 error(s), 0 warning(s) in 1 file(s)
++Analysis complete: 1 analyzed, 0 generated file(s) excluded.
++Technical debt: 0min
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-format:text 219
++Qualimetrix dev-main: 0 error(s), 0 warning(s) in 1 file(s)
++Analysis complete: 1 analyzed, 0 generated file(s) excluded.
++Technical debt: 0min

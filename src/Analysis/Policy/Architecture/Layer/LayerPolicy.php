@@ -44,7 +44,7 @@ final readonly class LayerPolicy
     /**
      * @param list<AllowListEntry> $entries Allow-list entries in declaration order.
      */
-    public function __construct(array $entries)
+    public function __construct(array $entries, public bool $provenAcyclic = false)
     {
         $this->entries = $entries;
     }

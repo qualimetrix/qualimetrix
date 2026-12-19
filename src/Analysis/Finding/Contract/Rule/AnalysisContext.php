@@ -18,9 +18,6 @@ use Qualimetrix\Analysis\Run\Collection\FileProcessor;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 
-/**
- * @qmx-threshold health.cohesion 30.0 -- Independent immutable observations or stateless declaration operations intentionally have no shared instance-field graph; this finite class boundary keeps a further cohesion loss visible.
- */
 final readonly class AnalysisContext
 {
     /** @var array<string, array<string, ThresholdOverride>> */
@@ -58,6 +55,11 @@ final readonly class AnalysisContext
     public function withPopulationTrace(PopulationSession $session): self
     {
         return new self($this->metrics, $this->dependencyGraph, $this->namespaceTree, $this->thresholdOverrides, $this->projectScope, $session);
+    }
+
+    public function requiresEvidence(string $producer, FindingChannel $channel, SymbolLevel $level): bool
+    {
+        return $this->populationSession?->requiresEvidence($producer, $channel, $level) ?? true;
     }
 
     /** @param iterable<GateInput> $inputs */

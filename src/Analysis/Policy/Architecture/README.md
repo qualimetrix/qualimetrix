@@ -22,7 +22,7 @@ External owners use only the contracts in `Contract/`:
 - `LayerPolicyPreparationInterface` is the Run-owned sequential preparation
   boundary. When no layer-policy producer runs, it clears state and does no
   class-universe or template-expansion work.
-- `ArchitectureChannels` owns the literal channel names, the four preparation
+- `ArchitectureChannels` owns the literal channel names, the preparation
   producer names, and their project-scoped subset; it carries no lifecycle.
   `GRAPH_ONLY_PRODUCERS` separately declares whose findings require no numeric
   metrics. Requiring policy preparation alone makes no such guarantee.
@@ -259,7 +259,7 @@ membership registry, expansion, permission policy, caches and evidence.
 they cannot coexist with `architecture.views` across the resolved document.
 Names match `[a-z][a-z0-9-]*`. Every declared view needs a nonempty layer
 list. `max_expanded_layers` counts template instances across views only.
-`acyclic: false` skips just the exact allow cycle refusal for that view.
+`acyclic: false` skips the exact allow cycle refusal and runtime cycle checks for that view.
 `refines` links must resolve without cycles after merging.
 See [ADR 0148](../../../../docs/adr/0148-architecture-views.md).
 
@@ -603,7 +603,11 @@ internal accesses retain their target declaration multiplicity. Every layer-poli
 includes the view in its occurrence, independently of message formatting.
 
 `GroupCycle/` owns `architecture.group-cycle` (configurable warning).
-Only acyclic views participate. The observation walk feeds certain cross-layer
+Only acyclic views participate. If `ExactAllowCycleValidator` covered every
+permission, `LayerPolicy` retains that proof across expansion. The view has
+no runtime group-cycle population or abstentions, even with no graph.
+Observed cycles involving forbidden directions still receive explanations.
+The observation walk feeds certain cross-layer
 dependencies to the observed graph, and those permitted for their actual
 kind to the allowed graph. Exposure determines which producer owns an
 allowed site: closed targets stay with internal access, public sites in a
@@ -664,7 +668,7 @@ named after itself. Existing channel publication order is retained.
 `UnassignedClass/` owns the separate magnitude producer
 `architecture.unassigned-class`, its mode options and summary. Preparation
 reads `ArchitectureChannels::PRODUCERS` and the final `RuleEnablement::runs`
-answer for all four producers. The collector's disjunction permits declaration
+answer for each producer. The collector's disjunction permits declaration
 judgement when the forbidden-edge and unassigned-class consumers are disabled.
 
 `UnassignedClassLayerRequirement` rejects a merged configuration with an enabled
@@ -718,7 +722,7 @@ graph and class universe.
 ## Declared options and preparation
 
 `LayerViolationOptions`, `InternalAccessOptions`, `GroupCycleOptions`, `LayerDeclarationOptions` and `UnassignedClassOptions`
-use `fromResolved` and owner-declared forms. Framework `enabled` is legal for all four producers. Unassigned
+use `fromResolved` and owner-declared forms. Framework `enabled` is legal for each producer. Unassigned
 mode independently determines reportability: false+warn is lawful and off,
 explicit true+ignore refuses, and warn/error activates an otherwise enabled
 producer. Retired severity keys refuse through their declared replacement hint.
@@ -726,7 +730,11 @@ producer. Retired severity keys refuse through their declared replacement hint.
 Preparation reads final `RuleEnablement::runs` for each producer. The shared
 layer evidence walk is needed when any lawful producer runs; it must not gate
 one producer through a sibling's options. Reset, no-layer short-circuiting, the captured project universe and all layer assignment judgments are unchanged.
-DoD retains four-producer preparation, no work for muted/off producers and
+The walk records endpoints for declaration diagnostics even with no edge rules.
+`AnalysisContext::requiresEvidence()` restricts observed SCCs to layer violations
+and allowed SCCs to internal access and group cycles. Only group cycles retain
+public sites. Execution restrictions apply before publication selection.
+DoD retains shared preparation, no work for muted/off producers and
 full authored provenance of malformed options.
 
 ## Locality

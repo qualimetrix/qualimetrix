@@ -113,6 +113,11 @@ final readonly class ViewDefinition
         return $this->named->acyclic ?? true;
     }
 
+    public function needsAllowedCycleCheck(): bool
+    {
+        return $this->acyclic() && !$this->policy->provenAcyclic;
+    }
+
     public function refines(): ?string
     {
         return $this->named?->refines;

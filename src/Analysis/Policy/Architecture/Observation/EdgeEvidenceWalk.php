@@ -24,23 +24,26 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
  */
 final readonly class EdgeEvidenceWalk
 {
-    /** @var list<array{FindingChannel, ChannelDeclaration}> */
+    /** @var array<string, array{FindingChannel, ChannelDeclaration}> */
     private array $declarations;
 
+    /** @param list<string> $enabled */
     public function __construct(
         private ViewSet $views,
         private AnalysisContext $context,
-        private bool $publishCycles = true,
-        private bool $edgesEnabled = true,
+        array $enabled = [ArchitectureChannels::PRODUCER_RULE_NAME, ArchitectureChannels::INTERNAL_ACCESS, ArchitectureChannels::GROUP_CYCLE],
     ) {
-        $producers = [ArchitectureChannels::PRODUCER_RULE_NAME, ArchitectureChannels::INTERNAL_ACCESS];
-        if ($this->publishCycles && array_any($views->all(), static fn($view): bool => $view->acyclic())) {
-            $producers[] = ArchitectureChannels::GROUP_CYCLE;
+        $declarations = [];
+        foreach ($enabled as $producer) {
+            if ($producer === ArchitectureChannels::GROUP_CYCLE && !array_any($views->all(), static fn($view): bool => $view->needsAllowedCycleCheck())) {
+                continue;
+            }
+            $channel = new FindingChannel($producer);
+            if ($context->requiresEvidence($producer, $channel, SymbolLevel::Class_)) {
+                $declarations[$producer] = [$channel, self::channelDeclaration($producer)];
+            }
         }
-        $this->declarations = array_map(
-            static fn(string $producer): array => [new FindingChannel($producer), self::channelDeclaration($producer)],
-            $producers,
-        );
+        $this->declarations = $declarations;
     }
 
     /** @return list<PopulationGate> */
@@ -69,7 +72,7 @@ final readonly class EdgeEvidenceWalk
     {
         $tallies = [];
         foreach ($this->views->all() as $view) {
-            $tallies[$view->name()] = new EdgeEvidenceTally($view, $this->edgesEnabled && $view->acyclic());
+            $tallies[$view->name()] = new EdgeEvidenceTally($view, array_keys($this->declarations));
         }
         if ($tallies === []) {
             return [];
@@ -82,7 +85,9 @@ final readonly class EdgeEvidenceWalk
             foreach ($graph->getAllDependencies() as $dependency) {
                 foreach ($tallies as $name => $tally) {
                     [$from, $to] = $tally->endpoints($dependency);
-                    $this->judge($name, $tally, $dependency, $from, $to);
+                    if ($this->declarations !== []) {
+                        $this->judge($name, $tally, $dependency, $from, $to);
+                    }
                 }
             }
         }
@@ -118,10 +123,10 @@ final readonly class EdgeEvidenceWalk
             GateInput::context('edgeTargetAssigned', $to !== null),
         ];
         $admitted = [];
-        $certain = $tally->certain($dependency);
+        $certain = $tally->transitionDecided($dependency, $from, $to);
         foreach ($this->declarations as [$channel, $declaration]) {
             $cycle = $channel->code === ArchitectureChannels::GROUP_CYCLE;
-            if ($cycle && !$tally->cyclesEnabled) {
+            if ($cycle && !$tally->checkAllowedCycles) {
                 continue;
             }
             $facts = $inputs;

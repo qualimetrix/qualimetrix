@@ -1,9 +1,9 @@
 --- candidate
 +++ reference (mapped)
-@@ -153,3 +153,3 @@
+@@ -314,6 +314,0 @@
+-            "producer": "architecture.group-cycle",
 -            "reason": "filtered",
 -            "statement": "only_rules: [code-smell.boolean-argument]",
 -            "layer": "configuration file \"qmx.yaml\""
-+            "reason": "disabled",
-+            "statement": "inactive by default",
-+            "layer": "default"
+-        },
+-        {

@@ -95,7 +95,7 @@ final class EvidenceWalkTest extends TestCase
         (new EdgeEvidenceWalk(new ViewSet($views), $context))->collect();
         $absences = $session->freeze()->abstentions();
         self::assertCount(2, $absences);
-        self::assertSame(['assignments-certain' => 3, 'target-assigned' => 1], array_column($absences, 'count', 'gate'));
+        self::assertSame(['assignments-certain' => 2, 'target-assigned' => 2], array_column($absences, 'count', 'gate'));
         self::assertSame(['assignments-certain' => true, 'target-assigned' => false], array_column($absences, 'dataGap', 'gate'));
     }
 
@@ -104,17 +104,36 @@ final class EvidenceWalkTest extends TestCase
     {
         $enabled = self::views()->get('roles');
         $disabled = new ViewDefinition($enabled->registry(), $enabled->policy(), CoverageMode::Ignore, named: new NamedView('off', acyclic: false));
+        $proven = new ViewDefinition($enabled->registry(), new LayerPolicy([], provenAcyclic: true), CoverageMode::Ignore);
         $graph = self::createStub(DependencyGraphInterface::class);
         $graph->method('getAllDependencies')->willReturn([self::edge('Lib\\Api')]);
-        foreach ([[[$disabled], true, 0], [[$enabled, $disabled], true, 1], [[$enabled], false, 0]] as [$views, $publish, $expected]) {
+        foreach ([[[$disabled], true, 0], [[$proven], true, 0], [[$enabled, $disabled, $proven], true, 1], [[$enabled], false, 0]] as [$views, $publish, $expected]) {
             foreach ([null, $graph] as $input) {
                 $session = new PopulationSession(static fn(string $producer): bool => $producer === 'architecture.group-cycle');
                 $context = new AnalysisContext(new InMemoryMetricRepository(), $input, populationSession: $session);
-                (new EdgeEvidenceWalk(new ViewSet($views), $context, $publish))->collect();
+                (new EdgeEvidenceWalk(new ViewSet($views), $context, $publish ? ['architecture.group-cycle'] : []))->collect();
                 $population = $session->freeze();
                 self::assertSame($input === null ? 0 : $expected, $population->judgedCount());
                 self::assertCount($input === null ? $expected : 0, $population->abstentions());
             }
+        }
+    }
+
+    #[Test]
+    public function itRestrictsSharedEvidenceToTheExecutingProducerEvenWithAllChannelsPublished(): void
+    {
+        $graph = self::createStub(DependencyGraphInterface::class);
+        $graph->method('getAllDependencies')->willReturn([self::edge('Lib\\Hidden'), self::edge('Lib\\Api', DependencyType::StaticCall)]);
+        foreach (['layer-violation', 'internal-access', 'group-cycle', 'layer-declaration'] as $name) {
+            $producer = 'architecture.' . $name;
+            $session = new PopulationSession(static fn(): bool => true, $producer);
+            $context = new AnalysisContext(new InMemoryMetricRepository(), $graph, populationSession: $session);
+            $result = (new EdgeEvidenceWalk(new ViewSet([self::views()->get('roles')]), $context))->collect()['roles'];
+            self::assertSame(['app' => 2, 'lib' => 2], $result->assignedHits);
+            self::assertCount($name === 'layer-violation' ? 1 : 0, $result->edges['forbidden']);
+            self::assertCount($name === 'internal-access' ? 1 : 0, $result->edges['internal']);
+            self::assertSame($name === 'layer-declaration', $result->cycles === null);
+            self::assertSame($name === 'layer-declaration' ? [] : [$producer => 2], array_column($session->freeze()->judgedCounts(), 'count', 'producer'));
         }
     }
 

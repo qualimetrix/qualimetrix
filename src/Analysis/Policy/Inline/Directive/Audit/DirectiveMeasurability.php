@@ -29,19 +29,17 @@ final readonly class DirectiveMeasurability
 
     /**
      * @param non-empty-list<Suppression> $group
-     *
-     * @return array{reason: ?DirectiveUnmeasurableReason, evidenceGap: bool}
      */
     public function miss(
         string $file,
         array $group,
         LevelActivity $activity,
         SubjectCoverageFacts $subjectCoverage,
-    ): array {
+    ): ?DirectiveUnmeasurableReason {
         if ($subjectCoverage->hasEvidenceGaps() && $this->reachesGap($file, $group, $subjectCoverage)) {
-            return ['reason' => DirectiveUnmeasurableReason::ScopeUnmeasured, 'evidenceGap' => true];
+            return DirectiveUnmeasurableReason::ScopeUnmeasured;
         }
-        return ['reason' => $this->unmeasurableReason($file, $group, $activity, $subjectCoverage), 'evidenceGap' => false];
+        return $this->unmeasurableReason($file, $group, $activity, $subjectCoverage);
     }
 
     /** @param non-empty-list<Suppression> $group */

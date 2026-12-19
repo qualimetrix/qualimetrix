@@ -256,7 +256,14 @@ are refused. Run supplies facts, and readers ask their own question.
 Settled `Removed` and named inaccessible evidence survive withheld selector
 completeness. See [ADR 0093](../../../docs/adr/0093-measured-run-scope-and-project-tree-queries.md).
 
+`AnalysisContext::requiresEvidence()` lets shared collectors skip work outside
+the executing producer restriction and selected channel levels. Without an
+execution session it conservatively requests evidence. Hosted population
+accounting continues to use the publication address independently.
+
 `SubjectCoverageFacts` indexes the measured run's analyzed and failed files once.
+`hasChannelWideGaps()` distinguishes missing graph evidence from incomplete
+per-file counts. Both restrict absence proofs for the affected identities.
 Its `covers(ValueReach, SymbolLevel, SubjectCoverageObservation)` query separates
 an analyzed local file, a positively verified absent file and a nonlocal region.
 Local member evidence can survive an unrelated failed file; a nonlocal absence

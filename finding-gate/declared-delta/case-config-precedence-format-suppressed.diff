@@ -1,0 +1,9 @@
+--- candidate
++++ reference (mapped)
+@@ -296,6 +296,0 @@
+-            "producer": "architecture.group-cycle",
+-            "reason": "filtered",
+-            "statement": "only_rules: [complexity.ccn, complexity.cognitive, complexity.npath]",
+-            "layer": "configuration file \"qmx.yaml\""
+-        },
+-        {

@@ -9479,6 +9479,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ExactAllowCycleValidatorTest::itNamesEveryLayerThatWroteAnEdgeOfTheCycle
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ExactAllowCycleValidatorTest::itNamesTheViewWhoseAllowGraphContainsTheCycle
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ExactAllowCycleValidatorTest::itReportsADeterministicClosedCyclePath
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ExactAllowCycleValidatorTest::itStillRejectsAnExactCycleAfterAnUnprojectedPermission
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ExactAllowCycleValidatorTest::itTreatsDisjointRelationFiltersAsADeclaredCycle
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\LayersValidatorTest::itAcceptsACapturelessPatternInAnAllTemplate
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\LayersValidatorTest::itAcceptsADeclaredCaptureVariableInATemplateLayersExcludePatterns
@@ -9637,6 +9638,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\EvidenceWalkTest::itCapturesTheLogicalRosterOnceIncludingUncoveredAndUncertainAssignments
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\EvidenceWalkTest::itJudgesOnlyAcyclicViewsAndOnlyWhenTheProducerRuns
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\EvidenceWalkTest::itKeepsDistinctMembershipSetsPerViewWhileCountingRepeatedEndpoints
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\EvidenceWalkTest::itRestrictsSharedEvidenceToTheExecutingProducerEvenWithAllChannelsPublished
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\EvidenceWalkTest::itUsesTheMembershipSpellingForExposureEvenWhenOnlyInternalAccessIsPublished
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\EvidenceWalkTest::itWalksOnceAndKeepsEachPhysicalEdgeInOnlyItsApplicableListPerView
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ExcludeSpecTest::itAcceptsASingleNonEmptyCriterion"attributes"
@@ -9665,6 +9667,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\GroupGraphTest::itBuildsOneLongReturnPathWithoutRecursiveTraversal
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\GroupGraphTest::itCountsPairsOnceAndSelectsANumericLineRegardlessOfInsertionOrder
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\GroupGraphTest::itReturnsSimplePathsMadeOfActualTransitionsInEveryFourNodeGraph
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\GroupGraphTest::itSeparatesComponentsSharingTheirFirstMemberAcrossReports
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\InertArchitectureDeclarationTest::itAcceptsTheSameTemplateCriterionUnderMatchAll"attributes"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\InertArchitectureDeclarationTest::itAcceptsTheSameTemplateCriterionUnderMatchAll"extends"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\InertArchitectureDeclarationTest::itAcceptsTheSameTemplateCriterionUnderMatchAll"implements"
@@ -10350,8 +10353,11 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\LayerViolationBaselineMigrationTest::itMigratesOnlyLayerEntriesUsingThePublishedCleanupSelectors
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\LayerViolationBaselineMigrationTest::itReportsSourceViolationsAndRetiredEntriesFromALegacyBaseline
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itAppliesOneInlineSelectorToBothViewsBeforeCapture
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itCanRetireCyclesWhenAllViewsProveAcyclicityDespiteUncertainAssignments"ratchet"
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itCanRetireCyclesWhenAllViewsProveAcyclicityDespiteUncertainAssignments"suppress"
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itComparesEverySiteAgainstOnlyItsOwnViewsCount
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itDoesNotPublishARecapturedEdgeBesideAnUnavailableGroup
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itExcludesImpossibleTransitionsEvenWhenTheOppositeEndIsUncertain
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itExplainsUnequalCeilingsAtIdenticalLocationsByMeasuredViewOnly
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itKeepsTheFileCeilingWhenOneUnusedDirectiveCannotBeJudged"ratchet"
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itKeepsTheFileCeilingWhenOneUnusedDirectiveCannotBeJudged"suppress"

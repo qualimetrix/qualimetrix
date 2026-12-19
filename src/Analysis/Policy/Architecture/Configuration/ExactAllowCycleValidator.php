@@ -30,12 +30,15 @@ final class ExactAllowCycleValidator
      * @param list<AllowListEntry> $entries
      *
      * @throws ConfigurationRefusal
+     *
+     * @return bool Whether the validated DAG covers every possible permission
      */
-    public function validate(array $entries, SectionSpot $allow): void
+    public function validate(array $entries, SectionSpot $allow): bool
     {
-        $cycle = self::findCycle(self::projectExactGraph($entries));
+        [$graph, $complete] = self::projectExactGraph($entries);
+        $cycle = self::findCycle($graph);
         if ($cycle === null) {
-            return;
+            return $complete;
         }
 
         throw SectionSpot::refusalAcross(
@@ -52,23 +55,19 @@ final class ExactAllowCycleValidator
     /**
      * @param list<AllowListEntry> $entries
      *
-     * @return array<string, list<string>>
+     * @return array{array<string, list<string>>, bool}
      */
     private static function projectExactGraph(array $entries): array
     {
         /** @var array<string, array<string, true>> $targetSets */
         $targetSets = [];
+        $complete = true;
 
         foreach ($entries as $entry) {
-            if (!$entry->source->isExact()) {
-                continue;
-            }
-
             $source = $entry->source->originalString();
-            $targetSets[$source] ??= [];
-
             foreach ($entry->targets as $target) {
-                if (!$target->target->isExact()) {
+                if (!$entry->source->isExact() || !$target->target->isExact()) {
+                    $complete = false;
                     continue;
                 }
 
@@ -86,7 +85,7 @@ final class ExactAllowCycleValidator
             $graph[$source] = $targetNames;
         }
 
-        return $graph;
+        return [$graph, $complete];
     }
 
     /**

@@ -258,6 +258,8 @@ Each logical class counts once, including duplicate declarations. An unassigned 
 
 In each declared view with `acyclic: true` (the default), a group is a concrete layer. A dependency connects two different groups only if both assignments are certain. Unassigned classes cannot bridge groups. A doubtful assignment can still yield a layer or access finding, but cannot prove a cycle.
 
+If every permission names both layers exactly, the configuration check already proves that allowed dependencies cannot form a group cycle. The runtime check skips that view. Forbidden dependencies can still close observed cycles.
+
 Qualimetrix checks two graphs:
 
 - **Allowed dependencies.** Each recorded use must pass `allow` for its actual dependency kind, including `relations`, globs and capture bindings. A set of groups that can all reach one another forms a strongly connected component. Every allowed use between different members participates, in every direction. `exposes` decides which rule reports the site.
@@ -1072,7 +1074,7 @@ writing `architecture.layers` in your own file replaces the base's list whole.
 
 `architecture.layer-violation` owns only forbidden edges; the independent
 `architecture.unassigned-class` owns the assignment count. Layer policy is
-prepared for any of these four producers that runs, and the evidence walk is
+prepared for any active layer-policy rule, and the evidence walk is
 shared. Selection does not override a channel's measured-scope predicate.
 Ordinary project diagnostics can be disabled or accepted in a baseline; an
 inline directive has no declaration subject to reach for these project findings.
@@ -1155,7 +1157,7 @@ whose ownership depends on unanswered criteria, with `reported: false`.
 The text view prints the same facts, including `First-match exemptions:`;
 it gives a potential-shadow hint only for a reported established shadow.
 
-If final enablement runs none of the four layer-policy producers,
+If all layer-policy rules, including `architecture.group-cycle`, are disabled,
 `policyDisabled` is true. Known names still resolve, but text states
 `Architecture layer policy is disabled in this configuration.` and prints no
 diagnostic/docs hint. JSON keeps the observed facts and omits `reported` and

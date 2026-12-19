@@ -1,44 +1,51 @@
 case	surface	file	reason
-annotations	rules	declared-exact-surfaces/48efaa4c7b85f1c8bed4ca6c6c972168.diff	Describe namespace CBO as opt-in in the rule catalogue.
-applied-threshold	rules	declared-exact-surfaces/ab9b3abe2612f7f9ec2f1f39f9619752.diff	Describe namespace CBO as opt-in in the rule catalogue.
-attribute-argument-edges	rules	declared-exact-surfaces/c6520c5d28a0b81d3c5a72717279247a.diff	Describe namespace CBO as opt-in in the rule catalogue.
-baseline-cycle	rules	declared-exact-surfaces/fc14193fbcff7e898f0d083aaf36aff1.diff	Describe namespace CBO as opt-in in the rule catalogue.
-complexity	rules	declared-exact-surfaces/7df1d31f143c339e1f9ed1c87adbce02.diff	Describe namespace CBO as opt-in in the rule catalogue.
-config-precedence	rules	declared-exact-surfaces/7085f30085892f74f6115645f8b8a636.diff	Describe namespace CBO as opt-in in the rule catalogue.
-coupling	format:sarif	declared-exact-surfaces/51569fbe92f76eeca0ee697de5e7c321.diff	Describe namespace CBO as opt-in in the rule catalogue.
-coupling	rules	declared-exact-surfaces/c68dea1714bae15a82d30e88f9c06f27.diff	Describe namespace CBO as opt-in in the rule catalogue.
-cycle	rules	declared-exact-surfaces/51dacbeb93a7c65e1f16fd7811f32cb4.diff	Describe namespace CBO as opt-in in the rule catalogue.
-design	rules	declared-exact-surfaces/5ebe47bf6cdc376cd517f844a475843d.diff	Describe namespace CBO as opt-in in the rule catalogue.
-detectors-security	rules	declared-exact-surfaces/a4e0c0d9c2a21c0978b265135c8b725e.diff	Describe namespace CBO as opt-in in the rule catalogue.
-detectors-smells	rules	declared-exact-surfaces/530f9e3e324735e52ca0fd3bda0ca6ce.diff	Describe namespace CBO as opt-in in the rule catalogue.
-detectors	rules	declared-exact-surfaces/d4901997a2f3032c8e497d21e3704f8c.diff	Describe namespace CBO as opt-in in the rule catalogue.
-directive-placement	rules	declared-exact-surfaces/d89f94cd002b90d4ec2fb69aa41abc66.diff	Describe namespace CBO as opt-in in the rule catalogue.
-disabled-rule-duplication	rules	declared-exact-surfaces/5b9d7d13c54ac22928b3c5870b1335c2.diff	Describe namespace CBO as opt-in in the rule catalogue.
-disabled-rule	rules	declared-exact-surfaces/5e1e676c79106d2b1f5cc19c085a88d5.diff	Describe namespace CBO as opt-in in the rule catalogue.
-discovery	rules	declared-exact-surfaces/19697b99092f785ed469be31ddbc028a.diff	Describe namespace CBO as opt-in in the rule catalogue.
-drill-down	rules	declared-exact-surfaces/41459cd739d2dd722642872d14badc09.diff	Describe namespace CBO as opt-in in the rule catalogue.
-duplicate-declaration	rules	declared-exact-surfaces/0941cd444fa113a7e0c113c4954f6c71.diff	Describe namespace CBO as opt-in in the rule catalogue.
-duplication-size	rules	declared-exact-surfaces/2df2ddc1a0283349da9762eb5fdddb41.diff	Describe namespace CBO as opt-in in the rule catalogue.
-duplication	rules	declared-exact-surfaces/212a176448881e1b1e73763ef0fec46c.diff	Describe namespace CBO as opt-in in the rule catalogue.
-excluded-path	rules	declared-exact-surfaces/301437efb35e84aea1ca2f6bb271b34f.diff	Describe namespace CBO as opt-in in the rule catalogue.
-external-parent	rules	declared-exact-surfaces/68142994a2a2a93c16da0eec9e6e0e36.diff	Describe namespace CBO as opt-in in the rule catalogue.
-health	rules	declared-exact-surfaces/64ca633609986d4b572b8904239f4d63.diff	Describe namespace CBO as opt-in in the rule catalogue.
-incomplete-directory-symlink	rules	declared-exact-surfaces/160580943cbb18d6f629a856af6104c2.diff	Describe namespace CBO as opt-in in the rule catalogue.
-internal-access	rules	declared-exact-surfaces/4df3df0cd7451bc64da9d4e89dd799e8.diff	Describe namespace CBO as opt-in in the rule catalogue.
-layered-threshold	rules	declared-exact-surfaces/9b40275611912915b6fd14958ceef360.diff	Describe namespace CBO as opt-in in the rule catalogue.
-layers	rules	declared-exact-surfaces/3e001b0411b4f8d8ff534b8e65f27ef9.diff	Describe namespace CBO as opt-in in the rule catalogue.
-name-case	format:sarif	declared-exact-surfaces/f96efa6c1f08888a9d60c725d10090f3.diff	Describe namespace CBO as opt-in in the rule catalogue.
-name-case	rules	declared-exact-surfaces/8a3d25854b32ca035fe03cbe6f309480.diff	Describe namespace CBO as opt-in in the rule catalogue.
-only-rules	rules	declared-exact-surfaces/50cc08fd2ef165f688b16d0a7f15f7e9.diff	Describe namespace CBO as opt-in in the rule catalogue.
-parallel-files	rules	declared-exact-surfaces/f2df8751f14f3ab1a882378ccc94e8a6.diff	Describe namespace CBO as opt-in in the rule catalogue.
-rule-exclusion-ledger	rules	declared-exact-surfaces/0f3b8b1d97f2dcc1a96ddf7b8e1191ab.diff	Describe namespace CBO as opt-in in the rule catalogue.
-scoped-layers	rules	declared-exact-surfaces/f2a6d0699d071e113aacabd09f61ff22.diff	Describe namespace CBO as opt-in in the rule catalogue.
-security	rules	declared-exact-surfaces/05314e1beaba890e5df9e6bfbb1775bd.diff	Describe namespace CBO as opt-in in the rule catalogue.
-smells	rules	declared-exact-surfaces/39e4112fc70d0c4d3bd76c7f99326a6a.diff	Describe namespace CBO as opt-in in the rule catalogue.
-stderr-warning	rules	declared-exact-surfaces/692ba3e89e6606ab39746ad4357bf910.diff	Describe namespace CBO as opt-in in the rule catalogue.
-suppression	rules	declared-exact-surfaces/290f29c77a64d87e008ea3786879c3c6.diff	Describe namespace CBO as opt-in in the rule catalogue.
-threshold-raising	rules	declared-exact-surfaces/b0359db01fe8ccd0b2d224f9835d546b.diff	Describe namespace CBO as opt-in in the rule catalogue.
-utf8-identifier	rules	declared-exact-surfaces/496d3fc31e7cb3baf94c2bad1aba769e.diff	Describe namespace CBO as opt-in in the rule catalogue.
-view-refinement	rules	declared-exact-surfaces/571c49f0e41be5d0274f1d657faedb22.diff	Describe namespace CBO as opt-in in the rule catalogue.
-tree	rules	declared-exact-surfaces/8544abca8c8ee637ba8240d29e7bb32f.diff	Describe namespace CBO as opt-in in the rule catalogue.
-health	format:html	declared-exact-surfaces/a55756bdcc26a0e910ed695c23b66a85.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+annotations	rules	declared-exact-surfaces/48efaa4c7b85f1c8bed4ca6c6c972168.diff	List the group-cycle producer and its configurable severity.
+applied-threshold	rules	declared-exact-surfaces/ab9b3abe2612f7f9ec2f1f39f9619752.diff	List the group-cycle producer and its configurable severity.
+attribute-argument-edges	rules	declared-exact-surfaces/c6520c5d28a0b81d3c5a72717279247a.diff	List the group-cycle producer and its configurable severity.
+baseline-cycle	rules	declared-exact-surfaces/fc14193fbcff7e898f0d083aaf36aff1.diff	List the group-cycle producer and its configurable severity.
+complexity	rules	declared-exact-surfaces/7df1d31f143c339e1f9ed1c87adbce02.diff	List the group-cycle producer and its configurable severity.
+config-precedence	rules	declared-exact-surfaces/7085f30085892f74f6115645f8b8a636.diff	List the group-cycle producer and its configurable severity.
+coupling	rules	declared-exact-surfaces/c68dea1714bae15a82d30e88f9c06f27.diff	List the group-cycle producer and its configurable severity.
+cycle	rules	declared-exact-surfaces/51dacbeb93a7c65e1f16fd7811f32cb4.diff	List the group-cycle producer and its configurable severity.
+design	rules	declared-exact-surfaces/5ebe47bf6cdc376cd517f844a475843d.diff	List the group-cycle producer and its configurable severity.
+detectors	rules	declared-exact-surfaces/d4901997a2f3032c8e497d21e3704f8c.diff	List the group-cycle producer and its configurable severity.
+detectors-security	rules	declared-exact-surfaces/a4e0c0d9c2a21c0978b265135c8b725e.diff	List the group-cycle producer and its configurable severity.
+detectors-smells	rules	declared-exact-surfaces/530f9e3e324735e52ca0fd3bda0ca6ce.diff	List the group-cycle producer and its configurable severity.
+directive-placement	rules	declared-exact-surfaces/d89f94cd002b90d4ec2fb69aa41abc66.diff	List the group-cycle producer and its configurable severity.
+disabled-rule	rules	declared-exact-surfaces/5e1e676c79106d2b1f5cc19c085a88d5.diff	List the group-cycle producer and its configurable severity.
+disabled-rule-duplication	rules	declared-exact-surfaces/5b9d7d13c54ac22928b3c5870b1335c2.diff	List the group-cycle producer and its configurable severity.
+discovery	rules	declared-exact-surfaces/19697b99092f785ed469be31ddbc028a.diff	List the group-cycle producer and its configurable severity.
+drill-down	rules	declared-exact-surfaces/41459cd739d2dd722642872d14badc09.diff	List the group-cycle producer and its configurable severity.
+duplicate-declaration	rules	declared-exact-surfaces/0941cd444fa113a7e0c113c4954f6c71.diff	List the group-cycle producer and its configurable severity.
+duplication	rules	declared-exact-surfaces/212a176448881e1b1e73763ef0fec46c.diff	List the group-cycle producer and its configurable severity.
+duplication-size	rules	declared-exact-surfaces/2df2ddc1a0283349da9762eb5fdddb41.diff	List the group-cycle producer and its configurable severity.
+excluded-path	rules	declared-exact-surfaces/301437efb35e84aea1ca2f6bb271b34f.diff	List the group-cycle producer and its configurable severity.
+external-parent	rules	declared-exact-surfaces/68142994a2a2a93c16da0eec9e6e0e36.diff	List the group-cycle producer and its configurable severity.
+group-cycle	format:checkstyle	declared-exact-surfaces/c34a05cf7446e06ae292263c7448588c.diff	Publish two group-cycle warnings for the mutually dependent groups.
+group-cycle	format:github	declared-exact-surfaces/1eb5f98a877ff0918b0285626192620d.diff	Publish two group-cycle warnings for the mutually dependent groups.
+group-cycle	format:gitlab	declared-exact-surfaces/d05a3a41130caa327ddad7250a72237e.diff	Publish two group-cycle warnings for the mutually dependent groups.
+group-cycle	format:health	declared-exact-surfaces/6c8d98c7dc7cd3d02fbb9598666d1e3f.diff	Publish two group-cycle warnings for the mutually dependent groups.
+group-cycle	format:sarif	declared-exact-surfaces/38fdf810d6460fe45642c6c6770f3e38.diff	Publish two group-cycle warnings for the mutually dependent groups.
+group-cycle	format:summary	declared-exact-surfaces/faae8a808692ea2fca2c926823989747.diff	Publish two group-cycle warnings for the mutually dependent groups.
+group-cycle	format:text	declared-exact-surfaces/53c828949baa496a9ef3fe1914c66c24.diff	Publish two group-cycle warnings for the mutually dependent groups.
+group-cycle	format:text-detail	declared-exact-surfaces/fcd797825883d77772ef439e38779cdf.diff	Publish two group-cycle warnings for the mutually dependent groups.
+group-cycle	rules	declared-exact-surfaces/4ec656b2e1f6c98188df4980acd3d449.diff	List the group-cycle producer and its configurable severity.
+group-cycle	show-suppressed	declared-exact-surfaces/7d50c884bc4ce809340eef8e9e401369.diff	Publish two group-cycle warnings for the mutually dependent groups.
+health	rules	declared-exact-surfaces/64ca633609986d4b572b8904239f4d63.diff	List the group-cycle producer and its configurable severity.
+incomplete-directory-symlink	rules	declared-exact-surfaces/160580943cbb18d6f629a856af6104c2.diff	List the group-cycle producer and its configurable severity.
+internal-access	rules	declared-exact-surfaces/4df3df0cd7451bc64da9d4e89dd799e8.diff	List the group-cycle producer and its configurable severity.
+layered-threshold	rules	declared-exact-surfaces/9b40275611912915b6fd14958ceef360.diff	List the group-cycle producer and its configurable severity.
+layers	rules	declared-exact-surfaces/3e001b0411b4f8d8ff534b8e65f27ef9.diff	List the group-cycle producer and its configurable severity.
+name-case	rules	declared-exact-surfaces/8a3d25854b32ca035fe03cbe6f309480.diff	List the group-cycle producer and its configurable severity.
+only-rules	rules	declared-exact-surfaces/50cc08fd2ef165f688b16d0a7f15f7e9.diff	List the group-cycle producer and its configurable severity.
+parallel-files	rules	declared-exact-surfaces/f2df8751f14f3ab1a882378ccc94e8a6.diff	List the group-cycle producer and its configurable severity.
+rule-exclusion-ledger	rules	declared-exact-surfaces/0f3b8b1d97f2dcc1a96ddf7b8e1191ab.diff	List the group-cycle producer and its configurable severity.
+scoped-layers	rules	declared-exact-surfaces/f2a6d0699d071e113aacabd09f61ff22.diff	List the group-cycle producer and its configurable severity.
+security	rules	declared-exact-surfaces/05314e1beaba890e5df9e6bfbb1775bd.diff	List the group-cycle producer and its configurable severity.
+smells	rules	declared-exact-surfaces/39e4112fc70d0c4d3bd76c7f99326a6a.diff	List the group-cycle producer and its configurable severity.
+stderr-warning	rules	declared-exact-surfaces/692ba3e89e6606ab39746ad4357bf910.diff	List the group-cycle producer and its configurable severity.
+suppression	rules	declared-exact-surfaces/290f29c77a64d87e008ea3786879c3c6.diff	List the group-cycle producer and its configurable severity.
+threshold-raising	rules	declared-exact-surfaces/b0359db01fe8ccd0b2d224f9835d546b.diff	List the group-cycle producer and its configurable severity.
+tree	rules	declared-exact-surfaces/8544abca8c8ee637ba8240d29e7bb32f.diff	List the group-cycle producer and its configurable severity.
+utf8-identifier	rules	declared-exact-surfaces/496d3fc31e7cb3baf94c2bad1aba769e.diff	List the group-cycle producer and its configurable severity.
+view-refinement	rules	declared-exact-surfaces/571c49f0e41be5d0274f1d657faedb22.diff	List the group-cycle producer and its configurable severity.

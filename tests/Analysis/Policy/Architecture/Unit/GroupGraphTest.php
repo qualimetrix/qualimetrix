@@ -10,6 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Finding\Contract\Location;
+use Qualimetrix\Analysis\Policy\Architecture\GroupCycle\Explanation\ViewCycles;
 use Qualimetrix\Analysis\Policy\Architecture\GroupCycle\Topology\GroupGraph;
 use Qualimetrix\Analysis\Policy\Architecture\GroupCycle\Topology\ReturnPaths;
 use Qualimetrix\Core\Path\RelativePath;
@@ -22,6 +23,26 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 #[CoversClass(ReturnPaths::class)]
 final class GroupGraphTest extends TestCase
 {
+    #[Test]
+    public function itSeparatesComponentsSharingTheirFirstMemberAcrossReports(): void
+    {
+        $keys = [];
+        foreach (['B', 'C'] as $other) {
+            $graph = new GroupGraph();
+            $graph->add('A', $other, self::dependency(1));
+            $graph->add($other, 'A', self::dependency(2));
+            $cycles = new ViewCycles('roles', $graph->components(), null);
+            $out = $cycles->allowed('A', $other, null, '');
+            $back = $cycles->allowed($other, 'A', null, '');
+            self::assertNotNull($out);
+            self::assertNotNull($back);
+            self::assertSame($out->groupingKey(), $back->groupingKey());
+            self::assertStringContainsString('architecture.views.default', $out->sharedAdvice());
+            $keys[] = $out->groupingKey();
+        }
+        self::assertNotSame($keys[0], $keys[1]);
+    }
+
     #[Test]
     public function itReturnsSimplePathsMadeOfActualTransitionsInEveryFourNodeGraph(): void
     {

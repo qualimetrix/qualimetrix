@@ -16,8 +16,9 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 /** @phpstan-import-type SymbolSets from LayerEvidence */
 final class EdgeEvidenceTally
 {
-    private readonly GroupGraph $observed;
-    private readonly GroupGraph $allowed;
+    private readonly ?GroupGraph $observed;
+    private readonly ?GroupGraph $allowed;
+    public readonly bool $checkAllowedCycles;
 
     /** @var list<LayerEdge> */
     private array $publicSites = [];
@@ -46,10 +47,14 @@ final class EdgeEvidenceTally
     /** @var array{sourceEdges: int, targetEdges: int, classes: array<string, string>, undecidable: array<string, string>, doubted: array<string, string>} */
     private array $coverage = ['sourceEdges' => 0, 'targetEdges' => 0, 'classes' => [], 'undecidable' => [], 'doubted' => []];
 
-    public function __construct(private readonly ViewDefinition $view, public readonly bool $cyclesEnabled)
+    /** @param list<string> $producers */
+    public function __construct(private readonly ViewDefinition $view, array $producers)
     {
-        $this->observed = new GroupGraph();
-        $this->allowed = new GroupGraph();
+        $observe = \in_array(ArchitectureChannels::PRODUCER_RULE_NAME, $producers, true);
+        $allowed = \in_array(ArchitectureChannels::INTERNAL_ACCESS, $producers, true) || \in_array(ArchitectureChannels::GROUP_CYCLE, $producers, true);
+        $this->checkAllowedCycles = $allowed && $view->needsAllowedCycleCheck();
+        $this->observed = $observe && $view->acyclic() ? new GroupGraph() : null;
+        $this->allowed = $this->checkAllowedCycles ? new GroupGraph() : null;
         foreach ($view->layers() as $layer) {
             if ($layer->exposes() !== null) {
                 $this->restricted[$layer->name()] = $layer;
@@ -100,15 +105,18 @@ final class EdgeEvidenceTally
         return $match;
     }
 
-    public function certain(Dependency $dependency): bool
+    public function transitionDecided(Dependency $dependency, ?LayerMatch $from, ?LayerMatch $to): bool
     {
-        if (!$this->cyclesEnabled) {
+        if ($this->observed === null && $this->allowed === null) {
             return true;
         }
         $registry = $this->view->registry();
 
-        return $registry->undecidedLayers($dependency->sourceLogical()) === []
-            && $registry->undecidedLayers($dependency->targetLogical()) === [];
+        $sourceKnown = $registry->undecidedLayers($dependency->sourceLogical()) === [];
+        $targetKnown = $registry->undecidedLayers($dependency->targetLogical()) === [];
+
+        // A definitely unassigned endpoint rules out every inter-group transition.
+        return ($sourceKnown && $targetKnown) || ($from === null && $sourceKnown) || ($to === null && $targetKnown);
     }
 
     /** @param array<string, bool> $admitted */
@@ -119,11 +127,11 @@ final class EdgeEvidenceTally
         if ($from === $to) {
             return;
         }
-        if ($this->cyclesEnabled && $edge->certain) {
-            $this->observed->add($from, $to, $edge->dependency);
+        if ($edge->certain) {
+            $this->observed?->add($from, $to, $edge->dependency);
         }
         if (!$this->view->policy()->isAllowed($from, $to, $edge->dependency->type)) {
-            if ($admitted[ArchitectureChannels::PRODUCER_RULE_NAME]) {
+            if ($admitted[ArchitectureChannels::PRODUCER_RULE_NAME] ?? false) {
                 $this->forbidden[] = $edge;
             }
 
@@ -136,11 +144,11 @@ final class EdgeEvidenceTally
     /** @param array<string, bool> $admitted */
     private function recordAllowed(LayerEdge $edge, array $admitted): void
     {
-        if ($this->cyclesEnabled && $edge->certain) {
-            $this->allowed->add($edge->fromMatch->layerName, $edge->toMatch->layerName, $edge->dependency);
+        if ($edge->certain) {
+            $this->allowed?->add($edge->fromMatch->layerName, $edge->toMatch->layerName, $edge->dependency);
         }
         if ($this->isInternal($edge->toMatch, $edge->dependency)) {
-            if ($admitted[ArchitectureChannels::INTERNAL_ACCESS]) {
+            if ($admitted[ArchitectureChannels::INTERNAL_ACCESS] ?? false) {
                 $this->internal[] = $edge;
             }
         } elseif ($admitted[ArchitectureChannels::GROUP_CYCLE] ?? false) {
@@ -161,10 +169,10 @@ final class EdgeEvidenceTally
 
     public function evidence(): EdgeWalkEvidence
     {
-        $cycles = $this->cyclesEnabled ? new ViewCycles(
+        $cycles = $this->observed !== null || $this->allowed !== null ? new ViewCycles(
             $this->view->name(),
-            $this->allowed->components(),
-            $this->observed->components(),
+            $this->allowed?->components(),
+            $this->observed?->components(),
         ) : null;
         $cyclic = [];
         foreach ($this->publicSites as $edge) {

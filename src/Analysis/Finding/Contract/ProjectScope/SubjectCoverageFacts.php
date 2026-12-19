@@ -77,6 +77,11 @@ final readonly class SubjectCoverageFacts
         return $file === null ? !isset($this->fileGaps[$channel]) : !isset($this->fileGaps[$channel][$file->value()]);
     }
 
+    public function hasChannelWideGaps(): bool
+    {
+        return $this->channelGaps !== [];
+    }
+
     public function hasEvidenceGaps(): bool
     {
         return $this->channelGaps !== [] || $this->fileGaps !== [];
