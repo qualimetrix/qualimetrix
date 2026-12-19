@@ -10,6 +10,11 @@ final class Process
 
     private const HEARTBEAT_SECONDS = 30;
 
+    private const POLL_MICROSECONDS = 200_000;
+
+    // Keep the first 200 ms status check: doubling through 128 ms would move it to 255 ms.
+    private const EXIT_WAITS = [1_000, 2_000, 4_000, 8_000, 16_000, 32_000, 64_000, 73_000];
+
     /**
      * @param list<string> $command
      * @param array<string,string> $environmentAdditions
@@ -25,10 +30,11 @@ final class Process
         $description = implode(' ', $command);
         $process = ProcessHandle::start($command, $workingDirectory, $environmentAdditions);
         $lastHeartbeatAt = (hrtime(true) / 1_000_000_000);
+        $exitPoll = 0;
 
         try {
             while (!$process->settled()) {
-                self::poll($process);
+                self::poll($process, $exitPoll);
                 $now = (hrtime(true) / 1_000_000_000);
 
                 if ($process->age() >= $deadlineSeconds) {
@@ -58,7 +64,7 @@ final class Process
     }
 
     /** One of the three points where an interrupt is acted on; see {@see Interruption::raiseIfRequested()}. */
-    private static function poll(ProcessHandle $process): void
+    private static function poll(ProcessHandle $process, int &$exitPoll): void
     {
         Interruption::raiseIfRequested();
 
@@ -66,9 +72,10 @@ final class Process
 
         if ($read !== []) {
             $write = $except = [];
-            @stream_select($read, $write, $except, 0, 200_000);
+            @stream_select($read, $write, $except, 0, self::POLL_MICROSECONDS);
         } else {
-            usleep(200_000);
+            // EOF can precede exit by microseconds, but a child can also close both pipes and hang.
+            usleep(self::EXIT_WAITS[$exitPoll++] ?? self::POLL_MICROSECONDS);
         }
 
         $process->drain();

@@ -478,6 +478,7 @@ Available tests:
  - QmxFindingGate\Tests\NormalizationTest::itRedactsAJsonPathFieldAndEveryElementAStarSegmentReaches
  - QmxFindingGate\Tests\NormalizationTest::itRedactsOnlyTheVaryingPartOfALineRegexMatch
  - QmxFindingGate\Tests\PharComparisonTest::itDoesNotApplyProductTransitionsToArchiveEquivalence
+ - QmxFindingGate\Tests\ProcessTest::itBacksOffOnlyUntilExitIsKnownAndRestartsForEachCommand
  - QmxFindingGate\Tests\ProcessTest::itLeavesNoChildThatATermHandlerSpawnedBehindTheDeadline
  - QmxFindingGate\Tests\ProcessTest::itMeasuresChildAgeInSecondsWhenWallTimeMovesBackwards
  - QmxFindingGate\Tests\ProcessTest::itPassesAdditionsToTheChildWhilePreservingFixedAndParentEnvironment

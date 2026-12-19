@@ -33,6 +33,62 @@ final class ProcessTest extends TestCase
     }
 
     #[Test]
+    public function itBacksOffOnlyUntilExitIsKnownAndRestartsForEachCommand(): void
+    {
+        // The launcher can keep the pipes open until it exits. Force the opposite
+        // ordering without depending on the OS scheduling the parent first.
+        $script = <<<'PHP'
+            namespace QmxFindingGate;
+
+            function usleep(int $delay): void
+            {
+                ProcessHandle::$waits[] = $delay;
+            }
+
+            final class ProcessHandle
+            {
+                public static array $waits;
+                private float $observed = 0;
+
+                public static function start(...$args): self
+                {
+                    self::$waits = [];
+                    return new self();
+                }
+
+                public function openStreams(): array { return []; }
+                public function settled(): bool { return $this->observed >= $GLOBALS['exitAt']; }
+                public function drain(): void { $this->observed = $this->age(); }
+                public function age(): float { return array_sum(self::$waits) / 1_000_000; }
+                public function terminate(): void { echo 'terminated:'; }
+                public function reap(): array { return self::$waits; }
+            }
+
+            require $argv[1] . '/GateError.php';
+            require $argv[1] . '/Interruption.php';
+            require $argv[1] . '/Process.php';
+            foreach ([[0.6, 1.0], [0.15, 0.22], [0.2, 0.2], [1.0, 0.1]] as [$exitAt, $limit]) {
+                try {
+                    echo json_encode(Process::run(['probe'], '.', $limit)), "\n";
+                } catch (GateError $error) {
+                    echo $error->getMessage(), ':', json_encode(ProcessHandle::$waits), "\n";
+                }
+            }
+            PHP;
+
+        $run = Process::run([\PHP_BINARY, '-r', $script, \dirname(__DIR__)], __DIR__);
+        self::assertSame(0, $run['exit'], $run['stderr']);
+        $first = '[1000,2000,4000,8000,16000,32000,64000,73000';
+        $sequence = $first . ",200000,200000]\n" . $first . "]\n";
+        $boundary = 'terminated:Timed out after 0.2 seconds while running probe.:' . $first . "]\n";
+        $timeout = "terminated:Timed out after 0.1 seconds while running probe.:[1000,2000,4000,8000,16000,32000,64000]\n";
+        self::assertSame($sequence . $boundary . $timeout, $run['stdout']);
+
+        $exit = Process::run([\PHP_BINARY, '-r', 'echo "out"; fwrite(STDERR, "err"); exit(7);'], __DIR__);
+        self::assertSame(['stdout' => 'out', 'stderr' => 'err', 'exit' => 7], $exit);
+    }
+
+    #[Test]
     public function itRefusesAChildThatClosedBothPipesBeforeHangingAtTheDeadline(): void
     {
         $startedAt = hrtime(true) / 1_000_000_000;
