@@ -6,8 +6,8 @@ namespace Corpus\Access;
 
 final class Client
 {
-    public function create(): void
+    public function create(): object
     {
-        new Service();
+        return new Service();
     }
 }
