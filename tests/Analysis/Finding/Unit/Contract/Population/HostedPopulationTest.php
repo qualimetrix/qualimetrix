@@ -47,10 +47,8 @@ final class HostedPopulationTest extends TestCase
         $unknown = ExcludeSelectorVerdict::fromMeasuredFacts($pattern, [$origin], [], [], null, null, [], false);
         $publication = self::publication(UnmatchedExcludeRule::NAME, UnmatchedExcludeRule::channelDeclarations());
         $audit = new UnmatchedExcludeAudit(new UnmatchedExcludeOptions());
-        $channel = new FindingChannel(UnmatchedExcludeRule::NAME);
-        $declaration = UnmatchedExcludeRule::channelDeclarations()[UnmatchedExcludeRule::NAME];
-        $judged = $audit->population(new ProjectScopeJudgement(excludeSelectors: [$healthy]), $publication, $channel, $declaration);
-        $unjudged = $audit->population(new ProjectScopeJudgement(selectorsWithheldBy: [ProjectScopeDoor::UnknownUniverse], excludeSelectors: [$unknown]), $publication, $channel, $declaration);
+        $judged = $audit->population(new ProjectScopeJudgement(excludeSelectors: [$healthy]), $publication);
+        $unjudged = $audit->population(new ProjectScopeJudgement(selectorsWithheldBy: [ProjectScopeDoor::UnknownUniverse], excludeSelectors: [$unknown]), $publication);
         self::assertSame(1, $judged->judgedCount());
         self::assertSame([], $judged->abstentions());
         self::assertSame(1, $unjudged->unjudgedCount());
@@ -65,10 +63,10 @@ final class HostedPopulationTest extends TestCase
         $blocked = ExcludeSelectorVerdict::fromMeasuredFacts($pattern, [$origin], [], [], null, 'vendor', [], true);
         $coalesced = ExcludeSelectorVerdict::fromMeasuredFacts($pattern, [$origin, $preset], ['vendor/A.php'], ['vendor/A.php'], 'php-file', null, [], true);
         $all = new ProjectScopeJudgement(excludeSelectors: [$coalesced, $same, $other, $unmatched, $blocked]);
-        $measured = $audit->population($all, $publication, $channel, $declaration);
+        $measured = $audit->population($all, $publication);
         self::assertSame(3, $measured->judgedCount());
         self::assertSame(2, $measured->unjudgedCount());
-        self::assertTrue($audit->population($all, self::publication(UnmatchedExcludeRule::NAME, UnmatchedExcludeRule::channelDeclarations(), false), $channel, $declaration)->isEmpty());
+        self::assertTrue($audit->population($all, self::publication(UnmatchedExcludeRule::NAME, UnmatchedExcludeRule::channelDeclarations(), false))->isEmpty());
     }
 
     #[Test]
