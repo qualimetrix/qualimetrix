@@ -444,7 +444,9 @@ lists instead — see the [format options tables](#--format-opt) above.
 
 ### `--all`
 
-Show all violations without truncation. This is a shorthand for `--format-opt=violations=all --detail=all`.
+Show all violations without truncation. This removes the same list limits as `--format-opt=violations=all --detail=all`.
+For architecture checks in `summary` and `text`, use `--all` to keep the option of skipping numeric metrics.
+Explicitly passing the JSON option `--format-opt=violations=all` to either format triggers full measurement, even alongside `--all`.
 
 ```bash
 # Show all violations in JSON format
@@ -454,7 +456,7 @@ bin/qmx check src/ --format=json --all
 bin/qmx check src/ --all
 ```
 
-Cannot be combined with `--format-opt=violations=N` (numeric limit) or with `--detail`/`--detail=N` (a capped list; `--detail` alone is a cap of 200) — each is refused with exit 3 before the analysis, rather than one of the two silently winning. Combining `--all` with `--format-opt=violations=all`, `--detail=all` or `--detail=0` is allowed (they are synonyms).
+Cannot be combined with `--format-opt=violations=N` (numeric limit) or with `--detail`/`--detail=N` (a capped list; `--detail` alone is a cap of 200) — each is refused with exit 3 before the analysis, rather than one of the two silently winning. Combining `--all` with `--format-opt=violations=all`, `--detail=all` or `--detail=0` is allowed.
 
 ### `--namespace`
 
@@ -699,7 +701,8 @@ bin/qmx check src/ --report=git:main..HEAD --report-strict
 Control parallel processing. By default, full measurement uses CPU detection.
 Architecture checks that skip numeric metrics run in one process unless you
 set a worker count. This saves memory, but a memory fatal ends the whole run.
-Use `--workers=2` to isolate file processing in workers when memory permits.
+When memory permits, `--workers=2` requests separate worker processes.
+With fewer than 100 files or during sequential fallback, processing stays in the main process without fault isolation.
 
 ```bash
 # Disable parallel processing (single process)
