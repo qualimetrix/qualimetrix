@@ -40,6 +40,28 @@ final class LayerExpansionStageTest extends TestCase
     // -------------------------------------------------------------------------
 
     #[Test]
+    public function itDiscoversTuplesOnlyFromMembershipAndBindsExposurePerInstance(): void
+    {
+        $template = new TemplateLayerDefinition(
+            'domain-{module}',
+            new MembershipSpec(['App\\{module}\\Domain\\**']),
+            exposedPatterns: ['App\\{module}\\**\\Api'],
+        );
+        $classes = self::classSet([
+            'App\\Audit\\Domain\\Service',
+            'App\\Order\\Domain\\Api',
+            'App\\Other\\Support\\Api',
+        ]);
+
+        $layers = $this->stage->expand([$template], $classes, 2)->expandedLayers;
+
+        self::assertCount(2, $layers);
+        self::assertSame('domain-Audit', $layers[0]->name());
+        self::assertFalse($layers[0]->exposesClass('App\\Order\\Domain\\Api'));
+        self::assertTrue($layers[1]->exposesClass('App\\Order\\Domain\\Api'));
+    }
+
+    #[Test]
     public function itProducesOneLayerPerObservedModuleForASingleVariableTemplate(): void
     {
         $template = new TemplateLayerDefinition(

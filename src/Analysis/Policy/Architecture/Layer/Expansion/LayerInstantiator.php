@@ -66,7 +66,15 @@ final class LayerInstantiator
         $concreteMembership = self::substituteMembership($template->membership(), $bindings);
 
         try {
-            return LayerDefinition::expanded($concreteName, $concreteMembership, $template->nameTemplate());
+            return LayerDefinition::expanded(
+                $concreteName,
+                $concreteMembership,
+                $template->nameTemplate(),
+                exposedPatterns: $template->exposedPatterns === null ? null : array_map(
+                    static fn(string $pattern): string => CapturePattern::applySubstitution($pattern, $bindings),
+                    $template->exposedPatterns,
+                ),
+            );
         } catch (InvalidLayerDefinitionException $e) {
             throw ConfigurationRefusal::atResolvedKey(
                 RefusedPosition::open(['architecture', 'layers'], $template->nameTemplate()),

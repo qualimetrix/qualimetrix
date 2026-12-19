@@ -36,6 +36,55 @@ use stdClass;
 final class LayerDefinitionTest extends TestCase
 {
     #[Test]
+    public function itDistinguishesAbsentAndEmptyExposureWithoutChangingMembership(): void
+    {
+        $membership = new MembershipSpec(['App']);
+        $open = new LayerDefinition('open', $membership);
+        $closed = new LayerDefinition('closed', $membership, exposedPatterns: []);
+
+        self::assertNull($open->exposes());
+        self::assertTrue($open->exposesClass('App\\Service'));
+        self::assertSame([], $closed->exposes());
+        self::assertFalse($closed->exposesClass('App\\Service'));
+        self::assertTrue($closed->matches(self::context('App\\Service'))->matched);
+    }
+
+    #[Test]
+    public function itMatchesAnyCompiledExposurePatternIndependentlyOfAssignment(): void
+    {
+        $layer = new LayerDefinition(
+            'app',
+            new MembershipSpec(['App'], exclude: new ExcludeSpec(['App\\Api\\Legacy'])),
+            exposedPatterns: ['App\\Api', 'App\\*Port', 'Other'],
+        );
+
+        $patterns = $layer->exposes();
+        self::assertNotNull($patterns);
+        self::assertSame('App\\Api', $patterns[0]->rawPattern);
+        self::assertTrue($layer->exposesClass('App\\Api\\Service'));
+        self::assertTrue($layer->exposesClass('App\\OrderPort'));
+        self::assertFalse($layer->exposesClass('App\\api\\Service'));
+        self::assertFalse($layer->exposesClass('App\\Internal\\OrderPort'));
+        self::assertTrue($layer->matches(self::context('App\\Api\\Legacy\\Service'))->isExcluded());
+        self::assertFalse($layer->matches(self::context('Other\\Service'))->matched);
+    }
+
+    #[Test]
+    public function itRefusesCapturesOnConcreteExposurePatterns(): void
+    {
+        $this->expectException(InvalidLayerDefinitionException::class);
+        $this->expectExceptionMessage('cannot introduce captures');
+        new LayerDefinition('app', new MembershipSpec(['App']), exposedPatterns: ['App\\{module}']);
+    }
+
+    #[Test]
+    public function itRefusesMalformedExposureBeforeMatching(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        new LayerDefinition('app', new MembershipSpec(['App']), exposedPatterns: ['App\\']);
+    }
+
+    #[Test]
     public function itReturnsTheConfiguredName(): void
     {
         $definition = self::patternLayer('controller', ['App\\Controller']);
