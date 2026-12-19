@@ -1,0 +1,12 @@
+paths: [src]
+cache: { enabled: false }
+parallel: { workers: 0 }
+architecture:
+  coverage-gap: error
+  layers:
+    - name: billing
+      patterns: ['App\Billing']
+    - name: orders
+      patterns: ['App\Orders']
+  allow:
+    orders: [billing]
