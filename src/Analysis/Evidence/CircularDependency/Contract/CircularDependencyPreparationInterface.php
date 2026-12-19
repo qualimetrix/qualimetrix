@@ -16,6 +16,8 @@ interface CircularDependencyPreparationInterface
 {
     public const string PRODUCER_RULE_NAME = 'architecture.circular-dependency';
 
+    public const array GRAPH_ONLY_PRODUCERS = [self::PRODUCER_RULE_NAME];
+
     /**
      * This capability's channels that are **not** file-scoped: a cycle is a
      * property of the dependency graph, not of the file a member of it happens

@@ -2216,6 +2216,10 @@
         {
           "owner": "Infrastructure.DependencyInjection",
           "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\ChannelCatalog\\DeclaredChannelFileScope"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Measurement\\CollectionDemand"
         }
       ]
     },
@@ -3263,6 +3267,10 @@
         {
           "owner": "Analysis.Evidence.ComputedMetrics.Health",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\ComputedMetrics\\Health\\Offender\\OffenderThresholds"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Measurement\\CollectionDemand"
         }
       ]
     },
@@ -10860,6 +10868,10 @@
         {
           "owner": "Analysis.Evidence.CircularDependency",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CircularDependency\\CircularDependencyAnalysis"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Measurement\\CollectionDemand"
         }
       ]
     },
@@ -15067,6 +15079,10 @@
         {
           "owner": "Infrastructure.DependencyInjection",
           "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\ChannelCatalog\\DeclaredChannelFileScope"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Measurement\\CollectionDemand"
         }
       ]
     },
@@ -17075,6 +17091,10 @@
         {
           "owner": "Infrastructure.DependencyInjection",
           "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Inline\\InlineConfigurator"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Measurement\\CollectionDemand"
         }
       ]
     },
@@ -28941,6 +28961,13 @@
       "path": "src/Analysis/Evidence/CodeSmell/UnreachableCode/AlwaysEvaluatedOperands.php",
       "kind": "class",
       "owner": "Analysis.Evidence.CodeSmell",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Measurement\\CollectionDemand": {
+      "path": "src/Analysis/Run/Measurement/CollectionDemand.php",
+      "kind": "enum",
+      "owner": "Analysis.Run",
       "visibility": "internal",
       "consumers": []
     }

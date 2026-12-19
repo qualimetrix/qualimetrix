@@ -11165,6 +11165,26 @@ Available tests:
  - Qualimetrix\Tests\Analysis\ProjectManifest\Unit\ComposerManifestDecoderTest::itPreservesTheLiteralZeroPath
  - Qualimetrix\Tests\Analysis\ProjectManifest\Unit\ComposerManifestDecoderTest::itRejectsMapsAndScalarsWherePlainPathListsAreRequired
  - Qualimetrix\Tests\Analysis\ProjectManifest\Unit\ComposerManifestDecoderTest::itRetainsGoodPathsAndNamesEveryDroppedRecord
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"all dimensions excluded"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"annotation.directive"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"architecture"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"circular-dependency"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"code-smell.*"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"complexity.ccn"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"custom formula"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"default"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"layer-declaration"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"layer-violation"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"mixed annotation.directive"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"mixed code-smell.*"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"mixed complexity.ccn"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"mixed security.*"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"renormalized built-ins"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"replaced built-in"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"security.*"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"threshold only"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"unassigned"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itRequiresMeasurementBeforePreflight
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itJudgesADeadSelectorWhileRemovedPhpClosesNamespaceClaims
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itJudgesASelectorAProjectFileAlsoWroteAndGivesNoReason
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itJudgesEverySelectorWhenNothingIsEstablishedAsInstalled

@@ -2469,6 +2469,11 @@ Qualimetrix\Analysis\Run\InlineDirectiveRun	Analysis.Run	Qualimetrix\Analysis\Po
 Qualimetrix\Analysis\Run\InlineDirectiveRun	Analysis.Run	Qualimetrix\Analysis\Policy\Inline\Contract\Directive\InlineDirectivePolicyInterface	Analysis.Policy.Inline	contract
 Qualimetrix\Analysis\Run\InlineDirectiveRun	Analysis.Run	Qualimetrix\Analysis\Policy\Inline\Contract\Directive\ThresholdDirectiveAuditInput	Analysis.Policy.Inline	contract
 Qualimetrix\Analysis\Run\InlineDirectiveRun	Analysis.Run	Qualimetrix\Analysis\Policy\Inline\Contract\Directive\ThresholdDirectiveAuditInterface	Analysis.Policy.Inline	contract
+Qualimetrix\Analysis\Run\Measurement\CollectionDemand	Analysis.Run	Qualimetrix\Analysis\Evidence\CircularDependency\Contract\CircularDependencyPreparationInterface	Analysis.Evidence.CircularDependency	contract
+Qualimetrix\Analysis\Run\Measurement\CollectionDemand	Analysis.Run	Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\ComputedMetricDefinitionCatalogInterface	Analysis.Evidence.ComputedMetrics	contract
+Qualimetrix\Analysis\Run\Measurement\CollectionDemand	Analysis.Run	Qualimetrix\Analysis\Finding\Contract\RuleConfigurationInterface	Analysis.Finding	contract
+Qualimetrix\Analysis\Run\Measurement\CollectionDemand	Analysis.Run	Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels	Analysis.Policy.Architecture	contract
+Qualimetrix\Analysis\Run\Measurement\CollectionDemand	Analysis.Run	Qualimetrix\Analysis\Policy\Inline\Contract\Directive\InlineDirectivePolicyInterface	Analysis.Policy.Inline	contract
 Qualimetrix\Analysis\Run\Measurement\CompletedMeasurements	Analysis.Run	Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Evaluation\ComputedMetricEvaluationSummary	Analysis.Evidence.ComputedMetrics	contract
 Qualimetrix\Analysis\Run\Measurement\CompletedMeasurements	Analysis.Run	Qualimetrix\Analysis\Evidence\Measurement\Contract\NamespaceTree	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Run\Measurement\RunMeasurement	Analysis.Run	Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Evaluation\ComputedMetricEvaluatorInterface	Analysis.Evidence.ComputedMetrics	contract
