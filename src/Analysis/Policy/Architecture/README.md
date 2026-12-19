@@ -6,7 +6,9 @@ configuration section, layer membership preparation, diagnostics, and
 Architecture vertical slice; circular-dependency evidence is owned separately
 by [`Analysis\\Evidence\\CircularDependency`](../../Evidence/CircularDependency/README.md).
 
-Layer violations point to the exact dependency site. Recommendations list
+Layer violations use the dependency extractor's source line, shared with
+next-line controls. For `instanceof` this is the start of the expression,
+which can precede the target name. Recommendations list
 declared targets and explain the ownership decisions behind moving a dependency,
 introducing a source-owned port or revising the allowed direction.
 
