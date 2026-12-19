@@ -118,7 +118,7 @@ interface InlineDirectivePolicyInterface
      *
      * @param list<Finding> $findings everything the rules produced this run
      *
-     * @return array{findings: list<Finding>, population: JudgedPopulation, unmeasuredFiles: list<RelativePath>} All site files affected by channel evidence gaps, independent of the population example limit.
+     * @return array{findings: list<Finding>, population: JudgedPopulation, unmeasuredFiles: list<RelativePath>} When the audit is selected, every file with an unmeasured suppression, including disabled producers, regardless of the example limit. These gaps affect file counts only.
      */
     public function auditDirectiveUsage(array $findings, LevelActivity $levelActivity, SubjectCoverageFacts $subjectCoverage, ChannelPublication $publication): array;
 }
