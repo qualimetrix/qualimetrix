@@ -9,6 +9,23 @@ use LogicException;
 /** Encodes and restores exact class declaration facts between collection phases. */
 final class CohesionFactWire
 {
+    public const string LCOM_FACTS = 'cohesion.lcom-facts';
+
+    public const string TCC_FACTS = 'cohesion.tcc-facts';
+
+    /** @param list<array<string, scalar>> $rows */
+    public static function compositionFromRows(array $rows, string $key, string $kind, string $name): CohesionDeclarationData
+    {
+        self::declaration($rows, 'Cohesion composition');
+        $data = CohesionMemberWire::compositionMembers($name, \array_slice($rows, 1));
+        // Also rejects duplicate folded methods, discontinuous groups and out-of-order rows.
+        if ($rows !== CohesionMemberWire::declarationRows($data, $key, $kind)) {
+            throw new LogicException('Inconsistent Cohesion composition facts for ' . $key);
+        }
+
+        return $data;
+    }
+
     /** @return list<array<string, scalar>> */
     public static function rows(LcomClassData|TccLccClassData $data): array
     {

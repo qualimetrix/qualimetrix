@@ -11,6 +11,8 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\CallableWithMetrics;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionOwner;
+use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingFailureKind;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
 use Qualimetrix\Analysis\Run\Contract\Collection\SuccessfulFileProcessing;
@@ -25,6 +27,26 @@ use ReflectionClass;
 #[CoversClass(FileProcessingResult::class)]
 final class FileProcessingResultTest extends TestCase
 {
+    #[Test]
+    public function itRequiresBothOwnersEvenForAnEmptyDeclarationFile(): void
+    {
+        $file = RelativePath::fromString('Empty.php');
+        $bag = (new MetricBag())->withEntry(TraitCompositionOwner::FILE_COMPLETION, ['owner' => 'cohesion', 'file' => $file->value()]);
+        $result = FileProcessingResult::success($file, new SuccessfulFileProcessing($bag, []), CollectionMode::Declarations);
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Incomplete collection evidence for Empty.php');
+        $result->assertMode(CollectionMode::Declarations);
+    }
+
+    #[Test]
+    public function itRefusesAFullReplacementDuringDeclarationCollection(): void
+    {
+        $file = RelativePath::fromString('Empty.php');
+        $result = FileProcessingResult::success($file, new SuccessfulFileProcessing(new MetricBag(), []));
+        $this->expectException(LogicException::class);
+        $result->assertMode(CollectionMode::Declarations);
+    }
+
     #[Test]
     public function itCreatesSuccessResult(): void
     {

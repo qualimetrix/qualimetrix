@@ -72,6 +72,11 @@ final class GitLabCodeQualityFormatter implements FormatterInterface
         return new FormattedReport($body, $repairs);
     }
 
+    public function needsMetrics(): bool
+    {
+        return true;
+    }
+
     public function publicationKind(): PublicationKind
     {
         return PublicationKind::JsonDocument;

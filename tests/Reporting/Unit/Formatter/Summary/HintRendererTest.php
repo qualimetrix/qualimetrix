@@ -65,7 +65,7 @@ final class HintRendererTest extends TestCase
             filesAnalyzed: 1,
             filesSkipped: 0,
             duration: 0,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: ['overall' => $score], worstNamespaces: [$offender]),
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary(['overall' => $score], [$offender], [])),
         );
         $lines = [];
         $this->renderer->render($report, new FormatterContext(), $this->color, $lines);
@@ -176,9 +176,9 @@ final class HintRendererTest extends TestCase
             filesAnalyzed: 10,
             filesSkipped: 0,
             duration: 1.0,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: [
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([
                 'overall' => new HealthScore('overall', 60.0, 'Needs work', 60.0, 30.0, HealthCoverage::notApplicable('fixture: this test is not about coverage')),
-            ], worstNamespaces: [$worstNs]),
+            ], [$worstNs], [])),
         );
 
         $context = new FormatterContext();
@@ -212,9 +212,9 @@ final class HintRendererTest extends TestCase
             filesAnalyzed: 10,
             filesSkipped: 0,
             duration: 1.0,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: [
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([
                 'overall' => new HealthScore('overall', 60.0, 'Needs work', 60.0, 30.0, HealthCoverage::notApplicable('fixture: this test is not about coverage')),
-            ], worstClasses: [$worstClass]),
+            ], [], [$worstClass])),
         );
 
         // Namespace-level context — drill-down hint should suggest --class, not --namespace
@@ -263,9 +263,9 @@ final class HintRendererTest extends TestCase
             filesAnalyzed: 10,
             filesSkipped: 0,
             duration: 1.0,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: [
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([
                 'overall' => new HealthScore('overall', 60.0, 'Needs work', 60.0, 30.0, HealthCoverage::notApplicable('fixture: this test is not about coverage')),
-            ], worstNamespaces: [$worstNs]),
+            ], [$worstNs], [])),
         );
 
         $context = new FormatterContext();
@@ -287,7 +287,7 @@ final class HintRendererTest extends TestCase
             filesAnalyzed: 10,
             filesSkipped: 0,
             duration: 1.0,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: []),
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([], [], [])),
         );
 
         $context = new FormatterContext();
@@ -309,9 +309,9 @@ final class HintRendererTest extends TestCase
             filesAnalyzed: 10,
             filesSkipped: 0,
             duration: 1.0,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: [
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([
                 'overall' => new HealthScore('overall', 60.0, 'Needs work', 60.0, 30.0, HealthCoverage::notApplicable('fixture: this test is not about coverage')),
-            ]),
+            ], [], [])),
         );
 
         // Class-level context — no deeper drill-down possible

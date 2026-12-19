@@ -7,9 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking
+
+- Architecture-only JSON can omit measurements. Check `metricsNotCollectedReason` before using empty ranking and outcome lists, or pass `--top=10` for the previous full report.
+- Formatter implementations must declare `needsMetrics()`. Pipeline wrappers must forward the optional `MetricRequirement` argument. Pass a `HealthSummary` to `ReportHealth` in place of separate score and offender arrays.
+
+- When several files have invalid trait adaptations, RFC now checks consumers in declaration order before resolving calls. This can change which files survive a retry. Fix the reported adaptations and rerun before comparing findings.
+
 ### Changed
 
+- Architecture-only checks can skip numeric metric collection in summary, text and JSON. These checks use one process by default to save memory and respect explicit worker counts. Reports explain the omission and retain findings, coverage and debt minutes.
+
 - Text reports show the recorded dependency line for `architecture.layer-violation`. Layer and class-cycle recommendations explain who should own a dependency or interface, and summary hints point to the module boundary guide or `debug:layer-assignment`.
+
+### Fixed
+
+- If a parallel worker cannot restart, sequential retries preserve the original file order, including when later files have already succeeded.
+- `architecture.unreachable-layer` lists earlier owners in layer declaration order, so adding a method no longer reorders the explanation.
 
 ## [0.33.0] - 2026-12-18
 

@@ -385,9 +385,14 @@ final class AnalysisPipelineTest extends TestCase
             graphBuilder: $graphBuilder,
             profiler: $profiler,
             logger: $pipelineLogger,
-            runMeasurement: new \Qualimetrix\Analysis\Run\Measurement\RunMeasurement(measurementAggregation: $aggregation, computedMetricEvaluation: $computed, repositoryFactory: $repositoryFactory),
+            runMeasurement: new \Qualimetrix\Analysis\Run\Measurement\RunMeasurement(
+                repositoryFactory: $repositoryFactory,
+                measurementAggregation: $aggregation,
+                computedMetricEvaluation: $computed,
+            ),
         );
         return new AnalysisPipeline(
+            demand: new \Qualimetrix\Analysis\Run\Measurement\CollectionDemandResolver($ruleConfiguration, $analysis),
             preparation: $runPreparation,
             ruleExecutor: $rules,
             rulePublication: $pipelinePublication,

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Run\Unit\Pipeline;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -33,6 +34,7 @@ use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailure;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailureKind;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MeasuredRunResult;
+use Qualimetrix\Analysis\Run\Measurement\CollectionDemand;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\CallableKind;
@@ -47,6 +49,28 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 #[CoversClass(DirectiveObservations::class)]
 final class AnalysisResultTest extends TestCase
 {
+    #[Test]
+    public function itPreservesTheMeasurementReasonWhenMergingLikeRuns(): void
+    {
+        $reason = CollectionDemand::ArchitectureOnly->reason();
+        $left = $this->createResult([], coveragePrefix: 'left', metricsNotCollectedReason: $reason);
+        $right = $this->createResult([], coveragePrefix: 'right', metricsNotCollectedReason: $reason);
+
+        self::assertSame($reason, $left->merge($right)->measured->metricsNotCollectedReason);
+        self::assertNull($this->createResult([])->merge($this->createResult([], coveragePrefix: 'other'))->measured->metricsNotCollectedReason);
+    }
+
+    #[Test]
+    public function itRefusesToMergeFullAndDeclarationMeasurementsEvenWithoutFiles(): void
+    {
+        $full = $this->createResult([], filesAnalyzed: 0);
+        $reduced = $this->createResult([], filesAnalyzed: 0, metricsNotCollectedReason: CollectionDemand::ArchitectureOnly->reason());
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('different metric collection modes');
+        $full->merge($reduced);
+    }
+
     #[Test]
     public function itMergesComputedAbsenceBesideMeasuredResultsAndPreservesEmptyIdentity(): void
     {
@@ -648,6 +672,7 @@ final class AnalysisResultTest extends TestCase
         int $filesSkipped = 0,
         float $duration = 0.1,
         string $coveragePrefix = 'result',
+        ?string $metricsNotCollectedReason = null,
     ): AnalysisResult {
         return AnalysisResult::fromRun(
             measured: new MeasuredRunResult(
@@ -656,6 +681,7 @@ final class AnalysisResultTest extends TestCase
                 namespaceTree: null,
                 projectScope: null,
                 duration: $duration,
+                metricsNotCollectedReason: $metricsNotCollectedReason,
                 subjectCoverage: \Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts::fromMeasured(new \Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement(), [], []),
             ),
             directives: new DirectiveObservations(

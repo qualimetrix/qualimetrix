@@ -21,7 +21,8 @@ use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 interface AnalysisPipelineInterface
 {
     /**
-     * Analyze one explicit Run-owned configuration.
+     * Optional metrics permit declaration collection only when the selected
+     * rules and formulas can run without numeric measurements.
      */
-    public function analyze(RunConfiguration $configuration): AnalysisResult;
+    public function analyze(RunConfiguration $configuration, MetricRequirement $requirement = MetricRequirement::Required): AnalysisResult;
 }

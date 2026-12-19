@@ -193,6 +193,61 @@ final class LayerDeclarationSelectionDoorsTest extends TestCase
         self::assertStringContainsString('architecture.layer-violation', $text);
     }
 
+    #[Test]
+    public function itUsesTheEffectiveLimitAndExplicitRankingRequestsOnEachInvocation(): void
+    {
+        $selection = ['--only-rule' => ['architecture.*']];
+        foreach ([
+            [[], true],
+            [['--top' => '10'], false],
+            [['--top' => '0'], false],
+            [['--format-opt' => ['top=3']], false],
+            [['--format-opt' => ['rank-by=score']], false],
+            [['--format-opt' => ['violations=0']], false],
+            [['--format-opt' => ['limit=2']], false],
+            [['--detail' => true], false],
+            [['--detail' => '2', '--format-opt' => ['limit=0']], true],
+            [['--detail' => '2', '--format-opt' => ['violations=all']], true],
+            [['--show-suppressed' => true], false],
+            [['--all' => true], true],
+            [['--only-rule' => ['architecture.*', 'complexity.ccn']], false],
+            [['--only-rule' => ['architecture.circular-dependency']], true],
+        ] as [$options, $optional]) {
+            [, $data, $output] = $this->check([...$selection, ...$options]);
+            self::assertSame($optional, \array_key_exists('metricsNotCollectedReason', $data), $output);
+            self::assertSame($optional, \array_key_exists('metrics', $data), $output);
+            if ($optional) {
+                self::assertNull($data['metrics']);
+                self::assertSame('only architecture rules were selected', $data['metricsNotCollectedReason']);
+                self::assertSame([], $data['topIssues']);
+                self::assertNull($data['health']);
+            }
+        }
+    }
+
+    #[Test]
+    public function itExplainsAnArchitectureRunUnlessDetailRequiresImpactRanking(): void
+    {
+        foreach (['summary', 'text'] as $format) {
+            $args = ['--format' => $format, '--only-rule' => ['architecture.layer-violation']];
+            foreach ([
+                [[], 1],
+                [['--detail' => 'all'], 1],
+                [['--detail' => '1'], 0],
+                [['--top' => '10'], 0],
+                [['--all' => true], 1],
+                [['--format-opt' => ['violations=all']], 0],
+                [['--detail' => 'all', '--format-opt' => ['violations=all']], 0],
+                [['--all' => true, '--format-opt' => ['violations=all']], 0],
+            ] as [$options, $expected]) {
+                [$exit, $output] = $this->display([...$args, ...$options]);
+                self::assertSame(2, $exit, $output);
+                self::assertStringContainsString('Analysis complete: 1 analyzed', $output);
+                self::assertSame($expected, substr_count($output, 'metrics not collected: only architecture rules were selected'), $output);
+            }
+        }
+    }
+
     /**
      * @param array<string, mixed> $arguments
      *

@@ -104,12 +104,9 @@ final class UnmatchedExcludeWritersTest extends TestCase
     public function itFailsTheInstalledWriterGateOfAnInstalledSelectorAsABoundaryNotADataGap(): void
     {
         $verdict = self::verdict(self::installed(), [], 'Gone')->withInstalledWriter();
-        $declaration = UnmatchedExcludeRule::channelDeclarations()[UnmatchedExcludeRule::NAME];
         $population = (new UnmatchedExcludeAudit(new UnmatchedExcludeOptions()))->population(
             new ProjectScopeJudgement(excludeSelectors: [$verdict]),
             self::publication(),
-            new FindingChannel(UnmatchedExcludeRule::NAME),
-            $declaration,
         );
 
         self::assertSame(0, $population->judgedCount());
@@ -122,12 +119,9 @@ final class UnmatchedExcludeWritersTest extends TestCase
     public function itStillJudgesTheSelectorOfAProjectFile(): void
     {
         $verdict = self::verdict(self::project(), [], 'Gone');
-        $declaration = UnmatchedExcludeRule::channelDeclarations()[UnmatchedExcludeRule::NAME];
         $population = (new UnmatchedExcludeAudit(new UnmatchedExcludeOptions()))->population(
             new ProjectScopeJudgement(excludeSelectors: [$verdict]),
             self::publication(),
-            new FindingChannel(UnmatchedExcludeRule::NAME),
-            $declaration,
         );
 
         self::assertSame(1, $population->judgedCount());

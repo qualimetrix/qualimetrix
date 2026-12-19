@@ -13,7 +13,13 @@ its constructor rejects a negative programmatic count with
 `InvalidArgumentException`. The schema keeps authored provenance when
 refusing the same count through a pure `IntegerJudgement` declaration.
 
-**Worker count.** `WorkerCountDetector` reads `NUMBER_OF_PROCESSORS` only on
+**Worker count.** With no configured count, `StrategySelector` validates
+CPU detection for both modes and keeps declaration collection in-process.
+This avoids retaining deserialized file results in the coordinator. Explicit
+counts still apply to both modes. An in-process memory fatal ends the run;
+only a separate worker can isolate that failure to one file.
+
+`WorkerCountDetector` reads `NUMBER_OF_PROCESSORS` only on
 Windows, accepting a positive decimal integer within PHP's integer range and
 refusing another authored value. On Linux it takes the smaller of the CPU
 stanza count and `Cpus_allowed_list`. It then caps that count by the smallest
@@ -102,6 +108,14 @@ An unavailable local IPC socket or startup-log directory is a worker startup
 failure. An explicit worker count is refused with its native cause; automatic
 selection warns once and collects in-process. A partially opened IPC hub is
 closed when its startup-log directory cannot be created.
+
+If a replacement worker fails to start during collection, the strategy keeps
+completed results, including ordinary file failures, at their input positions.
+It warns once and processes only missing positions in order, followed by the
+unsubmitted tail. Run receives one result per input for progress and registration.
+Each submitted slot retains its expected relative path. A response for another
+path aborts collection before registration, even during startup recovery:
+swapping two valid responses can change which trait consumers survive a retry.
 
 **Interruption.** `Amp\CancelledException` bypasses per-file error recovery.
 The pool kills pending workers on cancellation instead of awaiting graceful

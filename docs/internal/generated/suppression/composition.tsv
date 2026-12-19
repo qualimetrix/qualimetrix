@@ -12,7 +12,7 @@ rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Analy
 rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Analysis\Finding\Contract\Rule	error	1
 rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage	error	1
 rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Analysis\Finding\Contract\Rule\Override	warning	1
-rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Analysis\Policy\Architecture\Contract	warning	1
+rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Analysis\Policy\Architecture\Contract	error	1
 rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Analysis\Policy\Baseline\Contract	error	1
 rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Analysis\Policy\Baseline\Contract\Entry	warning	1
 rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Analysis\Policy\Inline\Contract\Directive	warning	1
@@ -73,7 +73,6 @@ rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/Size/M
 rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/Size/MethodCount/MethodCountVisitor.php	Qualimetrix\Analysis\Evidence\Size\MethodCount\MethodCountVisitor::hasSetterBody	warning	1
 rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/Size/MethodStatementCountVisitor.php	Qualimetrix\Analysis\Evidence\Size\MethodStatementCountVisitor::isCountedStatement	error	1
 rule-path-suppression	complexity.cognitive	complexity.cognitive	src/Analysis/Evidence/CodeSmell/UnusedPrivate/UnusedPrivateVisitor.php	Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateVisitor::enterNode	warning	1
-rule-path-suppression	complexity.cognitive	complexity.cognitive	src/Analysis/Evidence/Cohesion/LcomVisitor.php	Qualimetrix\Analysis\Evidence\Cohesion\LcomVisitor::enterNode	warning	1
 rule-path-suppression	complexity.cognitive	complexity.cognitive	src/Analysis/Evidence/Cohesion/LcomVisitor.php	Qualimetrix\Analysis\Evidence\Cohesion\LcomVisitor::isConstantExpression	warning	1
 rule-path-suppression	complexity.cognitive	complexity.cognitive	src/Analysis/Evidence/Cohesion/TccLccVisitor.php	Qualimetrix\Analysis\Evidence\Cohesion\TccLccVisitor	error	1
 rule-path-suppression	complexity.cognitive	complexity.cognitive	src/Analysis/Evidence/Cohesion/TccLccVisitor.php	Qualimetrix\Analysis\Evidence\Cohesion\TccLccVisitor::enterNode	error	1

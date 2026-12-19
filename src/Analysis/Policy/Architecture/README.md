@@ -24,6 +24,8 @@ External owners use only the contracts in `Contract/`:
   class-universe or template-expansion work.
 - `ArchitectureChannels` owns the literal channel names, the three preparation
   producer names, and their project-scoped subset; it carries no lifecycle.
+  `GRAPH_ONLY_PRODUCERS` separately declares whose findings require no numeric
+  metrics. Requiring policy preparation alone makes no such guarantee.
 - `UnassignedClassLayerRequirementInterface` judges completed Finding options and
   enablement before Console discovers files. Its implementation and mode semantics
   stay in `UnassignedClass/`.
@@ -471,7 +473,7 @@ inspection shadow list projects the same verdicts.
 A later non-pattern layer with its own analysed classes and observed precedence
 losses emits `architecture.layer-overlap` at `info`, one occurrence per pair,
 with the class count and bounded examples. A fully lost layer instead reports
-`unreachable-layer` with the named earlier layers. Late pattern layers, including
+`unreachable-layer` with the earlier owners in layer declaration order. Late pattern layers, including
 a catch-all, never emit overlap, but their complete precedence losses still
 explain an unreachable layer. An unanswered exclusion establishes no shadow
 pair. The walk also retains display names for symbols removed by a layer's own

@@ -274,6 +274,8 @@ interface FormatterInterface
 
     public function publicationKind(): PublicationKind;
 
+    public function needsMetrics(): bool;
+
     /**
      * Unique formatter name (used in --format=NAME).
      */
@@ -385,7 +387,7 @@ Today's union: `contributors` (health), `limit`, `rank-by`, `top`, `violations`
 ### Report (Value Object)
 
 ```php
-final readonly class Report
+final class Report
 {
     public InheritanceDepthCompleteness $inheritanceDepth; // captured once from metrics
 
@@ -395,17 +397,7 @@ final readonly class Report
         public int $filesAnalyzed,
         public int $filesSkipped,
         public float $duration,
-        public int $errorCount,
-        public int $warningCount,
         public ?MetricRepositoryInterface $metrics = null,
-        public array $healthScores = [],       // array<string, HealthScore>
-        public array $worstNamespaces = [],    // list<WorstOffender>
-        public array $worstClasses = [],       // list<WorstOffender>
-        public int $techDebtMinutes = 0,
-        public ?float $debtPer1kLoc = null,    // debt density (min/kLOC), null if no LOC data
-        public array $topIssues = [],          // list<RankedIssue> — top findings by impact
-        public ?NamespaceTree $namespaceTree = null,
-        public int $infoCount = 0,
         public ?ReportCoverage $coverage = null,
         public ?SuppressionComposition $suppressionComposition = null,
         public ?OutOfScopeFindings $outOfScope = null, // what a --namespace/--class selection left out; null without one
@@ -413,6 +405,7 @@ final readonly class Report
         public array $configurationDiagnostics = [], // list<{message, source}> — warnings about the accepted configuration, already published
         public ComputedMetricEvaluationSummary $computedMetricEvaluation = new ComputedMetricEvaluationSummary(),
         ?JudgedPopulation $population = null, // defaults to an empty immutable population
+        public ReportHealth $health = new ReportHealth(),
     ) {}
 
     public function isEmpty(): bool;
@@ -425,7 +418,8 @@ final readonly class Report
 Enriches a base `Report` with immutable Health summary values, worst offenders,
 technical debt, and impact. Health score/decomposition semantics are owned by
 [`Analysis\\Evidence\\ComputedMetrics`](../Analysis/Evidence/ComputedMetrics/README.md);
-Reporting retains only report assembly.
+Reporting retains only report assembly. `ReportHealth` carries the original
+`HealthSummary` with all three score and offender projections.
 
 `ReportBuilder` accepts the normal analysis `computedMetricEvaluation` separately
 from findings and configuration diagnostics. `SummaryEnricher` preserves it in
@@ -1252,3 +1246,13 @@ to ten and names the full local available population. See ADR 0110.
 Report severity counts are derived from its published findings. Health enrichment is one
 `ReportHealth` value applied with `Report::withHealth()`; enriching a report preserves
 its coverage, population, source diagnostics and suppression evidence.
+
+`FormatterInterface::needsMetrics()` declares the minimum for each format.
+Summary, text and JSON can render declaration-only results. Output options
+may still require full measurement. All other formats require metrics.
+`ReportBuilder::build()` accepts the actual reason for skipping metrics.
+It retains file namespace membership and the namespace tree, and withholds
+the numeric repository. `ReportHealth::metricsNotCollectedReason` distinguishes
+that decision from a synthetic report without a repository. Debt minutes
+come from findings; health, impact ranking and debt per thousand lines are
+unavailable when metrics were skipped.

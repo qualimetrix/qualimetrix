@@ -120,6 +120,22 @@ final class FormatOptionValue
         return $raw === 'all' ? null : self::wholeNumber($raw);
     }
 
+    /** JSON ranks before slicing. Only `violations=0` requests an empty slice. */
+    public static function findingLimit(string $violations, string $limit, ?int $detail): ?int
+    {
+        if ($violations !== '' && $limit !== '') {
+            throw new LogicException(
+                '--format-opt violations and limit reached the formatter together; the command line must refuse the pair first.',
+            );
+        }
+        if ($violations !== '') {
+            return self::limit('violations', $violations);
+        }
+        $cap = $limit === '' ? $detail : self::limit('limit', $limit);
+
+        return $cap === 0 ? null : $cap;
+    }
+
     public static function rankBy(string $raw): RankBy
     {
         self::assertAccepted('rank-by', $raw);

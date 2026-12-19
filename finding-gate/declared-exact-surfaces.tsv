@@ -4,9 +4,9 @@ annotations	rules	declared-exact-surfaces/48efaa4c7b85f1c8bed4ca6c6c972168.diff	
 applied-threshold	format:summary	declared-exact-surfaces/2339cb426a04ed69df1912ea03063abe.diff	Summary hints point to layer configuration or explain layer assignment.
 applied-threshold	rules	declared-exact-surfaces/ab9b3abe2612f7f9ec2f1f39f9619752.diff	Both architecture descriptions distinguish class cycles from layer policy.
 attribute-argument-edges	format:sarif	declared-exact-surfaces/b96294888e49586e1c120d3ac6b9b9aa.diff	Architecture rule descriptors distinguish class cycles from layer policy.
-attribute-argument-edges	format:summary	declared-exact-surfaces/33d2d5b0e69d71dca464b3b2a6a077bf.diff	Summary hints point to layer configuration or explain layer assignment.
-attribute-argument-edges	format:text	declared-exact-surfaces/2e1f52e5712b9b9cbcbefc92ff5940ab.diff	Print the exact line of each forbidden layer dependency.
-attribute-argument-edges	format:text-detail	declared-exact-surfaces/ac5bfbd9ac67558e4287dc512b159b7a.diff	Show dependency sites and explain ownership when breaking a forbidden dependency or cycle.
+attribute-argument-edges	format:summary	declared-exact-surfaces/33d2d5b0e69d71dca464b3b2a6a077bf.diff	Summary hints point to layer configuration or explain layer assignment. Explain skipped numeric measurements and omit unavailable projections.
+attribute-argument-edges	format:text	declared-exact-surfaces/2e1f52e5712b9b9cbcbefc92ff5940ab.diff	Print the exact line of each forbidden layer dependency. Explain skipped numeric measurements and omit unavailable projections.
+attribute-argument-edges	format:text-detail	declared-exact-surfaces/ac5bfbd9ac67558e4287dc512b159b7a.diff	Show dependency sites and explain ownership when breaking a forbidden dependency or cycle. Explain skipped numeric measurements and omit unavailable projections.
 attribute-argument-edges	rules	declared-exact-surfaces/c6520c5d28a0b81d3c5a72717279247a.diff	Both architecture descriptions distinguish class cycles from layer policy.
 attribute-argument-edges	show-suppressed	declared-exact-surfaces/484c81deefd4a590ce8ceb7762d1c987.diff	Print the exact line of each forbidden layer dependency with suppression details enabled.
 baseline-cycle	format:summary	declared-exact-surfaces/828f9ee5a796a6d4f96486854f1bb3dd.diff	Summary hints point to layer configuration or explain layer assignment.
@@ -75,7 +75,9 @@ parallel-files	format:summary	declared-exact-surfaces/5f20931f42864d666de501e6e7
 parallel-files	rules	declared-exact-surfaces/f2df8751f14f3ab1a882378ccc94e8a6.diff	Both architecture descriptions distinguish class cycles from layer policy.
 rule-exclusion-ledger	format:summary	declared-exact-surfaces/f13b7497d3b8b83af3715e23ccc31d73.diff	Summary hints point to layer configuration or explain layer assignment.
 rule-exclusion-ledger	rules	declared-exact-surfaces/0f3b8b1d97f2dcc1a96ddf7b8e1191ab.diff	Both architecture descriptions distinguish class cycles from layer policy.
-scoped-layers	format:summary	declared-exact-surfaces/2c00e15a82d756a26a4ce89f74f71933.diff	Summary hints point to layer configuration or explain layer assignment.
+scoped-layers	format:summary	declared-exact-surfaces/2c00e15a82d756a26a4ce89f74f71933.diff	Summary hints point to layer configuration or explain layer assignment. Explain skipped numeric measurements and omit unavailable projections.
+scoped-layers	format:text	declared-exact-surfaces/9b8e7737511d8064d437fcb18682a7d8.diff	Explain skipped metrics in the architecture-only text report.
+scoped-layers	format:text-detail	declared-exact-surfaces/f1026a80135785fccb73155efd3045ef.diff	Unlimited text detail retains every finding and explains skipped numeric metrics.
 scoped-layers	rules	declared-exact-surfaces/f2a6d0699d071e113aacabd09f61ff22.diff	Both architecture descriptions distinguish class cycles from layer policy.
 security	format:summary	declared-exact-surfaces/aaf42b74f560cbf1d371e609131081b1.diff	Summary hints point to layer configuration or explain layer assignment.
 security	rules	declared-exact-surfaces/05314e1beaba890e5df9e6bfbb1775bd.diff	Both architecture descriptions distinguish class cycles from layer policy.

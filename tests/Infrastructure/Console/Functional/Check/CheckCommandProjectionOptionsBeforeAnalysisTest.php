@@ -11,6 +11,7 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult;
+use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Qualimetrix\Tests\TestSupport\WorkingDirectory\RunsFromRepositoryRoot;
@@ -22,7 +23,7 @@ use Symfony\Component\Filesystem\Filesystem;
  * `check`'s `projectionOptions()` decodes `--suppress-path`, `--suppress-namespace`
  * and `--baseline` — a KIND:VALUE selector parse and a command-line-spelling
  * type check, neither of which reads an analysis result. It used to run after
- * {@see CheckCommand::runAnalysis()}, so a malformed selector or a wrong-typed
+ * {@see AnalysisPipelineInterface::analyze()}, so a malformed selector or a wrong-typed
  * value (an embedder's {@see \Symfony\Component\Console\Input\ArrayInput} can
  * hand any PHP value to a single-valued option) was refused only once the run
  * had already done its work.
@@ -284,10 +285,10 @@ final class CountingAnalysisPipeline implements AnalysisPipelineInterface
 
     public function __construct(private readonly AnalysisPipelineInterface $delegate) {}
 
-    public function analyze(RunConfiguration $configuration): AnalysisResult
+    public function analyze(RunConfiguration $configuration, MetricRequirement $requirement = MetricRequirement::Required): AnalysisResult
     {
         ++$this->calls;
 
-        return $this->delegate->analyze($configuration);
+        return $this->delegate->analyze($configuration, $requirement);
     }
 }

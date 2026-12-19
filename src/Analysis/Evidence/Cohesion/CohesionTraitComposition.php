@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\Cohesion;
 
 use Qualimetrix\Core\Symbol\ClassNameSpelling;
+use Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitCompositionResult;
 use Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitDefinitionFacts;
 use Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitMethodSource;
 use Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitUseFacts;
@@ -30,6 +31,20 @@ final class CohesionTraitComposition
         return [$effective, self::buildTccData($own, $ownTcc, $effective), $unreadCount];
     }
 
+    /** @param array<string, list<LcomClassData|CohesionDeclarationData>> $traits */
+    public static function composeDeclaration(CohesionDeclarationData $own, array $traits): TraitCompositionResult
+    {
+        return TraitComposition::compose($own->methodNames(), $own->traitUses(), static function (string $name) use ($traits): ?TraitDefinitionFacts {
+            $definitions = $traits[self::key($name)] ?? [];
+            if (\count($definitions) !== 1) {
+                return null;
+            }
+            $definition = $definitions[0];
+
+            return ($definition instanceof LcomClassData ? $definition->declaration() : $definition)->traitDefinitionFacts();
+        });
+    }
+
     /**
      * @param array<string, list<LcomClassData>> $traits
      *
@@ -38,11 +53,7 @@ final class CohesionTraitComposition
     private static function composeMethods(LcomClassData $own, array $traits): array
     {
         $effective = clone $own;
-        $composition = TraitComposition::compose($own->declaration()->methodNames(), $own->declaration()->traitUses(), static function (string $name) use ($traits): ?TraitDefinitionFacts {
-            $definitions = $traits[self::key($name)] ?? [];
-
-            return \count($definitions) === 1 ? $definitions[0]->declaration()->traitDefinitionFacts() : null;
-        });
+        $composition = self::composeDeclaration($own->declaration(), $traits);
         foreach ($composition->methods as $exposed => $source) {
             $definitions = $traits[self::key($source->declaringTrait)] ?? [];
             if (\count($definitions) === 1) {

@@ -24,6 +24,9 @@ interface FormatterInterface
 
     public function publicationKind(): PublicationKind;
 
+    /** The format's minimum requirement; explicit output options can require more. */
+    public function needsMetrics(): bool;
+
     /**
      * Returns unique formatter name (used in --format=NAME).
      */

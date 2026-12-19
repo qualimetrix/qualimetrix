@@ -143,6 +143,11 @@ final class MetricsJsonFormatter implements FormatterInterface
         ];
     }
 
+    public function needsMetrics(): bool
+    {
+        return true;
+    }
+
     public function publicationKind(): PublicationKind
     {
         return PublicationKind::JsonDocument;

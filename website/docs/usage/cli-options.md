@@ -444,7 +444,9 @@ lists instead — see the [format options tables](#--format-opt) above.
 
 ### `--all`
 
-Show all violations without truncation. This is a shorthand for `--format-opt=violations=all --detail=all`.
+Show all violations without truncation. This removes the same list limits as `--format-opt=violations=all --detail=all`.
+For architecture checks in `summary` and `text`, use `--all` to keep the option of skipping numeric metrics.
+Explicitly passing the JSON option `--format-opt=violations=all` to either format triggers full measurement, even alongside `--all`.
 
 ```bash
 # Show all violations in JSON format
@@ -454,7 +456,7 @@ bin/qmx check src/ --format=json --all
 bin/qmx check src/ --all
 ```
 
-Cannot be combined with `--format-opt=violations=N` (numeric limit) or with `--detail`/`--detail=N` (a capped list; `--detail` alone is a cap of 200) — each is refused with exit 3 before the analysis, rather than one of the two silently winning. Combining `--all` with `--format-opt=violations=all`, `--detail=all` or `--detail=0` is allowed (they are synonyms).
+Cannot be combined with `--format-opt=violations=N` (numeric limit) or with `--detail`/`--detail=N` (a capped list; `--detail` alone is a cap of 200) — each is refused with exit 3 before the analysis, rather than one of the two silently winning. Combining `--all` with `--format-opt=violations=all`, `--detail=all` or `--detail=0` is allowed.
 
 ### `--namespace`
 
@@ -696,7 +698,11 @@ bin/qmx check src/ --report=git:main..HEAD --report-strict
 
 ### `--workers`, `-w`
 
-Control parallel processing. Default: auto-detect based on CPU count.
+Control parallel processing. By default, full measurement uses CPU detection.
+Architecture checks that skip numeric metrics run in one process unless you
+set a worker count. This saves memory, but a memory fatal ends the whole run.
+When memory permits, `--workers=2` requests separate worker processes.
+With fewer than 100 files or during sequential fallback, processing stays in the main process without fault isolation.
 
 ```bash
 # Disable parallel processing (single process)
@@ -710,7 +716,7 @@ bin/qmx check src/ --workers=4
 ```
 
 !!! tip
-    Use `--workers=1` for debugging or single-process environments. `--workers=0` disables parallelism (sequential execution); auto-detect is the default when omitted. Worker transport uses processes, not threads or forks. It requires `proc_open` and, outside Windows, `ext-posix`. On an eligible run, an explicit count above one refuses with environment exit 3 if the first worker cannot start or answer within 10 seconds; automatic selection warns and falls back to sequential processing. `NUMBER_OF_PROCESSORS` is read only on Windows and must be a positive decimal integer there.
+    Use `--workers=1` for debugging or single-process environments. `--workers=0` disables parallelism (sequential execution). Worker transport uses processes, not threads or forks. It requires `proc_open` and, outside Windows, `ext-posix`. On an eligible run, an explicit count above one refuses with environment exit 3 if the first worker cannot start or answer within 10 seconds; automatic selection warns and falls back to sequential processing. `NUMBER_OF_PROCESSORS` is read only on Windows and must be a positive decimal integer there.
 
 ### `--memory-limit`
 

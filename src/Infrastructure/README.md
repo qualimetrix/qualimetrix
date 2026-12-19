@@ -137,7 +137,8 @@ Creates a unified Symfony DI ContainerBuilder without parameters. Delegates conf
 - `ArchitectureConfigurator` — declared-layer policy contracts and rule
 - `CircularDependencyConfigurator` — SCC evidence preparation and rule
 - `DuplicationConfigurator` — internal Duplication detector/provider wiring and capability-owned rule registration; the detector is autoconfigured as a Run-owned FileSet participant
-- `AnalysisConfigurator` — Run pipeline, discovery, collection, and strategies
+- `DiscoveryConfigurator` — project scope coverage, filesystem roster and generated-file filtering
+- `AnalysisConfigurator` — Run pipeline, measurement demand, collection and strategy selection
 - `OutputConfigurator` — formatters, GraphProjection, and exact composition for Reporting finding projection, Inline annotation suppression, and the Git query adapter
 
 `Registration/EvidenceRegistration` supplies fresh loader and collector/rule
@@ -255,6 +256,11 @@ remain independent because configuration is keyed by producer rule name.
 - Injects into `ConfigurationPipeline` in priority order
 
 **ParallelCollectorClassesCompilerPass:**
+
+`FileProcessingTaskFactory` selects the two registered composition sources
+for declaration runs. The probe and every task carry the same `WorkerComposition`,
+including its collection mode. The processor cache distinguishes modes even
+when the registered source classes coincide.
 - Collects base-collector, derived-collector, and rule class names
 - Supplies the exact class lists used to reconstruct parallel workers
 

@@ -31,6 +31,8 @@ use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
 use Qualimetrix\Reporting\Contract\Formatting\GroupBy;
 use Qualimetrix\Reporting\Contract\Formatting\ReportRunFacts;
 use Qualimetrix\Reporting\Contract\Report\Report;
+use Qualimetrix\Reporting\Contract\Report\ReportHealth;
+use Qualimetrix\Reporting\Coverage\ReportCoverage;
 use Qualimetrix\Reporting\DrillDown\FindingFilter;
 use Qualimetrix\Reporting\DrillDown\OutOfScopeFindings;
 use Qualimetrix\Reporting\Formatter\Json\JsonFindingSection;
@@ -147,6 +149,51 @@ final class JsonFormatterTest extends TestCase
         self::assertSame([], $data['violations']);
         self::assertSame(0, $data['summary']['errorCount']);
         self::assertSame([], $data['computedMetricOutcomes']);
+        self::assertArrayNotHasKey('metrics', $data);
+        self::assertArrayNotHasKey('metricsNotCollectedReason', $data);
+
+        $empty = $report->withHealth(new ReportHealth(metricsNotCollectedReason: 'only architecture rules were selected'));
+        $reduced = json_decode($this->formatter->format($empty, new FormatterContext())->body, true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame('only architecture rules were selected', $reduced['metricsNotCollectedReason']);
+        self::assertSame($data['abstentions'], $reduced['abstentions']);
+        self::assertSame($data['violationsMeta'], $reduced['violationsMeta']);
+    }
+
+    #[Test]
+    public function itKeepsOrderedFindingsAndDebtWhenMetricSectionsAreUnavailable(): void
+    {
+        self::assertFalse($this->formatter->needsMetrics());
+        $findings = [];
+        foreach (['Z', 'A'] as $name) {
+            $findings[] = self::finding(new Location(RelativePath::fromString("src/{$name}.php"), 1), SymbolPath::forClass('Shop', $name), 'architecture.coverage-gap', 'architecture.coverage-gap', 'Missing layer', Severity::Warning);
+        }
+        $report = new Report(
+            fileNamespaces: \Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex::fromRepository(null),
+            findings: $findings,
+            filesAnalyzed: 2,
+            filesSkipped: 0,
+            duration: 0,
+            coverage: new ReportCoverage(2, 2, 0, 0),
+            health: new ReportHealth(techDebtMinutes: 30, metricsNotCollectedReason: 'only architecture rules were selected'),
+        );
+        $context = new FormatterContext(groupBy: GroupBy::NamespaceName);
+        $data = json_decode($this->formatter->format($report, $context)->body, true, flags: \JSON_THROW_ON_ERROR);
+
+        self::assertSame('only architecture rules were selected', $data['metricsNotCollectedReason']);
+        self::assertArrayHasKey('metrics', $data);
+        self::assertNull($data['metrics']);
+        self::assertNull($data['health']);
+        self::assertNull($data['summary']['debtPer1kLoc']);
+        foreach (['inheritanceDepthOutcomes', 'computedMetricOutcomes', 'worstNamespaces', 'worstClasses', 'topIssues', 'abstentions'] as $key) {
+            self::assertSame([], $data[$key]);
+        }
+        self::assertSame(30, $data['summary']['techDebtMinutes']);
+        self::assertSame(2, $data['summary']['warningCount']);
+        self::assertSame(2, $data['coverage']['analyzed']);
+        self::assertSame(2, $data['violationsMeta']['shown']);
+        self::assertFalse($data['violationsMeta']['truncated']);
+        self::assertSame(['src/A.php', 'src/Z.php'], array_column($data['violations'], 'file'));
+        self::assertSame($data['violations'], $data['violationGroups']['Shop']['violations']);
     }
 
     #[Test]
@@ -472,7 +519,7 @@ final class JsonFormatterTest extends TestCase
             filesAnalyzed: 100,
             filesSkipped: 0,
             duration: 1.0,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: [
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([
                 'complexity' => new HealthScore(
                     name: 'complexity',
                     score: 65.0,
@@ -499,7 +546,7 @@ final class JsonFormatterTest extends TestCase
                     errorThreshold: 25.0,
                     coverage: HealthCoverage::notApplicable('fixture: this test is not about coverage'),
                 ),
-            ]),
+            ], [], [])),
         );
 
         $output = $this->formatter->format($report, new FormatterContext())->body;
@@ -537,9 +584,9 @@ final class JsonFormatterTest extends TestCase
             filesAnalyzed: 8,
             filesSkipped: 0,
             duration: 0.4,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: [
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([
                 'complexity' => new HealthScore('complexity', 65.0, 'Fair', 50.0, 25.0, HealthCoverage::notApplicable('fixture: this test is not about coverage')),
-            ]),
+            ], [], [])),
         );
 
         $context = new FormatterContext(run: new ReportRunFacts(scopedReporting: true, hasDeclaredLayers: true));
@@ -560,7 +607,7 @@ final class JsonFormatterTest extends TestCase
             filesAnalyzed: 100,
             filesSkipped: 0,
             duration: 1.0,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(worstNamespaces: [
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([], [
                 new WorstOffender(
                     subject: \Qualimetrix\Core\Symbol\MetricSubject::aggregate(SymbolPath::forNamespace('App\Payment')),
                     healthOverall: 31.0,
@@ -574,7 +621,7 @@ final class JsonFormatterTest extends TestCase
                     ),
                     overallThresholds: [50.0, 30.0],
                 ),
-            ]),
+            ], [])),
         );
 
         $output = $this->formatter->format($report, new FormatterContext())->body;
@@ -603,7 +650,7 @@ final class JsonFormatterTest extends TestCase
             filesAnalyzed: 100,
             filesSkipped: 0,
             duration: 1.0,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(worstClasses: [
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([], [], [
                 new WorstOffender(
                     subject: \Qualimetrix\Core\Symbol\MetricSubject::declaration(\Qualimetrix\Core\Symbol\DeclarationPath::of(SymbolPath::forClass('App\Payment', 'PaymentService'), RelativePath::fromString('src/Payment/PaymentService.php'), \Qualimetrix\Core\Symbol\DeclarationOrdinal::fromRank(0))),
                     healthOverall: 28.0,
@@ -617,7 +664,7 @@ final class JsonFormatterTest extends TestCase
                     ),
                     overallThresholds: [50.0, 30.0],
                 ),
-            ]),
+            ])),
         );
 
         $output = $this->formatter->format($report, new FormatterContext())->body;
@@ -1188,11 +1235,11 @@ final class JsonFormatterTest extends TestCase
             filesAnalyzed: 100,
             filesSkipped: 0,
             duration: 1.0,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(worstNamespaces: [
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([], [
                 new WorstOffender(\Qualimetrix\Core\Symbol\MetricSubject::aggregate(SymbolPath::forNamespace('App\A')), 20.0, 'Critical', 'bad', new WorstOffenderEvidence(5, 3), [50.0, 30.0]),
                 new WorstOffender(\Qualimetrix\Core\Symbol\MetricSubject::aggregate(SymbolPath::forNamespace('App\B')), 25.0, 'Critical', 'bad', new WorstOffenderEvidence(3, 2), [50.0, 30.0]),
                 new WorstOffender(\Qualimetrix\Core\Symbol\MetricSubject::aggregate(SymbolPath::forNamespace('App\C')), 30.0, 'Critical', 'bad', new WorstOffenderEvidence(2, 1), [50.0, 30.0]),
-            ]),
+            ], [])),
         );
 
         $context = new FormatterContext(options: ['top' => '2']);
@@ -1211,7 +1258,7 @@ final class JsonFormatterTest extends TestCase
             filesAnalyzed: 1,
             filesSkipped: 0,
             duration: 0.1,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: [
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([
                 'test' => new HealthScore(
                     name: 'test',
                     score: \NAN,
@@ -1223,7 +1270,7 @@ final class JsonFormatterTest extends TestCase
                         new DecompositionItem('metric', 'Test', \INF, 'below 10', 'lower_is_better', 'bad'),
                     ],
                 ),
-            ]),
+            ], [], [])),
         );
 
         // Should not throw — NaN/INF are sanitized to null
@@ -1260,11 +1307,11 @@ final class JsonFormatterTest extends TestCase
             filesAnalyzed: 100,
             filesSkipped: 0,
             duration: 1.0,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(worstNamespaces: [
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([], [
                 new WorstOffender(\Qualimetrix\Core\Symbol\MetricSubject::aggregate(SymbolPath::forNamespace('App\Payment')), 30.0, 'Critical', 'bad', new WorstOffenderEvidence(5, 3), [50.0, 30.0]),
                 new WorstOffender(\Qualimetrix\Core\Symbol\MetricSubject::aggregate(SymbolPath::forNamespace('App\Payment\Gateway')), 25.0, 'Critical', 'bad', new WorstOffenderEvidence(3, 2), [50.0, 30.0]),
                 new WorstOffender(\Qualimetrix\Core\Symbol\MetricSubject::aggregate(SymbolPath::forNamespace('App\User')), 35.0, 'Critical', 'bad', new WorstOffenderEvidence(2, 1), [50.0, 30.0]),
-            ]),
+            ], [])),
         );
 
         $context = new FormatterContext(namespace: \Qualimetrix\Tests\Core\Unit\Pattern\NamespacePatternStub::subtree('App\Payment'));
@@ -1315,11 +1362,11 @@ final class JsonFormatterTest extends TestCase
             filesAnalyzed: 8,
             filesSkipped: 0,
             duration: 0.4,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(worstNamespaces: [
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([], [
                 new WorstOffender(\Qualimetrix\Core\Symbol\MetricSubject::aggregate(SymbolPath::forNamespace('App')), 30.0, 'Critical', 'bad', new WorstOffenderEvidence(5, 3), [50.0, 30.0]),
-            ], worstClasses: [
+            ], [
                 new WorstOffender(\Qualimetrix\Core\Symbol\MetricSubject::declaration(\Qualimetrix\Core\Symbol\DeclarationPath::of(SymbolPath::forClass('App', 'Foo'), RelativePath::fromString('src/Foo.php'), \Qualimetrix\Core\Symbol\DeclarationOrdinal::fromRank(0))), 20.0, 'Critical', 'bad', new WorstOffenderEvidence(1, 0), [50.0, 30.0]),
-            ]),
+            ])),
         );
 
         $context = new FormatterContext(run: new ReportRunFacts(scopedReporting: true, hasDeclaredLayers: true));
@@ -1401,9 +1448,9 @@ final class JsonFormatterTest extends TestCase
             filesSkipped: 0,
             duration: 1.0,
             metrics: $metrics,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: [
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([
                 'overall' => new HealthScore('overall', 72.0, 'Fair', 50.0, 30.0, HealthCoverage::notApplicable('fixture: this test is not about coverage')),
-            ]),
+            ], [], [])),
         );
 
         $context = new FormatterContext(namespace: \Qualimetrix\Tests\Core\Unit\Pattern\NamespacePatternStub::subtree('App\Service'));
@@ -1459,16 +1506,16 @@ final class JsonFormatterTest extends TestCase
             filesSkipped: 0,
             duration: 1.0,
             metrics: $metrics,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: [
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([
                 'overall' => new HealthScore('overall', 72.0, 'Fair', 50.0, 30.0, HealthCoverage::notApplicable('fixture: this test is not about coverage')),
-            ], worstClasses: [new WorstOffender(
+            ], [], [new WorstOffender(
                 $subject,
                 42.0,
                 'Poor',
                 'carried reason',
                 new WorstOffenderEvidence(2, 0, ['size.method-count' => 32], ['complexity' => 20.0, 'cohesion' => 15.0]),
                 [50.0, 30.0],
-            )]),
+            )])),
         );
 
         $context = new FormatterContext(namespace: \Qualimetrix\Tests\Core\Unit\Pattern\NamespacePatternStub::subtree('App\Service'));
@@ -1499,9 +1546,9 @@ final class JsonFormatterTest extends TestCase
             filesSkipped: 0,
             duration: 1.0,
             metrics: $metrics,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: [
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([
                 'overall' => new HealthScore('overall', 72.0, 'Fair', 50.0, 30.0, HealthCoverage::notApplicable('fixture: this test is not about coverage')),
-            ]),
+            ], [], [])),
         );
 
         $context = new FormatterContext(namespace: \Qualimetrix\Tests\Core\Unit\Pattern\NamespacePatternStub::subtree('App\NonExistent'));

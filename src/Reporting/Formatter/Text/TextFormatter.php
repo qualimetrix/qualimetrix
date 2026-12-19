@@ -52,9 +52,17 @@ final class TextFormatter implements FormatterInterface
         $color = new AnsiColor($context->useColor);
 
         $populationLines = ($context->verbose ? RuleAbstentionNarrator::verboseLines($report) : RuleAbstentionNarrator::lines($report));
-        $absenceLines = [...$populationLines, ...ComputedMetricAbsenceNarrator::lines($report), ...$report->inheritanceDepth->lines()];
+        $reason = $report->health->metricsNotCollectedReason;
+        $absenceLines = $reason === null
+            ? [...$populationLines, ...ComputedMetricAbsenceNarrator::lines($report), ...$report->inheritanceDepth->lines()]
+            : [...$populationLines, 'metrics not collected: ' . $reason];
 
         return new FormattedReport($formatted . implode("\n", $absenceLines) . ($absenceLines === [] ? '' : "\n") . $color->dim(ProductIdentity::pointerText()) . "\n");
+    }
+
+    public function needsMetrics(): bool
+    {
+        return false;
     }
 
     public function publicationKind(): PublicationKind

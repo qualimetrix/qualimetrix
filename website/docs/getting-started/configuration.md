@@ -642,6 +642,10 @@ Equivalent CLI: `--no-cache` to disable, `--cache-dir=DIR` to change directory.
 
 ### Parallel Processing
 
+Architecture checks that skip numeric metrics use one process by default
+to reduce memory use. An explicit `parallel.workers` or `--workers` also
+applies to these checks.
+
 Control the number of parallel workers for file analysis:
 
 ```yaml
@@ -651,10 +655,10 @@ parallel:
   # workers: 1   # Disable parallelism (single-process)
 ```
 
-By default, Qualimetrix auto-detects the worker count based on CPU cores. Equivalent CLI: `--workers=4`. On an eligible run, an explicit count above one uses processes and refuses with environment exit 3 if the first worker cannot start or answer within 10 seconds; automatic selection warns and falls back to sequential. `ext-parallel` threads and forks are not transports.
+For full measurement, Qualimetrix selects the worker count from available CPUs by default. Equivalent CLI: `--workers=4`. On an eligible run, an explicit count above one uses processes and refuses with environment exit 3 if the first worker cannot start or answer within 10 seconds; automatic selection warns and falls back to sequential. `ext-parallel` threads and forks are not transports.
 
 !!! tip
-    Use `workers: 1` for debugging or single-process environments. `workers: 0` disables parallelism (sequential execution); auto-detect is the default when the option is omitted.
+    Use `workers: 1` for debugging or single-process environments. `workers: 0` disables parallelism (sequential execution).
 
 ### Namespace Detection
 

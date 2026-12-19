@@ -64,7 +64,7 @@ final readonly class ReportAssembler
             $execution = $analysisResult->ruleExecution ?? throw new LogicException('Suppression composition requires rule execution.');
             $builder->suppressionComposition((new SuppressionCompositionBuilder())->build($projection, $execution, $this->ruleConfiguration, $suppressionOptions));
         }
-        return $this->summaryEnricher->enrich($builder->build());
+        return $this->summaryEnricher->enrich($builder->build($analysisResult->measured->metricsNotCollectedReason));
     }
 
     private function mergedPopulation(AnalysisResult $analysisResult, ?FindingProjectionResult $filterResult): JudgedPopulation

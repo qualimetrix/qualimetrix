@@ -150,6 +150,21 @@ final class SummaryEnricherTest extends TestCase
 
         // complexity.ccn = 30 min per finding, 2 findings = 60
         self::assertSame(60, $result->techDebtMinutes);
+
+        $tree = new \Qualimetrix\Analysis\Evidence\Measurement\Contract\NamespaceTree(['App']);
+        $reduced = \Qualimetrix\Reporting\ReportBuilder::create()
+            ->metrics($metrics)
+            ->namespaceTree($tree)
+            ->addFindings($report->findings)
+            ->build(metricsNotCollectedReason: 'only architecture rules were selected');
+        $enriched = $this->enricher->enrich($reduced);
+        self::assertNull($enriched->metrics);
+        self::assertSame($tree, $enriched->namespaceTree);
+        self::assertSame('only architecture rules were selected', $enriched->health->metricsNotCollectedReason);
+        self::assertSame($result->techDebtMinutes, $enriched->techDebtMinutes);
+        self::assertNull($enriched->debtPer1kLoc);
+        self::assertSame([], $enriched->healthScores);
+        self::assertSame([], $enriched->topIssues);
     }
 
     #[Test]

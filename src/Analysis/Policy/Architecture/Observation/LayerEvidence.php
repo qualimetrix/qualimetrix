@@ -105,7 +105,11 @@ final readonly class LayerEvidence
     public function takenByPrecedence(string $layer): array
     {
         $pairs = [];
-        foreach ($this->precedenceEvidence[$layer] ?? [] as $earlier => $entries) {
+        $owners = $this->precedenceEvidence[$layer] ?? [];
+        // The class tally is seeded in layer order, before any class is visited.
+        $ordered = \count($owners) > 1 ? array_intersect_key($this->assignedClassHits, $owners) : $owners;
+        foreach (array_keys($ordered) as $earlier) {
+            $entries = $owners[$earlier];
             $pairs[] = ['earlier' => (string) $earlier, 'classes' => array_values(array_map(static fn(ShadowedClass $entry): string => $entry->fqn, $entries))];
         }
         return $pairs;

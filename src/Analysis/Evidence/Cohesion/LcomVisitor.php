@@ -42,6 +42,23 @@ final class LcomVisitor extends NodeVisitorAbstract implements ResettableVisitor
     /** @var array<int, LcomClassData> */
     private array $classData = [];
 
+    /** @var array<int, 'class'|'trait'>|null Null for full metric collection. */
+    private ?array $compositionKinds = null;
+
+    public static function forComposition(): self
+    {
+        $visitor = new self();
+        $visitor->compositionKinds = [];
+
+        return $visitor;
+    }
+
+    /** @return array<int, 'class'|'trait'>|null */
+    public function compositionKinds(): ?array
+    {
+        return $this->compositionKinds;
+    }
+
     /**
      * Stack of method contexts (to handle methods inside anonymous classes).
      *
@@ -70,6 +87,9 @@ final class LcomVisitor extends NodeVisitorAbstract implements ResettableVisitor
     public function reset(): void
     {
         $this->classData = [];
+        if ($this->compositionKinds !== null) {
+            $this->compositionKinds = [];
+        }
         $this->resetClassVisitorStack();
         $this->methodStack = [];
         $this->closureDepth = 0;
@@ -96,36 +116,25 @@ final class LcomVisitor extends NodeVisitorAbstract implements ResettableVisitor
 
         // Track class-like types
         if ($this->isClassLikeNode($node)) {
-            $className = $this->extractClassLikeName($node);
-            $this->pushClass($className, $className === null ? null : $node->getStartFilePos());
-
-            // Only create data for named classes
-            if ($className !== null) {
-                $position = $node->getStartFilePos();
-                $this->classData[$position] = new LcomClassData(
-                    namespace: $this->currentNamespace,
-                    className: $className,
-                    line: $node->getStartLine(),
-                    startFilePos: $node->getStartFilePos(),
-                );
-            }
+            $this->enterClass($node);
 
             return null;
         }
 
-        // Track method — always push to methodStack (even inside anonymous classes)
-        // to keep push/pop balanced with leaveNode.
-        $currentClass = $this->getCurrentClass();
+        if ($this->compositionKinds !== null) {
+            $this->captureComposition($node);
+
+            return null;
+        }
 
         if ($node instanceof Node\Stmt\TraitUse || $node instanceof Node\Stmt\Property) {
-            $position = $this->getCurrentClassPosition();
-            ($position === null ? null : ($this->classData[$position] ?? null))?->declaration()->declareMember($node);
+            $this->currentData()?->declaration()->declareMember($node);
 
             return null;
         }
 
         if ($node instanceof ClassMethod) {
-            $this->captureMethod($node, $currentClass);
+            $this->captureMethod($node);
 
             return null;
         }
@@ -140,26 +149,60 @@ final class LcomVisitor extends NodeVisitorAbstract implements ResettableVisitor
 
             return null;
         }
-        if ($currentClass === null) {
-            return null;
-        }
-
-        $position = $this->getCurrentClassPosition();
-        if (!isset($this->classData[$position])) {
+        $data = $this->currentData();
+        if ($data === null) {
             return null;
         }
 
         $ownObjects = $this->ownObjectScopes === [] ? [] : $this->ownObjectScopes[array_key_last($this->ownObjectScopes)];
         if ($this->closureDepth > 0) {
-            CohesionAstFacts::captureDeferredBody($node, $this->classData[$position], $currentMethod, $ownObjects);
+            CohesionAstFacts::captureDeferredBody($node, $data, $currentMethod, $ownObjects);
         } else {
-            CohesionAstFacts::captureBody($node, $this->classData[$position], $currentMethod, $ownObjects);
+            CohesionAstFacts::captureBody($node, $data, $currentMethod, $ownObjects);
         }
 
         return null;
     }
 
-    private function captureMethod(ClassMethod $node, ?string $currentClass): void
+    private function enterClass(Node $node): void
+    {
+        $name = $this->extractClassLikeName($node);
+        $position = $node->getStartFilePos();
+        $this->pushClass($name, $name === null ? null : $position);
+        if ($name === null) {
+            return;
+        }
+        $this->classData[$position] = new LcomClassData($this->currentNamespace, $name, $node->getStartLine(), $position);
+        if ($this->compositionKinds !== null) {
+            $this->compositionKinds[$position] = $node instanceof Trait_ ? 'trait' : 'class';
+        }
+    }
+
+    private function captureComposition(Node $node): void
+    {
+        if (!$node instanceof ClassMethod && !$node instanceof Node\Stmt\TraitUse) {
+            return;
+        }
+        $position = $this->getCurrentClassPosition();
+        if ($position === null) {
+            return;
+        }
+        $declaration = $this->classData[$position]->declaration();
+        if ($node instanceof ClassMethod) {
+            $declaration->declareMethodHeader($node);
+        } else {
+            $declaration->declareMember($node);
+        }
+    }
+
+    private function currentData(): ?LcomClassData
+    {
+        $position = $this->getCurrentClassPosition();
+
+        return $position === null ? null : $this->classData[$position];
+    }
+
+    private function captureMethod(ClassMethod $node): void
     {
         $methodName = $node->name->toString();
         $this->methodStack[] = $methodName;
@@ -167,28 +210,29 @@ final class LcomVisitor extends NodeVisitorAbstract implements ResettableVisitor
         $this->closureDepth = 0;
         $this->pushOwnObjectScope($node);
 
-        $position = $this->getCurrentClassPosition();
-        ($position === null ? null : ($this->classData[$position] ?? null))?->declaration()->declareClassMethod($node);
+        $data = $this->currentData();
+        if ($data === null) {
+            return;
+        }
+        $data->declaration()->declareClassMethod($node);
 
         // Lifecycle bodies can become ordinary methods through trait aliases.
         if ($node->isAbstract()) {
             return;
         }
-        if ($currentClass === null || !isset($this->classData[$position])) {
-            return;
-        }
-
-        $this->classData[$position]->addMethod($methodName);
+        $data->addMethod($methodName);
         if ($node->isStatic()) {
-            $this->classData[$position]->markStatic($methodName);
-        }
-        if ($this->isStatelessConstant($node)) {
-            $this->classData[$position]->markStatelessConstant($methodName);
+            $data->markStatic($methodName);
+        } elseif ($this->hasConstantBody($node)) {
+            $data->markStatelessConstant($methodName);
         }
     }
 
     public function leaveNode(Node $node): ?int
     {
+        if ($this->compositionKinds !== null && $node instanceof ClassMethod) {
+            return null;
+        }
         if ($node instanceof ClassMethod) {
             $this->closureDepth = array_pop($this->enclosingClosureDepths) ?? 0;
             array_pop($this->ownObjectScopes);
@@ -204,10 +248,9 @@ final class LcomVisitor extends NodeVisitorAbstract implements ResettableVisitor
     /** A method or a function nested in one opens a scope; an untracked class contributes none. */
     private function pushOwnObjectScope(Node\FunctionLike $function): void
     {
-        $position = $this->getCurrentClassPosition();
-        $data = $position === null ? null : ($this->classData[$position] ?? null);
+        $data = $this->currentData();
         $enclosing = $this->ownObjectScopes === [] ? [] : $this->ownObjectScopes[array_key_last($this->ownObjectScopes)];
-        $this->ownObjectScopes[] = $data === null || $this->getCurrentClass() === null
+        $this->ownObjectScopes[] = $data === null
             ? []
             : OwnObjectVariables::of($function, $data->declaration()->qualifiedName(), $enclosing);
     }
@@ -242,33 +285,7 @@ final class LcomVisitor extends NodeVisitorAbstract implements ResettableVisitor
      * The classification is based purely on the method body shape. The actual absence
      * of property/method-call edges is verified in LcomMethodPopulation::partitionByStatelessness().
      *
-     * Abstract/static methods are excluded here
-     * because they are already handled separately in the LCOM graph.
-     */
-    private function isStatelessConstant(ClassMethod $node): bool
-    {
-        // Abstract methods are excluded from LCOM graph entirely
-        if ($node->isAbstract()) {
-            return false;
-        }
-
-        // Static methods are already excluded from LCOM, no need to classify
-        if ($node->isStatic()) {
-            return false;
-        }
-
-        // Empty body or null stmts — stateless
-        if ($node->stmts === null || $node->stmts === []) {
-            return true;
-        }
-
-        return $this->hasConstantBody($node);
-    }
-
-    /**
-     * Whether a method body consists of a single return of a constant expression (or is empty after filtering Nops).
-     *
-     * The stateless classifier uses the body shape after graph exclusions.
+     * The caller excludes abstract and static methods before classification.
      */
     private function hasConstantBody(ClassMethod $node): bool
     {

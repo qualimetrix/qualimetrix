@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\DependencyInjection\Parallel;
 
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionSourceInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleDefinitionInterface;
 use Qualimetrix\Infrastructure\DependencyInjection\CompilerPass\CollectorCompilerPass;
 
@@ -46,6 +47,10 @@ final class ParallelCollectorClassesCompilerPass implements CompilerPassInterfac
         /** @var list<class-string<RuleDefinitionInterface>> $ruleClasses */
         $definition = $container->getDefinition(FileProcessingTaskFactory::class);
         $definition->setArgument('$collectorClasses', $collectorClasses);
+        $definition->setArgument('$compositionSources', array_values(array_filter(
+            $collectorClasses,
+            static fn(string $class): bool => is_subclass_of($class, TraitCompositionSourceInterface::class),
+        )));
         $definition->setArgument('$derivedCollectorClasses', $derivedCollectorClasses);
         $definition->setArgument('$ruleClasses', $ruleClasses);
     }

@@ -215,7 +215,7 @@ final class BaselineIncompleteAnalysisTest extends TestCase
             $container->getDefinition(\Qualimetrix\Analysis\Run\Preparation\RunPreparation::class)
                 ->setArgument(10, new Reference('test.late_duplication_logger'));
             $container->getDefinition('qmx.run.analysis_pipeline')
-                ->setArgument(4, new Reference('test.late_duplication_logger'));
+                ->setArgument(5, new Reference('test.late_duplication_logger'));
             $container->compile();
             $container->set('test.late_duplication_logger', $logger);
         }

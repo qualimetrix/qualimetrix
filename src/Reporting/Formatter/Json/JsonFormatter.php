@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Reporting\Formatter\Json;
 
-use LogicException;
-
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Evaluation\ComputedMetricValueAbsence;
 use Qualimetrix\Analysis\Evidence\Prioritization\Debt\DebtCalculator;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
@@ -34,7 +32,6 @@ use Qualimetrix\Reporting\Publication\PublishedUtf8;
  */
 final class JsonFormatter implements FormatterInterface, FormatOptionKeysInterface
 {
-    private const ?int DEFAULT_VIOLATION_LIMIT = null;
     private const DEFAULT_TOP_OFFENDERS = 10;
 
     public function __construct(
@@ -63,27 +60,7 @@ final class JsonFormatter implements FormatterInterface, FormatOptionKeysInterfa
             'projectScope' => $report->projectScope?->toArray(),
             'configurationDiagnostics' => $report->configurationDiagnostics,
             'abstentions' => $this->populationDocument($report),
-            'inheritanceDepthOutcomes' => $report->inheritanceDepth->outcomes,
-            'computedMetricOutcomes' => array_map(static fn(ComputedMetricValueAbsence $absence): array => [
-                'metric' => $absence->metricName,
-                'level' => $absence->level->value,
-                'missingKeysCount' => $absence->missingKeysCount,
-                'noValueCount' => $absence->noValueCount,
-                'missingKeys' => $absence->missingKeys,
-                'subjects' => array_map(static fn($subject): string => $subject->toCanonical(), $absence->subjects),
-            ], $report->computedMetricEvaluation->absences),
-            'health' => $this->healthSection->format($report, $context),
-            'worstNamespaces' => $this->offenderSection->formatNamespaces(
-                $report->worstNamespaces,
-                $context,
-                $topN,
-            ),
-            'worstClasses' => $this->offenderSection->formatClasses(
-                $report,
-                $context,
-                $topN,
-            ),
-            'topIssues' => $this->formatTopIssues($report, $context),
+            ...$this->metricSections($report, $context, $topN),
             'violations' => $this->findingSection->format($outputFindings, $context, $report->fileNamespaces),
             'violationsMeta' => [
                 'total' => \count($filteredFindings),
@@ -108,6 +85,48 @@ final class JsonFormatter implements FormatterInterface, FormatOptionKeysInterfa
         return new FormattedReport($body, $repairs);
     }
 
+    /** @return array<string, mixed> */
+    private function metricSections(Report $report, FormatterContext $context, int $topN): array
+    {
+        $reason = $report->health->metricsNotCollectedReason;
+        if ($reason !== null) {
+            return [
+                'metrics' => null,
+                'metricsNotCollectedReason' => $reason,
+                'inheritanceDepthOutcomes' => [],
+                'computedMetricOutcomes' => [],
+                'health' => null,
+                'worstNamespaces' => [],
+                'worstClasses' => [],
+                'topIssues' => [],
+            ];
+        }
+
+        return [
+            'inheritanceDepthOutcomes' => $report->inheritanceDepth->outcomes,
+            'computedMetricOutcomes' => array_map(static fn(ComputedMetricValueAbsence $absence): array => [
+                'metric' => $absence->metricName,
+                'level' => $absence->level->value,
+                'missingKeysCount' => $absence->missingKeysCount,
+                'noValueCount' => $absence->noValueCount,
+                'missingKeys' => $absence->missingKeys,
+                'subjects' => array_map(static fn($subject): string => $subject->toCanonical(), $absence->subjects),
+            ], $report->computedMetricEvaluation->absences),
+            'health' => $this->healthSection->format($report, $context),
+            'worstNamespaces' => $this->offenderSection->formatNamespaces(
+                $report->worstNamespaces,
+                $context,
+                $topN,
+            ),
+            'worstClasses' => $this->offenderSection->formatClasses(
+                $report,
+                $context,
+                $topN,
+            ),
+            'topIssues' => $this->formatTopIssues($report, $context),
+        ];
+    }
+
     /** @return list<array{producer: string, channel: string, level: string, gate: string, reason: string, unit: string, count: int, examples: list<string>, dataGap: bool}> */
     private function populationDocument(Report $report): array
     {
@@ -116,6 +135,11 @@ final class JsonFormatter implements FormatterInterface, FormatOptionKeysInterfa
             'level' => $absence->level->value, 'gate' => $absence->gate, 'reason' => $absence->reason,
             'unit' => $absence->unit, 'count' => $absence->count, 'examples' => $absence->examples, 'dataGap' => $absence->dataGap,
         ], $report->population->abstentions());
+    }
+
+    public function needsMetrics(): bool
+    {
+        return false;
     }
 
     public function publicationKind(): PublicationKind
@@ -296,33 +320,7 @@ final class JsonFormatter implements FormatterInterface, FormatOptionKeysInterfa
      */
     private function getViolationLimit(FormatterContext $context): ?int
     {
-        $violations = $context->getOption('violations');
-        $limit = $context->getOption('limit');
-
-        if ($violations !== '' && $limit !== '') {
-            throw new LogicException(
-                '--format-opt violations and limit reached the formatter together; the command line must refuse the pair first.',
-            );
-        }
-
-        if ($violations !== '') {
-            // violations=0 means "show none"
-            return FormatOptionValue::limit('violations', $violations);
-        }
-
-        if ($limit !== '') {
-            // limit=0 means "no limit" (show all)
-            $parsed = FormatOptionValue::limit('limit', $limit);
-
-            return $parsed === 0 ? null : $parsed;
-        }
-
-        // --detail mode: respect limit (0 = all)
-        if ($context->isDetailEnabled()) {
-            return $context->detailLimit === 0 ? null : $context->detailLimit;
-        }
-
-        return self::DEFAULT_VIOLATION_LIMIT;
+        return FormatOptionValue::findingLimit($context->getOption('violations'), $context->getOption('limit'), $context->detailLimit);
     }
 
     /**

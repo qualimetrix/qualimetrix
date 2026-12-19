@@ -50,6 +50,7 @@ Coupling/
 │   ├── RfcBodyResponses.php
 │   ├── RfcClassFacts.php
 │   ├── RfcCollector.php
+│   ├── RfcCompositionRows.php
 │   ├── RfcDeclarationFacts.php
 │   ├── RfcDeclarationIndex.php
 │   ├── RfcEffectiveMembers.php
@@ -58,6 +59,7 @@ Coupling/
 │   ├── RfcPropertyTypes.php
 │   ├── RfcReceiverTypes.php
 │   ├── RfcResponseResolver.php
+│   ├── RfcTraitUseRows.php
 │   └── RfcVisitor.php
 ├── UnmatchedFramework/
 │   ├── UnmatchedFrameworkFinding.php
@@ -303,12 +305,28 @@ class or consuming-trait context. `RfcResponseResolver` resolves direct targets
 and response membership. Namespace and project
 sum/average/max/p95/count aggregates sample the final declarations once.
 
+`RfcCollector::forComposition()` creates a fresh visitor for declaration-only
+checks. Every named class, interface, enum and trait contributes an exact
+header, even without imports: all four kinds affect unique trait lookup.
+Only traits and consumers retain direct method headers. An anonymous ancestor
+prevents callable ownership, so nested named declarations keep their imports
+and adaptations but contribute no methods. Bodies, properties and hooks are
+never scanned for responses in this mode.
+
+`RfcGlobalCollector::prepareCompositionCheck()` checks the complete graph
+roster and `RfcCompositionRows` validates identity, kind, row count and row
+shapes before any source refusal. Validated method rows supply admission
+without a callable join. The returned operation composes consumers in the
+same graph order as full RFC, without resolving responses or publishing metrics.
+
 ```text
 Coupling/
 └── Rfc/
     ├── RfcCollector.php          # entry-only per-file facts
     ├── RfcVisitor.php            # exact named declaration traversal
     ├── RfcClassFacts.php         # scalar row extraction
+    ├── RfcTraitUseRows.php       # ordered imports and adaptations for both projections
+    ├── RfcCompositionRows.php    # compact header and row validation
     ├── RfcBodyResponses.php      # invocation traversal
     ├── RfcReceiverTypes.php      # declared/local receiver type evidence
     ├── RfcLocalFlow.php          # local invalidation across uncertain control flow
@@ -652,3 +670,6 @@ builder receives the same full declaration used by its invocation.
 Invalid trait method composition carries the exact declaration through
 `TraitCompositionFailure`; Run refuses that source file and publishes the rest
 of the analysis with incomplete coverage.
+RFC resolves trait consumers in graph declaration order before inspecting
+calls. Both passes use the same effective-member cache. A call to a later
+consumer cannot cause its file to be refused first.

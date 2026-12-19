@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\DependencyInjection\Run;
 
+use Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestReaderInterface;
+use Qualimetrix\Analysis\Run\Configuration\ProjectScopeCoverage;
 use Qualimetrix\Analysis\Run\Contract\Discovery\GeneratedFileFilterInterface;
 
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface;
@@ -24,6 +26,10 @@ final class DiscoveryConfigurator implements ContainerConfiguratorInterface
 
     public function configure(ContainerBuilder $container): void
     {
+        // The resolver and the console warning must share the same scope judgement.
+        $container->register(ProjectScopeCoverage::class)
+            ->setArgument('$composerReader', new Reference(ComposerManifestReaderInterface::class))
+            ->setPublic(true);
         $container->register(EntryInspector::class);
         $container->setAlias(EntryInspectorInterface::class, EntryInspector::class);
         $container->register(ProjectWalk::class)->setArgument('$inspector', new Reference(EntryInspectorInterface::class));

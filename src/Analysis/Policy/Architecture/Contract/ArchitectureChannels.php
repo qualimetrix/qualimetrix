@@ -27,6 +27,13 @@ final class ArchitectureChannels
         self::LAYER_DECLARATION_PRODUCER_NAME,
     ];
 
+    /** Producers whose findings need only graph, declaration and source-control evidence. */
+    public const array GRAPH_ONLY_PRODUCERS = [
+        self::PRODUCER_RULE_NAME,
+        self::UNASSIGNED_CLASS_DIAGNOSTIC_NAME,
+        self::LAYER_DECLARATION_PRODUCER_NAME,
+    ];
+
     /** @var list<string> Channels exempt from path and namespace suppression. */
     public const array PROJECT_SCOPED_CHANNELS = [
         self::COVERAGE_DIAGNOSTIC_NAME,

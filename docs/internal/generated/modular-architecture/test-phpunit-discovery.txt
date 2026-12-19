@@ -3893,6 +3893,27 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itSelectsEffectiveLifecycleNamesAfterTraitComposition"ordinary method aliased to destructor without case"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itSelectsEffectiveLifecycleNamesAfterTraitComposition"stateless constructor alias merges with metadata"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CohesionSemanticCompositionTest::itSelectsEffectiveLifecycleNamesAfterTraitComposition"static ordinary alias remains excluded"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CompositionProjectionTest::itAcceptsValidOrUnreadUses"adaptations"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CompositionProjectionTest::itAcceptsValidOrUnreadUses"anonymous"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CompositionProjectionTest::itAcceptsValidOrUnreadUses"duplicate trait"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CompositionProjectionTest::itAcceptsValidOrUnreadUses"empty"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CompositionProjectionTest::itAcceptsValidOrUnreadUses"no consumer"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CompositionProjectionTest::itAcceptsValidOrUnreadUses"override"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CompositionProjectionTest::itBindsSourceFailuresOnlyWhenInvoked"alias"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CompositionProjectionTest::itBindsSourceFailuresOnlyWhenInvoked"class does not obscure trait"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CompositionProjectionTest::itBindsSourceFailuresOnlyWhenInvoked"conflict"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CompositionProjectionTest::itBindsSourceFailuresOnlyWhenInvoked"nested enum"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CompositionProjectionTest::itBindsSourceFailuresOnlyWhenInvoked"nested use"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CompositionProjectionTest::itKeepsOnlyHeadersAndCompositionInputs
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CompositionProjectionTest::itRequiresEvenAnEmptyClassHeader
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CompositionProjectionTest::itValidatesLaterPayloadsBeforeAnySourceRefusal"abstract"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CompositionProjectionTest::itValidatesLaterPayloadsBeforeAnySourceRefusal"alias"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CompositionProjectionTest::itValidatesLaterPayloadsBeforeAnySourceRefusal"duplicate header"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CompositionProjectionTest::itValidatesLaterPayloadsBeforeAnySourceRefusal"group"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CompositionProjectionTest::itValidatesLaterPayloadsBeforeAnySourceRefusal"identity"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CompositionProjectionTest::itValidatesLaterPayloadsBeforeAnySourceRefusal"kind"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CompositionProjectionTest::itValidatesLaterPayloadsBeforeAnySourceRefusal"truncated"
+ - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\CompositionProjectionTest::itValidatesLaterPayloadsBeforeAnySourceRefusal"unknown"
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\Configuration\LcomCollectionConfigurationResolverTest::itProjectsOnlyTheReadyTypedOptionsPreservingAuthoredMethodSpelling
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\Configuration\LcomCollectionConfigurationResolverTest::itRefusesAnOptionsObjectFromAnotherProducer
  - Qualimetrix\Tests\Analysis\Evidence\Cohesion\Unit\Configuration\LcomCollectionConfigurationResolverTest::itRefusesToGuessFromRawOptionsWhenTheSnapshotIsMissing
@@ -5426,6 +5447,26 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcCollectorTest::itKeepsExactSameNameBodiesAndRowsThroughSerialization
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcCollectorTest::itProvidesOnlyRawRowsBeforeTheSoleGlobalPublisher
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcCollectorTest::itResetsItsRawDeclarationStateBetweenFiles
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcCompositionTest::itMatchesFullCompositionWithoutCallableEvidence"ambiguous alias"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcCompositionTest::itMatchesFullCompositionWithoutCallableEvidence"class and trait"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcCompositionTest::itMatchesFullCompositionWithoutCallableEvidence"duplicate traits"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcCompositionTest::itMatchesFullCompositionWithoutCallableEvidence"first consumer"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcCompositionTest::itMatchesFullCompositionWithoutCallableEvidence"incomplete read"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcCompositionTest::itMatchesFullCompositionWithoutCallableEvidence"nestedAnon"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcCompositionTest::itMatchesFullCompositionWithoutCallableEvidence"nestedNamed"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcCompositionTest::itMatchesFullCompositionWithoutCallableEvidence"qualified alias"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcCompositionTest::itMatchesFullCompositionWithoutCallableEvidence"sibling override"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcCompositionTest::itMatchesFullCompositionWithoutCallableEvidence"unknown alias"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcCompositionTest::itProjectsOnlyDirectCompositionEvidence
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcCompositionTest::itRefusesDamagedEvidenceBeforeAnEarlierSourceFailure"alias"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcCompositionTest::itRefusesDamagedEvidenceBeforeAnEarlierSourceFailure"duplicate"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcCompositionTest::itRefusesDamagedEvidenceBeforeAnEarlierSourceFailure"group"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcCompositionTest::itRefusesDamagedEvidenceBeforeAnEarlierSourceFailure"kind"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcCompositionTest::itRefusesDamagedEvidenceBeforeAnEarlierSourceFailure"method"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcCompositionTest::itRefusesDamagedEvidenceBeforeAnEarlierSourceFailure"missing"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcCompositionTest::itRefusesDamagedEvidenceBeforeAnEarlierSourceFailure"ordinal"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcCompositionTest::itRefusesDamagedEvidenceBeforeAnEarlierSourceFailure"tag"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcCompositionTest::itRefusesDamagedEvidenceBeforeAnEarlierSourceFailure"truncated"
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcGlobalCollectorTest::itAggregatesTheFinalDeclarationValuesExactlyOnce
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcGlobalCollectorTest::itResolvesOnlyEffectiveOwnedBodies"ambiguous named receiver has no selected declaration"
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcGlobalCollectorTest::itResolvesOnlyEffectiveOwnedBodies"ambiguous parent cannot absorb responses"
@@ -6574,6 +6615,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\Aggregation\MeasurementAggregationServiceTest::itPreservesAggregationGlobalAndReaggregationSpansAndLogOrder
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\Aggregation\MeasurementAggregationServiceTest::itPublishesEveryDirectPopulationLevelAndRetainsProviderMetadataInTheCatalog
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\Aggregation\MeasurementAggregationServiceTest::itRefusesAnUnknownMeasuredMetricInsteadOfInventingMemberReach
+ - Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\Aggregation\MeasurementAggregationServiceTest::itRejectsDamagedRfcEvidenceBeforeAnyCohesionRetry
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\Aggregation\MeasurementAggregationServiceTest::itRunsCollectorsInTopologicalOrder
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\Aggregation\MeasurementAggregationServiceTest::itRunsIndependentCollectorsInAnyOrder
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\Aggregation\MeasurementAggregationServiceTest::itUsesDeclaredReachForBothMemberAndRunEvidenceInTheGlobalPhase
@@ -6678,6 +6720,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\FileMeasurement\CompositeCollectorTest::itAcceptsIterableOfDerivedCollectors
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\FileMeasurement\CompositeCollectorTest::itAppliesDerivedCollectors
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\FileMeasurement\CompositeCollectorTest::itAppliesMultipleDerivedCollectors
+ - Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\FileMeasurement\CompositeCollectorTest::itBindsOnlyCandidateCallablesAndKeepsNamespaceEvidenceBetweenModes
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\FileMeasurement\CompositeCollectorTest::itConvertsDifferentIterableTypes
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\FileMeasurement\CompositeCollectorTest::itExposesCollectors
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\FileMeasurement\CompositeCollectorTest::itExposesDerivedCollectors
@@ -6698,6 +6741,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\FileMeasurement\CompositeCollectorTest::itRecordsDistinctLexicalNamespacesWithoutConfiguredCollectors"unbraced"
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\FileMeasurement\CompositeCollectorTest::itRecordsLexicalNamespacesWithAConfiguredCollector
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\FileMeasurement\CompositeCollectorTest::itRequiresARelativePathWhenDependencyTraversalIsConfigured
+ - Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\FileMeasurement\CompositeCollectorTest::itRequiresBothCompositionSourcesEvenWithoutSourceControls
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\FileMeasurement\CompositeCollectorTest::itResetsAllCollectors
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\FileMeasurement\CompositeCollectorTest::itReturnsDependenciesFromTheTraversalParticipant
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\FileMeasurement\CompositeCollectorTest::itReturnsEmptyBagWithNoCollectors
@@ -8964,6 +9008,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerExcludeIntegrationTest::itDropsATemplateModuleWhoseEveryCandidateIsExcludedDuringObservation
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerExcludeIntegrationTest::itFiltersAnExcludedStaticLayerSubtreeOutOfMembership
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerExcludeIntegrationTest::itFiltersAnExcludedTemplateLayerSubtreePerInstance
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerOverlapIntegrationTest::itExplainsPrecedenceInLayerOrderRegardlessOfMethodDeclarations
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerOverlapIntegrationTest::itFiltersOverlapUnderOnlyAndHonoursItsProducerOffSwitch
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerOverlapIntegrationTest::itKeepsLatePatternLossOutOfOverlapButNamesItsUnreachableCause
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerOverlapIntegrationTest::itNamesTheSymbolsRemovedByTheLayersOwnExclude
@@ -11164,6 +11209,29 @@ Available tests:
  - Qualimetrix\Tests\Analysis\ProjectManifest\Unit\ComposerManifestDecoderTest::itPreservesTheLiteralZeroPath
  - Qualimetrix\Tests\Analysis\ProjectManifest\Unit\ComposerManifestDecoderTest::itRejectsMapsAndScalarsWherePlainPathListsAreRequired
  - Qualimetrix\Tests\Analysis\ProjectManifest\Unit\ComposerManifestDecoderTest::itRetainsGoodPathsAndNamesEveryDroppedRecord
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"all dimensions excluded"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"annotation.directive"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"architecture"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"circular-dependency"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"code-smell.*"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"complexity.ccn"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"custom formula"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"default"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"layer-declaration"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"layer-violation"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"mixed annotation.directive"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"mixed code-smell.*"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"mixed complexity.ccn"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"mixed security.*"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"renormalized built-ins"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"replaced built-in"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"security.*"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"threshold only"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"unassigned"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itPublishesTheActualMeasurementOnEachInvocation"architecture"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itPublishesTheActualMeasurementOnEachInvocation"custom formula"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itPublishesTheActualMeasurementOnEachInvocation"mixed"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itRequiresMeasurementBeforePreflight
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itJudgesADeadSelectorWhileRemovedPhpClosesNamespaceClaims
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itJudgesASelectorAProjectFileAlsoWroteAndGivesNoReason
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itJudgesEverySelectorWhenNothingIsEstablishedAsInstalled
@@ -11173,6 +11241,15 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itMarksAnUnansweredSelectorOnlyAnInstalledFileWroteAndNamesTheFileOnce
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itUsesObservedOutsidePhpToClosePathsEvenWhenInitialTargetsLookCovered
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itWithholdsNamespaceClaimsForUnlistableRemovedCodeWithoutClosingSelectors
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itDoesNotRetainMethodBodyFactsInArchitectureClassBags
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itObservesTheFullMetricPopulationInGraphDeclarations"cycles"
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itObservesTheFullMetricPopulationInGraphDeclarations"layer policies"
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.*"
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.circular-dependency"
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.layer-declaration"
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.layer-violation"
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.unassigned-class"
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesCollectionModeAndInlineEvidenceAcrossWorkerRetries
  - Qualimetrix\Tests\Analysis\Run\Integration\DirectiveAuditPipelineTest::itMergesRefusedSitesOnceWithMeasuredVerdicts
  - Qualimetrix\Tests\Analysis\Run\Integration\DirectiveAuditPipelineTest::itReportsWhatTheRunMeasuredAlongsideTheVerdicts
  - Qualimetrix\Tests\Analysis\Run\Integration\DirectiveAuditPipelineTest::itSeparatesTheLiveDirectiveFromTheDeadOneOnOneAnchor
@@ -11243,6 +11320,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\SkippedEntryReachesCoverageTest::itGivesASkippedEntryATerminalStateAndMarksTheRunIncomplete
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\SkippedEntryReachesCoverageTest::itLeavesACleanTreeComplete
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\TraversalPathAgreementTest::itGivesEdgeSourcesTheSameDeclarationPathOnBothPaths
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionOrchestratorTest::itClosesProgressAndProfilingWhenWorkerEvidenceIsRefused
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionOrchestratorTest::itCollectsDependenciesFromResults
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionOrchestratorTest::itCollectsMetricsFromFiles
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionOrchestratorTest::itConvertsUnexpectedSequentialExceptionsToTypedPerFileFailures
@@ -11275,7 +11353,9 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\FileProcessingResultTest::itCreatesSuccessResult
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\FileProcessingResultTest::itCreatesSuccessResultWithClassMetrics
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\FileProcessingResultTest::itCreatesSuccessResultWithMethodMetrics
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\FileProcessingResultTest::itRefusesAFullReplacementDuringDeclarationCollection
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\FileProcessingResultTest::itRejectsPartialOrDualTerminalStates
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\FileProcessingResultTest::itRequiresBothOwnersEvenForAnEmptyDeclarationFile
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\FileProcessorTest::itBindsMalformedTopLevelPropertyThresholdDiagnosticsToTheFileSubject
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\FileProcessorTest::itBindsNestedClosureAndArrowControlsToTheirOwnDeclarations
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\FileProcessorTest::itBindsNestedNamedClassPropertyAndConstantControlsToTheInnermostClass
@@ -11695,6 +11775,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\Pipeline\AnalysisResultTest::itMergesMetricsFromBothRepositories
  - Qualimetrix\Tests\Analysis\Run\Unit\Pipeline\AnalysisResultTest::itMergesSuppressionsForOverlappingFiles
  - Qualimetrix\Tests\Analysis\Run\Unit\Pipeline\AnalysisResultTest::itMergesThresholdOverridesForOverlappingFiles
+ - Qualimetrix\Tests\Analysis\Run\Unit\Pipeline\AnalysisResultTest::itPreservesTheMeasurementReasonWhenMergingLikeRuns
+ - Qualimetrix\Tests\Analysis\Run\Unit\Pipeline\AnalysisResultTest::itRefusesToMergeFullAndDeclarationMeasurementsEvenWithoutFiles
  - Qualimetrix\Tests\Analysis\Run\Unit\Pipeline\AnalysisResultTest::itSortsFindingsByFileAndLine
  - Qualimetrix\Tests\Analysis\Run\Unit\Pipeline\AnalysisResultTest::itSortsFindingsWithNullLines
  - Qualimetrix\Tests\Analysis\Run\Unit\Pipeline\DependencyGraphAnalyzerTest::itBuildsTheCanonicalUniverseForEveryNamedClassLikeAndExternalTarget
@@ -12894,6 +12976,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandBaselineTest::itCombinesConfiguredAndCliExclusionsWithoutLosingBaselineAnnotationOrGit
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandBaselineTest::itDoesNotPromoteWhenTheEntryCannotBeApplied
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandBaselineTest::itKeepsAGroupWithAnIgnoredMemberAcceptedAcrossGenerateAndCheck
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandBaselineTest::itKeepsAnUnselectedMetricCeilingUnmeasuredWithOrWithoutRanking
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandBaselineTest::itLeavesRunDependentCohesionUncomparedOnOneFile"growth remains unjudged"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandBaselineTest::itLeavesRunDependentCohesionUncomparedOnOneFile"unchanged remains unjudged"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandBaselineTest::itNamesUnusedCountsWhenTheAuditRuleIsNotSelected
@@ -12916,6 +12999,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandDrillDownFormatTest::itStillRunsTheLawfulNeighbours"a selection under sarif, which says it in a notification"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandDrillDownFormatTest::itStillRunsTheLawfulNeighbours"checkstyle without a selection"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandDrillDownFormatTest::itStillRunsTheLawfulNeighbours"gitlab without a selection"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandDrillDownFormatTest::itUsesTheConfiguredFormatAndKeepsDrillDownFullyMeasured
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandEmptyOptionValueTest::itRefusesAnEmptyOutputAsEmptyEvenFromAnUnwritableDirectory"nothing after "=""
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandEmptyOptionValueTest::itRefusesAnEmptyOutputAsEmptyEvenFromAnUnwritableDirectory"only whitespace after "=""
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandEmptyOptionValueTest::itRefusesAnEmptyValueByTheOptionName"--baseline"
@@ -12974,6 +13058,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandTest::itExplainsWhenOneFileCannotDisambiguateAClassSelection
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandTest::itKeepsPopulationBoundariesAndUnconfiguredArchitectureOutOfTheIncompleteWarning
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandTest::itRefusesAnAmbiguousClassSelectionWithBothDeclarations
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandTest::itRefusesInvalidTraitConsumersInDeclarationOrderRegardlessOfCalls
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandTest::itRefusesOnlyTheFileWithConflictingTraitComposition
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandTest::itRespectsExcludeOption
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandTest::itRunsHealthFormatWithComputedMetrics
@@ -13406,6 +13491,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itShowsAnAssignmentWhoseExcludeCannotBeAnsweredWithItsDoubt
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itValidatesDynamicComputedSelectorsFromYamlBeforeResolvingAssignment
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itBuildsDeclarationEvidenceWhenBothOtherConsumersAreDisabled
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itExplainsAnArchitectureRunUnlessDetailRequiresImpactRanking
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itHonoursTheDeclarationProducersOwnOffSwitch#0
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itHonoursTheDeclarationProducersOwnOffSwitch#1
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itHonoursTheDeclarationProducersOwnOffSwitch#2
@@ -13419,6 +13505,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itKeepsSummaryHintsOutOfMachineReports#3
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itShowsTheDependencySiteInText
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itUsesTheCurrentDeclaredPolicyForSummaryHints
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itUsesTheEffectiveLimitAndExplicitRankingRequestsOnEachInvocation
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LogFileBlankValueRefusalTest::itRefusesABlankLogFileBeforeAnalysis"empty"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LogFileBlankValueRefusalTest::itRefusesABlankLogFileBeforeAnalysis"space"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LogFileBlankValueRefusalTest::itStillWritesANamedLogFile
@@ -14610,6 +14697,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Logging\Unit\LoggerHolderTest::itResetsToTheNullLoggerItStartsWith
  - Qualimetrix\Tests\Infrastructure\Parallel\Integration\InheritedDescriptorLimitTest::itNamesTheDescriptorWhenTheHardLimitForbidsRaising
  - Qualimetrix\Tests\Infrastructure\Parallel\Integration\InheritedDescriptorLimitTest::itStartsWorkersWhenAnInheritedDescriptorExceedsTheSoftLimit
+ - Qualimetrix\Tests\Infrastructure\Parallel\Integration\WorkerFallbackTraitRetryTest::itPreservesTraitRefusalOrderAndProgressAcrossWorkerFallbackAndRecollection
  - Qualimetrix\Tests\Infrastructure\Parallel\Integration\WorkerMemoryLimitTest::itFailsTheFileInTheWorkerWhenTheResolvedLimitIsTooSmallAndNamesTheLimit
  - Qualimetrix\Tests\Infrastructure\Parallel\Integration\WorkerMemoryLimitTest::itLetsTheWorkerUseALimitLargerThanPhpIni
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\FileProcessingResultWireFormatTest::itRoundTripsFileProcessingResultFailureViaPhpSerialize
@@ -14647,6 +14735,8 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\AmphpParallelStrategyTest::itProcessesFilesInOrderDuringSequentialExecution
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\AmphpParallelStrategyTest::itPublishesTheNamedLinkInAWorkerForSuccessAndReadFailure
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\AmphpParallelStrategyTest::itRefusesAnExplicitRequestWhenProcOpenIsDisabled
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\AmphpParallelStrategyTest::itRefusesSwappedSuccessfulWorkerResultsEvenWhenFallbackIsPending
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\AmphpParallelStrategyTest::itRetriesFailedAwaitsBeforeTheUnsubmittedTailAndKeepsCompletedResultsInPlace
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\AmphpParallelStrategyTest::itSetsAndGetsWorkerCount
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\AmphpParallelStrategyTest::itSetsMinFilesForParallel
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\AmphpParallelStrategyTest::itUsesLoggerForDebugMessages
@@ -14657,11 +14747,13 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\SequentialStrategyTest::itReturnsEmptyArrayForNoFiles
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\StrategySelectorTest::itDisablesWorkerCacheWhenTheOwnerConfigurationDisablesIt
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\StrategySelectorTest::itFallsBackToSequentialForAMissingProjectRoot
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\StrategySelectorTest::itKeepsAutomaticDeclarationCollectionInProcessOnlyForThatInvocation
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\StrategySelectorTest::itOpensTheCacheBeforeReturningTheSequentialStrategy
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\StrategySelectorTest::itPassesTheOwnerCacheConfigurationToParallelWorkers
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\StrategySelectorTest::itSelectsAndConfiguresParallelForAnExplicitWorkerCount
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\StrategySelectorTest::itSelectsSequentialForOneWorker
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\StrategySelectorTest::itSelectsSequentialForZeroWorkers
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\StrategySelectorTest::itValidatesAutomaticCpuInputAndHonoursExplicitDeclarationWorkers
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\WorkerCountDetectorTest::itCapsTheWorkerCountByTheControlGroupQuota"cgroup namespace inaccessible own path uses mount root"
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\WorkerCountDetectorTest::itCapsTheWorkerCountByTheControlGroupQuota"cgroup v1 three CPUs"
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\WorkerCountDetectorTest::itCapsTheWorkerCountByTheControlGroupQuota"cgroup v1 unlimited"
@@ -14716,6 +14808,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerBootstrapTest::itRejectsAClassThatDoesNotImplementDependencyTraversalParticipantInterface
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerBootstrapTest::itRejectsAMissingDependencyTraversalParticipantClass
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerBootstrapTest::itResetsStaticState
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerBootstrapTest::itSeparatesDeclarationAndFullProcessorsWithIdenticalSourceClasses
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerBootstrapTest::itTreatsCollectorOrderAsIrrelevantInCacheKey
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerContextFactoryTest::itClassifiesAnUnavailableLocalIpcDirectoryAsWorkerStartupFailure
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerContextFactoryTest::itDoesNotInheritTheCoordinatorsHeldTargetDescriptor
@@ -15460,6 +15553,7 @@ Available tests:
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itIncludesWorstClasses
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itIncludesWorstNamespaces
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itKeepsLiteralPercentAndMalformedByteFileGroupsDistinct
+ - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itKeepsOrderedFindingsAndDebtWhenMetricSectionsAreUnavailable
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itKeepsTheSummaryShapeUnderADrillDown
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itLimitsWorstNamespacesWithTopNOption
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itOverridesDefaultWithFormatOptLimit
@@ -15689,6 +15783,7 @@ Available tests:
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Summary\SummaryFormatterTest::itFormatsZeroFindings
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Summary\SummaryFormatterTest::itHidesTechDebtInScopedModeWithNoFindings
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Summary\SummaryFormatterTest::itIncludesAllRulesInDebtBreakdownWhenDetailLimitTruncates
+ - Qualimetrix\Tests\Reporting\Unit\Formatter\Summary\SummaryFormatterTest::itKeepsDetailDebtAndLayerHintsWithoutMetrics
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Summary\SummaryFormatterTest::itNamesAnUncomparedEntryWithoutClaimingABreach
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Summary\SummaryFormatterTest::itPublishesPopulationBeforeEmptyDataReturnsAndKeepsReasonsVerbose
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Summary\SummaryFormatterTest::itRendersInAsciiMode
@@ -15751,6 +15846,7 @@ Available tests:
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Text\TextFormatterTest::itCutsTheDetailListAfterSortingIt"explicit rule grouping"
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Text\TextFormatterTest::itCutsTheDetailListAfterSortingIt"explicit severity grouping"
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Text\TextFormatterTest::itDoesNotSummariseADrillDownAsACleanRun
+ - Qualimetrix\Tests\Reporting\Unit\Formatter\Text\TextFormatterTest::itExplainsMissingMetricsOnceInFlatAndDetailedOutput
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Text\TextFormatterTest::itFormatsClassLevelFinding
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Text\TextFormatterTest::itFormatsEmptyReport
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Text\TextFormatterTest::itFormatsFileLevelFinding

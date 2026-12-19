@@ -51,13 +51,19 @@ final class SummaryFormatter implements FormatterInterface, FormatOptionKeysInte
         }
 
         array_push($lines, ...($context->verbose ? RuleAbstentionNarrator::verboseLines($report) : RuleAbstentionNarrator::lines($report)));
-        array_push($lines, ...ComputedMetricAbsenceNarrator::lines($report));
-        array_push($lines, ...$report->inheritanceDepth->lines());
+        $reason = $report->health->metricsNotCollectedReason;
+        if ($reason !== null) {
+            $lines[] = 'metrics not collected: ' . $reason;
+            $lines[] = '';
+        } else {
+            array_push($lines, ...ComputedMetricAbsenceNarrator::lines($report));
+            array_push($lines, ...$report->inheritanceDepth->lines());
 
-        $this->healthBarRenderer->render($report, $context, $color, $terminalWidth, $lines);
-        $this->offenderListRenderer->renderWorstNamespaces($report, $color, $context, $lines);
-        $this->offenderListRenderer->renderWorstClasses($report, $color, $context, $lines);
-        $this->topIssuesRenderer->render($report, $context, $color, $lines);
+            $this->healthBarRenderer->render($report, $context, $color, $terminalWidth, $lines);
+            $this->offenderListRenderer->renderWorstNamespaces($report, $color, $context, $lines);
+            $this->offenderListRenderer->renderWorstClasses($report, $color, $context, $lines);
+            $this->topIssuesRenderer->render($report, $context, $color, $lines);
+        }
         $this->findingSummaryRenderer->render($report, $context, $color, $lines);
 
         $this->hintRenderer->render($report, $context, $color, $lines);
@@ -70,6 +76,11 @@ final class SummaryFormatter implements FormatterInterface, FormatOptionKeysInte
         }
 
         return new FormattedReport(implode("\n", $lines) . "\n");
+    }
+
+    public function needsMetrics(): bool
+    {
+        return false;
     }
 
     public function publicationKind(): PublicationKind

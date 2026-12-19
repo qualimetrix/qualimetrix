@@ -32,5 +32,6 @@ interface CollectionOrchestratorInterface
         array $files,
         MetricRepositoryInterface $repository,
         AbsolutePath $projectRoot,
+        CollectionMode $mode = CollectionMode::Full,
     ): CollectionPhaseOutput;
 }

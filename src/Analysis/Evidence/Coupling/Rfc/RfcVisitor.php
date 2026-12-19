@@ -16,9 +16,21 @@ final class RfcVisitor extends NodeVisitorAbstract implements ResettableVisitorI
 
     private string $namespace = '';
 
+    private bool $compositionOnly = false;
+    private int $anonymousDepth = 0;
+
+    public static function forComposition(): self
+    {
+        $visitor = new self();
+        $visitor->compositionOnly = true;
+
+        return $visitor;
+    }
+
     public function reset(): void
     {
         $this->classes = [];
+        $this->anonymousDepth = 0;
         $this->namespace = '';
     }
 
@@ -32,8 +44,14 @@ final class RfcVisitor extends NodeVisitorAbstract implements ResettableVisitorI
     {
         if ($node instanceof Node\Stmt\Namespace_) {
             $this->namespace = $node->name?->toString() ?? '';
-        } elseif ($node instanceof Node\Stmt\ClassLike && $node->name !== null) {
-            $this->classes[$node->getStartFilePos()] = RfcClassFacts::fromNode($node, $this->namespace);
+        } elseif ($node instanceof Node\Stmt\ClassLike) {
+            if ($node->name === null) {
+                ++$this->anonymousDepth;
+            } else {
+                $this->classes[$node->getStartFilePos()] = $this->compositionOnly
+                    ? RfcClassFacts::forComposition($node, $this->namespace, $this->anonymousDepth)
+                    : RfcClassFacts::fromNode($node, $this->namespace);
+            }
         }
 
         return null;
@@ -43,6 +61,8 @@ final class RfcVisitor extends NodeVisitorAbstract implements ResettableVisitorI
     {
         if ($node instanceof Node\Stmt\Namespace_) {
             $this->namespace = '';
+        } elseif ($node instanceof Node\Stmt\ClassLike && $node->name === null) {
+            --$this->anonymousDepth;
         }
 
         return null;

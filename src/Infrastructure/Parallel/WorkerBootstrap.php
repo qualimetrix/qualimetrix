@@ -143,6 +143,7 @@ final class WorkerBootstrap
         $configHash = md5(serialize($lcomConfiguration));
 
         return $projectRoot->value()
+            . '|' . $composition->mode->value
             . '|' . ($cacheDir?->value() ?? 'no-cache')
             . '|' . $collectorsHash
             . '|' . $rulesHash
@@ -200,7 +201,7 @@ final class WorkerBootstrap
             collector: $compositeCollector,
             sourceControlExtractor: $sourceControlExtractor,
         );
-        $processor->setProjectRoot($projectRoot);
+        $processor->setProjectRoot($projectRoot, $composition->mode);
 
         return $processor;
     }

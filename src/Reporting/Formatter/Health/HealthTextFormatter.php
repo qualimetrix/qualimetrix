@@ -72,32 +72,33 @@ final class HealthTextFormatter implements FormatterInterface, FormatOptionKeysI
         if ($healthScores === []) {
             $lines[] = $color->dim('No health data available.');
             $lines[] = $color->dim('Run a full analysis with computed metrics enabled to see health scores.');
-            $lines[] = '';
-            $this->appendPointer($color, $lines);
+        } else {
+            // Separate overall from dimension scores
+            $overall = $healthScores['overall'] ?? null;
+            $dimensions = array_filter(
+                $healthScores,
+                static fn(HealthScore $hs): bool => $hs->name !== 'overall',
+            );
 
-            return new FormattedReport(implode("\n", $lines) . "\n");
-        }
+            $narrow = $terminalWidth < self::NARROW_TERMINAL_THRESHOLD;
+            $contributorsLimit = FormatOptionValue::count('contributors', $context->getOption('contributors', (string) self::DEFAULT_CONTRIBUTORS));
 
-        // Separate overall from dimension scores
-        $overall = $healthScores['overall'] ?? null;
-        $dimensions = array_filter(
-            $healthScores,
-            static fn(HealthScore $hs): bool => $hs->name !== 'overall',
-        );
+            $this->renderTable($dimensions, $overall, $color, $narrow, $lines);
 
-        $narrow = $terminalWidth < self::NARROW_TERMINAL_THRESHOLD;
-        $contributorsLimit = FormatOptionValue::count('contributors', $context->getOption('contributors', (string) self::DEFAULT_CONTRIBUTORS));
-
-        $this->renderTable($dimensions, $overall, $color, $narrow, $lines);
-
-        if (!$narrow) {
-            $this->renderDecompositions($dimensions, $color, $contributorsLimit, $lines);
+            if (!$narrow) {
+                $this->renderDecompositions($dimensions, $color, $contributorsLimit, $lines);
+            }
         }
 
         $lines[] = '';
-        $this->appendPointer($color, $lines);
+        $lines[] = $color->dim(ProductIdentity::pointerText());
 
         return new FormattedReport(implode("\n", $lines) . "\n");
+    }
+
+    public function needsMetrics(): bool
+    {
+        return true;
     }
 
     public function publicationKind(): PublicationKind
@@ -118,17 +119,6 @@ final class HealthTextFormatter implements FormatterInterface, FormatOptionKeysI
     public function formatOptionKeys(): array
     {
         return ['contributors'];
-    }
-
-    /**
-     * Called at both of `format()`'s exits — the empty-data early return and
-     * the normal tail — so neither one is left without the pointer.
-     *
-     * @param list<string> $lines
-     */
-    private function appendPointer(AnsiColor $color, array &$lines): void
-    {
-        $lines[] = $color->dim(ProductIdentity::pointerText());
     }
 
     /**

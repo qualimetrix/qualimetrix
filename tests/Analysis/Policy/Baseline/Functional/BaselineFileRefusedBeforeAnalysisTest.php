@@ -22,6 +22,7 @@ use Qualimetrix\Analysis\Policy\Baseline\Explanation\BoundaryExplanationService;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult;
+use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Console\Baseline\Explanation\BaselineConfiguredThresholds;
 use Qualimetrix\Infrastructure\Console\Baseline\Explanation\BaselineExplainCommand;
@@ -299,11 +300,11 @@ final class BaselineFileRefusedBeforeAnalysisTest extends TestCase
 
             public function __construct(private readonly AnalysisPipelineInterface $delegate) {}
 
-            public function analyze(RunConfiguration $configuration): AnalysisResult
+            public function analyze(RunConfiguration $configuration, MetricRequirement $requirement = MetricRequirement::Required): AnalysisResult
             {
                 ++$this->calls;
 
-                return $this->delegate->analyze($configuration);
+                return $this->delegate->analyze($configuration, $requirement);
             }
         };
 

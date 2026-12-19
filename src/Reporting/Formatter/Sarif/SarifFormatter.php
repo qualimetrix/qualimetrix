@@ -155,6 +155,11 @@ final class SarifFormatter implements FormatterInterface
         )]], RuleAbstentionNarrator::dataGaps($population));
     }
 
+    public function needsMetrics(): bool
+    {
+        return true;
+    }
+
     public function publicationKind(): PublicationKind
     {
         return PublicationKind::JsonDocument;

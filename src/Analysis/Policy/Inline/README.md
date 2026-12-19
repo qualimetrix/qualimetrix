@@ -4,8 +4,14 @@
 binding, threshold validation, annotation suppression, and the report on the
 directives themselves. Run parses and measures a file, then calls the
 Inline-owned extraction contract once; it owns no annotation policy state.
+`GRAPH_ONLY_FOLLOWERS` allows the directive producer to follow architecture
+rules without measuring metrics. A direct directive selection requires full evidence.
 
 ## Layout
+
+`SourceControlExtractorInterface::needsCallableBindings()` applies the same
+candidate grammar as suppression extraction to the captured file bytes.
+Declaration collection can omit local callable metadata on a negative answer.
 
 ```text
 Inline/

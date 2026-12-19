@@ -104,10 +104,20 @@ final class FormatterContextFactory
      * selection under a format with no place to say the report is a partial
      * view ({@see FormatterInterface::FORMATS_WITHOUT_PARTIAL_VIEW_NOTICE}).
      */
-    public function bindFormatBeforeAnalysis(InputInterface $input, string $format): void
+    public function bindFormatBeforeAnalysis(InputInterface $input, string $format): bool
     {
         [$namespaceFilter, $classFilter] = $this->drillDownFilters($input);
         $this->refuseSelectionUnder($format, $namespaceFilter, $classFilter);
+
+        return $namespaceFilter !== null || $classFilter !== null
+            || $input->getOption('show-suppressed') === true
+            || CommandLineSpelling::option($input, 'top') !== null
+            // --all already sets unlimited detail. Only authored pairs can request extra work.
+            || $this->formatOptionPairs->needsMetrics(
+                $format,
+                $this->formatOptionPairs->resolve(CommandLineSpelling::options($input, 'format-opt')),
+                $this->detailLimit($input, null, null),
+            );
     }
 
     private function refuseSelectionUnder(string $format, ?string $namespaceFilter, ?string $classFilter): void

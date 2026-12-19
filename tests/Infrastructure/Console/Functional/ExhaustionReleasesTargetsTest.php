@@ -87,7 +87,7 @@ exit(\Qualimetrix\Infrastructure\Console\Application\Application::forProduct(
         $container->getDefinition('qmx.run.analysis_pipeline')->setSynthetic(true);
         $container->compile();
         $container->set('qmx.run.analysis_pipeline', new class implements \Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface {
-            public function analyze(\Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration $configuration): \Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult
+            public function analyze(\Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration $configuration, \Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement $requirement = \Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement::Required): \Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult
             {
                 str_repeat('x', 256 * 1024 * 1024);
             }

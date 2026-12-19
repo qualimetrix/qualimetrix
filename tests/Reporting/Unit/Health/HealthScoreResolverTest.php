@@ -48,7 +48,7 @@ final class HealthScoreResolverTest extends TestCase
             filesAnalyzed: 5,
             filesSkipped: 0,
             duration: 1.0,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: $projectScores),
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary($projectScores, [], [])),
         );
 
         $context = new FormatterContext();
@@ -72,7 +72,7 @@ final class HealthScoreResolverTest extends TestCase
             filesSkipped: 0,
             duration: 1.0,
             metrics: null,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: $projectScores),
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary($projectScores, [], [])),
         );
 
         $context = new FormatterContext(namespace: \Qualimetrix\Tests\Core\Unit\Pattern\NamespacePatternStub::subtree('App'));
@@ -107,7 +107,7 @@ final class HealthScoreResolverTest extends TestCase
             filesSkipped: 0,
             duration: 1.0,
             metrics: $metrics,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: []),
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([], [], [])),
         );
 
         $context = new FormatterContext(namespace: \Qualimetrix\Tests\Core\Unit\Pattern\NamespacePatternStub::subtree('App\\Service'));
@@ -131,7 +131,7 @@ final class HealthScoreResolverTest extends TestCase
             filesSkipped: 0,
             duration: 1.0,
             metrics: $metrics,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: []),
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([], [], [])),
         );
 
         $context = new FormatterContext(namespace: \Qualimetrix\Tests\Core\Unit\Pattern\NamespacePatternStub::subtree('NonExistent'));
@@ -166,7 +166,7 @@ final class HealthScoreResolverTest extends TestCase
             filesSkipped: 0,
             duration: 1.0,
             metrics: $metrics,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: []),
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([], [], [])),
         );
 
         $context = new FormatterContext(class: 'App\\UserService');
@@ -193,7 +193,7 @@ final class HealthScoreResolverTest extends TestCase
             filesSkipped: 0,
             duration: 1.0,
             metrics: $metrics,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: $projectScores),
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary($projectScores, [], [])),
         );
 
         $context = new FormatterContext(class: 'App\\NonExistent');
@@ -219,9 +219,9 @@ final class HealthScoreResolverTest extends TestCase
             filesSkipped: 0,
             duration: 0.0,
             metrics: $repository,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: [
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([
                 'overall' => new HealthScore('overall', 80.0, 'Good', 50.0, 25.0, HealthCoverage::notApplicable('project')),
-            ]),
+            ], [], [])),
         );
         self::assertSame([], $this->resolver->resolve($report, new FormatterContext(class: 'App\\Bare')));
     }

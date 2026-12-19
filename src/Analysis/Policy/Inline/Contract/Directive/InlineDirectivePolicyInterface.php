@@ -49,6 +49,9 @@ interface InlineDirectivePolicyInterface
      */
     public const string PRODUCER_RULE_NAME = 'annotation.directive';
 
+    /** Only while following an addressed rule whose evidence is available. */
+    public const array GRAPH_ONLY_FOLLOWERS = [self::PRODUCER_RULE_NAME];
+
     /** A directive naming something this directive cannot address. */
     public const string UNRESOLVED_DIRECTIVE_NAME = 'annotation.unresolved-directive';
 

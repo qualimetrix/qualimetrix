@@ -37,6 +37,7 @@ vendor/bin/qmx check src/ --report=git:main..HEAD      # violations from changed
 vendor/bin/qmx check src/ --namespace='subtree:App\Service'    # drill down into namespace
 vendor/bin/qmx check src/ --disable-rule=complexity.*   # disable a rule group (star required)
 vendor/bin/qmx check src/ --only-rule=coupling.cbo     # run specific rule
+vendor/bin/qmx check src/ --only-rule='architecture.*' --format=json  # check metricsNotCollectedReason before interpreting rankings; add --top=10 for full metrics
 vendor/bin/qmx check src/ --baseline=baseline.json     # ignore known violations
 vendor/bin/qmx check src/ --preset=strict              # built-in preset (also: legacy, ci; composable: --preset=strict,ci)
 vendor/bin/qmx check src/ --fail-on=warning            # exit code threshold for CI (none|warning|error, default: error)

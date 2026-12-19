@@ -38,7 +38,7 @@ final class WorkerContextFactoryTest extends TestCase
         $coordinator = <<<'PHP'
 require $argv[1];
 $notes = new \Qualimetrix\Infrastructure\Parallel\WorkerNotes(new \Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream());
-$factory = new \Qualimetrix\Infrastructure\Parallel\WorkerContextFactory(new \Qualimetrix\Infrastructure\Parallel\WorkerRequest(2), $notes);
+$factory = new \Qualimetrix\Infrastructure\Parallel\WorkerContextFactory(new \Qualimetrix\Infrastructure\Parallel\WorkerRequest(2), $notes, new \Psr\Log\NullLogger());
 $directory = (new \ReflectionProperty($factory, 'directory'))->getValue($factory);
 $sibling = $argv[3] . '/' . basename($directory);
 mkdir($sibling, 0700);
@@ -91,7 +91,7 @@ if ($argv[2] === 'composition') {
     $registration = (new \ReflectionProperty($strategy, 'registerExhaustion'))->getValue($strategy);
 }
 $notes = new \Qualimetrix\Infrastructure\Parallel\WorkerNotes(new \Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream());
-$factory = new \Qualimetrix\Infrastructure\Parallel\WorkerContextFactory(new \Qualimetrix\Infrastructure\Parallel\WorkerRequest(2), $notes, [PHP_BINARY], new \Psr\Log\NullLogger(), $registration);
+$factory = new \Qualimetrix\Infrastructure\Parallel\WorkerContextFactory(new \Qualimetrix\Infrastructure\Parallel\WorkerRequest(2), $notes, new \Psr\Log\NullLogger(), [PHP_BINARY], $registration);
 $directory = (new \ReflectionProperty($factory, 'directory'))->getValue($factory);
 file_put_contents($directory . '/start-test.log', 'startup diagnostic');
 echo $directory;
@@ -131,7 +131,7 @@ require $argv[1];
 $owner = new \Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream();
 $owner->writer(new \Symfony\Component\Console\Output\ConsoleOutput());
 $notes = new \Qualimetrix\Infrastructure\Parallel\WorkerNotes($owner);
-$factory = new \Qualimetrix\Infrastructure\Parallel\WorkerContextFactory(new \Qualimetrix\Infrastructure\Parallel\WorkerRequest(2), $notes, [PHP_BINARY, '-d', 'short_open_tag=0']);
+$factory = new \Qualimetrix\Infrastructure\Parallel\WorkerContextFactory(new \Qualimetrix\Infrastructure\Parallel\WorkerRequest(2), $notes, new \Psr\Log\NullLogger(), [PHP_BINARY, '-d', 'short_open_tag=0']);
 $directory = (new \ReflectionProperty($factory, 'directory'))->getValue($factory);
 try {
     $context = $factory->start($argv[2]);
@@ -177,7 +177,7 @@ require $argv[1];
 $request = new \Qualimetrix\Infrastructure\Parallel\WorkerRequest(2, '--workers=2');
 $notes = new \Qualimetrix\Infrastructure\Parallel\WorkerNotes(new \Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream());
 try {
-    new \Qualimetrix\Infrastructure\Parallel\WorkerContextFactory($request, $notes);
+    new \Qualimetrix\Infrastructure\Parallel\WorkerContextFactory($request, $notes, new \Psr\Log\NullLogger());
 } catch (\Qualimetrix\Infrastructure\Parallel\WorkerStartFailure $failure) {
     echo $failure->getMessage();
     exit(3);
@@ -217,7 +217,7 @@ return static function (): array {
 };
 PHP);
         $notes = new WorkerNotes(new ErrorStream());
-        $factory = new WorkerContextFactory(new WorkerRequest(2), $notes);
+        $factory = new WorkerContextFactory(new WorkerRequest(2), $notes, new \Psr\Log\NullLogger());
         try {
             $context = $factory->start($script);
             $descriptors = $context->join();
