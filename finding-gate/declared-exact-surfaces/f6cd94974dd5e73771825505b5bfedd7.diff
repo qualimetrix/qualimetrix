@@ -1,0 +1,200 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 21840
++visible 20509
+@@ -181,5 +181,2 @@
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.layer-overlap:project::487ea6d30989604c"
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "architecture.layer-overlap:project::1871231a3b59e796"
+@@ -195,5 +192,2 @@
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.unmatched-type:project::f3e4f616a0901992"
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "architecture.unmatched-type:project::78a2268895c200f1"
+@@ -209,5 +203,2 @@
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.unmatched-exclude:project::8f27b3ac7f9ea6c1"
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "architecture.unmatched-exclude:project::815101d44d72ae22"
+@@ -223,5 +214,2 @@
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.doubted-assignment:project::c77671fafb0eee3f"
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "architecture.doubted-assignment:project:"
+@@ -237,5 +225,2 @@
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.layer-violation:declaration:class:Corpus\\Layers\\AnonMember\\ExtendsHost@src/AnonMember/ExtendsHost.php:46febbfd6df11e92:property_type:class:Corpus\\Layers\\Repository\\UserRepository"
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "architecture.layer-violation:declaration:class:Corpus\\Layers\\AnonMember\\ExtendsHost@src/AnonMember/ExtendsHost.php:5627e3141d344cf7:property_type:class:Corpus\\Layers\\Repository\\UserRepository"
+@@ -265,5 +250,2 @@
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.layer-violation:declaration:class:Corpus\\Layers\\Controller\\UserController@src/Controller/UserController.php:aa25f21571f801fc:property_type:class:Corpus\\Layers\\Repository\\UserRepository"
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "architecture.layer-violation:declaration:class:Corpus\\Layers\\Controller\\UserController@src/Controller/UserController.php:f14e4f742353f72f:property_type:class:Corpus\\Layers\\Repository\\UserRepository"
+@@ -293,5 +275,2 @@
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.unassigned-class:project::1a6b1980c3490393"
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "architecture.unassigned-class:project:"
+@@ -307,5 +286,2 @@
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.coverage-gap:project::2c9ac3c21d9c176a"
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "architecture.coverage-gap:project:"
+@@ -321,5 +297,2 @@
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.unreachable-layer:project::cd0beda9478edac6"
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "architecture.unreachable-layer:project:"
+@@ -335,5 +308,2 @@
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.pending-layer-matched:project::ee4408cdd70a322d"
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "architecture.pending-layer-matched:project:"
+@@ -349,5 +319,2 @@
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.potential-shadow:project::7d88c5529e4f9bc5"
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "architecture.potential-shadow:project:"
+@@ -363,5 +330,2 @@
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.empty-template:project::8a125aec838206b7"
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "architecture.empty-template:project:"
+@@ -385,1 +349,1 @@
+-invocation-format:sarif 21840
++invocation-format:sarif 20509
+@@ -565,5 +529,2 @@
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.layer-overlap:project::487ea6d30989604c"
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "architecture.layer-overlap:project::1871231a3b59e796"
+@@ -579,5 +540,2 @@
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.unmatched-type:project::f3e4f616a0901992"
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "architecture.unmatched-type:project::78a2268895c200f1"
+@@ -593,5 +551,2 @@
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.unmatched-exclude:project::8f27b3ac7f9ea6c1"
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "architecture.unmatched-exclude:project::815101d44d72ae22"
+@@ -607,5 +562,2 @@
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.doubted-assignment:project::c77671fafb0eee3f"
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "architecture.doubted-assignment:project:"
+@@ -621,5 +573,2 @@
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.layer-violation:declaration:class:Corpus\\Layers\\AnonMember\\ExtendsHost@src/AnonMember/ExtendsHost.php:46febbfd6df11e92:property_type:class:Corpus\\Layers\\Repository\\UserRepository"
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "architecture.layer-violation:declaration:class:Corpus\\Layers\\AnonMember\\ExtendsHost@src/AnonMember/ExtendsHost.php:5627e3141d344cf7:property_type:class:Corpus\\Layers\\Repository\\UserRepository"
+@@ -649,5 +598,2 @@
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.layer-violation:declaration:class:Corpus\\Layers\\Controller\\UserController@src/Controller/UserController.php:aa25f21571f801fc:property_type:class:Corpus\\Layers\\Repository\\UserRepository"
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "architecture.layer-violation:declaration:class:Corpus\\Layers\\Controller\\UserController@src/Controller/UserController.php:f14e4f742353f72f:property_type:class:Corpus\\Layers\\Repository\\UserRepository"
+@@ -677,5 +623,2 @@
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.unassigned-class:project::1a6b1980c3490393"
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "architecture.unassigned-class:project:"
+@@ -691,5 +634,2 @@
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.coverage-gap:project::2c9ac3c21d9c176a"
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "architecture.coverage-gap:project:"
+@@ -705,5 +645,2 @@
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.unreachable-layer:project::cd0beda9478edac6"
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "architecture.unreachable-layer:project:"
+@@ -719,5 +656,2 @@
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.pending-layer-matched:project::ee4408cdd70a322d"
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "architecture.pending-layer-matched:project:"
+@@ -733,5 +667,2 @@
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.potential-shadow:project::7d88c5529e4f9bc5"
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "architecture.potential-shadow:project:"
+@@ -747,5 +678,2 @@
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.empty-template:project::8a125aec838206b7"
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "architecture.empty-template:project:"

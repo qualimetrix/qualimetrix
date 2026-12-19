@@ -1,1 +1,2 @@
 kind	key	level	reason
+exit	check	*	Refinement errors fail the check even when every dependency is allowed.

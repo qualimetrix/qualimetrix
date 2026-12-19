@@ -1,0 +1,16 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 2953
++visible 2857
+@@ -41,3 +41,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -77,1 +74,1 @@
+-invocation-format:sarif 2953
++invocation-format:sarif 2857
+@@ -116,3 +113,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null

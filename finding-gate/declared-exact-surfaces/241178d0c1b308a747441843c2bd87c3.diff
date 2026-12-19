@@ -1,0 +1,1363 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 29981
++visible 28913
+@@ -69,3 +69,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -96,3 +93,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -143,3 +137,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -188,3 +179,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -251,3 +239,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -313,3 +298,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -374,3 +356,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -453,2 +432,641 @@
+-                    "properties": {
+-                        "view": null
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "duplication.clone:file:src/Copy.php:67a5bf2ce9e4b7fa"
++                    },
++                    "locations": [
++                        {
++                            "physicalLocation": {
++                                "artifactLocation": {
++                                    "uri": "src/Copy.php",
++                                    "uriBaseId": "%SRCROOT%"
++                                },
++                                "region": {
++                                    "startLine": 11,
++                                    "startColumn": 1
++                                }
++                            }
++                        }
++                    ],
++                    "relatedLocations": [
++                        {
++                            "id": 0,
++                            "physicalLocation": {
++                                "artifactLocation": {
++                                    "uri": "src/Cart.php",
++                                    "uriBaseId": "%SRCROOT%"
++                                },
++                                "region": {
++                                    "startLine": 19,
++                                    "startColumn": 1
++                                }
++                            },
++                            "message": {
++                                "text": "Related location"
++                            }
++                        },
++                        {
++                            "id": 1,
++                            "physicalLocation": {
++                                "artifactLocation": {
++                                    "uri": "src/Multi.php",
++                                    "uriBaseId": "%SRCROOT%"
++                                },
++                                "region": {
++                                    "startLine": 10,
++                                    "startColumn": 1
++                                }
++                            },
++                            "message": {
++                                "text": "Related location"
++                            }
++                        },
++                        {
++                            "id": 2,
++                            "physicalLocation": {
++                                "artifactLocation": {
++                                    "uri": "src/NoDeclarations.php",
++                                    "uriBaseId": "%SRCROOT%"
++                                },
++                                "region": {
++                                    "startLine": 5,
++                                    "startColumn": 1
++                                }
++                            },
++                            "message": {
++                                "text": "Related location"
++                            }
++                        }
++                    ]
++                },
++                {
++                    "ruleId": "duplication.clone",
++                    "ruleIndex": 1,
++                    "level": "warning",
++                    "message": {
++                        "text": "Duplicated code block (26 code lines, 4 occurrences): \"$result = []; $index = 0; foreach ($rows as $key => $row) {\" \u2014 also at src/Cart.php:19-45, src/Copy.php:11-37, src/NoDeclarations.php:5-31"
++                    },
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "duplication.clone:file:src/Multi.php:67a5bf2ce9e4b7fa"
++                    },
++                    "locations": [
++                        {
++                            "physicalLocation": {
++                                "artifactLocation": {
++                                    "uri": "src/Multi.php",
++                                    "uriBaseId": "%SRCROOT%"
++                                },
++                                "region": {
++                                    "startLine": 10,
++                                    "startColumn": 1
++                                }
++                            }
++                        }
++                    ],
++                    "relatedLocations": [
++                        {
++                            "id": 0,
++                            "physicalLocation": {
++                                "artifactLocation": {
++                                    "uri": "src/Cart.php",
++                                    "uriBaseId": "%SRCROOT%"
++                                },
++                                "region": {
++                                    "startLine": 19,
++                                    "startColumn": 1
++                                }
++                            },
++                            "message": {
++                                "text": "Related location"
++                            }
++                        },
++                        {
++                            "id": 1,
++                            "physicalLocation": {
++                                "artifactLocation": {
++                                    "uri": "src/Copy.php",
++                                    "uriBaseId": "%SRCROOT%"
++                                },
++                                "region": {
++                                    "startLine": 11,
++                                    "startColumn": 1
++                                }
++                            },
++                            "message": {
++                                "text": "Related location"
++                            }
++                        },
++                        {
++                            "id": 2,
++                            "physicalLocation": {
++                                "artifactLocation": {
++                                    "uri": "src/NoDeclarations.php",
++                                    "uriBaseId": "%SRCROOT%"
++                                },
++                                "region": {
++                                    "startLine": 5,
++                                    "startColumn": 1
++                                }
++                            },
++                            "message": {
++                                "text": "Related location"
++                            }
++                        }
++                    ]
++                },
++                {
++                    "ruleId": "annotation.unresolved-directive",
++                    "ruleIndex": 2,
++                    "level": "error",
++                    "message": {
++                        "text": "Suppression \"no.such.rule\" addresses no channel. No declared name is close to it. Prose belongs after \"--\"."
++                    },
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "annotation.unresolved-directive:file:src/Cart.php"
++                    },
++                    "locations": [
++                        {
++                            "physicalLocation": {
++                                "artifactLocation": {
++                                    "uri": "src/Cart.php",
++                                    "uriBaseId": "%SRCROOT%"
++                                },
++                                "region": {
++                                    "startLine": 8,
++                                    "startColumn": 1
++                                }
++                            }
++                        }
++                    ]
++                }
++            ],
++            "invocations": [
++                {
++                    "executionSuccessful": true,
++                    "toolExecutionNotifications": [
++                        {
++                            "level": "note",
++                            "message": {
++                                "text": "2 finding(s) outside the --namespace/--class selection (1 error(s), 1 warning(s), 0 info) are not listed in this report; the exit code is resolved over them as well."
++                            },
++                            "descriptor": {
++                                "id": "QMX-DRILL-DOWN-OUT-OF-SCOPE"
++                            },
++                            "properties": {
++                                "identities": [
++                                    {
++                                        "channel": "code-smell.eval",
++                                        "subject": "declaration:callable:Other\\Outside::run@src/Outside.php",
++                                        "occurrence": "cb4db382fbd60b86",
++                                        "edge": null,
++                                        "severity": "error"
++                                    },
++                                    {
++                                        "channel": "duplication.clone",
++                                        "subject": "file:src/NoDeclarations.php",
++                                        "occurrence": "67a5bf2ce9e4b7fa",
++                                        "edge": null,
++                                        "severity": "warning"
++                                    }
++                                ]
++                            }
++                        }
++                    ]
++                }
++            ],
++            "originalUriBaseIds": {
++                "%SRCROOT%": {
++                    "uri": "<normalized>"
++                }
++            }
++        }
++    ]
++}
++invocation-format:sarif 28913
++{
++    "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
++    "version": "2.1.0",
++    "runs": [
++        {
++            "tool": {
++                "driver": {
++                    "name": "Qualimetrix",
++                    "version": "dev-main",
++                    "informationUri": "https://qualimetrix.dev",
++                    "properties": {
++                        "llmsTxt": "https://qualimetrix.dev/llms.txt"
++                    },
++                    "rules": [
++                        {
++                            "id": "code-smell.eval",
++                            "name": "Code Smell Eval",
++                            "shortDescription": {
++                                "text": "Detects usage of eval() function"
++                            },
++                            "fullDescription": {
++                                "text": "Detects usage of eval() function"
++                            },
++                            "helpUri": "https://qualimetrix.dev/rules/code-smell/",
++                            "defaultConfiguration": {
++                                "level": "error"
++                            }
++                        },
++                        {
++                            "id": "duplication.clone",
++                            "name": "Duplication Clone",
++                            "shortDescription": {
++                                "text": "Detects duplicated code blocks"
++                            },
++                            "fullDescription": {
++                                "text": "Detects duplicated code blocks"
++                            },
++                            "helpUri": "https://qualimetrix.dev/rules/duplication/",
++                            "defaultConfiguration": {
++                                "level": "warning"
++                            }
++                        },
++                        {
++                            "id": "annotation.unresolved-directive",
++                            "name": "Annotation Unresolved Directive",
++                            "shortDescription": {
++                                "text": "Reports an inline directive that addresses nothing it may address, or that is malformed before any channel is read."
++                            },
++                            "fullDescription": {
++                                "text": "Reports an inline directive that addresses nothing it may address, or that is malformed before any channel is read."
++                            },
++                            "helpUri": "https://qualimetrix.dev/rules/annotation/",
++                            "defaultConfiguration": {
++                                "level": "error"
++                            }
++                        }
++                    ]
++                }
++            },
++            "results": [
++                {
++                    "ruleId": "code-smell.eval",
++                    "ruleIndex": 0,
++                    "level": "error",
++                    "message": {
++                        "text": "eval() usage detected - security risk"
++                    },
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "code-smell.eval:declaration:callable:Shop\\Cart::run@src/Cart.php:cb4db382fbd60b86"
++                    },
++                    "locations": [
++                        {
++                            "physicalLocation": {
++                                "artifactLocation": {
++                                    "uri": "src/Cart.php",
++                                    "uriBaseId": "%SRCROOT%"
++                                },
++                                "region": {
++                                    "startLine": 14,
++                                    "startColumn": 1
++                                }
++                            }
++                        }
++                    ]
++                },
++                {
++                    "ruleId": "duplication.clone",
++                    "ruleIndex": 1,
++                    "level": "warning",
++                    "message": {
++                        "text": "Duplicated code block (31 code lines, 2 occurrences): \"public function summarise(array $rows, string $mode, int $limit): array...\" \u2014 also at src/Multi.php:7-38"
++                    },
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "duplication.clone:file:src/Copy.php:e4539f2deab7cf19"
++                    },
++                    "locations": [
++                        {
++                            "physicalLocation": {
++                                "artifactLocation": {
++                                    "uri": "src/Copy.php",
++                                    "uriBaseId": "%SRCROOT%"
++                                },
++                                "region": {
++                                    "startLine": 8,
++                                    "startColumn": 1
++                                }
++                            }
++                        }
++                    ],
++                    "relatedLocations": [
++                        {
++                            "id": 0,
++                            "physicalLocation": {
++                                "artifactLocation": {
++                                    "uri": "src/Multi.php",
++                                    "uriBaseId": "%SRCROOT%"
++                                },
++                                "region": {
++                                    "startLine": 7,
++                                    "startColumn": 1
++                                }
++                            },
++                            "message": {
++                                "text": "Related location"
++                            }
++                        }
++                    ]
++                },
++                {
++                    "ruleId": "duplication.clone",
++                    "ruleIndex": 1,
++                    "level": "warning",
++                    "message": {
++                        "text": "Duplicated code block (31 code lines, 2 occurrences): \"public function summarise(array $rows, string $mode, int $limit): array...\" \u2014 also at src/Copy.php:8-39"
++                    },
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "duplication.clone:file:src/Multi.php:e4539f2deab7cf19"
++                    },
++                    "locations": [
++                        {
++                            "physicalLocation": {
++                                "artifactLocation": {
++                                    "uri": "src/Multi.php",
++                                    "uriBaseId": "%SRCROOT%"
++                                },
++                                "region": {
++                                    "startLine": 7,
++                                    "startColumn": 1
++                                }
++                            }
++                        }
++                    ],
++                    "relatedLocations": [
++                        {
++                            "id": 0,
++                            "physicalLocation": {
++                                "artifactLocation": {
++                                    "uri": "src/Copy.php",
++                                    "uriBaseId": "%SRCROOT%"
++                                },
++                                "region": {
++                                    "startLine": 8,
++                                    "startColumn": 1
++                                }
++                            },
++                            "message": {
++                                "text": "Related location"
++                            }
++                        }
++                    ]
++                },
++                {
++                    "ruleId": "duplication.clone",
++                    "ruleIndex": 1,
++                    "level": "warning",
++                    "message": {
++                        "text": "Duplicated code block (29 code lines, 3 occurrences): \"public function summarise(array $rows, string $mode, int $limit): array...\" \u2014 also at src/Copy.php:9-38, src/Multi.php:8-37"
++                    },
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "duplication.clone:file:src/Cart.php:9abeac993b22ce02"
++                    },
++                    "locations": [
++                        {
++                            "physicalLocation": {
++                                "artifactLocation": {
++                                    "uri": "src/Cart.php",
++                                    "uriBaseId": "%SRCROOT%"
++                                },
++                                "region": {
++                                    "startLine": 17,
++                                    "startColumn": 1
++                                }
++                            }
++                        }
++                    ],
++                    "relatedLocations": [
++                        {
++                            "id": 0,
++                            "physicalLocation": {
++                                "artifactLocation": {
++                                    "uri": "src/Copy.php",
++                                    "uriBaseId": "%SRCROOT%"
++                                },
++                                "region": {
++                                    "startLine": 9,
++                                    "startColumn": 1
++                                }
++                            },
++                            "message": {
++                                "text": "Related location"
++                            }
++                        },
++                        {
++                            "id": 1,
++                            "physicalLocation": {
++                                "artifactLocation": {
++                                    "uri": "src/Multi.php",
++                                    "uriBaseId": "%SRCROOT%"
++                                },
++                                "region": {
++                                    "startLine": 8,
++                                    "startColumn": 1
++                                }
++                            },
++                            "message": {
++                                "text": "Related location"
++                            }
++                        }
++                    ]
++                },
++                {
++                    "ruleId": "duplication.clone",
++                    "ruleIndex": 1,
++                    "level": "warning",
++                    "message": {
++                        "text": "Duplicated code block (29 code lines, 3 occurrences): \"public function summarise(array $rows, string $mode, int $limit): array...\" \u2014 also at src/Cart.php:17-46, src/Multi.php:8-37"
++                    },
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "duplication.clone:file:src/Copy.php:9abeac993b22ce02"
++                    },
++                    "locations": [
++                        {
++                            "physicalLocation": {
++                                "artifactLocation": {
++                                    "uri": "src/Copy.php",
++                                    "uriBaseId": "%SRCROOT%"
++                                },
++                                "region": {
++                                    "startLine": 9,
++                                    "startColumn": 1
++                                }
++                            }
++                        }
++                    ],
++                    "relatedLocations": [
++                        {
++                            "id": 0,
++                            "physicalLocation": {
++                                "artifactLocation": {
++                                    "uri": "src/Cart.php",
++                                    "uriBaseId": "%SRCROOT%"
++                                },
++                                "region": {
++                                    "startLine": 17,
++                                    "startColumn": 1
++                                }
++                            },
++                            "message": {
++                                "text": "Related location"
++                            }
++                        },
++                        {
++                            "id": 1,
++                            "physicalLocation": {
++                                "artifactLocation": {
++                                    "uri": "src/Multi.php",
++                                    "uriBaseId": "%SRCROOT%"
++                                },
++                                "region": {
++                                    "startLine": 8,
++                                    "startColumn": 1
++                                }
++                            },
++                            "message": {
++                                "text": "Related location"
++                            }
++                        }
++                    ]
++                },
++                {
++                    "ruleId": "duplication.clone",
++                    "ruleIndex": 1,
++                    "level": "warning",
++                    "message": {
++                        "text": "Duplicated code block (29 code lines, 3 occurrences): \"public function summarise(array $rows, string $mode, int $limit): array...\" \u2014 also at src/Cart.php:17-46, src/Copy.php:9-38"
++                    },
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "duplication.clone:file:src/Multi.php:9abeac993b22ce02"
++                    },
++                    "locations": [
++                        {
++                            "physicalLocation": {
++                                "artifactLocation": {
++                                    "uri": "src/Multi.php",
++                                    "uriBaseId": "%SRCROOT%"
++                                },
++                                "region": {
++                                    "startLine": 8,
++                                    "startColumn": 1
++                                }
++                            }
++                        }
++                    ],
++                    "relatedLocations": [
++                        {
++                            "id": 0,
++                            "physicalLocation": {
++                                "artifactLocation": {
++                                    "uri": "src/Cart.php",
++                                    "uriBaseId": "%SRCROOT%"
++                                },
++                                "region": {
++                                    "startLine": 17,
++                                    "startColumn": 1
++                                }
++                            },
++                            "message": {
++                                "text": "Related location"
++                            }
++                        },
++                        {
++                            "id": 1,
++                            "physicalLocation": {
++                                "artifactLocation": {
++                                    "uri": "src/Copy.php",
++                                    "uriBaseId": "%SRCROOT%"
++                                },
++                                "region": {
++                                    "startLine": 9,
++                                    "startColumn": 1
++                                }
++                            },
++                            "message": {
++                                "text": "Related location"
++                            }
++                        }
++                    ]
++                },
++                {
++                    "ruleId": "duplication.clone",
++                    "ruleIndex": 1,
++                    "level": "warning",
++                    "message": {
++                        "text": "Duplicated code block (26 code lines, 4 occurrences): \"$result = []; $index = 0; foreach ($rows as $key => $row) {\" \u2014 also at src/Copy.php:11-37, src/Multi.php:10-36, src/NoDeclarations.php:5-31"
++                    },
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "duplication.clone:file:src/Cart.php:67a5bf2ce9e4b7fa"
++                    },
++                    "locations": [
++                        {
++                            "physicalLocation": {
++                                "artifactLocation": {
++                                    "uri": "src/Cart.php",
++                                    "uriBaseId": "%SRCROOT%"
++                                },
++                                "region": {
++                                    "startLine": 19,
++                                    "startColumn": 1
++                                }
++                            }
++                        }
++                    ],
++                    "relatedLocations": [
++                        {
++                            "id": 0,
++                            "physicalLocation": {
++                                "artifactLocation": {
++                                    "uri": "src/Copy.php",
++                                    "uriBaseId": "%SRCROOT%"
++                                },
++                                "region": {
++                                    "startLine": 11,
++                                    "startColumn": 1
++                                }
++                            },
++                            "message": {
++                                "text": "Related location"
++                            }
++                        },
++                        {
++                            "id": 1,
++                            "physicalLocation": {
++                                "artifactLocation": {
++                                    "uri": "src/Multi.php",
++                                    "uriBaseId": "%SRCROOT%"
++                                },
++                                "region": {
++                                    "startLine": 10,
++                                    "startColumn": 1
++                                }
++                            },
++                            "message": {
++                                "text": "Related location"
++                            }
++                        },
++                        {
++                            "id": 2,
++                            "physicalLocation": {
++                                "artifactLocation": {
++                                    "uri": "src/NoDeclarations.php",
++                                    "uriBaseId": "%SRCROOT%"
++                                },
++                                "region": {
++                                    "startLine": 5,
++                                    "startColumn": 1
++                                }
++                            },
++                            "message": {
++                                "text": "Related location"
++                            }
++                        }
++                    ]
++                },
++                {
++                    "ruleId": "duplication.clone",
++                    "ruleIndex": 1,
++                    "level": "warning",
++                    "message": {
++                        "text": "Duplicated code block (26 code lines, 4 occurrences): \"$result = []; $index = 0; foreach ($rows as $key => $row) {\" \u2014 also at src/Cart.php:19-45, src/Multi.php:10-36, src/NoDeclarations.php:5-31"
+@@ -531,3 +1149,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -609,3 +1224,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -648,1 +1260,0 @@
+-                                        "view": null,
+@@ -656,675 +1267,0 @@
+-                                        "view": null,
+-                                        "occurrence": "67a5bf2ce9e4b7fa",
+-                                        "edge": null,
+-                                        "severity": "warning"
+-                                    }
+-                                ]
+-                            }
+-                        }
+-                    ]
+-                }
+-            ],
+-            "originalUriBaseIds": {
+-                "%SRCROOT%": {
+-                    "uri": "<normalized>"
+-                }
+-            }
+-        }
+-    ]
+-}
+-invocation-format:sarif 29981
+-{
+-    "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
+-    "version": "2.1.0",
+-    "runs": [
+-        {
+-            "tool": {
+-                "driver": {
+-                    "name": "Qualimetrix",
+-                    "version": "dev-main",
+-                    "informationUri": "https://qualimetrix.dev",
+-                    "properties": {
+-                        "llmsTxt": "https://qualimetrix.dev/llms.txt"
+-                    },
+-                    "rules": [
+-                        {
+-                            "id": "code-smell.eval",
+-                            "name": "Code Smell Eval",
+-                            "shortDescription": {
+-                                "text": "Detects usage of eval() function"
+-                            },
+-                            "fullDescription": {
+-                                "text": "Detects usage of eval() function"
+-                            },
+-                            "helpUri": "https://qualimetrix.dev/rules/code-smell/",
+-                            "defaultConfiguration": {
+-                                "level": "error"
+-                            }
+-                        },
+-                        {
+-                            "id": "duplication.clone",
+-                            "name": "Duplication Clone",
+-                            "shortDescription": {
+-                                "text": "Detects duplicated code blocks"
+-                            },
+-                            "fullDescription": {
+-                                "text": "Detects duplicated code blocks"
+-                            },
+-                            "helpUri": "https://qualimetrix.dev/rules/duplication/",
+-                            "defaultConfiguration": {
+-                                "level": "warning"
+-                            }
+-                        },
+-                        {
+-                            "id": "annotation.unresolved-directive",
+-                            "name": "Annotation Unresolved Directive",
+-                            "shortDescription": {
+-                                "text": "Reports an inline directive that addresses nothing it may address, or that is malformed before any channel is read."
+-                            },
+-                            "fullDescription": {
+-                                "text": "Reports an inline directive that addresses nothing it may address, or that is malformed before any channel is read."
+-                            },
+-                            "helpUri": "https://qualimetrix.dev/rules/annotation/",
+-                            "defaultConfiguration": {
+-                                "level": "error"
+-                            }
+-                        }
+-                    ]
+-                }
+-            },
+-            "results": [
+-                {
+-                    "ruleId": "code-smell.eval",
+-                    "ruleIndex": 0,
+-                    "level": "error",
+-                    "message": {
+-                        "text": "eval() usage detected - security risk"
+-                    },
+-                    "properties": {
+-                        "view": null
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "code-smell.eval:declaration:callable:Shop\\Cart::run@src/Cart.php:cb4db382fbd60b86"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Cart.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 14,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ]
+-                },
+-                {
+-                    "ruleId": "duplication.clone",
+-                    "ruleIndex": 1,
+-                    "level": "warning",
+-                    "message": {
+-                        "text": "Duplicated code block (31 code lines, 2 occurrences): \"public function summarise(array $rows, string $mode, int $limit): array...\" \u2014 also at src/Multi.php:7-38"
+-                    },
+-                    "properties": {
+-                        "view": null
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "duplication.clone:file:src/Copy.php:e4539f2deab7cf19"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Copy.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 8,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ],
+-                    "relatedLocations": [
+-                        {
+-                            "id": 0,
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Multi.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 7,
+-                                    "startColumn": 1
+-                                }
+-                            },
+-                            "message": {
+-                                "text": "Related location"
+-                            }
+-                        }
+-                    ]
+-                },
+-                {
+-                    "ruleId": "duplication.clone",
+-                    "ruleIndex": 1,
+-                    "level": "warning",
+-                    "message": {
+-                        "text": "Duplicated code block (31 code lines, 2 occurrences): \"public function summarise(array $rows, string $mode, int $limit): array...\" \u2014 also at src/Copy.php:8-39"
+-                    },
+-                    "properties": {
+-                        "view": null
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "duplication.clone:file:src/Multi.php:e4539f2deab7cf19"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Multi.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 7,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ],
+-                    "relatedLocations": [
+-                        {
+-                            "id": 0,
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Copy.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 8,
+-                                    "startColumn": 1
+-                                }
+-                            },
+-                            "message": {
+-                                "text": "Related location"
+-                            }
+-                        }
+-                    ]
+-                },
+-                {
+-                    "ruleId": "duplication.clone",
+-                    "ruleIndex": 1,
+-                    "level": "warning",
+-                    "message": {
+-                        "text": "Duplicated code block (29 code lines, 3 occurrences): \"public function summarise(array $rows, string $mode, int $limit): array...\" \u2014 also at src/Copy.php:9-38, src/Multi.php:8-37"
+-                    },
+-                    "properties": {
+-                        "view": null
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "duplication.clone:file:src/Cart.php:9abeac993b22ce02"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Cart.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 17,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ],
+-                    "relatedLocations": [
+-                        {
+-                            "id": 0,
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Copy.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 9,
+-                                    "startColumn": 1
+-                                }
+-                            },
+-                            "message": {
+-                                "text": "Related location"
+-                            }
+-                        },
+-                        {
+-                            "id": 1,
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Multi.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 8,
+-                                    "startColumn": 1
+-                                }
+-                            },
+-                            "message": {
+-                                "text": "Related location"
+-                            }
+-                        }
+-                    ]
+-                },
+-                {
+-                    "ruleId": "duplication.clone",
+-                    "ruleIndex": 1,
+-                    "level": "warning",
+-                    "message": {
+-                        "text": "Duplicated code block (29 code lines, 3 occurrences): \"public function summarise(array $rows, string $mode, int $limit): array...\" \u2014 also at src/Cart.php:17-46, src/Multi.php:8-37"
+-                    },
+-                    "properties": {
+-                        "view": null
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "duplication.clone:file:src/Copy.php:9abeac993b22ce02"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Copy.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 9,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ],
+-                    "relatedLocations": [
+-                        {
+-                            "id": 0,
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Cart.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 17,
+-                                    "startColumn": 1
+-                                }
+-                            },
+-                            "message": {
+-                                "text": "Related location"
+-                            }
+-                        },
+-                        {
+-                            "id": 1,
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Multi.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 8,
+-                                    "startColumn": 1
+-                                }
+-                            },
+-                            "message": {
+-                                "text": "Related location"
+-                            }
+-                        }
+-                    ]
+-                },
+-                {
+-                    "ruleId": "duplication.clone",
+-                    "ruleIndex": 1,
+-                    "level": "warning",
+-                    "message": {
+-                        "text": "Duplicated code block (29 code lines, 3 occurrences): \"public function summarise(array $rows, string $mode, int $limit): array...\" \u2014 also at src/Cart.php:17-46, src/Copy.php:9-38"
+-                    },
+-                    "properties": {
+-                        "view": null
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "duplication.clone:file:src/Multi.php:9abeac993b22ce02"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Multi.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 8,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ],
+-                    "relatedLocations": [
+-                        {
+-                            "id": 0,
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Cart.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 17,
+-                                    "startColumn": 1
+-                                }
+-                            },
+-                            "message": {
+-                                "text": "Related location"
+-                            }
+-                        },
+-                        {
+-                            "id": 1,
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Copy.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 9,
+-                                    "startColumn": 1
+-                                }
+-                            },
+-                            "message": {
+-                                "text": "Related location"
+-                            }
+-                        }
+-                    ]
+-                },
+-                {
+-                    "ruleId": "duplication.clone",
+-                    "ruleIndex": 1,
+-                    "level": "warning",
+-                    "message": {
+-                        "text": "Duplicated code block (26 code lines, 4 occurrences): \"$result = []; $index = 0; foreach ($rows as $key => $row) {\" \u2014 also at src/Copy.php:11-37, src/Multi.php:10-36, src/NoDeclarations.php:5-31"
+-                    },
+-                    "properties": {
+-                        "view": null
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "duplication.clone:file:src/Cart.php:67a5bf2ce9e4b7fa"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Cart.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 19,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ],
+-                    "relatedLocations": [
+-                        {
+-                            "id": 0,
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Copy.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 11,
+-                                    "startColumn": 1
+-                                }
+-                            },
+-                            "message": {
+-                                "text": "Related location"
+-                            }
+-                        },
+-                        {
+-                            "id": 1,
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Multi.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 10,
+-                                    "startColumn": 1
+-                                }
+-                            },
+-                            "message": {
+-                                "text": "Related location"
+-                            }
+-                        },
+-                        {
+-                            "id": 2,
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/NoDeclarations.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 5,
+-                                    "startColumn": 1
+-                                }
+-                            },
+-                            "message": {
+-                                "text": "Related location"
+-                            }
+-                        }
+-                    ]
+-                },
+-                {
+-                    "ruleId": "duplication.clone",
+-                    "ruleIndex": 1,
+-                    "level": "warning",
+-                    "message": {
+-                        "text": "Duplicated code block (26 code lines, 4 occurrences): \"$result = []; $index = 0; foreach ($rows as $key => $row) {\" \u2014 also at src/Cart.php:19-45, src/Multi.php:10-36, src/NoDeclarations.php:5-31"
+-                    },
+-                    "properties": {
+-                        "view": null
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "duplication.clone:file:src/Copy.php:67a5bf2ce9e4b7fa"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Copy.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 11,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ],
+-                    "relatedLocations": [
+-                        {
+-                            "id": 0,
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Cart.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 19,
+-                                    "startColumn": 1
+-                                }
+-                            },
+-                            "message": {
+-                                "text": "Related location"
+-                            }
+-                        },
+-                        {
+-                            "id": 1,
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Multi.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 10,
+-                                    "startColumn": 1
+-                                }
+-                            },
+-                            "message": {
+-                                "text": "Related location"
+-                            }
+-                        },
+-                        {
+-                            "id": 2,
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/NoDeclarations.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 5,
+-                                    "startColumn": 1
+-                                }
+-                            },
+-                            "message": {
+-                                "text": "Related location"
+-                            }
+-                        }
+-                    ]
+-                },
+-                {
+-                    "ruleId": "duplication.clone",
+-                    "ruleIndex": 1,
+-                    "level": "warning",
+-                    "message": {
+-                        "text": "Duplicated code block (26 code lines, 4 occurrences): \"$result = []; $index = 0; foreach ($rows as $key => $row) {\" \u2014 also at src/Cart.php:19-45, src/Copy.php:11-37, src/NoDeclarations.php:5-31"
+-                    },
+-                    "properties": {
+-                        "view": null
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "duplication.clone:file:src/Multi.php:67a5bf2ce9e4b7fa"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Multi.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 10,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ],
+-                    "relatedLocations": [
+-                        {
+-                            "id": 0,
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Cart.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 19,
+-                                    "startColumn": 1
+-                                }
+-                            },
+-                            "message": {
+-                                "text": "Related location"
+-                            }
+-                        },
+-                        {
+-                            "id": 1,
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Copy.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 11,
+-                                    "startColumn": 1
+-                                }
+-                            },
+-                            "message": {
+-                                "text": "Related location"
+-                            }
+-                        },
+-                        {
+-                            "id": 2,
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/NoDeclarations.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 5,
+-                                    "startColumn": 1
+-                                }
+-                            },
+-                            "message": {
+-                                "text": "Related location"
+-                            }
+-                        }
+-                    ]
+-                },
+-                {
+-                    "ruleId": "annotation.unresolved-directive",
+-                    "ruleIndex": 2,
+-                    "level": "error",
+-                    "message": {
+-                        "text": "Suppression \"no.such.rule\" addresses no channel. No declared name is close to it. Prose belongs after \"--\"."
+-                    },
+-                    "properties": {
+-                        "view": null
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "annotation.unresolved-directive:file:src/Cart.php"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Cart.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 8,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ]
+-                }
+-            ],
+-            "invocations": [
+-                {
+-                    "executionSuccessful": true,
+-                    "toolExecutionNotifications": [
+-                        {
+-                            "level": "note",
+-                            "message": {
+-                                "text": "2 finding(s) outside the --namespace/--class selection (1 error(s), 1 warning(s), 0 info) are not listed in this report; the exit code is resolved over them as well."
+-                            },
+-                            "descriptor": {
+-                                "id": "QMX-DRILL-DOWN-OUT-OF-SCOPE"
+-                            },
+-                            "properties": {
+-                                "identities": [
+-                                    {
+-                                        "channel": "code-smell.eval",
+-                                        "subject": "declaration:callable:Other\\Outside::run@src/Outside.php",
+-                                        "view": null,
+-                                        "occurrence": "cb4db382fbd60b86",
+-                                        "edge": null,
+-                                        "severity": "error"
+-                                    },
+-                                    {
+-                                        "channel": "duplication.clone",
+-                                        "subject": "file:src/NoDeclarations.php",
+-                                        "view": null,

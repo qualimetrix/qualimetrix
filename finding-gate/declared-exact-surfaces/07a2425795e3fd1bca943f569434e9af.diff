@@ -1,0 +1,144 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 27953
++visible 26321
+@@ -167,3 +167,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -194,3 +191,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -223,3 +217,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -250,3 +241,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -279,3 +267,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -306,3 +291,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -335,3 +317,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -362,3 +341,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -391,3 +367,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -418,3 +391,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -447,3 +417,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -460,3 +427,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -475,3 +439,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -488,3 +449,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -517,3 +475,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -545,3 +500,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -572,3 +524,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -609,1 +558,1 @@
+-invocation-format:sarif 27953
++invocation-format:sarif 26321
+@@ -775,3 +724,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -802,3 +748,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -831,3 +774,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -858,3 +798,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -887,3 +824,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -914,3 +848,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -943,3 +874,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -970,3 +898,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -999,3 +924,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -1026,3 +948,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -1055,3 +974,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -1068,3 +984,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -1083,3 +996,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -1096,3 +1006,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -1125,3 +1032,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -1153,3 +1057,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -1180,3 +1081,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null

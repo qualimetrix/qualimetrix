@@ -1,0 +1,27 @@
+--- candidate
++++ reference (mapped)
+@@ -1,14 +1,10 @@
+-visible 422
+-src/Client.php:11: warning[architecture.internal-access]: Layer "client" depends on a class that layer "service" does not expose (Corpus\Access\Client → Corpus\Access\Service, instantiates) (Client)
+-
+-Qualimetrix dev-main: 0 error(s), 1 warning(s) in 2 file(s)
+-Analysis complete: 2 analyzed, 0 generated file(s) excluded.
+-Technical debt: 15min
+-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+-
+-invocation-format:text 422
+-src/Client.php:11: warning[architecture.internal-access]: Layer "client" depends on a class that layer "service" does not expose (Corpus\Access\Client → Corpus\Access\Service, instantiates) (Client)
+-
+-Qualimetrix dev-main: 0 error(s), 1 warning(s) in 2 file(s)
+-Analysis complete: 2 analyzed, 0 generated file(s) excluded.
+-Technical debt: 15min
++visible 219
++Qualimetrix dev-main: 0 error(s), 0 warning(s) in 2 file(s)
++Analysis complete: 2 analyzed, 0 generated file(s) excluded.
++Technical debt: 0min
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-format:text 219
++Qualimetrix dev-main: 0 error(s), 0 warning(s) in 2 file(s)
++Analysis complete: 2 analyzed, 0 generated file(s) excluded.
++Technical debt: 0min

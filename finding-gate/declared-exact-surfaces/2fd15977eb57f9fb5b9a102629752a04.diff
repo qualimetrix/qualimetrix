@@ -1,0 +1,11 @@
+--- candidate
++++ reference (mapped)
+@@ -1,5 +1,3 @@
+-visible 224
+-::warning file=src/Client.php,line=11,title=architecture.internal-access::View "default": Layer "client" depends on a class that layer "service" does not expose (Corpus\Access\Client → Corpus\Access\Service, instantiates)
+-
+-invocation-format:github 224
+-::warning file=src/Client.php,line=11,title=architecture.internal-access::View "default": Layer "client" depends on a class that layer "service" does not expose (Corpus\Access\Client → Corpus\Access\Service, instantiates)
++visible 0
++
++invocation-format:github 0

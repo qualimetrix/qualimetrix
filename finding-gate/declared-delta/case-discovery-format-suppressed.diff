@@ -1,0 +1,9 @@
+--- candidate
++++ reference (mapped)
+@@ -308,6 +308,0 @@
+-            "producer": "architecture.internal-access",
+-            "reason": "filtered",
+-            "statement": "only_rules: [discovery.unmatched-exclude]",
+-            "layer": "configuration file \"qmx.yaml\""
+-        },
+-        {

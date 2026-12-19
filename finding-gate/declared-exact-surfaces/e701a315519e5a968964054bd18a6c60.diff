@@ -1,0 +1,17 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 3038
++visible 3039
+@@ -43,4 +43,4 @@
+-Hints: --detail to list violations (up to 200; --detail=all for every one) | --namespace='subtree:Corpus\StderrWarning' to drill down | declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
+-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+-
+-invocation-format:summary 3038
++Hints: --detail to list violations (up to 200; --detail=all for every one) | --namespace='subtree:Corpus\StderrWarning' to drill down | declare architecture layers to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-format:summary 3039
+@@ -88,1 +88,1 @@
+-Hints: --detail to list violations (up to 200; --detail=all for every one) | --namespace='subtree:Corpus\StderrWarning' to drill down | declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
++Hints: --detail to list violations (up to 200; --detail=all for every one) | --namespace='subtree:Corpus\StderrWarning' to drill down | declare architecture layers to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report

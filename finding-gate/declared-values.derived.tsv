@@ -1,0 +1,5 @@
+kind	key	subject	from	to
+exit	check	case:view-refinement|check:output	0	2
+exit	check	case:view-refinement|format:json	0	2
+exit	check	case:view-refinement|format:metrics	0	2
+exit	check	case:view-refinement|format:suppressed	0	2
