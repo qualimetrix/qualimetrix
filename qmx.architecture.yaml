@@ -1205,6 +1205,8 @@ architecture:
         - 'Qualimetrix\Core\Ast\SuperglobalRead'
         - 'Qualimetrix\Core\Ast\VariableScope\LocalScope'
         - 'Qualimetrix\Core\Ast\VariableScope\VariableRebinding'
+        - 'Qualimetrix\Core\Graph\ShortestCycle'
+        - 'Qualimetrix\Core\Graph\StronglyConnectedComponents'
         - 'Qualimetrix\Core\Observation\WorseDirection'
         - 'Qualimetrix\Core\Pattern\CompiledSelector'
         - 'Qualimetrix\Core\Pattern\NamespaceMatcher'

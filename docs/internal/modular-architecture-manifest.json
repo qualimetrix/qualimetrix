@@ -20381,6 +20381,30 @@
         }
       ]
     },
+    "Qualimetrix\\Core\\Graph\\ShortestCycle": {
+      "path": "src/Core/Graph/ShortestCycle.php",
+      "kind": "class",
+      "owner": "Core.Neutral",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Analysis.Evidence.CircularDependency",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CircularDependency\\CircularDependencyDetector"
+        }
+      ]
+    },
+    "Qualimetrix\\Core\\Graph\\StronglyConnectedComponents": {
+      "path": "src/Core/Graph/StronglyConnectedComponents.php",
+      "kind": "class",
+      "owner": "Core.Neutral",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Analysis.Evidence.CircularDependency",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CircularDependency\\CircularDependencyDetector"
+        }
+      ]
+    },
     "Qualimetrix\\Core\\Observation\\WorseDirection": {
       "path": "src/Core/Observation/WorseDirection.php",
       "kind": "enum",

@@ -119,6 +119,9 @@ Core/
 ├── Profiler/
 │   └── Contract/
 │       └── ProfilerInterface.php  # Neutral instrumentation vocabulary
+├── Graph/       # Directed graph algorithms over opaque string IDs
+│   ├── StronglyConnectedComponents.php  # Iterative Tarjan, including reachable singletons
+│   └── ShortestCycle.php  # Shortest nontrivial cycle through a vertex, deterministic ties
 ├── SourceText/  # SourceBytes: UTF-8 publication and reversible byte representation
 │   └── SourceBytes.php
 ├── Symbol/
