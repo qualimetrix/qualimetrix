@@ -335,6 +335,11 @@ anonymous-class methods and expressions outside methods are excluded.
 Unread traits contribute no guessed methods to `M`; unresolved invoked targets
 use the fallback described below.
 
+RFC checks trait adaptations in declaration order before resolving calls.
+If an adaptation fails, Qualimetrix excludes its file and retries. A file
+may also define a trait used elsewhere, so fix the reported errors and rerun
+before comparing results from incomplete analyses.
+
 - `coupling.rfc-own` is the size of `M`.
 - `coupling.rfc-external` counts distinct directly invoked responses outside
   `M`, including directly called inherited methods. “External” here means

@@ -60,8 +60,18 @@ final class RfcGlobalCollector implements GlobalContextCollectorInterface
 
     public function calculate(DependencyGraphInterface $graph, MetricRepositoryInterface $repository): void
     {
-        $resolver = new RfcResponseResolver(new RfcDeclarationIndex($graph, $repository));
-        foreach ($resolver->declarations() as $declaration) {
+        $index = new RfcDeclarationIndex($graph, $repository);
+        $resolver = new RfcResponseResolver($index);
+        $declarations = $index->declarations();
+        // A call can resolve a later consumer first. Refusing its file can
+        // remove a trait needed to diagnose an earlier consumer on retry.
+        foreach ($graph->getClassLikeDeclarations() as $fact) {
+            $consumer = $declarations[$fact->declaration->toCanonical()] ?? null;
+            if ($consumer !== null && $consumer->uses !== []) {
+                $resolver->prepareComposition($consumer);
+            }
+        }
+        foreach ($declarations as $declaration) {
             $counts = $resolver->counts($declaration);
             $subject = MetricSubject::declaration($declaration->declaration);
             $repository->addSubjectScalar($subject, MetricName::COUPLING_RFC, $counts['own'] + $counts['external']);

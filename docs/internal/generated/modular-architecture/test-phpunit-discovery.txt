@@ -12977,6 +12977,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandTest::itExplainsWhenOneFileCannotDisambiguateAClassSelection
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandTest::itKeepsPopulationBoundariesAndUnconfiguredArchitectureOutOfTheIncompleteWarning
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandTest::itRefusesAnAmbiguousClassSelectionWithBothDeclarations
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandTest::itRefusesInvalidTraitConsumersInDeclarationOrderRegardlessOfCalls
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandTest::itRefusesOnlyTheFileWithConflictingTraitComposition
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandTest::itRespectsExcludeOption
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandTest::itRunsHealthFormatWithComputedMetrics

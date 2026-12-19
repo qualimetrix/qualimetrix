@@ -51,8 +51,8 @@ final class RfcDeclarationIndex
         return \count($choices) === 1 ? $choices[0] : ($choices === [] ? $name : null);
     }
 
-    /** @return iterable<RfcDeclarationFacts> */
-    public function declarations(): iterable
+    /** @return array<string, RfcDeclarationFacts> Exact declaration key => facts. */
+    public function declarations(): array
     {
         return $this->declarations;
     }

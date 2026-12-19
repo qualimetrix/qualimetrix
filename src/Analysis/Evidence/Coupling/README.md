@@ -652,3 +652,6 @@ builder receives the same full declaration used by its invocation.
 Invalid trait method composition carries the exact declaration through
 `TraitCompositionFailure`; Run refuses that source file and publishes the rest
 of the analysis with incomplete coverage.
+RFC resolves trait consumers in graph declaration order before inspecting
+calls. Both passes use the same effective-member cache. A call to a later
+consumer cannot cause its file to be refused first.

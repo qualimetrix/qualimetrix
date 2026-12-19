@@ -195,6 +195,8 @@ What follows from the decision: trade-offs, constraints, and implications.
 - [0144 — A Capture in a Branch Is Invoked in That Branch](0144-a-capture-in-a-branch-is-invoked-in-that-branch.md) — a capture in a branch of a conditional the pipe or an immediate call runs is the call of that branch, as in the direct spelling; unreachable code alone needs every branch to end the run.
 - [0145 — Another Own Object Is a Reference, and Own-Name Calls Are Edges](0145-another-own-object-is-a-reference-and-own-name-calls-are-edges.md) — `Own::m()` and `$this::m()` are LCOM4 edges like `self::m()`; a call on another object of decidable class keeps an initialization helper without an edge; terminality follows every always-evaluated operand; an `@` over several allowed functions is allowed; a named argument is a keyed credential literal.
 
+- [0146 — Check trait consumers before resolving calls](0146-trait-failure-order.md) — a call cannot change the first RFC composition failure and the files that survive retry.
+
 ## Superseded history
 
 - [0008 — ArchitectureProcessor Service](0008-architecture-processor-service.md) — replaced by the capability-oriented topology in ADR 0022.
