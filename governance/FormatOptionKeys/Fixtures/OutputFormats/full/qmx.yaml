@@ -14,4 +14,4 @@ architecture:
   allow:
     service: []
     repository: []
-  coverage-gap: error
+  coverage: error

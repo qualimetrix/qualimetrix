@@ -19,8 +19,6 @@ use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerLifecycle;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
@@ -29,6 +27,8 @@ use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\DeclaredLayerReach
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationValidator;
 use Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationOptions;
 use Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule;
+use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\DeclarationOrdinal;
 use Qualimetrix\Core\Symbol\DeclarationPath;
@@ -257,7 +257,7 @@ final class PendingLayerDiagnosticsTest extends TestCase
      */
     private function analyze(array $layers, array $logicalClasses, array $dependencies = [], array $emptyTemplateNames = []): array
     {
-        $architecture = new ArchitectureConfiguration(
+        $architecture = new ViewDefinition(
             new LayerRegistry($layers),
             AllowListBuilder::policyFromExactMap(
                 array_fill_keys(array_map(static fn(LayerDefinition $l): string => $l->name(), $layers), []),

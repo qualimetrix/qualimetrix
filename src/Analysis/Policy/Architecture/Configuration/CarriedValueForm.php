@@ -7,6 +7,7 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Configuration;
 use InvalidArgumentException;
 
 use LogicException;
+
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\InvalidSelectorException;
@@ -16,6 +17,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\CapturePattern;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\InvalidLayerDefinitionException;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 
 /**
  * Context-free value forms for {@see ArchitectureSection}, judged in each
@@ -56,7 +58,7 @@ final class CarriedValueForm
      */
     public static function maxExpandedLayers(SectionSpot $spot): int
     {
-        $value = $spot->value() ?? ArchitectureConfiguration::DEFAULT_MAX_EXPANDED_LAYERS;
+        $value = $spot->value() ?? ViewSet::DEFAULT_MAX_EXPANDED_LAYERS;
         if (!\is_int($value)) {
             throw new LogicException('The configuration engine admits only an integer as architecture.max_expanded_layers.');
         }
@@ -65,7 +67,7 @@ final class CarriedValueForm
             throw $spot->refusal(\sprintf(
                 'architecture.max_expanded_layers: must be a positive integer (>= 1) — the cumulative ceiling on template-layer expansions. Got %d. Omit the key to use the default of %d, or set a higher integer if your config legitimately produces more layers.',
                 $value,
-                ArchitectureConfiguration::DEFAULT_MAX_EXPANDED_LAYERS,
+                ViewSet::DEFAULT_MAX_EXPANDED_LAYERS,
             ));
         }
 

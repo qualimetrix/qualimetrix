@@ -18,8 +18,6 @@ use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
@@ -29,6 +27,8 @@ use Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\ClassEvidenceWalk;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\ClassWalkEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassOptions;
+use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\DeclarationOrdinal;
 use Qualimetrix\Core\Symbol\DeclarationPath;
@@ -358,14 +358,14 @@ final class CoverageDiagnosticsTest extends TestCase
      * @param array<string, list<string>> $layers
      * @param array<string, list<string>> $allow
      */
-    private function buildArchitecture(array $layers, array $allow, CoverageMode $coverage): ArchitectureConfiguration
+    private function buildArchitecture(array $layers, array $allow, CoverageMode $coverage): ViewDefinition
     {
         $definitions = [];
         foreach ($layers as $name => $patterns) {
             $definitions[] = new LayerDefinition($name, new MembershipSpec($patterns));
         }
 
-        return new ArchitectureConfiguration(
+        return new ViewDefinition(
             new LayerRegistry($definitions),
             AllowListBuilder::policyFromExactMap($allow),
             $coverage,
@@ -406,7 +406,7 @@ final class CoverageDiagnosticsTest extends TestCase
     /** @param list<string> $logicalClasses */
     private function buildContext(
         ?DependencyGraphInterface $graph,
-        ?ArchitectureConfiguration $architecture,
+        ?ViewDefinition $architecture,
         array $logicalClasses = [],
     ): AnalysisContext {
         $repository = new InMemoryMetricRepository();

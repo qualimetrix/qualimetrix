@@ -18,7 +18,7 @@ Qualimetrix\Analysis\Configuration\Contract\Document\Schema\IntegerJudgement	Ana
 Qualimetrix\Analysis\Configuration\Contract\Document\Schema\LiteralHint	Analysis.Configuration	2	2
 Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NameVocabulary	Analysis.Configuration	4	3
 Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NodeSchema	Analysis.Configuration	17	10
-Qualimetrix\Analysis\Configuration\Contract\Document\Schema\RefusedName	Analysis.Configuration	2	2
+Qualimetrix\Analysis\Configuration\Contract\Document\Schema\RefusedName	Analysis.Configuration	3	3
 Qualimetrix\Analysis\Configuration\Contract\Document\Schema\ScalarForm	Analysis.Configuration	13	9
 Qualimetrix\Analysis\Configuration\Contract\Document\Schema\SchemaWordSet	Analysis.Configuration	5	5
 Qualimetrix\Analysis\Configuration\Contract\Document\Schema\SectionDeclaration	Analysis.Configuration	11	9

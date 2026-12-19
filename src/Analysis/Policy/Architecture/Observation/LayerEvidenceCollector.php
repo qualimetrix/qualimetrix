@@ -8,7 +8,7 @@ use LogicException;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use WeakMap;
 
 /** Collects and memoizes one run's class-side and edge-side layer evidence. */
@@ -90,7 +90,7 @@ final class LayerEvidenceCollector
             || $this->layerDeclaration->isEnabled();
     }
 
-    private function preparedArchitecture(): ArchitectureConfiguration
+    private function preparedArchitecture(): ViewDefinition
     {
         return $this->processor->getPreparedConfiguration()
             ?? throw new LogicException(

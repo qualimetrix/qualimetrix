@@ -791,7 +791,7 @@ final class LayerAssignmentCommandTest extends TestCase
             . "      patterns: ['App\\{module}\\**']\n"
             . "  allow:\n"
             . "    'mod-{module}': []\n"
-            . "  coverage-gap: ignore\n",
+            . "  coverage: ignore\n",
         );
 
         $workingDirectory = getcwd();
@@ -1374,7 +1374,7 @@ final class LayerAssignmentCommandTest extends TestCase
         file_put_contents($configPath, "paths: ['{$sourcePath}']\narchitecture:\n  layers:\n"
             . "    - name: web\n      patterns: ['App\\Web\\**']\n"
             . "    - name: infra\n      patterns: ['App\\**']\n      exclude:\n        extends: ['Vendor\\Lib\\Base']\n"
-            . "  allow:\n    web: []\n    infra: []\n  coverage-gap: ignore\n");
+            . "  allow:\n    web: []\n    infra: []\n  coverage: ignore\n");
         $this->declareClassExtending('App\\Web\\OrderController', 'Vendor\\Lib\\Middle');
 
         $text = $this->newTester();
@@ -1410,7 +1410,7 @@ final class LayerAssignmentCommandTest extends TestCase
             . "    - name: repo2\n      patterns: ['App\\Web\\OrderController']\n      exclude:\n        implements: ['Some\\Iface']\n"
             . "    - name: repos\n      patterns: ['App\\Web\\**']\n"
             . "    - name: legacy\n      patterns: ['App\\Web\\Order*']\n"
-            . "  allow:\n    hand: []\n    app: []\n    repo2: []\n    repos: []\n    legacy: []\n  coverage-gap: ignore\n");
+            . "  allow:\n    hand: []\n    app: []\n    repo2: []\n    repos: []\n    legacy: []\n  coverage: ignore\n");
         $this->declareClassExtending('App\\Web\\OrderController', 'Vendor\\Lib\\Middle');
 
         $text = $this->newTester();
@@ -1473,7 +1473,7 @@ final class LayerAssignmentCommandTest extends TestCase
         file_put_contents($configPath, "paths: ['{$sourcePath}']\narchitecture:\n  layers:\n"
             . "    - name: preferred\n      patterns: ['App\\**']\n      exclude:\n        suffix: ['Legacy']\n"
             . "    - name: remainder\n      patterns: ['App\\**']\n"
-            . "  allow:\n    preferred: []\n    remainder: []\n  coverage-gap: ignore\n");
+            . "  allow:\n    preferred: []\n    remainder: []\n  coverage: ignore\n");
         $this->declareClasses(['App\\Current']);
 
         $text = $this->newTester();
@@ -1546,7 +1546,7 @@ final class LayerAssignmentCommandTest extends TestCase
             . "    - name: web\n      extends: ['Vendor\\Lib\\Base']\n"
             . $catchAll
             . "  allow:\n    web: []\n" . $allow
-            . "  coverage-gap: ignore\n";
+            . "  coverage: ignore\n";
 
         $path = $this->tempDir . '/qmx-' . bin2hex(random_bytes(6)) . '.yaml';
         file_put_contents($path, $yaml);
@@ -1567,7 +1567,7 @@ final class LayerAssignmentCommandTest extends TestCase
             . "    - name: repos\n      patterns: ['App\\Web\\**']\n"
             . ($withLegacy ? "    - name: legacy\n      patterns: ['App\\Web\\OrderController']\n" : '')
             . "  allow:\n    app: []\n    repos: []\n" . ($withLegacy ? "    legacy: []\n" : '')
-            . "  coverage-gap: ignore\n";
+            . "  coverage: ignore\n";
 
         $path = $this->tempDir . '/qmx-' . bin2hex(random_bytes(6)) . '.yaml';
         file_put_contents($path, $yaml);
@@ -1682,7 +1682,7 @@ final class LayerAssignmentCommandTest extends TestCase
      *
      * Uses the current schema: `architecture.layers` is an ordered list
      * of `{name, patterns}` entries (declaration order matters), with a
-     * matching `allow: { name: [] }` map and `coverage-gap: ignore`.
+     * matching `allow: { name: [] }` map and `coverage: ignore`.
      *
      * @param list<array{0: string, 1: list<string>}> $layers Ordered list of
      *                                                        `[layerName, [patterns…]]` tuples.
@@ -1701,7 +1701,7 @@ final class LayerAssignmentCommandTest extends TestCase
         // is independent of the file set, so the tree holds only the classes a
         // test declares through `declareClasses()` and discovery stays fast.
         $sourcePath = $this->sourcePath();
-        $yaml = "paths: ['{$sourcePath}']\narchitecture:\n  layers:\n{$layerYaml}  allow:\n{$allowYaml}  coverage-gap: ignore\n";
+        $yaml = "paths: ['{$sourcePath}']\narchitecture:\n  layers:\n{$layerYaml}  allow:\n{$allowYaml}  coverage: ignore\n";
 
         $path = $this->tempDir . '/qmx-' . bin2hex(random_bytes(6)) . '.yaml';
         file_put_contents($path, $yaml);

@@ -38,7 +38,7 @@ final class LayerDeclarationWritersIntegrationTest extends TestCase
               patterns: ['Sample\NoSubject\**']
             - name: 'module-{module}'
               patterns: ['Sample\NoModule\{module}\**']
-          coverage-gap: ignore
+          coverage: ignore
         YAML;
 
     private string $fixture = '';

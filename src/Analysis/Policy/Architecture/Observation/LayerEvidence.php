@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Observation;
 
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\KnownTypes;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MatchedCriterionKind;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 
 /**
  * Everything one run's walk over the classes and the dependency graph
@@ -20,7 +20,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\MatchedCriterionKind;
 final readonly class LayerEvidence
 {
     /**
-     * @param ArchitectureConfiguration $architecture The prepared configuration the walk read.
+     * @param ViewDefinition $architecture The prepared configuration the walk read.
      * @param list<ForbiddenEdge> $forbiddenEdges Edges the allow-list rejects, in graph order.
      *                                            The allow-list test is a pure function of the
      *                                            policy and is applied during the walk so the
@@ -67,7 +67,7 @@ final readonly class LayerEvidence
       * @qmx-threshold code-smell.long-parameter-list 11 -- Assignments, coverage, exclusions and shadow evidence must refer to the same completed layer-policy observation.
      */
     public function __construct(
-        public ArchitectureConfiguration $architecture,
+        public ViewDefinition $architecture,
         public array $forbiddenEdges,
         public array $assignedHits,
         public array $symbolSets,
@@ -273,7 +273,7 @@ final readonly class LayerEvidence
     }
 
     /** @return array<string, string> authored pattern => suggested spelling */
-    private static function patternSuggestions(KnownTypes $knownTypes, ArchitectureConfiguration $configuration, string $layerName): array
+    private static function patternSuggestions(KnownTypes $knownTypes, ViewDefinition $configuration, string $layerName): array
     {
         foreach ($configuration->registry()->definitions() as $definition) {
             if ($definition->name() !== $layerName) {

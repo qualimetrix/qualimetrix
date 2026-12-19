@@ -6,11 +6,12 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Configuration;
 
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureConfigurationWarning;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ResolvedArchitecturePolicyInterface;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 
 /**
- * Result of {@see ArchitectureConfigurationFactory::fromArray()}.
+ * Result of {@see ArchitectureConfigurationFactory::fromResolved()}.
  *
- * Bundles the typed {@see ArchitectureConfiguration} with the non-fatal
+ * Bundles the typed {@see ViewSet} with the non-fatal
  * {@see ArchitectureConfigurationWarning}s produced while Architecture consumes
  * its contributions from the neutral Configuration document. RuntimeConfigurator
  * invokes that consumption after configuring the user logger and logs the returned
@@ -22,7 +23,7 @@ final readonly class ArchitectureFactoryResult implements ResolvedArchitecturePo
      * @param list<ArchitectureConfigurationWarning> $warnings Non-fatal warnings emitted while resolving the architecture configuration.
      */
     public function __construct(
-        public ArchitectureConfiguration $configuration,
+        public ViewSet $views,
         public array $warnings = [],
     ) {}
 

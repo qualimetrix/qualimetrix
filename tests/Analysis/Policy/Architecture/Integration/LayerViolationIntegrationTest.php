@@ -10,10 +10,10 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitecturePolicyConfiguratorInterface;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationValidator;
 use Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule;
+use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureViolationProjector;
@@ -102,7 +102,7 @@ final class LayerViolationIntegrationTest extends TestCase
         $architecture = [
             'layers' => [['name' => 'controller', 'patterns' => ['Fixtures\\Sample\\Controller']]],
             'allow' => ['controller' => []],
-            'coverage-gap' => 'warn',
+            'coverage' => 'warn',
         ];
 
         $result = $this->analyze($architecture);
@@ -164,7 +164,7 @@ final class LayerViolationIntegrationTest extends TestCase
         $architecture = [
             'layers' => [['name' => 'controller', 'patterns' => ['Fixtures\\Sample\\Controller']]],
             'allow' => ['controller' => []],
-            'coverage-gap' => 'ignore',
+            'coverage' => 'ignore',
         ];
 
         $result = $this->analyze($architecture);
@@ -209,7 +209,7 @@ final class LayerViolationIntegrationTest extends TestCase
                 'repository' => ['domain'],
                 'domain' => [],
             ],
-            'coverage-gap' => $coverage->value,
+            'coverage' => $coverage->value,
         ];
     }
 

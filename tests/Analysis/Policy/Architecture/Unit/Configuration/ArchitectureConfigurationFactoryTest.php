@@ -9,11 +9,11 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureFactoryResult;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureConfigurationWarning;
+use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
 
@@ -24,11 +24,11 @@ use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
  * Cases retained here verify that:
  * - The factory composes its validation pipeline in the expected order.
  * - Top-level structural validation (`architecture:` key shape) is enforced.
- * - The result object carries both the {@see ArchitectureConfiguration} and
+ * - The result object carries both the {@see ViewDefinition} and
  *   its non-fatal warning values.
  */
 #[CoversClass(ArchitectureConfigurationFactory::class)]
-#[CoversClass(ArchitectureConfiguration::class)]
+#[CoversClass(ViewDefinition::class)]
 #[CoversClass(ArchitectureFactoryResult::class)]
 #[CoversClass(ArchitectureConfigurationWarning::class)]
 final class ArchitectureConfigurationFactoryTest extends TestCase
@@ -49,9 +49,7 @@ final class ArchitectureConfigurationFactoryTest extends TestCase
     {
         $result = $this->factory->fromResolved(ArchitectureDocument::file([]));
 
-        self::assertTrue($result->configuration->isEmpty());
-        self::assertSame(CoverageMode::Ignore, $result->configuration->coverage());
-        self::assertSame([], $result->configuration->registry()->layerNames());
+        self::assertSame([], $result->views->all());
         self::assertSame([], $result->warnings);
     }
 
@@ -64,8 +62,8 @@ final class ArchitectureConfigurationFactoryTest extends TestCase
             ],
         ]));
 
-        self::assertFalse($result->configuration->isEmpty());
-        self::assertSame(['controller'], $result->configuration->registry()->layerNames());
+        self::assertFalse($result->views->get('default')->isEmpty());
+        self::assertSame(['controller'], $result->views->get('default')->registry()->layerNames());
         self::assertSame([], $result->warnings);
     }
 
@@ -76,7 +74,7 @@ final class ArchitectureConfigurationFactoryTest extends TestCase
             'layers' => [['name' => 'controller', 'patterns' => ['App\\Controller']]],
         ]));
 
-        self::assertSame(' Written by configuration file "/project/qmx.yaml".', $result->configuration->layerWritersSentence());
+        self::assertSame(' Written by configuration file "/project/qmx.yaml".', $result->views->get('default')->layerWritersSentence());
     }
 
     #[Test]
@@ -87,8 +85,8 @@ final class ArchitectureConfigurationFactoryTest extends TestCase
             ['layers' => [['name' => 'controller', 'patterns' => ['App\\Controller']]]],
         ));
 
-        self::assertSame(['controller'], $result->configuration->registry()->layerNames());
-        self::assertSame(' Written by configuration file "/project/qmx.yaml".', $result->configuration->layerWritersSentence());
+        self::assertSame(['controller'], $result->views->get('default')->registry()->layerNames());
+        self::assertSame(' Written by configuration file "/project/qmx.yaml".', $result->views->get('default')->layerWritersSentence());
     }
 
     #[Test]
@@ -96,19 +94,18 @@ final class ArchitectureConfigurationFactoryTest extends TestCase
     {
         $result = $this->factory->fromResolved(ArchitectureDocument::stacked(
             ['layers' => [['name' => 'controller', 'patterns' => ['App\\Controller']]]],
-            ['coverage-gap' => 'warn'],
+            ['coverage' => 'warn'],
         ));
 
-        self::assertSame(' Written by preset "preset-0".', $result->configuration->layerWritersSentence());
+        self::assertSame(' Written by preset "preset-0".', $result->views->get('default')->layerWritersSentence());
     }
 
     #[Test]
     public function itNamesNoWriterWhenNoLayerIsDeclared(): void
     {
-        $result = $this->factory->fromResolved(ArchitectureDocument::file(['coverage-gap' => 'ignore']));
+        $result = $this->factory->fromResolved(ArchitectureDocument::file(['coverage' => 'ignore']));
 
-        self::assertNull($result->configuration->layerWriters);
-        self::assertSame('', $result->configuration->layerWritersSentence());
+        self::assertSame([], $result->views->all());
     }
 
     #[Test]
@@ -124,10 +121,10 @@ final class ArchitectureConfigurationFactoryTest extends TestCase
                 'controller' => ['service'],
                 'service' => [],
             ],
-            'coverage-gap' => 'warn',
+            'coverage' => 'warn',
         ]));
 
-        $config = $result->configuration;
+        $config = $result->views->get('default');
         self::assertSame(['controller', 'service'], $config->registry()->layerNames());
         self::assertSame(CoverageMode::Warn, $config->coverage());
         self::assertTrue($config->policy()->isAllowed('controller', 'service'));
@@ -154,7 +151,7 @@ final class ArchitectureConfigurationFactoryTest extends TestCase
             ]],
         ));
 
-        self::assertSame(['c'], $result->configuration->registry()->layerNames());
+        self::assertSame(['c'], $result->views->get('default')->registry()->layerNames());
     }
 
     #[Test]
@@ -164,11 +161,11 @@ final class ArchitectureConfigurationFactoryTest extends TestCase
             ['layers' => [
                 ['name' => 'controller', 'patterns' => ['App\\Controller']],
             ]],
-            ['coverage-gap' => 'error'],
+            ['coverage' => 'error'],
         ));
 
-        self::assertSame(['controller'], $result->configuration->registry()->layerNames());
-        self::assertSame(CoverageMode::Error, $result->configuration->coverage());
+        self::assertSame(['controller'], $result->views->get('default')->registry()->layerNames());
+        self::assertSame(CoverageMode::Error, $result->views->get('default')->coverage());
     }
 
     #[Test]
@@ -182,8 +179,8 @@ final class ArchitectureConfigurationFactoryTest extends TestCase
             ['allow' => ['service' => ['repository']]],
         ));
 
-        self::assertTrue($result->configuration->policy()->isAllowed('controller', 'service'));
-        self::assertTrue($result->configuration->policy()->isAllowed('service', 'repository'));
+        self::assertTrue($result->views->get('default')->policy()->isAllowed('controller', 'service'));
+        self::assertTrue($result->views->get('default')->policy()->isAllowed('service', 'repository'));
     }
 
     #[Test]
@@ -193,11 +190,11 @@ final class ArchitectureConfigurationFactoryTest extends TestCase
         // without them; what this test measures is which of the two scalars
         // survives the merge, and that is unchanged by their presence.
         $result = $this->factory->fromResolved(ArchitectureDocument::stacked(
-            ['layers' => $this->mergeRegressionLayers(), 'coverage-gap' => 'warn'],
-            ['coverage-gap' => 'error'],
+            ['layers' => $this->mergeRegressionLayers(), 'coverage' => 'warn'],
+            ['coverage' => 'error'],
         ));
 
-        self::assertSame(CoverageMode::Error, $result->configuration->coverage());
+        self::assertSame(CoverageMode::Error, $result->views->get('default')->coverage());
     }
 
     #[Test]
@@ -211,24 +208,24 @@ final class ArchitectureConfigurationFactoryTest extends TestCase
             ['allow' => ['controller' => ['repository']]],
         ));
 
-        self::assertTrue($result->configuration->policy()->isAllowed('controller', 'repository'));
-        self::assertFalse($result->configuration->policy()->isAllowed('controller', 'service'));
-        self::assertFalse($result->configuration->policy()->isAllowed('controller', 'shared'));
+        self::assertTrue($result->views->get('default')->policy()->isAllowed('controller', 'repository'));
+        self::assertFalse($result->views->get('default')->policy()->isAllowed('controller', 'service'));
+        self::assertFalse($result->views->get('default')->policy()->isAllowed('controller', 'shared'));
     }
 
     #[Test]
     public function itKeepsPresetLayersWhileMergingAllowAndCoverageAcrossContributions(): void
     {
         $result = $this->factory->fromResolved(ArchitectureDocument::stacked(
-            ['layers' => $this->mergeRegressionLayers(), 'coverage-gap' => 'ignore'],
-            ['allow' => ['controller' => ['service']], 'coverage-gap' => 'warn'],
-            ['allow' => ['service' => ['repository']], 'coverage-gap' => 'error'],
+            ['layers' => $this->mergeRegressionLayers(), 'coverage' => 'ignore'],
+            ['allow' => ['controller' => ['service']], 'coverage' => 'warn'],
+            ['allow' => ['service' => ['repository']], 'coverage' => 'error'],
         ));
 
-        self::assertSame(['controller', 'service', 'repository', 'shared'], $result->configuration->registry()->layerNames());
-        self::assertTrue($result->configuration->policy()->isAllowed('controller', 'service'));
-        self::assertTrue($result->configuration->policy()->isAllowed('service', 'repository'));
-        self::assertSame(CoverageMode::Error, $result->configuration->coverage());
+        self::assertSame(['controller', 'service', 'repository', 'shared'], $result->views->get('default')->registry()->layerNames());
+        self::assertTrue($result->views->get('default')->policy()->isAllowed('controller', 'service'));
+        self::assertTrue($result->views->get('default')->policy()->isAllowed('service', 'repository'));
+        self::assertSame(CoverageMode::Error, $result->views->get('default')->coverage());
     }
 
     #[Test]
@@ -304,9 +301,9 @@ final class ArchitectureConfigurationFactoryTest extends TestCase
             ],
         ]));
 
-        self::assertTrue($result->configuration->policy()->isAllowed('application', 'domain'));
-        self::assertTrue($result->configuration->policy()->isAllowed('domain', 'persistence'));
-        self::assertFalse($result->configuration->policy()->isAllowed('persistence', 'application'));
+        self::assertTrue($result->views->get('default')->policy()->isAllowed('application', 'domain'));
+        self::assertTrue($result->views->get('default')->policy()->isAllowed('domain', 'persistence'));
+        self::assertFalse($result->views->get('default')->policy()->isAllowed('persistence', 'application'));
     }
 
     #[Test]
@@ -402,14 +399,14 @@ final class ArchitectureConfigurationFactoryTest extends TestCase
         try {
             $this->factory->fromResolved(ArchitectureDocument::file([
                 'layers' => [['name' => 'a', 'patterns' => ['App\\A']]],
-                'coverage_gapp' => null,
+                'coveragep' => null,
             ]));
             self::fail('Expected ConfigurationRefusal');
         } catch (ConfigurationRefusal $e) {
             self::assertCount(1, $e->sources());
             self::assertSame(ArchitectureDocument::FILE, $e->sources()[0]->locator());
-            self::assertSame('coverage_gapp', $e->position()?->written);
-            self::assertStringContainsString('Unknown key "architecture.coverage_gapp"', $e->getMessage());
+            self::assertSame('coveragep', $e->position()?->written);
+            self::assertStringContainsString('Unknown key "architecture.coveragep"', $e->getMessage());
         }
     }
 
@@ -454,7 +451,7 @@ final class ArchitectureConfigurationFactoryTest extends TestCase
         try {
             $this->factory->fromResolved(ArchitectureDocument::file([
                 'layers' => [['name' => 'core', 'patterns' => ['App\\Core']]],
-                'coverage-gap' => 'verbose',
+                'coverage' => 'verbose',
             ]));
             self::fail('Expected ConfigurationRefusal');
         } catch (ConfigurationRefusal $e) {
@@ -482,7 +479,7 @@ final class ArchitectureConfigurationFactoryTest extends TestCase
             ],
         ]));
 
-        $policy = $result->configuration->policy();
+        $policy = $result->views->get('default')->policy();
 
         self::assertTrue($policy->isAllowed('controller', 'user-repository'));
         self::assertTrue($policy->isAllowed('controller', 'order-repository'));
@@ -504,7 +501,7 @@ final class ArchitectureConfigurationFactoryTest extends TestCase
             ],
         ]));
 
-        $policy = $result->configuration->policy();
+        $policy = $result->views->get('default')->policy();
 
         self::assertTrue($policy->isAllowed('domain-orders', 'shared'));
         self::assertTrue($policy->isAllowed('domain-inventory', 'shared'));
@@ -528,7 +525,7 @@ final class ArchitectureConfigurationFactoryTest extends TestCase
             ],
         ]));
 
-        $policy = $result->configuration->policy();
+        $policy = $result->views->get('default')->policy();
 
         // Policy loaded without failure; glob target matches any layer whose
         // name satisfies the wildcard.
@@ -575,7 +572,7 @@ final class ArchitectureConfigurationFactoryTest extends TestCase
             ],
         ]));
 
-        $policy = $result->configuration->policy();
+        $policy = $result->views->get('default')->policy();
 
         // Same-{m} → allowed.
         self::assertTrue($policy->isAllowed('app-orders', 'domain-orders'));

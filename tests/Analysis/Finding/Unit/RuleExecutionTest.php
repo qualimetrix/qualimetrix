@@ -115,7 +115,7 @@ final class RuleExecutionTest extends TestCase
         $graph = self::createMock(\Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface::class);
         $graph->expects(self::exactly(2))->method('getAllDependencies')->willReturn([]);
         $graph->method('getClassLikeDeclarations')->willReturn([]);
-        $configuration = new \Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration(new \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry([new \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition('app', new \Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec(patterns: ['App']))]), new \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy([]), \Qualimetrix\Analysis\Policy\Architecture\Configuration\CoverageMode::Ignore);
+        $configuration = new \Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition(new \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry([new \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition('app', new \Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec(patterns: ['App']))]), new \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy([]), \Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode::Ignore);
         $processor = \Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ProcessorBuilder::prepared($configuration, $nativeGraph, $repository);
         $lv = new \Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationOptions();
         $ua = new \Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassOptions(\Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassMode::Warn);

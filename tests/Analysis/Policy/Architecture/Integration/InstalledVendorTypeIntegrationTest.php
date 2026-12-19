@@ -133,7 +133,7 @@ final class InstalledVendorTypeIntegrationTest extends TestCase
                   patterns: ['Sample\\**']
               allow:
                 app: [repositories]
-              coverage-gap: ignore
+              coverage: ignore
             YAML . "\n");
 
         $command = (new ContainerFactory())->create()->get(CheckCommand::class);

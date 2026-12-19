@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment;
 
 use LogicException;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentMatch;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentShadowVerdict;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\AnalysedDeclarations;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerMatch;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerShadowing;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
 /** Projects prepared layer state into the facts carried by a debug assignment. */
@@ -41,7 +41,7 @@ final readonly class LayerAssignmentProjection
 
     /** @param list<SymbolPath> $analysedClasses */
     public function __construct(
-        ArchitectureConfiguration $configuration,
+        ViewDefinition $configuration,
         array $analysedClasses,
         SymbolPath $subject,
     ) {

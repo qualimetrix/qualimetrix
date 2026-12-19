@@ -9219,6 +9219,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\AllowValidatorTest::itExpandsDirectValuesInALongFormAllowEntryWithRelations
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\AllowValidatorTest::itLeavesRelationsNullForABareStringAllowTarget
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\AllowValidatorTest::itLetsBareAndLongFormSiblingsBothReachPolicyUnderUnionSemantics
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\AllowValidatorTest::itNamesTheViewAndTargetIndexWhenACaptureHasNoBinding
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\AllowValidatorTest::itNamesTheViewWhenJudgingALongFormTarget
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\AllowValidatorTest::itNamesTheWritingFileForAllErrors
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\AllowValidatorTest::itParsesASingleSourceAndTargetAsExactExact
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\AllowValidatorTest::itPreservesSelfReferenceForExactCycleValidation
@@ -9299,6 +9301,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itJudgesTheLayersAnAllowTargetNamesOnlyInTheListThatWon
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itKeepsALowerLayersTargetsUnderASourceWrittenAsTilde
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itLeavesAMalformedSourceSelectorToTheSelectorGrammar
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itMergesNamedViewsInOrderWithLocalAllowSources
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itNamesBothSourcesOfAMixedViewDeclaration
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itNamesBothWritersOfACoverageModeLeftWithNoLayers
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itNamesThePresetWhenTheLayerListThatWonIsThePresets
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itPublishesTheRefusedValueAsWritten"capture in a static layer"
@@ -9357,8 +9361,19 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itRefusesAnAllowSourceNamingNoLayerWhateverIsWrittenUnderIt
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itRefusesAnAllowSourceNamingNoLayerWithTheFileThatWroteIt
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itRefusesAnExcludeBlockThatWritesOnlyMatch
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itRefusesInvalidViews"bare name"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itRefusesInvalidViews"both forms"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itRefusesInvalidViews"cycle"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itRefusesInvalidViews"empty map"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itRefusesInvalidViews"empty named layers"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itRefusesInvalidViews"invalid name"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itRefusesInvalidViews"nested retired key"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itRefusesInvalidViews"retired key"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itRefusesInvalidViews"unknown local source"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itRefusesInvalidViews"unknown parent"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itRefusesToReadAnExplicitlyOpaqueSection
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itReplacesOneSourcesTargetListAndKeepsTheOtherSources
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itResolvesForwardRefinementsAndMutualPortsOnlyInTheirOwnView
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\CoverageValidatorTest::itDefaultsToIgnoreWhenValueIsNull
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\CoverageValidatorTest::itNamesTheWritingFileForEveryError
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\CoverageValidatorTest::itParsesCoverageValuesCaseInsensitively
@@ -9374,6 +9389,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ExactAllowCycleValidatorTest::itAcceptsEmptyAndAcyclicExactGraphs
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ExactAllowCycleValidatorTest::itDoesNotProjectGlobOrCapturedSelectorsAsConcreteNodes
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ExactAllowCycleValidatorTest::itNamesEveryLayerThatWroteAnEdgeOfTheCycle
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ExactAllowCycleValidatorTest::itNamesTheViewWhoseAllowGraphContainsTheCycle
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ExactAllowCycleValidatorTest::itReportsADeterministicClosedCyclePath
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ExactAllowCycleValidatorTest::itTreatsDisjointRelationFiltersAsADeclaredCycle
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\LayersValidatorTest::itAcceptsACapturelessPatternInAnAllTemplate
@@ -9552,7 +9568,6 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ExcludeSpecTest::itThrowsOnAnEmptyStringEntry"patterns"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ExcludeSpecTest::itThrowsOnAnEmptyStringEntry"suffix"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ExcludeSpecTest::itThrowsWhenEveryCriterionListIsEmpty
- - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\InertArchitectureDeclarationTest::itAcceptsALayerlessSectionThatAsksForNothing
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\InertArchitectureDeclarationTest::itAcceptsTheSameTemplateCriterionUnderMatchAll"attributes"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\InertArchitectureDeclarationTest::itAcceptsTheSameTemplateCriterionUnderMatchAll"extends"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\InertArchitectureDeclarationTest::itAcceptsTheSameTemplateCriterionUnderMatchAll"implements"
@@ -9571,6 +9586,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\InertArchitectureDeclarationTest::itRefusesATemplateCriterionItCannotBindToTheInstance"implements"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\InertArchitectureDeclarationTest::itRefusesATemplateCriterionItCannotBindToTheInstance"suffix"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\InertArchitectureDeclarationTest::itRefusesATemplateExcludeNowhereNearThisRule
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\InertArchitectureDeclarationTest::itRefusesAnExplicitEmptyDefaultViewEvenWhenCoverageIsIgnored
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itAcceptsAClassMatchingEveryDeclaredCriterionInAllMode
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itAcceptsALowercaseNameInExpandedMode
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itAcceptsAMemberAttributesOnlySpec
@@ -9587,6 +9603,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itDefaultsToAnyMatchMode
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itDefaultsToEmptyMetadataLists
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itDescribesItselfWithItsKindAndValue
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itDistinguishesAbsentAndEmptyExposureWithoutChangingMembership
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itDoesNotMatchASuffixThatAppearsInTheMiddleOfTheShortName
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itDowngradesAMatchToTheExcludedVariantWhenTheClauseFires
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itEvaluatesPositiveAllModeAndExcludeAllModeTogether
@@ -9613,11 +9630,14 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itMatchesATransitivelyImplementedInterface
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itMatchesAnAttributeByItsFqn
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itMatchesAnAttributeDeclaredOnAMember
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itMatchesAnyCompiledExposurePatternIndependentlyOfAssignment
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itMatchesWhenAnyOfMultiplePatternsIsSatisfied
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itOrsMultipleSuffixEntriesTogether
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itPermitsAnEmptyFqnAndShortName
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itRecordsEveryMatchingCriterionInAnyMode
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itRecordsOnlyTheFirstMatchingPatternDescriptor
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itRefusesCapturesOnConcreteExposurePatterns
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itRefusesMalformedExposureBeforeMatching
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itRejectsACharacterClassWildcard
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itRejectsAClassMissingOneCriterionInAllMode
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itRejectsANonStringPatternEntryAtANonZeroIndex
@@ -9659,6 +9679,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itAppliesANonCapturePatternAsAnAndFilter
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itAppliesAPhase1PrefixSemanticToANonGlobNonCaptureFilter
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itDeduplicatesObservedTuplesForASingleVariableTemplate
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itDiscoversTuplesOnlyFromMembershipAndBindsExposurePerInstance
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itDoesNotNarrowTheTupleSetByANonCaptureSuffixUnderMatchAny
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itDoesNotProduceACartesianProductForAMultiVariableTemplate
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itFailsWithAnActionableMessageOnCartesianBlowupPastTheCeiling
@@ -9676,7 +9697,9 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itRequiresAllCaptureProducingPatternsToAgreeUnderMatchAll
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itReturnsStaticLayersUnchangedWhenThereAreNoTemplates
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itTriggersCeilingOverflowFromLiberalNonPatternCriteriaUnderMatchAny
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerInstantiatorTest::itPreservesAnExplicitlyEmptyExposure
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerInstantiatorTest::itPreservesNonPatternCriteriaVerbatim
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerInstantiatorTest::itSubstitutesBindingsFromMembershipEvenWhenAbsentFromTheName
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerInstantiatorTest::itSubstitutesNameAndPatternForASingleVariable
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerInstantiatorTest::itSubstitutesTheVariableInExcludePatterns
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerInstantiatorTest::itThrowsAnActionableErrorForAnIncompleteBindingTuple
@@ -9885,6 +9908,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TemplateLayerDefinitionTest::itAcceptsExcludePatternsWithoutAnyCaptures
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TemplateLayerDefinitionTest::itCollectsTheSingleVariableFromNameAndPatterns
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TemplateLayerDefinitionTest::itRecognisesCaptureVariablesInAString
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TemplateLayerDefinitionTest::itRefusesNewBindingsInExposes
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TemplateLayerDefinitionTest::itRejectsAMultiSegmentCaptureUsedInTheConcreteLayerName
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TemplateLayerDefinitionTest::itRejectsANameTemplateWithoutVariables
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TemplateLayerDefinitionTest::itRejectsANameVariableNotBoundByAnyPattern
@@ -9894,6 +9918,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TemplateLayerDefinitionTest::itRejectsInvalidCaptureGrammarInAPattern
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TemplateLayerDefinitionTest::itRejectsInvalidCaptureGrammarInTheName
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TemplateLayerDefinitionTest::itReturnsMultipleVariablesAsASortedDistinctList
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TemplateLayerDefinitionTest::itValidatesExposureSyntaxBeforeAnyTupleIsObserved
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TupleExtractorTest::itAppliesNonCapturePatternsAsAnAndFilter
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TupleExtractorTest::itDedupesAndLexicallySortsTuplesForASingleVariableTemplate
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TupleExtractorTest::itDoesNotNarrowTheTupleSetBySuffixUnderMatchAny

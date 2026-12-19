@@ -154,7 +154,7 @@ final class BuiltinNameSpellingIntegrationTest extends TestCase
                   implements: ['%s']
               allow:
                 web: []
-              coverage-gap: ignore
+              coverage: ignore
             YAML, $extends, $implements) . "\n");
 
         $command = (new ContainerFactory())->create()->get(CheckCommand::class);

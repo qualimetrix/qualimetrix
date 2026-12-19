@@ -225,7 +225,7 @@ final class DeclarationPopulationTest extends TestCase
             'include_generated' => true,
             'only_rules' => [$selection],
             'rules' => ['architecture.unassigned-class' => ['mode' => 'warn']],
-            'architecture' => ['coverage-gap' => 'error', 'layers' => [
+            'architecture' => ['coverage' => 'error', 'layers' => [
                 ['name' => 'domain', 'patterns' => ['Fixtures\AncestryBorderSample\Domain\**']],
                 ['name' => 'infra', 'patterns' => ['Fixtures\AncestryBorderSample\Infra\**']],
                 ['name' => 'missing', 'patterns' => ['Missing\**']],

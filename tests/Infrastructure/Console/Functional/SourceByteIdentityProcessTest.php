@@ -35,7 +35,7 @@ rules:
     class: { enabled: false }
   duplication.clone: { min-tokens: 20, min-lines: 3 }
 architecture:
-  coverage-gap: ignore
+  coverage: ignore
   layers:
     - name: public
       patterns: ['Bytes\Public\**']

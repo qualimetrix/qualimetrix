@@ -13,9 +13,9 @@ use Qualimetrix\Analysis\Finding\Contract\Population\GateInput;
 use Qualimetrix\Analysis\Finding\Contract\Population\PopulationGate;
 use Qualimetrix\Analysis\Finding\Contract\Population\PopulationIdentity;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerMatch;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 
 /**
@@ -26,7 +26,7 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
 final readonly class EdgeEvidenceWalk
 {
     public function __construct(
-        private ArchitectureConfiguration $architecture,
+        private ViewDefinition $architecture,
         private AnalysisContext $context,
     ) {}
 

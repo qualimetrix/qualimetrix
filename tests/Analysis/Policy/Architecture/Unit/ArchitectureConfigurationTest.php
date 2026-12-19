@@ -10,15 +10,15 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ConfiguredValueWriters;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
+use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\AllowListBuilder;
 
-#[CoversClass(ArchitectureConfiguration::class)]
+#[CoversClass(ViewDefinition::class)]
 final class ArchitectureConfigurationTest extends TestCase
 {
     #[Test]
@@ -28,7 +28,7 @@ final class ArchitectureConfigurationTest extends TestCase
         $policy = AllowListBuilder::policyFromExactMap(['core' => []]);
         $coverage = CoverageMode::Warn;
 
-        $config = new ArchitectureConfiguration($registry, $policy, $coverage);
+        $config = new ViewDefinition($registry, $policy, $coverage);
 
         self::assertSame($registry, $config->registry());
         self::assertSame($policy, $config->policy());
@@ -38,7 +38,7 @@ final class ArchitectureConfigurationTest extends TestCase
     #[Test]
     public function itIsEmptyWhenNoLayerIsDeclared(): void
     {
-        $config = new ArchitectureConfiguration(
+        $config = new ViewDefinition(
             new LayerRegistry([]),
             new LayerPolicy([]),
             CoverageMode::Ignore,
@@ -50,7 +50,7 @@ final class ArchitectureConfigurationTest extends TestCase
     #[Test]
     public function itIsNotEmptyWhenAtLeastOneLayerIsDeclared(): void
     {
-        $config = new ArchitectureConfiguration(
+        $config = new ViewDefinition(
             new LayerRegistry([new LayerDefinition('core', new MembershipSpec(['App\\Core']))]),
             new LayerPolicy([]),
             CoverageMode::Ignore,
@@ -62,7 +62,7 @@ final class ArchitectureConfigurationTest extends TestCase
     #[Test]
     public function itNamesNoWriterByDefault(): void
     {
-        $config = new ArchitectureConfiguration(new LayerRegistry([]), new LayerPolicy([]), CoverageMode::Ignore);
+        $config = new ViewDefinition(new LayerRegistry([]), new LayerPolicy([]), CoverageMode::Ignore);
 
         self::assertNull($config->layerWriters);
         self::assertSame('', $config->layerWritersSentence());
@@ -72,7 +72,7 @@ final class ArchitectureConfigurationTest extends TestCase
     public function itKeepsTheLayerWritersThroughExpansion(): void
     {
         $writers = new ConfiguredValueWriters([ConfigurationOrigin::of(ConfigurationSource::ConfigFile, '/project/qmx.yaml')]);
-        $config = new ArchitectureConfiguration(
+        $config = new ViewDefinition(
             new LayerRegistry([]),
             new LayerPolicy([]),
             CoverageMode::Ignore,

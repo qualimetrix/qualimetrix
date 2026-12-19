@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Policy\Architecture\Configuration;
+namespace Qualimetrix\Analysis\Policy\Architecture\View;
 
 use InvalidArgumentException;
 
@@ -17,9 +17,7 @@ use InvalidArgumentException;
  * The enum carries the user-facing string representation as its case value so that
  * configuration can round-trip without a separate mapping table.
  *
- * Lives under {@code Qualimetrix\Analysis\Policy\Architecture\Configuration} because the mode is
- * part of this capability's own configuration subject (ADR 0016, ADR 0022);
- * every consumer reaches it through the capability's own surfaces.
+ * Each view judges coverage independently.
  */
 enum CoverageMode: string
 {

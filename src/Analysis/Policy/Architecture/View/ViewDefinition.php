@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Policy\Architecture\Configuration;
+namespace Qualimetrix\Analysis\Policy\Architecture\View;
 
 use LogicException;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ConfiguredValueWriters;
@@ -14,50 +14,11 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\UnmatchedTypeOccurrence;
 
 /**
- * Typed holder for the resolved {@code architecture:} section of the user's
- * configuration.
- *
- * Encapsulates the resolved layer state:
- * 1. The {@see LayerRegistry} — which classes belong to which layer
- *    (post-expansion; identical to {@see entries()} when no template was declared).
- * 2. The {@see LayerPolicy} — which inter-layer dependencies are permitted.
- * 3. The {@see CoverageMode} — what to do with edges that involve unclassified
- *    classes.
- * 4. The unexpanded {@see entries()} list — may
- *    interleave {@see LayerDefinition} and {@see TemplateLayerDefinition}.
- * 5. The {@see maxExpandedLayers()} ceiling — used by
- *    {@see \Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerExpansionStage} to bound
- *    template expansion.
- * 6. The {@see emptyTemplateNames()} list — name templates that observed zero
- *    binding tuples; surfaced as {@code architecture.empty-template} warnings
- *    by the rule layer.
- *
- * **Template-free configurations.** The {@code $entries} / {@code $maxExpandedLayers}
- * / {@code $emptyTemplateNames} parameters default to backward-compatible
- * values: when omitted, {@code entries} is derived from the registry's
- * definitions, {@code maxExpandedLayers} defaults to 500, and the
- * empty-template list is empty. A configuration that declares no template
- * therefore see no behaviour change — the {@code Phase1ConfigCompatibilityTest}
- * pins this invariant.
- *
- * Validation and cross-checks happen in
- * {@see \Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory};
- * this VO trusts its inputs.
- *
- * An "empty" configuration (no entries declared) signals that the architecture
- * rule should short-circuit during analysis. {@see isEmpty()} is the canonical
- * predicate for that check.
- *
- * Lives under {@code Qualimetrix\Analysis\Policy\Architecture\Configuration} because it is the
- * resolved form of this capability's own configuration subject (ADR 0016,
- * ADR 0022). The architecture rule reaches it through
- * {@see \Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy::getPreparedConfiguration()},
- * so nothing outside the capability holds it directly.
+ * One ordered partition with its own assignment registry and permissions.
+ * The original entries retain template and writer evidence after expansion.
  */
-final readonly class ArchitectureConfiguration
+final readonly class ViewDefinition
 {
-    public const int DEFAULT_MAX_EXPANDED_LAYERS = 500;
-
     /**
      * @var list<LayerDefinition|TemplateLayerDefinition>
      */
@@ -87,10 +48,6 @@ final readonly class ArchitectureConfiguration
      *                                                                    derived
      *                                                                    from
      *                                                                    {@code $registry->definitions()}.
-     * @param int $maxExpandedLayers Hard ceiling on template-layer
-     *                               cumulative expansion. Must be >= 1.
-     *                               Defaults to
-     *                               {@see DEFAULT_MAX_EXPANDED_LAYERS}.
      * @param list<string> $emptyTemplateNames Name templates that produced
      *                                         zero concrete layers during
      *                                         expansion (drained by the
@@ -110,9 +67,11 @@ final readonly class ArchitectureConfiguration
         private LayerPolicy $policy,
         private CoverageMode $coverage,
         ?array $entries = null,
-        public int $maxExpandedLayers = self::DEFAULT_MAX_EXPANDED_LAYERS,
         public array $emptyTemplateNames = [],
         public ?ConfiguredValueWriters $layerWriters = null,
+        private string $name = 'default',
+        private bool $acyclic = true,
+        private ?string $refines = null,
     ) {
         $this->entries = $entries ?? $registry->definitions();
     }
@@ -140,6 +99,27 @@ final readonly class ArchitectureConfiguration
         return $this->registry;
     }
 
+    public function name(): string
+    {
+        return $this->name;
+    }
+
+    public function acyclic(): bool
+    {
+        return $this->acyclic;
+    }
+
+    public function refines(): ?string
+    {
+        return $this->refines;
+    }
+
+    /** @return list<LayerDefinition> */
+    public function layers(): array
+    {
+        return $this->registry->definitions();
+    }
+
     public function policy(): LayerPolicy
     {
         return $this->policy;
@@ -158,11 +138,6 @@ final readonly class ArchitectureConfiguration
     public function entries(): array
     {
         return $this->entries;
-    }
-
-    public function maxExpandedLayers(): int
-    {
-        return $this->maxExpandedLayers;
     }
 
     /**
@@ -237,7 +212,7 @@ final readonly class ArchitectureConfiguration
      * Returns a new VO carrying the post-expansion registry built from
      * {@code $expandedLayers} and the empty-template list from
      * {@code $emptyTemplateNames}. Preserves the original policy, coverage,
-     * entries, and ceiling.
+     * entries and view identity.
      *
      * Accepts primitive arrays rather than the {@code LayerExpansionResult} VO
      * so that Domain stays free of dependencies on the slice's Processing
@@ -258,9 +233,11 @@ final readonly class ArchitectureConfiguration
             policy: $this->policy,
             coverage: $this->coverage,
             entries: $this->entries,
-            maxExpandedLayers: $this->maxExpandedLayers,
             emptyTemplateNames: $emptyTemplateNames,
             layerWriters: $this->layerWriters,
+            name: $this->name,
+            acyclic: $this->acyclic,
+            refines: $this->refines,
         );
     }
 }

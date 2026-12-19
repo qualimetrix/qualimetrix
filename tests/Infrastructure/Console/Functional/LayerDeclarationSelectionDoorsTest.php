@@ -51,7 +51,7 @@ final class LayerDeclarationSelectionDoorsTest extends TestCase
               layers:
                 - name: nowhere
                   patterns: ['Missing\**']
-              coverage-gap: error
+              coverage: error
             YAML);
     }
 

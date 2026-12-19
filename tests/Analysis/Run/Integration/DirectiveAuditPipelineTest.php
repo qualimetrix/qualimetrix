@@ -14,11 +14,8 @@ use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
 use Qualimetrix\Analysis\Finding\Contract\RuleConfigurationInterface;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureFactoryResult;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveEffect;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveVerdict;
 use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
@@ -30,7 +27,6 @@ use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Qualimetrix\Infrastructure\Rule\Contract\RuleChannelSnapshotFactoryInterface;
 use Qualimetrix\Tests\Analysis\Finding\Support\ResolvedOptionsFixture;
-use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\AllowListBuilder;
 
 /**
  * The whole seam, with the production container and the production rules: a
@@ -109,11 +105,7 @@ final class DirectiveAuditPipelineTest extends TestCase
         // smallest binding that lets every other rule run.
         $architecture = $container->get(LayerPolicyPreparationInterface::class);
         self::assertInstanceOf(ArchitecturePolicy::class, $architecture);
-        $architecture->replace(new ArchitectureFactoryResult(new ArchitectureConfiguration(
-            new LayerRegistry([]),
-            AllowListBuilder::policyFromExactMap([]),
-            CoverageMode::Ignore,
-        )));
+        $architecture->replace(new ArchitectureFactoryResult(new \Qualimetrix\Analysis\Policy\Architecture\View\ViewSet([])));
 
         $pipeline = $container->get(AnalysisPipelineInterface::class);
         self::assertInstanceOf(AnalysisPipeline::class, $pipeline);

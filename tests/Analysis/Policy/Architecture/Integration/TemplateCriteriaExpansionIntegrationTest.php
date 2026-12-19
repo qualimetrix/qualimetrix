@@ -173,7 +173,7 @@ final class TemplateCriteriaExpansionIntegrationTest extends TestCase
                 'domain-*' => ['shared'],
                 'shared' => [],
             ],
-            'coverage-gap' => 'ignore',
+            'coverage' => 'ignore',
         ];
     }
 }

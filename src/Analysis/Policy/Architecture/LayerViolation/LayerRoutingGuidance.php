@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerViolation;
 
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 
 /**
  * Writes what an `architecture.layer-violation` finding recommends: where the
@@ -21,7 +21,7 @@ final class LayerRoutingGuidance
 {
     public static function forForbiddenEdge(
         string $fromLayer,
-        ArchitectureConfiguration $architecture,
+        ViewDefinition $architecture,
     ): string {
         return self::routingGuidance($fromLayer, $architecture->policy()->allowedTargets($fromLayer))
             . ' Move the dependency to the target owner, depend on a port owned by the source layer,'

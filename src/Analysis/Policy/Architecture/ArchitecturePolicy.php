@@ -8,7 +8,6 @@ use LogicException;
 use Qualimetrix\Analysis\Configuration\Contract\ConfigurationDocument;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitecturePolicyConfiguratorInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
@@ -20,14 +19,16 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\UnmatchedTypeWarningInterf
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerExpansionStage;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\LayerAssignmentProjection;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
 /** Instance-owned declared-layer policy configuration and prepared state. */
 final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterface, LayerPolicyPreparationInterface, LayerAssignmentInspectorInterface, UnmatchedTypeWarningInterface
 {
-    private ?ArchitectureConfiguration $configured = null;
+    private ?ViewSet $configured = null;
 
-    private ?ArchitectureConfiguration $prepared = null;
+    private ?ViewDefinition $prepared = null;
 
     private readonly LayerExpansionStage $expansionStage;
 
@@ -46,7 +47,7 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
 
     public function hasDeclaredLayers(): bool
     {
-        return $this->configured !== null && !$this->configured->isEmpty();
+        return $this->configured !== null && $this->configured->all() !== [];
     }
 
     public function resolve(ConfigurationDocument $document): ResolvedArchitecturePolicyInterface
@@ -60,7 +61,7 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
             throw new LogicException('ArchitecturePolicy accepts only a policy resolved by its Architecture factory.');
         }
 
-        $this->configured = $policy->configuration;
+        $this->configured = $policy->views;
         $this->prepared = null;
     }
 
@@ -71,7 +72,11 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
             throw new LogicException('ArchitecturePolicy::prepare() requires replace() to have been called.');
         }
 
-        $configuration = $this->configured;
+        $definitions = $this->configured->all();
+        if (\count($definitions) > 1) {
+            throw new LogicException('A single registry cannot evaluate multiple architecture views.');
+        }
+        $configuration = $definitions[0] ?? ViewDefinition::empty();
 
         // Materialised once, before the binding: the universe is read twice
         // from here — once as the set of declarations this run analysed, once
@@ -98,7 +103,7 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
                 $analysedClasses,
                 $configuration->registry()->contextFactory(),
             );
-            $expansion = $this->expansionStage->expand($configuration->entries(), $classes, $configuration->maxExpandedLayers());
+            $expansion = $this->expansionStage->expand($configuration->entries(), $classes, $this->configured->maxExpandedLayers);
             $configuration = $configuration->withExpansion($expansion->expandedLayers, $expansion->emptyTemplateNames);
         }
 
@@ -139,7 +144,7 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
         );
     }
 
-    public function getPreparedConfiguration(): ?ArchitectureConfiguration
+    public function getPreparedConfiguration(): ?ViewDefinition
     {
         return $this->prepared;
     }

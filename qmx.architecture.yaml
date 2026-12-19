@@ -793,12 +793,10 @@ architecture:
         - 'Qualimetrix\Analysis\Policy\Architecture\Allow\WildcardSelfAllowDetector'
         - 'Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy'
         - 'Qualimetrix\Analysis\Policy\Architecture\Configuration\AllowValidator'
-        - 'Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration'
         - 'Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory'
         - 'Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureFactoryResult'
         - 'Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureSection'
         - 'Qualimetrix\Analysis\Policy\Architecture\Configuration\CarriedValueForm'
-        - 'Qualimetrix\Analysis\Policy\Architecture\Configuration\CoverageMode'
         - 'Qualimetrix\Analysis\Policy\Architecture\Configuration\CoverageValidator'
         - 'Qualimetrix\Analysis\Policy\Architecture\Configuration\DuplicatePatternRejector'
         - 'Qualimetrix\Analysis\Policy\Architecture\Configuration\ExactAllowCycleValidator'
@@ -890,6 +888,9 @@ architecture:
         - 'Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassOptions'
         - 'Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassRule'
         - 'Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassSummary'
+        - 'Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode'
+        - 'Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition'
+        - 'Qualimetrix\Analysis\Policy\Architecture\View\ViewSet'
     - name: analysis-policy-baseline
       patterns:
         - 'Qualimetrix\Analysis\Policy\Baseline\Capture\BaselineCapture'
@@ -1985,4 +1986,4 @@ architecture:
       - external
     external: []
 
-  coverage-gap: error
+  coverage: error

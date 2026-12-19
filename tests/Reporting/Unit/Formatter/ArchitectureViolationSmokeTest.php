@@ -477,7 +477,7 @@ final class ArchitectureViolationSmokeTest extends TestCase
                 code: LayerDeclarationValidator::COVERAGE_DIAGNOSTIC_NAME,
                 message: 'Architecture coverage-gap: 0 edge(s) with unmatched source layer, 0 edge(s) with unmatched target layer, 7 class(es) outside all declared layers.',
                 severity: Severity::Error,
-                recommendation: 'Declare layers covering the remaining classes or accept the gap by leaving coverage-gap on "ignore".',
+                recommendation: 'Declare layers covering the remaining classes or accept the gap by leaving coverage on "ignore".',
             ),
 
             // architecture.empty-template — project-level diagnostic

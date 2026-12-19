@@ -18,7 +18,7 @@ use Qualimetrix\Analysis\Finding\Contract\Severity;
  *
  * Removed declaration severity keys retain refusal wording so an authored
  * setting cannot silently become inert. Coverage severity still belongs to
- * the architecture section's `coverage-gap: ignore|warn|error` setting.
+ * the architecture section's `coverage: ignore|warn|error` setting.
  */
 final readonly class LayerViolationOptions implements RuleOptionsInterface
 {
@@ -72,7 +72,7 @@ final readonly class LayerViolationOptions implements RuleOptionsInterface
             'Option "%s" for rule "%s" no longer exists. The channel it configured reports a configuration'
             . ' error, which always fails the run regardless of "fail_on" and can never be accepted by a'
             . ' baseline, so its severity was not a behaviour setting. Remove the key; to decline the'
-            . ' coverage diagnostic itself, set "coverage-gap: ignore" in the architecture section.',
+            . ' coverage diagnostic itself, set "coverage: ignore" in the architecture section.',
             $key,
             self::RULE_NAME,
         );

@@ -28,8 +28,6 @@ use Qualimetrix\Analysis\Finding\Contract\Selection\SelectionCellAddress;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Finding\Population\PopulationSession;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
@@ -41,6 +39,8 @@ use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidenceCollector;
 use Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassMode;
 use Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassOptions;
 use Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassRule;
+use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Core\Observation\WorseDirection;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\DeclarationOrdinal;
@@ -84,7 +84,7 @@ final class UnassignedClassDiagnosticsTest extends TestCase
 
     /**
      * The whole point of the separate gate, and "only the gate" means only the
-     * gate: `coverage-gap: ignore` **and** the neighbouring layer-violation rule
+     * gate: `coverage: ignore` **and** the neighbouring layer-violation rule
      * switched off in options. This case used to pass the neighbour enabled,
      * which is why the coupling below went unnoticed until review.
      */
@@ -321,9 +321,9 @@ final class UnassignedClassDiagnosticsTest extends TestCase
         self::assertSame(0, $session->freeze()->unjudgedCount());
     }
 
-    private function buildArchitecture(CoverageMode $coverage): ArchitectureConfiguration
+    private function buildArchitecture(CoverageMode $coverage): ViewDefinition
     {
-        return new ArchitectureConfiguration(
+        return new ViewDefinition(
             new LayerRegistry([new LayerDefinition('controller', new MembershipSpec(['App\\Controller\\**']))]),
             AllowListBuilder::policyFromExactMap(['controller' => []]),
             $coverage,
@@ -357,7 +357,7 @@ final class UnassignedClassDiagnosticsTest extends TestCase
 
     /** @param list<string> $logicalClasses */
     private function buildContext(
-        ArchitectureConfiguration $architecture,
+        ViewDefinition $architecture,
         DependencyGraphInterface $graph,
         array $logicalClasses,
     ): AnalysisContext {

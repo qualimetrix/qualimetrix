@@ -247,7 +247,7 @@ final class BaselineRecordExclusionsTest extends TestCase
               allow:
                 app: []
                 domain: []
-              coverage-gap: ignore
+              coverage: ignore
             YAML);
     }
 

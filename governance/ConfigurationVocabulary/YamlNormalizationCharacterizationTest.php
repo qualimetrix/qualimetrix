@@ -242,8 +242,8 @@ final class YamlNormalizationCharacterizationTest extends TestCase
 
         yield 'architecture.coverage-gap (scalar, single-word key)' => [
             'Canonical document value; original refused forms retain a separate literal oracle',
-            "architecture:\n  coverage-gap: ignore\n",
-            ['architecture' => ['coverage-gap' => 'ignore']],
+            "architecture:\n  coverage: ignore\n",
+            ['architecture' => ['coverage' => 'ignore']],
         ];
 
         yield 'architecture.max_expanded_layers (scalar leaf preserved under PRESERVE_SUBTREE)' => [

@@ -148,7 +148,7 @@ final class FailClosedModularTopologyIntegrationTest extends TestCase
             $layers[] = ['name' => $name, 'patterns' => [$pattern]];
         }
 
-        return ['layers' => $layers, 'allow' => $allow, 'coverage-gap' => 'error'];
+        return ['layers' => $layers, 'allow' => $allow, 'coverage' => 'error'];
     }
 
     /** @param array<string, mixed> $architecture */

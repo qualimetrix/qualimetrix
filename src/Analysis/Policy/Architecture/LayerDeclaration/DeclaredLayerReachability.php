@@ -8,12 +8,12 @@ use Qualimetrix\Analysis\Finding\Contract\Finding;
 
 use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\DiagnosticSampleList;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
@@ -28,7 +28,7 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  * the configuration rather than debt in the code. None of them can be
  * accepted by a baseline. The three besides `coverage()` share {@see DIAGNOSTIC_SEVERITY}
  * instead of taking a severity option; `coverage()` is the exception, because
- * its severity has always come from the three-state `coverage-gap:` mode
+ * its severity has always come from the three-state `coverage:` mode
  * (`ignore`/`warn`/`error`) rather than a fixed value.
  *
  * - `architecture.coverage-gap` — dependency-edge ends and analysed classes that
@@ -159,8 +159,8 @@ final class DeclaredLayerReachability
         $sampleList = DiagnosticSampleList::format($decided);
 
         return $sampleList === null
-            ? 'Leaving coverage-gap on "ignore" accepts the gap.'
-            : 'Examples of unclassified classes: ' . $sampleList . '. Declare layers covering these classes or accept the gap by leaving coverage-gap on "ignore".';
+            ? 'Leaving coverage on "ignore" accepts the gap.'
+            : 'Examples of unclassified classes: ' . $sampleList . '. Declare layers covering these classes or accept the gap by leaving coverage on "ignore".';
     }
 
     /**
@@ -434,7 +434,7 @@ final class DeclaredLayerReachability
      *
      * @return list<Finding>
      */
-    public static function emptyTemplates(ArchitectureConfiguration $architecture): array
+    public static function emptyTemplates(ViewDefinition $architecture): array
     {
         $findings = [];
 

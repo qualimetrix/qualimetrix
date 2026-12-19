@@ -37,8 +37,6 @@ use Qualimetrix\Analysis\Finding\Contract\Selection\SelectionCellAddress;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Finding\Population\PopulationSession;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ExcludeSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerLifecycle;
@@ -54,6 +52,8 @@ use Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule;
 use Qualimetrix\Analysis\Policy\Architecture\LayerViolation\OwnedLayerTargets;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidenceCollector;
 use Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassOptions;
+use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DeclarationBinding;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DeclarationReach;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\Suppression;
@@ -182,7 +182,7 @@ final class LayerViolationRuleTest extends TestCase
     {
         $rule = $this->buildRule(new LayerViolationOptions());
 
-        $arch = new ArchitectureConfiguration(
+        $arch = new ViewDefinition(
             new LayerRegistry([]),
             new LayerPolicy([]),
             CoverageMode::Ignore,
@@ -323,7 +323,7 @@ final class LayerViolationRuleTest extends TestCase
                 )],
             ),
         ]);
-        $arch = new ArchitectureConfiguration($registry, $policy, CoverageMode::Ignore);
+        $arch = new ViewDefinition($registry, $policy, CoverageMode::Ignore);
 
         $repo = new InMemoryMetricRepository();
         $this->registerClass($repo, 'App\\Controller', 'UserController');
@@ -1341,7 +1341,7 @@ final class LayerViolationRuleTest extends TestCase
     {
         $rule = $this->buildRule(new LayerViolationOptions());
 
-        $arch = new ArchitectureConfiguration(
+        $arch = new ViewDefinition(
             new LayerRegistry([
                 new LayerDefinition('svc', new MembershipSpec(suffix: ['UserService'])),
                 new LayerDefinition('app', new MembershipSpec(['App\\**'])),
@@ -1425,14 +1425,14 @@ final class LayerViolationRuleTest extends TestCase
      * @param array<string, list<string>> $layers
      * @param array<string, list<string>> $allow
      */
-    private function buildArchitecture(array $layers, array $allow): ArchitectureConfiguration
+    private function buildArchitecture(array $layers, array $allow): ViewDefinition
     {
         $definitions = [];
         foreach ($layers as $name => $patterns) {
             $definitions[] = new LayerDefinition($name, new MembershipSpec($patterns));
         }
 
-        return new ArchitectureConfiguration(
+        return new ViewDefinition(
             new LayerRegistry($definitions),
             AllowListBuilder::policyFromExactMap($allow),
             CoverageMode::Ignore,
@@ -1440,8 +1440,8 @@ final class LayerViolationRuleTest extends TestCase
     }
 
     /**
-     * Builds an {@see ArchitectureConfiguration} carrying one unrelated
-     * static layer (so {@see ArchitectureConfiguration::isEmpty()} stays
+     * Builds an {@see ViewDefinition} carrying one unrelated
+     * static layer (so {@see ViewDefinition::isEmpty()} stays
      * false and `analyze()` does not short-circuit before reaching the
      * empty-template diagnostic builder) plus the given empty-template
      * names, mirroring what
@@ -1453,9 +1453,9 @@ final class LayerViolationRuleTest extends TestCase
      *
      * @param list<string> $emptyTemplateNames
      */
-    private function buildArchitectureWithEmptyTemplates(array $emptyTemplateNames): ArchitectureConfiguration
+    private function buildArchitectureWithEmptyTemplates(array $emptyTemplateNames): ViewDefinition
     {
-        return new ArchitectureConfiguration(
+        return new ViewDefinition(
             new LayerRegistry([new LayerDefinition('unrelated', new MembershipSpec(['App\\Unrelated\\**']))]),
             AllowListBuilder::policyFromExactMap([]),
             CoverageMode::Ignore,
@@ -1655,7 +1655,7 @@ final class LayerViolationRuleTest extends TestCase
             $repository = new InMemoryMetricRepository();
             $this->registerClass($repository, 'App', 'Subject');
             $graph = $this->buildGraph([]);
-            $architecture = new ArchitectureConfiguration(new LayerRegistry([
+            $architecture = new ViewDefinition(new LayerRegistry([
                 new LayerDefinition('active', new MembershipSpec(['App'], exclude: new ExcludeSpec(patterns: ['Gone']))),
                 new LayerDefinition('pending', new MembershipSpec(['Future'], exclude: new ExcludeSpec(patterns: ['Gone'])), LayerLifecycle::Pending),
                 new LayerDefinition('without-exclude', new MembershipSpec(['Other'])),
@@ -1762,7 +1762,7 @@ final class LayerViolationRuleTest extends TestCase
      */
     private function buildContext(
         ?DependencyGraphInterface $graph,
-        ?ArchitectureConfiguration $architecture,
+        ?ViewDefinition $architecture,
         ?InMemoryMetricRepository $metrics = null,
     ): AnalysisContext {
         $repository = $metrics ?? new InMemoryMetricRepository();

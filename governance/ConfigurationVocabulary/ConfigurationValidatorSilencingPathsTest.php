@@ -133,7 +133,7 @@ final class ConfigurationValidatorSilencingPathsTest extends TestCase
                 controller: []
                 controller-exact: []
                 repository: []
-              coverage-gap: error
+              coverage: error
             YAML);
     }
 

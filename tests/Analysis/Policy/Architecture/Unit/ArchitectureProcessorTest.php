@@ -11,9 +11,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureFactoryResult;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignment;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
@@ -23,6 +21,8 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\LayerAssignmentProjection;
+use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGraphBuilder;
 use ReflectionClass;
@@ -156,12 +156,11 @@ final class ArchitectureProcessorTest extends TestCase
             'domain-{module}',
             new MembershipSpec(patterns: ['App\\Module\\{module}\\Domain\\**']),
         );
-        $config = new ArchitectureConfiguration(
+        $config = new ViewDefinition(
             registry: new LayerRegistry([], new ClassContextFactory()),
             policy: new LayerPolicy([]),
             coverage: CoverageMode::Ignore,
             entries: [$template],
-            maxExpandedLayers: 500,
         );
         $classes = [SymbolPath::forClass('App\\Module\\Order\\Domain', 'Customer')];
 
@@ -203,7 +202,7 @@ final class ArchitectureProcessorTest extends TestCase
     #[Test]
     public function itRebuildsObservedSpellingForEveryInspectCall(): void
     {
-        $this->replace(new ArchitectureConfiguration(
+        $this->replace(new ViewDefinition(
             new LayerRegistry([new LayerDefinition('all', new MembershipSpec(patterns: ['**']))], new ClassContextFactory()),
             new LayerPolicy([]),
             CoverageMode::Ignore,
@@ -253,28 +252,28 @@ final class ArchitectureProcessorTest extends TestCase
         self::assertTrue($reflection->implementsInterface(LayerPolicyPreparationInterface::class));
     }
 
-    private function replace(ArchitectureConfiguration $configuration): void
+    private function replace(ViewDefinition $configuration): void
     {
-        $this->processor->replace(new ArchitectureFactoryResult($configuration));
+        $this->processor->replace(new ArchitectureFactoryResult(new \Qualimetrix\Analysis\Policy\Architecture\View\ViewSet($configuration->isEmpty() ? [] : [$configuration])));
     }
 
-    private static function configurationWithOneStaticLayer(): ArchitectureConfiguration
+    private static function configurationWithOneStaticLayer(): ViewDefinition
     {
         $controller = new LayerDefinition(
             'controller',
             new MembershipSpec(patterns: ['App\\Controller\\**']),
         );
 
-        return new ArchitectureConfiguration(
+        return new ViewDefinition(
             registry: new LayerRegistry([$controller], new ClassContextFactory()),
             policy: new LayerPolicy([]),
             coverage: CoverageMode::Ignore,
         );
     }
 
-    private static function emptyConfiguration(): ArchitectureConfiguration
+    private static function emptyConfiguration(): ViewDefinition
     {
-        return new ArchitectureConfiguration(
+        return new ViewDefinition(
             new LayerRegistry([], new ClassContextFactory()),
             new LayerPolicy([]),
             CoverageMode::Ignore,
