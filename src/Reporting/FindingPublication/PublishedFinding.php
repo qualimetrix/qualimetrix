@@ -73,6 +73,19 @@ final class PublishedFinding
         return $directory;
     }
 
+    /** Closed formats have no separate view field, even for the implicit default view. */
+    public static function interchangeMessage(Finding $finding): string
+    {
+        $message = self::locatedMessage($finding);
+        if ($finding->view === null) {
+            return $message;
+        }
+
+        $prefix = \sprintf('View "%s": ', $finding->view);
+
+        return str_starts_with($finding->message, $prefix) ? $message : $prefix . $message;
+    }
+
     /** The namespace label in a single text slot without a physical location. */
     public static function locatedMessage(Finding $finding): string
     {
