@@ -8,6 +8,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Finding\Contract\Channel\AcceptedLevel;
 
 use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
+use Qualimetrix\Analysis\Finding\Contract\Cycle\CycleExplanationInterface;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 use Qualimetrix\Core\Symbol\SymbolLevelProjection;
@@ -15,6 +16,10 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 
 final readonly class Finding
 {
+    /** Standalone advice. For publication use explainedRecommendation(). */
+    public ?string $recommendation;
+    private ?CycleExplanationInterface $cycle;
+
     /**
      * @param list<Location> $relatedLocations Additional locations (e.g., other copies of duplicated code)
      * @param ?SymbolPath $dependencyTarget Target symbol of the offending dependency edge (for dependency-based rules)
@@ -23,7 +28,7 @@ final readonly class Finding
      *                                      uncompared group. Null when no applicable entry was found.
      * @param ?string $uncomparedReason Exact reason code when a recorded level could not be compared.
      *
-      * @qmx-threshold code-smell.long-parameter-list 18 -- Identity, measurement, diagnostic and optional baseline judgement describe one published finding; splitting them would permit mismatched judgement and location.
+     * @qmx-threshold code-smell.constructor-overinjection warning=18 error=18 -- Separating lazy advice from text requires a constructor body. The same 17 immutable finding fields remain bounded at the next field.
      */
     public function __construct(
         public Location $location,
@@ -35,7 +40,7 @@ final readonly class Finding
         public Severity $severity,
         public int|float|null $metricValue = null,
         public array $relatedLocations = [],
-        public ?string $recommendation = null,
+        string|CycleExplanationInterface|null $recommendation = null,
         public int|float|null $threshold = null,
         public ?SymbolPath $dependencyTarget = null,
         public ?DependencyType $dependencyType = null,
@@ -43,7 +48,29 @@ final readonly class Finding
         public ?OccurrenceKey $occurrenceKey = null,
         public ?string $addressedProducer = null,
         public ?string $uncomparedReason = null,
-    ) {}
+    ) {
+        $this->recommendation = \is_string($recommendation) ? $recommendation : null;
+        $this->cycle = $recommendation instanceof CycleExplanationInterface ? $recommendation : null;
+    }
+
+    public function cycleExplanation(): ?CycleExplanationInterface
+    {
+        return $this->cycle;
+    }
+
+    public function explainedRecommendation(): ?string
+    {
+        if ($this->cycle === null) {
+            return $this->recommendation;
+        }
+
+        return implode(' ', array_filter([
+            $this->cycle->label(),
+            $this->cycle->heading(),
+            $this->cycle->individualAdvice(),
+            $this->cycle->sharedAdvice(),
+        ], static fn(?string $part): bool => $part !== null && $part !== ''));
+    }
 
     /** The published view must agree with the evidence used for identity. */
     public function view(): ?string
@@ -87,7 +114,7 @@ final readonly class Finding
             severity: Severity::Error,
             metricValue: $this->metricValue,
             relatedLocations: $this->relatedLocations,
-            recommendation: $this->recommendation,
+            recommendation: $this->cycle ?? $this->recommendation,
             threshold: $this->threshold,
             dependencyTarget: $this->dependencyTarget,
             dependencyType: $this->dependencyType,
@@ -110,7 +137,7 @@ final readonly class Finding
             severity: $this->severity,
             metricValue: $this->metricValue,
             relatedLocations: $this->relatedLocations,
-            recommendation: $this->recommendation,
+            recommendation: $this->cycle ?? $this->recommendation,
             threshold: $this->threshold,
             dependencyTarget: $this->dependencyTarget,
             dependencyType: $this->dependencyType,

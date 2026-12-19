@@ -46,7 +46,7 @@ final class TariffPolicy
 ```
 
 ```bash
-bin/qmx check src/ --only-rule=architecture.layer-violation --format=text
+bin/qmx check src/ --only-rule=architecture.layer-violation --format=text --detail
 bin/qmx check src/ --only-rule=architecture.circular-dependency --format=text
 ```
 
@@ -55,12 +55,31 @@ bin/qmx check src/ --only-rule=architecture.circular-dependency --format=text
 Вторая не найдёт цикла классов: обратная зависимость начинается в другом классе.
 Если сгруппировать классы по предметным областям, виден цикл Orders → Billing → Orders.
 
-### Что пока нельзя выразить
+Рекомендация к нарушению показывает обратный путь `orders → billing` с одной парой `App\Orders\Checkout → App\Billing\Amount` и местом ссылки. Запрещённое направление не входит в граф разрешённых зависимостей.
 
-На этапе 05 появится проверка циклов между группами. Сегодня шаблонное разрешение
-может пропустить оба направления. По умолчанию цикл в разрешениях с точными именами слоёв вызовет
-ошибку конфигурации ещё до анализа кода. Классы без слоя могут скрыть обратный путь:
-если оба конца каждой связи должны иметь слой, задайте `coverage: error`.
+### Что если `allow` пропускает оба направления?
+
+Оставьте тот же PHP-код и замените `architecture` этим представлением. Взаимные точные разрешения вызвали бы ошибку при загрузке. С маской направления определяются по фактическим ссылкам в коде.
+
+```yaml
+architecture:
+  views:
+    subjects:
+      acyclic: true
+      layers:
+        - name: 'module-{ctx}'
+          patterns: ['App\{ctx}\**']
+      allow:
+        'module-*':
+          - target: 'module-*'
+            allow_cross_instance: true
+```
+
+```bash
+bin/qmx check src/ --only-rule='architecture.*' --format=text --detail=all
+```
+
+Под общим заголовком появятся две находки `architecture.group-cycle`, по одной на каждую ссылку в конструкторах. Уберите любую ссылку, и исчезнут обе находки. `allow_cross_instance` подтверждает широкое разрешение, сохраняя проверку циклов. Если обратный путь идёт через класс без слоя, он не замыкает цикл групп. Задайте `coverage: error` в `subjects`, чтобы выявить пропуск. Для C4, C6 и C7 верните исходную конфигурацию C1.
 
 ## C2. Как проверить одновременно предметные области и технические роли?
 
@@ -160,7 +179,7 @@ architecture:
 bin/qmx check src/ --only-rule='architecture.*' --format=text
 ```
 
-`Orders\Checkout` может использовать `Billing\Contract\AmountQuery`. Ссылка на тип `Billing\Internal\Calculator` даёт `architecture.internal-access`. Каждый модуль открывает только собственный контракт. Маска разрешает все пары модулей; `allow_cross_instance` подтверждает этот широкий доступ. Для взаимных портов двух статических слоёв задайте `allow: {orders: [billing], billing: [orders]}` и `acyclic: false` в этом представлении. Ни одна форма пока не проверяет циклы групп во время анализа. Циклы классов проверяются отдельно.
+`Orders\Checkout` может использовать `Billing\Contract\AmountQuery`. Ссылка на тип `Billing\Internal\Calculator` даёт `architecture.internal-access`. Каждый модуль открывает только собственный контракт. Маска разрешает все пары модулей; `allow_cross_instance` подтверждает этот широкий доступ. Для взаимных портов двух статических слоёв задайте `allow: {orders: [billing], billing: [orders]}` и `acyclic: false` в этом представлении. С маской из примера обратная зависимость может образовать [цикл групп](../rules/architecture.ru.md#group-cycle). Для закрытой цели сохраняется находка о внутреннем доступе с пояснением о цикле. Циклы классов проверяются отдельно.
 
 ## C6. Скроет ли baseline новую зависимость?
 
@@ -180,7 +199,7 @@ bin/qmx check src/ --baseline=boundaries.json --only-rule=architecture.layer-vio
 ### Что пока нельзя выразить
 
 На этапе 06 появятся привязка новых мест к изменениям в Git и учёт отдельных
-зависимостей внутри циклов классов. Сегодня новая связь внутри цикла с тем же
+зависимостей внутри циклов классов. Сегодня новая связь внутри цикла классов с тем же
 составом классов может остаться в пределах baseline.
 
 ## C7. Что делать, если после переноса класса проверка проходит?

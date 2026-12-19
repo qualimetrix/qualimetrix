@@ -23,6 +23,8 @@ Finding/
 │   │   ├── LevelActivity.php
 │   │   ├── OptionActivity.php
 │   │   └── ProducerDeclaration.php
+│   ├── Cycle/
+│   │   └── CycleExplanationInterface.php # Shared component and per-edge advice
 │   ├── ThresholdCrossing.php # Raw value against selected effective threshold
 │   ├── RulePublicationInterface.php # External selection and activity projection
 │   ├── GlobalValueWriters.php # Who wrote each global suppress_paths / suppress_namespaces value
@@ -675,6 +677,12 @@ one judge. Occurrence keys do not include writers.
 This README is part of the subject boundary: keep its production code, tests, fixtures, support, and documentation with the named owner. External consumers use declared contracts only; mutable runtime state has one owner, reset point, and typed readers. Composition-only access to a private declaration requires a reviewed exact binding, not a generic qmx permission.
 
 ## Stored acceptance and current verdict
+
+`Finding::explainedRecommendation()` supplies publication text for both
+standalone advice and structured cycles. `cycleExplanation()` exposes the
+parts needed to group selected findings without expanding hidden paths.
+Both baseline reconstructions retain the explanation object. Its contents
+do not contribute to occurrence identity.
 
 `Finding::$acceptedLevel` is stored acceptance, not a breach predicate.
 `baselineVerdict` is `breached`, `not-compared` or null; `baselineReason` is a

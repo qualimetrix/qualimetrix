@@ -89,6 +89,33 @@ final class EvidenceWalkTest extends TestCase
         self::assertSame([], $result['owner']->doubtedClasses);
         self::assertSame([], $result['gap']->uncoveredClasses);
         self::assertSame([$key => ['display' => 'App\\Client', 'layer' => null, 'uncertain' => true]], $result['gap']->assignments);
+
+        $session = new PopulationSession(static fn(string $producer): bool => $producer === 'architecture.group-cycle');
+        $context = new AnalysisContext($repo, $graph, populationSession: $session);
+        (new EdgeEvidenceWalk(new ViewSet($views), $context))->collect();
+        $absences = $session->freeze()->abstentions();
+        self::assertCount(2, $absences);
+        self::assertSame(['assignments-certain' => 3, 'target-assigned' => 1], array_column($absences, 'count', 'gate'));
+        self::assertSame(['assignments-certain' => true, 'target-assigned' => false], array_column($absences, 'dataGap', 'gate'));
+    }
+
+    #[Test]
+    public function itJudgesOnlyAcyclicViewsAndOnlyWhenTheProducerRuns(): void
+    {
+        $enabled = self::views()->get('roles');
+        $disabled = new ViewDefinition($enabled->registry(), $enabled->policy(), CoverageMode::Ignore, named: new NamedView('off', acyclic: false));
+        $graph = self::createStub(DependencyGraphInterface::class);
+        $graph->method('getAllDependencies')->willReturn([self::edge('Lib\\Api')]);
+        foreach ([[[$disabled], true, 0], [[$enabled, $disabled], true, 1], [[$enabled], false, 0]] as [$views, $publish, $expected]) {
+            foreach ([null, $graph] as $input) {
+                $session = new PopulationSession(static fn(string $producer): bool => $producer === 'architecture.group-cycle');
+                $context = new AnalysisContext(new InMemoryMetricRepository(), $input, populationSession: $session);
+                (new EdgeEvidenceWalk(new ViewSet($views), $context, $publish))->collect();
+                $population = $session->freeze();
+                self::assertSame($input === null ? 0 : $expected, $population->judgedCount());
+                self::assertCount($input === null ? $expected : 0, $population->abstentions());
+            }
+        }
     }
 
     #[Test]
@@ -107,15 +134,15 @@ final class EvidenceWalkTest extends TestCase
         $result = (new EdgeEvidenceWalk(self::views(), $context))->collect();
 
         self::assertSame(['roles', 'contexts'], array_keys($result));
-        self::assertSame([$internal, $internal], array_column($result['roles']->internalEdges, 'dependency'));
-        self::assertSame([$wrongKind], array_column($result['roles']->forbiddenEdges, 'dependency'));
-        self::assertSame([], $result['contexts']->internalEdges);
-        self::assertSame([$internal, $wrongKind, $public, $internal], array_column($result['contexts']->forbiddenEdges, 'dependency'));
+        self::assertSame([$internal, $internal], array_column($result['roles']->edges['internal'], 'dependency'));
+        self::assertSame([$wrongKind], array_column($result['roles']->edges['forbidden'], 'dependency'));
+        self::assertSame([], $result['contexts']->edges['internal']);
+        self::assertSame([$internal, $wrongKind, $public, $internal], array_column($result['contexts']->edges['forbidden'], 'dependency'));
         self::assertSame(['app' => 7, 'lib' => 4], $result['roles']->assignedHits);
         self::assertSame(1, $result['roles']->coverageState['targetEdges']);
         $population = $session->freeze();
-        self::assertSame(['architecture.internal-access' => 10, 'architecture.layer-violation' => 10], array_column($population->judgedCounts(), 'count', 'producer'));
-        self::assertCount(2, $population->abstentions());
+        self::assertSame(['architecture.group-cycle' => 10, 'architecture.internal-access' => 10, 'architecture.layer-violation' => 10], array_column($population->judgedCounts(), 'count', 'producer'));
+        self::assertCount(3, $population->abstentions());
         foreach ($population->abstentions() as $absence) {
             self::assertSame('target-assigned', $absence->gate);
             self::assertSame(2, $absence->count);
@@ -162,8 +189,8 @@ final class EvidenceWalkTest extends TestCase
         $result = (new EdgeEvidenceWalk(new ViewSet([$view]), $context))->collect()['roles'];
 
         self::assertSame(['app' => 2, 'lib' => 2], $result->assignedHits);
-        self::assertCount(1, $result->internalEdges);
-        self::assertSame('Lib\\Hidden', $result->internalEdges[0]->dependency->targetLogical()->toString());
+        self::assertCount(1, $result->edges['internal']);
+        self::assertSame('Lib\\Hidden', $result->edges['internal'][0]->dependency->targetLogical()->toString());
         self::assertSame(['architecture.internal-access' => 2], array_column($session->freeze()->judgedCounts(), 'count', 'producer'));
     }
 
@@ -179,7 +206,7 @@ final class EvidenceWalkTest extends TestCase
             self::assertSame(['roles', 'contexts'], array_keys($result));
             $population = $session->freeze();
             self::assertSame(0, $population->judgedCount());
-            self::assertSame($input === null ? ['architecture.internal-access' => 1, 'architecture.layer-violation' => 1] : [], array_column($population->abstentions(), 'count', 'producer'));
+            self::assertSame($input === null ? ['architecture.group-cycle' => 1, 'architecture.internal-access' => 1, 'architecture.layer-violation' => 1] : [], array_column($population->abstentions(), 'count', 'producer'));
         }
     }
 

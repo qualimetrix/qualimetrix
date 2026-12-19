@@ -11,6 +11,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Finding\Contract\Channel\AcceptedLevel;
+use Qualimetrix\Analysis\Finding\Contract\Cycle\CycleExplanationInterface;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Finding\Contract\OccurrenceKey;
@@ -117,7 +118,24 @@ final class FindingFieldCensusTest extends TestCase
         );
     }
 
-    private static function warning(): Finding
+    #[Test]
+    public function itCarriesCycleEvidenceThroughBothJudgements(): void
+    {
+        $cycle = self::createStub(CycleExplanationInterface::class);
+        $cycle->method('label')->willReturn('A to B.');
+        $cycle->method('heading')->willReturn('Component A, B.');
+        $cycle->method('individualAdvice')->willReturn(null);
+        $cycle->method('sharedAdvice')->willReturn('Break the cycle.');
+        $finding = self::warning($cycle);
+        $level = new AcceptedLevel([9.0], 1);
+        foreach ([$finding->reportedAsBreach($level), $finding->reportedUncompared($level, 'analysis-incomplete')] as $reported) {
+            self::assertSame($cycle, $reported->cycleExplanation());
+            self::assertSame('A to B. Component A, B. Break the cycle.', $reported->explainedRecommendation());
+            self::assertSame(self::warning()->getFingerprint(), $reported->getFingerprint());
+        }
+    }
+
+    private static function warning(?CycleExplanationInterface $cycle = null): Finding
     {
         return new Finding(
             location: new Location(RelativePath::fromString('src/test.php'), 10),
@@ -129,7 +147,7 @@ final class FindingFieldCensusTest extends TestCase
             severity: Severity::Warning,
             metricValue: 31,
             relatedLocations: [new Location(RelativePath::fromString('src/other.php'), 3)],
-            recommendation: 'Split the method',
+            recommendation: $cycle ?? 'Split the method',
             threshold: 10,
             dependencyTarget: SymbolPath::forClass('App', 'Bar'),
             dependencyType: DependencyType::New_,

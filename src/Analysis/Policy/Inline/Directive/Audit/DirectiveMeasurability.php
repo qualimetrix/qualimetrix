@@ -27,8 +27,44 @@ final readonly class DirectiveMeasurability
         private ChannelDeclarationRegistryInterface $declarations,
     ) {}
 
+    /**
+     * @param non-empty-list<Suppression> $group
+     *
+     * @return array{reason: ?DirectiveUnmeasurableReason, evidenceGap: bool}
+     */
+    public function miss(
+        string $file,
+        array $group,
+        LevelActivity $activity,
+        SubjectCoverageFacts $subjectCoverage,
+    ): array {
+        if ($subjectCoverage->hasEvidenceGaps() && $this->reachesGap($file, $group, $subjectCoverage)) {
+            return ['reason' => DirectiveUnmeasurableReason::ScopeUnmeasured, 'evidenceGap' => true];
+        }
+        return ['reason' => $this->unmeasurableReason($file, $group, $activity, $subjectCoverage), 'evidenceGap' => false];
+    }
+
     /** @param non-empty-list<Suppression> $group */
-    public function unmeasurableReason(
+    private function reachesGap(string $file, array $group, SubjectCoverageFacts $subjectCoverage): bool
+    {
+        $levels = DirectiveLevels::ofGroup($group);
+        $target = $group[0]->target();
+        $path = RelativePath::fromString($file);
+        foreach ($subjectCoverage->incompleteChannels() as $code) {
+            if ($subjectCoverage->canProveAbsence($code, $path)) {
+                continue;
+            }
+            foreach ($this->identity->levelsOf($code) as $level) {
+                if (($levels === [] || \in_array($level, $levels, true)) && $target->matches($code, $level)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** @param non-empty-list<Suppression> $group */
+    private function unmeasurableReason(
         string $file,
         array $group,
         LevelActivity $activity,

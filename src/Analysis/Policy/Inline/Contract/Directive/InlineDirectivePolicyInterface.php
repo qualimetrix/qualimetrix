@@ -13,6 +13,7 @@ use Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts;
 use Qualimetrix\Analysis\Finding\Contract\Threshold\ThresholdOverride;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\Suppression;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Threshold\ThresholdDiagnostic;
+use Qualimetrix\Core\Path\RelativePath;
 
 /**
  * The run state of this capability's own subject: the inline directives an
@@ -117,7 +118,7 @@ interface InlineDirectivePolicyInterface
      *
      * @param list<Finding> $findings everything the rules produced this run
      *
-     * @return array{findings: list<Finding>, population: JudgedPopulation}
+     * @return array{findings: list<Finding>, population: JudgedPopulation, unmeasuredFiles: list<RelativePath>} All site files affected by channel evidence gaps, independent of the population example limit.
      */
     public function auditDirectiveUsage(array $findings, LevelActivity $levelActivity, SubjectCoverageFacts $subjectCoverage, ChannelPublication $publication): array;
 }

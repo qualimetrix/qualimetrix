@@ -44,7 +44,7 @@ final readonly class MeasuredRunResult
                 $projectScope?->judgement() ?? new ProjectScopeJudgement(),
                 $coverage->analyzedFiles,
                 array_map(static fn(AnalysisFailure $failure) => $failure->path, $coverage->failures),
-            ),
+            )->withGapsFrom($this->subjectCoverage)->withGapsFrom($other->subjectCoverage),
             metricsNotCollectedReason: $this->metricsNotCollectedReason,
         );
     }

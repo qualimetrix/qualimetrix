@@ -5,34 +5,41 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerEdge;
 
 use LogicException;
+use Qualimetrix\Analysis\Finding\Contract\Cycle\CycleExplanationInterface;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Finding\Contract\OccurrenceKey;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
-use Qualimetrix\Analysis\Policy\Architecture\Observation\ForbiddenEdge;
-use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEdge;
 use Qualimetrix\Core\Symbol\MetricSubject;
 
-/** Exact source and logical target identify the edge. Each owned target contributes one count unit. */
+/** Exact source and logical target identify the edge. Group cycles count each site once. */
 abstract readonly class LayerEdgeFinding
 {
+    public const bool COUNT_OWNED_TARGETS = true;
+    protected const ?string SOURCE_ADVICE = null;
+
     /** @param array{view: string, source: string, target: string, type: string} $identity */
     abstract protected function occurrence(array $identity): OccurrenceKey;
 
     abstract protected function describeLayers(string $source, string $target): string;
 
-    /** @return list<ForbiddenEdge> */
-    abstract public static function edges(LayerEvidence $evidence): array;
+    /** @return 'forbidden'|'internal'|'cyclic' */
+    abstract public static function verdict(): string;
 
-    abstract public static function recommendation(LayerEvidence $evidence, ForbiddenEdge $edge): string;
+    /** @param list<string> $allowedTargets */
+    public static function adviceForSource(string $source, array $allowedTargets): ?string
+    {
+        return static::SOURCE_ADVICE;
+    }
 
     final public function __construct(
-        private ForbiddenEdge $edge,
+        private LayerEdge $edge,
         /** @var list<MetricSubject> */
         private array $ownedTargets,
         private string $ruleName,
         private Severity $severity,
-        private string $recommendation,
+        private string|CycleExplanationInterface $recommendation,
     ) {}
 
     /**
@@ -42,7 +49,7 @@ abstract readonly class LayerEdgeFinding
     {
         $finding = $this->toFinding($view, $messagePrefix);
 
-        return array_fill(0, max(1, \count($this->ownedTargets)), $finding);
+        return static::COUNT_OWNED_TARGETS ? array_fill(0, max(1, \count($this->ownedTargets)), $finding) : [$finding];
     }
 
     private function toFinding(string $view, string $messagePrefix): Finding

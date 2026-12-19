@@ -26,6 +26,7 @@ final class NamedViewBaselineTest extends TestCase
 {
     private const string CHANNEL = 'architecture.internal-access';
     private const string DENIED = 'architecture.layer-violation';
+    private const string CYCLE = 'architecture.group-cycle';
     private const string SOURCE = 'src/Client.php';
     private const string SUBJECT = 'declaration:class:App\Client@src/Client.php';
     private const string BASELINE = 'baseline.json';
@@ -351,6 +352,90 @@ final class NamedViewBaselineTest extends TestCase
         self::assertStringContainsString('0 stale, 2 inert', $check->getErrorOutput());
         $cleanup = $this->execute(BaselineCleanupCommand::class);
         self::assertSame(2, substr_count($cleanup->getDisplay(), 'channel reports a configuration error'));
+    }
+
+    #[Test]
+    #[DataProvider('modes')]
+    public function itRequiresACertainReturnPathBeforeRetiringCycleEdges(string $mode): void
+    {
+        $selection = ['--only-rule' => [self::CYCLE]];
+        $this->configureReturnPath();
+        $this->execute(BaselineGenerateCommand::class, [...$selection, '--mode' => $mode]);
+        $before = (string) file_get_contents(self::BASELINE);
+        $entries = json_decode($before, true, flags: \JSON_THROW_ON_ERROR)['entries'];
+        self::assertCount(2, $entries);
+        self::assertSame(self::CYCLE, $entries[self::SUBJECT][0]['channel']);
+
+        $this->configureReturnPath(' extends \Vendor\Missing');
+        $update = $this->execute(BaselineUpdateCommand::class, $selection);
+        self::assertStringContainsString('2 not compared', $update->getDisplay());
+        self::assertStringContainsString('analysis-incomplete', $update->getDisplay());
+        $explain = $this->execute(BaselineExplainCommand::class, $selection);
+        self::assertStringContainsString('outside this run\'s coverage (analysis is incomplete)', $explain->getDisplay());
+        $cleanup = $this->execute(BaselineCleanupCommand::class, $selection);
+        self::assertStringNotContainsString('nothing reported for this identity', $cleanup->getDisplay());
+        $accept = $this->execute(BaselineUpdateCommand::class, [...$selection, '--accept-new' => [self::CYCLE]]);
+        self::assertStringContainsString('analysis-incomplete', $accept->getDisplay());
+        $this->execute(BaselineGenerateCommand::class, [...$selection, '--force' => true], 4);
+        $this->execute(BaselineUpdateCommand::class, [...$selection, '--record-exclusions' => true, '--include-generated' => true], 3);
+        self::assertSame($before, file_get_contents(self::BASELINE));
+
+        unlink('src/Back.php');
+        $repaired = $this->execute(BaselineCleanupCommand::class, $selection);
+        self::assertSame(2, substr_count($repaired->getDisplay(), 'nothing reported for this identity'));
+    }
+
+    #[Test]
+    #[DataProvider('modes')]
+    public function itKeepsTheFileCeilingWhenOneUnusedDirectiveCannotBeJudged(string $mode): void
+    {
+        $selection = ['--only-rule' => [self::CYCLE, self::DENIED, 'annotation.unused-directive']];
+        $this->configureReturnPath();
+        unlink('src/Back.php');
+        file_put_contents(self::SOURCE, <<<'PHP'
+            <?php namespace App;
+            /**
+             * @qmx-ignore architecture.group-cycle
+             * @qmx-ignore architecture.layer-violation
+             */
+            class Client { public Hidden $first; }
+            PHP);
+        $this->execute(BaselineGenerateCommand::class, [...$selection, '--mode' => $mode]);
+        $before = (string) file_get_contents(self::BASELINE);
+        $entries = json_decode($before, true, flags: \JSON_THROW_ON_ERROR)['entries'];
+        self::assertCount(1, $entries);
+        [$entry] = array_values($entries)[0];
+        self::assertSame('annotation.unused-directive', $entry['channel']);
+        self::assertSame(2, $entry['count']);
+
+        $this->configureReturnPath(' extends \Vendor\Missing');
+        $update = $this->execute(BaselineUpdateCommand::class, $selection);
+        self::assertStringContainsString('analysis-incomplete', $update->getDisplay());
+        self::assertSame($before, file_get_contents(self::BASELINE));
+        file_put_contents(self::SOURCE, str_replace(' * @qmx-ignore architecture.layer-violation', '', (string) file_get_contents(self::SOURCE)));
+        $absent = $this->execute(BaselineUpdateCommand::class, $selection);
+        self::assertStringContainsString('analysis-incomplete', $absent->getDisplay());
+        self::assertSame($before, file_get_contents(self::BASELINE));
+        unlink('src/Back.php');
+        $this->execute(BaselineUpdateCommand::class, $selection);
+        $after = json_decode((string) file_get_contents(self::BASELINE), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame(1, array_values($after['entries'])[0][0]['count']);
+    }
+
+    private function configureReturnPath(string $inheritance = ''): void
+    {
+        file_put_contents('src/Back.php', '<?php namespace App; class Back' . $inheritance . ' { public Client $client; }');
+        file_put_contents('qmx.yaml', <<<'YAML'
+            architecture:
+              layers:
+                - {name: group-client, patterns: ['App\Client']}
+                - name: group-library
+                  patterns: ['App\Hidden', 'App\Back']
+                  exclude:
+                    extends: ['Vendor\Base']
+              allow:
+                'group-*': ['group-*']
+            YAML);
     }
 
     private function configure(bool $exposeInRoles = false, bool $denyInSubjects = false): void

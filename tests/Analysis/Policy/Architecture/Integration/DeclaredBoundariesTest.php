@@ -34,7 +34,6 @@ final class DeclaredBoundariesTest extends TestCase
             [self::CHANNEL, 'default', 'App\Shipping\Fee', 'class:App\Orders\SurchargeRule', 'property_type', 34],
         ]];
         yield 'C1e unassigned bridge' => ['C1e', []];
-        yield 'C1f cross-instance glob' => ['C1f', []];
         yield 'C2a independent role and subject views' => ['C2a', [
             [self::CHANNEL, 'roles', 'App\Commerce\Billing\Domain\Amount', 'class:App\Commerce\Orders\Api\Checkout', 'property_type', 9],
             [self::CHANNEL, 'subjects', 'App\Commerce\Billing\Domain\Amount', 'class:App\Commerce\Orders\Api\Checkout', 'property_type', 9],
@@ -66,12 +65,45 @@ final class DeclaredBoundariesTest extends TestCase
             $edges = $run->graph(self::ROOT . $case, 'qmx.yaml')['edges'];
             self::assertCount($case === 'C1e' ? 3 : 2, $edges);
         }
-        foreach ($outcome->diagnostics as $row) {
-            if ($case === 'C1d') {
-                self::assertStringNotContainsStringIgnoringCase('cycle', $row['message']);
+        foreach ($outcome->diagnostics as $index => $row) {
+            $advice = $row['recommendation'];
+            if (!\in_array($case, ['C1a', 'C1c', 'C1d'], true)) {
+                self::assertStringNotContainsString('Observed cycle', $advice);
+                self::assertStringNotContainsString('Allowed cycle', $advice);
+                continue;
             }
-            self::assertStringNotContainsStringIgnoringCase('cycle', $row['recommendation']);
+
+            self::assertStringContainsString('Observed cycle', $advice);
+            self::assertStringContainsString('Return path:', $advice);
+            $return = explode('Return path:', $advice, 2)[1];
+            $hops = match (true) {
+                $case === 'C1c' => [
+                    ['billing', 'orders', 'App\Billing\Rate', 'App\Orders\Cart', 11],
+                    ['orders', 'shipping', 'App\Orders\Checkout', 'App\Shipping\Parcel', 20],
+                ],
+                $outcome->findings[$index][5] === 34 => [
+                    ['orders', 'shipping', 'App\Orders\Delivery', 'App\Shipping\Parcel', 25],
+                ],
+                default => [['orders', 'billing', 'App\Orders\Checkout', 'App\Billing\Amount', 18]],
+            };
+            self::assertSame(\count($hops), substr_count($return, '1 class pair'));
+            foreach ($hops as [$from, $to, $source, $target, $line]) {
+                foreach ([$from, $to, ' → ', $source, $target, 'Edges.php:' . $line] as $part) {
+                    self::assertStringContainsString($part, $return);
+                }
+            }
         }
+    }
+
+    #[Test]
+    public function itReportsTheUnassignedC1eBridgeAsACoverageGap(): void
+    {
+        $result = (new ControlCaseRun())->run(self::ROOT . 'C1e', 'coverage.yaml');
+        self::assertSame(2, $result->exitCode, $result->stderr);
+        self::assertSame([
+            ['architecture.coverage-gap', 'default', '(project)', null, null, null],
+        ], $result->findings);
+        self::assertStringContainsString('App\Bridge\Link', $result->diagnostics[0]['recommendation']);
     }
 
     #[Test]

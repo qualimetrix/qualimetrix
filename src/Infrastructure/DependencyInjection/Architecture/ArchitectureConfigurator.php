@@ -36,6 +36,7 @@ final class ArchitectureConfigurator implements ContainerConfiguratorInterface
     private const string LAYER_EVIDENCE_COLLECTOR = 'Qualimetrix\\Analysis\\Policy\\Architecture\\Observation\\LayerEvidenceCollector';
     private const string LAYER_VIOLATION_RULE = 'Qualimetrix\\Analysis\\Policy\\Architecture\\LayerViolation\\LayerViolationRule';
     private const string INTERNAL_ACCESS_RULE = 'Qualimetrix\\Analysis\\Policy\\Architecture\\InternalAccess\\InternalAccessRule';
+    private const string GROUP_CYCLE_RULE = 'Qualimetrix\\Analysis\\Policy\\Architecture\\GroupCycle\\GroupCycleRule';
     private const string LAYER_DECLARATION_RULE = 'Qualimetrix\\Analysis\\Policy\\Architecture\\LayerDeclaration\\LayerDeclarationRule';
     private const string UNASSIGNED_CLASS_RULE = 'Qualimetrix\\Analysis\\Policy\\Architecture\\UnassignedClass\\UnassignedClassRule';
     private const string UNASSIGNED_CLASS_LAYER_REQUIREMENT = 'Qualimetrix\\Analysis\\Policy\\Architecture\\UnassignedClass\\UnassignedClassLayerRequirement';
@@ -57,6 +58,11 @@ final class ArchitectureConfigurator implements ContainerConfiguratorInterface
             $rules,
             'Qualimetrix\\Analysis\\Policy\\Architecture\\InternalAccess\\',
             $this->srcDir . '/Analysis/Policy/Architecture/InternalAccess/*Rule.php',
+        );
+        $loader->registerClasses(
+            $rules,
+            'Qualimetrix\\Analysis\\Policy\\Architecture\\GroupCycle\\',
+            $this->srcDir . '/Analysis/Policy/Architecture/GroupCycle/*Rule.php',
         );
 
         $loader->registerClasses(
@@ -122,6 +128,7 @@ final class ArchitectureConfigurator implements ContainerConfiguratorInterface
             ->setArguments([
                 '$layerViolation' => new ServiceClosureArgument($options),
                 '$internalAccess' => new ServiceClosureArgument(new Reference(RuleOptionsCompilerPass::optionsServiceIdForRule(self::INTERNAL_ACCESS_RULE))),
+                '$groupCycle' => new ServiceClosureArgument(new Reference(RuleOptionsCompilerPass::optionsServiceIdForRule(self::GROUP_CYCLE_RULE))),
                 '$unassignedClass' => new ServiceClosureArgument($unassignedClassOptions),
                 '$layerDeclaration' => new ServiceClosureArgument($declarationOptions),
                 '$processor' => new Reference(self::ARCHITECTURE_POLICY),

@@ -182,9 +182,18 @@ suppressions and threshold overrides separately; the raw
 collection output and its dependency list are released immediately after graph
 construction, before capability preparation or measurement aggregation.
 Console publishes final measurement rather than the pre-discovery target state.
-The pipeline creates Finding's `SubjectCoverageFacts` once after collection.
-`PreparedRun` and `MeasuredRunResult` share that instance; merging measured
-results builds one index from their combined coverage and selected judgement.
+`RunPreparation` builds Finding's `SubjectCoverageFacts` after execution.
+A data gap in the selected `architecture.group-cycle` population prevents
+absence proofs across all files and views: a missing edge can complete a
+distant cycle. Ordinary population exclusions leave that proof available.
+Inline judges misses against these facts in both audit sweeps. During normal
+analysis it also returns every affected directive site file, even beyond the
+population example limit. `InlineDirectiveRun` adds those file exceptions for
+`annotation.unused-directive` to the final `MeasuredRunResult`. Merging runs
+unions both kinds of gaps and rebuilds the file index from combined coverage
+and the selected judgement. Neither gap changes terminal file coverage.
+`AnalysisPipelineTest`, `DirectiveUsageTest` and `AnalysisResultTest` cover
+the transport, site reach and merge respectively.
 An omitted empty directory need not narrow final paths: observed missing PHP does.
 Git reporting changes publication while preserving analysis paths and universe.
 
@@ -444,8 +453,9 @@ and whole-project verdict remain the authority. Selection does not manufacture
 complete coverage or turn a partial run into a project-wide absence statement.
 DoD preserves reset/prepare ordering, independent either-producer participants
 and zero inspection for an inactive producer. Architecture preparation consults
-all three `ArchitectureChannels::PRODUCERS`: forbidden edges, declaration
-diagnostics and unassigned classes; each producer retains its own gate.
+`ArchitectureChannels::PRODUCERS` for forbidden edges, internal access,
+group cycles, declaration diagnostics and unassigned classes; each producer
+retains its own gate.
 
 ## Population transport
 

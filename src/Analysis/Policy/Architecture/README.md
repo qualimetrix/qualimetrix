@@ -2,7 +2,7 @@
 
 `Analysis\\Policy\\Architecture` owns declared-layer policy: the `architecture:`
 configuration section, layer membership preparation, diagnostics, and
-`architecture.layer-violation` and `architecture.internal-access`. It is a leaf capability, not the old combined
+`architecture.layer-violation`, `architecture.internal-access` and `architecture.group-cycle`. It is a leaf capability, not the old combined
 Architecture vertical slice; circular-dependency evidence is owned separately
 by [`Analysis\\Evidence\\CircularDependency`](../../Evidence/CircularDependency/README.md).
 
@@ -130,6 +130,20 @@ Architecture/
 │   ├── ShadowExemption.php
 │   ├── UnassignedClassLayerRequirementInterface.php
 │   └── UnmatchedTypeWarningInterface.php
+├── GroupCycle/
+│   ├── GroupCycleFinding.php
+│   ├── GroupCycleOptions.php
+│   ├── GroupCycleRule.php
+│   ├── Explanation/
+│   │   ├── CycleExplanation.php
+│   │   └── ViewCycles.php
+│   └── Topology/
+│       ├── CycleComponent.php
+│       ├── CycleIndex.php
+│       ├── Direction.php
+│       ├── GroupGraph.php
+│       ├── PairTally.php
+│       └── ReturnPaths.php
 ├── InternalAccess/
 │   ├── InternalAccessFinding.php
 │   ├── InternalAccessOptions.php
@@ -191,6 +205,7 @@ Architecture/
 │   └── ViewRefinementDiagnostic.php
 ├── LayerEdge/
 │   ├── AbstractLayerEdgeRule.php
+│   ├── LayerEdgeAdvice.php
 │   ├── LayerEdgeFinding.php
 │   ├── LayerEdgeOptions.php
 │   └── OwnedLayerTargets.php
@@ -207,7 +222,7 @@ Architecture/
 │   ├── EdgeEvidenceTally.php
 │   ├── EdgeEvidenceWalk.php
 │   ├── EdgeWalkEvidence.php
-│   ├── ForbiddenEdge.php
+│   ├── LayerEdge.php
 │   ├── LayerEvidence.php
 │   ├── LayerEvidenceCollector.php
 │   ├── LayerEvidenceTally.php
@@ -226,7 +241,7 @@ Architecture/
 └── ArchitecturePolicy.php
 ```
 
-`Configuration/`, `View/`, `Allow/`, `Layer/`, `InternalAccess/`, `Layer/ClassContext/`, `Layer/Expansion/`,
+`Configuration/`, `View/`, `Allow/`, `Layer/`, `InternalAccess/`, `GroupCycle/`, `Layer/ClassContext/`, `Layer/Expansion/`,
 `LayerAssignment/`, `Observation/`, `LayerEdge/`,
 `LayerViolation/`, `LayerDeclaration/`, `UnassignedClass/`, and the policy coordinator are internal zones of one leaf. The
 manifest-backed Architecture topology test enforces their exact DAG; sibling
@@ -546,19 +561,21 @@ recorded source is narrowed.
 `Observation/` owns `LayerEvidenceCollector`: one `ClassEvidenceWalk` and one
 `EdgeEvidenceWalk` per `AnalysisContext`, memoised weakly so nothing survives
 into the next run. `LayerEvidenceTally` counts hits and symbols during the walks.
-`LayerEvidence` combines both results and carries forbidden and internal edges, assignment/match/exclusion
+`LayerEvidence` combines both results and carries forbidden, internal and cyclic edges, assignment/match/exclusion
 tallies, contested symbols, coverage, shadows, own-exclude samples and precedence
 losses. Analysed-class assignments remain separate from dependency-edge hits,
 because overlap requires at least one class owned by the late layer. `ClassWalkEvidence` and
-`EdgeWalkEvidence` carry the two halves of that observation; `ForbiddenEdge`
+`EdgeWalkEvidence` carry the two halves of that observation; `LayerEdge`
 and `ShadowedClass` retain their exact dependency and criterion facts.
 `DiagnosticSampleList` formats bounded samples without policy semantics.
-The collector reads four independent enabled gates through `RuleOptionsInterface`
-and returns no evidence when all four are off or no layers are declared.
+The collector reads five independent enabled gates through `RuleOptionsInterface`
+and returns no evidence when all five are off or no layers are declared.
 `AbstractLayerEdgeRule` shares execution and population declarations between
 the edge producers. `LayerEdgeOptions` reads their independent enablement and
 severity settings. Each producer takes its population declaration from `EdgeEvidenceWalk::channelDeclaration()`. Its `populationGates()` supplies
-only the ordered graph/source/target predicates attached by that authority.
+ordered graph/source/target predicates. Group cycles first require certain
+assignments after the graph check; uncertainty is a data gap even when
+one endpoint has no winner. A definite non-match is a population boundary.
 Both endpoints are resolved and tallied before source and target admission.
 Every native dependency-list event is one judgement attempt per view and active
 edge producer, even when repeated events share the same logical source,
@@ -581,9 +598,24 @@ option still govern that producer alone.
 `EdgeEvidenceTally` tests exposure only for allowed cross-layer edges.
 Omitted `exposes` permits all; an empty list exposes nothing. Templates
 substitute existing bindings into FQN patterns after tuple discovery.
-`LayerEdge/LayerEdgeFinding` shares the source attribution and target
-multiplicity calculation across edge producers. Every layer-policy finding
+`LayerEdge/LayerEdgeFinding` shares source attribution. Forbidden and
+internal accesses retain their target declaration multiplicity. Every layer-policy finding
 includes the view in its occurrence, independently of message formatting.
+
+`GroupCycle/` owns `architecture.group-cycle` (configurable warning).
+Only acyclic views participate. The observation walk feeds certain cross-layer
+dependencies to the observed graph, and those permitted for their actual
+kind to the allowed graph. Exposure determines which producer owns an
+allowed site: closed targets stay with internal access, public sites in a
+nontrivial allowed component yield one group-cycle event per physical site.
+Selecting only group cycles therefore omits all-private cycles.
+
+`Topology/` counts distinct logical class pairs in each direction and keeps
+one deterministic site as witness. It uses Core SCCs. Observed components
+build two spanning trees on the first indirect return query. `Explanation/`
+shares the component evidence across findings; `LayerEdgeAdvice` shares
+routing text per source and explanations per direction. Each transition can
+have a different class witness. Group connectivity does not imply a class cycle.
 
 `LayerDeclaration/` owns `LayerDeclarationRule`, its enabled-only
 `LayerDeclarationOptions`, and `LayerDeclarationValidator`. The rule emits
@@ -685,7 +717,7 @@ graph and class universe.
 
 ## Declared options and preparation
 
-`LayerViolationOptions`, `InternalAccessOptions`, `LayerDeclarationOptions` and `UnassignedClassOptions`
+`LayerViolationOptions`, `InternalAccessOptions`, `GroupCycleOptions`, `LayerDeclarationOptions` and `UnassignedClassOptions`
 use `fromResolved` and owner-declared forms. Framework `enabled` is legal for all four producers. Unassigned
 mode independently determines reportability: false+warn is lawful and off,
 explicit true+ignore refuses, and warn/error activates an otherwise enabled

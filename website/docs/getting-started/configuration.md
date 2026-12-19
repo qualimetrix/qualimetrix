@@ -172,7 +172,7 @@ do not suppress them. Migrate intended namespace suppression to
     declared project-scoped diagnostics. Exemption is declared per channel;
     the `architecture.` prefix alone grants none.
 
-    `architecture.layer-violation` and `architecture.internal-access` belong to the source declaration: global
+    `architecture.layer-violation`, `architecture.internal-access` and `architecture.group-cycle` belong to the source declaration: global
     `suppress_paths` matches the physical dependency site's file, while
     `suppress_namespaces` matches the source namespace. Excluding only the target
     does not suppress an outgoing violation. Git reports retain it only when
@@ -205,7 +205,7 @@ Also available as a CLI option: `--suppress-namespace` (merged with YAML config)
     refused for such producers; see the note under
     [Works for every rule](#per-rule-project-scoped-producers).
 
-    `architecture.layer-violation` and `architecture.internal-access` belong to the source declaration: global
+    `architecture.layer-violation`, `architecture.internal-access` and `architecture.group-cycle` belong to the source declaration: global
     `suppress_paths` matches the physical dependency site's file, while
     `suppress_namespaces` matches the source namespace. Excluding only the target
     does not suppress an outgoing violation. Git reports retain it only when
@@ -453,7 +453,7 @@ The refusal happens in every command that resolves rule options: `check`,
 `baseline:update`, `baseline:cleanup`, `baseline:explain`. `graph:export` does not
 interpret rule options, so it does not refuse them. To accept known findings of
 such a producer, see the [baseline](../usage/baseline.md) page for which findings a
-baseline can accept; for dependency cycles, narrow what counts as an edge with
+baseline can accept; for class cycles, narrow what counts as an edge with
 `ignore-relations` of [`architecture.circular-dependency`](../rules/architecture.md).
 
 **Suppress paths for a rule:**
@@ -713,7 +713,7 @@ Use one `architecture.views` map for independent policies. Names match `[a-z][a-
 
 - `layers`: a non-empty ordered list after merging. First match wins. `allow` defaults to no cross-layer permissions.
 - `coverage`: `ignore` (default), `warn` or `error`. Use `error` for one assignment per class and edge endpoint; check doubts separately. Rename `coverage-gap` to `coverage` in every file, including imports. The diagnostic remains `architecture.coverage-gap`.
-- `acyclic`: `true` by default. `false` permits cycles in exact `allow` entries. Glob and capture selectors escape this load-time check. Actual class cycles are independent.
+- `acyclic`: `true` by default. Rejects cycles of exact `allow` entries at load time. During analysis [group cycles](../rules/architecture.md#group-cycle) use actual dependencies, including those allowed by globs and captures. Set `false` in a named view to skip both checks and cycle advice there. Class cycles are independent.
 - `refines`: another view name, including a later one. Each concrete child group must fit inside one parent group. Unknown parents and refinement cycles fail loading.
 
 Views merge by name. Within each view the last writer replaces `layers` whole, replaces each written source's target list in `allow` and wins for scalars. References resolve locally after merging. The shorthand below names the view `default`. Mixing its `layers`, `allow` or `coverage` with `views`, even across imports, exits 3. Empty `views` or an empty final layer list also exits 3. Omit the section to declare no views.

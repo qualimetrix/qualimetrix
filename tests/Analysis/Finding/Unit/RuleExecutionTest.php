@@ -120,7 +120,7 @@ final class RuleExecutionTest extends TestCase
         $lv = new \Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationOptions();
         $ua = new \Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassOptions(\Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassMode::Warn);
         $ld = new \Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationOptions();
-        $collector = new \Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidenceCollector(static fn() => $lv, static fn() => $ua, static fn() => $ld, $processor, static fn() => new \Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessOptions(enabled: false));
+        $collector = new \Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidenceCollector(static fn() => $lv, static fn() => $ua, static fn() => $ld, $processor, static fn() => new \Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessOptions(enabled: false), static fn() => new \Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleOptions(enabled: false));
         $execution = $this->nativePopulationExecution([new \Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule($lv, $collector), new \Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassRule($ua, $collector), new \Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule($ld, $collector)]);
         $context = new AnalysisContext($repository, $graph);
         $weak = WeakReference::create($context);

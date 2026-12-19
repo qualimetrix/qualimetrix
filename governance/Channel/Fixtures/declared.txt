@@ -86,6 +86,7 @@ architecture.circular-dependency higher project
 architecture.coverage-gap - project config-error filter-exempt
 architecture.doubted-assignment - project
 architecture.empty-template - project config-error filter-exempt
+architecture.group-cycle - class
 architecture.internal-access - class
 architecture.layer-overlap - project
 architecture.layer-violation - class

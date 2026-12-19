@@ -87,8 +87,9 @@ final class TopIssuesRenderer
             $indent,
             $color->dim($detail),
         );
-        if ($finding->recommendation !== null) {
-            $lines[] = $indent . $color->dim('Recommendation: ' . $finding->recommendation);
+        $recommendation = $finding->explainedRecommendation();
+        if ($recommendation !== null) {
+            $lines[] = $indent . $color->dim('Recommendation: ' . $recommendation);
         }
         $baseline = \Qualimetrix\Reporting\Formatter\Text\AcceptedLevelNarrator::describe($finding);
         if ($baseline !== null) {

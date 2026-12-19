@@ -232,13 +232,55 @@ For a working `exposes` example, see [C5](../guides/modular-monolith-boundaries.
 
 For each dependency with assigned endpoints in different groups, first check `allow`, including instance bindings and `relations`. A denial belongs only to `architecture.layer-violation`. If allowed, the target class must match a pattern in the target group's `exposes` list. Otherwise the source declaration gets an internal-access finding. Use a public contract or agree a wider surface with the owner. This checks direct class references; signatures on exposed classes are not checked for leaks of their own internals.
 
-Enabled by default, this rule accepts `enabled` and `severity` (`info`, `warning` by default, or `error`). Select both edge rules or use `--only-rule='architecture.*'`; selecting only forbidden edges skips internal access. Set `--rule-opt=architecture.internal-access:severity=error` to escalate it. Source suppression and [baseline counts](../usage/baseline.md) work as for forbidden edges.
+Enabled by default, this rule accepts `enabled` and `severity` (`info`, `warning` by default, or `error`). For all boundary checks use `--only-rule='architecture.*'`; selecting only forbidden edges skips internal access. Set `--rule-opt=architecture.internal-access:severity=error` to escalate it. Source suppression and [baseline counts](../usage/baseline.md) work as for forbidden edges.
 
 ### Containment { #view-refinement }
 
 `architecture.view-refinement` is a project error from `architecture.layer-declaration`. With `subjects.refines: contexts`, all analysed members of each concrete subject must fall in one context. Permissions are independent. If certain members span contexts, each gets a witness from a different context. No majority wins. A missing parent assignment fails individually. An uncertain child assignment or undecidable parent (including an unanswered exclusion) fails only for that member and cannot implicate others. Inspect both assignments before changing criteria.
 
 Each logical class counts once, including duplicate declarations. An unassigned child belongs to child coverage; an empty group satisfies containment. Edge-only targets do not establish containment. A narrow run can miss a conflict or introduce uncertainty: verify the full tree. This diagnostic cannot be baselined or suppressed inline.
+
+## Group cycles { #group-cycle }
+
+**Rule ID:** `architecture.group-cycle`
+
+In each declared view with `acyclic: true` (the default), a group is a concrete layer. A dependency connects two different groups only if both assignments are certain. Unassigned classes cannot bridge groups. A doubtful assignment can still yield a layer or access finding, but cannot prove a cycle.
+
+Qualimetrix checks two graphs:
+
+- **Allowed dependencies.** Each recorded use must pass `allow` for its actual dependency kind, including `relations`, globs and capture bindings. A set of groups that can all reach one another forms a strongly connected component. Every allowed use between different members participates, in every direction. `exposes` decides which rule reports the site.
+- **All observed dependencies.** A forbidden use belongs only to `architecture.layer-violation`. If there is a path back, its recommendation names the component and shows the return route, with a distinct class-pair count and an example pair and location per hop. Successive hops can involve different classes in the same group. The route can include forbidden uses.
+
+| Allowed use inside a cycle                   | Finding at the source                                                       |
+| -------------------------------------------- | --------------------------------------------------------------------------- |
+| Target exposed (including omitted `exposes`) | `architecture.group-cycle` per recorded site                                |
+| Target outside `exposes`                     | `architecture.internal-access` with the cycle explanation and access advice |
+
+Select both rules to see all participating uses. Selecting only `architecture.group-cycle` misses an entirely private cycle; selecting only `architecture.internal-access` shows only private uses. Disabling or suppressing a rule never transfers its findings. An already accepted internal access can hide a newly formed cycle because its identity stays the same.
+
+The directional count describes distinct source and target class pairs. Several sites or dependency kinds between the same classes contribute one pair. Filters, suppressions, baseline acceptance and Git reporting can hide sites without removing them from the graph.
+
+!!! warning "One new reference can expose many existing dependencies"
+    Adding a return reference makes every participating public site reportable at once. The direction with fewer pairs need not be the one to change. See [the Orders and Billing example](../guides/modular-monolith-boundaries.md) and [baseline counts](../usage/baseline.md).
+
+### How to fix
+
+Choose the intended direction, remove the reverse permission and update callers. Alternatively, define a port in the consuming module and implement it in the provider. For intentional mutual ports set `acyclic: false` in that named view. This skips the exact permission cycle check and all group cycle explanations and findings there. Access, routing and class-cycle rules still apply.
+
+### Configuration
+
+Enabled by default. Choose `info`, `warning` (default) or `error`. Disabling this rule alone leaves exact permission validation and cycle advice on other findings active.
+
+```yaml
+rules:
+  architecture.group-cycle:
+    enabled: true
+    severity: error
+```
+
+```bash
+bin/qmx check src/ --only-rule='architecture.*' --rule-opt=architecture.group-cycle:severity=error --format=text --detail
+```
 
 ## Layer Violations
 
@@ -497,7 +539,7 @@ allow:
 
 #### Exact allow cycles (default policy)
 
-Use `acyclic: false` inside a named view for intentional mutual permissions. This changes only the load-time check below. Wildcard and captured selectors still have no runtime group-cycle check.
+The load-time check covers exact permissions only. During analysis [group cycles](#group-cycle) also cover dependencies allowed by wildcard and captured selectors.
 
 With `acyclic: true` (the default), Qualimetrix projects every exact-source to exact-target
 allow entry into a declared layer graph. That graph must be a DAG. An exact
@@ -998,8 +1040,8 @@ option. It owns six configuration-error channels (`architecture.coverage-gap`,
 `architecture.view-refinement`, `architecture.empty-template`) and four ordinary channels (`architecture.unmatched-exclude`,
 `architecture.doubted-assignment`, `architecture.layer-overlap`, `architecture.unmatched-type`). Configuration errors always fail when published; baseline and
 inline suppression cannot accept them.
-Together with `architecture.layer-violation`, `architecture.internal-access` and `architecture.unassigned-class`,
-the layer policy publishes 13 channels.
+Together with `architecture.layer-violation`, `architecture.internal-access`, `architecture.group-cycle` and `architecture.unassigned-class`,
+the layer policy publishes 14 channels.
 
 `architecture.unmatched-exclude`, `architecture.unreachable-layer` and
 `architecture.empty-template` end their message by naming the configuration that
@@ -1283,7 +1325,7 @@ The framework (`RuleOptionsBuild`) extracts `suppress_namespaces` / `suppress_pa
 For users migrating from a dedicated architecture-testing tool:
 
 - **Deptrac** can assign one class to multiple layers. For independent overlapping collectors, put each classification in a separate view. Within a view choose an order and inspect the winner with `debug:layer-assignment`.
-- **ArchUnit** checks Java classes against layer predicates and can check package slices for cycles. A captured name in a Qualimetrix allow entry selects permitted targets; it does not check the resulting groups for cycles.
+- **ArchUnit** checks Java classes against layer predicates and can check package slices for cycles. A captured name in a Qualimetrix allow entry selects permitted targets; `acyclic: true` checks the resulting dependencies for group cycles.
 
 For the design rationale behind the current layer policy — including why templates expand by observed binding tuples, why capture-binding is mandatory, and why `relations:` is whitelist-only — see [ADR 0059: Declared-Layer Policy and Architecture Governance](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0059-declared-layer-policy-and-architecture-governance.md).
 

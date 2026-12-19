@@ -142,6 +142,7 @@ rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/Ru
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/Rule/ThresholdAwareOptionsInterface.php	Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdAwareOptionsInterface	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/RuleConfigurationInterface.php	Qualimetrix\Analysis\Finding\Contract\RuleConfigurationInterface	warning	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/Severity.php	Qualimetrix\Analysis\Finding\Contract\Severity	error	1
+rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Policy/Architecture/Contract/ArchitectureChannels.php	Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels	warning	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Policy/Baseline/Contract/Entry/Baseline.php	Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\Baseline	warning	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Run/Contract/Configuration/RunConfiguration.php	Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/FileTarget/FileIdentity.php	Qualimetrix\Core\FileTarget\FileIdentity	warning	1

@@ -18,7 +18,7 @@ final class FindingDetailRenderer
 {
     /**
      * The order this renderer prints findings in: by the explicit `--group-by`,
-     * by file otherwise.
+     * otherwise by file followed by the allowed cycle components.
      *
      * @param list<Finding> $findings
      *
@@ -26,7 +26,10 @@ final class FindingDetailRenderer
      */
     public static function order(array $findings, FormatterContext $context, \Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex $fileNamespaces): array
     {
-        return FindingSorter::sort($findings, self::effectiveGroupBy($context), $fileNamespaces);
+        $sorted = FindingSorter::sort($findings, self::effectiveGroupBy($context), $fileNamespaces);
+        [$ordinary, $components] = CycleGroups::split($sorted, $context->isGroupByExplicit);
+
+        return array_merge($ordinary, ...array_values($components));
     }
 
     /** @param list<Finding> $findings */
@@ -36,20 +39,46 @@ final class FindingDetailRenderer
         $lines = [];
         $effectiveGroupBy = self::effectiveGroupBy($context);
         $sorted = FindingSorter::sort($findings, $effectiveGroupBy, $fileNamespaces);
+        [$ordinary, $components] = CycleGroups::split($sorted, $context->isGroupByExplicit);
 
         if ($effectiveGroupBy === GroupBy::None) {
-            $this->renderFlat($sorted, $color, $context, $lines);
+            $this->renderFlat($ordinary, $color, $context, $lines);
         } else {
             $this->renderGrouped(
-                FindingSorter::group($sorted, $effectiveGroupBy, $fileNamespaces),
+                FindingSorter::group($ordinary, $effectiveGroupBy, $fileNamespaces),
                 $effectiveGroupBy,
                 $color,
                 $context,
                 $lines,
             );
         }
+        foreach ($components as $component) {
+            $this->renderComponent($component, $color, $context, $lines);
+        }
 
         return implode("\n", $lines);
+    }
+
+    /**
+     * @param non-empty-list<Finding> $component
+     * @param list<string> $lines
+     */
+    private function renderComponent(array $component, AnsiColor $color, FormatterContext $context, array &$lines): void
+    {
+        $cycle = $component[0]->cycleExplanation() ?? throw new LogicException('Missing component explanation');
+        $lines[] = $this->formatCountedGroupHeader($cycle->heading(), 'Cycle', \count($component), $color);
+        $lines[] = '  Recommendation: ' . $cycle->sharedAdvice();
+        foreach ($component as $finding) {
+            $edge = $finding->cycleExplanation() ?? throw new LogicException('Missing edge explanation');
+            $this->renderFinding(
+                $finding,
+                $color,
+                $this->formatFullLocation($finding, $context),
+                $lines,
+                $edge->individualAdvice(),
+                $edge->label(),
+            );
+        }
     }
 
     private static function effectiveGroupBy(FormatterContext $context): GroupBy
@@ -69,6 +98,7 @@ final class FindingDetailRenderer
                 $color,
                 $this->formatFullLocation($finding, $context),
                 $lines,
+                $finding->explainedRecommendation(),
             );
         }
     }
@@ -92,7 +122,7 @@ final class FindingDetailRenderer
                 $location = $groupBy === GroupBy::File
                     ? $this->formatLineOnly($finding)
                     : $this->formatFullLocation($finding, $context);
-                $this->renderFinding($finding, $color, $location, $lines);
+                $this->renderFinding($finding, $color, $location, $lines, $finding->explainedRecommendation());
             }
         }
     }
@@ -134,6 +164,8 @@ final class FindingDetailRenderer
         AnsiColor $color,
         string $location,
         array &$lines,
+        ?string $recommendation,
+        string $label = '',
     ): void {
         $severity = $this->formatSeverityTag($finding->severity, $color);
         $symbol = $finding->symbolPath->getSymbolName();
@@ -147,11 +179,11 @@ final class FindingDetailRenderer
         }
         $lines[] = $line;
 
-        $message = $finding->message;
+        $message = $label === '' ? $finding->message : $finding->message . ' ' . $label;
         $ruleCode = $color->dim('[' . $finding->code . ']');
         $lines[] = \sprintf('    %s  %s', $message, $ruleCode);
-        if ($finding->recommendation !== null) {
-            $lines[] = '    Recommendation: ' . $finding->recommendation;
+        if ($recommendation !== null) {
+            $lines[] = '    Recommendation: ' . $recommendation;
         }
         $baseline = \Qualimetrix\Reporting\Formatter\Text\AcceptedLevelNarrator::describe($finding);
         if ($baseline !== null) {

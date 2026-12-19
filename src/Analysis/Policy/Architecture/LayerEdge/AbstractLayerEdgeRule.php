@@ -43,17 +43,21 @@ abstract class AbstractLayerEdgeRule extends AbstractRule
         }
 
         $class = static::findingClass();
+        $verdict = $class::verdict();
         $findings = [];
         $ownedTargets = null;
         foreach ($this->evidence->collect($context) as $evidence) {
-            foreach ($class::edges($evidence) as $edge) {
-                $ownedTargets ??= OwnedLayerTargets::fromDeclarations($context->metrics->allDeclarations());
+            $advice = new LayerEdgeAdvice($evidence, $class, $verdict === 'forbidden');
+            foreach ($evidence->edges[$verdict] as $edge) {
+                if ($class::COUNT_OWNED_TARGETS) {
+                    $ownedTargets ??= OwnedLayerTargets::fromDeclarations($context->metrics->allDeclarations());
+                }
                 $finding = new $class(
                     edge: $edge,
-                    ownedTargets: $ownedTargets->forLogical($edge->dependency->targetLogical()),
+                    ownedTargets: $ownedTargets?->forLogical($edge->dependency->targetLogical()) ?? [],
                     ruleName: static::NAME,
                     severity: $severity,
-                    recommendation: $class::recommendation($evidence, $edge),
+                    recommendation: $advice->forEdge($edge),
                 );
                 array_push($findings, ...$finding->toFindings($evidence->architecture->name(), $evidence->message('')));
             }

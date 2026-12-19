@@ -159,7 +159,11 @@ findings fall back to place. `--detail=0` equals `--detail=all`; invalid values
 refuse with exit 3 before analysis. `--top` controls the separate impact list.
 
 !!! note
-    `--detail` is auto-enabled when using `--namespace` or `--class`. It also works with `--format=text` to append a grouped violation list after the one-line-per-violation output.
+    `--namespace` and `--class` enable detail automatically. With `--format=text`, detail replaces the compact lines.
+
+**[Group cycles](../rules/architecture.md#group-cycle) in text and summary.** Compact `text` keeps one line per finding. It gathers allowed cycles at the first visible site of each component, numbers components within the report and lists members on the first row only. Each row gives the view, direction and distinct class-pair count. Use detail for observed return paths.
+
+With `--detail`, ordinary findings (including forbidden edges) appear by file. Allowed components follow, with one heading and shared advice per component. Each site keeps its full location and any internal-access advice. The heading counts visible findings; membership and pair counts describe the whole component even under Git filtering or a cap. Grouping never adds hidden sites or changes top-issue ranking. Explicit `--group-by` (even `none`) takes precedence in both modes; explicit grouping in detail repeats the recommendation per site. JSON keeps individual records with the explanation in `recommendation`.
 
 ---
 

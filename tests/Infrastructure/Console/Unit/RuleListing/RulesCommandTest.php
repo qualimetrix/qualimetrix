@@ -285,7 +285,7 @@ final class RulesCommandTest extends TestCase
         $options = new LayerViolationOptions();
         $rule = new LayerViolationRule(
             $options,
-            new LayerEvidenceCollector(static fn() => $options, static fn() => new UnassignedClassOptions(), static fn() => new LayerDeclarationOptions(), new ArchitecturePolicy(), static fn() => new InternalAccessOptions(enabled: false)),
+            new LayerEvidenceCollector(static fn() => $options, static fn() => new UnassignedClassOptions(), static fn() => new LayerDeclarationOptions(), new ArchitecturePolicy(), static fn() => new InternalAccessOptions(enabled: false), static fn() => new \Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleOptions(enabled: false)),
         );
 
         $tester = new CommandTester($this->createCommand([$rule]));

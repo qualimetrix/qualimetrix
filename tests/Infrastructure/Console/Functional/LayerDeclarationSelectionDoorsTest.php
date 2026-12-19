@@ -83,7 +83,7 @@ final class LayerDeclarationSelectionDoorsTest extends TestCase
     #[Test]
     public function itBuildsDeclarationEvidenceWhenAllOtherConsumersAreDisabled(): void
     {
-        file_put_contents($this->directory . '/qmx.yaml', "\nrules:\n  architecture.layer-violation:\n    enabled: false\n  architecture.unassigned-class:\n    enabled: false\n  architecture.internal-access:\n    enabled: false\n", \FILE_APPEND);
+        file_put_contents($this->directory . '/qmx.yaml', "\nrules:\n  architecture.layer-violation:\n    enabled: false\n  architecture.unassigned-class:\n    enabled: false\n  architecture.internal-access:\n    enabled: false\n  architecture.group-cycle:\n    enabled: false\n", \FILE_APPEND);
         [$exit, $report, $display] = $this->check([]);
         self::assertSame(2, $exit, $display);
         self::assertContains('architecture.coverage-gap', array_column($report['violations'], 'rule'));
@@ -124,7 +124,7 @@ final class LayerDeclarationSelectionDoorsTest extends TestCase
     public function itTreatsAnAbsentPolicyAsAnEmptyPopulation(): void
     {
         file_put_contents($this->directory . '/qmx.yaml', "rules: {}\n");
-        foreach ([[], ['--only-rule' => ['architecture.internal-access']]] as $arguments) {
+        foreach ([[], ['--only-rule' => ['architecture.internal-access']], ['--only-rule' => ['architecture.group-cycle']]] as $arguments) {
             [$exit, $report, $output] = $this->check($arguments);
             self::assertSame(0, $exit, $output);
             foreach ($report['abstentions'] as $absence) {

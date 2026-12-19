@@ -134,7 +134,7 @@ Merged with `suppress_paths` from `qmx.yaml` — both sources are combined.
 
 !!! warning "Declared project-scoped channels remain visible"
     `architecture.circular-dependency` cycles and project-scoped diagnostics remain exempt.
-    The option applies to the source of `architecture.layer-violation` and `architecture.internal-access` — see [Suppress Paths](../getting-started/configuration.md#suppress-paths)
+    The option applies to the source of `architecture.layer-violation`, `architecture.internal-access` and `architecture.group-cycle` — see [Suppress Paths](../getting-started/configuration.md#suppress-paths)
     for why and for the alternatives.
 
 ### `--suppress-namespace`
@@ -149,7 +149,7 @@ Merged with `suppress_namespaces` from `qmx.yaml` — both sources are combined.
 
 !!! warning "Declared project-scoped channels remain visible"
     `architecture.circular-dependency` cycles and project-scoped diagnostics remain exempt.
-    The option applies to the source of `architecture.layer-violation` and `architecture.internal-access` — see [Suppress Namespaces](../getting-started/configuration.md#suppress-namespaces)
+    The option applies to the source of `architecture.layer-violation`, `architecture.internal-access` and `architecture.group-cycle` — see [Suppress Namespaces](../getting-started/configuration.md#suppress-namespaces)
     for why and for the alternatives.
 
 ---
@@ -401,10 +401,7 @@ exclude_health:
 
 ### `--detail`
 
-Adds a grouped violation list after the summary; the value is an optional cap on its
-length. Omitted, the list is not shown (unless `--namespace` or `--class` is used); written
-without a value, it shows up to 200 violations; `--detail=N` caps it at `N`; `--detail=all` or
-`--detail=0` removes the cap. Only affects `summary` format.
+`--detail` appends a finding list to `summary` and switches `text` from compact lines to a detailed list. `--namespace` and `--class` enable detail automatically. The default cap is 200; `--detail=N` selects the worst N before grouping; `--detail=all` or `--detail=0` removes the cap. By default, ordinary findings appear by file, followed by allowed group cycles by component. Explicit `--group-by`, including `none`, overrides that layout. For JSON, `--detail` sets the finding limit unless `--format-opt=violations` or `--format-opt=limit` specifies it.
 
 ```bash
 # Default limit (200 violations)
@@ -673,7 +670,7 @@ bin/qmx check src/ --no-suppression-annotations
 
 ## Git scope options
 
-Publish findings relative to changed files while retaining declared project-scoped diagnostics, including architecture cycle findings. Layer violations follow the source file in both modes. See [Git Integration](git-integration.md) for the full guide.
+Publish findings relative to changed files while retaining declared project-scoped diagnostics, including class-cycle findings. Layer violations, internal access and group cycles follow the source file in both modes. See [Git Integration](git-integration.md) for the full guide.
 
 ### `--report`
 
@@ -686,7 +683,7 @@ bin/qmx check src/ --report=git:origin/develop..HEAD
 
 ### `--report-strict`
 
-Limit file-scoped code findings to changed files without namespace/project widening. Declared project-scoped findings, including architecture cycles, remain visible even in strict mode. Layer violations follow the source file:
+Limit file-scoped code findings to changed files without namespace/project widening. Declared project-scoped findings, including class cycles, remain visible even in strict mode. Layer violations, internal access and group cycles follow the source file:
 
 ```bash
 bin/qmx check src/ --report=git:main..HEAD --report-strict

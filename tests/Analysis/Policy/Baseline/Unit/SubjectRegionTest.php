@@ -10,6 +10,8 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Location;
+use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
+use Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Finding\Contract\ValueReach;
 use Qualimetrix\Analysis\Policy\Baseline\Ceiling\SubjectRegion;
@@ -22,6 +24,23 @@ use Qualimetrix\Tests\Analysis\Policy\Baseline\Support\FindingFactory;
 #[CoversClass(SubjectRegion::class)]
 final class SubjectRegionTest extends TestCase
 {
+    #[Test]
+    public function itLimitsFileGapsToTheirChannelAndFileButRequiresCompleteEvidenceWithoutAFile(): void
+    {
+        $channel = new FindingChannel('annotation.unused-directive');
+        $file = RelativePath::fromString('src/A#1.php');
+        $other = RelativePath::fromString('src/B.php');
+        $coverage = SubjectCoverageFacts::fromMeasured(new ProjectScopeJudgement(), [$file, $other], [])
+            ->withFileGaps($channel->code, [$file]);
+
+        self::assertTrue(SubjectRegion::hasEvidenceGap(new BaselineIdentity('file:src/A%231.php', $channel), $coverage));
+        self::assertTrue(SubjectRegion::hasEvidenceGap(new BaselineIdentity('project:', $channel), $coverage));
+        self::assertFalse(SubjectRegion::hasEvidenceGap(new BaselineIdentity('file:src/A%231.php', new FindingChannel('size.loc')), $coverage));
+        $unaffected = new BaselineIdentity('file:src/B.php', $channel);
+        self::assertFalse(SubjectRegion::hasEvidenceGap($unaffected, $coverage));
+        self::assertTrue(SubjectRegion::hasEvidenceGap($unaffected, $coverage->withChannelGap($channel->code)));
+    }
+
     #[Test]
     public function itResolvesDeclarationFileBytesBeforeDiscardingTheOccurrenceOrdinal(): void
     {

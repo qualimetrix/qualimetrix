@@ -104,7 +104,7 @@ final class SuppressedFormatter implements FormatterInterface
             'symbol' => $finding->symbolPath->toString(),
             'severity' => $finding->severity->value,
             'message' => $finding->message,
-            'recommendation' => $finding->recommendation,
+            'recommendation' => $finding->explainedRecommendation(),
         ];
     }
 

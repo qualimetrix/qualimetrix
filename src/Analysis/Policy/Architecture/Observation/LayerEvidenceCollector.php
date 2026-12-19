@@ -26,6 +26,7 @@ final class LayerEvidenceCollector
      * @param Closure(): RuleOptionsInterface $unassignedClass
      * @param Closure(): RuleOptionsInterface $layerDeclaration
      * @param Closure(): RuleOptionsInterface $internalAccess
+     * @param Closure(): RuleOptionsInterface $groupCycle
      */
     public function __construct(
         private readonly Closure $layerViolation,
@@ -33,6 +34,7 @@ final class LayerEvidenceCollector
         private readonly Closure $layerDeclaration,
         private readonly ArchitecturePolicy $processor,
         private readonly Closure $internalAccess,
+        private readonly Closure $groupCycle,
     ) {
         $this->memo = new WeakMap();
     }
@@ -47,12 +49,14 @@ final class LayerEvidenceCollector
     private function walk(AnalysisContext $context): array
     {
         $unassigned = ($this->unassignedClass)();
-        if (!$this->hasEnabledConsumer($unassigned)) {
+        $cycles = ($this->groupCycle)()->isEnabled();
+        $edgesEnabled = $cycles || ($this->layerViolation)()->isEnabled() || ($this->internalAccess)()->isEnabled();
+        if (!$edgesEnabled && !$unassigned->isEnabled() && !($this->layerDeclaration)()->isEnabled()) {
             return [];
         }
         $architecture = $this->preparedArchitecture();
         $views = $architecture->all();
-        $edges = (new EdgeEvidenceWalk($architecture, $context))->collect();
+        $edges = (new EdgeEvidenceWalk($architecture, $context, $cycles, $edgesEnabled))->collect();
         if ($views === []) {
             return [];
         }
@@ -65,14 +69,6 @@ final class LayerEvidenceCollector
         }
 
         return $results;
-    }
-
-    private function hasEnabledConsumer(RuleOptionsInterface $unassigned): bool
-    {
-        return ($this->layerViolation)()->isEnabled()
-            || ($this->internalAccess)()->isEnabled()
-            || $unassigned->isEnabled()
-            || ($this->layerDeclaration)()->isEnabled();
     }
 
     private function preparedArchitecture(): ViewSet

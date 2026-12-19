@@ -28,7 +28,7 @@ final class RegisteredRules
      * A count of `RuleRegistryInterface::getClasses()`. `bin/qmx rules`
      * reports 56, because it counts producers rather than classes.
      */
-    public const int COUNT = 51;
+    public const int COUNT = 52;
 
     /** @return list<class-string> */
     public static function classes(): array

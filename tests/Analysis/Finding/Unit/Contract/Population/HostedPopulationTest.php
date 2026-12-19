@@ -115,8 +115,10 @@ final class HostedPopulationTest extends TestCase
         self::assertSame(2, $result['population']->judgedCount());
         self::assertSame(1, $result['population']->unjudgedCount());
         self::assertSame('directive-site', $result['population']->abstentions()[0]->unit);
+        self::assertSame([], $result['unmeasuredFiles'], 'Producer disablement is not a channel evidence gap.');
         $disabled = $usage->usageResult([$file->value() => $directives], [$finding], \Qualimetrix\Analysis\Finding\Contract\Severity::Warning, \Qualimetrix\Analysis\Finding\Contract\Channel\LevelActivity::empty(), $coverage, self::publication(\Qualimetrix\Analysis\Policy\Inline\Directive\UnusedDirectiveRule::NAME, $declarations, false));
         self::assertSame([], $disabled['findings']);
+        self::assertSame([], $disabled['unmeasuredFiles']);
         self::assertTrue($disabled['population']->isEmpty());
     }
 
@@ -161,7 +163,7 @@ final class HostedPopulationTest extends TestCase
             $lv = new \Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationOptions();
             $ua = new \Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassOptions(\Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassMode::Warn);
             $ld = new \Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationOptions();
-            $collector = new \Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidenceCollector(static fn() => $lv, static fn() => $ua, static fn() => $ld, $processor, static fn() => new \Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessOptions(enabled: false));
+            $collector = new \Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidenceCollector(static fn() => $lv, static fn() => $ua, static fn() => $ld, $processor, static fn() => new \Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessOptions(enabled: false), static fn() => new \Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleOptions(enabled: false));
             $rules = [new \Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule($lv, $collector), new \Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassRule($ua, $collector), new \Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule($ld, $collector)];
             $decisions = [];
             foreach ($rules as $rule) {

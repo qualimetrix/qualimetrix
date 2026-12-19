@@ -11,9 +11,9 @@ use Qualimetrix\Core\Pattern\NamespaceMatcher;
  * Suppresses findings whose declared namespace matches configured exclusion patterns.
  *
  * Project-scoped channels are exempt through {@see ChannelFileScope}.
- * A cycle or declaration diagnostic concerns the project, even when it has
- * an example location. A layer violation instead belongs to its source
- * declaration and follows that source's path and namespace exclusions.
+ * A class cycle or declaration diagnostic concerns the project, even when
+ * it has an example location. Individual edges, including group cycle
+ * findings, follow their source declaration's path and namespace exclusions.
  *
  * The finding transport can carry a file symbol with a declaration subject.
  * FindingNamespace retains that subject namespace when the symbol has none.

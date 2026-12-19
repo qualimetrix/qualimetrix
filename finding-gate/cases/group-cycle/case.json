@@ -1,0 +1,8 @@
+{
+    "id": "group-cycle",
+    "description": "Two disjoint class pairs form an allowed cycle between concrete groups.",
+    "coverage": "authoritative",
+    "paths": ["src"],
+    "config": "qmx.yaml",
+    "channels": ["architecture.group-cycle@class"]
+}

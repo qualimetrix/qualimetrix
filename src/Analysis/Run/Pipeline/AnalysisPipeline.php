@@ -9,6 +9,7 @@ use Psr\Log\NullLogger;
 
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation;
+use Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts;
 
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface;
 use Qualimetrix\Analysis\Finding\Contract\RulePublicationInterface;
@@ -71,7 +72,7 @@ final class AnalysisPipeline implements AnalysisPipelineInterface, DirectiveAudi
                 namespaceTree: $prepared->measurements->namespaceTree,
                 projectScope: $measuredScope,
                 duration: $duration,
-                subjectCoverage: $prepared->subjectCoverage,
+                subjectCoverage: $late['subjectCoverage'],
                 metricsNotCollectedReason: $prepared->measurements->metricsNotCollectedReason(),
             ),
             directives: new DirectiveObservations(
@@ -161,7 +162,7 @@ final class AnalysisPipeline implements AnalysisPipelineInterface, DirectiveAudi
      * `--disable-rule annotation.unused-directive` inert and let an
      * `--only-rule` naming a sibling channel publish this one.
      *
-     * @return array{findings: list<Finding>, population: JudgedPopulation}
+     * @return array{findings: list<Finding>, population: JudgedPopulation, subjectCoverage: SubjectCoverageFacts}
      */
     private function latePublishedResult(PreparedRun $prepared): array
     {
@@ -175,6 +176,7 @@ final class AnalysisPipeline implements AnalysisPipelineInterface, DirectiveAudi
         return [
             'findings' => $this->rulePublication->publishable([...$inline['findings'], ...$prepared->unmatchedExcludeFindings]),
             'population' => $inline['population'],
+            'subjectCoverage' => $inline['subjectCoverage'],
         ];
     }
 

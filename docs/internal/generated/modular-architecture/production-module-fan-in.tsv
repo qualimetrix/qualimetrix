@@ -70,7 +70,7 @@ Qualimetrix\Analysis\Evidence\Coupling\Contract\Configuration\CouplingConfigurat
 Qualimetrix\Analysis\Evidence\Coupling\Contract\Configuration\FrameworkNamespaces	Analysis.Evidence.Coupling	2	1
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\AttributeSite	Analysis.Evidence.DependencyModel	1	1
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration	Analysis.Evidence.DependencyModel	3	2
-Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency	Analysis.Evidence.DependencyModel	5	2
+Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency	Analysis.Evidence.DependencyModel	7	2
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface	Analysis.Evidence.DependencyModel	7	3
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface	Analysis.Evidence.DependencyModel	37	9
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyLocationInterface	Analysis.Evidence.DependencyModel	1	1
@@ -142,6 +142,7 @@ Qualimetrix\Analysis\Finding\Contract\ConfigurationValidatorInterface	Analysis.F
 Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration	Analysis.Finding	12	3
 Qualimetrix\Analysis\Finding\Contract\Configuration\RuleOptionsBuild	Analysis.Finding	2	2
 Qualimetrix\Analysis\Finding\Contract\Control\ControlScope	Analysis.Finding	6	1
+Qualimetrix\Analysis\Finding\Contract\Cycle\CycleExplanationInterface	Analysis.Finding	3	1
 Qualimetrix\Analysis\Finding\Contract\EnablementDecision	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Filter\ChannelFileScope	Analysis.Finding	5	2
 Qualimetrix\Analysis\Finding\Contract\Filter\FindingFilterInterface	Analysis.Finding	2	2
@@ -155,7 +156,7 @@ Qualimetrix\Analysis\Finding\Contract\Filter\PredicateFilterStage	Analysis.Findi
 Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	84	18
 Qualimetrix\Analysis\Finding\Contract\GlobalValueWriters	Analysis.Finding	2	1
 Qualimetrix\Analysis\Finding\Contract\Location	Analysis.Finding	45	16
-Qualimetrix\Analysis\Finding\Contract\OccurrenceKey	Analysis.Finding	23	9
+Qualimetrix\Analysis\Finding\Contract\OccurrenceKey	Analysis.Finding	24	9
 Qualimetrix\Analysis\Finding\Contract\Population\ContextGuard	Analysis.Finding	7	4
 Qualimetrix\Analysis\Finding\Contract\Population\FlagExcludes	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Population\GateInput	Analysis.Finding	30	12
@@ -172,7 +173,7 @@ Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeChannels	Analysis
 Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeDoor	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement	Analysis.Finding	9	2
 Qualimetrix\Analysis\Finding\Contract\ProjectScope\RemovedCodeNamespaces	Analysis.Finding	2	1
-Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts	Analysis.Finding	9	3
+Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts	Analysis.Finding	11	3
 Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageObservation	Analysis.Finding	4	2
 Qualimetrix\Analysis\Finding\Contract\RuleConfigurationInterface	Analysis.Finding	19	7
 Qualimetrix\Analysis\Finding\Contract\RuleEnablement	Analysis.Finding	3	2
@@ -205,12 +206,12 @@ Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValu
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionAddress	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionDocumentFormsInterface	Analysis.Finding	12	4
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKey	Analysis.Finding	1	1
-Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet	Analysis.Finding	41	13
+Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet	Analysis.Finding	42	13
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionRefusal	Analysis.Finding	6	2
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionRefusalWording	Analysis.Finding	1	1
-Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionShape	Analysis.Finding	40	12
+Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionShape	Analysis.Finding	41	12
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionSurface	Analysis.Finding	17	9
-Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionWordSet	Analysis.Finding	7	4
+Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionWordSet	Analysis.Finding	8	4
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ThresholdPair	Analysis.Finding	13	7
 Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ThresholdParser	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Rule\Override\IndependentAxisValidator	Analysis.Finding	1	1
@@ -246,7 +247,7 @@ Qualimetrix\Analysis\Finding\RuleConfiguration\Selection\RuleNameJudge	Analysis.
 Qualimetrix\Analysis\Finding\Rule\AbstractRule	Analysis.Finding	37	15
 Qualimetrix\Analysis\Finding\SuppressionBinding\UnboundSuppressionAudit	Analysis.Finding	2	1
 Qualimetrix\Analysis\Finding\SuppressionBinding\ValueScopeJudgement	Analysis.Finding	2	2
-Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels	Analysis.Policy.Architecture	4	3
+Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels	Analysis.Policy.Architecture	5	3
 Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitecturePolicyConfiguratorInterface	Analysis.Policy.Architecture	2	2
 Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface	Analysis.Policy.Architecture	2	2
 Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes	Analysis.Policy.Architecture	2	1
@@ -382,7 +383,7 @@ Qualimetrix\Core\FileTarget\Resolution\TargetPath	Core.FileTarget	7	3
 Qualimetrix\Core\FileTarget\TargetKind	Core.FileTarget	7	2
 Qualimetrix\Core\FileTarget\TemporarySibling	Core.FileTarget	2	1
 Qualimetrix\Core\Graph\ShortestCycle	Core.Neutral	1	1
-Qualimetrix\Core\Graph\StronglyConnectedComponents	Core.Neutral	1	1
+Qualimetrix\Core\Graph\StronglyConnectedComponents	Core.Neutral	2	2
 Qualimetrix\Core\Observation\WorseDirection	Core.Neutral	10	8
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	97	14
 Qualimetrix\Core\Path\PathFactory	Core.Path	19	7

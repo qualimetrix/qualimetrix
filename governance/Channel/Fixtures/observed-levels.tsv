@@ -7,6 +7,7 @@ architecture.circular-dependency#architecture.circular-dependency	project
 architecture.coverage-gap#architecture.coverage-gap	project
 architecture.doubted-assignment#architecture.doubted-assignment	project
 architecture.empty-template#architecture.empty-template	project
+architecture.group-cycle#architecture.group-cycle	class
 architecture.internal-access#architecture.internal-access	class
 architecture.layer-overlap#architecture.layer-overlap	project
 architecture.layer-violation#architecture.layer-violation	class

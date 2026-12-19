@@ -45,7 +45,7 @@ final class TariffPolicy
 ```
 
 ```bash
-bin/qmx check src/ --only-rule=architecture.layer-violation --format=text
+bin/qmx check src/ --only-rule=architecture.layer-violation --format=text --detail
 bin/qmx check src/ --only-rule=architecture.circular-dependency --format=text
 ```
 
@@ -54,12 +54,31 @@ With just those two constructor types, the first command reports one `architectu
 cycle. The return edge starts at a different class. Group the classes by subject
 and the subject cycle becomes visible: Orders → Billing → Orders.
 
-### Not expressible yet
+The violation's recommendation shows the return path `orders → billing`, with one pair: `App\Orders\Checkout → App\Billing\Amount` and its source location. The forbidden direction cannot establish an allowed cycle.
 
-Stage 05 adds cycle checks on groups. Today a wildcard permission can let both
-directions pass. By default a cycle in exact allow entries is a configuration error, even
-before the code is analysed. Unassigned classes can hide a return path: check
-`coverage: error` when every edge end should have a layer.
+### What if both directions pass `allow`?
+
+Keep the PHP example and replace `architecture` with this view. Exact mutual permissions would fail at load time. Here the wildcard lets the code determine which directions actually occur.
+
+```yaml
+architecture:
+  views:
+    subjects:
+      acyclic: true
+      layers:
+        - name: 'module-{ctx}'
+          patterns: ['App\{ctx}\**']
+      allow:
+        'module-*':
+          - target: 'module-*'
+            allow_cross_instance: true
+```
+
+```bash
+bin/qmx check src/ --only-rule='architecture.*' --format=text --detail=all
+```
+
+Expect two `architecture.group-cycle` findings under one heading, one per constructor reference. Remove either reference and both disappear. `allow_cross_instance` acknowledges broad permission; it leaves the cycle check active. If the return path goes through a class without a layer, it cannot complete a group cycle. Set `coverage: error` in `subjects` to catch the missing assignment. Restore C1's original configuration for C4, C6 and C7.
 
 ## C2. Can I check both business ownership and technical roles?
 
@@ -158,7 +177,7 @@ architecture:
 bin/qmx check src/ --only-rule='architecture.*' --format=text
 ```
 
-`Orders\Checkout` may use `Billing\Contract\AmountQuery`. Calling `Billing\Internal\Calculator` through a recorded type produces `architecture.internal-access`. Each module exposes only its own contract. The wildcard permits all module pairs; `allow_cross_instance` acknowledges this breadth. For just two static layers, use `allow: {orders: [billing], billing: [orders]}` with `acyclic: false` in that view to allow mutual ports. Neither form checks group cycles at runtime. Class cycles remain independently reportable.
+`Orders\Checkout` may use `Billing\Contract\AmountQuery`. Calling `Billing\Internal\Calculator` through a recorded type produces `architecture.internal-access`. Each module exposes only its own contract. The wildcard permits all module pairs; `allow_cross_instance` acknowledges this breadth. For just two static layers, use `allow: {orders: [billing], billing: [orders]}` with `acyclic: false` in that view to allow mutual ports. With the wildcard above, a return dependency can still form a [group cycle](../rules/architecture.md#group-cycle). A private target keeps its internal-access finding with a cycle explanation. Class cycles remain independently reportable.
 
 ## C6. Will a baseline hide a new dependency?
 
@@ -178,7 +197,7 @@ Review the diff to locate the added site.
 ### Not expressible yet
 
 Stage 06 adds attribution of new sites to Git changes and tracks individual
-dependencies inside class cycles. Today a new edge within the same cycle
+dependencies inside class cycles. Today a new edge within the same class cycle
 membership can leave the cycle accepted.
 
 ## C7. What if moving a class makes the check pass?

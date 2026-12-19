@@ -30,10 +30,16 @@ final readonly class EdgeEvidenceWalk
     public function __construct(
         private ViewSet $views,
         private AnalysisContext $context,
+        private bool $publishCycles = true,
+        private bool $edgesEnabled = true,
     ) {
+        $producers = [ArchitectureChannels::PRODUCER_RULE_NAME, ArchitectureChannels::INTERNAL_ACCESS];
+        if ($this->publishCycles && array_any($views->all(), static fn($view): bool => $view->acyclic())) {
+            $producers[] = ArchitectureChannels::GROUP_CYCLE;
+        }
         $this->declarations = array_map(
             static fn(string $producer): array => [new FindingChannel($producer), self::channelDeclaration($producer)],
-            [ArchitectureChannels::PRODUCER_RULE_NAME, ArchitectureChannels::INTERNAL_ACCESS],
+            $producers,
         );
     }
 
@@ -43,6 +49,9 @@ final readonly class EdgeEvidenceWalk
         $channel = new FindingChannel($producer);
         return [
             new PopulationGate('graph-available', $channel, SymbolLevel::Class_, 'dependency-edge', new ContextGuard('graphAvailable'), 'The dependency graph is unavailable.', 'invocation'),
+            ...($producer === ArchitectureChannels::GROUP_CYCLE ? [
+                new PopulationGate('assignments-certain', $channel, SymbolLevel::Class_, 'dependency-edge', new ContextGuard('edgeAssignmentsCertain'), 'An uncertain layer assignment can hide a return path.'),
+            ] : []),
             new PopulationGate('source-assigned', $channel, SymbolLevel::Class_, 'dependency-edge', new ContextGuard('edgeSourceAssigned'), 'The source has no assigned layer.'),
             new PopulationGate('target-assigned', $channel, SymbolLevel::Class_, 'dependency-edge', new ContextGuard('edgeTargetAssigned'), 'The target has no assigned layer.'),
         ];
@@ -60,7 +69,7 @@ final readonly class EdgeEvidenceWalk
     {
         $tallies = [];
         foreach ($this->views->all() as $view) {
-            $tallies[$view->name()] = new EdgeEvidenceTally($view);
+            $tallies[$view->name()] = new EdgeEvidenceTally($view, $this->edgesEnabled && $view->acyclic());
         }
         if ($tallies === []) {
             return [];
@@ -109,11 +118,20 @@ final readonly class EdgeEvidenceWalk
             GateInput::context('edgeTargetAssigned', $to !== null),
         ];
         $admitted = [];
+        $certain = $tally->certain($dependency);
         foreach ($this->declarations as [$channel, $declaration]) {
-            $admitted[$channel->code] = $this->context->admit($channel->code, $channel, SymbolLevel::Class_, $identity, $declaration, $inputs);
+            $cycle = $channel->code === ArchitectureChannels::GROUP_CYCLE;
+            if ($cycle && !$tally->cyclesEnabled) {
+                continue;
+            }
+            $facts = $inputs;
+            if ($cycle) {
+                array_splice($facts, 1, 0, [GateInput::context('edgeAssignmentsCertain', $certain)]);
+            }
+            $admitted[$channel->code] = $this->context->admit($channel->code, $channel, SymbolLevel::Class_, $identity, $declaration, $facts);
         }
         if ($from !== null && $to !== null) {
-            $tally->judge($dependency, $from, $to, $admitted);
+            $tally->judge(new LayerEdge($dependency, $from, $to, $certain), $admitted);
         }
     }
 }

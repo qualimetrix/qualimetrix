@@ -18,7 +18,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerMatch;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MatchedCriterion;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MatchedCriterionKind;
 use Qualimetrix\Analysis\Policy\Architecture\LayerEdge\LayerEdgeFinding;
-use Qualimetrix\Analysis\Policy\Architecture\Observation\ForbiddenEdge;
+use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEdge;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\DeclarationOrdinal;
 use Qualimetrix\Core\Symbol\DeclarationPath;
@@ -38,7 +38,7 @@ final class InternalAccessFindingTest extends TestCase
         $source = DeclarationPath::of(SymbolPath::forClass('App', 'Client'), $file, DeclarationOrdinal::fromRank(1));
         $target = SymbolPath::forClass('Lib', 'Storage');
         $builder = new InternalAccessFinding(
-            edge: new ForbiddenEdge(
+            edge: new LayerEdge(
                 dependency: Dependency::ofKind($source, new LogicalClassPath($target), DependencyType::New_, new Location($file, 42)),
                 fromMatch: new LayerMatch('client', [new MatchedCriterion(MatchedCriterionKind::Pattern, 'App')], true),
                 toMatch: new LayerMatch('library', [new MatchedCriterion(MatchedCriterionKind::Pattern, 'Lib')], true),

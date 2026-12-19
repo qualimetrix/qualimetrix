@@ -6,6 +6,8 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Observation;
 
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
+use Qualimetrix\Analysis\Policy\Architecture\GroupCycle\Explanation\ViewCycles;
+use Qualimetrix\Analysis\Policy\Architecture\GroupCycle\Topology\GroupGraph;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerMatch;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
@@ -14,13 +16,19 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 /** @phpstan-import-type SymbolSets from LayerEvidence */
 final class EdgeEvidenceTally
 {
+    private readonly GroupGraph $observed;
+    private readonly GroupGraph $allowed;
+
+    /** @var list<LayerEdge> */
+    private array $publicSites = [];
+
     /** @var array<string, LayerDefinition> */
     private array $restricted = [];
 
-    /** @var list<ForbiddenEdge> */
+    /** @var list<LayerEdge> */
     private array $forbidden = [];
 
-    /** @var list<ForbiddenEdge> */
+    /** @var list<LayerEdge> */
     private array $internal = [];
 
     /** @var array<string, int> */
@@ -38,8 +46,10 @@ final class EdgeEvidenceTally
     /** @var array{sourceEdges: int, targetEdges: int, classes: array<string, string>, undecidable: array<string, string>, doubted: array<string, string>} */
     private array $coverage = ['sourceEdges' => 0, 'targetEdges' => 0, 'classes' => [], 'undecidable' => [], 'doubted' => []];
 
-    public function __construct(private readonly ViewDefinition $view)
+    public function __construct(private readonly ViewDefinition $view, public readonly bool $cyclesEnabled)
     {
+        $this->observed = new GroupGraph();
+        $this->allowed = new GroupGraph();
         foreach ($view->layers() as $layer) {
             if ($layer->exposes() !== null) {
                 $this->restricted[$layer->name()] = $layer;
@@ -90,36 +100,85 @@ final class EdgeEvidenceTally
         return $match;
     }
 
-    /** @param array<string, bool> $admitted */
-    public function judge(Dependency $dependency, LayerMatch $from, LayerMatch $to, array $admitted): void
+    public function certain(Dependency $dependency): bool
     {
-        if (!$this->view->policy()->isAllowed($from->layerName, $to->layerName, $dependency->type)) {
+        if (!$this->cyclesEnabled) {
+            return true;
+        }
+        $registry = $this->view->registry();
+
+        return $registry->undecidedLayers($dependency->sourceLogical()) === []
+            && $registry->undecidedLayers($dependency->targetLogical()) === [];
+    }
+
+    /** @param array<string, bool> $admitted */
+    public function judge(LayerEdge $edge, array $admitted): void
+    {
+        $from = $edge->fromMatch->layerName;
+        $to = $edge->toMatch->layerName;
+        if ($from === $to) {
+            return;
+        }
+        if ($this->cyclesEnabled && $edge->certain) {
+            $this->observed->add($from, $to, $edge->dependency);
+        }
+        if (!$this->view->policy()->isAllowed($from, $to, $edge->dependency->type)) {
             if ($admitted[ArchitectureChannels::PRODUCER_RULE_NAME]) {
-                $this->forbidden[] = new ForbiddenEdge($dependency, $from, $to);
+                $this->forbidden[] = $edge;
             }
 
             return;
         }
 
+        $this->recordAllowed($edge, $admitted);
+    }
+
+    /** @param array<string, bool> $admitted */
+    private function recordAllowed(LayerEdge $edge, array $admitted): void
+    {
+        if ($this->cyclesEnabled && $edge->certain) {
+            $this->allowed->add($edge->fromMatch->layerName, $edge->toMatch->layerName, $edge->dependency);
+        }
+        if ($this->isInternal($edge->toMatch, $edge->dependency)) {
+            if ($admitted[ArchitectureChannels::INTERNAL_ACCESS]) {
+                $this->internal[] = $edge;
+            }
+        } elseif ($admitted[ArchitectureChannels::GROUP_CYCLE] ?? false) {
+            $this->publicSites[] = $edge;
+        }
+    }
+
+    private function isInternal(LayerMatch $to, Dependency $dependency): bool
+    {
         $target = $this->restricted[$to->layerName] ?? null;
-        if ($target === null || $from->layerName === $to->layerName || !$admitted[ArchitectureChannels::INTERNAL_ACCESS]) {
-            return;
+        if ($target === null) {
+            return false;
         }
         $context = $this->view->registry()->contextFactory()->build($dependency->targetLogical());
-        if (!$target->exposesClass($context->fqn)) {
-            $this->internal[] = new ForbiddenEdge($dependency, $from, $to);
-        }
+
+        return !$target->exposesClass($context->fqn);
     }
 
     public function evidence(): EdgeWalkEvidence
     {
+        $cycles = $this->cyclesEnabled ? new ViewCycles(
+            $this->view->name(),
+            $this->allowed->components(),
+            $this->observed->components(),
+        ) : null;
+        $cyclic = [];
+        foreach ($this->publicSites as $edge) {
+            if ($cycles?->containsAllowed($edge->fromMatch->layerName, $edge->toMatch->layerName) === true) {
+                $cyclic[] = $edge;
+            }
+        }
         return new EdgeWalkEvidence(
-            forbiddenEdges: $this->forbidden,
-            internalEdges: $this->internal,
+            edges: ['forbidden' => $this->forbidden, 'internal' => $this->internal, 'cyclic' => $cyclic],
             coverageState: $this->coverage,
             assignedHits: $this->assignedHits,
             symbolSets: $this->sets,
             excludedNames: $this->excludedNames,
+            cycles: $cycles,
         );
     }
 }

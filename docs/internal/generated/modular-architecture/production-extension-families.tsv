@@ -90,6 +90,7 @@ rule	Qualimetrix\Analysis\Evidence\Size\ClassCount\ClassCountRule	src/Analysis/E
 rule	Qualimetrix\Analysis\Evidence\Size\MethodCount\MethodCountRule	src/Analysis/Evidence/Size/MethodCount/MethodCountRule.php	qmx.rule	"SizeConfigurator -> rule compiler passes"
 rule	Qualimetrix\Analysis\Evidence\Size\PropertyCount\PropertyCountRule	src/Analysis/Evidence/Size/PropertyCount/PropertyCountRule.php	qmx.rule	"SizeConfigurator -> rule compiler passes"
 rule	Qualimetrix\Analysis\Finding\SuppressionBinding\UnboundSuppressionRule	src/Analysis/Finding/SuppressionBinding/UnboundSuppressionRule.php	qmx.rule	"capability configurator -> rule compiler passes"
+rule	Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleRule	src/Analysis/Policy/Architecture/GroupCycle/GroupCycleRule.php	qmx.rule	"ArchitectureConfigurator -> rule compiler passes"
 rule	Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessRule	src/Analysis/Policy/Architecture/InternalAccess/InternalAccessRule.php	qmx.rule	"ArchitectureConfigurator -> rule compiler passes"
 rule	Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule	src/Analysis/Policy/Architecture/LayerDeclaration/LayerDeclarationRule.php	qmx.rule	"ArchitectureConfigurator -> rule compiler passes"
 rule	Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule	src/Analysis/Policy/Architecture/LayerViolation/LayerViolationRule.php	qmx.rule	"ArchitectureConfigurator -> rule compiler passes"

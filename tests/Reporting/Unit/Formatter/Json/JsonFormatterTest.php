@@ -21,8 +21,11 @@ use Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Metadata\HealthMetricCa
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Offender\WorstOffenderEvidence;
 use Qualimetrix\Analysis\Evidence\Prioritization\Debt\DebtCalculator;
 use Qualimetrix\Analysis\Evidence\Prioritization\Debt\RemediationTimeRegistry;
+use Qualimetrix\Analysis\Evidence\Prioritization\Impact\RankedIssue;
+use Qualimetrix\Analysis\Finding\Contract\Cycle\CycleExplanationInterface;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Location;
+use Qualimetrix\Analysis\Finding\Contract\OccurrenceKey;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\ProductIdentity;
@@ -65,6 +68,48 @@ final class JsonFormatterTest extends TestCase
             new JsonOffenderSection($worstClassDrillDown, $findingFilter, $sanitizer),
             new JsonFindingSection($remediationTimeRegistry, $sanitizer),
         );
+    }
+
+    #[Test]
+    public function itExpandsCycleAdviceOnlyForPublishedRecords(): void
+    {
+        $cycle = self::createStub(CycleExplanationInterface::class);
+        $cycle->method('label')->willReturn('A -> B: 3 pairs.');
+        $cycle->method('heading')->willReturn('View roles: A, B.');
+        $cycle->method('individualAdvice')->willReturn('Return via B.php:2.');
+        $cycle->method('sharedAdvice')->willReturn('');
+        $hidden = $this->createMock(CycleExplanationInterface::class);
+        $hidden->expects(self::never())->method('individualAdvice');
+        $hidden->expects(self::never())->method('heading');
+        $findings = [];
+        foreach (['A' => $hidden, 'Z' => $cycle] as $class => $advice) {
+            $findings[] = self::finding(
+                new Location(RelativePath::fromString($class . '.php'), 7, precise: true),
+                SymbolPath::forClass('App', $class),
+                'architecture.layer-violation',
+                'architecture.layer-violation',
+                'Denied ' . $class,
+                Severity::Warning,
+                recommendation: $advice,
+                occurrenceKey: OccurrenceKey::semantic('fixture', ['view' => 'roles']),
+            );
+        }
+        $report = ReportBuilder::create()->addFindings($findings)->build()->withHealth(new ReportHealth(topIssues: [
+            new RankedIssue($findings[1], 50, null, 15, 2),
+            new RankedIssue($findings[0], 10, null, 15, 1),
+        ]));
+        $context = new FormatterContext(groupBy: GroupBy::File, detailLimit: 1, topIssuesLimit: 1);
+        $data = json_decode($this->formatter->format($report, $context)->body, true, flags: \JSON_THROW_ON_ERROR);
+
+        self::assertSame(2, $data['violationsMeta']['total']);
+        self::assertSame(1, $data['violationsMeta']['shown']);
+        self::assertCount(1, $data['topIssues']);
+        foreach ([$data['violations'][0], $data['topIssues'][0], $data['violationGroups']['Z.php']['violations'][0]] as $record) {
+            self::assertSame('Denied Z', $record['message']);
+            self::assertSame('roles', $record['view']);
+            self::assertSame('A -> B: 3 pairs. View roles: A, B. Return via B.php:2.', $record['recommendation']);
+            self::assertArrayNotHasKey('cycle', $record);
+        }
     }
 
     #[Test]
@@ -2069,7 +2114,7 @@ final class JsonFormatterTest extends TestCase
         \Qualimetrix\Analysis\Finding\Contract\Severity $severity,
         int|float|null $metricValue = null,
         array $relatedLocations = [],
-        ?string $recommendation = null,
+        string|CycleExplanationInterface|null $recommendation = null,
         int|float|null $threshold = null,
         ?\Qualimetrix\Core\Symbol\SymbolPath $dependencyTarget = null,
         ?\Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType $dependencyType = null,

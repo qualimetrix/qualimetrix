@@ -102,6 +102,7 @@ Reporting/
 │   ├── Checkstyle/
 │   │   └── CheckstyleFormatter.php
 │   ├── Detail/
+│   │   ├── CycleGroups.php
 │   │   ├── DebtBreakdownRenderer.php
 │   │   ├── DetailedFindingRenderer.php
 │   │   └── FindingDetailRenderer.php
@@ -208,6 +209,9 @@ Global drill-down uses `regex:^$`; selectors naming `(global)` are refused.
 Hints quote the entire selector with POSIX single quotes, including embedded
 apostrophes. The `--show-suppressed` list prints the original diagnostic message;
 recommendations remain separate fields on report records.
+`Finding::explainedRecommendation()` expands cycle advice only for records
+being published, including JSON, HTML, suppressed entries and ranked issues.
+Single-message CI formats keep the diagnostic and baseline status.
 
 Display file/symbol differ from exact canonical identity. HTML uses published
 repository metric bags and never recomputes subtree health.
@@ -492,6 +496,21 @@ and takes its colour from the whole run; `summary` does the same in its
 finding-count line. `--detail=N` selects the worst N by severity, then impact
 ranking, before the requested presentation grouping. Unranked findings fall
 back to place. `--detail=all` retains every finding.
+
+`Detail\CycleGroups` groups visible events with the same non-null cycle key.
+Compact text places each component at its first event, numbers components
+within this report and prints the membership list on the first row only.
+Each event retains the view, direction and distinct class-pair count.
+Compact text never expands observed return paths.
+
+Default detail in text and summary groups ordinary findings by file, including
+violations with an observed return path. Allowed components follow, each with
+one heading and shared recommendation. Each site keeps its full location,
+direction, count and any individual access advice. Membership and directional
+counts describe the whole component; only displayed events count towards the
+group header. Explicit `--group-by` (including `none`) takes precedence in
+both modes; explicit detail repeats the full recommendation per event.
+Top issues retain impact order independently of detail grouping.
 
 Detailed text uses `--format=text --detail=all`. `text-verbose` is removed
 and refused; it is no longer an alias. Diagnostic, recommendation and accepted
@@ -959,7 +978,7 @@ bin/qmx check src/ --format=suppressed > suppressed.json
 ```php
 $finding->severity      // Severity enum (Error, Warning, Info)
 $finding->message       // Finding description; publish it through Formatter\PublishedFinding, not by hand
-$finding->recommendation  // ?string — human-readable advice; see PublishedFinding for which surface shows which
+$finding->explainedRecommendation()  // ?string — human-readable advice for a selected record
 $finding->threshold     // int|float|null — threshold that was exceeded
 $finding->ruleName      // Rule name
 $finding->code // Stable finding code for identification

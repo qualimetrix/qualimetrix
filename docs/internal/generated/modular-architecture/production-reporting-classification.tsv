@@ -44,6 +44,7 @@ src/Reporting/FindingPublication/PublishedFinding.php	Qualimetrix\Reporting\Find
 src/Reporting/FormatOptions/FormatOptionValue.php	Qualimetrix\Reporting\FormatOptions\FormatOptionValue	"output projection"	Reporting
 src/Reporting/Formatter/Ansi/AnsiColor.php	Qualimetrix\Reporting\Formatter\Ansi\AnsiColor	"output projection"	Reporting
 src/Reporting/Formatter/Checkstyle/CheckstyleFormatter.php	Qualimetrix\Reporting\Formatter\Checkstyle\CheckstyleFormatter	"output projection"	Reporting
+src/Reporting/Formatter/Detail/CycleGroups.php	Qualimetrix\Reporting\Formatter\Detail\CycleGroups	"output projection"	Reporting
 src/Reporting/Formatter/Detail/DebtBreakdownRenderer.php	Qualimetrix\Reporting\Formatter\Detail\DebtBreakdownRenderer	"output projection"	Reporting
 src/Reporting/Formatter/Detail/DetailedFindingRenderer.php	Qualimetrix\Reporting\Formatter\Detail\DetailedFindingRenderer	"output projection"	Reporting
 src/Reporting/Formatter/Detail/FindingDetailRenderer.php	Qualimetrix\Reporting\Formatter\Detail\FindingDetailRenderer	"output projection"	Reporting

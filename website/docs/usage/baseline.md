@@ -25,7 +25,17 @@ bin/qmx baseline:generate candidate.json src/
 bin/qmx check src/ --baseline=candidate.json
 ```
 
-`architecture.layer-violation` and `architecture.internal-access` have separate ceilings per view, exact source declaration (file and ordinal), logical target and dependency kind. Repeated sites and multiple target declarations add count units to the same group. A changed line alone does not reset acceptance. In comparable runs an excess promotes the whole group to Error. Narrow scope can leave present groups `not-compared` at normal severity and absent groups unjudged. Confirm stale entries on a complete run before cleanup. Inline and configuration suppressions by channel still span views.
+`architecture.layer-violation`, `architecture.internal-access` and `architecture.group-cycle` have separate ceilings per view, exact source declaration (file and ordinal), logical target and dependency kind. Repeated sites increase the count. Multiple declarations of the target multiply the count only for layer violations and internal access. Group cycles count each recorded site once per view. A changed line alone does not reset acceptance. In comparable runs an excess promotes the whole group to Error. Narrow scope can leave present groups `not-compared` at normal severity and absent groups unjudged. Confirm stale entries on a complete run before cleanup. Inline and configuration suppressions by channel still span views.
+
+For [group cycles](../rules/architecture.md#group-cycle), changing the component, return route or pair totals leaves the key intact. Replacing a class pair in the same direction can leave the total unchanged but produces a stale entry and a new identity on a complete run. An accepted `architecture.internal-access` can therefore stay accepted when only its cycle explanation changes. Before downgrading to a version without group cycles, restore configuration, inline directives and baseline together. Older readers reject unknown `architecture.group-cycle` entries.
+
+### Incomplete group-cycle evidence
+
+A missing graph or uncertain endpoint can hide a distant return path even when every file was read. For an active group-cycle check, this gap affects the whole `architecture.group-cycle` channel across views. A definitely unassigned endpoint simply contributes no edge. Inspect assignments with `debug:layer-assignment` and rerun over the full scope.
+
+- Proven sites and breaches still count. Absence cannot prove an entry stale (`not-compared`, `analysis-incomplete`), and lower counts cannot tighten the baseline, even in suppress mode. Cleanup cannot retire these entries on that evidence.
+- An otherwise unused suppression that could reach such a class finding (exact, prefix or blanket) is unmeasured (`scope-unmeasured`). The same baseline safeguards cover `annotation.unused-directive` in affected files.
+- `baseline:generate` exits 4 without writing even with `--force`. `baseline:update --accept-new` skips affected identities with `analysis-incomplete`; independent complete ones remain eligible. `--record-exclusions` cannot rewrite affected entries on incomplete evidence.
 
 ## Earlier declaration-evidence migration
 

@@ -247,6 +247,12 @@ address, exactly as publication does.
 
 ### State and attribution
 
+When uncertain membership could hide a group cycle, a missed suppression
+addressing its class channel is unmeasured. This includes prefix and blanket
+selectors where the binding reaches classes. A method-only binding can still
+be judged. Usage reporting returns every affected file so the baseline keeps
+its unused-directive ceiling until the missing evidence is available.
+
 `InlineDirectivePolicy::prepare()` replaces the previous run's complete
 authored state and severity gate; no separate reset exists.
 `DirectiveUsage` is injected pure accounting over prepared suppressions,
@@ -318,6 +324,10 @@ coverage; the numeric/message boundary split and audit lifecycle do not change.
 This README is part of the subject boundary: keep its production code, tests, fixtures, support, and documentation with the named owner. External consumers use declared contracts only; mutable runtime state has one owner, reset point, and typed readers. Composition-only access to a private declaration requires a reviewed exact binding, not a generic qmx permission.
 
 ## The threshold half
+
+For a structured cycle recommendation, `ExecutionFingerprint` compares
+the explanation's bounded comparison key in the boundary fields. Keeping
+full reverse paths in the audit tally would retain quadratic text on a ring.
 
 A `@qmx-threshold` publishes nothing about itself. No rule reports the boundary
 it decided with, and the rule layer has no single notion of a boundary to ask

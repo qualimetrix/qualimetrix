@@ -15,7 +15,13 @@ use Symfony\Component\Console\Tester\CommandTester;
 
 final readonly class ControlCaseRun
 {
-    public function __construct(private ?string $report = null, private string $path = 'src') {}
+    /** @param non-empty-list<string> $rules */
+    public function __construct(
+        private ?string $report = null,
+        private string $path = 'src',
+        private array $rules = ['architecture.*'],
+        private int $workers = 0,
+    ) {}
 
     /** The case is a project directory; the config path is relative to that directory. */
     public function run(string $case, string $config, ?string $baseline = null): ControlCaseOutcome
@@ -56,7 +62,7 @@ final readonly class ControlCaseRun
             'baseline' => $path,
             'paths' => [$this->path],
             '--config' => $config,
-            '--only-rule' => ['architecture.*'],
+            '--only-rule' => $this->rules,
         ]);
         Assert::assertSame(0, $tester->getStatusCode(), $tester->getDisplay() . $tester->getErrorOutput());
         Assert::assertFileExists($path);
@@ -64,7 +70,7 @@ final readonly class ControlCaseRun
         return $path;
     }
 
-    public function text(string $case, string $config, string $baseline): string
+    public function text(string $case, string $config, ?string $baseline = null): string
     {
         return $this->check($case, $config, $baseline, 'text')->getDisplay();
     }
@@ -107,10 +113,10 @@ final readonly class ControlCaseRun
         $input = [
             'paths' => [$this->path],
             '--config' => $config,
-            '--workers' => '0',
+            '--workers' => (string) $this->workers,
             '--no-cache' => true,
             '--format' => $format,
-            '--only-rule' => ['architecture.*', 'baseline.unused-entry'],
+            '--only-rule' => [...$this->rules, 'baseline.unused-entry'],
         ];
         if ($format === 'json') {
             $input['--format-opt'] = ['limit=0'];

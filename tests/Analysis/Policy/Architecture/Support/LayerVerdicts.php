@@ -54,7 +54,7 @@ final class LayerVerdicts
         $declarationOptions ??= new LayerDeclarationOptions();
         $this->declarationOptions = $declarationOptions;
         $unassignedClassOptions ??= new UnassignedClassOptions();
-        $collector = new LayerEvidenceCollector(static fn() => $options, static fn() => $unassignedClassOptions, static fn() => $declarationOptions, $processor, static fn() => new InternalAccessOptions(enabled: false));
+        $collector = new LayerEvidenceCollector(static fn() => $options, static fn() => $unassignedClassOptions, static fn() => $declarationOptions, $processor, static fn() => new InternalAccessOptions(enabled: false), static fn() => new \Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleOptions(enabled: false));
         $this->rule = new LayerViolationRule($options, $collector);
         $this->unassignedClassRule = new UnassignedClassRule($unassignedClassOptions, $collector);
         $this->declarationRule = new LayerDeclarationRule($declarationOptions, $collector);

@@ -56,7 +56,7 @@ final readonly class FindingRecord
             'code' => $finding->code,
             'severity' => $finding->severity->value,
             'message' => $finding->message,
-            'recommendation' => $finding->recommendation,
+            'recommendation' => $finding->explainedRecommendation(),
             'metricValue' => $this->sanitizer->sanitizeNumeric($finding->metricValue),
             'threshold' => $this->sanitizer->sanitizeNumeric($finding->threshold),
             'techDebtMinutes' => $this->remediationTimeRegistry->getMinutesForFinding($finding),

@@ -11,7 +11,7 @@ final readonly class ContextGuard implements GatePredicate
     private const array FACTS = [
         'graphAvailable', 'preparedEvidenceAvailable', 'namespaceClaimsJudged', 'frameworkClassifiedNonempty',
         'namedTypesJudged', 'suppressionPathJudged', 'suppressionNamespaceJudged', 'excludeVerdictJudged',
-        'directiveScopeMeasured', 'edgeSourceAssigned', 'edgeTargetAssigned', 'directiveProducerRan',
+        'directiveScopeMeasured', 'edgeSourceAssigned', 'edgeTargetAssigned', 'edgeAssignmentsCertain', 'directiveProducerRan',
         'namespaceCoordinateKnown', 'callableHasClassContext', 'excludeClauseActive',
         'namespaceOwnCountExpected', 'configuredValueWrittenHere',
     ];

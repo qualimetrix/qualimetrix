@@ -51,6 +51,8 @@ Rule groups: `complexity`, `coupling`, `size`, `design`, `maintainability`, `coh
 
 Declare `architecture.views` in one config for independent policies and baseline identities. Single-view `architecture.layers` means `default`. Use `coverage`, not the retired `coverage-gap` key.
 
+In acyclic views (default), exact allow cycles fail at load time. Check actual allowed group cycles with both `architecture.group-cycle` (public targets) and `architecture.internal-access` (private targets). Use `--format=text --detail` for component advice and observed return paths on `architecture.layer-violation`. Class cycles are independent.
+
 Configuration: `qmx.yaml` (auto-discovered) or `--config=path`. Root keys: `imports`, `paths`, `exclude`, `format`, `rules`, `disabledRules`, `onlyRules`, `suppressPaths`, `suppressNamespaces`, `failOn`, `cache`, `parallel`, `coupling`, `includeGenerated`, `includeAutoloadDev`, `memoryLimit`, `architecture`, `computed_metrics`, `exclude_health`.
 
 Suppression: Tags start a physical comment line after decoration: `@qmx-ignore` has bounded declaration/member reach, `@qmx-ignore-next-line` targets the line after the comment, and `@qmx-ignore-file` covers the file. `@qmx-threshold` retains whole-declaration binding. See [Inline syntax](https://qualimetrix.dev/usage/baseline/#inline-suppression) and [Annotation rules](https://qualimetrix.dev/rules/annotation/).
@@ -78,7 +80,7 @@ Suppression: Tags start a physical comment line after decoration: `@qmx-ignore` 
 - [Design Rules](https://qualimetrix.dev/rules/design/): DIT, NOC, type coverage
 - [Maintainability Rules](https://qualimetrix.dev/rules/maintainability/): Maintainability Index
 - [Cohesion](https://qualimetrix.dev/rules/cohesion/): LCOM rule, TCC/LCC metrics
-- [Architecture Rules](https://qualimetrix.dev/rules/architecture/): Named architecture views, coverage, exposes, internal access, refinement and circular dependency detection
+- [Architecture Rules](https://qualimetrix.dev/rules/architecture/): Named architecture views, coverage, exposes, internal access, refinement, group and class cycles
 - [Code Smell Rules](https://qualimetrix.dev/rules/code-smell/): Boolean args, eval, goto, god class, data class, unused private, etc.
 - [Security Rules](https://qualimetrix.dev/rules/security/): SQL injection, XSS, command injection, hardcoded credentials
 - [Duplication Rules](https://qualimetrix.dev/rules/duplication/): Code duplication detection

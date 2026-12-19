@@ -60,6 +60,51 @@ final class DirectiveUsageTest extends TestCase
     private const string CHANNEL = 'coupling.cbo';
 
     #[Test]
+    public function itWithholdsOnlyMissesThatCanReachTheIncompleteClassChannel(): void
+    {
+        $usage = self::usage();
+        $coverage = self::coverage()->withChannelGap('architecture.group-cycle');
+        $activity = LevelActivity::empty();
+        foreach (['architecture.group-cycle', 'architecture.*', 'architecture.*:class', '*'] as $target) {
+            $miss = self::single($usage->verdicts(self::fileDirective($target), [], $activity, $coverage));
+            self::assertSame(DirectiveUnmeasurableReason::ScopeUnmeasured, $miss->reason, $target);
+        }
+        $bindings = self::classDocblockBindings('*');
+        $class = self::single($usage->verdicts([self::FILE => $bindings], [], $activity, $coverage));
+        $method = self::single($usage->verdicts([self::FILE => [$bindings[1]]], [], $activity, $coverage));
+        self::assertSame(DirectiveEffect::Unmeasured, $class->effect);
+        self::assertSame(DirectiveEffect::Inert, $method->effect);
+        self::assertSame(DirectiveEffect::Inert, self::single($usage->verdicts(self::fileDirective(self::CHANNEL), [], $activity, $coverage))->effect);
+        self::assertSame(DirectiveEffect::Effective, self::single($usage->verdicts(self::fileDirective('*'), [self::finding()], $activity, $coverage))->effect);
+    }
+
+    #[Test]
+    public function itKeepsEveryAffectedSiteFileBeyondTheExampleLimitAndStillReportsKnownInertSites(): void
+    {
+        $registry = new RuleOptionsRegistry();
+        $usage = self::usage($registry);
+        $publication = new ChannelPublication($registry->enablement() ?? throw new LogicException('Fixture requires resolved publication.'));
+        $directives = [];
+        foreach (range(1, 6) as $index) {
+            $directives["src/Site{$index}.php"] = self::fileDirective('architecture.group-cycle')[self::FILE];
+        }
+        $affected = array_keys($directives);
+        $directives['src/Site6.php'][] = new Suppression('architecture.*', 'reason', 4, SuppressionType::File, position: 0);
+        $directives['src/Site6.php'][] = new Suppression(self::CHANNEL, 'reason', 5, SuppressionType::File, position: 0);
+        $directives += self::fileDirective('*');
+        $coverage = \Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts::fromMeasured(
+            new \Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement(),
+            array_map(RelativePath::fromString(...), array_keys($directives)),
+            [],
+        )->withChannelGap('architecture.group-cycle');
+        $result = $usage->usageResult($directives, [self::finding()], Severity::Warning, LevelActivity::empty(), $coverage, $publication);
+        self::assertSame($affected, array_map(static fn(RelativePath $file): string => $file->value(), $result['unmeasuredFiles']));
+        self::assertSame(7, $result['population']->unjudgedCount());
+        self::assertCount(1, $result['findings']);
+        self::assertSame(5, $result['findings'][0]->location->line);
+    }
+
+    #[Test]
     public function itCallsASuppressionEffectiveWhenSomethingItCoversWasProduced(): void
     {
         $verdicts = self::usage()->verdicts(self::fileDirective(self::CHANNEL), [self::finding()], LevelActivity::empty(), self::coverage());

@@ -10,9 +10,11 @@ use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclarationRegistryInte
 
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelShape;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
+use Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts;
 use Qualimetrix\Analysis\Policy\Baseline\Ceiling\BaselineCeilingStage;
 use Qualimetrix\Analysis\Policy\Baseline\Ceiling\GroupAcceptance;
 use Qualimetrix\Analysis\Policy\Baseline\Ceiling\GroupMeasurement;
+use Qualimetrix\Analysis\Policy\Baseline\Ceiling\SubjectRegion;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\CeilingOutcome;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineEntry;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineEntryMode;
@@ -23,7 +25,13 @@ final readonly class BaselineEntryTightening
     public function __construct(
         private ChannelDeclarationRegistryInterface $declarations,
         private BaselineCeilingStage $ceiling,
+        private SubjectCoverageFacts $subjectCoverage,
     ) {}
+
+    public function hasEvidenceGap(BaselineEntry $entry): bool
+    {
+        return SubjectRegion::hasEvidenceGap($entry->identity, $this->subjectCoverage);
+    }
 
     /**
      * @param ?non-empty-list<Finding> $group
@@ -103,6 +111,10 @@ final readonly class BaselineEntryTightening
 
         if (!GroupAcceptance::countWithin($currentCount, $entry->count)) {
             return [$entry, BaselineEntryUpdateOutcome::refused($entry->identity, self::worsenedReason($entry))];
+        }
+
+        if ($currentCount < $entry->count && $this->hasEvidenceGap($entry)) {
+            return [$entry, BaselineEntryUpdateOutcome::notCompared($entry->identity, 'analysis-incomplete')];
         }
 
         // The source file can prove a visible edge, but omitted target declarations can lower its count.

@@ -53,7 +53,7 @@ use RuntimeException;
  */
 final class OccurrenceKindFreezeGuardTest extends TestCase
 {
-    private const int EXPECTED_FROZEN_COUNT = 19;
+    private const int EXPECTED_FROZEN_COUNT = 20;
 
     /**
      * The frozen spelling itself, pinned by literal rather than derived from
@@ -77,6 +77,7 @@ final class OccurrenceKindFreezeGuardTest extends TestCase
         CycleFinding::class => 'architecture.circular-dependency',
         IdenticalSubExpressionRule::class => 'code-smell.identical-subexpression',
         CodeDuplicationRule::class => 'duplication.code-duplication',
+        \Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleFinding::class => 'architecture.group-cycle',
         \Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessFinding::class => 'architecture.internal-access',
         \Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\DeclaredLayerReachability::class => 'architecture.layer-declaration',
         \Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\DoubtedAssignmentDiagnostic::class => 'architecture.doubted-assignment',

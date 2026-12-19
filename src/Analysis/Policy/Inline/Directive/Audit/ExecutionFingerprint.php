@@ -145,10 +145,12 @@ final readonly class ExecutionFingerprint
     /** The boundary a finding names, in both places a rule may name it. */
     private static function boundaryOf(Finding $finding): string
     {
+        $cycle = $finding->cycleExplanation();
+
         return implode("\0", [
             self::number($finding->threshold),
             $finding->message,
-            $finding->recommendation ?? '',
+            $cycle === null ? 'text:' . ($finding->recommendation ?? '') : 'cycle:' . $cycle->comparisonKey(),
         ]);
     }
 

@@ -8,6 +8,8 @@ use FilesystemIterator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeChannels;
+use Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleRule;
+use Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessRule;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationValidator;
 use Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule;
@@ -492,11 +494,11 @@ final class ChannelPublicationConsistencyTest extends TestCase
 
         $layerPolicy = [];
 
-        // Every producer of the family: one rule per finding about the code,
-        // and the validator for the five about the declaration.
+        // Include ordinary declaration findings and configuration errors separately.
         $layerPolicyKeys = [
             ...array_keys(LayerViolationRule::channelDeclarations()),
-            ...array_keys(\Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessRule::channelDeclarations()),
+            ...array_keys(InternalAccessRule::channelDeclarations()),
+            ...array_keys(GroupCycleRule::channelDeclarations()),
             ...array_keys(UnassignedClassRule::channelDeclarations()),
             ...array_keys(LayerDeclarationRule::channelDeclarations()),
             ...array_keys(LayerDeclarationValidator::channelDeclarations()),

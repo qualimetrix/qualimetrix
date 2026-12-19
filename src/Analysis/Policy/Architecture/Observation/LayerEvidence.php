@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Observation;
 
+use Qualimetrix\Analysis\Policy\Architecture\GroupCycle\Explanation\ViewCycles;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\KnownTypes;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MatchedCriterionKind;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
@@ -20,9 +21,10 @@ use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 final readonly class LayerEvidence
 {
     /**
-     * @var array{forbidden: list<ForbiddenEdge>, internal: list<ForbiddenEdge>} Disjoint verdicts in graph order.
+     * @var array{forbidden: list<LayerEdge>, internal: list<LayerEdge>, cyclic: list<LayerEdge>} Disjoint verdicts in graph order.
      */
     public array $edges;
+    public ?ViewCycles $cycles;
 
     /**
      * @var array<string, int> Layer name => number of classes and dependency-edge
@@ -92,7 +94,8 @@ final readonly class LayerEvidence
             $symbolSets[$column] = self::mergeSymbols($sets, $edgeWalk->symbolSets[$column]);
         }
 
-        $this->edges = ['forbidden' => $edgeWalk->forbiddenEdges, 'internal' => $edgeWalk->internalEdges];
+        $this->edges = $edgeWalk->edges;
+        $this->cycles = $edgeWalk->cycles;
         $this->assignedHits = self::mergeHits($classes->assignedHits, $edgeWalk->assignedHits);
         $this->symbolSets = $symbolSets;
         $this->coverageState = $coverageState;

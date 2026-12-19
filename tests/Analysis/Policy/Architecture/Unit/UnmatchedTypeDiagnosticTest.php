@@ -264,7 +264,7 @@ final class UnmatchedTypeDiagnosticTest extends TestCase
         return new LayerEvidence(
             new ViewDefinition($registry, new LayerPolicy([]), CoverageMode::Ignore, $entries),
             new ClassWalkEvidence([], $sets, [], [], [], [], [], [], []),
-            new EdgeWalkEvidence([], [], ['sourceEdges' => 0, 'targetEdges' => 0, 'classes' => [], 'undecidable' => [], 'doubted' => []], [], $sets, []),
+            new EdgeWalkEvidence(['forbidden' => [], 'internal' => [], 'cyclic' => []], ['sourceEdges' => 0, 'targetEdges' => 0, 'classes' => [], 'undecidable' => [], 'doubted' => []], [], $sets, []),
         );
     }
 }

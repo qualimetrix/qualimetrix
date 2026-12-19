@@ -229,10 +229,13 @@ final class DeclarationPopulationTest extends TestCase
                 ['name' => 'domain', 'patterns' => ['Fixtures\AncestryBorderSample\Domain\**']],
                 ['name' => 'infra', 'patterns' => ['Fixtures\AncestryBorderSample\Infra\**'], 'exposes' => []],
                 ['name' => 'missing', 'patterns' => ['Missing\**']],
+                ['name' => 'group-orders', 'patterns' => ['App\Orders\**']],
+                ['name' => 'group-billing', 'patterns' => ['App\Billing\**']],
             ], 'allow' => [
                 'domain' => $selection === ArchitectureChannels::INTERNAL_ACCESS ? ['infra'] : [],
                 'infra' => [],
                 'missing' => [],
+                'group-*' => ['group-*'],
             ]],
         ]);
         try {

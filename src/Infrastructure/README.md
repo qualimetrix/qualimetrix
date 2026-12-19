@@ -134,7 +134,7 @@ Creates a unified Symfony DI ContainerBuilder without parameters. Delegates conf
 - `CouplingConfigurator` — the same exact collector/rule registration for
   Coupling, plus internal `CouplingAnalysis` state and the public
   `CouplingConfiguratorInterface` alias
-- `ArchitectureConfigurator` — declared-layer policy contracts and rule
+- `ArchitectureConfigurator` — declared-layer policy contracts and rules, including the independent group-cycle producer. The shared evidence collector resolves each producer's options for the current run.
 - `CircularDependencyConfigurator` — SCC evidence preparation and rule
 - `DuplicationConfigurator` — internal Duplication detector/provider wiring and capability-owned rule registration; the detector is autoconfigured as a Run-owned FileSet participant
 - `DiscoveryConfigurator` — project scope coverage, filesystem roster and generated-file filtering
@@ -194,6 +194,8 @@ receive that contract through autowiring; inline compiler wiring and worker
 bootstrap supply the same interpretation. `OutputConfigurator` composes one
 `ChannelFileScope` from declared capability channels and supplies it to Reporting.
 It also wires the held `BaselineDocumentReader` separately from semantic loading.
+`BaselineGenerateCommand` refuses an incomplete group-cycle measurement with
+exit 4 before replacing any destination, including when `--force` is present.
 
 **RuleOptionsCompilerPass:**
 - Prepares producer-specific options for Finding's private executable rules

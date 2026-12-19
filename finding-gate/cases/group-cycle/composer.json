@@ -1,0 +1,6 @@
+{
+    "name": "finding-gate-corpus/group-cycle",
+    "description": "Independent class pairs in mutually dependent groups.",
+    "type": "project",
+    "autoload": {"psr-4": {"Corpus\\Groups\\": "src/"}}
+}

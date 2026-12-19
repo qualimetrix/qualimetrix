@@ -297,7 +297,7 @@ final class UnassignedClassDiagnosticsTest extends TestCase
     public function itCountsTheLogicalClassRosterIncludingAssignedClassesAndCollapsedDeclarations(): void
     {
         $options = new UnassignedClassOptions(UnassignedClassMode::Warn);
-        $rule = new UnassignedClassRule($options, new LayerEvidenceCollector(static fn() => new LayerViolationOptions(enabled: false), static fn() => $options, static fn() => new LayerDeclarationOptions(enabled: false), $this->processor, static fn() => new InternalAccessOptions(enabled: false)));
+        $rule = new UnassignedClassRule($options, new LayerEvidenceCollector(static fn() => new LayerViolationOptions(enabled: false), static fn() => $options, static fn() => new LayerDeclarationOptions(enabled: false), $this->processor, static fn() => new InternalAccessOptions(enabled: false), static fn() => new \Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleOptions(enabled: false)));
         $architecture = $this->buildArchitecture(CoverageMode::Ignore);
         $repository = new InMemoryMetricRepository();
         foreach (['src/First.php', 'src/Second.php', 'src/Third.php'] as $file) {

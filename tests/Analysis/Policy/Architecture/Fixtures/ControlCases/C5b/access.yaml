@@ -1,0 +1,26 @@
+paths: [src]
+cache: { enabled: false }
+parallel: { workers: 0 }
+architecture:
+  views:
+    mixed:
+      layers:
+        - name: billing
+          patterns: ['App\Billing']
+          exposes: []
+        - name: orders
+          patterns: ['App\Orders']
+      allow:
+        billing: ['ord*']
+        orders: ['bill*']
+    private:
+      layers:
+        - name: billing
+          patterns: ['App\Billing']
+          exposes: []
+        - name: orders
+          patterns: ['App\Orders']
+          exposes: []
+      allow:
+        billing: ['ord*']
+        orders: ['bill*']

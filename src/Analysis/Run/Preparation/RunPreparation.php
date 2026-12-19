@@ -11,6 +11,7 @@ use Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface;
 use Qualimetrix\Analysis\Finding\Contract\RulePublicationInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingFailureKind;
@@ -141,6 +142,13 @@ final class RunPreparation
             $coverage->analyzedFiles,
             array_map(static fn(AnalysisFailure $failure): RelativePath => $failure->path, $coverage->failures),
         );
+        // A missing return edge can affect sites in any file, even in a different group.
+        foreach ($ruleExecution->population->abstentions() as $absence) {
+            if ($absence->dataGap && $absence->channel->code === ArchitectureChannels::GROUP_CYCLE) {
+                $subjectCoverage = $subjectCoverage->withChannelGap($absence->channel->code);
+                break;
+            }
+        }
 
         return [new PreparedRun(
             measurements: $collection->measurements,

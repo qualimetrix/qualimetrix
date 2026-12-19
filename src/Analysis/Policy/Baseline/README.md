@@ -156,9 +156,12 @@ rejoin and Git scope. That
 position is what gives the run a single measured set: suppression is per line while an
 identity spans a file or a class, so a baseline placed first would judge *n* findings
 where capture recorded *n−1*. A consequence worth stating: a hand-written `@qmx-ignore`
-now outranks a generated entry, and an excluded finding is neither captured nor judged —
-except on `architecture.*` channels, which `suppress_namespaces` does not apply to at all
-and which therefore reach the baseline even inside an excluded namespace.
+now outranks a generated entry, and an excluded finding is neither captured nor judged.
+`architecture.layer-violation`, `architecture.internal-access` and
+`architecture.group-cycle` follow the source declaration's namespace. Excluding
+only the target namespace leaves the edge visible. `ChannelFileScope` exempts
+project-scoped channels such as `architecture.circular-dependency` from global
+path and namespace filters.
 
 Two kinds of group never become an entry: one on a channel no rule declares, and a
 `magnitude` group where some member reports no finite number. Both are the fail-safe
@@ -320,6 +323,13 @@ recorded paths. Full ceiling judgement precedes report Git scope and hook
 projection; narrow run-dependent channels can therefore become not-compared.
 The ordinary guard also applies to `--accept-new`; `--force` bypasses only that
 guard, never acceptance coverage.
+
+Uncertain group assignments can hide return paths even when file collection
+completed. A group-cycle evidence gap prevents absence proofs and smaller
+counts across views, including suppress mode. The same safeguard applies
+to unused directives in files with affected sites. Positive evidence still
+establishes breaches. Generation refuses incomplete cycle evidence even
+with `--force`; exclusion recapture cannot drop affected entries.
 
 `RunCoverage` uses the measured subject index for analyzed paths and memoizes
 exact file and directory answers. The first distinct file lookup remains exact;

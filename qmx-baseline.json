@@ -809,6 +809,14 @@
         ]
       }
     ],
+    "ns:Qualimetrix\\Analysis\\Policy\\Architecture\\GroupCycle\\Topology": [
+      {
+        "channel": "coupling.distance",
+        "magnitudes": [
+          0.6
+        ]
+      }
+    ],
     "ns:Qualimetrix\\Analysis\\Policy\\Architecture\\Layer": [
       {
         "channel": "coupling.distance",

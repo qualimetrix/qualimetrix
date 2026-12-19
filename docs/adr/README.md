@@ -199,6 +199,7 @@ What follows from the decision: trade-offs, constraints, and implications.
 - [0147 — Decide measurement from enabled producers and output needs](0147-architecture-measurement-demand.md) — architecture checks can omit numeric metrics while preserving declaration coverage and inline controls.
 - [0148 — Architecture views](0148-architecture-views.md) — independent declared partitions, public surfaces and view-specific acceptance.
 - [0149 — Namespace CBO is opt-in](0149-namespace-cbo-opt-in.md) — full runs retain namespace measurements; projects choose whether to enforce a limit.
+- [0150 — Group cycles judged on declared views](0150-group-cycles-judged-on-declared-views.md) — separate permitted cycles from observed return paths and retain site-level control.
 
 ## Superseded history
 
