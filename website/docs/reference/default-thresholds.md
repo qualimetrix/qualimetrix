@@ -62,14 +62,12 @@ Rules that check how tightly classes and namespaces are connected to each other.
 | Rule                          | ID                                       | Warning            | Error | Scope     |
 | ----------------------------- | ---------------------------------------- | ------------------ | ----- | --------- |
 | CBO                           | `coupling.cbo`                           | 14                 | 20    | Class     |
-| CBO                           | `coupling.cbo`                           | 14                 | 20    | Namespace |
+| CBO (off by default)          | `coupling.cbo`                           | 14                 | 20    | Namespace |
 | Instability                   | `coupling.instability`                   | 0.8                | 0.95  | Class     |
 | Instability                   | `coupling.instability`                   | 0.8                | 0.95  | Namespace |
 | Distance                      | `coupling.distance`                      | 0.3                | 0.5   | Namespace |
 | ClassRank                     | `coupling.class-rank`                    | 5                  | 10    | Class     |
 | Unmatched framework namespace | `coupling.unmatched-framework-namespace` | — (warning, fixed) | —     | Project   |
-
-**CBO (Coupling Between Objects)** counts the number of other classes a class depends on. High coupling makes code harder to change.
 
 **Instability** is a ratio from 0 (fully stable) to 1 (fully unstable). A class that depends on many others but is not depended upon is unstable. By default, `min_afferent: 1` -- classes and namespaces with no dependents (Ca=0) are skipped since they have I=1.0 by definition. Set to `2` to also skip symbols with only one dependent. At namespace level the rule judges `coupling.instability-own` and `min_afferent` counts `coupling.ca-own`; `namespace.min_type_count` (default `3`) skips a namespace declaring fewer own classes, traits, interfaces and implementing enums.
 
@@ -78,6 +76,21 @@ Rules that check how tightly classes and namespaces are connected to each other.
 **ClassRank** judges `coupling.class-rank-share = coupling.class-rank * N`, in multiples of uniform rank over the distinct measured logical graph vertices. Warning 5 and error 10 are fixed share boundaries; raw PageRank probability remains a separate metric.
 
 **Unmatched framework namespace** has no numeric threshold: it reports a `framework-namespaces` prefix that no name in the run falls under, once per prefix, at a fixed warning severity. It is an ordinary finding, so `--fail-on`, `--disable-rule` and the baseline all reach it. See [Coupling rules](../rules/coupling.md#unmatched-framework-namespace).
+
+### CBO
+
+CBO counts connections in both directions. Only the class check runs by default.
+To restore namespace checks, set `rules.coupling.cbo.namespace.enabled: true`.
+The 14/20 limits count distinct connected namespaces (`coupling.cbo-own`);
+the checked namespace must declare at least three classes of its own by default.
+
+**Preset migration.** `strict` and `legacy` now set only class CBO limits.
+To retain the previous limits, set `rules.coupling.cbo.namespace` to
+`{warning: 10, error: 16}` for `strict` or `{warning: 20, error: 30}` for `legacy`.
+If you set only one boundary, the other defaults to its value in 14/20. For
+example, with `strict` and `warning: 12`, a value of 17 now warns instead of
+failing at error severity. Setting only `error: 12` with `strict` or `warning: 25`
+with `legacy` is refused even when disabled because `warning` exceeds `error`.
 
 ## Maintainability Rules
 

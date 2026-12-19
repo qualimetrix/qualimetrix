@@ -140,7 +140,7 @@ a type the run analysed)
 > as the class ones but measure this different quantity; they were not
 > calibrated separately.
 
-> **Note:** `CboRule` judges a namespace on `coupling.cbo-own`, the same
+> **Note:** When enabled, `CboRule` judges a namespace on `coupling.cbo-own`, the same
 > count over the classes it declares itself, where a sub-namespace is a
 > namespace like any other (`CoupledNamespaces::ownCountFor()`). The subtree
 > value grows with the subtree, and its region depends on which sub-namespaces
@@ -633,6 +633,19 @@ class GodClass  // Ca = 20, Ce = 0 — everything depends on it
 
 
 ## Declared options and effective bands
+
+Class CBO is active by default. `NamespaceCboOptions` defaults to inactive
+without changing either namespace measurement in a full run. An explicit
+resolved `namespace.enabled` wins, including inherited `false`. Otherwise a
+written namespace `warning`, `error`, `threshold` or `min_class_count` enables
+the check even at its default value. Rule-level bands reach both levels;
+`scope`, class settings, an empty map and root `enabled: true` alone do not
+activate the namespace. Root `enabled: false` disables both levels.
+
+The namespace fallback is 14/20 with at least three own classes. `strict`
+and `legacy` set only class CBO bands. Both boundaries are validated even
+when disabled. Selection and inline overrides cannot activate an inactive
+level. See [ADR 0149](../../../../docs/adr/0149-namespace-cbo-opt-in.md).
 
 CBO and instability declare their class/namespace forms and bands. A top-level
 band shorthand spreads to both levels in its own layer before winners are chosen;

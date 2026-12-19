@@ -49,7 +49,7 @@ final class CboRuleTest extends TestCase
             'coupling.cbo-own' => 0, 'coupling.ca-own' => 0, 'coupling.ce-own' => 0,
         ]));
         $session = new \Qualimetrix\Analysis\Finding\Population\PopulationSession(static fn(): bool => true);
-        $rule = new CboRule(new CboOptions(namespace: new NamespaceCboOptions(minClassCount: 2)));
+        $rule = new CboRule(new CboOptions(namespace: new NamespaceCboOptions(enabled: true, minClassCount: 2)));
         self::assertSame([], $rule->analyzeLevel(SymbolLevel::Namespace_, (new AnalysisContext($repository))->withPopulationTrace($session)));
         $population = $session->freeze();
         self::assertSame(1, $population->judgedCount());
@@ -97,7 +97,7 @@ final class CboRuleTest extends TestCase
         $rule = new CboRule(new CboOptions());
 
         self::assertSame(
-            'Checks CBO (Coupling Between Objects) at class and namespace levels',
+            'Checks CBO (Coupling Between Objects) for classes by default and namespaces on request',
             $rule::getDescription(),
         );
     }
@@ -457,7 +457,7 @@ final class CboRuleTest extends TestCase
     #[Test]
     public function itGeneratesNamespaceCboWarning(): void
     {
-        $rule = new CboRule(new CboOptions());
+        $rule = new CboRule(new CboOptions(namespace: new NamespaceCboOptions(enabled: true)));
 
         $symbolPath = SymbolPath::forNamespace('App\Service');
         $nsInfo = self::subjectInfo($symbolPath, RelativePath::fromString('src/Service'), null);
@@ -496,7 +496,7 @@ final class CboRuleTest extends TestCase
     #[Test]
     public function itGeneratesNamespaceCboError(): void
     {
-        $rule = new CboRule(new CboOptions());
+        $rule = new CboRule(new CboOptions(namespace: new NamespaceCboOptions(enabled: true)));
 
         $symbolPath = SymbolPath::forNamespace('App\Service');
         $nsInfo = self::subjectInfo($symbolPath, RelativePath::fromString('src/Service'), null);
@@ -530,7 +530,7 @@ final class CboRuleTest extends TestCase
     #[Test]
     public function itJudgesEveryNamespaceOnTheCouplingOfItsOwnDeclarations(): void
     {
-        $rule = new CboRule(new CboOptions());
+        $rule = new CboRule(new CboOptions(namespace: new NamespaceCboOptions(enabled: true)));
 
         $parent = SymbolPath::forNamespace('App\Service');
         $leaf = SymbolPath::forNamespace('App\Service\Auth');
@@ -575,7 +575,7 @@ final class CboRuleTest extends TestCase
     #[Test]
     public function itDoesNotJudgeANamespaceWithoutAnOwnCbo(): void
     {
-        $rule = new CboRule(new CboOptions(namespace: new NamespaceCboOptions(minClassCount: 0)));
+        $rule = new CboRule(new CboOptions(namespace: new NamespaceCboOptions(enabled: true, minClassCount: 0)));
 
         $metricBag = (new MetricBag())
             ->with('coupling.cbo', 50)
@@ -597,7 +597,7 @@ final class CboRuleTest extends TestCase
     #[Test]
     public function itSkipsNamespaceBelowMinClassCount(): void
     {
-        $rule = new CboRule(new CboOptions());
+        $rule = new CboRule(new CboOptions(namespace: new NamespaceCboOptions(enabled: true)));
 
         $symbolPath = SymbolPath::forNamespace('App\Service');
         $nsInfo = self::subjectInfo($symbolPath, RelativePath::fromString('src/Service'), null);
@@ -628,7 +628,7 @@ final class CboRuleTest extends TestCase
     #[Test]
     public function itAnalyzesBothLevels(): void
     {
-        $rule = new CboRule(new CboOptions());
+        $rule = new CboRule(new CboOptions(namespace: new NamespaceCboOptions(enabled: true)));
 
         $classPath = SymbolPath::forClass('App\Service', 'UserService');
         $classInfo = self::subjectInfo($classPath, RelativePath::fromString('src/Service/UserService.php'), 10);
@@ -1015,7 +1015,7 @@ final class CboRuleTest extends TestCase
     #[Test]
     public function itOmitsDependencyListFromNamespaceLevelRecommendation(): void
     {
-        $rule = new CboRule(new CboOptions());
+        $rule = new CboRule(new CboOptions(namespace: new NamespaceCboOptions(enabled: true)));
 
         $symbolPath = SymbolPath::forNamespace('App\Service');
         $nsInfo = self::subjectInfo($symbolPath, RelativePath::fromString('src/Service'), null);

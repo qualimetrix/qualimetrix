@@ -1493,7 +1493,7 @@
                     ]
                 },
                 "coupling.cbo": {
-                    "description": "Checks CBO (Coupling Between Objects) at class and namespace levels",
+                    "description": "Checks CBO (Coupling Between Objects) for classes by default and namespaces on request",
                     "type": [
                         "object",
                         "boolean",

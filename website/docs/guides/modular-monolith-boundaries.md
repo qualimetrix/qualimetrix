@@ -183,15 +183,19 @@ membership can leave the cycle accepted.
 
 ## C7. What if moving a class makes the check pass?
 
-Moving a class can lower namespace `coupling.cbo` even when every dependency stays in place. Check its assignment in each declared view and review the dependencies that became internal. Keep namespace thresholds if the team also wants to limit how many other namespaces each one touches. Even warnings block CI with `--fail-on=warning`.
+Moving a class can lower `coupling.cbo-own` even when every dependency stays in place.
+Check its assignment in each declared view and review the dependencies that became
+internal. Even warnings block CI with `--fail-on=warning`.
 
-To keep class CBO checks and collect namespace metrics without enforcing namespace thresholds:
+By default a full run checks class CBO and collects namespace metrics regardless
+of the views configured. If the team also wants to limit how many other namespaces
+each one touches, enable the [namespace CBO check](../rules/coupling.md):
 
 ```yaml
 rules:
   coupling.cbo:
     namespace:
-      enabled: false
+      enabled: true
 ```
 
 Keep C1's config. Move `TariffPolicy` into `App\Orders`, update its namespace

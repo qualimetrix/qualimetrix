@@ -2514,6 +2514,7 @@ function documentationDisposition(string $path): array
         'docs/adr/0146-trait-failure-order.md' => 'Analysis.Evidence.Coupling',
         'docs/adr/0147-architecture-measurement-demand.md' => 'Analysis.Run',
         'docs/adr/0148-architecture-views.md' => 'Analysis.Policy.Architecture',
+        'docs/adr/0149-namespace-cbo-opt-in.md' => 'Analysis.Evidence.Coupling',
         'src/Analysis/README.md' => 'Analysis.Run',
         'src/Analysis/Configuration/README.md' => 'Analysis.Configuration',
         'src/Analysis/ProjectManifest/README.md' => 'Analysis.ProjectManifest',

@@ -241,14 +241,17 @@
   # — Coupling —
   # Docs: https://qualimetrix.dev/rules/coupling/
 
-  # CBO — Coupling Between Objects.
+  # CBO — Coupling Between Objects. Only classes are checked by default.
+  # Put class-only limits under class. Rule-level limits reach both levels.
   # coupling.cbo:
   #   class:
   #     warning: 14              # default: 14
   #     error: 20
   #   namespace:
+  #     enabled: true            # opt in; writing limits or min_class_count also opts in
   #     warning: 14
   #     error: 20
+  #     min_class_count: 3       # classes declared directly in this namespace
 
   # Instability (Ce / (Ca + Ce)). Range 0.0–1.0.
   # coupling.instability:

@@ -50,9 +50,6 @@ rules:
     class:
       warning: 10
       error: 16
-    namespace:
-      warning: 10
-      error: 16
   coupling.instability:
     class:
       max_warning: 0.7

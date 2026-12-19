@@ -198,6 +198,7 @@ What follows from the decision: trade-offs, constraints, and implications.
 - [0146 — Check trait consumers before resolving calls](0146-trait-failure-order.md) — a call cannot change the first RFC composition failure and the files that survive retry.
 - [0147 — Decide measurement from enabled producers and output needs](0147-architecture-measurement-demand.md) — architecture checks can omit numeric metrics while preserving declaration coverage and inline controls.
 - [0148 — Architecture views](0148-architecture-views.md) — independent declared partitions, public surfaces and view-specific acceptance.
+- [0149 — Namespace CBO is opt-in](0149-namespace-cbo-opt-in.md) — full runs retain namespace measurements; projects choose whether to enforce a limit.
 
 ## Superseded history
 

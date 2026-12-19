@@ -296,6 +296,23 @@ layer. An explicit write conflicts only at an overlapping expanded leaf in that 
 independent level children coexist. A higher layer may override the
 expanded leaves of a lower layer without discarding unrelated values.
 
+**When namespace CBO runs.** By default `coupling.cbo` checks only classes.
+Under `rules.coupling.cbo.namespace`, an explicit `enabled` takes precedence:
+even an inherited `false` holds when a later layer sets only a limit. Without
+that switch, supplying `warning`, `error`, `threshold` or `min_class_count`
+enables the check, even if the value equals the default. Rule-level limits
+also enable it. Put class-only limits under `class`.
+
+An empty `namespace: {}`, class settings, `scope`, rule-level `enabled: true`
+and inline annotations alone leave the namespace check off. Rule-level
+`enabled: false` disables both levels. With the namespace level inactive,
+`--only-rule=coupling.cbo:namespace` exits 3 even alongside another active
+channel. Enable the level first, for example with
+`--rule-opt=coupling.cbo:namespace.enabled=true`. See [limits and preset migration](../reference/default-thresholds.md#cbo).
+
+If you turn off namespace checks, a full run marks their baseline entries
+`unmeasured`. Updating the baseline preserves those entries for future checks.
+
 Each type-coverage dimension is a rule of its own, so each takes its own bare
 `threshold`:
 
@@ -384,6 +401,8 @@ used to be accepted and could never fire:
 ```yaml
 rules:
   coupling.cbo:
+    namespace:
+      enabled: true
     suppress_namespace_channels:
       # the namespace aggregate only; the class findings of the same channel stay reported
       coupling.cbo:namespace:

@@ -5083,9 +5083,26 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Unit\WeightedHealthFormulaTest::itReadsTheCompleteOrderedMeanOnTheNativeAst
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Unit\WeightedHealthFormulaTest::itRefusesPartialDuplicateOrInvalidCanonicalTerms
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\AttributeArgumentCouplingIntegrationTest::itMeasuresAnAttributeArgumentReferenceAsTheSameReferenceInCode
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\NamespaceCboScopeIntegrationTest::itAllowsExactNamespaceSelectionWithAnExplicitOption#0
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\NamespaceCboScopeIntegrationTest::itAllowsExactNamespaceSelectionWithAnExplicitOption#1
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\NamespaceCboScopeIntegrationTest::itAllowsExactNamespaceSelectionWithAnExplicitOption#2
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\NamespaceCboScopeIntegrationTest::itAllowsExactNamespaceSelectionWithAnExplicitOption#3
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\NamespaceCboScopeIntegrationTest::itAllowsExactNamespaceSelectionWithAnExplicitOption#4
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\NamespaceCboScopeIntegrationTest::itAppliesPresetBandsOnlyToClasses#0
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\NamespaceCboScopeIntegrationTest::itAppliesPresetBandsOnlyToClasses#1
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\NamespaceCboScopeIntegrationTest::itDisablesOnlyTheSelectedNamespaceLevelAfterOptIn
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\NamespaceCboScopeIntegrationTest::itDoesNotActivateNamespaceCboThroughAWildcard
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\NamespaceCboScopeIntegrationTest::itJudgesANamespaceWithASubNamespaceOnItsOwnClasses
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\NamespaceCboScopeIntegrationTest::itJudgesTheSameNamespaceOnFewerCouplingsWhenADependentIsLeftOutOfTheRun
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\NamespaceCboScopeIntegrationTest::itKeepsAnInheritedNamespaceDisableWhenTheCliSetsABand
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\NamespaceCboScopeIntegrationTest::itMeasuresBothNamespaceScopesByDefaultButJudgesOnlyClasses
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\NamespaceCboScopeIntegrationTest::itReachesTheSameVerdictWhenTheSubNamespaceIsLeftOutOfTheRun
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\NamespaceCboScopeIntegrationTest::itRecognizesNamespaceAliasesEvenAtTheDefaultBoundary#0
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\NamespaceCboScopeIntegrationTest::itRecognizesNamespaceAliasesEvenAtTheDefaultBoundary#1
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\NamespaceCboScopeIntegrationTest::itRefusesAnInactiveExactNamespaceFilterEvenBesideALiveRule
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\NamespaceCboScopeIntegrationTest::itUsesTheDefaultErrorBoundaryForAStrictNamespaceWarningOverride
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\NamespaceCboScopeIntegrationTest::itValidatesOneSidedPresetOverridesEvenWhenDisabled#0
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\NamespaceCboScopeIntegrationTest::itValidatesOneSidedPresetOverridesEvenWhenDisabled#1
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\NamespaceInstabilityScopeIntegrationTest::itDoesNotJudgeAContextRootThatDeclaresNoTypeOfItsOwn
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\NamespaceInstabilityScopeIntegrationTest::itJudgesEveryNamespaceOnTheCouplingOfItsOwnTypes
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Integration\NamespaceInstabilityScopeIntegrationTest::itJudgesNoNamespaceDeclaringOnlyBareEnumsEvenWithoutATypeMinimum
@@ -5120,6 +5137,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\AbstractnessCollectorTest::itReturnsOneForANamespaceOfAbstractClassesAndInterfaces
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\AbstractnessCollectorTest::itReturnsOneForAnInterfaceOnlyNamespace
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\AbstractnessCollectorTest::itReturnsZeroForAFullyConcreteNamespace
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Cbo\CboOptionsTest::itActivatesNamespaceLimitsOnlyForAnExplicitPolicy
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Cbo\CboOptionsTest::itAdvertisesTheThresholdShorthandKey
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Cbo\CboOptionsTest::itAppliesTheFlatThresholdShorthandUniformlyToBothLevels
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Cbo\CboOptionsTest::itDisablesBothLevelsWhenEnabledIsFalse
@@ -5192,7 +5210,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Cbo\CboRuleTest::itUsesCboAppMetricForApplicationScope
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Cbo\CboRuleTest::itUsesCboMetricForDefaultScopeAll
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Cbo\CboRuleTest::itUsesClassOptionDefaults
- - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Cbo\NamespaceCboOptionsTest::itDefaultsToEnabledWhenConstructedFromAnEmptyArray
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Cbo\NamespaceCboOptionsTest::itRequiresAnExplicitNamespacePolicy
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\ClassRank\ClassRankCollectorTest::itAssignsRankToAnIsolatedDeclaredLogicalClass
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\ClassRank\ClassRankCollectorTest::itCalculatesOneLogicalRankForDuplicateClassDeclarations
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\ClassRank\ClassRankCollectorTest::itConvergesRanksThatSumToApproximatelyOne
@@ -10221,6 +10239,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineIncompleteAnalysisTest::itLeavesEveryExistingDestinationByteUnchangedOnIncompleteAnalysis"baseline:update partial"
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineIncompleteAnalysisTest::itRefusesAllBaselineLifecycleOperationsAfterARealLateDuplicationReadFailure
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineLifecycleTest::itKeepsTheBuildGreenAfterDeletingOneOfTwoBaselinedDuplicateBlocks
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineLifecycleTest::itKeepsTheNamespaceCboCeilingWhileOnlyClassCboRuns
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineLifecycleTest::itListsRetiredClosureEntriesAndWritesOnlyOnceAllOfThemAreRemoved
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineLifecycleTest::itListsSeveralManualRepairsAndRemovesOnlyTheirNamedSelectors
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\BaselineLifecycleTest::itReKeysADuplicateWhoseMatchedTokensChangeInEveryCopy

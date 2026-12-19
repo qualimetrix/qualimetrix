@@ -57,7 +57,7 @@ The other side is named by the namespace that declares the class, so the number 
 | Warning | >= 14     | Warning  |
 | Error   | >= 20     | Error    |
 
-**Namespace level** (enabled by default, judged on `coupling.cbo-own`, requires at least 3 classes declared in the namespace itself):
+**Namespace level** (off by default, checks `coupling.cbo-own`, requires at least 3 classes declared in the namespace itself):
 
 | Level   | Threshold | Severity |
 | ------- | --------- | -------- |
@@ -154,17 +154,19 @@ rules:
 bin/qmx check src/ --rule-opt="coupling.cbo:class.warning=18"
 bin/qmx check src/ --rule-opt="coupling.cbo:class.error=25"
 bin/qmx check src/ --rule-opt="coupling.cbo:namespace.min_class_count=5"
-bin/qmx check src/ --rule-opt="coupling.cbo:namespace.enabled=false"
+bin/qmx check src/ --rule-opt="coupling.cbo:namespace.enabled=true" --only-rule=coupling.cbo:namespace
 bin/qmx check src/ --rule-opt="coupling.cbo:scope=application"
 ```
 
-**Flat threshold shorthand (both levels at once):** a bare `threshold` at the
-rule's own top level -- not nested under `class:`/`namespace:` -- sets
-`warning`/`error` to the same value on **both** the class and namespace
-dimensions in one go. This differs from `complexity.ccn`'s top-level
-`threshold`, which applies to the callable level only: CBO's class/namespace
-defaults already match (14/20), so there is no single "primary" level to
-prefer.
+**By default CBO checks only classes.** Full runs still publish namespace
+metrics. Set `namespace.enabled: true` to check `coupling.cbo-own` too.
+Setting `warning`, `error`, `threshold` or `min_class_count` under `namespace`
+also enables the check unless `namespace.enabled` says otherwise.
+See [preset migration](../reference/default-thresholds.md#cbo).
+
+**Shared threshold:** a rule-level `threshold` sets `warning` and `error` to
+the same value at both levels and enables namespace checks unless explicitly
+disabled. Use `class.threshold` to change only the class limit.
 
 ```yaml
 rules:
@@ -186,11 +188,7 @@ bin/qmx check src/ --rule-opt="coupling.cbo:threshold=15"
     `--rule-opt="coupling.cbo:class.error=1"` sets the class band to 1/1 while
     leaving the namespace band at 50/50.
 
-**Top-level `warning:` / `error:` are options of this rule too.** Unlike the
-complexity rules, `coupling.cbo` reads them at its own top level, where they
-open the same flat form as `threshold` and set both dimensions at once. They
-have always worked here; they are documented now because an option key that is
-not declared is refused, and refusing a key that works would be wrong.
+Rule-level `warning` and `error` also apply to both levels. Either one enables namespace checks unless explicitly disabled.
 
 ```yaml
 rules:

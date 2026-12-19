@@ -55,7 +55,7 @@ final class CboRule extends AbstractRule implements HierarchicalRuleInterface
 {
     public const string NAME = 'coupling.cbo';
 
-    public const string DESCRIPTION = 'Checks CBO (Coupling Between Objects) at class and namespace levels';
+    public const string DESCRIPTION = 'Checks CBO (Coupling Between Objects) for classes by default and namespaces on request';
     public const string DOCS_PAGE = 'rules/coupling.md';
 
     public const int REMEDIATION_MINUTES = 45;
