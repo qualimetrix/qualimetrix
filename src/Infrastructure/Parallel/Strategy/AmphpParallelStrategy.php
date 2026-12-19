@@ -171,21 +171,14 @@ final class AmphpParallelStrategy implements ExecutionStrategyInterface
     private function processFiles(WorkerPool $pool, array $files, callable $processor): array
     {
         $results = [];
-        $batches = array_chunk($files, self::BATCH_SIZE);
-        foreach ($batches as $index => $batch) {
-            [$collected, $pending, $failure] = $this->processBatch($pool, $batch);
+        foreach (array_chunk($files, self::BATCH_SIZE) as $batch) {
+            [$executions, $failure] = $this->submitBatch($pool, $batch);
+            [$collected, $failure] = $this->collectBatch($pool, $executions, $failure);
+            unset($executions);
             if ($failure !== null) {
-                foreach (\array_slice($batches, $index + 1) as $later) {
-                    array_push($pending, ...$later);
-                }
                 $pool->abort();
-                $this->logger->warning(\sprintf('Parallel worker replacement failed; processing %d remaining files sequentially: %s', \count($pending), $failure->getMessage()));
-                $fallback = $this->executeSequential($pending, $processor);
-                foreach ($fallback as $result) {
-                    $collected[] = $result;
-                }
-                array_push($results, ...$collected);
-                return $results;
+                $remaining = \array_slice($files, \count($results));
+                return array_merge($results, $this->finishSequentially($remaining, $collected, $processor, $failure));
             }
             array_push($results, ...$collected);
         }
@@ -193,30 +186,38 @@ final class AmphpParallelStrategy implements ExecutionStrategyInterface
     }
 
     /**
-     * @param list<SplFileInfo> $batch
+     * @param list<SplFileInfo> $remaining Files starting at the first position of the interrupted batch.
+     * @param array<int, FileProcessingResult> $collected
+     * @param callable(SplFileInfo): FileProcessingResult $processor
      *
-     * @return array{list<FileProcessingResult>, list<SplFileInfo>, ?WorkerStartFailure}
+     * @return list<FileProcessingResult>
      */
-    private function processBatch(WorkerPool $pool, array $batch): array
+    private function finishSequentially(array $remaining, array $collected, callable $processor, WorkerStartFailure $failure): array
     {
-        [$executions, $pending, $failure] = $this->submitBatch($pool, $batch);
+        $pending = array_values(array_diff_key($remaining, $collected));
+        $this->logger->warning(\sprintf('Parallel worker replacement failed; processing %d remaining files sequentially: %s', \count($pending), $failure->getMessage()));
+        $fallback = $this->executeSequential($pending, $processor);
+        $results = [];
+        $next = 0;
+        foreach ($remaining as $index => $file) {
+            $results[] = $collected[$index] ?? $fallback[$next++];
+        }
 
-        return $this->collectBatch($pool, $executions, $pending, $failure);
+        return $results;
     }
 
     /**
      * @param list<SplFileInfo> $batch
      *
-     * @return array{list<array{file: SplFileInfo, await: Closure(): FileProcessingResult}>, list<SplFileInfo>, ?WorkerStartFailure}
+     * @return array{list<array{file: SplFileInfo, await: Closure(): FileProcessingResult}>, ?WorkerStartFailure}
      */
     private function submitBatch(WorkerPool $pool, array $batch): array
     {
         $root = $this->projectRoot ?? throw new LogicException('Parallel collection requires a configured project root.');
         /** @var list<array{file: SplFileInfo, await: Closure(): FileProcessingResult}> $executions */
         $executions = [];
-        $pending = [];
         $failure = null;
-        foreach ($batch as $index => $file) {
+        foreach ($batch as $file) {
             try {
                 $task = $this->fileProcessingTaskFactory->create($this->absolutePath($file), $root, $this->cacheDir);
                 $executions[] = ['file' => $file, 'await' => $pool->submit($task)];
@@ -225,41 +226,38 @@ final class AmphpParallelStrategy implements ExecutionStrategyInterface
                 if ($failure === null) {
                     throw $thrown;
                 }
-                $pending = \array_slice($batch, $index);
                 break;
             }
         }
 
-        return [$executions, $pending, $failure];
+        return [$executions, $failure];
     }
 
     /**
      * @param list<array{file: SplFileInfo, await: Closure(): FileProcessingResult}> $executions
-     * @param list<SplFileInfo> $pending
      *
-     * @return array{list<FileProcessingResult>, list<SplFileInfo>, ?WorkerStartFailure}
+     * @return array{array<int, FileProcessingResult>, ?WorkerStartFailure}
      */
-    private function collectBatch(WorkerPool $pool, array $executions, array $pending, ?WorkerStartFailure $failure): array
+    private function collectBatch(WorkerPool $pool, array $executions, ?WorkerStartFailure $failure): array
     {
         $results = [];
-        foreach ($executions as $item) {
+        foreach ($executions as $index => $item) {
             try {
-                $results[] = $item['await']();
+                $results[$index] = $item['await']();
             } catch (CancelledException $thrown) {
                 throw $thrown;
             } catch (Throwable $thrown) {
                 $start = $pool->startupFailure($thrown);
                 if ($start !== null) {
                     $failure ??= $start;
-                    $pending[] = $item['file'];
                     continue;
                 }
                 $message = $pool->failureMessage($thrown, $this->absolutePath($item['file'])->value());
                 $this->logger->warning('AmphpParallelStrategy: file processing failed', ['file' => $item['file']->getPathname(), 'error' => $message]);
-                $results[] = FileProcessingResult::failure($this->relativePathFor($item['file']), $message);
+                $results[$index] = FileProcessingResult::failure($this->relativePathFor($item['file']), $message);
             }
         }
-        return [$results, $pending, $failure];
+        return [$results, $failure];
     }
 
     /** Resolves the containing directory while retaining the file's written name. */

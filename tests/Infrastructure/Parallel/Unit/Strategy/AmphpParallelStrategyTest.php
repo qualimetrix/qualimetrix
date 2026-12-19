@@ -21,10 +21,17 @@ use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
 use Qualimetrix\Analysis\Run\Contract\Collection\SuccessfulFileProcessing;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
+use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
 use Qualimetrix\Infrastructure\Parallel\FileProcessingTaskFactory;
 use Qualimetrix\Infrastructure\Parallel\Strategy\AmphpParallelStrategy;
+use Qualimetrix\Infrastructure\Parallel\WorkerContextFactory;
+use Qualimetrix\Infrastructure\Parallel\WorkerNotes;
+use Qualimetrix\Infrastructure\Parallel\WorkerPool;
+use Qualimetrix\Infrastructure\Parallel\WorkerRequest;
+use Qualimetrix\Infrastructure\Parallel\WorkerStartFailure;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use ReflectionMethod;
 use SplFileInfo;
 
 #[CoversClass(AmphpParallelStrategy::class)]
@@ -90,7 +97,7 @@ final class AmphpParallelStrategyTest extends TestCase
     #[Test]
     public function itForwardsTheDependencyTraversalParticipantClassToEverySerializedTask(): void
     {
-        if (\Qualimetrix\Infrastructure\Parallel\WorkerPool::unavailableCapability() !== null) {
+        if (WorkerPool::unavailableCapability() !== null) {
             self::markTestSkipped('Parallel worker transport is unavailable.');
         }
 
@@ -112,7 +119,7 @@ final class AmphpParallelStrategyTest extends TestCase
     #[Test]
     public function itPublishesTheNamedLinkInAWorkerForSuccessAndReadFailure(): void
     {
-        if (\Qualimetrix\Infrastructure\Parallel\WorkerPool::unavailableCapability() !== null) {
+        if (WorkerPool::unavailableCapability() !== null) {
             self::markTestSkipped('Parallel worker transport is unavailable.');
         }
 
@@ -355,6 +362,65 @@ final class AmphpParallelStrategyTest extends TestCase
     }
 
     #[Test]
+    public function itRetriesFailedAwaitsBeforeTheUnsubmittedTailAndKeepsCompletedResultsInPlace(): void
+    {
+        $warnings = [];
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->exactly(2))->method('warning')->willReturnCallback(
+            static function (string $message) use (&$warnings): void {
+                $warnings[] = $message;
+            },
+        );
+        $strategy = $this->createStrategy(logger: $logger);
+        $root = realpath($this->tempDir);
+        self::assertNotFalse($root);
+        $strategy->setProjectRoot(AbsolutePath::fromString($root));
+        $files = $this->createTestFiles(5);
+        $success = FileProcessingResult::success(
+            RelativePath::fromString($files[1]->getFilename()),
+            new SuccessfulFileProcessing(MetricBag::fromArray([]), []),
+        );
+        $request = new WorkerRequest(2);
+        $notes = new WorkerNotes(new ErrorStream());
+        $pool = WorkerPool::open(2, $logger, new WorkerContextFactory($request, $notes), $notes);
+        try {
+            // Inject the await outcomes directly so the test does not depend on process timing.
+            $executions = [
+                ['file' => $files[0], 'await' => static fn(): never => throw new WorkerStartFailure('await failed')],
+                ['file' => $files[1], 'await' => static fn(): FileProcessingResult => $success],
+                ['file' => $files[2], 'await' => static fn(): never => throw new LogicException('file failed')],
+            ];
+            [$collected, $failure] = (new ReflectionMethod($strategy, 'collectBatch'))->invoke(
+                $strategy,
+                $pool,
+                $executions,
+                new WorkerStartFailure('submit failed'),
+            );
+        } finally {
+            $pool->abort();
+        }
+
+        $processed = [];
+        $processor = static function (SplFileInfo $file) use (&$processed): FileProcessingResult {
+            $processed[] = $file;
+            return self::resultFor($file);
+        };
+        $results = (new ReflectionMethod($strategy, 'finishSequentially'))->invoke($strategy, $files, $collected, $processor, $failure);
+
+        self::assertSame([$files[0], $files[3], $files[4]], $processed);
+        self::assertSame(
+            array_map(static fn(SplFileInfo $file): string => $file->getFilename(), $files),
+            array_map(static fn(FileProcessingResult $result): string => $result->filePath->value(), $results),
+        );
+        self::assertSame($success, $results[1]);
+        self::assertSame('file failed', $results[2]->error());
+        self::assertSame([
+            'AmphpParallelStrategy: file processing failed',
+            'Parallel worker replacement failed; processing 3 remaining files sequentially: submit failed',
+        ], $warnings);
+    }
+
+    #[Test]
     public function itRefusesAnExplicitRequestWhenProcOpenIsDisabled(): void
     {
         $run = $this->withoutProcOpen(true);
@@ -487,7 +553,7 @@ PHP;
             ),
             new \Qualimetrix\Infrastructure\Parallel\Strategy\SequentialStrategy(new \Qualimetrix\Infrastructure\Profiler\ProfileSession()),
             new \Qualimetrix\Infrastructure\Profiler\ProfileSession(),
-            new \Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream(),
+            new ErrorStream(),
             $logger,
         );
     }

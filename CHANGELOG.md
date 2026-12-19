@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- If a parallel worker cannot restart, sequential retries preserve the original file order, including when later files have already succeeded.
 - `architecture.unreachable-layer` lists earlier owners in layer declaration order, so adding a method no longer reorders the explanation.
 
 ## [0.33.0] - 2026-12-18

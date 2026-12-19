@@ -103,6 +103,11 @@ failure. An explicit worker count is refused with its native cause; automatic
 selection warns once and collects in-process. A partially opened IPC hub is
 closed when its startup-log directory cannot be created.
 
+If a replacement worker fails to start during collection, the strategy keeps
+completed results, including ordinary file failures, at their input positions.
+It warns once and processes only missing positions in order, followed by the
+unsubmitted tail. Run receives one result per input for progress and registration.
+
 **Interruption.** `Amp\CancelledException` bypasses per-file error recovery.
 The pool kills pending workers on cancellation instead of awaiting graceful
 shutdown, so an interrupted coordinator does not wait for another file result.
