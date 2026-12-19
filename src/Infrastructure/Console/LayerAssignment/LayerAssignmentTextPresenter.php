@@ -9,6 +9,8 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentMatch;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignments;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentShadowVerdict;
 use Qualimetrix\Core\ProductIdentity;
+use Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper;
+use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
@@ -16,9 +18,20 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 final readonly class LayerAssignmentTextPresenter
 {
-    public function __construct(private OutputInterface $output) {}
+    private BufferedOutput $output;
+
+    public function __construct(private OutputInterface $destination)
+    {
+        $this->output = new BufferedOutput(OutputInterface::VERBOSITY_NORMAL, $destination->isDecorated(), $destination->getFormatter());
+    }
 
     public function render(string $fqn, LayerAssignments $assignments): void
+    {
+        $this->renderReport($fqn, $assignments);
+        OutputHelper::write($this->destination, $this->output->fetch());
+    }
+
+    private function renderReport(string $fqn, LayerAssignments $assignments): void
     {
         $this->output->writeln(\sprintf('Class: <info>%s</info>', $fqn));
         $this->output->writeln('');
