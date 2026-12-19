@@ -107,7 +107,7 @@ final class CaseInputTranslation
                     $text = $this->maps->reverseChannelMap($original);
                 } elseif (\in_array($extension, ['yaml', 'yml'], true)) {
                     $document = $input['option'] === '--preset' ? 'preset' : 'config';
-                    $text = $this->structuralMaps->reverseDocument($document, $this->maps->reverseYaml($original));
+                    $text = $this->structuralMaps->reverseDocument($document, $this->maps->reverseYaml($original), $case->id, $input['path'], $original);
                 } elseif ($extension === 'php') {
                     $text = $this->maps->reversePhp($original);
                 } elseif (basename($path) === 'composer.json') {

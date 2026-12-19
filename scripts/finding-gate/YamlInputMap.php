@@ -222,10 +222,12 @@ final class YamlInputMap
             if ($value !== $name) {
                 continue;
             }
-            $known = \count($path) === 5 && \array_slice($path, 0, 2) === ['architecture', 'layers']
-                && ctype_digit($path[2]) && \in_array($path[3], ['patterns', 'extends', 'implements'], true) && ctype_digit($path[4]);
-            $excluded = \count($path) === 6 && \array_slice($path, 0, 2) === ['architecture', 'layers'] && ctype_digit($path[2])
-                && $path[3] === 'exclude' && \in_array($path[4], ['patterns', 'extends', 'implements'], true) && ctype_digit($path[5]);
+            $named = \array_slice($path, 0, 2) === ['architecture', 'views'] && preg_match('/^[a-z][a-z0-9-]*$/D', $path[2] ?? '') === 1;
+            $layer = $named ? \array_slice($path, 3) : \array_slice($path, 1);
+            $selector = ($path[0] ?? null) === 'architecture' && ($layer[0] ?? null) === 'layers' && ctype_digit($layer[1] ?? '');
+            $known = $selector && \count($layer) === 4 && \in_array($layer[2], ['patterns', 'extends', 'implements', 'exposes'], true) && ctype_digit($layer[3]);
+            $excluded = $selector && \count($layer) === 5 && $layer[2] === 'exclude'
+                && \in_array($layer[3], ['patterns', 'extends', 'implements'], true) && ctype_digit($layer[4]);
             if (!$known && !$excluded) {
                 throw new GateError('A mapped YAML symbol value is outside the named architecture input paths.');
             }

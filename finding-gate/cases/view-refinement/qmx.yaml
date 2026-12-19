@@ -1,0 +1,21 @@
+suppress_paths: []
+computed_metrics:
+  health.complexity: { enabled: false }
+  health.cohesion: { enabled: false }
+  health.coupling: { enabled: false }
+  health.typing: { enabled: false }
+  health.maintainability: { enabled: false }
+  health.overall: { enabled: false }
+architecture:
+  views:
+    contexts:
+      layers:
+        - name: billing
+          patterns: ['Corpus\Refinement\Billing']
+        - name: orders
+          patterns: ['Corpus\Refinement\Orders']
+    subjects:
+      refines: contexts
+      layers:
+        - name: combined
+          patterns: ['Corpus\Refinement\**']
