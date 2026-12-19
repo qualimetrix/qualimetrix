@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Qualimetrix\Tests\Analysis\Policy\Baseline\Functional;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Policy\Baseline\Ceiling\BaselineCeilingStage;
+use Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineEntryTightening;
 use Qualimetrix\Infrastructure\Console\Baseline\Generation\BaselineGenerateCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\Maintenance\BaselineCleanupCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\Maintenance\BaselineUpdateCommand;
@@ -18,9 +20,11 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
 #[CoversClass(BaselineCeilingStage::class)]
+#[CoversClass(BaselineEntryTightening::class)]
 final class NamedViewBaselineTest extends TestCase
 {
     private const string CHANNEL = 'architecture.internal-access';
+    private const string DENIED = 'architecture.layer-violation';
     private const string SOURCE = 'src/Client.php';
     private const string SUBJECT = 'declaration:class:App\Client@src/Client.php';
     private const string BASELINE = 'baseline.json';
@@ -85,21 +89,49 @@ final class NamedViewBaselineTest extends TestCase
         }
     }
 
-    #[Test]
-    public function itCountsEachOwnedTargetInEachViewAndTightensBothAfterRepair(): void
+    /** @return iterable<string, array{string}> */
+    public static function modes(): iterable
     {
-        copy('src/Hidden.php', 'src/Other.php');
-        $entries = $this->capture()['entries'][self::SUBJECT];
-        self::assertSame([2, 2], array_column($entries, 'count'));
-        self::assertCount(2, array_unique(array_column($entries, 'occurrence')));
-        self::assertSame([], $this->findings($this->check()));
+        yield 'ratchet' => ['ratchet'];
+        yield 'suppress' => ['suppress'];
+    }
 
+    #[Test]
+    #[DataProvider('modes')]
+    public function itTightensEdgeCountsOnlyAfterMeasuringTheRepairAcrossTheRecordedScope(string $mode): void
+    {
+        $this->configure(denyInSubjects: true);
+        $selection = ['--only-rule' => [self::CHANNEL, self::DENIED]];
+        copy('src/Hidden.php', 'src/Other.php');
+        $this->execute(BaselineGenerateCommand::class, [...$selection, '--mode' => $mode]);
+        $before = (string) file_get_contents(self::BASELINE);
+        $entries = json_decode($before, true, flags: \JSON_THROW_ON_ERROR)['entries'][self::SUBJECT];
+        self::assertEqualsCanonicalizing([self::CHANNEL, self::DENIED], array_column($entries, 'channel'));
+        self::assertSame([2, 2], array_column($entries, 'count'));
+
+        $narrow = [...$selection, 'paths' => [self::SOURCE]];
+        self::assertSame([], $this->findings($this->execute(CheckCommand::class, $narrow)));
+        $update = $this->execute(BaselineUpdateCommand::class, [...$narrow, '--force' => true]);
+        self::assertStringContainsString('2 not compared', $update->getDisplay());
+        self::assertSame(2, substr_count($update->getDisplay(), '(outside-coverage)'));
+        self::assertSame($before, file_get_contents(self::BASELINE));
+        self::assertSame([], $this->findings($this->execute(CheckCommand::class, $selection)));
+
+        file_put_contents('qmx.yaml', "\nexclude: [{exact: 'src/Other.php'}]\n", \FILE_APPEND);
+        $excluded = $this->execute(BaselineUpdateCommand::class, $selection);
+        self::assertSame(2, substr_count($excluded->getDisplay(), '(exclusions-differ)'));
+        self::assertSame($before, file_get_contents(self::BASELINE));
+
+        $this->configure(denyInSubjects: true);
         unlink('src/Other.php');
-        $this->execute(BaselineUpdateCommand::class);
+        $this->execute(BaselineUpdateCommand::class, $selection);
         $updated = json_decode((string) file_get_contents(self::BASELINE), true, flags: \JSON_THROW_ON_ERROR);
-        $after = $updated['entries'][self::SUBJECT];
-        self::assertSame([1, 1], array_column($after, 'count'));
-        self::assertEqualsCanonicalizing(array_column($entries, 'occurrence'), array_column($after, 'occurrence'));
+        foreach ($entries as $i => $entry) {
+            self::assertSame($mode, $entry['mode'] ?? 'ratchet');
+            self::assertSame([...$entry, 'count' => 1], $updated['entries'][self::SUBJECT][$i]);
+        }
+        $unchanged = $this->execute(BaselineUpdateCommand::class, [...$narrow, '--force' => true]);
+        self::assertStringContainsString('2 unchanged', $unchanged->getDisplay());
     }
 
     #[Test]
@@ -197,9 +229,10 @@ final class NamedViewBaselineTest extends TestCase
         self::assertSame(2, substr_count($cleanup->getDisplay(), 'channel reports a configuration error'));
     }
 
-    private function configure(bool $exposeInRoles = false): void
+    private function configure(bool $exposeInRoles = false, bool $denyInSubjects = false): void
     {
         $exposes = $exposeInRoles ? "['App\\Hidden']" : '[]';
+        $allowed = $denyInSubjects ? '[]' : '[library]';
         file_put_contents('qmx.yaml', <<<YAML
             architecture:
               views:
@@ -212,7 +245,7 @@ final class NamedViewBaselineTest extends TestCase
                   layers:
                     - {name: caller, patterns: ['App\\Client']}
                     - {name: library, patterns: ['App\\Hidden'], exposes: []}
-                  allow: {caller: [library]}
+                  allow: {caller: {$allowed}}
             YAML);
     }
 

@@ -91,7 +91,7 @@ final readonly class BaselineUpdater
         $groups = self::groupByIdentity($measured);
         $judgement = (new BaselineCeilingStage($baseline, $this->declarations, $coverage, $ruleGaps))->judgeAll($measured);
         $entries = $outcomes = [];
-        $tightening = new BaselineEntryTightening($this->declarations);
+        $tightening = new BaselineEntryTightening($this->declarations, $baseline, $coverage);
         foreach ($baseline->entries as $entry) {
             [$written, $outcome] = $tightening->tighten($entry, $groups[$entry->identity->key()] ?? null, $judgement);
             $entries[] = $written;
@@ -124,7 +124,7 @@ final readonly class BaselineUpdater
         $groups = self::groupByIdentity($measured);
         $judgement = (new BaselineCeilingStage($baseline, $this->declarations, $coverage, $ruleGaps))->judgeAll($measured);
         $entries = $outcomes = [];
-        $tightening = new BaselineEntryTightening($this->declarations);
+        $tightening = new BaselineEntryTightening($this->declarations, $baseline, $coverage);
         $refusal = null;
         $capture = new GroupCapture($this->declarations);
         foreach ($baseline->entries as $entry) {
