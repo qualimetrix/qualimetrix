@@ -21,6 +21,10 @@ Measurement/
 ├── Aggregation/        # aggregation phases and global collectors
 ├── Contract/           # named cross-owner metric and repository promises
 │   ├── ClassKeyScope.php # declaration or logical-name class key scope
+│   ├── TraitComposition/ # declaration evidence and ordered checks
+│   │   ├── TraitCompositionOwner.php
+│   │   ├── TraitCompositionSourceInterface.php
+│   │   └── TraitCompositionCheckInterface.php
 │   ├── MetricDefinitionCatalogInterface.php # measured definitions for composition
 │   └── FileNamespaceIndex.php # declared and lexical namespaces of each measured physical file
 ├── FileMeasurement/    # file collectors and derived metrics
@@ -36,6 +40,12 @@ Measurement/
 ```
 
 ## Public contracts
+
+For declaration-only collection, the registered Cohesion and RFC sources
+each provide a fresh collector through `forComposition()`. Both checks
+decode and verify their complete inputs before the first source refusal.
+The returned operations run in `TraitCompositionOwner` order. Each owner
+retains its own declaration lookup and method admission rules.
 
 `FileNamespaceIndex::fromRepository()` associates physical files with every
 namespace in their exact declarations and logical classes, deduplicated in
