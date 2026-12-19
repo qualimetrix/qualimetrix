@@ -469,7 +469,7 @@ inspection shadow list projects the same verdicts.
 A later non-pattern layer with its own analysed classes and observed precedence
 losses emits `architecture.layer-overlap` at `info`, one occurrence per pair,
 with the class count and bounded examples. A fully lost layer instead reports
-`unreachable-layer` with the named earlier layers. Late pattern layers, including
+`unreachable-layer` with the earlier owners in layer declaration order. Late pattern layers, including
 a catch-all, never emit overlap, but their complete precedence losses still
 explain an unreachable layer. An unanswered exclusion establishes no shadow
 pair. The walk also retains display names for symbols removed by a layer's own

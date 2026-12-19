@@ -89,6 +89,35 @@ final class LayerOverlapIntegrationTest extends TestCase
     }
 
     #[Test]
+    public function itExplainsPrecedenceInLayerOrderRegardlessOfMethodDeclarations(): void
+    {
+        $config = <<<'YAML'
+            architecture:
+              layers:
+                - name: repos
+                  suffix: ['Repository']
+                - name: services
+                  suffix: ['Service']
+                - name: rest
+                  patterns: ['**']
+            YAML;
+        $messages = [];
+        foreach (['', 'public function execute() {}'] as $method) {
+            file_put_contents(
+                $this->fixture . '/src/Legacy/UserRepository.php',
+                '<?php namespace App\Legacy; class UserRepository {} class UserService { ' . $method . ' }',
+            );
+            [$exit, $findings] = $this->check($config);
+            self::assertSame(2, $exit);
+            $unreachable = self::on($findings, ArchitectureChannels::UNREACHABLE_LAYER_DIAGNOSTIC_NAME);
+            self::assertCount(1, $unreachable);
+            $messages[] = $unreachable[0]['message'];
+        }
+        self::assertMatchesRegularExpression('/earlier layer "repos".*earlier layer "services"/', $messages[0]);
+        self::assertSame($messages[0], $messages[1]);
+    }
+
+    #[Test]
     public function itNamesTheSymbolsRemovedByTheLayersOwnExclude(): void
     {
         [$exit, $findings] = $this->check("architecture:\n  layers:\n    - name: excluded\n      patterns: ['App\\Legacy\\**']\n      exclude:\n        suffix: ['Repository']\n    - name: rest\n      patterns: ['**']\n");

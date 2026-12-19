@@ -872,6 +872,8 @@ producer does not impose that requirement.
 `architecture.unreachable-layer` reports a layer that owns no analysed class and
 cannot own one from an unresolved assignment. It names complete precedence loss,
 its own exclusions, external-only matches, and unmet named types as applicable.
+When several earlier layers took the matching classes, the message lists
+those layers in declaration order.
 `pending: true` exempts that layer. Named types are judged individually; a known
 neighbour does not hide a misspelled name. `member_attributes` is a distinct
 criterion here too.
