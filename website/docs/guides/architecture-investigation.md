@@ -4,10 +4,13 @@ This guide walks you through practical workflows for analyzing PHP project archi
 
 ---
 
-<!-- llms:skip-begin -->
+For rules about who may depend on whom, see [Modular monolith boundaries](modular-monolith-boundaries.md).
+
 ## The Drill-Down Workflow
 
+<!-- llms:skip-begin -->
 The most effective way to investigate a codebase is the **summary-to-detail drill-down**. Think of it like a map: start with the continent, then zoom into countries, then cities.
+<!-- llms:skip-end -->
 
 ### Step 1: Get the Big Picture
 
@@ -17,8 +20,14 @@ bin/qmx check src/
 
 The summary view shows overall health scores across five dimensions (complexity, cohesion, coupling, typing, maintainability), the worst namespaces, and the worst classes. This tells you where to look first.
 
+<!-- llms:skip-begin -->
 !!! tip
     Health score labels (Excellent / Good / Fair / Poor / Critical) communicate severity at a glance. But compare the **numeric scores**, not just labels -- six projects scoring "Fair" might range from 45 to 68.
+<!-- llms:skip-end -->
+
+<!-- llms-only
+Compare numeric scores within a health band.
+-->
 
 ### Step 2: Drill Into Problem Namespaces
 
@@ -41,7 +50,7 @@ The `--detail` flag shows individual callable-level violations. Look at the "Tec
 
 ### Step 4: Verify with Source Code
 
-Qualimetrix gives line numbers for every violation. Open the flagged methods and read the actual code. A method with cognitive complexity 107 at line 342 is something you can jump to immediately.
+Check the source before deciding what to change. Some findings, including class cycles, describe the project as a whole and have no source line.
 
 ---
 
@@ -54,7 +63,7 @@ Coupling analysis reveals how tightly your classes and namespaces are interconne
 1. **Start with the coupling dimension:**
 
     ```bash
-    bin/qmx check src/ --only-rule=coupling.*
+    bin/qmx check src/ --only-rule='coupling.*'
     ```
 
 2. **Check circular dependencies separately** -- these are the highest-priority coupling issues:
@@ -69,7 +78,7 @@ Coupling analysis reveals how tightly your classes and namespaces are interconne
     bin/qmx check src/ --namespace='subtree:App\Infrastructure'
     ```
 
-4. **Focus on CBO errors** (threshold 20) over warnings (threshold 14). CBO errors indicate classes that likely need decomposition.
+4. **Inspect outgoing dependencies** before splitting a class. A high count of incoming references can reflect a widely used public contract.
 
 ### Interpreting Coupling Metrics
 
@@ -89,7 +98,7 @@ Coupling analysis reveals how tightly your classes and namespaces are interconne
 
 ```bash
 bin/qmx check vendor/doctrine/orm/src/ \
-  --rule-opt='coupling.distance:include_namespaces=Doctrine\ORM'
+  --rule-opt='coupling.distance:include_namespaces=subtree:Doctrine\ORM'
 ```
 
 ### Circular Dependencies
@@ -100,8 +109,10 @@ Small cycles (2-3 classes) are the most actionable. A cycle like `HelperSet <-> 
 
 ## Visualizing the Dependency Graph
 
+<!-- llms:skip-begin -->
 Health scores and violation lists tell you *that* a namespace is tangled; a
 rendered graph shows *how*. Export it and hand it to Graphviz:
+<!-- llms:skip-end -->
 
 ```bash
 # DOT format, grouped by namespace (default)
@@ -125,10 +136,15 @@ answers a narrower question -- which architecture layer a class resolved to,
 and which other declared layers could also have matched it. See
 [Inspecting layer assignment for a single class](../rules/architecture.md#debug-layer-assignment).
 
+```bash
+bin/qmx debug:layer-assignment 'App\Domain\Order\OrderService' --format=json
+```
+
 ---
 
 ## Analyzing Complexity
 
+<!-- llms:skip-begin -->
 Complexity metrics help you find methods that are hard to understand, hard to test, or both.
 
 ### Which Metric to Use When
@@ -146,19 +162,30 @@ Complexity metrics help you find methods that are hard to understand, hard to te
 - NPath-only violations (no cognitive flag) signal "hard to test exhaustively" rather than "hard to read"
 
 **Cyclomatic Complexity (CCN)** estimates the minimum number of tests needed for full branch coverage. Watch for the switch/match pattern: if CCN is high but cognitive is low, the method is probably a lookup table or type dispatcher -- not a real complexity problem.
+<!-- llms:skip-end -->
+
+<!-- llms-only
+Use cognitive complexity for nesting, NPath for path growth and CCN for branching.
+-->
 
 ### Triage Strategy
 
 ```bash
-bin/qmx check src/ --only-rule=complexity.* --detail
+bin/qmx check src/ --only-rule='complexity.*' --detail
 ```
 
+<!-- llms:skip-begin -->
 1. Focus first on **ERROR-level cognitive complexity violations** (> 30)
 2. For WARNING-level violations (15-30), check if CCN is also flagged:
     - Both flagged: probably a method worth investigating
     - Only cognitive flagged: nesting issue, worth a look
     - Only CCN flagged: likely a switch/match, lower priority
 3. NPath-only violations: check test coverage rather than spending time on code review
+<!-- llms:skip-end -->
+
+<!-- llms-only
+If only CCN is high, inspect dispatch tables. If only NPath is high, review test coverage.
+-->
 
 ### Reading the Divergence Between Metrics
 
@@ -186,6 +213,7 @@ Cohesion metrics help you find classes that try to do too much and should be spl
 bin/qmx check src/ --only-rule=design.god-class
 ```
 
+<!-- llms:skip-begin -->
 God class detection is the most actionable cohesion-related rule. For each finding:
 
 - **4/4 criteria match** (high WMC, high LCOM, low TCC, large size) is almost always a genuine god class
@@ -226,11 +254,17 @@ Two populations account for most of what you will see:
   members needs only two such names to land on the threshold.
 
 Use `excludeReadonly: true` and `excludePromotedOnly: true` for codebases with PHP 8.2+ DTOs. Where a plain class is deliberately a record, prefer making it `readonly` over suppressing with `@qmx-ignore design.data-class` — the intent then reads from the code. For the second population, renaming the method to say what it does is usually the better fix.
+<!-- llms:skip-end -->
+
+<!-- llms-only
+Inspect LCOM4 components for independent responsibilities. Review shared fields and method calls before splitting. For a data class, distinguish intentional records from methods that compute values behind accessor names.
+-->
 
 ---
 
 ## Interpreting Code Smells
 
+<!-- llms:skip-begin -->
 Not all code smell findings are equally urgent. Here is a prioritization guide based on signal-to-noise ratio.
 
 ### Act Immediately (High Signal)
@@ -267,9 +301,15 @@ Not all code smell findings are equally urgent. Here is a prioritization guide b
 - Injection rules (`sql-injection`, `xss`, `command-injection`) are supplementary -- do not rely on them as your primary security scanning tool
 
 ---
+<!-- llms:skip-end -->
+
+<!-- llms-only
+Investigate executable input and security findings first. Check how a value reaches the reported operation before suppressing a warning.
+-->
 
 ## Cross-Project Comparison
 
+<!-- llms:skip-begin -->
 When comparing health scores across multiple projects, keep these caveats in mind.
 
 ### What to Trust
@@ -283,6 +323,12 @@ When comparing health scores across multiple projects, keep these caveats in min
 - **Complexity scores for small projects** (< 100 classes) may be dominated by a single namespace with a few god classes. A score of 0 does not necessarily mean "critically complex codebase"
 - **Maintainability scores** have minimal range across projects and are better suited for within-project tracking over time
 - **Violation counts** can be inflated by domain-specific false positives (e.g., 782 identical-subexpression violations in parser code). Always check the per-rule violation breakdown to identify outlier rules
+
+<!-- llms:skip-end -->
+
+<!-- llms-only
+Compare projects under the same rules and scope. ClassRank depends on graph size.
+-->
 
 ### Comparison Checklist
 
@@ -322,7 +368,7 @@ bin/qmx check src/ --format=metrics --workers=1
 | `health.overall.directScore`                                                                  | Distinguishes "this namespace is bad" from "its children are bad" |
 
 !!! tip
-    The base JSON caps violations at 50. Use `--namespace` for a specific scope to get all violations without truncation.
+    JSON includes all findings by default. Check `violationsMeta.truncated` before interpreting a limited list. Use `--namespace` to focus on one subtree.
 
 ### Stable Core vs. Volatile Periphery
 
@@ -348,5 +394,3 @@ Use instability and abstractness from the metrics JSON to map your architecture:
 **Do not compare ClassRank values across projects** of different sizes. PageRank dilutes as the graph grows.
 
 **Do not rely solely on overall health.** Drill into the per-dimension scores. A project with "Fair" overall health might have "Critical" complexity hidden by "Excellent" typing.
-
-<!-- llms:skip-end -->

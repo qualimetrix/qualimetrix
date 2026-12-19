@@ -57,6 +57,8 @@ Suppression: Tags start a physical comment line after decoration: `@qmx-ignore` 
 - [llms-full.txt](https://qualimetrix.dev/llms-full.txt): Complete documentation in a single file — all rules, CLI options, configuration, output formats
 - [Quick Start](https://qualimetrix.dev/getting-started/quick-start/): Installation, first analysis, pre-commit hook, GitHub Action, Docker
 - [Configuration](https://qualimetrix.dev/getting-started/configuration/): YAML config format, rule options, exclude paths
+- [Modular Monolith Boundaries](https://qualimetrix.dev/guides/modular-monolith-boundaries/): Module cycles, public contracts, internal access and baseline drift
+- [Architecture Investigation](https://qualimetrix.dev/guides/architecture-investigation/): Inspect layer assignments, coupling and dependency graphs
 - [CLI Options](https://qualimetrix.dev/usage/cli-options/): All command-line flags and options
 - [Rules Overview](https://qualimetrix.dev/rules/): All rules with IDs, default thresholds, and descriptions
 - [Output Formats](https://qualimetrix.dev/usage/output-formats/): Format details, examples, and formatter-specific options
