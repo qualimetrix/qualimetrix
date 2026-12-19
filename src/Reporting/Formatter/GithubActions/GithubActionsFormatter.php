@@ -128,7 +128,7 @@ final class GithubActionsFormatter implements FormatterInterface
             '::%s %s::%s',
             $command,
             implode(',', $params),
-            $this->escapeData(PublishedFinding::locatedMessage($finding)),
+            $this->escapeData(PublishedFinding::interchangeMessage($finding)),
         );
     }
 

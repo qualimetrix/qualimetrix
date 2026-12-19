@@ -57,7 +57,7 @@ final class HintRenderer
     private function architectureHint(Report $report, FormatterContext $context): ?string
     {
         if (!$context->run->hasDeclaredLayers) {
-            return 'declare architecture layers to check module boundaries: '
+            return 'declare architecture views to check module boundaries: '
                 . ProductIdentity::docsPageUrl('guides/modular-monolith-boundaries.md');
         }
 
