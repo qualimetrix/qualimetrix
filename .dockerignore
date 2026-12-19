@@ -84,6 +84,10 @@ Thumbs.db
 .directory
 
 # Project-specific ignores
+benchmark-results/
+benchmarks/local-projects.json
+benchmarks/local.env
+scripts/private-terms.local.txt
 baseline*.json
 results*.sarif
 results*.json

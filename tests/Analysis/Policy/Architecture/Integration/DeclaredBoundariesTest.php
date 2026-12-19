@@ -58,6 +58,9 @@ final class DeclaredBoundariesTest extends TestCase
             self::assertCount($case === 'C1e' ? 3 : 2, $edges);
         }
         foreach ($outcome->diagnostics as $row) {
+            if ($case === 'C1d') {
+                self::assertStringNotContainsStringIgnoringCase('cycle', $row['message']);
+            }
             self::assertStringNotContainsStringIgnoringCase('cycle', $row['recommendation']);
         }
     }

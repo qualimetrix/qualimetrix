@@ -49,7 +49,8 @@ for action in graph:export check; do
         > "$out/$action.stats.json"
     if [[ $action == check ]]; then
         (( status <= 2 ))
-        jq -e 'select(.violationsMeta.truncated == false)
+        jq -e 'select(.coverage.complete == true and (.coverage.analyzed | type == "number" and . > 0))
+            | select(.violationsMeta.truncated == false)
             | .violations | select(type == "array") | group_by(.channel)
             | map({key: .[0].channel, value: length}) | from_entries' \
             "$out/$action.json" > "$out/channels.json"

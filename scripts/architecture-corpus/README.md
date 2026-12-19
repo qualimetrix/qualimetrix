@@ -1,5 +1,10 @@
 # Architecture corpus capture
 
+This manual protocol uses a shell script because the measurements depend on
+macOS resource accounting and a private inventory unavailable in CI. A check
+must analyze at least one file with complete coverage. Zero edges or findings
+are valid results.
+
 On macOS, install the locked Composer dependencies and `jq`. Configure each
 target's source directory in the ignored `benchmarks/local-projects.json`
 using its `.example`. Run from a clean product checkout:

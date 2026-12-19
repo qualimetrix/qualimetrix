@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Policy\Architecture\Integration;
 
+use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -25,6 +26,43 @@ final class GitMembershipTest extends TestCase
     private const string ROOT = __DIR__ . '/../Fixtures/ControlCases/';
     private const string CHANNEL = 'architecture.layer-violation';
     private const string TARGET = 'class:App\Orders\SurchargeRule';
+
+    /** @var array<string, string> */
+    private array $inheritedGit = [];
+
+    /** @var array<string, mixed> */
+    private array $inheritedEnv = [];
+
+    #[Override]
+    protected function setUp(): void
+    {
+        // Hooks can export absolute repository and index paths. Keep the
+        // bootstrap's maintenance settings for both Git and the CLI.
+        foreach ([
+            'GIT_DIR', 'GIT_COMMON_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE',
+            'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+            'GIT_NAMESPACE', 'GIT_QUARANTINE_PATH',
+        ] as $name) {
+            if (\array_key_exists($name, $_ENV)) {
+                $this->inheritedEnv[$name] = $_ENV[$name];
+                unset($_ENV[$name]);
+            }
+            $value = getenv($name);
+            if ($value !== false) {
+                $this->inheritedGit[$name] = $value;
+                self::assertTrue(putenv($name));
+            }
+        }
+    }
+
+    #[Override]
+    protected function tearDown(): void
+    {
+        $_ENV = $this->inheritedEnv + $_ENV;
+        foreach ($this->inheritedGit as $name => $value) {
+            putenv($name . '=' . $value);
+        }
+    }
 
     #[Test]
     public function itReportsC6cAsStaleAndNewWithoutAMoveEvent(): void
@@ -91,9 +129,11 @@ final class GitMembershipTest extends TestCase
         if ($case !== 'C7b') {
             self::assertTrue(copy($fixture . '/before/BillingTariff.php', $repo . '/src/BillingTariff.php'));
         }
-        self::git($repo, 'init', '-q');
+        self::git($repo, 'init', '-q', '--template=');
+        self::assertSame(realpath($repo), trim(self::git($repo, 'rev-parse', '--show-toplevel')));
+        self::assertSame('.git/index', trim(self::git($repo, 'rev-parse', '--git-path', 'index')));
         self::git($repo, 'add', 'src', 'qmx.yaml');
-        self::git($repo, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '--no-gpg-sign', '-qm', 'Base');
+        self::git($repo, '-c', 'core.hooksPath=/dev/null', '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '--no-gpg-sign', '-qm', 'Base');
 
         return $repo;
     }
