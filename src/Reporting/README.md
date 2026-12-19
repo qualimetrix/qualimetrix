@@ -1,5 +1,10 @@
 # Reporting — Output Formatting
 
+Layer-policy finding records expose `view` (null for unrelated findings),
+including suppressed records, rankings, HTML and out-of-scope identities.
+SARIF carries it in result properties. `PublishedFinding` prefixes messages
+for GitHub, GitLab and Checkstyle even for a single default view.
+
 ## Overview
 
 Reporting is responsible for formatting analysis results for user output. It supports different formats through a formatter registry.
@@ -534,7 +539,7 @@ Worst namespaces
 
 1251 findings (384 errors, 867 warnings) | Tech debt: 63d 5h 35min
 
-Hints: --format=text to see all findings | --namespace='subtree:App\Metrics\Halstead' to drill down | declare architecture layers to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
+Hints: --format=text to see all findings | --namespace='subtree:App\Metrics\Halstead' to drill down | declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
 Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
 ```
 

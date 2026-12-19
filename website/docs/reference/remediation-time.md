@@ -96,8 +96,11 @@ This page lists every rule's base estimate side by side, so a reader can ask whe
 | ----------------------------- | ---------------------------------- | ------- |
 | Circular Dependencies         | `architecture.circular-dependency` | 120     |
 | Layer Violations              | `architecture.layer-violation`     | 15      |
+| Internal Access               | `architecture.internal-access`     | 15      |
 | Layer Declaration Diagnostics | `architecture.layer-declaration`   | 15      |
 | Unassigned Classes            | `architecture.unassigned-class`    | 15      |
+
+`architecture.view-refinement` uses the 15-minute estimate of `architecture.layer-declaration`.
 
 ## Discovery Rules
 

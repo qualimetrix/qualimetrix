@@ -1,6 +1,6 @@
 # Architecture Rules
 
-Architecture rules detect structural problems in your codebase that can lead to maintenance nightmares. These problems are often invisible in day-to-day work but cause significant pain when you need to refactor, test, or deploy parts of your application independently.
+Declare [views](#architecture-views) to check module ownership, technical roles and public contracts on the same dependencies. Check class cycles separately: two modules can depend on each other through different classes without a class cycle.
 
 ---
 
@@ -218,6 +218,28 @@ class PaymentService
 
 ---
 
+## Architecture views { #architecture-views }
+
+A view answers one question about a class. `contexts` can place `Price` in Billing while `roles` places it in Domain. Each view has its own ordered layers, permissions and coverage. One run checks the same graph against all views. A reference can violate both policies, even if the layers have identical names. See the [combined example](../guides/modular-monolith-boundaries.md) and [configuration](../getting-started/configuration.md).
+
+Within one view a group is a **concrete layer**. A template creates a distinct group per observed binding tuple. `domain-Billing` and `domain-Orders` therefore need permission to communicate. Overlapping matches in one view compete by order; matches in different views coexist. To limit calls inside a layer, declare a finer view. Same-layer access is always allowed.
+
+### Public surfaces { #internal-access }
+
+**Rule ID:** `architecture.internal-access`
+
+For a working `exposes` example, see [C5](../guides/modular-monolith-boundaries.md).
+
+For each dependency with assigned endpoints in different groups, first check `allow`, including instance bindings and `relations`. A denial belongs only to `architecture.layer-violation`. If allowed, the target class must match a pattern in the target group's `exposes` list. Otherwise the source declaration gets an internal-access finding. Use a public contract or agree a wider surface with the owner. This checks direct class references; signatures on exposed classes are not checked for leaks of their own internals.
+
+Enabled by default, this rule accepts `enabled` and `severity` (`info`, `warning` by default, or `error`). Select both edge rules or use `--only-rule='architecture.*'`; selecting only forbidden edges skips internal access. Set `--rule-opt=architecture.internal-access:severity=error` to escalate it. Source suppression and [baseline counts](../usage/baseline.md) work as for forbidden edges.
+
+### Containment { #view-refinement }
+
+`architecture.view-refinement` is a project error from `architecture.layer-declaration`. With `subjects.refines: contexts`, all analysed members of each concrete subject must fall in one context. Permissions are independent. If certain members span contexts, each gets a witness from a different context. No majority wins. A missing parent assignment fails individually. An uncertain child assignment or undecidable parent (including an unanswered exclusion) fails only for that member and cannot implicate others. Inspect both assignments before changing criteria.
+
+Each logical class counts once, including duplicate declarations. An unassigned child belongs to child coverage; an empty group satisfies containment. Edge-only targets do not establish containment. A narrow run can miss a conflict or introduce uncertainty: verify the full tree. This diagnostic cannot be baselined or suppressed inline.
+
 ## Layer Violations
 
 **Rule ID:** `architecture.layer-violation`
@@ -226,7 +248,7 @@ class PaymentService
 
 Detects dependencies between **named layers** in your project that the architecture policy does not explicitly allow.
 
-Qualimetrix assigns each class to **at most one layer**. When several layers match, the first in declaration order wins. For each recorded dependency (such as `extends`, `implements`, a type hint or a static call) between different layers, the rule checks whether the source layer allows that target and relation.
+In each view Qualimetrix assigns each class to **at most one layer**. When several layers match, the first in declaration order wins. For each recorded dependency (such as `extends`, `implements`, a type hint or a static call) between different layers, the rule checks whether the source layer allows that target and relation.
 
 By default, the rule skips dependencies with an unassigned endpoint. Check coverage before treating a clean report as evidence of isolation.
 
@@ -268,10 +290,10 @@ architecture:
 
   # Optional. What to do with edges whose source or target is not in any layer.
   # See "Coverage modes" below.
-  coverage-gap: ignore
+  coverage: ignore
 ```
 
-Architecture patterns use their own closed binding DSL, not the public `exact | subtree | regex` selector language. A wildcard-free FQN selects an inclusive namespace subtree; `*` and `?` stay inside one namespace segment, `**` may cross segments, and `{module}` / `{path:**}` capture values for template layers. Character classes and raw PCRE are rejected. Same-layer dependencies are always allowed (sub-module isolation is intentionally out of scope for the MVP).
+Architecture patterns use their own closed binding DSL, not the public `exact | subtree | regex` selector language. A wildcard-free FQN selects an inclusive namespace subtree; `*` and `?` stay inside one namespace segment, `**` may cross segments, and `{module}` / `{path:**}` capture values for template layers. Character classes and raw PCRE are rejected. Same-layer dependencies are always allowed.
 
 **Ordering and the catch-all idiom.** Declaration order is meaningful. Put **narrow** layers first and **broad** layers after — `App\Service\Internal\**` before `App\Service\**`. To capture everything left, declare a final layer with the pattern `**`:
 
@@ -287,9 +309,9 @@ architecture:
     catchall: []
 ```
 
-The catch-all replaces the older `coverage-gap: warn` recipe for "show me everything I haven't classified yet". The `architecture.coverage-gap` mechanism still works (see "Coverage modes" below), but with a catch-all layer it is usually unnecessary.
+The catch-all replaces the older `coverage: warn` recipe for "show me everything I haven't classified yet". The `architecture.coverage-gap` mechanism still works (see "Coverage modes" below), but with a catch-all layer it is usually unnecessary.
 
-**YAML merge semantics.** When a preset and a project config both define `architecture.layers`, the **later source replaces the entire list** — order is the user's disambiguation tool, and merging two ordered lists would silently destroy intent. The `architecture.allow` map merges by source layer name, and the target list of one source layer is replaced whole by a later source that writes it — `[]` included, which allows that layer nothing. A higher source cannot delete a lower source's entry. Each source name under `allow` is checked against the layers `layers` declares once every source is merged, so a file may allow a layer its preset declares; a name written with `~` is still checked. Scalars such as `architecture.coverage-gap` are overridden by the later source. The same rules for every configuration key are in [How layers combine](../getting-started/configuration.md#how-layers-combine).
+**YAML merge semantics.** When a preset and a project config both define `architecture.layers`, the **later source replaces the entire list** — order is the user's disambiguation tool, and merging two ordered lists would silently destroy intent. The `architecture.allow` map merges by source layer name, and the target list of one source layer is replaced whole by a later source that writes it — `[]` included, which allows that layer nothing. A higher source cannot delete a lower source's entry. Each source name under `allow` is checked against the layers `layers` declares once every source is merged, so a file may allow a layer its preset declares; a name written with `~` is still checked. Scalars such as `architecture.coverage` are overridden by the later source. The same rules for every configuration key are in [How layers combine](../getting-started/configuration.md#how-layers-combine).
 
 #### Configuration example with vendor and shared layers
 
@@ -473,12 +495,14 @@ allow:
       allow_cross_instance: true   # acknowledge — any domain-* may depend on any domain-*
 ```
 
-#### Exact allow graph must be acyclic
+#### Exact allow cycles (default policy)
 
-At configuration load, Qualimetrix projects every exact-source to exact-target
+Use `acyclic: false` inside a named view for intentional mutual permissions. This changes only the load-time check below. Wildcard and captured selectors still have no runtime group-cycle check.
+
+With `acyclic: true` (the default), Qualimetrix projects every exact-source to exact-target
 allow entry into a declared layer graph. That graph must be a DAG. An exact
 self-reference, a mutual pair, or a longer directed cycle fails immediately
-with `ConfigLoadException`; analysis does not start. This validates the declared
+with exit 3; analysis does not start. This validates the declared
 module topology independently of `architecture.circular-dependency`, which
 detects cycles actually present between classes.
 
@@ -501,7 +525,7 @@ self-shaped entries remain legal and retain the warning described above.
 
 #### Expansion limits
 
-Cumulative expansion across all templates is bounded by `architecture.max_expanded_layers` (default **500**). Pathological broad templates that would exceed the ceiling reject at expansion with an actionable error (the template, the resulting count, the current ceiling). Raise the ceiling explicitly when a monorepo legitimately has more bounded contexts than the default allows:
+Cumulative expansion across all templates in all views is bounded by `architecture.max_expanded_layers` (default **500**). Pathological broad templates that would exceed the ceiling reject at expansion with an actionable error (the template, the resulting count, the current ceiling). Raise the ceiling explicitly when a monorepo legitimately has more bounded contexts than the default allows:
 
 ```yaml
 architecture:
@@ -707,31 +731,31 @@ Everything referenced inside an attribute's **arguments** — `Repo::class`, `Fo
 
 ### Coverage modes
 
-`architecture.coverage-gap` controls what happens when an analysed logical class
+`coverage` controls what happens when an analysed logical class
 does not belong to any declared layer, or when a dependency edge has an
 unclassified source or target. Isolated analysed classes are covered even when
 they have no dependency edges.
 
 !!! warning "Configuration diagnostic, not code debt"
-    `architecture.coverage-gap` is one of five architecture diagnostics that flag a
+    `architecture.coverage-gap` is one of six architecture diagnostics that flag a
     mistake in the architecture *configuration* rather than debt in the
     analysed code — the others are `architecture.unreachable-layer`,
-    `architecture.pending-layer-matched`, `architecture.potential-shadow`, and
-    `architecture.empty-template`. All
-    five fail the run unconditionally whenever they fire: `fail_on` is not
-    consulted, not even `fail_on: none`, and none of the five can be accepted
+    `architecture.pending-layer-matched`, `architecture.potential-shadow`,
+    `architecture.view-refinement` and `architecture.empty-template`. All
+    six fail the run unconditionally whenever they fire: `fail_on` is not
+    consulted, not even `fail_on: none`, and none of the six can be accepted
     into a baseline or silenced with `@qmx-ignore`. A severity option on any of
     them would look like a behaviour switch while changing nothing, so none
-    exposes one. What remains to decline them: `coverage-gap: ignore` for this
+    exposes one. What remains to decline them: `coverage: ignore` for this
     diagnostic specifically, and the `exclude:` block inside a layer.
     `architecture.layer-violation` itself is unaffected by any of this — it
     reports real code debt and stays suppressible and baselineable as usual.
 
-| Mode               | Behaviour                                                                                                                                                      |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ignore` (default) | Out-of-layer classes and edge endpoints are silently skipped. Adopt the rule incrementally without noise.                                                      |
-| `warn`             | One summary `architecture.coverage-gap` violation per analysis with `Warning` severity, listing example unclassified classes. Fails the run whenever it fires. |
-| `error`            | Same diagnostic but with `Error` severity. Fails the run whenever it fires, same as `warn` — pick it to signal fail-closed CI ownership in the config itself.  |
+| Mode               | Behaviour                                                                                                                                                     |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ignore` (default) | Out-of-layer classes and edge endpoints are silently skipped. Adopt the rule incrementally without noise.                                                     |
+| `warn`             | One summary `architecture.coverage-gap` violation per view with `Warning` severity, listing example unclassified classes. Fails the run whenever it fires.    |
+| `error`            | Same diagnostic but with `Error` severity. Fails the run whenever it fires, same as `warn` — pick it to signal fail-closed CI ownership in the config itself. |
 
 <!-- llms:skip-begin -->
 The diagnostic message looks like:
@@ -772,14 +796,14 @@ own code — widening paths to include it — and otherwise by a patterns layer 
 before the layer that could not answer.
 ```
 
-To suppress the diagnostic for a known set of unclassified classes, declare a catch-all layer covering them (or accept the gap by leaving `coverage-gap: ignore`). A catch-all silences the undecided part too — an undecidable layer does not stop a later layer from matching — but it silences it by *assigning* those classes to the catch-all, which is a guess, not an answer. The class is then judged against the catch-all's allow-list while it may really belong to the layer that went unanswered. To make the assignment right instead, analyse the declaration where the chain stops: widen `paths` to include it when it is your own code. A vendor type that is itself undecided (the far end of a dependency edge) is settled by a `patterns` layer for its namespace declared *before* the layer that could not answer it. `debug:layer-assignment` names where the chain stops and keeps naming the unanswered layer beside the assignment either way.
+To suppress the diagnostic for a known set of unclassified classes, declare a catch-all layer covering them (or accept the gap by leaving `coverage: ignore`). A catch-all silences the undecided part too — an undecidable layer does not stop a later layer from matching — but it silences it by *assigning* those classes to the catch-all, which is a guess, not an answer. The class is then judged against the catch-all's allow-list while it may really belong to the layer that went unanswered. To make the assignment right instead, analyse the declaration where the chain stops: widen `paths` to include it when it is your own code. A vendor type that is itself undecided (the far end of a dependency edge) is settled by a `patterns` layer for its namespace declared *before* the layer that could not answer it. `debug:layer-assignment` names where the chain stops and keeps naming the unanswered layer beside the assignment either way.
 <!-- llms:skip-end -->
 
 #### Assignments in doubt { #doubted-assignment }
 
 An unanswered layer never withdraws a match, so a symbol can stand assigned while a layer that bears on the assignment went unanswered: a layer declared *before* the assigned one whose `extends` / `implements` / `attributes` criterion could not be answered, or the assigned layer's own `exclude:`. The assignment stands and its edges are judged; what the run cannot say is whether the unanswered layer would have changed it. A layer declared *after* the assigned one is not a doubt — first match wins, so it could not have owned the symbol — unless the assigned layer's own `exclude:` is the one that went unanswered: the clause may remove the symbol, and then a later layer owns it.
 
-`architecture.doubted-assignment` counts these symbols, and beside them the symbols that are in no layer only because a layer could not answer about them — those are judged against no allow-list and may belong to that layer. It is information, not a gap: the finding is reported at **info** severity, so it never fails the run, whatever `fail_on` says, and it is published whatever the `coverage-gap` mode — it says whether membership is right, not how much of the code the layers cover. One finding per run splits each count into analysed classes and symbols outside the analysed paths, names every layer that could not answer with how many symbols it left in doubt, and gives examples of each kind — at most 10 of each, by name:
+`architecture.doubted-assignment` counts these symbols, and beside them the symbols that are in no layer only because a layer could not answer about them — those are judged against no allow-list and may belong to that layer. It is information, not a gap: the finding is reported at **info** severity, so it never fails the run, whatever `fail_on` says, and it is published whatever the `coverage` mode — it says whether membership is right, not how much of the code the layers cover. One finding per run splits each count into analysed classes and symbols outside the analysed paths, names every layer that could not answer with how many symbols it left in doubt, and gives examples of each kind — at most 10 of each, by name:
 
 ```
 3 assigned symbol(s) rest on a layer the run could not fully decide (1 analysed class(es), 2 outside the
@@ -801,7 +825,7 @@ A run over part of the project therefore reports different doubts from a run ove
 
 The layout that produces the most doubt is the common one: an `extends:` layer over a vendor base class declared first, `patterns` layers for your own and vendor namespaces after it. Every vendor class at the end of an edge is then in doubt, because the `extends:` layer cannot be answered about a class the run never read. Declaring the vendor `patterns` layers first removes those. A layout with no doubt at all declares the `extends:` layer last and carves its population out of the earlier layers with an `exclude:` the run can always answer (`patterns` or `suffix`).
 
-The channel is published by `architecture.layer-violation`, so disabling that rule silences it too. To decline the channel alone, list `architecture.doubted-assignment` under `disabled_rules` (or pass `--disable-rule=architecture.doubted-assignment`).
+The channel is published by `architecture.layer-declaration`, so disabling that rule silences it too. To decline the channel alone, list `architecture.doubted-assignment` under `disabled_rules` (or pass `--disable-rule=architecture.doubted-assignment`).
 
 ### Unassigned classes { #unassigned-class }
 
@@ -813,8 +837,8 @@ counts the ends of dependency edges, and those include classes outside `paths:`
 — `Symfony\...`, `PHPUnit\...` — which no layer can classify, so the number it
 prints is dominated by code the project does not own. This gate counts only
 **analysed class-like declarations**: classes, interfaces, traits and enums that
-the run itself measured. A declaration for which no collector recorded any
-class-level metric is not in the set and counts as assigned.
+the run itself analysed. Each logical name counts once per view, even with
+duplicate declarations or when numeric measurement is skipped.
 
 It is a rule of its own, inactive by default because its mode is `ignore`.
 The owner declares `mode`; framework `enabled` controls producer admission:
@@ -831,16 +855,16 @@ Framework `enabled` and owner `mode` answer different questions: selection and
 reportability. A muted mode stays inactive; explicit enable with mode:ignore
 refuses. enabled:false with mode:warn is lawful and off.
 
-| Mode               | Behaviour                                                                                       |
-| ------------------ | ----------------------------------------------------------------------------------------------- |
-| `ignore` (default) | The set is not even collected. No diagnostic.                                                   |
-| `warn`             | One summary violation per run with `Warning` severity, listing example unassigned declarations. |
-| `error`            | The same diagnostic with `Error` severity.                                                      |
+| Mode               | Behaviour                                                                                        |
+| ------------------ | ------------------------------------------------------------------------------------------------ |
+| `ignore` (default) | The set is not even collected. No diagnostic.                                                    |
+| `warn`             | One summary violation per view with `Warning` severity, listing example unassigned declarations. |
+| `error`            | The same diagnostic with `Error` severity.                                                       |
 
-Unlike the five architecture *configuration* diagnostics, this one reports
+Unlike the six architecture *configuration* diagnostics, this one reports
 ordinary debt: it goes through `fail_on` as usual and it
 **can be accepted into a baseline**. It is still out of reach of `@qmx-ignore`,
-for a different reason than they are: it is a single per-run summary reported
+for a different reason than they are: it is a per-view summary reported
 against the project, not against any file or declaration, so no inline directive
 is ever placed where it could address it. A `@qmx-ignore
 architecture.unassigned-class` written in a source file leaves the diagnostic
@@ -861,11 +885,7 @@ Unassigned declarations: App\Legacy\Bar, App\Legacy\Baz, App\Legacy\Foo. ...
 ```
 <!-- llms:skip-end -->
 
-An active `architecture.unassigned-class` (`mode: warn|error` and `enabled: true`)
-requires non-empty `architecture.layers`, including when `[]` was written
-explicitly. The refusal precedes Discovery and names the writing source.
-`mode: ignore`, `enabled: false`, or final selection that does not run this
-producer does not impose that requirement.
+An enabled `architecture.unassigned-class` in `warn` or `error` mode requires a declared view. An explicit final `layers: []` is invalid regardless of rule settings.
 
 ### Unreachable-layer diagnostic
 
@@ -915,7 +935,7 @@ It exists because `pending: true` switches a safety net off, and a switched-off 
 
 Like `architecture.unreachable-layer`, the diagnostic requires complete measured declaration evidence; missing PHP, authored/generated removal and uncertain universe withhold it.
 
-A template that expands to zero instances **silently disables** the policy attached to it, which is why — like the other four configuration diagnostics — it fails the run unconditionally instead of waiting on a severity or `fail_on` setting; see the note under [Coverage modes](#coverage-modes). Three common causes:
+A template with no instances leaves its policy inactive. The diagnostic fails the run regardless of `fail_on`; see [Coverage modes](#coverage-modes). Three common causes:
 
 1. **Typo in the template pattern.** `App\Modul\{module}\Domain\**` instead of `App\Module\{module}\Domain\**` — no class matches and no instance is created.
 2. **No candidate binding tuple exists in the measured universe.** Authored/generated PHP removal or incomplete paths withhold this diagnostic rather than proving the module absent. `suppress_paths` limits publication, not class analysis.
@@ -973,13 +993,13 @@ subtrees and trailing `\**`, preserving that suffix.
 **Rule ID:** `architecture.layer-declaration`
 
 This producer has its own `enabled` switch and no severity or numeric threshold
-option. It owns five configuration-error channels (`architecture.coverage-gap`,
+option. It owns six configuration-error channels (`architecture.coverage-gap`,
 `architecture.unreachable-layer`, `architecture.pending-layer-matched`, `architecture.potential-shadow`,
-`architecture.empty-template`) and four ordinary channels (`architecture.unmatched-exclude`,
+`architecture.view-refinement`, `architecture.empty-template`) and four ordinary channels (`architecture.unmatched-exclude`,
 `architecture.doubted-assignment`, `architecture.layer-overlap`, `architecture.unmatched-type`). Configuration errors always fail when published; baseline and
 inline suppression cannot accept them.
-Together with `architecture.layer-violation` and `architecture.unassigned-class`,
-the layer policy publishes 11 channels.
+Together with `architecture.layer-violation`, `architecture.internal-access` and `architecture.unassigned-class`,
+the layer policy publishes 13 channels.
 
 `architecture.unmatched-exclude`, `architecture.unreachable-layer` and
 `architecture.empty-template` end their message by naming the configuration that
@@ -988,7 +1008,7 @@ configuration file "qmx.yaml").`); `architecture.unmatched-type` names its write
 and path in its own words. Layers from a shared base, installed or not, are judged:
 writing `architecture.layers` in your own file replaces the base's list whole.
 
-| Selection door                                                   | Five configuration-error channels            | Four ordinary channels                |
+| Selection door                                                   | Six configuration-error channels             | Four ordinary channels                |
 | ---------------------------------------------------------------- | -------------------------------------------- | ------------------------------------- |
 | Disable `architecture.layer-violation`                           | Still enabled by declaration producer        | Still enabled by declaration producer |
 | Select only a foreign rule                                       | FilterExempt: still published                | Not published                         |
@@ -998,15 +1018,17 @@ writing `architecture.layers` in your own file replaces the base's list whole.
 
 `architecture.layer-violation` owns only forbidden edges; the independent
 `architecture.unassigned-class` owns the assignment count. Layer policy is
-prepared for any of these three producers that runs, and the evidence walk is
+prepared for any of these four producers that runs, and the evidence walk is
 shared. Selection does not override a channel's measured-scope predicate.
 Ordinary project diagnostics can be disabled or accepted in a baseline; an
 inline directive has no declaration subject to reach for these project findings.
 
 ### Inspecting layer assignment for a single class { #debug-layer-assignment }
 
+By default the command shows every view in declaration order. `--view=NAME` selects one answer without changing analysis. With no declared views, an observed class has `views: []`; any explicit view name then exits 3. Read the assignment from the array item whose `view` matches the requested name.
+
 ```bash
-bin/qmx debug:layer-assignment 'app\service\userservice' --format=json
+bin/qmx debug:layer-assignment 'app\service\userservice' --view=default --format=json
 ```
 
 The command runs Discovery and Collection and uses the same prepared policy
@@ -1032,28 +1054,31 @@ the JSON response has this form:
         "llmsTxt": "https://qualimetrix.dev/llms.txt"
     },
     "fqn": "App\\Service\\UserService",
-    "assigned": {
-        "layer": "service",
-        "criteria": [
-            "pattern \"App\\Service\\**\""
-        ]
-    },
-    "contendingMatches": [],
-    "shadowed": [
-        {
-            "layer": "rest",
+    "views": [{
+        "view": "default",
+        "assigned": {
+            "layer": "service",
             "criteria": [
-                "pattern \"App\\**\""
-            ],
-            "reported": false,
-            "exemption": "narrower-declared-first"
-        }
-    ],
-    "shadowedBy": "service",
-    "undecided": [],
-    "contenders": [],
-    "chainStopsAt": [],
-    "hasLayers": true,
+                "pattern \"App\\Service\\**\""
+            ]
+        },
+        "contendingMatches": [],
+        "shadowed": [
+            {
+                "layer": "rest",
+                "criteria": [
+                    "pattern \"App\\**\""
+                ],
+                "reported": false,
+                "exemption": "narrower-declared-first"
+            }
+        ],
+        "shadowedBy": "service",
+        "undecided": [],
+        "contenders": [],
+        "chainStopsAt": [],
+        "hasLayers": true
+    }],
     "policyDisabled": false,
     "edgeEndOnly": false
 }
@@ -1075,7 +1100,7 @@ whose ownership depends on unanswered criteria, with `reported: false`.
 The text view prints the same facts, including `First-match exemptions:`;
 it gives a potential-shadow hint only for a reported established shadow.
 
-If final enablement runs none of the three layer-policy producers,
+If final enablement runs none of the four layer-policy producers,
 `policyDisabled` is true. Known names still resolve, but text states
 `Architecture layer policy is disabled in this configuration.` and prints no
 diagnostic/docs hint. JSON keeps the observed facts and omits `reported` and
@@ -1101,10 +1126,10 @@ Layer-violation findings belong to the source declaration. Git reports,
 including `--report-strict`, retain them only when the source file changed.
 Changing only the target does not retain an outgoing violation.
 
-The five architecture configuration diagnostics — `architecture.coverage-gap`,
+The six architecture configuration diagnostics — `architecture.coverage-gap`,
 `architecture.unreachable-layer`, `architecture.pending-layer-matched`,
-`architecture.potential-shadow`, and
-`architecture.empty-template` — have no severity options of their own; they
+`architecture.potential-shadow`,
+`architecture.view-refinement` and `architecture.empty-template` — have no severity options of their own; they
 gate the run unconditionally instead of going through `fail_on`. See the note
 under [Coverage modes](#coverage-modes).
 [`architecture.unmatched-exclude`](#unmatched-exclude) has none either, for the
@@ -1210,7 +1235,7 @@ To suppress a layer violation, address the exact channel: `@qmx-ignore architect
     Layer matching is logical; the finding subject is the exact source declaration.
     An unowned target produces one finding; an owned target produces one projection
     per exact target declaration. These count units share occurrence identity
-    from exact source, logical target and dependency kind; selecting or renaming
+    from view, exact source, logical target and dependency kind; selecting or renaming
     target files cannot change it. An unknown target's physical file and
     declaration cardinality cannot be inferred. A narrowed Run-reach population
     retains its matched accepted level as `not-compared`, with ordinary severity.
@@ -1239,8 +1264,8 @@ The framework (`RuleOptionsBuild`) extracts `suppress_namespaces` / `suppress_pa
 - **`relations:` is a whitelist; aliases expand reflectively.** Long-form allow targets accept a `relations:` list that constrains which `DependencyType` kinds are permitted. Direct values are validated against `DependencyType::cases()` reflectively, so adding a new dependency kind to the collector automatically becomes accepted in YAML. There is no `forbid_relations:` — whitelist-only avoids resolution ambiguity and the maintenance cost of a parallel enum.
 - **Vendor namespaces are first-class layers.** Name patterns work on external edge ends. `extends` and `implements` follow exactly placed installed declarations as data; missing, conflicting or cut branches remain undecidable. Own attributes of an unanalysed external declaration are not inferred from its ancestry. Place a namespace-pattern fallback before an unresolved criterion when that is the intended policy.
 - **Same-layer dependencies are always allowed.** Use separate layers to enforce a boundary between submodules.
-- **Exact source and logical target occurrences.** A forbidden dependency is attributed to its exact source declaration. Zero owned targets gives one count unit; owned targets give one unit per exact target declaration, all sharing the source/logical-target/dependency-kind occurrence. A narrowed population does not tighten the accepted count.
-- **Out-of-layer ends are silently ignored** for layer-violation purposes. Their count is reported separately via the `coverage-gap` mode, which splits it: classes every declared criterion answered "no" about, and classes some criterion could not be answered for at all. Assignments that stand on a layer the run could not fully answer are not part of the gap; [`architecture.doubted-assignment`](#doubted-assignment) counts them.
+- **Exact source and logical target occurrences.** A forbidden dependency is attributed to its exact source declaration. Zero owned targets gives one count unit; owned targets give one unit per exact target declaration, all sharing the view/source/logical-target/dependency-kind occurrence. A narrowed population does not tighten the accepted count.
+- **Out-of-layer ends are silently ignored** for layer-violation purposes. Their count is reported separately via the `coverage` mode, which splits it: classes every declared criterion answered "no" about, and classes some criterion could not be answered for at all. Assignments that stand on a layer the run could not fully answer are not part of the gap; [`architecture.doubted-assignment`](#doubted-assignment) counts them.
 - **Enabled by default.** With no declared layers, the rule reports no layer violations. Other rules can still require the dependency graph.
 - **Safety nets, not ambiguity errors.** The previous specificity-based algorithm rejected ambiguous configurations at load time. Under declaration-order matching, ambiguity does not exist — the order disambiguates — but the user can still **misorder** layers. Two diagnostics catch this: `architecture.unreachable-layer` (a layer that captured nothing) and `architecture.potential-shadow` (an earlier layer that silently stole classes from a later one). Both are configuration diagnostics — they fail the run unconditionally and have no severity option (see the note under [Coverage modes](#coverage-modes)). See the dedicated sections above.
 
@@ -1255,11 +1280,11 @@ The framework (`RuleOptionsBuild`) extracts `suppress_namespaces` / `suppress_pa
 
 For users migrating from a dedicated architecture-testing tool:
 
-- **Deptrac** collectors can assign a class to several layers. When migrating overlapping collectors, decide which Qualimetrix layer should win and verify it with `debug:layer-assignment`.
+- **Deptrac** can assign one class to multiple layers. For independent overlapping collectors, put each classification in a separate view. Within a view choose an order and inspect the winner with `debug:layer-assignment`.
 - **ArchUnit** checks Java classes against layer predicates and can check package slices for cycles. A captured name in a Qualimetrix allow entry selects permitted targets; it does not check the resulting groups for cycles.
 
 For the design rationale behind the current layer policy — including why templates expand by observed binding tuples, why capture-binding is mandatory, and why `relations:` is whitelist-only — see [ADR 0059: Declared-Layer Policy and Architecture Governance](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0059-declared-layer-policy-and-architecture-governance.md).
 
 ## Enablement and reportable mode
 
-Unassigned-class accepts the framework enabled switch in addition to mode. enabled:false with mode:warn is lawful and off; an explicit enabled:true with mode:ignore refuses. Use warn/error to report, or remove the exact enable. Shared layer evidence preparation runs when either lawful producer needs it; disabling a sibling does not disable this producer. Layer-violation keeps its own default-enabled/no-layers short circuit. [Configuration forms](../getting-started/configuration.md#declared-rule-forms-and-prepared-execution) apply before discovery.
+Unassigned-class accepts the framework enabled switch in addition to mode. enabled:false with mode:warn is lawful and off; an explicit enabled:true with mode:ignore refuses. Use warn/error to report, or remove the exact enable. Shared layer evidence preparation runs when any enabled producer needs it; disabling a sibling does not disable this producer. Layer-violation keeps its own default-enabled/no-layers short circuit. [Configuration forms](../getting-started/configuration.md#declared-rule-forms-and-prepared-execution) apply before discovery.

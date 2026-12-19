@@ -9,12 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking
 
+- Replace `architecture.coverage-gap` with `architecture.coverage` in YAML, including imports. Keep the `architecture.coverage-gap` finding code. Omit empty layer lists. The proposed `allow_same_layer` option was dropped; use a finer view to restrict dependencies inside a layer.
+- All layer-policy occurrence keys now include the view, even `default`. Review a full run and re-adopt accepted findings beside the old baseline. Keep separate policies in one `architecture.views` map; two shorthand configurations still share `default`. Class-cycle entries are unchanged.
+- Read `debug:layer-assignment` assignment fields from `views[]` by `view` instead of the top level. Native finding records add nullable `view`; SARIF uses result properties, and GitHub, GitLab and Checkstyle prefix layer messages with the view.
+
 - Architecture-only JSON can omit measurements. Check `metricsNotCollectedReason` before using empty ranking and outcome lists, or pass `--top=10` for the previous full report.
 - Formatter implementations must declare `needsMetrics()`. Pipeline wrappers must forward the optional `MetricRequirement` argument. Pass a `HealthSummary` to `ReportHealth` in place of separate score and offender arrays.
 
 - When several files have invalid trait adaptations, RFC now checks consumers in declaration order before resolving calls. This can change which files survive a retry. Fix the reported adaptations and rerun before comparing findings.
 
 ### Changed
+
+- Check multiple architecture views in one run. Declare `exposes` to report `architecture.internal-access`, `refines` to enforce containment with `architecture.view-refinement`, and `acyclic: false` to permit mutual exact allows. Inspect one assignment with `debug:layer-assignment --view=NAME`.
 
 - Architecture-only checks can skip numeric metric collection in summary, text and JSON. These checks use one process by default to save memory and respect explicit worker counts. Reports explain the omission and retain findings, coverage and debt minutes.
 

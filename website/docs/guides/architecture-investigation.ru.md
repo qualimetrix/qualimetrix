@@ -132,7 +132,7 @@ bin/qmx graph:export src/ --namespace='subtree:App\Domain' --exclude-namespace='
 [Опции CLI > graph:export](../usage/cli-options.ru.md#graphexport).
 
 Для одного класса вместо всего графа есть более узкий вопрос --
-`debug:layer-assignment` отвечает, к какому слою архитектуры разрешился класс
+`debug:layer-assignment` отвечает, какой слой победил в каждом представлении или в выбранном через `--view=NAME`
 и какие ещё объявленные слои тоже могли бы его затронуть. См.
 [Инспекция назначения слоя для одного класса](../rules/architecture.ru.md#debug-layer-assignment).
 

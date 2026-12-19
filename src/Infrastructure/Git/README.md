@@ -115,7 +115,7 @@ The Infrastructure adapter for Reporting's
 - Indexes every namespace declaration in a changed PHP file, including multiple bracketed blocks
 - Uses `lstat` and does not read namespace source through file links
 - `--report-strict` requests no namespace/project widening of file-scoped findings
-- Keeps declared project-scoped findings independently of changed files in both modes; this currently includes `architecture.circular-dependency` cycle findings and `architecture.layer-violation` findings
+- Keeps declared project-scoped findings independently of changed files in both modes; this currently includes `architecture.circular-dependency` cycle findings and `architecture.view-refinement` errors. `architecture.layer-violation` and `architecture.internal-access` are source-file findings
 - Keeps file-scoped findings located in changed files. In non-strict mode also keeps namespace findings in changed namespaces and ancestors even when their location names another file, and location-free project findings when changed PHP files are nonempty.
 
 Diff paths use `--no-relative` from the captured repository context. Empty range

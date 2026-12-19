@@ -53,7 +53,7 @@ rather than a second source of truth, and they — not this document — carry t
 counts: see `docs/internal/generated/modular-architecture/`, whose
 `manifest-enforcement-summary.tsv` reports the current declaration, owner,
 binding, and allow-edge totals.
-`external` excludes `Qualimetrix\**`; `coverage-gap: error` makes
+`external` excludes `Qualimetrix\**`; `coverage: error` makes
 an uncovered project class fail even when it has no dependency edges.
 
 Every test, support file, and fixture directory is governed by the same
@@ -69,7 +69,7 @@ The manifest checker is the exact owner/visibility/import authority. It runs as
 when a coarse qmx owner edge would allow them. The generated inventories are
 review projections, not the manifest or a runtime/DI registry. A direct
 `bin/qmx check` executes product analysis and the coarse qmx rule only; use
-`composer check` for complete repository governance. Exact declared allow
+`composer check` for complete repository governance. [Architecture views](adr/0148-architecture-views.md) share graph traversal. By default exact declared allow
 cycles fail configuration loading, while `architecture.circular-dependency`
 checks cycles in actual class dependencies.
 
