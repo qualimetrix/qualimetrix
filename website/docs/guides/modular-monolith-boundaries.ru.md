@@ -58,34 +58,40 @@ bin/qmx check src/ --only-rule=architecture.circular-dependency --format=text
 ### Что пока нельзя выразить
 
 На этапе 05 появится проверка циклов между группами. Сегодня шаблонное разрешение
-может пропустить оба направления. Цикл в разрешениях с точными именами слоёв вызовет
+может пропустить оба направления. По умолчанию цикл в разрешениях с точными именами слоёв вызовет
 ошибку конфигурации ещё до анализа кода. Классы без слоя могут скрыть обратный путь:
-если оба конца каждой связи должны иметь слой, задайте `coverage-gap: error`.
+если оба конца каждой связи должны иметь слой, задайте `coverage: error`.
 
 ## C2. Как проверить одновременно предметные области и технические роли?
 
-Если `App\Billing\Domain\Price` использует `App\Orders\Api\Quote`, конфигурация C1
-запрещает Billing → Orders. Проверьте проект ещё раз с такими слоями:
+Объявите эти представления в `qmx.yaml`:
 
 ```yaml
 architecture:
-  layers:
-    - {name: domain, patterns: ['App\*\Domain\**']}
-    - {name: api, patterns: ['App\*\Api\**']}
-  allow:
-    api: [domain]
-    domain: []
+  views:
+    contexts:
+      layers:
+        - {name: orders, patterns: ['App\Orders\**']}
+        - {name: billing, patterns: ['App\Billing\**']}
+      allow: {orders: [billing]}
+    roles:
+      layers:
+        - {name: domain, patterns: ['App\*\Domain\**']}
+        - {name: api, patterns: ['App\*\Api\**']}
+      allow: {api: [domain]}
+    subjects:
+      refines: contexts
+      layers:
+        - {name: 'subject-{ctx}-{part}', patterns: ['App\{ctx}\{part}\**']}
+      allow: {'subject-*': [{target: 'subject-*', allow_cross_instance: true}]}
 ```
 
-Сохраните конфигурацию как `roles.yaml` и выполните `bin/qmx check src/ --config=roles.yaml --only-rule=architecture.layer-violation`.
-Та же ссылка теперь даёт `architecture.layer-violation` для domain → api.
-Храните отдельные baseline-файлы: для одной и той же зависимости может сработать
-исключение из другого запуска.
+```bash
+bin/qmx check src/ --only-rule=architecture.layer-violation --format=json
+bin/qmx debug:layer-assignment 'App\Billing\Domain\Price' --view=roles
+```
 
-### Что пока нельзя выразить
-
-На этапе 04 появятся независимые именованные представления в одном запуске.
-Сегодня при объединении списков каждый класс попадёт максимум в один слой.
+Ссылка из `App\Billing\Domain\Price` на `App\Orders\Api\Quote` даёт два нарушения `architecture.layer-violation`: Billing → Orders в `contexts` и Domain → API в `roles`. Третье представление разрешает связи между экземплярами и проверяет вложенность. Принятие одного нарушения оставляет второе видимым. Два отдельных файла в краткой форме оба используют `default` и могут случайно разделить одно исключение baseline.
 
 ## C3. К какой части Orders относится класс?
 
@@ -103,7 +109,7 @@ architecture:
 bin/qmx debug:layer-assignment 'App\Orders\Refunds\Refund' --format=json
 ```
 
-Для найденного класса `Refund` поле `assigned.layer` получит значение `returns`. Класс из
+Для найденного класса `Refund` поле `views[0].assigned.layer` получит значение `returns`. Класс из
 `App\Orders\Lines` останется в `orders`. Если `Refund` ссылается на `Codes\Reason`,
 проверка слоёв из C1 покажет нарушение returns → codes. Ставьте узкие шаблоны раньше
 широких и проверяйте остальные совпадения перед переносом класса. В шаблонах со
@@ -138,25 +144,23 @@ bin/qmx graph:export src/ --format=json -o graph.json
 
 ```yaml
 architecture:
-  layers:
-    - {name: billing-contract, patterns: ['App\Billing\Contract\**']}
-    - {name: billing, patterns: ['App\Billing\**']}
-    - {name: orders, patterns: ['App\Orders\**']}
-  allow:
-    orders: [billing-contract]
-    billing: [billing-contract]
+  views:
+    contexts:
+      layers:
+        - name: 'module-{ctx}'
+          patterns: ['App\{ctx}\**']
+          exposes: ['App\{ctx}\Contract\**']
+      allow:
+        'module-*':
+          - target: 'module-*'
+            allow_cross_instance: true
 ```
 
-`Orders\Checkout` может зависеть от `Billing\Contract\AmountQuery`. Вторая зависимость,
-от `Billing\Internal\Calculator`, даст `architecture.layer-violation` для orders → billing.
-Если поменять первые два слоя местами, контракт попадёт в `billing` и обе ссылки
-окажутся запрещены.
+```bash
+bin/qmx check src/ --only-rule='architecture.*' --format=text
+```
 
-### Что пока нельзя выразить
-
-На этапе 04 можно будет объявить публичную часть внутри группы. Сегодня у контракта
-отдельный слой, поэтому два модуля могут использовать контракты друг друга без цикла
-классов. На этапе 05 появится проверка циклов между группами, владеющими контрактами.
+`Orders\Checkout` может использовать `Billing\Contract\AmountQuery`. Ссылка на тип `Billing\Internal\Calculator` даёт `architecture.internal-access`. Каждый модуль открывает только собственный контракт. Маска разрешает все пары модулей; `allow_cross_instance` подтверждает этот широкий доступ. Для взаимных портов двух статических слоёв задайте `allow: {orders: [billing], billing: [orders]}` и `acyclic: false` в этом представлении. Ни одна форма пока не проверяет циклы групп во время анализа. Циклы классов проверяются отдельно.
 
 ## C6. Скроет ли baseline новую зависимость?
 
@@ -180,6 +184,9 @@ bin/qmx check src/ --baseline=boundaries.json --only-rule=architecture.layer-vio
 составом классов может остаться в пределах baseline.
 
 ## C7. Что делать, если после переноса класса проверка проходит?
+
+Если объявлены представления, оценивайте связи через их границы, а `coupling.cbo` для пространств имён оставьте на уровне предупреждения. Перенос в другой namespace может улучшить число и скрыть нарушение границы. Правило по-прежнему измеряет пространства имён; запросы зацепления по представлениям пока не доступны.
+
 
 Оставьте конфигурацию C1. Перенесите `TariffPolicy` в `App\Orders`, измените
 пространство имён и выполните `bin/qmx debug:layer-assignment 'App\Orders\TariffPolicy'`.

@@ -132,7 +132,7 @@ they reveal. See [CLI Options > graph:export](../usage/cli-options.md#graphexpor
 the full option reference.
 
 For a single class rather than the whole graph, `debug:layer-assignment`
-answers a narrower question -- which architecture layer a class resolved to,
+answers a narrower question -- which layer won in each view (or just `--view=NAME`),
 and which other declared layers could also have matched it. See
 [Inspecting layer assignment for a single class](../rules/architecture.md#debug-layer-assignment).
 

@@ -96,8 +96,11 @@
 | ---------------------------- | ---------------------------------- | ------ |
 | Circular Dependencies        | `architecture.circular-dependency` | 120    |
 | Layer Violations             | `architecture.layer-violation`     | 15     |
+| Внутренний доступ            | `architecture.internal-access`     | 15     |
 | Диагностики объявления слоёв | `architecture.layer-declaration`   | 15     |
 | Unassigned Classes           | `architecture.unassigned-class`    | 15     |
+
+Для `architecture.view-refinement` действует оценка `architecture.layer-declaration`: 15 минут.
 
 ## Правила обнаружения файлов (Discovery)
 

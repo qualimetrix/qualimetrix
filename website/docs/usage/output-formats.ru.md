@@ -8,6 +8,12 @@ bin/qmx check src/ --format=<формат>
 
 ---
 
+## Представление в архитектурных находках
+
+В записях находок Qualimetrix (включая рейтинги, подавленные находки, идентификаторы вне охвата и данные HTML) есть `view`: имя вроде `default` или `null` вне политики слоёв. В SARIF это `results[].properties.view`. GitHub, GitLab и Checkstyle сохраняют идентификаторы правил и добавляют перед сообщениями слоёв `View "default": ` или соответствующее имя. Обычные сообщения обходятся без префикса только при единственном представлении `default`.
+
+При наличии данных обычные правила слоёв ведут подсчёт по каждому представлению: события зависимостей для каждого активного правила связей, логические классы для подсчёта неназначенных, пары по приоритету для пересечений, записанные исключения и имена типов, одна сводка сомнительных назначений на представление. При отсутствии данных каждый затронутый канал фиксирует одно воздержание за прогон. Пустой граф даёт ноль событий зависимостей.
+
 ## summary (по умолчанию)
 
 Обзор здоровья проекта с оценками, худшими нарушителями и сводкой нарушений. Это вывод CLI по умолчанию, предназначенный для быстрой оценки состояния проекта.
@@ -76,7 +82,7 @@ Top issues by impact
          complexity.ccn: Cyclomatic complexity: 13 (threshold: 10) — too many code paths (OrderRepository::findByCriteria)
 82 violations (19 errors, 63 warnings) | Tech debt: 6h 20min (54.3 min/kLOC to fix)
 
-Hints: --detail to list violations (up to 200; --detail=all for every one) | --namespace='subtree:App\Billing\Invoice' to drill down | declare architecture layers to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
+Hints: --detail to list violations (up to 200; --detail=all for every one) | --namespace='subtree:App\Billing\Invoice' to drill down | declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
 Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
 ```
 

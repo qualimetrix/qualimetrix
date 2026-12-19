@@ -217,7 +217,7 @@ The channels above answer whether a directive is *addressable* — whether it na
 | `enabled`                   | `true`    | Enable or disable directive validation as a whole.                                      |
 | `unused-directive-severity` | `warning` | Severity for `annotation.unused-directive`. Allowed values: `info`, `warning`, `error`. |
 
-The other three channels — `annotation.unresolved-directive`, `annotation.unsupported-threshold`, and `annotation.invalid-threshold` — have no severity option: they gate the run unconditionally, the same way the five architecture configuration diagnostics do (see [Architecture Rules](architecture.md#coverage-modes)).
+The other three channels — `annotation.unresolved-directive`, `annotation.unsupported-threshold`, and `annotation.invalid-threshold` — have no severity option: they gate the run unconditionally, the same way the six architecture configuration diagnostics do (see [Architecture Rules](architecture.md#coverage-modes)).
 
 ### Configuration
 

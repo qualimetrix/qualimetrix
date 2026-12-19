@@ -1,5 +1,10 @@
 # Baseline Policy
 
+Layer-policy occurrences include the view name, even `default`. Keep the
+stored format: no separate view key is needed. A different view never spends
+another view's ceiling. A rename retires the previous occurrence; re-adopt
+reviewed entries. Two shorthand documents still share `default`.
+
 ## Overview
 
 The Baseline policy owns versioned snapshots of accepted findings, their
@@ -438,8 +443,8 @@ owns.
     "declaration:class:App\\Widget@src/Widget.php": [
       {"channel":"code-smell.unused-private","magnitudes":[3,3,3]}
     ],
-    "class:App\\Web\\Controller": [
-      {"channel":"architecture.layer-violation","edge":{"target":"class:App\\Db\\Connection","type":"new"},"count":1}
+    "declaration:class:App\\Web\\Controller@src/Web/Controller.php": [
+      {"channel":"architecture.layer-violation","occurrence":"a54907c3bf2680da","edge":{"target":"class:App\\Db\\Connection","type":"new"},"count":1}
     ]
   }
 }

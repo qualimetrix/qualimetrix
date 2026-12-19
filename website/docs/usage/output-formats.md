@@ -8,6 +8,12 @@ bin/qmx check src/ --format=<format>
 
 ---
 
+## Architecture view attribution
+
+Native finding records (including rankings, suppressed findings, out-of-scope identities and HTML data) carry `view`: a name such as `default`, or `null` outside layer policy. SARIF uses `results[].properties.view`. GitHub, GitLab and Checkstyle keep rule IDs and prefix layer messages with `View "default": ` or the named equivalent. Ordinary messages omit this prefix only for a sole `default` view.
+
+With evidence, ordinary layer rule populations count each native unit per view: dependency events for each active edge rule, logical classes for unassigned counts, precedence pairs for overlap, authored exclusions and named types, and one doubt summary per view. Missing evidence yields one abstention per affected channel for the invocation. An empty graph contributes zero dependency events.
+
 ## summary (default)
 
 Health-oriented overview showing project health scores, worst offenders, and violation summary. This is the default CLI output designed for quick project assessment.
@@ -76,7 +82,7 @@ Top issues by impact
          complexity.ccn: Cyclomatic complexity: 13 (threshold: 10) — too many code paths (OrderRepository::findByCriteria)
 82 violations (19 errors, 63 warnings) | Tech debt: 6h 20min (54.3 min/kLOC to fix)
 
-Hints: --detail to list violations (up to 200; --detail=all for every one) | --namespace='subtree:App\Billing\Invoice' to drill down | declare architecture layers to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
+Hints: --detail to list violations (up to 200; --detail=all for every one) | --namespace='subtree:App\Billing\Invoice' to drill down | declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
 Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
 ```
 

@@ -172,14 +172,14 @@ do not suppress them. Migrate intended namespace suppression to
     declared project-scoped diagnostics. Exemption is declared per channel;
     the `architecture.` prefix alone grants none.
 
-    `architecture.layer-violation` belongs to the source declaration: global
+    `architecture.layer-violation` and `architecture.internal-access` belong to the source declaration: global
     `suppress_paths` matches the physical dependency site's file, while
     `suppress_namespaces` matches the source namespace. Excluding only the target
     does not suppress an outgoing violation. Git reports retain it only when
     the source file changed, in both modes; see [Git Integration](../usage/git-integration.md).
 
     Inline directives and baselines still apply to layer violations, but not
-    to the five configuration validators. Their separate controls are described
+    to the six configuration validators. Their separate controls are described
     under [Architecture rules](../rules/architecture.md#layer-declaration).
     Per-rule exclusions remain available independently of global channel scope.
 
@@ -205,14 +205,14 @@ Also available as a CLI option: `--suppress-namespace` (merged with YAML config)
     refused for such producers; see the note under
     [Works for every rule](#per-rule-project-scoped-producers).
 
-    `architecture.layer-violation` belongs to the source declaration: global
+    `architecture.layer-violation` and `architecture.internal-access` belong to the source declaration: global
     `suppress_paths` matches the physical dependency site's file, while
     `suppress_namespaces` matches the source namespace. Excluding only the target
     does not suppress an outgoing violation. Git reports retain it only when
     the source file changed, in both modes; see [Git Integration](../usage/git-integration.md).
 
     Inline directives and baselines still apply to layer violations, but not
-    to the five configuration validators. Their separate controls are described
+    to the six configuration validators. Their separate controls are described
     under [Architecture rules](../rules/architecture.md#layer-declaration).
     Per-rule exclusions remain available independently of global channel scope.
 
@@ -398,9 +398,9 @@ writing when the key should say out loud which half of a two-level channel it is
     The option filters findings whose subject is a **namespace**. A rule that reports per
     occurrence (`code-smell.*`, `security.*`, `architecture.layer-violation`) or only per class
     (`cohesion.lcom`) has nothing for it to remove, and a key naming such a channel is accepted
-    and then does nothing. The five layer-policy diagnostics — `architecture.coverage-gap`,
+    and then does nothing. The six layer-policy diagnostics — `architecture.coverage-gap`,
     `architecture.unreachable-layer`, `architecture.potential-shadow`,
-    `architecture.empty-template`, `architecture.pending-layer-matched` — report against the project as a whole and are likewise
+    `architecture.view-refinement`, `architecture.empty-template`, `architecture.pending-layer-matched` — report against the project as a whole and are likewise
     outside its reach; use the `exclude:` block inside the architecture layer configuration
     instead.
 Only aggregate Namespace violations are removed. Class-level `health.cohesion` findings in
@@ -583,10 +583,10 @@ Use `fail_on: none` to keep findings from failing the run. The former YAML
     ```
 
 !!! warning "`fail_on` does not govern configuration errors"
-    Some channels report a mistake in the configuration rather than debt in the code — the five
+    Some channels report a mistake in the configuration rather than debt in the code — the six
     layer-policy diagnostics (`architecture.coverage-gap`, `architecture.unreachable-layer`,
     `architecture.pending-layer-matched`, `architecture.potential-shadow`,
-    `architecture.empty-template`) and the three inline-directive
+    `architecture.view-refinement`, `architecture.empty-template`) and the three inline-directive
     diagnostics (`annotation.unresolved-directive`, `annotation.unsupported-threshold`,
     `annotation.invalid-threshold`). These never take part in the `fail_on` comparison at all:
     they end the run with a non-zero exit code even under `fail_on: none`, and no baseline entry
@@ -690,7 +690,16 @@ supported and are rejected as unknown keys.
 
 ### Architecture
 
-Layer rules and the allow-list for the `architecture.layer-violation` rule live under the top-level `architecture:` key. The full schema is documented in [Architecture Rules](../rules/architecture.md); the keys most relevant to general configuration are:
+Use one `architecture.views` map for independent policies. Names match `[a-z][a-z0-9-]*` (case-sensitive). Each view accepts:
+
+- `layers`: a non-empty ordered list after merging. First match wins. `allow` defaults to no cross-layer permissions.
+- `coverage`: `ignore` (default), `warn` or `error`. Use `error` for one assignment per class and edge endpoint; check doubts separately. Rename `coverage-gap` to `coverage` in every file, including imports. The diagnostic remains `architecture.coverage-gap`.
+- `acyclic`: `true` by default. `false` permits cycles in exact `allow` entries. Glob and capture selectors escape this load-time check. Actual class cycles are independent.
+- `refines`: another view name, including a later one. Each concrete child group must fit inside one parent group. Unknown parents and refinement cycles fail loading.
+
+Views merge by name. Within each view the last writer replaces `layers` whole, replaces each written source's target list in `allow` and wins for scalars. References resolve locally after merging. The shorthand below names the view `default`. Mixing its `layers`, `allow` or `coverage` with `views`, even across imports, exits 3. Empty `views` or an empty final layer list also exits 3. Omit the section to declare no views.
+
+On a layer, `exposes` is a list of FQN patterns. Omission exposes all members; `[]` exposes none to other layers. In templates reuse existing variables, e.g. `exposes: ['App\{module}\Contract\**']`. These patterns never assign classes or generate instances. `max_expanded_layers` stays at the root of `architecture` and counts template instances across all views, excluding static layers. Overflow reports counts by view. See [Architecture rules](../rules/architecture.md).
 
 ```yaml
 architecture:
@@ -706,7 +715,7 @@ architecture:
       - target: 'domain-{m}'
         relations: [implements, extends]              # whitelist of dependency kinds
 
-  coverage-gap: ignore                                # ignore | warn | error
+  coverage: ignore                                # ignore | warn | error
   max_expanded_layers: 500                            # cumulative cap on template expansion
 ```
 
@@ -724,15 +733,12 @@ A template with `match: any` refuses a captureless pattern, while `match: all`
 can use one beside a capturing pattern.
 
 `architecture.layer-declaration` independently owns declaration diagnostics and
-has only `enabled`. Its five configuration-error channels remain live under an
+has only `enabled`. Its six configuration-error channels remain live under an
 unrelated `--only-rule`; its four ordinary channels follow channel publication.
 Disabling `architecture.layer-violation` does not disable declaration diagnostics.
 See the [selection table](../rules/architecture.md#layer-declaration).
 
-An enabled `architecture.unassigned-class` with `mode: warn` or `error` requires
-a non-empty final `architecture.layers`, even when the file explicitly writes
-`layers: []`. Ignored, disabled or unselected unassigned-class does not impose
-that requirement. The refusal names the configuration that wrote the mode.
+Enabled `architecture.unassigned-class` in `warn` or `error` mode requires a declared view.
 
 **`max_expanded_layers`** caps the total number of concrete layers produced by template expansion across all templates (default `500`). The cap protects against pathological broad templates whose binding tuples would blow up the layer count. Raise the ceiling explicitly when a monorepo legitimately has more bounded contexts than the default allows; overflow rejects at expansion with an actionable error.
 
