@@ -1160,7 +1160,7 @@
                                         "code": "architecture.layer-violation",
                                         "severity": "warning",
                                         "message": "Layer \"service\" must not depend on layer \"domain\" (App\\Cx\\Bytes%FF → App\\Domain\\Port, uses as property type)",
-                                        "recommendation": "Layer \"service\" is not allowed to depend on any other declared layer.",
+                                        "recommendation": "Layer \"service\" is not allowed to depend on any other declared layer. Move the dependency to the target owner, depend on a port owned by the source layer, or ask the architecture owner to change the declared direction.",
                                         "metricValue": null,
                                         "threshold": null,
                                         "techDebtMinutes": 15,
