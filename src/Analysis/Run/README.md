@@ -471,6 +471,10 @@ measurement aggregation before computed-metric evaluation. Its
 `CompletedMeasurements` value carries the namespace tree and evaluation summary.
 `Preparation/RunPreparation` owns discovery, trait-failure recollection, graph
 preparation and the first rule execution over one measured context. Its
+architecture preparation takes one canonical logical class per name from
+the graph's named declarations, including isolated declarations. External
+edge endpoints cannot instantiate template layers. Exact declaration paths
+remain distinct for findings. Its
 `discover()` and `collectWithTraitRetry()` operations return named immutable
 phase results, keeping the successful path short while preserving one retry
 authority. `DiscoveryResult` reconciles later collection and inspection terminal

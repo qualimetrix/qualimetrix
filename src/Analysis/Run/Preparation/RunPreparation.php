@@ -7,7 +7,7 @@ namespace Qualimetrix\Analysis\Run\Preparation;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface;
-use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
@@ -239,7 +239,7 @@ final class RunPreparation
 
                 $this->ruleProducerPreparation->prepareArchitecture(
                     $graph,
-                    self::collectClassPaths($repository),
+                    self::collectClassPaths($graph),
                     $this->profiler,
                 );
 
@@ -334,18 +334,19 @@ final class RunPreparation
     }
 
     /**
-     * Collects the {@see SymbolPath} for every class symbol recorded in the
-     * metric repository — the input set for architecture template expansion.
+     * Only analysed declarations determine the policy universe. An isolated
+     * declaration belongs to it; an external dependency endpoint does not.
      *
      * @return list<SymbolPath>
      */
-    private static function collectClassPaths(MetricRepositoryInterface $repository): array
+    private static function collectClassPaths(DependencyGraphInterface $graph): array
     {
         $paths = [];
-        foreach ($repository->allLogicalClasses() as $classSymbol) {
-            $paths[] = $classSymbol->symbolPath;
+        foreach ($graph->getClassLikeDeclarations() as $declaration) {
+            $path = $declaration->logical->symbolPath;
+            $paths[$path->toCanonical()] = $path;
         }
 
-        return $paths;
+        return array_values($paths);
     }
 }

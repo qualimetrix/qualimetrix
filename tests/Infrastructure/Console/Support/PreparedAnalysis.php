@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Infrastructure\Console\Support;
 
+use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
 use Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisPreflight;
@@ -55,6 +56,7 @@ final class PreparedAnalysis
 
             $container = (new ContainerFactory())->configure();
             $container->getDefinition(AnalysisPreflight::class)->setPublic(true);
+            $container->getDefinition(RunPreparation::class)->setPublic(true);
             $container->compile();
 
             $command = $container->get(CheckCommand::class);
