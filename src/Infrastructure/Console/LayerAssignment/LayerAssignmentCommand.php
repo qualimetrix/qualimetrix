@@ -190,7 +190,9 @@ final class LayerAssignmentCommand extends Command
     /** @param array<int, string> $active */
     private function renderAssignment(OutputInterface $output, string $format, LayerAssignments $assignment, array $active): void
     {
-        $declarationRuns = \in_array(ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME, $active, true);
+        // Shadow diagnostics visit analysed declarations only, even when the graph knows the target.
+        $declarationRuns = !$assignment->edgeEndOnly
+            && \in_array(ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME, $active, true);
         $declaredSpelling = $assignment->declaredSpelling
             ?? throw new LogicException('A resolved layer assignment requires an observed declaration spelling.');
         if ($format === 'json') {
