@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\Measurement\Contract;
 
+use Closure;
 use PhpParser\Node;
 use Qualimetrix\Core\Path\RelativePath;
 use SplFileInfo;
 
 interface FileMeasurementCollectorInterface
 {
+    /** @param Closure(string): bool $needsCallableBindings */
+    public function forDeclarations(Closure $needsCallableBindings): self;
+
     public function reset(): void;
 
     public function measureSource(string $source): void;

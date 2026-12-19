@@ -42,6 +42,23 @@ final class LcomVisitor extends NodeVisitorAbstract implements ResettableVisitor
     /** @var array<int, LcomClassData> */
     private array $classData = [];
 
+    /** @var array<int, 'class'|'trait'>|null Null for full metric collection. */
+    private ?array $compositionKinds = null;
+
+    public static function forComposition(): self
+    {
+        $visitor = new self();
+        $visitor->compositionKinds = [];
+
+        return $visitor;
+    }
+
+    /** @return array<int, 'class'|'trait'>|null */
+    public function compositionKinds(): ?array
+    {
+        return $this->compositionKinds;
+    }
+
     /**
      * Stack of method contexts (to handle methods inside anonymous classes).
      *
@@ -70,6 +87,9 @@ final class LcomVisitor extends NodeVisitorAbstract implements ResettableVisitor
     public function reset(): void
     {
         $this->classData = [];
+        if ($this->compositionKinds !== null) {
+            $this->compositionKinds = [];
+        }
         $this->resetClassVisitorStack();
         $this->methodStack = [];
         $this->closureDepth = 0;
@@ -96,19 +116,13 @@ final class LcomVisitor extends NodeVisitorAbstract implements ResettableVisitor
 
         // Track class-like types
         if ($this->isClassLikeNode($node)) {
-            $className = $this->extractClassLikeName($node);
-            $this->pushClass($className, $className === null ? null : $node->getStartFilePos());
+            $this->enterClass($node);
 
-            // Only create data for named classes
-            if ($className !== null) {
-                $position = $node->getStartFilePos();
-                $this->classData[$position] = new LcomClassData(
-                    namespace: $this->currentNamespace,
-                    className: $className,
-                    line: $node->getStartLine(),
-                    startFilePos: $node->getStartFilePos(),
-                );
-            }
+            return null;
+        }
+
+        if ($this->compositionKinds !== null) {
+            $this->captureComposition($node);
 
             return null;
         }
@@ -159,6 +173,37 @@ final class LcomVisitor extends NodeVisitorAbstract implements ResettableVisitor
         return null;
     }
 
+    private function enterClass(Node $node): void
+    {
+        $name = $this->extractClassLikeName($node);
+        $position = $node->getStartFilePos();
+        $this->pushClass($name, $name === null ? null : $position);
+        if ($name === null) {
+            return;
+        }
+        $this->classData[$position] = new LcomClassData($this->currentNamespace, $name, $node->getStartLine(), $position);
+        if ($this->compositionKinds !== null) {
+            $this->compositionKinds[$position] = $node instanceof Trait_ ? 'trait' : 'class';
+        }
+    }
+
+    private function captureComposition(Node $node): void
+    {
+        if (!$node instanceof ClassMethod && !$node instanceof Node\Stmt\TraitUse) {
+            return;
+        }
+        $position = $this->getCurrentClassPosition();
+        if ($position === null) {
+            return;
+        }
+        $declaration = $this->classData[$position]->declaration();
+        if ($node instanceof ClassMethod) {
+            $declaration->declareMethodHeader($node);
+        } else {
+            $declaration->declareMember($node);
+        }
+    }
+
     private function captureMethod(ClassMethod $node, ?string $currentClass): void
     {
         $methodName = $node->name->toString();
@@ -189,6 +234,9 @@ final class LcomVisitor extends NodeVisitorAbstract implements ResettableVisitor
 
     public function leaveNode(Node $node): ?int
     {
+        if ($this->compositionKinds !== null && $node instanceof ClassMethod) {
+            return null;
+        }
         if ($node instanceof ClassMethod) {
             $this->closureDepth = array_pop($this->enclosingClosureDepths) ?? 0;
             array_pop($this->ownObjectScopes);

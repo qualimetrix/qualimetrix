@@ -6,7 +6,7 @@ namespace Qualimetrix\Infrastructure\Parallel\Strategy;
 
 use Psr\Log\LoggerInterface;
 
-use Psr\Log\NullLogger;
+use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\ExecutionStrategyInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\StrategySelectorInterface;
 use Qualimetrix\Core\Path\AbsolutePath;
@@ -36,7 +36,7 @@ final class StrategySelector implements StrategySelectorInterface
         private readonly ParallelConfigurationStoreInterface $configurationStore,
         private readonly CacheOpener $cacheOpener,
         private readonly WorkerCountDetector $workerCountDetector,
-        private readonly LoggerInterface $logger = new NullLogger(),
+        private readonly LoggerInterface $logger,
     ) {}
 
     /**
@@ -47,7 +47,7 @@ final class StrategySelector implements StrategySelectorInterface
      * - projectRoot (required for parallel processing)
      * - cacheDir (optional, for AST caching in workers)
      */
-    public function select(AbsolutePath $projectRoot): ExecutionStrategyInterface
+    public function select(AbsolutePath $projectRoot, CollectionMode $mode = CollectionMode::Full): ExecutionStrategyInterface
     {
         $requestedWorkers = $this->configurationStore->current()->workers;
         $cacheDirectory = $this->cacheOpener->open();
@@ -79,7 +79,7 @@ final class StrategySelector implements StrategySelectorInterface
         }
 
         // Configure parallel strategy
-        $this->amphpStrategy->setWorkerRequest(new WorkerRequest($workerCount, $this->configurationStore->current()->workerSource));
+        $this->amphpStrategy->setWorkerRequest(new WorkerRequest($workerCount, $this->configurationStore->current()->workerSource, $mode));
 
         // Canonicalize the project identity passed to worker processes.
         // canonicalize() throws RuntimeException when the path does not exist —

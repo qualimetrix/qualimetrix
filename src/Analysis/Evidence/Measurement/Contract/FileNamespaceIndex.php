@@ -11,6 +11,7 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
 final readonly class FileNamespaceIndex
 {
     public const string LEXICAL_NAMESPACE_ENTRY = 'internal.file-lexical-namespace';
+    public const string CALLABLE_NAMESPACE_ENTRY = 'internal.file-callable-namespace';
 
     /** @param array<string, array{declared?: array<string, string>, lexical?: array<string, string>}> $files */
     private function __construct(private array $files) {}
@@ -21,8 +22,8 @@ final readonly class FileNamespaceIndex
             return new self([]);
         }
         $files = [];
+        self::recordFileEntries($repository, $files);
         self::recordDeclared($repository, $files);
-        self::recordLexical($repository, $files);
 
         return new self($files);
     }
@@ -41,13 +42,20 @@ final readonly class FileNamespaceIndex
     }
 
     /** @param array<string, array{declared?: array<string, string>, lexical?: array<string, string>}> $files */
-    private static function recordLexical(MetricRepositoryInterface $repository, array &$files): void
+    private static function recordFileEntries(MetricRepositoryInterface $repository, array &$files): void
     {
         foreach ($repository->all(SymbolLevel::File) as $file) {
             if ($file->file === null) {
                 continue;
             }
-            foreach ($repository->get($file->symbolPath)->entries(self::LEXICAL_NAMESPACE_ENTRY) as $entry) {
+            $bag = $repository->get($file->symbolPath);
+            foreach ($bag->entries(self::CALLABLE_NAMESPACE_ENTRY) as $entry) {
+                $namespace = $entry['namespace'] ?? null;
+                if (\is_string($namespace)) {
+                    $files[$file->file->value()]['declared'][$namespace] = $namespace;
+                }
+            }
+            foreach ($bag->entries(self::LEXICAL_NAMESPACE_ENTRY) as $entry) {
                 $namespace = $entry['namespace'] ?? null;
                 if (\is_string($namespace)) {
                     $files[$file->file->value()]['lexical'][$namespace] = $namespace;

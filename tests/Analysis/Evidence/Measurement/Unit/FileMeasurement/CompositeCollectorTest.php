@@ -6,6 +6,7 @@ namespace Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\FileMeasurement;
 
 use ArrayIterator;
 use Generator;
+use LogicException;
 use PhpParser\Node;
 use PhpParser\Node\Expr\FuncCall;
 use PhpParser\NodeFinder;
@@ -28,6 +29,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricCollectorInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricDefinition;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\SourceMeasuringCollectorInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\FileMeasurement\CompositeCollector;
+use Qualimetrix\Analysis\Evidence\Measurement\FileMeasurement\DeclarationBindings;
 use Qualimetrix\Core\Ast\CaptureInvocation;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\CallableKind;
@@ -40,8 +42,45 @@ use SplFileInfo;
 use stdClass;
 
 #[CoversClass(CompositeCollector::class)]
+#[CoversClass(DeclarationBindings::class)]
 final class CompositeCollectorTest extends TestCase
 {
+    #[Test]
+    public function itRequiresBothCompositionSourcesEvenWithoutSourceControls(): void
+    {
+        $collector = new CompositeCollector([], new DeclarationRegistrarFactory());
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Missing trait composition source: cohesion');
+        $collector->forDeclarations(static fn(string $source): bool => false);
+    }
+
+    #[Test]
+    public function itBindsOnlyCandidateCallablesAndKeepsNamespaceEvidenceBetweenModes(): void
+    {
+        $bindings = new DeclarationBindings(static fn(string $source): bool => str_contains($source, 'candidate'));
+        $collector = new CompositeCollector([$bindings], new DeclarationRegistrarFactory());
+        $parser = (new ParserFactory())->createForNewestSupportedVersion();
+        $path = RelativePath::fromString('Sample.php');
+        foreach (['// candidate', '', '// candidate'] as $comment) {
+            $source = '<?php namespace EmptyBlock {} namespace F { function f() {} function f() {} } ' . $comment;
+            $nodes = $parser->parse($source);
+            self::assertNotNull($nodes);
+            $collector->reset();
+            $collector->measureSource($source);
+            $result = $collector->collect(new SplFileInfo(__FILE__), $nodes, $path);
+            self::assertSame(['EmptyBlock', 'F'], array_column($bindings->getNamespacesWithMetrics(), 'namespace'));
+            self::assertSame([['namespace' => 'F']], $result->metrics->entries(FileNamespaceIndex::CALLABLE_NAMESPACE_ENTRY));
+            $callables = $bindings->getCallablesWithMetrics($path);
+            self::assertCount($comment === '' ? 0 : 2, $callables);
+            if ($comment !== '') {
+                self::assertNotSame($callables[0]->declarationPath->toCanonical(), $callables[1]->declarationPath->toCanonical());
+                self::assertSame([], $callables[0]->metrics->all());
+            }
+        }
+        $collector->reset();
+        self::assertSame([''], array_column($bindings->getNamespacesWithMetrics(), 'namespace'));
+    }
+
     /** @return iterable<string, array{string, list<string>}> */
     public static function lexicalNamespaceCases(): iterable
     {

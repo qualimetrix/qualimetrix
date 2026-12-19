@@ -20,6 +20,8 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricReach;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricReachCatalogInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\NamespaceTree;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionCheckInterface;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionOwner;
 use Qualimetrix\Core\Profiler\Contract\ProfilerInterface;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 
@@ -84,6 +86,31 @@ final class MeasurementAggregationService implements MeasurementAggregationInter
     public function all(): array
     {
         return $this->allDefinitions;
+    }
+
+    public function completeDeclarations(MetricRepositoryInterface $repository, DependencyGraphInterface $dependencies): NamespaceTree
+    {
+        $checks = [];
+        foreach ($this->sortedCollectors as $collector) {
+            if (!$collector instanceof TraitCompositionCheckInterface) {
+                continue;
+            }
+            $key = $collector->owner()->value;
+            if (isset($checks[$key])) {
+                throw new LogicException("Duplicate trait composition check: $key");
+            }
+            $checks[$key] = $collector->prepareCompositionCheck($dependencies, $repository);
+        }
+
+        $ordered = [];
+        foreach (TraitCompositionOwner::cases() as $owner) {
+            $ordered[] = $checks[$owner->value] ?? throw new LogicException("Missing trait composition check: $owner->value");
+        }
+        foreach ($ordered as $check) {
+            $check();
+        }
+
+        return new NamespaceTree($repository->getNamespaces());
     }
 
     public function aggregate(MetricRepositoryInterface $repository, DependencyGraphInterface $dependencies): NamespaceTree

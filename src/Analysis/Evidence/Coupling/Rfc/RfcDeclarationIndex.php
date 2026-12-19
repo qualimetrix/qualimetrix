@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\Coupling\Rfc;
 
+use LogicException;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface;
@@ -24,15 +25,52 @@ final class RfcDeclarationIndex
     /** @var array<string, list<string>> */
     private array $parents = [];
 
-    public function __construct(DependencyGraphInterface $graph, MetricRepositoryInterface $repository)
+    private function __construct() {}
+
+    public static function forResponses(DependencyGraphInterface $graph, MetricRepositoryInterface $repository): self
     {
+        $index = new self();
         $members = self::members($repository);
         foreach ($repository->allClassDeclarations() as $info) {
-            $this->read($info, $repository, $members);
+            $index->read($info, $repository, $members);
         }
         foreach ($graph->getDeclarationDependencies() as $edge) {
             if ($edge->type === DependencyType::Extends && !$edge->describesNestedAnonymousClass) {
-                $this->parents[$edge->source->toCanonical()][] = $edge->target->symbolPath->toString();
+                $index->parents[$edge->source->toCanonical()][] = $edge->target->symbolPath->toString();
+            }
+        }
+
+        return $index;
+    }
+
+    public static function forComposition(DependencyGraphInterface $graph, MetricRepositoryInterface $repository): self
+    {
+        $index = new self();
+        foreach ($graph->getClassLikeDeclarations() as $fact) {
+            $index->register(RfcCompositionRows::decode($fact, $repository));
+        }
+        $remaining = $index->declarations;
+        foreach ($repository->allClassDeclarations() as $info) {
+            $key = $info->subject?->declarationPath()?->toCanonical();
+            if (!isset($remaining[$key])) {
+                throw new LogicException("Unexpected RFC declaration: {$key}");
+            }
+            unset($remaining[$key]);
+        }
+        if ($remaining !== []) {
+            throw new LogicException('Incomplete RFC declaration roster');
+        }
+
+        return $index;
+    }
+
+    /** @return iterable<RfcDeclarationFacts> */
+    public function consumers(DependencyGraphInterface $graph): iterable
+    {
+        foreach ($graph->getClassLikeDeclarations() as $fact) {
+            $consumer = $this->declarations[$fact->declaration->toCanonical()] ?? null;
+            if ($consumer !== null && $consumer->uses !== []) {
+                yield $consumer;
             }
         }
     }
@@ -88,7 +126,15 @@ final class RfcDeclarationIndex
         if ($rows === []) {
             return;
         }
-        $facts = new RfcDeclarationFacts($declaration, $rows, $members[$declaration->toCanonical()] ?? []);
+        $this->register(new RfcDeclarationFacts($declaration, $rows, $members[$declaration->toCanonical()] ?? []));
+    }
+
+    private function register(RfcDeclarationFacts $facts): void
+    {
+        $declaration = $facts->declaration;
+        if (isset($this->declarations[$declaration->toCanonical()])) {
+            throw new LogicException('Duplicate RFC declaration');
+        }
         $this->declarations[$declaration->toCanonical()] = $facts;
         $this->names[ClassNameSpelling::fold($declaration->logical->toString())][] = $facts;
     }

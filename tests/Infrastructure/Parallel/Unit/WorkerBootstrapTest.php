@@ -9,7 +9,9 @@ use PhpParser\NodeVisitorAbstract;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Evidence\Cohesion\LcomCollector;
 use Qualimetrix\Analysis\Evidence\Complexity\Cyclomatic\CyclomaticComplexityCollector;
+use Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcCollector;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyTraversalParticipantInterface;
 use Qualimetrix\Analysis\Evidence\Maintainability\MaintainabilityIndexCollector;
@@ -17,6 +19,7 @@ use Qualimetrix\Analysis\Evidence\Size\LocCollector;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\OptionForms\RuleOptionDocumentForms;
 use Qualimetrix\Analysis\Policy\Inline\Contract\SourceControlExtractorInterface;
 use Qualimetrix\Analysis\Run\Collection\FileProcessor;
+use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessorInterface;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
@@ -27,6 +30,7 @@ use Qualimetrix\Infrastructure\Parallel\WorkerBootstrap;
 use Qualimetrix\Infrastructure\Parallel\WorkerComposition;
 use ReflectionClass;
 use RuntimeException;
+use SplFileInfo;
 use stdClass;
 
 #[CoversClass(WorkerBootstrap::class)]
@@ -52,6 +56,28 @@ final class WorkerBootstrapTest extends TestCase
         // Remove temporary directory
         if (is_dir($this->tempCacheDir)) {
             $this->removeDirectory($this->tempCacheDir);
+        }
+    }
+
+    #[Test]
+    public function itSeparatesDeclarationAndFullProcessorsWithIdenticalSourceClasses(): void
+    {
+        $root = AbsolutePath::fromString($this->tempCacheDir);
+        $file = new SplFileInfo($this->tempCacheDir . '/Example.php');
+        file_put_contents($file->getPathname(), '<?php namespace Example; trait T { function f() {} } class C { use T; }');
+        $previous = null;
+        foreach ([CollectionMode::Full, CollectionMode::Declarations, CollectionMode::Full] as $mode) {
+            $processor = WorkerBootstrap::getFileProcessor(
+                $root,
+                new WorkerComposition([LcomCollector::class, RfcCollector::class], self::TRAVERSAL_PARTICIPANT_CLASS, mode: $mode),
+                new RuleOptionDocumentForms(),
+                null,
+            );
+            self::assertNotSame($previous, $processor);
+            $result = $processor->process($file);
+            $result->assertMode($mode);
+            self::assertCount(2, $result->classMetrics());
+            $previous = $processor;
         }
     }
 

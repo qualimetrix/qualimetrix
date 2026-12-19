@@ -11,6 +11,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\DerivedMetricExtractorInt
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface;
+use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionPhaseOutput;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingFailureKind;
@@ -46,6 +47,7 @@ final class CollectionOrchestrator implements CollectionOrchestratorInterface
         array $files,
         MetricRepositoryInterface $repository,
         AbsolutePath $projectRoot,
+        CollectionMode $mode = CollectionMode::Full,
     ): CollectionPhaseOutput {
         if ($files === []) {
             return new CollectionPhaseOutput([], [], classLikeDeclarations: []);
@@ -54,7 +56,7 @@ final class CollectionOrchestrator implements CollectionOrchestratorInterface
         // Lifts projectRoot into the sequential FileProcessor instance. The
         // parallel strategy ships its own FileProcessor through WorkerBootstrap,
         // which calls the same setter on the worker side.
-        $this->fileProcessor->setProjectRoot($projectRoot);
+        $this->fileProcessor->setProjectRoot($projectRoot, $mode);
 
         $profiler = $this->profiler;
 
@@ -66,13 +68,13 @@ final class CollectionOrchestrator implements CollectionOrchestratorInterface
         ]);
 
         $profiler->start('collection.execute_strategy', 'collection');
-        $results = $this->strategySelector->select($projectRoot)->execute(
+        $results = $this->strategySelector->select($projectRoot, $mode)->execute(
             $files,
             fn(SplFileInfo $file): FileProcessingResult => $this->processSafely($file, $projectRoot),
         );
         $profiler->stop('collection.execute_strategy');
 
-        $output = $this->foldResults($results, $repository);
+        $output = $this->foldResults($results, $repository, $mode);
 
         $this->progress->finish();
 
@@ -85,6 +87,7 @@ final class CollectionOrchestrator implements CollectionOrchestratorInterface
     private function foldResults(
         iterable $results,
         MetricRepositoryInterface $repository,
+        CollectionMode $mode,
     ): CollectionPhaseOutput {
         $this->profiler->start('collection.register_results', 'collection');
         $fold = new CollectionPhaseFold();
@@ -93,7 +96,8 @@ final class CollectionOrchestrator implements CollectionOrchestratorInterface
             $this->progress->setMessage('Registering ' . basename($result->filePath->value()));
 
             if ($result->isSuccessful()) {
-                $this->registerResult($result, $repository);
+                $result->assertMode($mode);
+                $this->registerResult($result, $repository, $mode);
             } else {
                 $this->logger->warning('Failed to process file', [
                     'file' => $result->filePath->value(),
@@ -128,6 +132,7 @@ final class CollectionOrchestrator implements CollectionOrchestratorInterface
     private function registerResult(
         FileProcessingResult $result,
         MetricRepositoryInterface $repository,
+        CollectionMode $mode,
     ): void {
         $filePath = $result->filePath;
         $repository->add(SymbolPath::forFile($filePath), $result->fileBag(), $filePath, 1);
@@ -142,6 +147,9 @@ final class CollectionOrchestrator implements CollectionOrchestratorInterface
         }
 
         self::registerNamespaceContributions($result, $repository);
+        if ($mode === CollectionMode::Declarations) {
+            return;
+        }
 
         $this->derivedMetricExtractor->extract(
             $repository,

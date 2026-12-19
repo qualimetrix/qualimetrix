@@ -56,12 +56,17 @@ final class CohesionDeclarationData
         }
     }
 
-    /** Records a method declaration, and the properties a constructor promotes. */
-    public function declareClassMethod(ClassMethod $node): void
+    public function declareMethodHeader(ClassMethod $node): void
     {
         $name = $node->name->toString();
         $this->declareMethod($name, $node->isPrivate() ? 'private' : ($node->isProtected() ? 'protected' : 'public'), $node->isAbstract());
-        if (strtolower($name) !== '__construct') {
+    }
+
+    /** Records a method declaration, and the properties a constructor promotes. */
+    public function declareClassMethod(ClassMethod $node): void
+    {
+        $this->declareMethodHeader($node);
+        if (strtolower($node->name->toString()) !== '__construct') {
             return;
         }
         foreach ($node->params as $param) {

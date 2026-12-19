@@ -69,7 +69,7 @@ Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSumm
 Qualimetrix\Analysis\Evidence\Coupling\Contract\Configuration\CouplingConfiguratorInterface	Analysis.Evidence.Coupling	2	2
 Qualimetrix\Analysis\Evidence\Coupling\Contract\Configuration\FrameworkNamespaces	Analysis.Evidence.Coupling	2	1
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\AttributeSite	Analysis.Evidence.DependencyModel	1	1
-Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration	Analysis.Evidence.DependencyModel	2	1
+Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration	Analysis.Evidence.DependencyModel	3	2
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency	Analysis.Evidence.DependencyModel	5	2
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface	Analysis.Evidence.DependencyModel	7	3
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface	Analysis.Evidence.DependencyModel	37	9
@@ -86,7 +86,7 @@ Qualimetrix\Analysis\Evidence\Measurement\Contract\CallableMetricsProviderInterf
 Qualimetrix\Analysis\Evidence\Measurement\Contract\CallableWithMetrics	Analysis.Evidence.Measurement	2	2
 Qualimetrix\Analysis\Evidence\Measurement\Contract\ClassKeyScope	Analysis.Evidence.Measurement	4	3
 Qualimetrix\Analysis\Evidence\Measurement\Contract\ClassMetricsProviderInterface	Analysis.Evidence.Measurement	9	7
-Qualimetrix\Analysis\Evidence\Measurement\Contract\ClassWithMetrics	Analysis.Evidence.Measurement	1	1
+Qualimetrix\Analysis\Evidence\Measurement\Contract\ClassWithMetrics	Analysis.Evidence.Measurement	3	3
 Qualimetrix\Analysis\Evidence\Measurement\Contract\CollectionOutput	Analysis.Evidence.Measurement	1	1
 Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationIndexAwareInterface	Analysis.Evidence.Measurement	20	8
 Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationIndexAwareTrait	Analysis.Evidence.Measurement	8	6
@@ -106,7 +106,7 @@ Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName	Analysis.Evidence.
 Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricReach	Analysis.Evidence.Measurement	11	5
 Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricReachCatalogInterface	Analysis.Evidence.Measurement	3	3
 Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryFactoryInterface	Analysis.Evidence.Measurement	6	3
-Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface	Analysis.Evidence.Measurement	38	12
+Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface	Analysis.Evidence.Measurement	39	12
 Qualimetrix\Analysis\Evidence\Measurement\Contract\NamespaceMetricProviderInterface	Analysis.Evidence.Measurement	3	2
 Qualimetrix\Analysis\Evidence\Measurement\Contract\NamespaceTree	Analysis.Evidence.Measurement	14	5
 Qualimetrix\Analysis\Evidence\Measurement\Contract\NamespaceWithMetrics	Analysis.Evidence.Measurement	2	1
@@ -115,6 +115,9 @@ Qualimetrix\Analysis\Evidence\Measurement\Contract\ProjectNamespaceResolverInter
 Qualimetrix\Analysis\Evidence\Measurement\Contract\ProjectNamespaceSourceControlInterface	Analysis.Evidence.Measurement	2	2
 Qualimetrix\Analysis\Evidence\Measurement\Contract\ResettableVisitorInterface	Analysis.Evidence.Measurement	20	8
 Qualimetrix\Analysis\Evidence\Measurement\Contract\SourceMeasuringCollectorInterface	Analysis.Evidence.Measurement	1	1
+Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionCheckInterface	Analysis.Evidence.Measurement	2	2
+Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionOwner	Analysis.Evidence.Measurement	5	3
+Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionSourceInterface	Analysis.Evidence.Measurement	3	3
 Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorCallableScope	Analysis.Evidence.Measurement	5	3
 Qualimetrix\Analysis\Evidence\Measurement\Contract\VisitorMethodTrackingTrait	Analysis.Evidence.Measurement	12	5
 Qualimetrix\Analysis\Evidence\Prioritization\Contract\Debt\DebtSummary	Analysis.Evidence.Prioritization	3	1
@@ -123,7 +126,7 @@ Qualimetrix\Analysis\Evidence\Prioritization\Debt\RemediationTimeRegistry	Analys
 Qualimetrix\Analysis\Evidence\Prioritization\Impact\ImpactCalculator	Analysis.Evidence.Prioritization	1	1
 Qualimetrix\Analysis\Evidence\Prioritization\Impact\RankedIssue	Analysis.Evidence.Prioritization	1	1
 Qualimetrix\Analysis\Finding\Contract\Channel\AcceptedLevel	Analysis.Finding	4	1
-Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclaration	Analysis.Finding	41	16
+Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclaration	Analysis.Finding	40	16
 Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclarationRegistryInterface	Analysis.Finding	28	6
 Qualimetrix\Analysis\Finding\Contract\Channel\ChannelIdentityInterface	Analysis.Finding	11	3
 Qualimetrix\Analysis\Finding\Contract\Channel\ChannelPresentation	Analysis.Finding	2	2
@@ -132,7 +135,7 @@ Qualimetrix\Analysis\Finding\Contract\Channel\ChannelPublication	Analysis.Findin
 Qualimetrix\Analysis\Finding\Contract\Channel\ChannelSelectionRole	Analysis.Finding	3	3
 Qualimetrix\Analysis\Finding\Contract\Channel\ChannelShape	Analysis.Finding	49	17
 Qualimetrix\Analysis\Finding\Contract\Channel\ChannelUniverseInterface	Analysis.Finding	4	3
-Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel	Analysis.Finding	51	17
+Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel	Analysis.Finding	50	17
 Qualimetrix\Analysis\Finding\Contract\Channel\LevelActivity	Analysis.Finding	6	2
 Qualimetrix\Analysis\Finding\Contract\Channel\ProducerDeclaration	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\ConfigurationValidatorInterface	Analysis.Finding	3	3
@@ -316,6 +319,7 @@ Qualimetrix\Analysis\ProjectManifest\Contract\ManifestIssueKind	Analysis.Project
 Qualimetrix\Analysis\ProjectManifest\Contract\ManifestReadState	Analysis.ProjectManifest	6	4
 Qualimetrix\Analysis\ProjectManifest\Contract\ManifestSnapshotControlInterface	Analysis.ProjectManifest	4	3
 Qualimetrix\Analysis\Run\Configuration\ProjectScopeCoverage	Analysis.Run	2	1
+Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode	Analysis.Run	4	1
 Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface	Analysis.Run	3	2
 Qualimetrix\Analysis\Run\Contract\Collection\CollectionPhaseOutput	Analysis.Run	1	1
 Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult	Analysis.Run	3	1
@@ -378,7 +382,7 @@ Qualimetrix\Core\FileTarget\TemporarySibling	Core.FileTarget	2	1
 Qualimetrix\Core\Observation\WorseDirection	Core.Neutral	10	8
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	97	14
 Qualimetrix\Core\Path\PathFactory	Core.Path	19	7
-Qualimetrix\Core\Path\RelativePath	Core.Path	106	23
+Qualimetrix\Core\Path\RelativePath	Core.Path	107	23
 Qualimetrix\Core\Pattern\NamespaceMatcher	Core.Neutral	9	4
 Qualimetrix\Core\Pattern\NamespacePattern	Core.Neutral	22	7
 Qualimetrix\Core\Pattern\PathMatcher	Core.Neutral	4	2
@@ -394,9 +398,9 @@ Qualimetrix\Core\Symbol\ClassType	Core.Symbol	19	8
 Qualimetrix\Core\Symbol\DeclarationKey	Core.Symbol	3	2
 Qualimetrix\Core\Symbol\DeclarationOrdinal	Core.Symbol	4	1
 Qualimetrix\Core\Symbol\DeclarationPath	Core.Symbol	12	5
-Qualimetrix\Core\Symbol\FileDeclarationIndex	Core.Symbol	11	2
+Qualimetrix\Core\Symbol\FileDeclarationIndex	Core.Symbol	12	2
 Qualimetrix\Core\Symbol\LogicalClassPath	Core.Symbol	10	5
-Qualimetrix\Core\Symbol\MetricSubject	Core.Symbol	81	20
+Qualimetrix\Core\Symbol\MetricSubject	Core.Symbol	83	20
 Qualimetrix\Core\Symbol\MetricSubjectCodec	Core.Symbol	8	3
 Qualimetrix\Core\Symbol\MixedSpelling	Core.Symbol	3	2
 Qualimetrix\Core\Symbol\PhpBuiltinClassHierarchy	Core.Symbol	5	2
@@ -404,10 +408,10 @@ Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry	Core.Symbol	6	3
 Qualimetrix\Core\Symbol\SymbolInfo	Core.Symbol	32	12
 Qualimetrix\Core\Symbol\SymbolLevel	Core.Symbol	167	22
 Qualimetrix\Core\Symbol\SymbolLevelProjection	Core.Symbol	6	4
-Qualimetrix\Core\Symbol\SymbolPath	Core.Symbol	91	21
+Qualimetrix\Core\Symbol\SymbolPath	Core.Symbol	92	21
 Qualimetrix\Core\Symbol\SymbolType	Core.Symbol	43	13
 Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitCompositionFailure	Core.Symbol	3	3
-Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitCompositionResult	Core.Symbol	1	1
+Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitCompositionResult	Core.Symbol	2	2
 Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitDefinitionFacts	Core.Symbol	4	2
 Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitMethodSource	Core.Symbol	3	2
 Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitUseFacts	Core.Symbol	3	2

@@ -1,0 +1,156 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Tests\Infrastructure\Parallel\Integration;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
+use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
+use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
+use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
+use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\ExecutionStrategyInterface;
+use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\StrategySelectorInterface;
+use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisCoverage;
+use Qualimetrix\Analysis\Run\Contract\Progress\ProgressReporterInterface;
+use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
+use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Core\Path\RelativePath;
+use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
+use Qualimetrix\Infrastructure\Parallel\Strategy\AmphpParallelStrategy;
+use Qualimetrix\Infrastructure\Parallel\Strategy\SequentialStrategy;
+use Qualimetrix\Infrastructure\Parallel\WorkerContextFactory;
+use Qualimetrix\Infrastructure\Parallel\WorkerNotes;
+use Qualimetrix\Infrastructure\Parallel\WorkerPool;
+use Qualimetrix\Infrastructure\Parallel\WorkerRequest;
+use Qualimetrix\Infrastructure\Parallel\WorkerStartFailure;
+use Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis;
+use ReflectionMethod;
+use SplFileInfo;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
+
+#[CoversClass(AmphpParallelStrategy::class)]
+#[CoversClass(RunPreparation::class)]
+final class WorkerFallbackTraitRetryTest extends TestCase
+{
+    /** @var list<int|string> */
+    private array $events = [];
+
+    #[Test]
+    public function itPreservesTraitRefusalOrderAndProgressAcrossWorkerFallbackAndRecollection(): void
+    {
+        $directory = sys_get_temp_dir() . '/qmx-trait-retry-' . bin2hex(random_bytes(8));
+        mkdir($directory);
+        try {
+            // Removing B first would also remove T and hide A's invalid alias.
+            file_put_contents($directory . '/A.php', '<?php enum A { use T { x as y; } }');
+            file_put_contents($directory . '/B.php', '<?php trait T {} enum B { use T { x as y; } }');
+            file_put_contents($directory . '/Caller.php', '<?php class Caller { function f() { B::ping(); } }');
+            $path = realpath($directory);
+            self::assertNotFalse($path);
+            $root = AbsolutePath::fromString($path);
+            $config = ['only_rules' => ['architecture.circular-dependency']];
+            $reference = $this->coverage(PreparedAnalysis::start($root, [$root], $config));
+            self::assertSame(['A: Unknown trait alias method x', 'B: Unknown trait alias method x'], array_column($reference->failures, 'message'));
+            self::assertSame(['Caller.php'], array_map(static fn(RelativePath $path): string => $path->value(), $reference->analyzedFiles));
+
+            $selector = self::createStub(StrategySelectorInterface::class);
+            $progress = $this->recordProgress();
+            $fixture = PreparedAnalysis::start($root, [$root], $config, static function (ContainerBuilder $container) use ($selector, $progress): void {
+                $container->getDefinition(AmphpParallelStrategy::class)->setPublic(true);
+                $container->getDefinition(SequentialStrategy::class)->setPublic(true);
+                $container->findDefinition(CollectionOrchestratorInterface::class)
+                    ->setArgument(1, $selector)
+                    ->setArgument(3, $progress);
+            });
+            $parallel = $fixture->container()->get(AmphpParallelStrategy::class);
+            $sequential = $fixture->container()->get(SequentialStrategy::class);
+            self::assertInstanceOf(AmphpParallelStrategy::class, $parallel);
+            self::assertInstanceOf(SequentialStrategy::class, $sequential);
+            $processed = [];
+            $strategy = $this->createMock(ExecutionStrategyInterface::class);
+            $strategy->expects($this->exactly(3))->method('execute')->willReturnCallback(
+                function (array $files, callable $processor) use ($parallel, $sequential, &$processed): array {
+                    self::assertIsList($files);
+                    self::assertContainsOnlyInstancesOf(SplFileInfo::class, $files);
+                    $attempt = \count($processed);
+                    $processed[] = [];
+                    $record = static function (SplFileInfo $file) use ($processor, &$processed, $attempt): FileProcessingResult {
+                        $processed[$attempt][] = $file->getFilename();
+                        return $processor($file);
+                    };
+                    return $attempt === 0
+                        ? $this->interruptBatch($parallel, $files, $record)
+                        : $sequential->execute($files, $record);
+                },
+            );
+            $selector->method('select')->willReturn($strategy);
+            $actual = $this->coverage($fixture, CollectionMode::Declarations);
+            self::assertEquals($reference->failures, $actual->failures);
+            self::assertEquals($reference->analyzedFiles, $actual->analyzedFiles);
+            self::assertSame([['B.php', 'A.php', 'Caller.php'], ['B.php', 'Caller.php'], ['Caller.php']], $processed);
+            self::assertSame([
+                3, 'Registering A.php', 1, 'Registering B.php', 1, 'Registering Caller.php', 1, 'finish',
+                2, 'Registering B.php', 1, 'Registering Caller.php', 1, 'finish',
+                1, 'Registering Caller.php', 1, 'finish',
+            ], $this->events);
+        } finally {
+            foreach (['A.php', 'B.php', 'Caller.php'] as $name) {
+                unlink($directory . '/' . $name);
+            }
+            rmdir($directory);
+        }
+    }
+
+    private function coverage(PreparedAnalysis $fixture, CollectionMode $mode = CollectionMode::Full): AnalysisCoverage
+    {
+        try {
+            $preparation = $fixture->container()->get(RunPreparation::class);
+            self::assertInstanceOf(RunPreparation::class, $preparation);
+            [$run] = $preparation->prepare($fixture->prepared()->runConfiguration, $mode);
+            return $run->coverage;
+        } finally {
+            $fixture->close();
+        }
+    }
+
+    private function recordProgress(): ProgressReporterInterface
+    {
+        $progress = self::createStub(ProgressReporterInterface::class);
+        foreach (['start', 'setMessage', 'advance', 'finish'] as $method) {
+            $progress->method($method)->willReturnCallback(function (int|string $value = 1) use ($method): void {
+                $this->events[] = $method === 'finish' ? 'finish' : $value;
+            });
+        }
+        return $progress;
+    }
+
+    /**
+     * @param list<SplFileInfo> $files
+     * @param callable(SplFileInfo): FileProcessingResult $processor
+     *
+     * @return list<FileProcessingResult>
+     */
+    private function interruptBatch(AmphpParallelStrategy $parallel, array $files, callable $processor): array
+    {
+        $notes = new WorkerNotes(new ErrorStream());
+        $pool = WorkerPool::open(2, new NullLogger(), new WorkerContextFactory(new WorkerRequest(2), $notes, new \Psr\Log\NullLogger()), $notes);
+        try {
+            $executions = [
+                ['file' => $files[0], 'await' => static fn(): never => throw new WorkerStartFailure('await failed')],
+                ['file' => $files[1], 'await' => static fn(): FileProcessingResult => $processor($files[1])],
+            ];
+            [$collected, $failure] = (new ReflectionMethod($parallel, 'collectBatch'))->invoke(
+                $parallel,
+                $pool,
+                $executions,
+                new WorkerStartFailure('submit failed'),
+            );
+        } finally {
+            $pool->abort();
+        }
+        return (new ReflectionMethod($parallel, 'finishSequentially'))->invoke($parallel, $files, $collected, $processor, $failure);
+    }
+}

@@ -382,7 +382,7 @@ final class AmphpParallelStrategyTest extends TestCase
         );
         $request = new WorkerRequest(2);
         $notes = new WorkerNotes(new ErrorStream());
-        $pool = WorkerPool::open(2, $logger, new WorkerContextFactory($request, $notes), $notes);
+        $pool = WorkerPool::open(2, $logger, new WorkerContextFactory($request, $notes, $logger), $notes);
         try {
             // Inject the await outcomes directly so the test does not depend on process timing.
             $executions = [

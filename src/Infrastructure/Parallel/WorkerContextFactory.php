@@ -16,7 +16,6 @@ use Amp\Socket\SocketException;
 use Amp\TimeoutCancellation;
 use Closure;
 use Psr\Log\LoggerInterface;
-use Psr\Log\NullLogger;
 use Qualimetrix\Core\FileTarget\NativeCall;
 
 /**
@@ -36,7 +35,7 @@ final class WorkerContextFactory implements ContextFactory
      * @param non-empty-list<string> $binary
      * @param (Closure(Closure(): void): (Closure(): void))|null $registerExhaustion
      */
-    public function __construct(private readonly WorkerRequest $request, private readonly WorkerNotes $notes, private readonly array $binary = [\PHP_BINARY], private readonly LoggerInterface $logger = new NullLogger(), ?Closure $registerExhaustion = null)
+    public function __construct(private readonly WorkerRequest $request, private readonly WorkerNotes $notes, private readonly LoggerInterface $logger, private readonly array $binary = [\PHP_BINARY], ?Closure $registerExhaustion = null)
     {
         $refusal = self::admitInheritedDescriptors();
         if ($refusal !== null) {

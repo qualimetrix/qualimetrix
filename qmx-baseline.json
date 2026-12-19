@@ -785,14 +785,6 @@
         ]
       }
     ],
-    "ns:Qualimetrix\\Analysis\\Evidence\\Measurement\\Visitor": [
-      {
-        "channel": "coupling.instability",
-        "magnitudes": [
-          0.9259259259259259
-        ]
-      }
-    ],
     "ns:Qualimetrix\\Analysis\\Evidence\\Prioritization\\Impact": [
       {
         "channel": "health.cohesion",

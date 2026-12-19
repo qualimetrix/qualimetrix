@@ -255,6 +255,11 @@ remain independent because configuration is keyed by producer rule name.
 - Injects into `ConfigurationPipeline` in priority order
 
 **ParallelCollectorClassesCompilerPass:**
+
+`FileProcessingTaskFactory` selects the two registered composition sources
+for declaration runs. The probe and every task carry the same `WorkerComposition`,
+including its collection mode. The processor cache distinguishes modes even
+when the registered source classes coincide.
 - Collects base-collector, derived-collector, and rule class names
 - Supplies the exact class lists used to reconstruct parallel workers
 

@@ -7,12 +7,11 @@ namespace Qualimetrix\Analysis\Run\Preparation;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
-use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface;
 use Qualimetrix\Analysis\Finding\Contract\RulePublicationInterface;
+use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingFailureKind;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
@@ -21,7 +20,6 @@ use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailure;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface;
 use Qualimetrix\Analysis\Run\Contract\Discovery\SkippedEntry;
 use Qualimetrix\Analysis\Run\ExcludeBinding\UnmatchedExcludeAudit;
-use Qualimetrix\Analysis\Run\ExcludeBinding\UnmatchedExcludeRule;
 use Qualimetrix\Analysis\Run\InlineDirectiveRun;
 use Qualimetrix\Analysis\Run\Measurement\RunMeasurement;
 use Qualimetrix\Analysis\Run\RuleProducerPreparation;
@@ -31,7 +29,6 @@ use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Profiler\Contract\ProfilerInterface;
 use Qualimetrix\Core\Symbol\ClassNameSpelling;
 use Qualimetrix\Core\Symbol\MixedSpelling;
-use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitCompositionFailure;
 use SplFileInfo;
 
@@ -76,7 +73,7 @@ final class RunPreparation
      *
      * @return array{PreparedRun, \Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement}
      */
-    public function prepare(RunConfiguration $configuration): array
+    public function prepare(RunConfiguration $configuration, CollectionMode $mode = CollectionMode::Full): array
     {
         $profiler = $this->profiler;
 
@@ -93,10 +90,8 @@ final class RunPreparation
         $discoveryPopulation = $this->unmatchedExcludeAudit->population(
             $discovery->measuredScope->judgement(),
             $populationPublication,
-            new FindingChannel(UnmatchedExcludeRule::NAME),
-            UnmatchedExcludeRule::channelDeclarations()[UnmatchedExcludeRule::NAME],
         );
-        $collection = $this->collectWithTraitRetry($discovery->files, $discovery->publishedByInput, $configuration);
+        $collection = $this->collectWithTraitRetry($discovery->files, $discovery->publishedByInput, $configuration, $mode);
         $namespaceTree = $collection->measurements->namespaceTree;
         $computedMetricEvaluation = $collection->measurements->computedMetricEvaluation;
 
@@ -206,7 +201,7 @@ final class RunPreparation
      * @param list<SplFileInfo> $files
      * @param array<string, RelativePath> $publishedByInput
      */
-    private function collectWithTraitRetry(array $files, array $publishedByInput, RunConfiguration $configuration): CollectionResult
+    private function collectWithTraitRetry(array $files, array $publishedByInput, RunConfiguration $configuration, CollectionMode $mode): CollectionResult
     {
         $compositionFailures = [];
         while (true) {
@@ -216,7 +211,7 @@ final class RunPreparation
                 $this->logger->debug('Starting collection phase', ['files' => \count($files)]);
 
                 $this->profiler->start('collection', 'pipeline');
-                $collectionResult = $this->collectionOrchestrator->collect($files, $repository, $configuration->projectRoot);
+                $collectionResult = $this->collectionOrchestrator->collect($files, $repository, $configuration->projectRoot, $mode);
                 $this->profiler->stop('collection');
 
                 $this->logPhaseCompleted('Collection', $phaseStartTime, [
@@ -237,11 +232,7 @@ final class RunPreparation
                 $this->profiler->stop('dependency');
                 $this->reportMixedSpellings([...$repository->mixedSpellings(), ...$graphBuild->mixedSpellings]);
 
-                $this->ruleProducerPreparation->prepareArchitecture(
-                    $graph,
-                    self::collectClassPaths($graph),
-                    $this->profiler,
-                );
+                $this->ruleProducerPreparation->prepareArchitecture($graph, $this->profiler);
 
                 $filesAnalyzed = $collectionResult->filesAnalyzed;
                 $analyzedFiles = $collectionResult->analyzedFiles;
@@ -251,7 +242,7 @@ final class RunPreparation
                 $thresholdDiagnostics = $collectionResult->thresholdDiagnostics;
                 unset($collectionResult);
 
-                $measurements = $this->runMeasurement->complete($repository, $graph, $filesAnalyzed);
+                $measurements = $this->runMeasurement->complete($repository, $graph, $filesAnalyzed, $mode);
 
                 return new CollectionResult(
                     repository: $repository,
@@ -333,20 +324,4 @@ final class RunPreparation
         }
     }
 
-    /**
-     * Only analysed declarations determine the policy universe. An isolated
-     * declaration belongs to it; an external dependency endpoint does not.
-     *
-     * @return list<SymbolPath>
-     */
-    private static function collectClassPaths(DependencyGraphInterface $graph): array
-    {
-        $paths = [];
-        foreach ($graph->getClassLikeDeclarations() as $declaration) {
-            $path = $declaration->logical->symbolPath;
-            $paths[$path->toCanonical()] = $path;
-        }
-
-        return array_values($paths);
-    }
 }
