@@ -13,7 +13,6 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface;
 use Qualimetrix\Analysis\Finding\Rule\AbstractRule;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\EdgeEvidenceWalk;
-use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidenceCollector;
 
 /** Reports forbidden dependency edges against the prepared layer policy. */
@@ -50,77 +49,21 @@ final class LayerViolationRule extends AbstractRule
         return LayerViolationOptions::class;
     }
 
-    /**
-     * `architecture.layer-violation` reports no magnitude — its emission site
-     * passes no `metricValue:` at all — so `occurrence` is the only shape left
-     * to declare for it. It carries a dependency edge
-     * (`dependencyTarget`/`dependencyType` on the `Finding` — see
-     * {@see buildFindings()}), so per ADR 0017 its identity is per-edge; that
-     * is an identity-layer concern the channel declaration itself does not
-     * encode.
-     *
-     * @return array<string, ChannelDeclaration>
-     */
+    /** @return array<string, ChannelDeclaration> */
     public static function channelDeclarations(): array
     {
-        return [
-            self::NAME => EdgeEvidenceWalk::channelDeclaration(),
-
-        ];
+        return [self::NAME => EdgeEvidenceWalk::channelDeclaration(self::NAME)];
     }
 
-    /**
-     * @return list<Finding>
-     */
+    /** @return list<Finding> */
     public function analyze(AnalysisContext $context): array
     {
         \assert($this->options instanceof LayerViolationOptions);
 
-        // Own gate, because the shared walk now runs for either producer: the
-        // collector answers "is there evidence", not "may this rule report".
         if (!$this->options->isEnabled()) {
             return [];
         }
 
-        $evidence = $this->evidence->collect($context);
-        if ($evidence === null) {
-            return [];
-        }
-
-        $ownedTargets = OwnedLayerTargets::fromDeclarations($context->metrics->allDeclarations());
-
-        return $this->buildFindings($evidence, $ownedTargets);
-    }
-
-    /**
-     * @return list<Finding>
-     */
-    private function buildFindings(LayerEvidence $evidence, OwnedLayerTargets $ownedTargets): array
-    {
-        \assert($this->options instanceof LayerViolationOptions);
-
-        $findings = [];
-
-        foreach ($evidence->forbiddenEdges as $edge) {
-            $dependency = $edge->dependency;
-            $fromLayer = $edge->fromMatch->layerName;
-            $toLayer = $edge->toMatch->layerName;
-
-            $edgeFindings = (new LayerViolationFinding(
-                dependency: $dependency,
-                fromMatch: $edge->fromMatch,
-                toMatch: $edge->toMatch,
-                ownedTargets: $ownedTargets->forLogical($dependency->targetLogical()),
-                ruleName: self::NAME,
-                severity: $this->options->severity,
-                recommendation: LayerRoutingGuidance::forForbiddenEdge($fromLayer, $evidence->architecture),
-            ))->toFindings();
-
-            foreach ($edgeFindings as $finding) {
-                $findings[] = $finding;
-            }
-        }
-
-        return $findings;
+        return LayerViolationFinding::forViews($context, $this->evidence->collect($context), self::NAME, $this->options->severity);
     }
 }
