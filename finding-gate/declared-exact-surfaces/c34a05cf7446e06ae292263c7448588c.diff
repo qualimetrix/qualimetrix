@@ -1,0 +1,27 @@
+--- candidate
++++ reference (mapped)
+@@ -1,17 +1,7 @@
+-visible 764
+-<?xml version="1.0" encoding="UTF-8"?>
+-<checkstyle version="3.0">
+-  <file name="src/Edges.php">
+-    <error line="9" severity="warning" message="View &quot;default&quot;: Allowed dependency from layer &quot;group-orders&quot; to layer &quot;group-billing&quot; participates in a group cycle (Corpus\Groups\Orders\Checkout → Corpus\Groups\Billing\Amount, uses as property type)" source="qmx.architecture.group-cycle"/>
+-    <error line="20" severity="warning" message="View &quot;default&quot;: Allowed dependency from layer &quot;group-billing&quot; to layer &quot;group-orders&quot; participates in a group cycle (Corpus\Groups\Billing\Invoice → Corpus\Groups\Orders\Cart, uses as property type)" source="qmx.architecture.group-cycle"/>
+-  </file>
+-</checkstyle>
+-
+-invocation-format:checkstyle 764
+-<?xml version="1.0" encoding="UTF-8"?>
+-<checkstyle version="3.0">
+-  <file name="src/Edges.php">
+-    <error line="9" severity="warning" message="View &quot;default&quot;: Allowed dependency from layer &quot;group-orders&quot; to layer &quot;group-billing&quot; participates in a group cycle (Corpus\Groups\Orders\Checkout → Corpus\Groups\Billing\Amount, uses as property type)" source="qmx.architecture.group-cycle"/>
+-    <error line="20" severity="warning" message="View &quot;default&quot;: Allowed dependency from layer &quot;group-billing&quot; to layer &quot;group-orders&quot; participates in a group cycle (Corpus\Groups\Billing\Invoice → Corpus\Groups\Orders\Cart, uses as property type)" source="qmx.architecture.group-cycle"/>
+-  </file>
+-</checkstyle>
++visible 67
++<?xml version="1.0" encoding="UTF-8"?>
++<checkstyle version="3.0"/>
++
++invocation-format:checkstyle 67
++<?xml version="1.0" encoding="UTF-8"?>
++<checkstyle version="3.0"/>

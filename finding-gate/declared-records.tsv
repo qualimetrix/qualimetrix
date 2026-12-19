@@ -1,1 +1,2 @@
 change	case	report	view	selector	reason
+introduced	group-cycle	json	format:json	{"channel":"architecture.group-cycle"}	Report each public dependency in the permitted group cycle.

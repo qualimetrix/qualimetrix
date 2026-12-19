@@ -1,9 +1,9 @@
 --- candidate
 +++ reference (mapped)
-@@ -147,3 +147,3 @@
+@@ -302,6 +302,0 @@
+-            "producer": "architecture.group-cycle",
 -            "reason": "filtered",
 -            "statement": "only_rules: [complexity.ccn, architecture.circular-dependency, architecture.layer-violation, duplication.clone]",
 -            "layer": "configuration file \"qmx.yaml\""
-+            "reason": "disabled",
-+            "statement": "inactive by default",
-+            "layer": "default"
+-        },
+-        {
