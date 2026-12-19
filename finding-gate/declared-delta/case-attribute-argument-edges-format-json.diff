@@ -1,8 +1,0 @@
---- candidate
-+++ reference (mapped)
-@@ -18,1 +18,1 @@
--        "debtPer1kLoc": null
-+        "debtPer1kLoc": 517.2
-@@ -39,2 +39,0 @@
--    "metrics": null,
--    "metricsNotCollectedReason": "only architecture rules were selected",

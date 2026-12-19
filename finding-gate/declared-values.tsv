@@ -1,3 +1,1 @@
 kind	key	level	reason
-field	recommendation	*	Layer violations and class cycles explain dependency direction and ownership of the consumer interface.
-field	topIssues.limit	*	Architecture-only reports omit the impact ranking when numeric measurements are skipped. Explicit ranking still measures all findings.

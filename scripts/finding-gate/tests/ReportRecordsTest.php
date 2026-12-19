@@ -99,7 +99,7 @@ final class ReportRecordsTest extends TestCase
     {
         require_once \dirname(__DIR__) . '/classes.php';
         yield 'json' => ['json', self::finding()];
-        yield 'suppressed' => ['suppressed', ['mechanism' => 'inline', 'suppressor' => 'src/A.php:1', 'rule' => 'a.b', 'channel' => 'a.b', 'subject' => 'class:App\\A', 'occurrence' => null, 'edge' => null, 'file' => 'src/A.php', 'line' => 1, 'symbol' => 'App\\A', 'severity' => 'error', 'message' => 'M', 'recommendation' => null]];
+        yield 'suppressed' => ['suppressed', ['mechanism' => 'inline', 'suppressor' => 'src/A.php:1', 'rule' => 'a.b', 'channel' => 'a.b', 'subject' => 'class:App\\A', 'view' => null, 'occurrence' => null, 'edge' => null, 'file' => 'src/A.php', 'line' => 1, 'symbol' => 'App\\A', 'severity' => 'error', 'message' => 'M', 'recommendation' => null]];
         yield 'metrics' => ['metrics', ['type' => 'class', 'name' => 'App\\A', 'file' => 'src/A.php', 'line' => 1, 'metrics' => ['ccn' => 2]]];
         yield 'directives' => ['directives', ['file' => 'src/A.php', 'line' => 1, 'form' => 'ignore', 'target' => 'a.b', 'effect' => 'applied', 'reason' => null, 'masked_by' => null, 'boundary_observable' => true, 'refusals' => []]];
     }
@@ -325,6 +325,65 @@ final class ReportRecordsTest extends TestCase
         $artifacts['case:alpha|exit:directives'] = '5';
         $this->observeRecords($run, RecordCheck::create($run), 'candidate', $run->corpus->cases[0], CaseOutcome::ANALYSIS, $artifacts);
         self::assertContains(FailureClass::RECORD_PROJECTION_MISMATCH, $run->report->failureClasses());
+    }
+
+    #[Test]
+    public function itRequiresBothSchemaSuppliersBeforeErasingSuppressedViewAttribution(): void
+    {
+        Fs::write($this->root . '/finding-gate/' . DeclaredFields::INDEX, Tsv::render(DeclaredFields::COLUMNS, [
+            ['added', 'suppressed', 'format:suppressed', 'view', 'Publish nullable view attribution.'],
+        ]));
+        $run = $this->context();
+        $run->declarations->fields->registerRequired($run->corpus, $run->capturePlan);
+        $records = RecordCheck::create($run);
+        $source = 'case:alpha|format:suppressed';
+        $row = iterator_to_array(self::schemas())['suppressed'][1];
+        $captures = [];
+        foreach (['candidate', 'reference'] as $side) {
+            if ($side === 'reference') {
+                unset($row['view']);
+            }
+            $artifacts = self::artifacts([], $side);
+            $artifacts[$source] = ValueCheck::value(['suppressed' => [$row]]);
+            $this->observeRecords($run, $records, $side, $run->corpus->cases[0], CaseOutcome::ANALYSIS, $artifacts);
+            $captures[$side] = new \QmxFindingGate\CaptureResult([$source => $artifacts[$source]], []);
+        }
+        self::assertSame([false, false], array_column(\QmxFindingGate\ExactSurfaceAuthority::footprint($source, $run)['schemas'], 'supplied'));
+        self::assertTrue(\QmxFindingGate\ExactSurfaceAuthority::rawResidual($source, $captures, $run, $records));
+        $records->prepare('alpha');
+        self::assertSame([true, true], array_column(\QmxFindingGate\ExactSurfaceAuthority::footprint($source, $run)['schemas'], 'supplied'));
+        self::assertFalse(\QmxFindingGate\ExactSurfaceAuthority::rawResidual($source, $captures, $run, $records));
+        self::assertSame([], $run->report->raised());
+    }
+
+    #[Test]
+    public function itRequiresExactSuppressedViewValuesAndMultiplicityAfterDerivation(): void
+    {
+        $tree = SyntheticTree::clean();
+        $source = 'case:alpha|format:suppressed';
+        $row = iterator_to_array(self::schemas())['suppressed'][1];
+        $legacy = array_diff_key($row, ['view' => true]);
+        $tree['answers'][$source] = ['stdout' => ValueCheck::value(['suppressed' => [$legacy, $legacy]])];
+        $tree['candidateAnswers'][$source] = ['stdout' => ValueCheck::value(['suppressed' => [$row, $row]])];
+        $tree['candidateDeclarations'][DeclaredFields::INDEX] = Tsv::render(DeclaredFields::COLUMNS, [
+            ['added', 'suppressed', 'format:suppressed', 'view', 'Publish nullable view attribution.'],
+        ]);
+        $root = SyntheticTree::fixture($tree);
+        try {
+            [$report, $files] = RecordedComparison::derive($tree, $root);
+            self::assertContains(DeclaredFields::DERIVED, $files, $report->render());
+            $tree['candidateDeclarations'][DeclaredFields::DERIVED] = Fs::read($root . '/finding-gate/' . DeclaredFields::DERIVED);
+            self::assertCount(2, DeclaredFields::load($root . '/finding-gate')->derived('suppressed', 'format:suppressed'));
+            $clean = RecordedComparison::report($tree);
+            self::assertSame([], $clean->failureClasses(), $clean->render());
+            foreach ([[$row, array_replace($row, ['view' => 'wrong'])], [$row]] as $plant) {
+                $tree['candidateAnswers'][$source] = ['stdout' => ValueCheck::value(['suppressed' => $plant])];
+                $changed = RecordedComparison::report($tree);
+                self::assertContains(FailureClass::FIELD_VALUES_MISMATCH, $changed->failureClasses(), $changed->render());
+            }
+        } finally {
+            SyntheticTree::remove($root);
+        }
     }
 
     #[Test]

@@ -64,8 +64,8 @@ final class ExactSurfaceAuthority
                     $schemaViews['json' . "\0" . $sourceView] = true;
                     $schemaViews['json-document' . "\0" . $sourceView] = true;
                     $schemaViews['json' . "\0" . 'ranking'] = true;
-                } elseif ($surface !== 'format:suppressed') {
-                    $schemaViews[($surface === 'format:metrics' ? 'metrics' : 'directives') . "\0" . $surface] = true;
+                } else {
+                    $schemaViews[str_replace('format:', '', $surface) . "\0" . $surface] = true;
                 }
             }
             $sources['case:' . $case . '|format:json'][] = 'outcome';
@@ -343,7 +343,7 @@ final class ExactSurfaceAuthority
         $units = ['candidate' => [], 'reference' => []];
         $schemaReport = $kind === 'ranking' ? 'json' : $report;
         $schemaView = $kind === 'ranking' ? 'ranking' : $view;
-        $changes = $report === 'suppressed' ? [] : $run->declarations->fields->changes($schemaReport, $schemaView);
+        $changes = $run->declarations->fields->changes($schemaReport, $schemaView);
         if ($changes === []) {
             return $units;
         }

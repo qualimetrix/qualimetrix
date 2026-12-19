@@ -1,0 +1,12 @@
+{
+    "id": "internal-access",
+    "description": "An allowed client dependency reaches a private service.",
+    "coverage": "authoritative",
+    "paths": [
+        "src"
+    ],
+    "config": "qmx.yaml",
+    "channels": [
+        "architecture.internal-access@class"
+    ]
+}

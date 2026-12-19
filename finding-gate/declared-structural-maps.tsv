@@ -1,0 +1,4 @@
+document	from	to	shape	reason
+config	architecture.coverage-gap	architecture.coverage	same	Restore the previous spelling of the shorthand coverage key.
+config	architecture.layers	architecture.layers	internal-access	Remove the witnessed empty public surface of the service layer.
+config	architecture	architecture.views	view-refinement	Lift the complete contexts policy and drop its witnessed child.

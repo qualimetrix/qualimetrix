@@ -18,7 +18,7 @@ final class PublishedVocabulary
     {
         return match (self::syntaxSurface($surface)) {
             'format:json' => ReportRecords::SCHEMAS['json'],
-            'format:suppressed' => ['rule', 'code', 'subject', 'occurrence', 'edge', 'file', 'line', 'symbol', 'severity', 'message', 'recommendation'],
+            'format:suppressed' => ['rule', 'code', 'subject', 'view', 'occurrence', 'edge', 'file', 'line', 'symbol', 'severity', 'message', 'recommendation'],
             'baseline-file' => ['subject', 'channel', 'occurrence', 'edge'],
             default => [],
         };

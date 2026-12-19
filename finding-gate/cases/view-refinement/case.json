@@ -1,0 +1,12 @@
+{
+    "id": "view-refinement",
+    "description": "One subject spans two contexts.",
+    "coverage": "authoritative",
+    "paths": [
+        "src"
+    ],
+    "config": "qmx.yaml",
+    "channels": [
+        "architecture.view-refinement@project"
+    ]
+}

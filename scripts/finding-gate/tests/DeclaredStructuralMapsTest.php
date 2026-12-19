@@ -11,6 +11,7 @@ use QmxFindingGate\DeclaredStructuralMaps;
 use QmxFindingGate\Fs;
 use QmxFindingGate\GateError;
 use QmxFindingGate\Tsv;
+use Symfony\Component\Yaml\Yaml;
 
 /**
  * The declaration forms as tables: what a row must look like, what loading
@@ -42,6 +43,7 @@ final class DeclaredStructuralMapsTest extends TestCase
         yield 'an unknown shape' => [['config', 'a', 'b', 'list', 'why'], '"shape"'];
         yield 'a path that is no key path' => [['config', 'a..b', 'b', 'same', 'why'], 'not a dotted key path'];
         yield 'a move onto itself' => [['config', 'a.b', 'a.b', 'same', 'why'], 'onto itself'];
+        yield 'a misdirected lift' => [['config', 'rules', 'architecture.views', 'view-refinement', 'why'], 'exact configuration paths'];
     }
 
     /** @param list<string> $row */
@@ -52,6 +54,42 @@ final class DeclaredStructuralMapsTest extends TestCase
         $this->write(DeclaredStructuralMaps::INDEX, DeclaredStructuralMaps::COLUMNS, [$row]);
 
         $this->assertRefused(static fn(string $root): mixed => DeclaredStructuralMaps::load($root), $reason);
+    }
+
+    #[Test]
+    public function itProjectsOnlyWitnessedViewInputsAndCreditsOnlyTheirOwnCases(): void
+    {
+        $this->write(DeclaredStructuralMaps::INDEX, DeclaredStructuralMaps::COLUMNS, [
+            ['config', 'architecture.layers', 'architecture.layers', 'internal-access', 'Drop the witnessed exposure.'],
+            ['config', 'architecture', 'architecture.views', 'view-refinement', 'Lift the witnessed parent.'],
+        ]);
+        $maps = DeclaredStructuralMaps::load($this->root);
+        foreach (['internal-access', 'view-refinement'] as $case) {
+            $input = Fs::read(\dirname(__DIR__, 3) . '/finding-gate/cases/' . $case . '/qmx.yaml');
+            self::assertSame($input, $maps->reverseDocument('config', $input, 'other', 'qmx.yaml'));
+            self::assertSame($input, $maps->reverseDocument('config', $input, $case, 'other.yaml'));
+            $changed = str_replace(['exposes: []', 'refines: contexts'], ['exposes: [Other]', 'refines: other'], $input);
+            $unmapped = $input . "  max_expanded_layers: 5\n";
+            foreach ([[$changed, $changed], [$input, $changed], [$unmapped, $unmapped]] as [$text, $original]) {
+                try {
+                    $maps->reverseDocument('config', $text, $case, 'qmx.yaml', $original);
+                    self::fail('An unwitnessed view input was translated.');
+                } catch (GateError $error) {
+                    self::assertStringContainsString('witnessed candidate input changed', $error->getMessage());
+                }
+            }
+            self::assertCount($case === 'internal-access' ? 2 : 1, $maps->stale());
+            $expected = Yaml::parse($input);
+            if ($case === 'internal-access') {
+                unset($expected['architecture']['layers'][1]['exposes']);
+            } else {
+                $expected['architecture'] = $expected['architecture']['views']['contexts'];
+            }
+            $projected = $maps->reverseDocument('config', $input, $case, 'qmx.yaml');
+            self::assertStringContainsString('suppress_paths: []', $projected);
+            self::assertEquals($expected, Yaml::parse($projected));
+        }
+        self::assertSame([], $maps->stale());
     }
 
     #[Test]

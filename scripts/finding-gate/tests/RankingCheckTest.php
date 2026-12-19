@@ -333,6 +333,28 @@ final class RankingCheckTest extends TestCase
     }
 
     #[Test]
+    public function itDerivesTheRankedSpreadFromItsOwnPhysicalPublisherAndRejectsCollisions(): void
+    {
+        self::assertSame(RankingSchema::FIELDS, RankingSchema::derive(\dirname(__DIR__, 3))->fields);
+        $root = SyntheticTree::fixture(SyntheticTree::clean());
+        try {
+            $path = '/src/Reporting/Formatter/Json/';
+            foreach (['JsonFindingSection.php', 'JsonFormatter.php'] as $name) {
+                Fs::write($root . $path . $name, Fs::read(\dirname(__DIR__, 3) . $path . $name));
+            }
+            $publisher = $root . '/src/Reporting/FindingPublication/FindingRecord.php';
+            Fs::write($publisher, str_replace("'view' => null,", "'other' => null,", Fs::read($publisher)));
+            self::assertContains('other', RankingSchema::derive($root)->fields);
+            Fs::write($publisher, str_replace("'other' => null,", "'rank' => null,", Fs::read($publisher)));
+            $this->expectException(GateError::class);
+            $this->expectExceptionMessage('duplicate field');
+            RankingSchema::derive($root);
+        } finally {
+            SyntheticTree::remove($root);
+        }
+    }
+
+    #[Test]
     public function itRefusesUnknownPublisherExpressionsInsteadOfInventingAnEmptySchema(): void
     {
         $root = Fs::temporaryDirectory('ranked-source-schema-');
