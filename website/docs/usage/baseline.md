@@ -37,6 +37,7 @@ In a view requiring runtime cycle checks, a missing graph or uncertain endpoint 
 
 - Proven sites and breaches still count. Absence cannot prove an entry stale (`not-compared`, `analysis-incomplete`), and lower counts cannot tighten the baseline, even in suppress mode. Cleanup cannot retire these entries on that evidence.
 - An otherwise unused suppression that could reach such a class finding (exact, prefix or blanket) is unmeasured (`scope-unmeasured`). The same baseline safeguards cover `annotation.unused-directive` in affected files.
+- Filtering out a rule can also leave a suppression unmeasured. `baseline:update` keeps the file's existing unused-directive ceiling and cleanup cannot infer that it is stale. Fresh generation captures only visible findings; select all relevant rules before replacing a baseline.
 - `baseline:generate` exits 4 without writing even with `--force`. `baseline:update --accept-new` skips affected identities with `analysis-incomplete`; independent complete ones remain eligible. `--record-exclusions` cannot rewrite affected entries on incomplete evidence.
 
 ## Earlier declaration-evidence migration

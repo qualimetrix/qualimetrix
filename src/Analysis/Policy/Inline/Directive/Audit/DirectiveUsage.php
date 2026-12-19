@@ -122,7 +122,7 @@ final class DirectiveUsage
         $verdicts = (function () use ($suppressionsByFile, $findings, $activity, $subjectCoverage, $severity, &$stale, &$unmeasured): iterable {
             foreach ($this->evaluate($suppressionsByFile, $findings, $activity, $subjectCoverage) as $pair) {
                 yield $pair['verdict'];
-                if ($pair['evidenceGap']) {
+                if ($pair['verdict']->effect === DirectiveEffect::Unmeasured) {
                     $file = $pair['verdict']->site->file;
                     $unmeasured[$file->value()] = $file;
                 } elseif ($pair['verdict']->effect === DirectiveEffect::Inert) {
@@ -182,7 +182,7 @@ final class DirectiveUsage
      * @param array<string, list<Suppression>> $suppressionsByFile
      * @param list<Finding> $findings
      *
-     * @return iterable<array{verdict: DirectiveVerdict, directive: Suppression, evidenceGap: bool}>
+     * @return iterable<array{verdict: DirectiveVerdict, directive: Suppression}>
      */
     private function evaluate(array $suppressionsByFile, array $findings, LevelActivity $activity, SubjectCoverageFacts $subjectCoverage): iterable
     {
@@ -195,8 +195,7 @@ final class DirectiveUsage
                     continue;
                 }
                 $fired = self::anyOfTheGroupFired($file, $group, $findings);
-                $miss = $fired ? null : $this->measurability->miss($file, $group, $activity, $subjectCoverage);
-                $reason = $miss['reason'] ?? null;
+                $reason = $fired ? null : $this->measurability->miss($file, $group, $activity, $subjectCoverage);
 
                 $effect = match (true) {
                     $reason !== null => DirectiveEffect::Unmeasured,
@@ -217,7 +216,6 @@ final class DirectiveUsage
                         reason: $reason,
                     ),
                     'directive' => $directive,
-                    'evidenceGap' => $miss['evidenceGap'] ?? false,
                 ];
             }
         }

@@ -1072,7 +1072,7 @@ configuration file "qmx.yaml").`); `architecture.unmatched-type` называе�
 
 `architecture.layer-violation` владеет только запрещёнными рёбрами, а независимый
 `architecture.unassigned-class` — счётом назначений. Политика готовится для
-любого запускающегося из этих четырёх правил; обход evidence общий. Выбор
+любого активного правила слоёв; обход зависимостей общий. Выбор
 не отменяет собственное условие измеренной области канала. Обычные проектные
 диагностики можно выключить или принять в baseline; inline-директиве у таких
 проектных находок нет объявления-субъекта, до которого она могла бы дотянуться.
@@ -1155,7 +1155,7 @@ JSON имеет следующую форму:
 Text печатает те же факты, включая `First-match exemptions:`; hint о
 potential-shadow появляется только для установленной докладываемой тени.
 
-Если итоговый enablement не запускает ни один из четырёх layer-policy producers,
+Если отключены все правила слоёв, включая `architecture.group-cycle`,
 `policyDisabled` равен true. Известные имена по-прежнему разрешаются, но text
 пишет `Architecture layer policy is disabled in this configuration.` без
 diagnostic/docs hint. JSON сохраняет наблюдённые факты и не добавляет `reported`

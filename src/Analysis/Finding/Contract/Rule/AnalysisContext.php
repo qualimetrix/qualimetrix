@@ -60,6 +60,11 @@ final readonly class AnalysisContext
         return new self($this->metrics, $this->dependencyGraph, $this->namespaceTree, $this->thresholdOverrides, $this->projectScope, $session);
     }
 
+    public function requiresEvidence(string $producer, FindingChannel $channel, SymbolLevel $level): bool
+    {
+        return $this->populationSession?->requiresEvidence($producer, $channel, $level) ?? true;
+    }
+
     /** @param iterable<GateInput> $inputs */
     public function admit(string $producer, FindingChannel $channel, SymbolLevel $level, PopulationIdentity $identity, ChannelDeclaration $declaration, iterable $inputs): bool
     {

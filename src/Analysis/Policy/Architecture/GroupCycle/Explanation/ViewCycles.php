@@ -10,18 +10,18 @@ final readonly class ViewCycles
 {
     public function __construct(
         private string $view,
-        private CycleIndex $allowed,
-        private CycleIndex $observed,
+        private ?CycleIndex $allowed,
+        private ?CycleIndex $observed,
     ) {}
 
     public function containsAllowed(string $from, string $to): bool
     {
-        return $this->allowed->forDirection($from, $to) !== null;
+        return $this->allowed?->forDirection($from, $to) !== null;
     }
 
     public function observed(string $from, string $to, ?string $advice, string $digest): ?CycleExplanation
     {
-        $component = $this->observed->forDirection($from, $to);
+        $component = $this->observed?->forDirection($from, $to);
         if ($component === null) {
             return null;
         }
@@ -31,7 +31,7 @@ final readonly class ViewCycles
 
     public function allowed(string $from, string $to, ?string $advice, string $digest): ?CycleExplanation
     {
-        $component = $this->allowed->forDirection($from, $to);
+        $component = $this->allowed?->forDirection($from, $to);
         if ($component === null) {
             return null;
         }

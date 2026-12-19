@@ -238,7 +238,9 @@ Effective/Inert against the real produced findings, while matching continues
 to exclude those banned channels and configuration errors.
 
 There are five effects: Effective, Overrun, Inert, Unmeasured and Refused.
-Unmeasured is restricted to a disabled producer or a masked threshold.
+Disabled producers, incomplete subject coverage and masked thresholds can
+leave sites unmeasured. An unmeasured suppression prevents a smaller unused
+count from being inferred for its file, including on filtered runs.
 `directives` exit 4 for incomplete analysis dominates exit 2 for a publishable
 refusal or an Inert verdict with an observable boundary; otherwise it returns 0.
 Sites remain visible when annotation publication is disabled; the exit reads

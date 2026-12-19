@@ -1062,7 +1062,7 @@ writing `architecture.layers` in your own file replaces the base's list whole.
 
 `architecture.layer-violation` owns only forbidden edges; the independent
 `architecture.unassigned-class` owns the assignment count. Layer policy is
-prepared for any of these four producers that runs, and the evidence walk is
+prepared for any active layer-policy rule, and the evidence walk is
 shared. Selection does not override a channel's measured-scope predicate.
 Ordinary project diagnostics can be disabled or accepted in a baseline; an
 inline directive has no declaration subject to reach for these project findings.
@@ -1145,7 +1145,7 @@ whose ownership depends on unanswered criteria, with `reported: false`.
 The text view prints the same facts, including `First-match exemptions:`;
 it gives a potential-shadow hint only for a reported established shadow.
 
-If final enablement runs none of the four layer-policy producers,
+If all layer-policy rules, including `architecture.group-cycle`, are disabled,
 `policyDisabled` is true. Known names still resolve, but text states
 `Architecture layer policy is disabled in this configuration.` and prints no
 diagnostic/docs hint. JSON keeps the observed facts and omits `reported` and
