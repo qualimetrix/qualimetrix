@@ -65,11 +65,11 @@ final class ClassEvidenceTally
         $display = $path->toString();
         $matches = $registry->resolveAll($path);
         $excludedLayers = $registry->excludedLayers($path);
-        $this->sets['excluded'] = LayerEvidenceTally::layers($this->sets['excluded'], $excludedLayers, $canonical);
+        LayerEvidenceTally::layers($this->sets['excluded'], $excludedLayers, $canonical);
         if ($excludedLayers !== []) {
             $this->excludedNames[$canonical] = $display;
         }
-        $this->sets['unanswered'] = LayerEvidenceTally::layers(
+        LayerEvidenceTally::layers(
             $this->sets['unanswered'],
             $registry->unansweredExcludeLayers($path),
             $canonical,
@@ -80,14 +80,14 @@ final class ClassEvidenceTally
             'layer' => $matches[0]->layerName ?? null,
             'uncertain' => $undecidedLayers !== [],
         ];
-        $this->sets['undecided'] = LayerEvidenceTally::layers($this->sets['undecided'], $undecidedLayers, $canonical);
-        $this->sets['contended'] = LayerEvidenceTally::layers($this->sets['contended'], $registry->contenders($path), $canonical);
+        LayerEvidenceTally::layers($this->sets['undecided'], $undecidedLayers, $canonical);
+        LayerEvidenceTally::layers($this->sets['contended'], $registry->contenders($path), $canonical);
 
         if ($matches === []) {
             if ($this->materializeUncovered) {
                 $this->uncoveredClasses[$canonical] = $display;
             }
-            $this->undecidableClasses = LayerEvidenceTally::unanswered(
+            LayerEvidenceTally::unanswered(
                 $this->undecidableClasses,
                 $undecidedLayers,
                 $canonical,
@@ -98,17 +98,17 @@ final class ClassEvidenceTally
         }
 
         $assigned = $matches[0];
-        $this->doubtedClasses = LayerEvidenceTally::unanswered(
+        LayerEvidenceTally::unanswered(
             $this->doubtedClasses,
             $undecidedLayers,
             $canonical,
             $display,
         );
         $this->assignedHits[$assigned->layerName] = ($this->assignedHits[$assigned->layerName] ?? 0) + 1;
-        $this->sets['matched'] = LayerEvidenceTally::matches($this->sets['matched'], $matches, $canonical);
+        LayerEvidenceTally::matches($this->sets['matched'], $matches, $canonical);
 
         $established = $registry->establishedMatches($path);
-        $this->sets['ownsIfExcluded'] = LayerEvidenceTally::ownerIfExcluded(
+        LayerEvidenceTally::ownerIfExcluded(
             $this->sets['ownsIfExcluded'],
             $assigned,
             $established,

@@ -83,6 +83,10 @@ final class EvidenceWalkTest extends TestCase
             self::assertSame([$key => ['display' => 'App\\Client', 'layer' => 'app', 'uncertain' => true]], $result[$name]->assignments);
         }
         self::assertSame([$key => true], $result['exclude']->symbolSets['unanswered']['app']);
+        self::assertSame([], $result['owner']->symbolSets['unanswered']['app']);
+        self::assertSame([$key => 'App\\Client'], $result['exclude']->doubtedClasses);
+        self::assertSame([$key => 'App\\Client'], $result['gap']->undecidableClasses);
+        self::assertSame([], $result['owner']->doubtedClasses);
         self::assertSame([], $result['gap']->uncoveredClasses);
         self::assertSame([$key => ['display' => 'App\\Client', 'layer' => null, 'uncertain' => true]], $result['gap']->assignments);
     }
@@ -117,6 +121,33 @@ final class EvidenceWalkTest extends TestCase
             self::assertSame(2, $absence->count);
             self::assertSame(['contexts', 'roles'], array_map(static fn(string $id): string => json_decode($id, true, flags: \JSON_THROW_ON_ERROR)[0], $absence->examples));
         }
+    }
+
+    #[Test]
+    public function itKeepsDistinctMembershipSetsPerViewWhileCountingRepeatedEndpoints(): void
+    {
+        $hidden = self::edge('Lib\\Hidden');
+        $api = self::edge('Lib\\Api');
+        $graph = self::createStub(DependencyGraphInterface::class);
+        $graph->method('getAllDependencies')->willReturn([$hidden, $api, $hidden]);
+        $context = new AnalysisContext(new InMemoryMetricRepository(), $graph);
+        $views = [];
+        foreach (['all' => null, 'public' => new ExcludeSpec(suffix: ['Hidden'])] as $name => $exclude) {
+            $layer = new LayerDefinition('shared', new MembershipSpec(['**'], exclude: $exclude));
+            $views[] = new ViewDefinition(new LayerRegistry([$layer]), new LayerPolicy([]), CoverageMode::Ignore, named: new NamedView($name));
+        }
+
+        $result = (new EdgeEvidenceWalk(new ViewSet($views), $context))->collect();
+        $client = $hidden->sourceLogical()->toCanonical();
+        $internal = $hidden->targetLogical()->toCanonical();
+        $external = $api->targetLogical()->toCanonical();
+        self::assertSame(['shared' => 6], $result['all']->assignedHits);
+        self::assertSame(['shared' => 4], $result['public']->assignedHits);
+        self::assertSame([$client => true, $internal => true, $external => true], $result['all']->symbolSets['matched']['shared']);
+        self::assertSame([$client => true, $external => true], $result['public']->symbolSets['matched']['shared']);
+        self::assertSame([], $result['all']->symbolSets['excluded']);
+        self::assertSame([$internal => true], $result['public']->symbolSets['excluded']['shared']);
+        self::assertSame(2, $result['public']->coverageState['targetEdges']);
     }
 
     #[Test]

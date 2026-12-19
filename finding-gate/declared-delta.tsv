@@ -59,11 +59,11 @@ case:health|format:json	declared-delta/case-health-format-json.diff	Preserve the
 case:incomplete-directory-symlink|check:output:file	declared-delta/case-incomplete-directory-symlink-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
 case:incomplete-directory-symlink|format:json	declared-delta/case-incomplete-directory-symlink-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
 case:incomplete-directory-symlink|format:suppressed	declared-delta/case-incomplete-directory-symlink-format-suppressed.diff	Include the filtered internal-access producer in the rule selection ledger.
-case:internal-access|baseline-file	declared-delta/case-internal-access-baseline-file.diff	Include the forbidden access to the private target and its remediation cost.
-case:internal-access|check:output:file	declared-delta/case-internal-access-check-output-file.diff	Include the forbidden access to the private target and its remediation cost.
-case:internal-access|directives	declared-delta/case-internal-access-directives.diff	Include the forbidden access to the private target and its remediation cost.
-case:internal-access|format:json	declared-delta/case-internal-access-format-json.diff	Include the forbidden access to the private target and its remediation cost.
-case:internal-access|format:metrics	declared-delta/case-internal-access-format-metrics.diff	Include the forbidden access to the private target and its remediation cost.
+case:internal-access|baseline-file	declared-delta/case-internal-access-baseline-file.diff	Preserve the multiline empty entries object left after matching the introduced internal-access entry.
+case:internal-access|check:output:file	declared-delta/case-internal-access-check-output-file.diff	Include one internal-access warning in publication totals and remediation time.
+case:internal-access|directives	declared-delta/case-internal-access-directives.diff	Count one internal-access warning in produced_findings.
+case:internal-access|format:json	declared-delta/case-internal-access-format-json.diff	Include one internal-access warning in publication totals and remediation time.
+case:internal-access|format:metrics	declared-delta/case-internal-access-format-metrics.diff	Include one internal-access warning in the severity totals.
 case:layered-threshold|check:output:file	declared-delta/case-layered-threshold-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
 case:layered-threshold|format:json	declared-delta/case-layered-threshold-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
 case:layers|check:output:file	declared-delta/case-layers-check-output-file.diff	Include internal-access and qualify dependency examples by view in the population report.
@@ -98,7 +98,7 @@ case:threshold-raising|format:suppressed	declared-delta/case-threshold-raising-f
 case:utf8-identifier|check:output:file	declared-delta/case-utf8-identifier-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
 case:utf8-identifier|format:json	declared-delta/case-utf8-identifier-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
 case:utf8-identifier|format:suppressed	declared-delta/case-utf8-identifier-format-suppressed.diff	Include the filtered internal-access producer in the rule selection ledger.
-case:view-refinement|check:output:file	declared-delta/case-view-refinement-check-output-file.diff	Report the two conflicting members of the refined view and the configuration error exit.
-case:view-refinement|directives	declared-delta/case-view-refinement-directives.diff	Report the two conflicting members of the refined view and the configuration error exit.
-case:view-refinement|format:json	declared-delta/case-view-refinement-format-json.diff	Report the two conflicting members of the refined view and the configuration error exit.
-case:view-refinement|format:metrics	declared-delta/case-view-refinement-format-metrics.diff	Report the two conflicting members of the refined view and the configuration error exit.
+case:view-refinement|check:output:file	declared-delta/case-view-refinement-check-output-file.diff	Include two refinement errors in publication totals and remediation time.
+case:view-refinement|directives	declared-delta/case-view-refinement-directives.diff	Count two refinement errors in produced_findings.
+case:view-refinement|format:json	declared-delta/case-view-refinement-format-json.diff	Include two refinement errors in publication totals and remediation time.
+case:view-refinement|format:metrics	declared-delta/case-view-refinement-format-metrics.diff	Include two refinement errors in the severity totals.

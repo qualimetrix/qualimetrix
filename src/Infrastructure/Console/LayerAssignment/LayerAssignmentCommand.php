@@ -167,7 +167,7 @@ final class LayerAssignmentCommand extends Command
 
         $symbol = SymbolPath::fromClassFqn($rawFqn);
         try {
-            $assignment = $this->resolveAssignment($input, $output, $symbol);
+            [$assignment, $active] = $this->resolveAssignment($input, $output, $symbol);
         } catch (RefusalInterface $refusal) {
             return $this->refusalPresenter->refusal($output, $format, $refusal);
         } catch (InvalidArgumentException $e) {
@@ -182,27 +182,38 @@ final class LayerAssignmentCommand extends Command
             return $this->refusalPresenter->unhandled($output, $format, $e);
         }
 
-        $declaredSpelling = $assignment->declaredSpelling
-            ?? throw new LogicException('A resolved layer assignment requires an observed declaration spelling.');
-        if ($format === 'json') {
-            (new LayerAssignmentJsonPresenter($output))->render($assignment);
-        } else {
-            (new LayerAssignmentTextPresenter($output))->render($declaredSpelling, $assignment);
-        }
+        $this->renderAssignment($output, $format, $assignment, $active);
 
         return self::SUCCESS;
     }
 
-    private function resolveAssignment(InputInterface $input, OutputInterface $output, SymbolPath $symbol): LayerAssignments
+    /** @param array<int, string> $active */
+    private function renderAssignment(OutputInterface $output, string $format, LayerAssignments $assignment, array $active): void
+    {
+        $declarationRuns = \in_array(ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME, $active, true);
+        $declaredSpelling = $assignment->declaredSpelling
+            ?? throw new LogicException('A resolved layer assignment requires an observed declaration spelling.');
+        if ($format === 'json') {
+            (new LayerAssignmentJsonPresenter($output, $declarationRuns))->render($assignment);
+        } else {
+            (new LayerAssignmentTextPresenter($output, $declarationRuns))->render($declaredSpelling, $assignment);
+        }
+    }
+
+    /** @return array{LayerAssignments, array<int, string>} */
+    private function resolveAssignment(InputInterface $input, OutputInterface $output, SymbolPath $symbol): array
     {
         $prepared = $this->preflight->resolve($input, $output, $this->preflightProfile);
+        $active = self::activeProducers($prepared->findingConfiguration);
 
-        return $this->layerAssignmentResolver->resolve(
+        $assignment = $this->layerAssignmentResolver->resolve(
             $prepared->runConfiguration,
             $symbol,
-            self::policyDisabled($prepared->findingConfiguration),
+            $active === [],
             CommandLineSpelling::option($input, 'view'),
         );
+
+        return [$assignment, $active];
     }
 
     /** Rejects only an empty spelling; collected identities judge every other input. */
@@ -220,20 +231,13 @@ final class LayerAssignmentCommand extends Command
         return null;
     }
 
-    private static function policyDisabled(?FindingConfiguration $configuration): bool
+    /** @return array<int, string> */
+    private static function activeProducers(?FindingConfiguration $configuration): array
     {
-        if ($configuration === null) {
-            throw new LogicException('debug:layer-assignment requires analysis preflight with completed finding enablement.');
-        }
         $enablement = $configuration->enablement
             ?? throw new LogicException('debug:layer-assignment requires analysis preflight with completed finding enablement.');
-        foreach (ArchitectureChannels::PRODUCERS as $producer) {
-            if ($enablement->runs($producer)) {
-                return false;
-            }
-        }
 
-        return true;
+        return array_filter(ArchitectureChannels::PRODUCERS, $enablement->runs(...));
     }
 
 }

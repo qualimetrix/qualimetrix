@@ -43,7 +43,31 @@ final class WildcardSelfAllowDetector
      * @param list<AllowListEntry> $entries
      * @param list<ArchitectureConfigurationWarning> $warnings Accumulator, mutated by reference for warning collection.
      */
-    public function detect(array $entries, array &$warnings): void
+    public function detect(string $allowPath, array $entries, array &$warnings): void
+    {
+        $patterns = self::selfAllowPatterns($entries);
+        if ($patterns === []) {
+            return;
+        }
+
+        $rendered = "'" . implode("', '", $patterns) . "'";
+        $warnings[] = new ArchitectureConfigurationWarning(\sprintf(
+            '%s: wildcard-self-allow detected on entry(s) %s. ' .
+            'A glob-on-both-sides entry permits every matching layer to depend on every other matching layer, ' .
+            "including cross-instance edges. Add 'allow_cross_instance: true' on the long-form target to silence " .
+            'this warning if that is intended, or replace the glob with a captured selector (e.g. ' .
+            "'app-{module}' → 'domain-{module}') to enforce binding identity.",
+            $allowPath,
+            $rendered,
+        ));
+    }
+
+    /**
+     * @param list<AllowListEntry> $entries
+     *
+     * @return list<string>
+     */
+    private static function selfAllowPatterns(array $entries): array
     {
         $patterns = [];
         foreach ($entries as $entry) {
@@ -62,25 +86,10 @@ final class WildcardSelfAllowDetector
                     continue;
                 }
                 $patterns[$sourcePattern] = true;
+                break;
             }
         }
 
-        if ($patterns === []) {
-            return;
-        }
-
-        $rendered = implode(', ', array_map(
-            static fn(string $pattern): string => "'{$pattern}'",
-            array_keys($patterns),
-        ));
-
-        $warnings[] = new ArchitectureConfigurationWarning(\sprintf(
-            'architecture.allow: wildcard-self-allow detected on entry(s) %s. ' .
-            'A glob-on-both-sides entry permits every matching layer to depend on every other matching layer, ' .
-            "including cross-instance edges. Add 'allow_cross_instance: true' on the long-form target to silence " .
-            'this warning if that is intended, or replace the glob with a captured selector (e.g. ' .
-            "'app-{module}' → 'domain-{module}') to enforce binding identity.",
-            $rendered,
-        ));
+        return array_keys($patterns);
     }
 }

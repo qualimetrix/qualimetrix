@@ -44,6 +44,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerLifecycle;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationOptions;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationValidator;
@@ -1473,7 +1474,7 @@ final class LayerViolationRuleTest extends TestCase
             new LayerRegistry([new LayerDefinition('unrelated', new MembershipSpec(['App\\Unrelated\\**']))]),
             AllowListBuilder::policyFromExactMap([]),
             CoverageMode::Ignore,
-            entries: array_map(static fn(string $name) => new \Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition($name, new MembershipSpec(['Missing\{module}\**'])), $emptyTemplateNames),
+            entries: array_map(static fn(string $name) => new TemplateLayerDefinition($name, new MembershipSpec(['Missing\{module}\**'])), $emptyTemplateNames),
         );
     }
 
@@ -1704,11 +1705,13 @@ final class LayerViolationRuleTest extends TestCase
             $repository = new InMemoryMetricRepository();
             $this->registerClass($repository, 'App', 'Subject');
             $graph = $this->buildGraph([]);
-            $architecture = new ViewDefinition(new LayerRegistry([
+            $layers = [
                 new LayerDefinition('active', new MembershipSpec(['App'], exclude: new ExcludeSpec(patterns: ['Gone']))),
                 new LayerDefinition('pending', new MembershipSpec(['Future'], exclude: new ExcludeSpec(patterns: ['Gone'])), LayerLifecycle::Pending),
                 new LayerDefinition('without-exclude', new MembershipSpec(['Other'])),
-            ]), AllowListBuilder::policyFromExactMap([]), CoverageMode::Ignore);
+            ];
+            $empty = new TemplateLayerDefinition('empty-{module}', new MembershipSpec(['Missing\{module}\**'], exclude: new ExcludeSpec(suffix: ['Generated'])));
+            $architecture = new ViewDefinition(new LayerRegistry($layers), AllowListBuilder::policyFromExactMap([]), CoverageMode::Ignore, entries: [...$layers, $empty]);
             ProcessorBuilder::prepared($architecture, $graph, $repository, $processor);
             $session = new PopulationSession((new ChannelPublication(new RuleEnablement([
                 new EnablementDecision(
@@ -1720,11 +1723,20 @@ final class LayerViolationRuleTest extends TestCase
             $options = new LayerDeclarationOptions();
             $collector = new LayerEvidenceCollector(static fn() => new LayerViolationOptions(enabled: false), static fn() => new UnassignedClassOptions(), static fn() => $options, $processor, static fn() => new InternalAccessOptions(enabled: false));
             $findings = (new LayerDeclarationRule($options, $collector))->analyze($context);
-            $inert = array_filter($findings, static fn($finding): bool => $finding->code === $channel);
+            $inert = array_values(array_filter($findings, static fn($finding): bool => $finding->code === $channel));
             self::assertCount($doors === [] ? 1 : 0, $inert);
-            self::assertSame($doors === [] ? 1 : 0, $session->freeze()->judgedCount());
-            self::assertSame($doors === [] ? 1 : 2, $session->freeze()->unjudgedCount());
-            self::assertSame($doors === [] ? 'active-clause' : 'namespace-scope', $session->freeze()->abstentions()[0]->gate);
+            if ($doors === []) {
+                self::assertStringContainsString('layer "active"', $inert[0]->message);
+            }
+            $population = $session->freeze();
+            self::assertSame($doors === [] ? 2 : 0, $population->judgedCount());
+            self::assertSame($doors === [] ? 1 : 3, $population->unjudgedCount());
+            $absence = $population->abstentions()[0];
+            self::assertSame($doors === [] ? 'active-clause' : 'namespace-scope', $absence->gate);
+            self::assertSame(
+                $doors === [] ? ['default:pending'] : ['default:active', 'default:empty-{module}', 'default:pending'],
+                $absence->examples,
+            );
         }
     }
 

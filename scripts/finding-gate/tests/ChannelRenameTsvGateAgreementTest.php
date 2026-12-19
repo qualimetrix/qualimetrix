@@ -249,6 +249,40 @@ final class ChannelRenameTsvGateAgreementTest extends TestCase
     }
 
     #[Test]
+    public function itRefusesAmbiguousArchitectureSelectorsOnlyForPotentiallyAffectedSymbols(): void
+    {
+        $document = <<<'YAML'
+architecture:
+  views:
+    roles:
+      layers:
+        - name: library
+          patterns:
+            - App\Next
+          exposes:
+            - 'Other\**'
+YAML;
+        $maps = RenameMaps::fromPairs([
+            ['old' => 'App\\Past', 'new' => 'App\\Next', 'source' => RenameMaps::SYMBOLS],
+        ]);
+        self::assertSame(str_replace('App\\Next', 'App\\Past', $document), $maps->reverseYaml($document));
+        $paths = RenameMaps::fromPairs([
+            ['old' => 'src/Past.php', 'new' => 'src/Next.php', 'source' => RenameMaps::SYMBOLS],
+        ]);
+        foreach (['App\\N?xt', 'App\\Pa*', 'App\\{type}', '**'] as $pattern) {
+            $input = str_replace('Other\\**', $pattern, $document);
+            self::assertSame($input, $paths->reverseYaml($input));
+            self::assertSame($input, RenameMaps::fromPairs([])->reverseYaml($input));
+            try {
+                $maps->reverseYaml($input);
+                self::fail('Accepted selector ' . $pattern);
+            } catch (GateError $error) {
+                self::assertStringContainsString('reach rewriting', $error->getMessage());
+            }
+        }
+    }
+
+    #[Test]
     public function itTranslatesOnlyNamedYamlSymbolAndComposerAutoloadPositions(): void
     {
         $maps = RenameMaps::fromPairs([

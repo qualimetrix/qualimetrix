@@ -100,7 +100,7 @@ final class AllowValidator
             $entries[] = new AllowListEntry($sourceSelector, $allowTargets);
         }
 
-        $this->wildcardSelfAllowDetector->detect($entries, $warnings);
+        $this->wildcardSelfAllowDetector->detect($allow->display(), $entries, $warnings);
 
         return $entries;
     }

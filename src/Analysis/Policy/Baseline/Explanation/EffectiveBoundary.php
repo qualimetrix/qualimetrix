@@ -44,5 +44,6 @@ final readonly class EffectiveBoundary
         public ?ThresholdOverride $annotation,
         public CurrentMeasurement $now,
         public array $currentLocations = [],
+        public ?string $currentView = null,
     ) {}
 }

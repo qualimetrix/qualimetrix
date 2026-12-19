@@ -385,6 +385,10 @@ function emptyCell(array $row, string $language): string
         return $ru ? 'Файл ничего не импортирует.' : 'The file imports nothing.';
     }
 
+    if ($row['path'] === 'architecture.views') {
+        return $ru ? 'Отказ до объединения: укажи хотя бы одно представление.' : 'Refused before merging: declare at least one view.';
+    }
+
     if ($row['inItem']) {
         return match ($node->policy) {
             MergePolicy::LastWriterWins => $ru ? 'Отказ: ожидается скаляр.' : 'Refused: a scalar is expected.',

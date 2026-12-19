@@ -140,13 +140,19 @@ final class ArchitectureConfigurationFactory
             $path = [];
             $current = $name;
             while (!isset($done[$current]) && ($parent = $definitions[$current]->refines()) !== null) {
-                $path[$current] = true;
+                $path[$current] = \count($path);
                 $link = $named->child($current)->child('refines');
                 if (!isset($definitions[$parent])) {
                     throw $link->refusal(\sprintf('%s: unknown view "%s".', $link->display(), $parent));
                 }
                 if (isset($path[$parent])) {
-                    throw $link->refusal(\sprintf('%s: refinement cycle: %s.', $link->display(), implode(' -> ', [...array_keys($path), $parent])));
+                    $cycle = \array_slice(array_keys($path), $path[$parent]);
+                    $links = array_map(static fn(string $view): SectionSpot => $named->child($view)->child('refines'), $cycle);
+                    throw SectionSpot::refusalAcross($links, \sprintf(
+                        '%s: refinement cycle: %s.',
+                        $link->display(),
+                        implode(' -> ', [...$cycle, $parent]),
+                    ));
                 }
                 $current = $parent;
             }

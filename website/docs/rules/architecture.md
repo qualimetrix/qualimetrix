@@ -803,7 +803,7 @@ To suppress the diagnostic for a known set of unclassified classes, declare a ca
 
 An unanswered layer never withdraws a match, so a symbol can stand assigned while a layer that bears on the assignment went unanswered: a layer declared *before* the assigned one whose `extends` / `implements` / `attributes` criterion could not be answered, or the assigned layer's own `exclude:`. The assignment stands and its edges are judged; what the run cannot say is whether the unanswered layer would have changed it. A layer declared *after* the assigned one is not a doubt — first match wins, so it could not have owned the symbol — unless the assigned layer's own `exclude:` is the one that went unanswered: the clause may remove the symbol, and then a later layer owns it.
 
-`architecture.doubted-assignment` counts these symbols, and beside them the symbols that are in no layer only because a layer could not answer about them — those are judged against no allow-list and may belong to that layer. It is information, not a gap: the finding is reported at **info** severity, so it never fails the run, whatever `fail_on` says, and it is published whatever the `coverage` mode — it says whether membership is right, not how much of the code the layers cover. One finding per run splits each count into analysed classes and symbols outside the analysed paths, names every layer that could not answer with how many symbols it left in doubt, and gives examples of each kind — at most 10 of each, by name:
+`architecture.doubted-assignment` counts these symbols, and beside them the symbols that are in no layer only because a layer could not answer about them — those are judged against no allow-list and may belong to that layer. It is information, not a gap: the finding is reported at **info** severity, so it never fails the run, whatever `fail_on` says, and it is published whatever the `coverage` mode — it says whether membership is right, not how much of the code the layers cover. One finding per affected view splits each count into analysed classes and symbols outside the analysed paths, names every layer that could not answer with how many symbols it left in doubt, and gives examples of each kind — at most 10 of each, by name:
 
 ```
 3 assigned symbol(s) rest on a layer the run could not fully decide (1 analysed class(es), 2 outside the
@@ -1110,10 +1110,10 @@ Errors under `--format=json` replace the response with the standard error envelo
 
 ### Options { #layer-violation-options }
 
-| Option     | Default   | Description                                                                                                                                                            |
-| ---------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `enabled`  | `true`    | Enable or disable this rule. When disabled, the rule short-circuits before walking the dependency graph. The rule is also a no-op when `architecture.layers` is empty. |
-| `severity` | `warning` | Severity used for every reported `architecture.layer-violation`. Allowed values: `info`, `warning`, `error`.                                                           |
+| Option     | Default   | Description                                                                                                                  |
+| ---------- | --------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`  | `true`    | Enable or disable this rule. It has no work without a declared view. An explicitly empty effective `layers` list is invalid. |
+| `severity` | `warning` | Severity used for every reported `architecture.layer-violation`. Allowed values: `info`, `warning`, `error`.                 |
 
 ```yaml
 rules:

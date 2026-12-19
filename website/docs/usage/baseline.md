@@ -209,7 +209,7 @@ bin/qmx baseline:update baseline.json src/ --accept-new=architecture.layer-viola
 bin/qmx baseline:update baseline.json src/ --record-exclusions
 ```
 
-For `architecture.layer-violation` and `architecture.internal-access`, a scan of the source file can show an edge but miss other declarations of the target class. If this reduces the count, `baseline:update` reports the group as not compared and keeps its limit. Run the update over the recorded scope to confirm a reduction.
+For `architecture.layer-violation` and `architecture.internal-access`, a scan of the source file can show an edge but miss other declarations of the target class. An update covering less than the recorded scope normally exits with code 3. With `--force`, a lower count on that partial run is marked `not compared` and the limit stays unchanged. Run the update over the recorded scope to confirm a reduction.
 
 Ordinary update only tightens existing accepted groups. Its recorded-scope guard
 can be bypassed with --force, which cannot establish comparability or permit
@@ -282,8 +282,10 @@ unknown keys are not carried. Entry selectors change when channel identity chang
 An empty `--channel=` refuses with exit 3.
 
 ```bash
-bin/qmx baseline:explain 'class:App\OrderService' src/ --baseline=baseline.json
+bin/qmx baseline:explain 'declaration:class:App\OrderService@src/OrderService.php' src/ --baseline=baseline.json
 ```
+
+Copy the exact subject from the report. For a measured layer finding, `View:` identifies the policy beside `Occurrence:`. If only the stored entry remains, its occurrence key cannot recover the view name.
 
 Separate baseline and now lines show independent acceptance and current evidence,
 including without a baseline or with an inert entry. Current states are reported,
