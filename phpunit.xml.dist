@@ -68,6 +68,7 @@
             <directory>tests/Analysis/Finding/Integration</directory>
             <directory>tests/Analysis/Configuration/Integration</directory>
             <directory>tests/Analysis/Evidence/Measurement/Integration</directory>
+            <directory>tests/Analysis/Evidence/CircularDependency/Integration</directory>
             <directory>tests/Analysis/Evidence/CodeSmell/Integration</directory>
             <directory>tests/Analysis/Evidence/Cohesion/Integration</directory>
             <directory>tests/Analysis/Evidence/Complexity/Integration</directory>

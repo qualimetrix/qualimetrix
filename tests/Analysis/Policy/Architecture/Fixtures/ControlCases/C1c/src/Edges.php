@@ -6,7 +6,6 @@ namespace App\Billing;
 
 final class Amount {}
 
-
 final class Rate
 {
     public \App\Orders\Cart $value0;
@@ -16,7 +15,6 @@ namespace App\Orders;
 
 final class Cart {}
 
-
 final class Checkout
 {
     public \App\Shipping\Parcel $value0;
@@ -25,7 +23,6 @@ final class Checkout
 namespace App\Shipping;
 
 final class Parcel {}
-
 
 final class Fee
 {

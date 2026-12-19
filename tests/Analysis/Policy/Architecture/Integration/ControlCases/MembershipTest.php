@@ -53,8 +53,9 @@ final class MembershipTest extends TestCase
         $case = self::ROOT . 'C3c';
         $ignored = $run->run($case, 'qmx.yaml');
         self::assertSame(2, $ignored->exitCode, $ignored->stderr);
-        self::assertSame(['architecture.potential-shadow'], array_column($ignored->diagnostics, 'channel'));
+        self::assertSame(['architecture.potential-shadow', 'architecture.unreachable-layer'], array_column($ignored->diagnostics, 'channel'));
         self::assertStringContainsString('shadows layer "codes"', $ignored->diagnostics[0]['message']);
+        self::assertStringContainsString('Layer "codes" was never matched', $ignored->diagnostics[1]['message']);
 
         $covered = $run->run($case, 'coverage.yaml');
         self::assertSame(2, $covered->exitCode, $covered->stderr);
@@ -62,6 +63,7 @@ final class MembershipTest extends TestCase
             'architecture.coverage-gap',
             'architecture.potential-shadow',
             'architecture.unassigned-class',
+            'architecture.unreachable-layer',
         ], array_column($covered->diagnostics, 'channel'));
         $rows = array_column($covered->diagnostics, null, 'channel');
         $gap = $rows['architecture.coverage-gap']['message'];

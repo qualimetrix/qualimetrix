@@ -6,7 +6,6 @@ namespace App\Billing;
 
 final class Amount {}
 
-
 final class Rate
 {
     public \App\Bridge\Link $value0;
@@ -22,7 +21,6 @@ final class Link
 namespace App\Orders;
 
 final class Cart {}
-
 
 final class Checkout
 {

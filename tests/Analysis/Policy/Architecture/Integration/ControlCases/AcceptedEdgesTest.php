@@ -27,7 +27,7 @@ final class AcceptedEdgesTest extends TestCase
         self::assertSame(0, $result->exitCode, $result->stderr);
         self::assertSame([], $result->staleEntries);
         self::assertSame([
-            [self::CHANNEL, '', 'App\Billing\Discounts', 'class:App\Orders\Channel', 'property_type', 18],
+            [self::CHANNEL, '', 'App\Billing\Discounts', 'class:App\Orders\Channel', 'property_type', 16],
         ], $result->findings);
     }
 
@@ -57,7 +57,7 @@ final class AcceptedEdgesTest extends TestCase
         $result = $run->run(self::ROOT . 'C6a', 'qmx.yaml', $baseline);
         self::assertSame(0, $result->exitCode, $result->stderr);
         self::assertSame([
-            [self::CHANNEL, '', 'App\Billing\E', 'class:App\Orders\F', 'property_type', 18],
+            [self::CHANNEL, '', 'App\Billing\E', 'class:App\Orders\F', 'property_type', 16],
         ], $result->findings);
         self::assertCount(1, $result->staleEntries);
         self::assertStringContainsString('App\Billing\A', $result->staleEntries[0]);
@@ -102,7 +102,7 @@ final class AcceptedEdgesTest extends TestCase
         $result = $run->run(self::ROOT . 'C6d', 'qmx.yaml');
         self::assertSame(0, $result->exitCode, $result->stderr);
         self::assertSame([
-            [self::CHANNEL, '', 'App\Orders\Checkout', 'class:App\Billing\Amount', 'property_type', 88],
+            [self::CHANNEL, '', 'App\Orders\Checkout', 'class:App\Billing\Amount', 'property_type', 83],
         ], $result->findings);
     }
 }

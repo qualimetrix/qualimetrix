@@ -23,11 +23,11 @@ final class DeclaredBoundariesTest extends TestCase
         $tariff = [self::CHANNEL, '', 'App\Billing\TariffPolicy', 'class:App\Orders\SurchargeRule', 'property_type', 9];
         yield 'C1a mutual subjects without a class cycle' => ['C1a', [$tariff]];
         yield 'C1c triangle' => ['C1c', [
-            [self::CHANNEL, '', 'App\Shipping\Fee', 'class:App\Billing\Amount', 'property_type', 32],
+            [self::CHANNEL, '', 'App\Shipping\Fee', 'class:App\Billing\Amount', 'property_type', 29],
         ]];
         yield 'C1d two cycles sharing orders' => ['C1d', [
             $tariff,
-            [self::CHANNEL, '', 'App\Shipping\Fee', 'class:App\Orders\SurchargeRule', 'property_type', 38],
+            [self::CHANNEL, '', 'App\Shipping\Fee', 'class:App\Orders\SurchargeRule', 'property_type', 34],
         ]];
         yield 'C1e unassigned bridge' => ['C1e', []];
         yield 'C1f cross-instance glob' => ['C1f', []];

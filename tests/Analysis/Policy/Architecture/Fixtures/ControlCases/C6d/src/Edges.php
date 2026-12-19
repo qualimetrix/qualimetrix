@@ -6,7 +6,6 @@ namespace App\Billing;
 
 final class Amount {}
 
-
 final class Rate0
 {
     public \App\Orders\Cart0 $value0;
@@ -20,7 +19,6 @@ final class Rate0
     public \App\Orders\Cart8 $value8;
     public \App\Orders\Cart9 $value9;
 }
-
 
 final class Rate1
 {
@@ -36,7 +34,6 @@ final class Rate1
     public \App\Orders\Cart9 $value9;
 }
 
-
 final class Rate2
 {
     public \App\Orders\Cart0 $value0;
@@ -51,7 +48,6 @@ final class Rate2
     public \App\Orders\Cart9 $value9;
 }
 
-
 final class Rate3
 {
     public \App\Orders\Cart0 $value0;
@@ -65,7 +61,6 @@ final class Rate3
     public \App\Orders\Cart8 $value8;
     public \App\Orders\Cart9 $value9;
 }
-
 
 final class Rate4
 {
@@ -88,32 +83,22 @@ final class Checkout
     public \App\Billing\Amount $value0;
 }
 
-
 final class Cart0 {}
-
 
 final class Cart1 {}
 
-
 final class Cart2 {}
-
 
 final class Cart3 {}
 
-
 final class Cart4 {}
-
 
 final class Cart5 {}
 
-
 final class Cart6 {}
-
 
 final class Cart7 {}
 
-
 final class Cart8 {}
-
 
 final class Cart9 {}

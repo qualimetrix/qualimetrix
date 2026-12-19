@@ -14,8 +14,6 @@ namespace App\Orders;
 
 final class B {}
 
-
 final class D {}
-
 
 final class F {}

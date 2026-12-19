@@ -22,6 +22,8 @@ final readonly class ControlCaseRun
     {
         $tester = $this->check($case, $config, $baseline, 'json');
         $payload = self::json($tester);
+        Assert::assertTrue($payload['coverage']['complete']);
+        Assert::assertFalse($payload['violationsMeta']['truncated']);
         $rows = $payload['violations'] ?? null;
         Assert::assertIsList($rows);
         $findings = $diagnostics = $stale = [];
@@ -100,6 +102,9 @@ final readonly class ControlCaseRun
             '--format' => $format,
             '--only-rule' => ['architecture.*', 'baseline.unused-entry'],
         ];
+        if ($format === 'json') {
+            $input['--format-opt'] = ['limit=0'];
+        }
         if ($baseline !== null) {
             $input['--baseline'] = $baseline;
         }

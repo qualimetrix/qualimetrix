@@ -2661,6 +2661,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Configuration\Unit\SelectorYamlDecoderTest::itRefusesEveryMalformedYamlSelectorEntry"multiple kinds"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\SelectorYamlDecoderTest::itRefusesEveryMalformedYamlSelectorEntry"non-string value"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\SelectorYamlDecoderTest::itRefusesEveryMalformedYamlSelectorEntry"unknown kind"
+ - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\ControlCases\AcceptedCyclesTest::itAcceptsTheC6eShortcutInsideAnExistingCycle
+ - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\ControlCases\AcceptedCyclesTest::itReplacesBothC6fCyclesWithOneFindingWhosePathOmitsTheJoiningEdge
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CircularDependencyAnalysisTest::itFiltersByTheIgnoredRelationsOfTheRunsResolvedOptions
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CircularDependencyAnalysisTest::itJudgesSizeCeilingAndDirectSeverityOnTheFilteredGraph
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CircularDependencyAnalysisTest::itReplacesResultsAcrossSequentialPrepares
@@ -8926,6 +8928,29 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\CaptureBindingIntegrationTest::itKeepsAllowCrossInstanceIntactThroughYamlConfigLoaderNormalization
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\CaptureBindingIntegrationTest::itLetsAllowCrossInstancePermitCrossModuleEdges
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\CaptureBindingIntegrationTest::itPassesSameModuleEdgesAndViolatesCrossModuleEdges
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ControlCases\AcceptedEdgesTest::itAcceptsTheSameC2bEdgeAcrossIndependentConfigs
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ControlCases\AcceptedEdgesTest::itDetectsBothSidesOfTheC6aSwapAtConstantDebtCount
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ControlCases\AcceptedEdgesTest::itDoesNotAcceptTheSecondC1bPairInTheSameDirection
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ControlCases\AcceptedEdgesTest::itPromotesBothC6bSitesButOmitsTheirLinesInText
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ControlCases\AcceptedEdgesTest::itReportsOnlyTheC6dBackEdgeOverFiftyAllowedPairs
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ControlCases\ConsumerGraphTest::itAggregatesTheThreeC4bRoutesAndBothDtosAtControllerLevel
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ControlCases\ConsumerGraphTest::itExportsBothC4aConsumersAndTheReadersOwnDependency
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ControlCases\ConsumerGraphTest::itOnlySeesTheC4cPreviewConsumerWhenTestsAreInScope
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ControlCases\DeclaredBoundariesTest::itJudgesOnlyTheForbiddenClassEdges"C1a mutual subjects without a class cycle"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ControlCases\DeclaredBoundariesTest::itJudgesOnlyTheForbiddenClassEdges"C1c triangle"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ControlCases\DeclaredBoundariesTest::itJudgesOnlyTheForbiddenClassEdges"C1d two cycles sharing orders"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ControlCases\DeclaredBoundariesTest::itJudgesOnlyTheForbiddenClassEdges"C1e unassigned bridge"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ControlCases\DeclaredBoundariesTest::itJudgesOnlyTheForbiddenClassEdges"C1f cross-instance glob"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ControlCases\DeclaredBoundariesTest::itJudgesOnlyTheForbiddenClassEdges"C2a role and subject cross product"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ControlCases\DeclaredBoundariesTest::itJudgesOnlyTheForbiddenClassEdges"C5a contract before implementation"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ControlCases\DeclaredBoundariesTest::itJudgesOnlyTheForbiddenClassEdges"C5b mutual ports"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ControlCases\DeclaredBoundariesTest::itReportsC5cRelationTokensAndTheirHumanDescriptions
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ControlCases\GitMembershipTest::itLosesTheC7aViolationWhenThePolicyMovesIntoOrders
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ControlCases\GitMembershipTest::itReportsC6cAsStaleAndNewWithoutAMoveEvent
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ControlCases\GitMembershipTest::itReportsNothingForTheNewC7bPolicyInOrders
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ControlCases\MembershipTest::itKeepsC3aChildrenWithTheirDeclaredOwner
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ControlCases\MembershipTest::itRejectsC3bAsUnreachableWhenTheWildcardStopsAtDomain
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ControlCases\MembershipTest::itSeparatesC3cShadowCoverageAndAnalysedDeclarations
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\FailClosedModularTopologyIntegrationTest::itDetectsAnActualClassCycleInsideOneDeclaredModule
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\FailClosedModularTopologyIntegrationTest::itDoesNotAutoEnrollAnUnlistedChildModule
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\FailClosedModularTopologyIntegrationTest::itFailsCoverageForAnIsolatedUncoveredClassWithAnEmptyGraph
