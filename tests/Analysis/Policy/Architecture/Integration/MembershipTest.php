@@ -2,20 +2,22 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ControlCases;
+namespace Qualimetrix\Tests\Analysis\Policy\Architecture\Integration;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
 use Qualimetrix\Infrastructure\Console\LayerAssignment\LayerAssignmentCommand;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ControlCaseRun;
 
+#[CoversClass(ArchitecturePolicy::class)]
 #[CoversClass(CheckCommand::class)]
 #[CoversClass(LayerAssignmentCommand::class)]
 final class MembershipTest extends TestCase
 {
-    private const string ROOT = __DIR__ . '/../../Fixtures/ControlCases/';
+    private const string ROOT = __DIR__ . '/../Fixtures/ControlCases/';
 
     #[Test]
     public function itKeepsC3aChildrenWithTheirDeclaredOwner(): void

@@ -2,20 +2,22 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\ControlCases;
+namespace Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Evidence\CircularDependency\CircularDependencyRule;
 use Qualimetrix\Infrastructure\Console\Baseline\Generation\BaselineGenerateCommand;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ControlCaseRun;
 
+#[CoversClass(CircularDependencyRule::class)]
 #[CoversClass(BaselineGenerateCommand::class)]
 #[CoversClass(CheckCommand::class)]
 final class AcceptedCyclesTest extends TestCase
 {
-    private const string ROOT = __DIR__ . '/../../Fixtures/ControlCases/';
+    private const string ROOT = __DIR__ . '/../Fixtures/ControlCases/';
     private const array CYCLE = ['architecture.circular-dependency', '', '(project)', null, null, null];
 
     #[Test]

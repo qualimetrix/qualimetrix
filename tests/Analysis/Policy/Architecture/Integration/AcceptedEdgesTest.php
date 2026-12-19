@@ -2,20 +2,22 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ControlCases;
+namespace Qualimetrix\Tests\Analysis\Policy\Architecture\Integration;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule;
 use Qualimetrix\Infrastructure\Console\Baseline\Generation\BaselineGenerateCommand;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ControlCaseRun;
 
+#[CoversClass(LayerViolationRule::class)]
 #[CoversClass(BaselineGenerateCommand::class)]
 #[CoversClass(CheckCommand::class)]
 final class AcceptedEdgesTest extends TestCase
 {
-    private const string ROOT = __DIR__ . '/../../Fixtures/ControlCases/';
+    private const string ROOT = __DIR__ . '/../Fixtures/ControlCases/';
     private const string CHANNEL = 'architecture.layer-violation';
 
     #[Test]

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ControlCases;
+namespace Qualimetrix\Tests\Infrastructure\Console\Integration;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
@@ -13,7 +13,7 @@ use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ControlCaseRun;
 #[CoversClass(GraphExportCommand::class)]
 final class ConsumerGraphTest extends TestCase
 {
-    private const string ROOT = __DIR__ . '/../../Fixtures/ControlCases/';
+    private const string ROOT = __DIR__ . '/../../../Analysis/Policy/Architecture/Fixtures/ControlCases/';
 
     #[Test]
     public function itExportsBothC4aConsumersAndTheReadersOwnDependency(): void
