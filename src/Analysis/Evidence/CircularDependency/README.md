@@ -1,6 +1,6 @@
 # Circular-dependency evidence
 
-`Analysis\\Evidence\\CircularDependency` owns the SCC detector, immutable cycle
+`Analysis\\Evidence\\CircularDependency` owns class cycle detection, immutable cycle
 values, `architecture.circular-dependency`, and its per-run prepared result.
 `CircularDependencyPreparationInterface::GRAPH_ONLY_PRODUCERS` declares
 that the cycle producer needs graph evidence without numeric metrics.
@@ -25,13 +25,14 @@ payloads, serialization, or cache entries. `prepare()` is the analysis's only
 source of cycles; tests hand it exact cycles through a detector double, never
 through a setter on the product class.
 
-`CircularDependencyDetector` walks the graph with Tarjan's algorithm over an
-explicit stack of frames, not the call stack: the walk is as deep as the
-longest dependency chain, and a recursive walk hit Xdebug's nesting limit on a
-chain of a few hundred classes. The displayed cycle path is a breadth-first
-search that keeps each node's predecessor rather than a copy of its path, so a
-long cycle is found in linear rather than quadratic time. Neither change moves
-the output: members, representative, path and order are what they were.
+`CircularDependencyDetector` supplies canonical class keys and reads admitted
+dependency targets on demand. The graph and symbol lookup stay local to
+`detect()`. `Core\Graph\StronglyConnectedComponents::of()` returns components
+in representative order, with the smallest key first in each component.
+The detector skips singletons and restricts `Core\Graph\ShortestCycle::through()`
+to the current component. Core deduplicates and orders neighbours to break
+ties between shortest paths through the representative. The detector resolves
+both the full membership and the displayed path back to `SymbolPath` values.
 
 `ignore-relations` lists dependency kinds, or the aliases layer `relations:`
 accepts, whose records do not form cycles. The preparation reads it from the

@@ -2676,6 +2676,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Configuration\Unit\SelectorYamlDecoderTest::itRefusesEveryMalformedYamlSelectorEntry"unknown kind"
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\AcceptedCyclesTest::itAcceptsTheC6eShortcutInsideAnExistingCycle
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\AcceptedCyclesTest::itReplacesBothC6fCyclesWithOneFindingWhosePathOmitsTheJoiningEdge
+ - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CircularDependencyAnalysisTest::itDiscardsEarlierCyclesWhenTraversalFails
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CircularDependencyAnalysisTest::itFiltersByTheIgnoredRelationsOfTheRunsResolvedOptions
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CircularDependencyAnalysisTest::itJudgesSizeCeilingAndDirectSeverityOnTheFilteredGraph
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CircularDependencyAnalysisTest::itReplacesResultsAcrossSequentialPrepares
@@ -12746,6 +12747,12 @@ Available tests:
  - Qualimetrix\Tests\Core\Unit\Ast\SuperglobalReadTest::itRecognizesOnlyFiniteAstNames"unknown GLOBALS key"
  - Qualimetrix\Tests\Core\Unit\Ast\SuperglobalReadTest::itRecognizesOnlyFiniteAstNames"unknown name"
  - Qualimetrix\Tests\Core\Unit\Ast\SuperglobalReadTest::itRecognizesOnlyFiniteAstNames"unknown variable variable"
+ - Qualimetrix\Tests\Core\Unit\Graph\DirectedGraphTest::itBreaksShortestTiesByTheWholePathRegardlessOfInputOrder
+ - Qualimetrix\Tests\Core\Unit\Graph\DirectedGraphTest::itFollowsSuccessorOnlyNodesAndIgnoresRepeatedGeneratorKeys
+ - Qualimetrix\Tests\Core\Unit\Graph\DirectedGraphTest::itHandlesEmptyInputsAndIgnoresSelfLoopsForCycles
+ - Qualimetrix\Tests\Core\Unit\Graph\DirectedGraphTest::itKeepsOpaqueStringIdentitiesAndOrdersThemByBytes
+ - Qualimetrix\Tests\Core\Unit\Graph\DirectedGraphTest::itMatchesMutualReachabilityAndSimpleCyclesOnEveryThreeNodeGraph
+ - Qualimetrix\Tests\Core\Unit\Graph\DirectedGraphTest::itTraversesATenThousandNodeChainAndRing
  - Qualimetrix\Tests\Core\Unit\Observation\WorseDirectionTest::itAbsorbsMovementInsideTheEpsilonBand
  - Qualimetrix\Tests\Core\Unit\Observation\WorseDirectionTest::itAbsorbsMovementInsideTheEpsilonBandWhenLowerIsWorse
  - Qualimetrix\Tests\Core\Unit\Observation\WorseDirectionTest::itDecidesGroupAcceptanceWhenHigherIsWorse

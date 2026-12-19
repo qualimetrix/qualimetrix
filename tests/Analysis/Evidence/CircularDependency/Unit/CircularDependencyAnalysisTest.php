@@ -20,10 +20,35 @@ use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGrap
 use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\CycleRuleConfiguration;
 use ReflectionClass;
 use ReflectionMethod;
+use RuntimeException;
 
 #[CoversClass(CircularDependencyAnalysis::class)]
 final class CircularDependencyAnalysisTest extends TestCase
 {
+    #[Test]
+    public function itDiscardsEarlierCyclesWhenTraversalFails(): void
+    {
+        $analysis = new CircularDependencyAnalysis(new CircularDependencyDetector(), CycleRuleConfiguration::authored());
+        $graph = AdjacencyGraphBuilder::build(['A' => ['B'], 'B' => ['A']]);
+        $analysis->prepare($graph);
+        self::assertCount(1, $analysis->all());
+
+        $broken = self::createStub(DependencyGraphInterface::class);
+        $broken->method('getAllClasses')->willReturn($graph->getAllClasses());
+        $failure = new RuntimeException('Cannot read neighbours');
+        $broken->method('getClassDependencies')->willThrowException($failure);
+        try {
+            $analysis->prepare($broken);
+            self::fail('Traversal failure must reach the caller.');
+        } catch (RuntimeException $error) {
+            self::assertSame($failure, $error);
+        }
+
+        self::assertSame([], $analysis->all());
+        $analysis->prepare(AdjacencyGraphBuilder::empty());
+        self::assertSame([], $analysis->all());
+    }
+
     #[Test]
     public function itResetsPreparedCyclesWithoutTraversingTheGraph(): void
     {
