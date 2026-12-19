@@ -5,67 +5,60 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment;
 
 use LogicException;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignment;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentMatch;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignments;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentShadowVerdict;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\AnalysedDeclarations;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerMatch;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerShadowing;
-use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
 /** Projects prepared layer state into the facts carried by a debug assignment. */
 final readonly class LayerAssignmentProjection
 {
-    /** @var list<LayerAssignmentMatch> */
-    public array $matches;
-
-    public bool $layersDeclared;
-
-    /** @var list<string> */
-    public array $undecidedLayers;
-
-    /** @var list<string> */
-    public array $chainStopsAt;
-
-    /** @var list<string> */
-    public array $contenders;
-
-    public ?string $establishedLayer;
-
-    /** @var list<LayerAssignmentShadowVerdict> */
-    public array $shadowVerdicts;
-
-    public ?string $declaredSpelling;
-
-    public bool $edgeEndOnly;
-
-    /** @param list<SymbolPath> $analysedClasses */
-    public function __construct(
-        ViewDefinition $configuration,
+    /**
+     * @param list<SymbolPath> $analysedClasses
+     *
+     * @qmx-ignore code-smell.boolean-argument -- policyDisabled records the resolved producer selection for the entire subject.
+     */
+    public static function inspect(
+        ViewSet $views,
+        ClassContextFactory $contexts,
         array $analysedClasses,
         SymbolPath $subject,
-    ) {
-        $registry = $configuration->registry();
-        $declaredSpelling = $registry->contextFactory()->knownTypes()->observedSpellingOf(self::fqnFor($subject));
-        $declaredSubject = $declaredSpelling === null ? $subject : SymbolPath::fromClassFqn($declaredSpelling);
-        $established = $registry->establishedMatches($declaredSubject);
+        bool $policyDisabled,
+    ): LayerAssignments {
+        $spelling = $contexts->knownTypes()->observedSpellingOf(self::fqnFor($subject));
+        $edgeEndOnly = $spelling !== null && !AnalysedDeclarations::of($analysedClasses)->contains($spelling);
+        $observed = $spelling === null ? $subject : SymbolPath::fromClassFqn($spelling);
+        $byView = [];
+        foreach ($views->all() as $view) {
+            $registry = $view->registry();
+            $established = $registry->establishedMatches($observed);
+            $byView[$view->name()] = new LayerAssignment(
+                array_map(self::assignmentMatch(...), $registry->resolveAll($observed)),
+                !$view->isEmpty(),
+                $registry->undecidedLayers($observed),
+                $registry->chainStopsAt($observed),
+                $registry->contenders($observed),
+                ($established[0] ?? null)?->layerName,
+                array_map(
+                    static fn($verdict): LayerAssignmentShadowVerdict => new LayerAssignmentShadowVerdict(
+                        self::assignmentMatch($verdict->later),
+                        $verdict->exemption,
+                    ),
+                    LayerShadowing::verdicts($established),
+                ),
+                $spelling,
+                $policyDisabled,
+                $edgeEndOnly,
+            );
+        }
 
-        $this->matches = array_map(self::assignmentMatch(...), $registry->resolveAll($declaredSubject));
-        $this->layersDeclared = !$configuration->isEmpty();
-        $this->undecidedLayers = $registry->undecidedLayers($declaredSubject);
-        $this->chainStopsAt = $registry->chainStopsAt($declaredSubject);
-        $this->contenders = $registry->contenders($declaredSubject);
-        $this->establishedLayer = ($established[0] ?? null)?->layerName;
-        $this->shadowVerdicts = array_map(
-            static fn($verdict): LayerAssignmentShadowVerdict => new LayerAssignmentShadowVerdict(
-                self::assignmentMatch($verdict->later),
-                $verdict->exemption,
-            ),
-            LayerShadowing::verdicts($established),
-        );
-        $this->declaredSpelling = $declaredSpelling;
-        $this->edgeEndOnly = $declaredSpelling !== null
-            && !AnalysedDeclarations::of($analysedClasses)->contains($declaredSpelling);
+        return new LayerAssignments($spelling, $edgeEndOnly, $policyDisabled, $byView);
     }
 
     private static function assignmentMatch(LayerMatch $match): LayerAssignmentMatch

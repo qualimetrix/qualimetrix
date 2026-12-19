@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
@@ -99,6 +100,47 @@ final class LayerAssignmentCommandTest extends TestCase
         // Restore the original memory_limit so tests that exercise the
         // RuntimeConfigurator hook don't leak ini state into subsequent tests.
         ini_set('memory_limit', $this->originalMemoryLimit);
+    }
+
+    #[Test]
+    public function itProjectsAllViewsInDeclarationOrderOrOnlyTheRequestedView(): void
+    {
+        $this->declareClasses(['App\\Service\\Foo']);
+        $config = $this->tempDir . '/views.yaml';
+        file_put_contents($config, <<<'YAML'
+            paths: [source]
+            architecture:
+              views:
+                roles:
+                  layers: [{name: service, patterns: ['App\Service\**']}]
+                contexts:
+                  layers: [{name: service, patterns: ['Other\**']}]
+            YAML);
+        $args = ['fqn' => 'app\\service\\foo', '--config' => $config];
+        $tester = $this->newTester();
+        self::assertSame(Command::SUCCESS, $tester->execute($args + ['--format' => 'json']), $tester->getDisplay());
+        $all = json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame('App\\Service\\Foo', $all['fqn']);
+        self::assertSame(['roles', 'contexts'], array_column($all['views'], 'view'));
+        self::assertSame('service', $all['views'][0]['assigned']['layer']);
+        self::assertNull($all['views'][1]['assigned']);
+
+        $tester = $this->newTester();
+        self::assertSame(Command::SUCCESS, $tester->execute($args + ['--view' => 'contexts', '--format' => 'json']));
+        $selected = json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame([$all['views'][1]], $selected['views']);
+
+        $tester = $this->newTester();
+        self::assertSame(Command::SUCCESS, $tester->execute($args));
+        self::assertStringContainsString('View "roles":', $tester->getDisplay());
+        self::assertStringContainsString('View "contexts":', $tester->getDisplay());
+        self::assertSame(1, substr_count($tester->getDisplay(), 'Docs:'));
+
+        $tester = $this->newTester();
+        self::assertSame(ConsoleExitCode::Refusal->value, $tester->execute($args + ['--view' => 'Roles', '--format' => 'json']));
+        $error = json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertArrayHasKey('error', $error);
+        self::assertArrayNotHasKey('views', $error);
     }
 
     #[Test]
@@ -376,7 +418,7 @@ final class LayerAssignmentCommandTest extends TestCase
         self::assertSame(Command::SUCCESS, $exit, $tester->getErrorOutput());
         $decoded = json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
         self::assertSame('Vendor\\Lib\\Thing', $decoded['fqn']);
-        self::assertSame('vendor', $decoded['assigned']['layer']);
+        self::assertSame('vendor', $decoded['views'][0]['assigned']['layer']);
         self::assertTrue($decoded['edgeEndOnly']);
     }
 
@@ -557,7 +599,7 @@ final class LayerAssignmentCommandTest extends TestCase
         self::assertSame(Command::SUCCESS, $json->execute($arguments + ['--format' => 'json']));
         $decoded = json_decode($json->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
         self::assertTrue($decoded['policyDisabled']);
-        self::assertArrayNotHasKey('reported', $decoded['shadowed'][0] ?? []);
+        self::assertArrayNotHasKey('reported', $decoded['views'][0]['shadowed'][0] ?? []);
     }
 
     #[Test]
@@ -972,25 +1014,28 @@ final class LayerAssignmentCommandTest extends TestCase
 
         self::assertSame([
             'fqn' => 'App\\Service\\Foo',
-            'assigned' => [
-                'layer' => 'any-foo',
-                'criteria' => ['pattern "App\\**\\Foo"'],
-            ],
-            'contendingMatches' => [],
-            'shadowed' => [
-                [
-                    'layer' => 'service',
-                    'criteria' => ['pattern "App\\Service\\**"'],
-                    'reported' => true,
-                ],
-            ],
-            'shadowedBy' => 'any-foo',
-            'undecided' => [],
-            'contenders' => [],
-            'chainStopsAt' => [],
-            'hasLayers' => true,
             'policyDisabled' => false,
             'edgeEndOnly' => false,
+            'views' => [[
+                'view' => 'default',
+                'assigned' => [
+                    'layer' => 'any-foo',
+                    'criteria' => ['pattern "App\\**\\Foo"'],
+                ],
+                'contendingMatches' => [],
+                'shadowed' => [
+                    [
+                        'layer' => 'service',
+                        'criteria' => ['pattern "App\\Service\\**"'],
+                        'reported' => true,
+                    ],
+                ],
+                'shadowedBy' => 'any-foo',
+                'undecided' => [],
+                'contenders' => [],
+                'chainStopsAt' => [],
+                'hasLayers' => true,
+            ]],
         ], $decoded);
     }
 
@@ -1030,10 +1075,10 @@ final class LayerAssignmentCommandTest extends TestCase
         self::assertStringContainsString('pattern "App\\Service\\**"', $textOutput);
 
         // Same facts, read from the JSON payload.
-        self::assertSame('any-foo', $decoded['assigned']['layer']);
-        self::assertSame(['pattern "App\\**\\Foo"'], $decoded['assigned']['criteria']);
-        self::assertSame('service', $decoded['shadowed'][0]['layer']);
-        self::assertSame(['pattern "App\\Service\\**"'], $decoded['shadowed'][0]['criteria']);
+        self::assertSame('any-foo', $decoded['views'][0]['assigned']['layer']);
+        self::assertSame(['pattern "App\\**\\Foo"'], $decoded['views'][0]['assigned']['criteria']);
+        self::assertSame('service', $decoded['views'][0]['shadowed'][0]['layer']);
+        self::assertSame(['pattern "App\\Service\\**"'], $decoded['views'][0]['shadowed'][0]['criteria']);
     }
 
     #[Test]
@@ -1059,21 +1104,24 @@ final class LayerAssignmentCommandTest extends TestCase
 
         self::assertSame([
             'fqn' => 'Other\\Place\\Thing',
-            'assigned' => null,
-            'contendingMatches' => [],
-            'shadowed' => [],
-            'shadowedBy' => null,
-            'undecided' => [],
-            'contenders' => [],
-            'chainStopsAt' => [],
-            'hasLayers' => true,
             'policyDisabled' => false,
             'edgeEndOnly' => false,
+            'views' => [[
+                'view' => 'default',
+                'assigned' => null,
+                'contendingMatches' => [],
+                'shadowed' => [],
+                'shadowedBy' => null,
+                'undecided' => [],
+                'contenders' => [],
+                'chainStopsAt' => [],
+                'hasLayers' => true,
+            ]],
         ], $decoded);
     }
 
     #[Test]
-    public function itReportsHasLayersFalseWhenNoLayersAreDeclared(): void
+    public function itReportsAnEmptyViewListWhenNoLayersAreDeclared(): void
     {
         $emptyPath = $this->sourcePath();
         $this->declareClasses(['Anything\\At\\All']);
@@ -1089,9 +1137,16 @@ final class LayerAssignmentCommandTest extends TestCase
 
         self::assertSame(Command::SUCCESS, $exit);
         $decoded = json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
-        self::assertFalse($decoded['hasLayers']);
-        self::assertNull($decoded['assigned']);
-        self::assertSame([], $decoded['shadowed']);
+        self::assertSame('Anything\\At\\All', $decoded['fqn']);
+        self::assertSame([], $decoded['views']);
+
+        foreach (['default', 'other'] as $view) {
+            $tester = $this->newTester();
+            self::assertSame(ConsoleExitCode::Refusal->value, $tester->execute([
+                'fqn' => 'Anything\\At\\All', '--config' => $configPath, '--view' => $view,
+            ]));
+            self::assertStringContainsString('Unknown architecture view "' . $view . '"', $tester->getDisplay());
+        }
     }
 
     #[Test]
@@ -1279,8 +1334,8 @@ final class LayerAssignmentCommandTest extends TestCase
         ]);
         $decoded = json_decode($json->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
         self::assertIsArray($decoded);
-        self::assertSame([], $decoded['undecided']);
-        self::assertSame([], $decoded['chainStopsAt']);
+        self::assertSame([], $decoded['views'][0]['undecided']);
+        self::assertSame([], $decoded['views'][0]['chainStopsAt']);
     }
 
     #[Test]
@@ -1329,9 +1384,9 @@ final class LayerAssignmentCommandTest extends TestCase
         $json->execute(['fqn' => 'App\\Web\\OrderController', '--config' => $configPath, '--format' => 'json']);
         $decoded = json_decode($json->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
         self::assertIsArray($decoded);
-        self::assertSame([], $decoded['shadowed']);
-        self::assertNull($decoded['shadowedBy']);
-        self::assertSame(['app', 'repos'], $decoded['contenders']);
+        self::assertSame([], $decoded['views'][0]['shadowed']);
+        self::assertNull($decoded['views'][0]['shadowedBy']);
+        self::assertSame(['app', 'repos'], $decoded['views'][0]['contenders']);
     }
 
     #[Test]
@@ -1354,11 +1409,11 @@ final class LayerAssignmentCommandTest extends TestCase
         $json->execute(['fqn' => 'App\\Web\\OrderController', '--config' => $configPath, '--format' => 'json']);
         $decoded = json_decode($json->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
         self::assertIsArray($decoded);
-        self::assertSame('app', $decoded['assigned']['layer']);
-        self::assertSame('repos', $decoded['shadowedBy']);
+        self::assertSame('app', $decoded['views'][0]['assigned']['layer']);
+        self::assertSame('repos', $decoded['views'][0]['shadowedBy']);
         self::assertSame(
             [['layer' => 'legacy', 'criteria' => ['pattern "App\\Web\\OrderController"'], 'reported' => true]],
-            $decoded['shadowed'],
+            $decoded['views'][0]['shadowed'],
         );
     }
 
@@ -1386,13 +1441,13 @@ final class LayerAssignmentCommandTest extends TestCase
         $json->execute(['fqn' => 'App\\Web\\OrderController', '--config' => $configPath, '--format' => 'json']);
         $decoded = json_decode($json->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
         self::assertIsArray($decoded);
-        self::assertNull($decoded['shadowedBy']);
-        self::assertSame([], $decoded['shadowed']);
+        self::assertNull($decoded['views'][0]['shadowedBy']);
+        self::assertSame([], $decoded['views'][0]['shadowed']);
         self::assertSame(
             [['layer' => 'infra', 'criteria' => ['pattern "App\\**"'], 'reported' => false]],
-            $decoded['contendingMatches'],
+            $decoded['views'][0]['contendingMatches'],
         );
-        self::assertSame([], $decoded['contenders']);
+        self::assertSame([], $decoded['views'][0]['contenders']);
     }
 
     #[Test]
@@ -1421,17 +1476,17 @@ final class LayerAssignmentCommandTest extends TestCase
         $json->execute(['fqn' => 'App\\Web\\OrderController', '--config' => $configPath, '--format' => 'json']);
         $decoded = json_decode($json->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
         self::assertIsArray($decoded);
-        self::assertSame('app', $decoded['assigned']['layer']);
+        self::assertSame('app', $decoded['views'][0]['assigned']['layer']);
         self::assertSame([
             ['layer' => 'repo2', 'criteria' => ['pattern "App\\Web\\OrderController"'], 'reported' => false],
             ['layer' => 'repos', 'criteria' => ['pattern "App\\Web\\**"'], 'reported' => false],
-        ], $decoded['contendingMatches']);
-        self::assertSame('repos', $decoded['shadowedBy']);
+        ], $decoded['views'][0]['contendingMatches']);
+        self::assertSame('repos', $decoded['views'][0]['shadowedBy']);
         self::assertSame(
             [['layer' => 'legacy', 'criteria' => ['pattern "App\\Web\\Order*"'], 'reported' => true]],
-            $decoded['shadowed'],
+            $decoded['views'][0]['shadowed'],
         );
-        self::assertSame(['hand', 'app', 'repo2', 'repos'], $decoded['contenders']);
+        self::assertSame(['hand', 'app', 'repo2', 'repos'], $decoded['views'][0]['contenders']);
     }
 
     #[Test]
@@ -1462,7 +1517,7 @@ final class LayerAssignmentCommandTest extends TestCase
                 'reported' => false,
                 'exemption' => 'narrower-declared-first',
             ],
-        ], $decoded['shadowed']);
+        ], $decoded['views'][0]['shadowed']);
     }
 
     #[Test]
@@ -1488,8 +1543,8 @@ final class LayerAssignmentCommandTest extends TestCase
             '--format' => 'json',
         ]));
         $decoded = json_decode($json->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
-        self::assertSame('receives-what-it-leaves', $decoded['shadowed'][0]['exemption']);
-        self::assertFalse($decoded['shadowed'][0]['reported']);
+        self::assertSame('receives-what-it-leaves', $decoded['views'][0]['shadowed'][0]['exemption']);
+        self::assertFalse($decoded['views'][0]['shadowed'][0]['reported']);
     }
 
     #[Test]
@@ -1511,9 +1566,9 @@ final class LayerAssignmentCommandTest extends TestCase
 
         self::assertSame(Command::SUCCESS, $exit);
         $decoded = json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
-        self::assertNull($decoded['assigned']);
-        self::assertSame(['web'], $decoded['undecided']);
-        self::assertSame(['Vendor\\Lib\\Middle'], $decoded['chainStopsAt']);
+        self::assertNull($decoded['views'][0]['assigned']);
+        self::assertSame(['web'], $decoded['views'][0]['undecided']);
+        self::assertSame(['Vendor\\Lib\\Middle'], $decoded['views'][0]['chainStopsAt']);
 
         $control = $this->newTester();
         $control->execute([
@@ -1522,9 +1577,9 @@ final class LayerAssignmentCommandTest extends TestCase
             '--format' => 'json',
         ]);
         $decodedControl = json_decode($control->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
-        self::assertNull($decodedControl['assigned']);
-        self::assertSame([], $decodedControl['undecided']);
-        self::assertSame([], $decodedControl['chainStopsAt']);
+        self::assertNull($decodedControl['views'][0]['assigned']);
+        self::assertSame([], $decodedControl['views'][0]['undecided']);
+        self::assertSame([], $decodedControl['views'][0]['chainStopsAt']);
     }
 
     /**
@@ -1767,14 +1822,12 @@ final class LayerAssignmentCommandTest extends TestCase
 
     private function disableEveryArchitectureProducer(string $configPath): void
     {
-        file_put_contents(
-            $configPath,
-            (string) file_get_contents($configPath)
-            . "rules:\n"
-            . "  architecture.layer-violation:\n    enabled: false\n"
-            . "  architecture.unassigned-class:\n    mode: ignore\n"
-            . "  architecture.layer-declaration:\n    enabled: false\n",
-        );
+        $rules = "rules:\n";
+        foreach (ArchitectureChannels::PRODUCERS as $producer) {
+            $setting = $producer === ArchitectureChannels::UNASSIGNED_CLASS_DIAGNOSTIC_NAME ? 'mode: ignore' : 'enabled: false';
+            $rules .= "  {$producer}:\n    {$setting}\n";
+        }
+        file_put_contents($configPath, $rules, \FILE_APPEND);
     }
 
     private function removeDirectory(string $dir): void

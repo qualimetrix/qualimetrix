@@ -22,5 +22,5 @@ interface LayerAssignmentInspectorInterface
         iterable $classUniverse,
         SymbolPath $subject,
         bool $policyDisabled,
-    ): LayerAssignment;
+    ): LayerAssignments;
 }
