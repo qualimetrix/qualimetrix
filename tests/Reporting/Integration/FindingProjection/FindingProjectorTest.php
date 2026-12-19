@@ -896,7 +896,7 @@ final class FindingProjectorTest extends TestCase
             LayerViolationRule::NAME,
             Severity::Warning,
             'Remove the forbidden dependency',
-        ))->toFindings()[0];
+        ))->toFindings('default')[0];
         self::assertSame($source->toCanonical(), $finding->subject->declarationPath()?->toCanonical());
         self::assertSame($sourceFile, $finding->location->file);
         self::assertSame($targetSymbol->toCanonical(), $finding->dependencyTarget?->toCanonical());

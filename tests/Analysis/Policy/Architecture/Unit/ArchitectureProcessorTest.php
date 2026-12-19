@@ -23,6 +23,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\LayerAssignmentProjection;
 use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGraphBuilder;
 use ReflectionClass;
@@ -79,8 +80,8 @@ final class ArchitectureProcessorTest extends TestCase
             false,
         );
 
-        self::assertCount(1, $assignment->matches);
-        self::assertSame('controller', $assignment->matches[0]->layerName);
+        self::assertCount(1, $assignment->byView['default']->matches);
+        self::assertSame('controller', $assignment->byView['default']->matches[0]->layerName);
     }
 
     #[Test]
@@ -94,7 +95,7 @@ final class ArchitectureProcessorTest extends TestCase
         self::assertNull($this->processor->getPreparedConfiguration());
 
         $assignment = $this->processor->inspect(self::emptyGraph(), [$subject], $subject, false);
-        self::assertSame('controller', $assignment->matches[0]->layerName);
+        self::assertSame('controller', $assignment->byView['default']->matches[0]->layerName);
     }
 
     #[Test]
@@ -118,7 +119,7 @@ final class ArchitectureProcessorTest extends TestCase
 
         $assignment = $this->processor->inspect(self::emptyGraph(), [$subject], $subject, false);
 
-        self::assertSame([], $assignment->matches);
+        self::assertSame([], $assignment->byView);
     }
 
     #[Test]
@@ -142,11 +143,47 @@ final class ArchitectureProcessorTest extends TestCase
         $this->replace($config);
         $this->processor->prepare(self::emptyGraph(), []);
 
-        self::assertSame(
-            $config,
-            $this->processor->getPreparedConfiguration(),
-            'Same instance because no templates means no withExpansion() rebuild.',
-        );
+        $prepared = $this->processor->getPreparedConfiguration()?->get('default');
+        self::assertNotNull($prepared);
+        self::assertSame($config->entries(), $prepared->entries());
+        self::assertNotSame($config->registry(), $prepared->registry());
+    }
+
+    #[Test]
+    public function itSharesClassFactsButNeverAssignmentsAndDiscardsFailedPreparation(): void
+    {
+        $subject = SymbolPath::forClass('App', 'Order');
+        $views = [];
+        foreach (['contexts' => 'App', 'roles' => 'Other'] as $name => $pattern) {
+            $views[] = new ViewDefinition(
+                new LayerRegistry([new LayerDefinition('same', new MembershipSpec([$pattern]))]),
+                new LayerPolicy([]),
+                CoverageMode::Ignore,
+                name: $name,
+            );
+        }
+        $this->processor->replace(new ArchitectureFactoryResult(new ViewSet($views)));
+        $this->processor->prepare(self::emptyGraph(), (static function () use ($subject): Generator {
+            yield $subject;
+        })());
+        $prepared = $this->processor->getPreparedConfiguration();
+        self::assertNotNull($prepared);
+        $contexts = $prepared->get('contexts')->registry();
+        $roles = $prepared->get('roles')->registry();
+        self::assertSame($contexts->contextFactory(), $roles->contextFactory());
+        self::assertSame('same', $contexts->resolveLayer($subject));
+        self::assertNull($roles->resolveLayer($subject));
+        try {
+            $this->processor->prepare(self::emptyGraph(), (static function (): Generator {
+                yield throw new LogicException('input interrupted');
+            })());
+            self::fail('An interrupted input must not publish prepared views.');
+        } catch (LogicException $error) {
+            self::assertSame('input interrupted', $error->getMessage());
+        }
+        self::assertNull($this->processor->getPreparedConfiguration());
+        $this->processor->prepare(self::emptyGraph(), []);
+        self::assertNotSame($contexts->contextFactory(), $this->processor->getPreparedConfiguration()?->get('contexts')->registry()->contextFactory());
     }
 
     #[Test]
@@ -167,7 +204,7 @@ final class ArchitectureProcessorTest extends TestCase
         $this->replace($config);
         $this->processor->prepare(self::emptyGraph(), $classes);
 
-        $prepared = $this->processor->getPreparedConfiguration();
+        $prepared = $this->processor->getPreparedConfiguration()?->get('default');
         self::assertNotNull($prepared);
         self::assertSame(['domain-Order'], $prepared->registry()->layerNames());
         self::assertNotSame($config, $prepared);

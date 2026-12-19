@@ -8,6 +8,7 @@ use Qualimetrix\Analysis\Finding\Contract\Finding;
 
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
+use Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessOptions;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationOptions;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationValidator;
@@ -53,7 +54,7 @@ final class LayerVerdicts
         $declarationOptions ??= new LayerDeclarationOptions();
         $this->declarationOptions = $declarationOptions;
         $unassignedClassOptions ??= new UnassignedClassOptions();
-        $collector = new LayerEvidenceCollector($options, $unassignedClassOptions, $declarationOptions, $processor);
+        $collector = new LayerEvidenceCollector(static fn() => $options, static fn() => $unassignedClassOptions, static fn() => $declarationOptions, $processor, static fn() => new InternalAccessOptions(enabled: false));
         $this->rule = new LayerViolationRule($options, $collector);
         $this->unassignedClassRule = new UnassignedClassRule($unassignedClassOptions, $collector);
         $this->declarationRule = new LayerDeclarationRule($declarationOptions, $collector);

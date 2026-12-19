@@ -28,6 +28,7 @@ use Qualimetrix\Analysis\Finding\Contract\Selection\SelectionCellAddress;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Finding\Population\PopulationSession;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
+use Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessOptions;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
@@ -296,7 +297,7 @@ final class UnassignedClassDiagnosticsTest extends TestCase
     public function itCountsTheLogicalClassRosterIncludingAssignedClassesAndCollapsedDeclarations(): void
     {
         $options = new UnassignedClassOptions(UnassignedClassMode::Warn);
-        $rule = new UnassignedClassRule($options, new LayerEvidenceCollector(new LayerViolationOptions(enabled: false), $options, new LayerDeclarationOptions(enabled: false), $this->processor));
+        $rule = new UnassignedClassRule($options, new LayerEvidenceCollector(static fn() => new LayerViolationOptions(enabled: false), static fn() => $options, static fn() => new LayerDeclarationOptions(enabled: false), $this->processor, static fn() => new InternalAccessOptions(enabled: false)));
         $architecture = $this->buildArchitecture(CoverageMode::Ignore);
         $repository = new InMemoryMetricRepository();
         foreach (['src/First.php', 'src/Second.php', 'src/Third.php'] as $file) {

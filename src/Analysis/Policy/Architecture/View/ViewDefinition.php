@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Policy\Architecture\View;
 
 use LogicException;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ConfiguredValueWriters;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
@@ -214,22 +215,16 @@ final readonly class ViewDefinition
      * {@code $emptyTemplateNames}. Preserves the original policy, coverage,
      * entries and view identity.
      *
-     * Accepts primitive arrays rather than the {@code LayerExpansionResult} VO
-     * so that Domain stays free of dependencies on the slice's Processing
-     * sub-namespace — an inversion the {@code architecture-domain} layer in
-     * qmx.yaml now rejects outright (ADR 0016).
-     *
-     * The new registry borrows the original registry's {@see \Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory},
-     * which by this point is already bound to the run's graph: the expanded
-     * layers match against the very contexts observation derived them from.
+     * The registry has a private assignment cache and shares the run's
+     * already-bound class contexts with every other view.
      *
      * @param list<LayerDefinition> $expandedLayers
      * @param list<string> $emptyTemplateNames
      */
-    public function withExpansion(array $expandedLayers, array $emptyTemplateNames): self
+    public function withExpansion(array $expandedLayers, array $emptyTemplateNames, ClassContextFactory $contexts): self
     {
         return new self(
-            registry: new LayerRegistry($expandedLayers, $this->registry->contextFactory()),
+            registry: new LayerRegistry($expandedLayers, $contexts),
             policy: $this->policy,
             coverage: $this->coverage,
             entries: $this->entries,

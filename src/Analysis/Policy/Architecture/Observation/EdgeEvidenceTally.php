@@ -102,7 +102,7 @@ final class EdgeEvidenceTally
         }
 
         $target = $this->restricted[$to->layerName] ?? null;
-        if ($target === null || $from->layerName === $to->layerName || !$admitted['architecture.internal-access']) {
+        if ($target === null || $from->layerName === $to->layerName || !$admitted[ArchitectureChannels::INTERNAL_ACCESS]) {
             return;
         }
         $context = $this->view->registry()->contextFactory()->build($dependency->targetLogical());

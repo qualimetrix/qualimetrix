@@ -11,11 +11,12 @@ use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitecturePolicyConfiguratorInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignment;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentInspectorInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignments;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ResolvedArchitecturePolicyInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\UnmatchedTypeWarningInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerExpansionStage;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\LayerAssignmentProjection;
@@ -28,7 +29,7 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
 {
     private ?ViewSet $configured = null;
 
-    private ?ViewDefinition $prepared = null;
+    private ?ViewSet $prepared = null;
 
     private readonly LayerExpansionStage $expansionStage;
 
@@ -67,16 +68,18 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
 
     public function prepare(DependencyGraphInterface $graph, iterable $classUniverse): void
     {
+        $this->prepareClasses($graph, $classUniverse);
+    }
+
+    /** @param iterable<SymbolPath> $classUniverse */
+    private function prepareClasses(DependencyGraphInterface $graph, iterable $classUniverse): ClassSet
+    {
         $this->prepared = null;
         if ($this->configured === null) {
             throw new LogicException('ArchitecturePolicy::prepare() requires replace() to have been called.');
         }
 
-        $definitions = $this->configured->all();
-        if (\count($definitions) > 1) {
-            throw new LogicException('A single registry cannot evaluate multiple architecture views.');
-        }
-        $configuration = $definitions[0] ?? ViewDefinition::empty();
+        $configured = $this->configured;
 
         // Materialised once, before the binding: the universe is read twice
         // from here — once as the set of declarations this run analysed, once
@@ -91,23 +94,23 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
         // goes in with the graph, because a context that knows the graph but
         // not the universe cannot tell an inheritance chain that ended from one
         // that was cut at the edge of the analysed set.
-        $contextFactory = $configuration->registry()->contextFactory();
+        $contextFactory = new ClassContextFactory();
         $contextFactory->bindExternalSupertypeSource($this->install);
-        $configuration->registry()->bindGraph($graph, $analysedClasses);
-
-        if ($configuration->hasTemplates()) {
-            // One factory for the whole run. Observation and membership
-            // matching must read the same contexts, or a layer is derived
-            // from facts it is then matched against different ones.
-            $classes = new ClassSet(
-                $analysedClasses,
-                $configuration->registry()->contextFactory(),
-            );
-            $expansion = $this->expansionStage->expand($configuration->entries(), $classes, $this->configured->maxExpandedLayers);
-            $configuration = $configuration->withExpansion($expansion->expandedLayers, $expansion->emptyTemplateNames);
+        $contextFactory->bindGraph($graph, $analysedClasses);
+        $classes = new ClassSet($analysedClasses, $contextFactory);
+        $entries = [];
+        foreach ($configured->all() as $view) {
+            $entries[$view->name()] = $view->entries();
         }
+        $expanded = $this->expansionStage->expand($entries, $classes, $configured->maxExpandedLayers);
+        $prepared = [];
+        foreach ($configured->all() as $view) {
+            $result = $expanded[$view->name()];
+            $prepared[] = $view->withExpansion($result->expandedLayers, $result->emptyTemplateNames, $contextFactory);
+        }
+        $this->prepared = new ViewSet($prepared, $configured->maxExpandedLayers);
 
-        $this->prepared = $configuration;
+        return $classes;
     }
 
     /**
@@ -120,31 +123,15 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
         iterable $classUniverse,
         SymbolPath $subject,
         bool $policyDisabled,
-    ): LayerAssignment {
-        $analysedClasses = \is_array($classUniverse)
-            ? array_values($classUniverse)
-            : iterator_to_array($classUniverse, false);
-        $this->prepare($graph, $analysedClasses);
+    ): LayerAssignments {
+        $classes = $this->prepareClasses($graph, $classUniverse);
         $configuration = $this->prepared
             ?? throw new LogicException('ArchitecturePolicy::inspect() reached an unprepared policy after prepare() returned.');
 
-        $projection = new LayerAssignmentProjection($configuration, $analysedClasses, $subject);
-
-        return new LayerAssignment(
-            $projection->matches,
-            $projection->layersDeclared,
-            $projection->undecidedLayers,
-            $projection->chainStopsAt,
-            $projection->contenders,
-            $projection->establishedLayer,
-            $projection->shadowVerdicts,
-            $projection->declaredSpelling,
-            $policyDisabled,
-            $projection->edgeEndOnly,
-        );
+        return LayerAssignmentProjection::inspect($configuration, $classes->contextFactory, $classes->classes, $subject, $policyDisabled);
     }
 
-    public function getPreparedConfiguration(): ?ViewDefinition
+    public function getPreparedConfiguration(): ?ViewSet
     {
         return $this->prepared;
     }
@@ -153,7 +140,12 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
     {
         $configuration = $this->prepared
             ?? throw new LogicException('ArchitecturePolicy::notJudgedWarning() requires prepare() to have been called.');
-        $judgement = $configuration->registry()->contextFactory()->knownTypes()->unmatched($configuration->namedTypes(), $scope);
+        $views = $configuration->all();
+        if ($views === []) {
+            return null;
+        }
+        $types = array_merge(...array_map(static fn(ViewDefinition $view): array => $view->namedTypes(), $views));
+        $judgement = $views[0]->registry()->contextFactory()->knownTypes()->unmatched($types, $scope);
         if ($judgement->occurrences === [] || $judgement->isJudged()) {
             return null;
         }

@@ -1056,6 +1056,7 @@ Available tests:
  - Qualimetrix\Governance\DirectiveVocabulary\ExecutionFingerprintFieldCoverageTest::itSeesEveryFieldItNames"symbolPath"
  - Qualimetrix\Governance\DirectiveVocabulary\ExecutionFingerprintFieldCoverageTest::itSeesEveryFieldItNames"threshold"
  - Qualimetrix\Governance\DirectiveVocabulary\ExecutionFingerprintFieldCoverageTest::itSeesEveryFieldItNames"uncomparedReason"
+ - Qualimetrix\Governance\DirectiveVocabulary\ExecutionFingerprintFieldCoverageTest::itSeesEveryFieldItNames"view"
  - Qualimetrix\Governance\DistributedPackage\DockerBuildContextExcludesToolingTestRootsTest::itExcludesEveryDirectoryShapedToolingTestRootFromTheDockerBuildContext
  - Qualimetrix\Governance\DistributedPackage\GitScopeWorksFromTheDistPackageTest::itAnalysesTheStagedFileFromWhatTheDistPackageCarries
  - Qualimetrix\Governance\DistributedPackage\HookInstallWorksFromTheDistPackageTest::itInstallsAWorkingHookFromWhatTheDistPackageCarries
@@ -1305,6 +1306,7 @@ Available tests:
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Evidence\Size\MethodCount\MethodCountOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Evidence\Size\PropertyCount\PropertyCountOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Finding\SuppressionBinding\UnboundSuppressionOptions"
+ - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassOptions"
@@ -8380,6 +8382,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Finding\Unit\FindingTest::itFingerprintsBySubjectWhateverSymbolPathAndLocationItCarries"method"
  - Qualimetrix\Tests\Analysis\Finding\Unit\FindingTest::itFingerprintsBySubjectWhateverSymbolPathAndLocationItCarries"namespace"
  - Qualimetrix\Tests\Analysis\Finding\Unit\FindingTest::itFingerprintsEverySupportedDependencyEdgeShapeWithoutChangingExistingBytes
+ - Qualimetrix\Tests\Analysis\Finding\Unit\FindingTest::itPreservesTheDeclaredViewAcrossBaselineJudgements
  - Qualimetrix\Tests\Analysis\Finding\Unit\FindingTest::itReportsItselfAsABreachAtErrorCarryingTheAcceptedLevel
  - Qualimetrix\Tests\Analysis\Finding\Unit\FindingTest::itUsesSubjectOccurrenceAndEdgeRatherThanLocationOrMessageForFingerprint
  - Qualimetrix\Tests\Analysis\Finding\Unit\LocationNullFileTest::itPathStringMirrorsRelativePathValueForNonNullFile
@@ -9155,6 +9158,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itReturnsNoPreparedConfigurationBeforeReplace
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itReturnsThePreparedConfigurationAfterPrepare
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itRunsTemplateExpansionAndReturnsAnExpandedConfigurationInstance
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itSharesClassFactsButNeverAssignmentsAndDiscardsFailedPreparation
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itThrowsWhenInspectIsCalledBeforeReplace
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itThrowsWhenPrepareIsCalledBeforeReplace
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itUsesTheLastPolicyWhenReplaceIsCalledTwice
@@ -9545,6 +9549,10 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\CoverageModeTest::itResolvesAKnownValueCaseInsensitively"ignore uppercase"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\CoverageModeTest::itResolvesAKnownValueCaseInsensitively"warn lowercase"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\CoverageModeTest::itResolvesAKnownValueCaseInsensitively"warn uppercase"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\EvidenceWalkTest::itAbstainsOncePerProducerForMissingGraphAndNeverForKnownEmptyGraph
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\EvidenceWalkTest::itCapturesTheLogicalRosterOnceIncludingUncoveredAndUncertainAssignments
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\EvidenceWalkTest::itUsesTheMembershipSpellingForExposureEvenWhenOnlyInternalAccessIsPublished
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\EvidenceWalkTest::itWalksOnceAndKeepsEachPhysicalEdgeInOnlyItsApplicableListPerView
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ExcludeSpecTest::itAcceptsASingleNonEmptyCriterion"attributes"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ExcludeSpecTest::itAcceptsASingleNonEmptyCriterion"extends"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ExcludeSpecTest::itAcceptsASingleNonEmptyCriterion"implements"
@@ -9587,6 +9595,10 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\InertArchitectureDeclarationTest::itRefusesATemplateCriterionItCannotBindToTheInstance"suffix"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\InertArchitectureDeclarationTest::itRefusesATemplateExcludeNowhereNearThisRule
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\InertArchitectureDeclarationTest::itRefusesAnExplicitEmptyDefaultViewEvenWhenCoverageIsIgnored
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\InternalAccessFindingTest::itCountsOwnedTargetsWithinEachViewAndKeysTheExactSourceIndependentlyOfTheProducerName
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\InternalAccessFindingTest::itDefaultsToWarningAndHonoursItsOwnEnablementAndSeverity
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerAssignmentProjectionTest::itDistinguishesObservedAndUnknownSubjectsWithoutConfiguredViews
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerAssignmentProjectionTest::itResolvesTheObservedSpellingIndependentlyInEveryView
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itAcceptsAClassMatchingEveryDeclaredCriterionInAllMode
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itAcceptsALowercaseNameInExpandedMode
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itAcceptsAMemberAttributesOnlySpec
@@ -9678,6 +9690,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itAddsATemplateThatMatchesNoClassToTheEmptyList
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itAppliesANonCapturePatternAsAnAndFilter
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itAppliesAPhase1PrefixSemanticToANonGlobNonCaptureFilter
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itChargesOnlyGeneratedInstancesAcrossViewsAndReportsTheStoppingPoint
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itDeduplicatesObservedTuplesForASingleVariableTemplate
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itDiscoversTuplesOnlyFromMembershipAndBindsExposurePerInstance
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itDoesNotNarrowTheTupleSetByANonCaptureSuffixUnderMatchAny
@@ -11271,6 +11284,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itObservesTheFullMetricPopulationInGraphDeclarations"layer policies"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.*"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.circular-dependency"
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.internal-access"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.layer-declaration"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.layer-violation"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.unassigned-class"
@@ -13496,6 +13510,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itOmitsTheDocsPointerFromJsonOutput
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itPrintsTheDocsPointerAfterATextReportForAMatchedClass
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itPrintsTheDocsPointerAfterATextReportForAnUnmatchedClass
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itProjectsAllViewsInDeclarationOrderOrOnlyTheRequestedView
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itPublishesAnUndecidedLayerBesideAnAssignmentThatStands
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itRefusesAFindingConfigurationWithoutFinalEnablement
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itRefusesAProfileWithoutFindingConfigurationBeforeResolution
@@ -13504,7 +13519,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itReportsAClassMatchingNoLayerAsUnclassifiedAndSuggestsACatchAllPattern
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itReportsAKnownClassWhenTheArchitecturePolicyIsDisabled
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itReportsAUniqueAssignmentForAClassMatchingOneLayer
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itReportsHasLayersFalseWhenNoLayersAreDeclared
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itReportsAnEmptyViewListWhenNoLayersAreDeclared
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itReportsNoLayerWithoutACatchAllSuggestionWhenNoLayersAreDeclared
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itReportsTheAssignmentAndShadowedLayersForAClassMatchingMultipleLayers
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itReturnsAnErrorEnvelopeForAnInvalidFqnInJsonFormat
@@ -13520,6 +13535,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itHonoursTheDeclarationProducersOwnOffSwitch#0
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itHonoursTheDeclarationProducersOwnOffSwitch#1
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itHonoursTheDeclarationProducersOwnOffSwitch#2
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itJudgesPrivateAccessAsTheOnlyActiveConsumerAndResetsBetweenRuns
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itKeepsDeclarationErrorsWhenTheOldProducerIsFilteredOrDisabled#0
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itKeepsDeclarationErrorsWhenTheOldProducerIsFilteredOrDisabled#1
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itKeepsDeclarationErrorsWhenTheOldProducerIsFilteredOrDisabled#2
@@ -13528,6 +13544,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itKeepsSummaryHintsOutOfMachineReports#1
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itKeepsSummaryHintsOutOfMachineReports#2
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itKeepsSummaryHintsOutOfMachineReports#3
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itReportsEveryConflictingLogicalMemberAndKeepsCoverageLocal
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itShowsTheDependencySiteInText
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itUsesTheCurrentDeclaredPolicyForSummaryHints
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itUsesTheEffectiveLimitAndExplicitRankingRequestsOnEachInvocation
@@ -15193,6 +15210,7 @@ Available tests:
  - Qualimetrix\Tests\Reporting\Integration\OutOfScopePublicationTest::itPublishesTheNamespacePlaceInEveryFormat"sarif-Shop"
  - Qualimetrix\Tests\Reporting\Integration\OutOfScopePublicationTest::itPublishesTheNamespacePlaceInEveryFormat"text-(global)"
  - Qualimetrix\Tests\Reporting\Integration\OutOfScopePublicationTest::itPublishesTheNamespacePlaceInEveryFormat"text-Shop"
+ - Qualimetrix\Tests\Reporting\Integration\OutOfScopePublicationTest::itPublishesTheViewOfTheOmittedFinding
  - Qualimetrix\Tests\Reporting\Integration\OutOfScopePublicationTest::itPublishesTwoDistinctOutOfScopeOccurrencesInEveryStructuredTrace
  - Qualimetrix\Tests\Reporting\Integration\OutOfScopePublicationTest::itPublishesWhatACleanSelectionLeftOut"github"
  - Qualimetrix\Tests\Reporting\Integration\OutOfScopePublicationTest::itPublishesWhatACleanSelectionLeftOut"html"
@@ -15577,6 +15595,7 @@ Available tests:
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itIncludesShownCountInFindingsMeta
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itIncludesWorstClasses
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itIncludesWorstNamespaces
+ - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itKeepsBothViewsOfOneEdgeInViolationsAndRanking
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itKeepsLiteralPercentAndMalformedByteFileGroupsDistinct
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itKeepsOrderedFindingsAndDebtWhenMetricSectionsAreUnavailable
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itKeepsTheSummaryShapeUnderADrillDown
@@ -15844,6 +15863,7 @@ Available tests:
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Summary\TopIssuesRendererTest::itSkipsRenderingWhenLimitIsZero
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Summary\TopIssuesRendererTest::itSkipsRenderingWhenNoTopIssues
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Suppressed\SuppressedFormatterTest::itCountsEachSuppressedEntryUnderItsOwnMechanism
+ - Qualimetrix\Tests\Reporting\Unit\Formatter\Suppressed\SuppressedFormatterTest::itKeepsTheViewOfEachSuppressedOccurrence
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Suppressed\SuppressedFormatterTest::itNamesItselfSuppressedAndDefaultsToNoGrouping
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Suppressed\SuppressedFormatterTest::itPublishesNeverMatchedSuppressorsSeparatelyFromSuppressedFindings
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Suppressed\SuppressedFormatterTest::itPublishesTheDocumentationAddressesInItsMeta

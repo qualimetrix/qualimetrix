@@ -155,12 +155,12 @@ final class HostedPopulationTest extends TestCase
         $repository = new \Qualimetrix\Analysis\Evidence\Measurement\Repository\InMemoryMetricRepository();
         $graph = (new \Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraphBuilder(new \Qualimetrix\Analysis\Evidence\DependencyModel\UnplacedExternalClassSpelling()))->build([], [])->graph;
         $configuration = new \Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition(new \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry([new \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition('app', new \Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec(patterns: ['App']))]), new \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy([]), \Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode::Ignore);
-        foreach ([[$configuration, null, 1, 1], [$configuration, $graph, 1, 0], [\Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ProcessorBuilder::empty(), $graph, 0, 0]] as [$config, $contextGraph, $judged, $unjudged]) {
+        foreach ([[$configuration, null, 1, 1], [$configuration, $graph, 1, 0], [\Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ProcessorBuilder::empty(), $graph, 0, 6]] as [$config, $contextGraph, $judged, $unjudged]) {
             $processor = \Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ProcessorBuilder::prepared($config, $graph, $repository);
             $lv = new \Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationOptions();
             $ua = new \Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassOptions(\Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassMode::Warn);
             $ld = new \Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationOptions();
-            $collector = new \Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidenceCollector($lv, $ua, $ld, $processor);
+            $collector = new \Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidenceCollector(static fn() => $lv, static fn() => $ua, static fn() => $ld, $processor, static fn() => new \Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessOptions(enabled: false));
             $rules = [new \Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule($lv, $collector), new \Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassRule($ua, $collector), new \Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule($ld, $collector)];
             $decisions = [];
             foreach ($rules as $rule) {

@@ -23,6 +23,14 @@ final class ArchitectureInternalTopologyTest extends TestCase
 {
     /** @var list<string> */
     private const array ARCHITECTURE_DECLARATIONS = [
+        'Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignments',
+        'Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessFinding',
+        'Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessOptions',
+        'Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessRule',
+        'Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\ViewRefinementDiagnostic',
+        'Qualimetrix\Analysis\Policy\Architecture\Observation\ClassEvidenceTally',
+        'Qualimetrix\Analysis\Policy\Architecture\Observation\EdgeEvidenceTally',
+        'Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEdgeFinding',
         'Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy',
         'Qualimetrix\Analysis\Policy\Architecture\Allow\AllowAliasExpander',
         'Qualimetrix\Analysis\Policy\Architecture\Allow\AllowListEntry',
@@ -79,7 +87,7 @@ final class ArchitectureInternalTopologyTest extends TestCase
         'Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationFinding',
         'Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationOptions',
         'Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule',
-        'Qualimetrix\Analysis\Policy\Architecture\LayerViolation\OwnedLayerTargets',
+        'Qualimetrix\Analysis\Policy\Architecture\Observation\OwnedLayerTargets',
         'Qualimetrix\Analysis\Policy\Architecture\Layer\AnalysedDeclarations',
         'Qualimetrix\Analysis\Policy\Architecture\Layer\CapturePattern',
         'Qualimetrix\Analysis\Policy\Architecture\Layer\CapturePatternCompiler',
@@ -148,6 +156,7 @@ final class ArchitectureInternalTopologyTest extends TestCase
         'ArchitecturePolicy' => ['Contract', 'Configuration', 'View', 'Layer', 'Layer/Expansion', 'LayerAssignment'],
         'Observation' => ['Contract', 'ArchitecturePolicy', 'View', 'Layer'],
         'LayerViolation' => ['Contract', 'View', 'Layer', 'Observation'],
+        'InternalAccess' => ['Contract', 'Observation'],
         'LayerDeclaration' => ['Contract', 'View', 'Layer', 'Observation'],
         'UnassignedClass' => ['Contract', 'Configuration', 'Observation'],
     ];
@@ -269,6 +278,7 @@ final class ArchitectureInternalTopologyTest extends TestCase
             str_contains($path, '/LayerAssignment/') => 'LayerAssignment',
             str_contains($path, '/Observation/') => 'Observation',
             str_contains($path, '/LayerViolation/') => 'LayerViolation',
+            str_contains($path, '/InternalAccess/') => 'InternalAccess',
             str_contains($path, '/LayerDeclaration/') => 'LayerDeclaration',
             str_contains($path, '/UnassignedClass/') => 'UnassignedClass',
             str_ends_with($path, '/ArchitecturePolicy.php') => 'ArchitecturePolicy',

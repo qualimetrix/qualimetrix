@@ -496,6 +496,7 @@ final class ChannelPublicationConsistencyTest extends TestCase
         // and the validator for the five about the declaration.
         $layerPolicyKeys = [
             ...array_keys(LayerViolationRule::channelDeclarations()),
+            ...array_keys(\Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessRule::channelDeclarations()),
             ...array_keys(UnassignedClassRule::channelDeclarations()),
             ...array_keys(LayerDeclarationRule::channelDeclarations()),
             ...array_keys(LayerDeclarationValidator::channelDeclarations()),

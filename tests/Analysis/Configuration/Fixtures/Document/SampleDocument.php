@@ -50,7 +50,7 @@ final class SampleDocument
                     NodeSchema::list(NodeSchema::scalar(ScalarForm::String)),
                     NameVocabulary::fromSibling('layers', self::layerNames(...)),
                 ),
-                'coverage' => NodeSchema::scalar(ScalarForm::String),
+                'coverage-gap' => NodeSchema::scalar(ScalarForm::String),
             ])),
             self::section('computed_metrics', NodeSchema::namedMap(NodeSchema::map(
                 [

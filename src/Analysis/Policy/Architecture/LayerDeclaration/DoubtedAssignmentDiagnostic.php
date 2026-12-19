@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration;
 
 use Qualimetrix\Analysis\Finding\Contract\Finding;
-
 use Qualimetrix\Analysis\Finding\Contract\Location;
+use Qualimetrix\Analysis\Finding\Contract\OccurrenceKey;
+
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\DiagnosticSampleList;
+use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidence;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
@@ -31,6 +33,8 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  */
 final class DoubtedAssignmentDiagnostic
 {
+    private const string OCCURRENCE_KIND = 'architecture.doubted-assignment';
+
     /**
      * `architecture.doubted-assignment`: which symbols' layer the run could
      * not fully decide, and which layers could not answer about them.
@@ -68,6 +72,7 @@ final class DoubtedAssignmentDiagnostic
      * @return list<Finding>
      */
     public static function forDoubts(
+        LayerEvidence $evidence,
         array $state,
         array $undecidedByLayer,
         array $ownsIfExcludedByLayer,
@@ -105,13 +110,15 @@ final class DoubtedAssignmentDiagnostic
             symbolPath: SymbolPath::forProject(),
             ruleName: $channelName,
             code: $channelName,
-            message: implode('; ', $statements)
+            view: $evidence->architecture->name(),
+            message: $evidence->message(implode('; ', $statements)
                 . '. Layers that could not answer: ' . self::layerList($undecidedByLayer, $state) . '.'
                 . ($ownsIfExcludedByLayer === [] ? '' : ' Layers that would own some of them if an unanswered "exclude"'
                     . ' removed them: ' . self::layerList($ownsIfExcludedByLayer, $state) . '.')
                 . self::doubtExamples($analysed, $outside)
-                . $consequences,
+                . $consequences),
             severity: Severity::Info,
+            occurrenceKey: OccurrenceKey::semantic(self::OCCURRENCE_KIND, ['view' => $evidence->architecture->name()]),
             recommendation: self::doubtRecommendation(\count($analysed), \count($outside)),
         )];
     }

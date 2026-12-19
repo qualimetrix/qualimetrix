@@ -192,6 +192,7 @@ final class ChannelDeclarationFixtureDriftTest extends TestCase
                 'architecture.pending-layer-matched',
                 'architecture.potential-shadow',
                 'architecture.unreachable-layer',
+                'architecture.view-refinement',
             ],
             $configurationErrors,
         );
@@ -291,6 +292,7 @@ final class ChannelDeclarationFixtureDriftTest extends TestCase
         $names[] = LayerDeclarationValidator::POTENTIAL_SHADOW_DIAGNOSTIC_NAME;
         $names[] = LayerDeclarationValidator::EMPTY_TEMPLATE_DIAGNOSTIC_NAME;
         $names[] = LayerDeclarationValidator::PENDING_LAYER_MATCHED_DIAGNOSTIC_NAME;
+        $names[] = ArchitectureChannels::VIEW_REFINEMENT;
         $names[] = ArchitectureChannels::UNMATCHED_EXCLUDE_DIAGNOSTIC_NAME;
         $names[] = ArchitectureChannels::DOUBTED_ASSIGNMENT_DIAGNOSTIC_NAME;
         $names[] = ArchitectureChannels::LAYER_OVERLAP_DIAGNOSTIC_NAME;

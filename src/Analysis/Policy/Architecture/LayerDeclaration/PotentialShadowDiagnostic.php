@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration;
 
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Location;
+use Qualimetrix\Analysis\Finding\Contract\OccurrenceKey;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\ShadowedClass;
@@ -28,6 +29,8 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  */
 final class PotentialShadowDiagnostic
 {
+    private const string OCCURRENCE_KIND = 'architecture.potential-shadow';
+
     private const int SAMPLE_LIMIT = 5;
 
     /**
@@ -51,7 +54,7 @@ final class PotentialShadowDiagnostic
      *
      * @return list<Finding>
      */
-    public static function forShadows(array $shadowEvidence): array
+    public static function forShadows(array $shadowEvidence, string $view = 'default', string $prefix = ''): array
     {
         $findings = [];
 
@@ -71,7 +74,8 @@ final class PotentialShadowDiagnostic
                 symbolPath: SymbolPath::forProject(),
                 ruleName: ArchitectureChannels::POTENTIAL_SHADOW_DIAGNOSTIC_NAME,
                 code: ArchitectureChannels::POTENTIAL_SHADOW_DIAGNOSTIC_NAME,
-                message: \sprintf(
+                view: $view,
+                message: $prefix . \sprintf(
                     'Layer "%s" (%s) shadows layer "%s" (%s) for %d class(es) including %s. Run "qmx debug:layer-assignment <class>" to inspect specific cases.',
                     $pair['assigned'],
                     $sample[0]->assignedCriterion->describe(),
@@ -81,6 +85,7 @@ final class PotentialShadowDiagnostic
                     $sampleList,
                 ),
                 severity: Severity::Error,
+                occurrenceKey: OccurrenceKey::semantic(self::OCCURRENCE_KIND, ['view' => $view, 'assigned' => $pair['assigned'], 'shadowed' => $pair['shadowed']]),
                 recommendation: \sprintf(
                     'If layer "%s" should own these classes, declare it BEFORE "%s" (declaration order, first match wins). Otherwise tighten the patterns so the layers no longer overlap.',
                     $pair['shadowed'],

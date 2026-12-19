@@ -83,7 +83,7 @@ final class AncestryBorderIntegrationTest extends TestCase
         // the excluded base is unknown. The class stays in `domain` and its
         // edges are judged; the doubt reaches the gap report.
         $config = self::excludeByParentConfig();
-        $config['coverage-gap'] = 'warn';
+        $config['coverage'] = 'warn';
         [$policy, $findings] = $this->analyse($config);
         $subject = SymbolPath::forClass(self::NS . '\\Domain', 'LegacyGateway');
 
@@ -403,7 +403,7 @@ final class AncestryBorderIntegrationTest extends TestCase
             $fixture->close();
         }
 
-        $prepared = $holder->getPreparedConfiguration();
+        $prepared = $holder->getPreparedConfiguration()?->get('default');
         self::assertNotNull($prepared, 'The pipeline must have prepared the architecture policy.');
 
         return [$prepared, array_values($result->findings())];

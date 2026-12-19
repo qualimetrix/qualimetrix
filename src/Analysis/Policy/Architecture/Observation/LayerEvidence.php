@@ -63,6 +63,8 @@ final readonly class LayerEvidence
      * @param array<string, string> $excludedNames Canonical excluded symbol => display FQN.
      * @param array<string, array<string, array<string, ShadowedClass>>> $precedenceEvidence Later layer => earlier layer => canonical class => firing pair.
      * @param array<string, int> $assignedClassHits Layer name => analysed classes assigned to it, excluding edge ends.
+     * @param array<string, array{display:string,layer:?string,uncertain:bool}> $assignments Logical roster keyed by canonical name.
+     * @param list<ForbiddenEdge> $internalEdges Allowed dependencies that reach private classes.
      *
       * @qmx-threshold code-smell.long-parameter-list 11 -- Assignments, coverage, exclusions and shadow evidence must refer to the same completed layer-policy observation.
      */
@@ -77,7 +79,16 @@ final readonly class LayerEvidence
         public array $excludedNames,
         public array $precedenceEvidence,
         public array $assignedClassHits,
+        public array $assignments = [],
+        public array $internalEdges = [],
+        private int $viewCount = 1,
     ) {}
+
+    public function message(string $message): string
+    {
+        $name = $this->architecture->name();
+        return $this->viewCount === 1 && $name === 'default' ? $message : \sprintf('View "%s": %s', $name, $message);
+    }
 
     /** @return list<string> */
     public function removedByOwnExclude(string $layer): array

@@ -95,7 +95,7 @@ final class LayerDeclarationWritersIntegrationTest extends TestCase
         self::assertIsString($exclude[0]['occurrence']);
         foreach ([ArchitectureChannels::UNREACHABLE_LAYER_DIAGNOSTIC_NAME, ArchitectureChannels::EMPTY_TEMPLATE_DIAGNOSTIC_NAME] as $channel) {
             foreach ($this->on($imported, $channel) as $finding) {
-                self::assertNull($finding['occurrence']);
+                self::assertIsString($finding['occurrence']);
             }
         }
     }

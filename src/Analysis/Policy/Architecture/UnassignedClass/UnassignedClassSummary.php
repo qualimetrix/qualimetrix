@@ -8,9 +8,11 @@ use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclaration;
 
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Location;
+use Qualimetrix\Analysis\Finding\Contract\OccurrenceKey;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\DiagnosticSampleList;
+use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidence;
 use Qualimetrix\Core\Observation\WorseDirection;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolLevel;
@@ -32,6 +34,8 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  */
 final class UnassignedClassSummary
 {
+    private const string OCCURRENCE_KIND = 'architecture.unassigned-class';
+
     /**
      * The `architecture.unassigned-class` channel declaration.
      *
@@ -69,6 +73,7 @@ final class UnassignedClassSummary
      * @return list<Finding>
      */
     public static function unassignedClasses(
+        LayerEvidence $evidence,
         UnassignedClassMode $mode,
         array $unassigned,
         int $analysedDeclarations,
@@ -91,13 +96,15 @@ final class UnassignedClassSummary
             symbolPath: SymbolPath::forProject(),
             ruleName: ArchitectureChannels::UNASSIGNED_CLASS_DIAGNOSTIC_NAME,
             code: ArchitectureChannels::UNASSIGNED_CLASS_DIAGNOSTIC_NAME,
-            message: \sprintf(
+            view: $evidence->architecture->name(),
+            message: $evidence->message(\sprintf(
                 '%d of %d analysed class-like declaration(s) (%.1f%%) are not assigned to any declared layer.',
                 $count,
                 $analysedDeclarations,
                 $count / $analysedDeclarations * 100,
-            ),
+            )),
             severity: $severity,
+            occurrenceKey: OccurrenceKey::semantic(self::OCCURRENCE_KIND, ['view' => $evidence->architecture->name()]),
             metricValue: $count,
             recommendation: 'Unassigned declarations: ' . (string) DiagnosticSampleList::format(array_values($unassigned))
                 . '. Declare layers covering them, exclude them from analysis, or accept the current count in the'

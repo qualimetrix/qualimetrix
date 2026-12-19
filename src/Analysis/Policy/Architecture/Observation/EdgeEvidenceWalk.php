@@ -33,7 +33,7 @@ final readonly class EdgeEvidenceWalk
     ) {
         $this->declarations = array_map(
             static fn(string $producer): array => [new FindingChannel($producer), self::channelDeclaration($producer)],
-            [ArchitectureChannels::PRODUCER_RULE_NAME, 'architecture.internal-access'],
+            [ArchitectureChannels::PRODUCER_RULE_NAME, ArchitectureChannels::INTERNAL_ACCESS],
         );
     }
 
@@ -64,6 +64,11 @@ final readonly class EdgeEvidenceWalk
             $tallies[$view->name()] = new EdgeEvidenceTally($view);
         }
         if ($tallies === []) {
+            foreach ($this->declarations as [$channel, $declaration]) {
+                $this->context->admit($channel->code, $channel, SymbolLevel::Class_, PopulationIdentity::invocation($channel->code), $declaration, [
+                    GateInput::context('preparedEvidenceAvailable', false),
+                ]);
+            }
             return [];
         }
 

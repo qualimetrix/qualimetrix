@@ -263,7 +263,7 @@ final class PendingLayerDiagnosticsTest extends TestCase
                 array_fill_keys(array_map(static fn(LayerDefinition $l): string => $l->name(), $layers), []),
             ),
             CoverageMode::Ignore,
-            emptyTemplateNames: $emptyTemplateNames,
+            entries: [...$layers, ...array_map(static fn(string $name) => new \Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition($name, new MembershipSpec(['Missing\{mod}\**'])), $emptyTemplateNames)],
         );
 
         $graph = self::createStub(DependencyGraphInterface::class);

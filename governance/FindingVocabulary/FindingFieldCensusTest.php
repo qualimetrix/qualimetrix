@@ -67,6 +67,7 @@ final class FindingFieldCensusTest extends TestCase
             'dependencyType' => [$original->dependencyType, $reported->dependencyType],
             'occurrenceKey' => [$original->occurrenceKey, $reported->occurrenceKey],
             'addressedProducer' => [$original->addressedProducer, $reported->addressedProducer],
+            'view' => [$original->view, $reported->view],
         ];
         if ($method === 'reportedUncompared') {
             $copied['severity'] = [$original->severity, $reported->severity];
@@ -136,6 +137,7 @@ final class FindingFieldCensusTest extends TestCase
             occurrenceKey: OccurrenceKey::semantic('kind', ['k' => 'v']),
             addressedProducer: 'complexity.ccn',
             uncomparedReason: 'analysis-incomplete',
+            view: 'roles',
         );
     }
 

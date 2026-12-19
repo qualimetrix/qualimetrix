@@ -142,7 +142,7 @@ final class ConfigSchema
         ['includeAutoloadDev', self::INCLUDE_AUTOLOAD_DEV, self::SCALAR, self::BOOLEAN],
         ['memoryLimit', self::MEMORY_LIMIT, self::SCALAR, self::STRING],
 
-        // Architecture: free-form map with layers/allow/coverage-gap sub-structure.
+        // Architecture: a single partition or a named map of views.
         // Treated as MIXED because sub-keys are user-defined layer names, not a fixed schema.
         [self::ARCHITECTURE, self::ARCHITECTURE, self::MIXED, null],
     ];

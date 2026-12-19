@@ -9,8 +9,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignment;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentInspectorInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignments;
 use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Infrastructure\Console\Application\Application;
@@ -96,7 +96,7 @@ final class FileTargetRefusalCommandTest extends TestCase
                     iterable $classUniverse,
                     SymbolPath $subject,
                     bool $policyDisabled,
-                ): LayerAssignment {
+                ): LayerAssignments {
                     throw FileTargetRefusalCommandTest::failure();
                 }
             };

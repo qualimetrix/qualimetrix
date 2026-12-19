@@ -420,8 +420,10 @@ final class ChannelEmissionStaticGuardTest extends TestCase
             'src/Analysis/Evidence/ComputedMetrics/Finding/ComputedMetricFindingBuilder.php' =>
                 'ComputedMetricRule delegates construction to this builder, and a computed channel is named by'
                 . ' user configuration rather than by a constant this resolver could read.',
-            'src/Analysis/Policy/Architecture/LayerViolation/LayerViolationFinding.php' =>
-                'LayerViolationRule delegates to this value object.',
+            'src/Analysis/Policy/Architecture/Observation/LayerEdgeFinding.php' =>
+                'LayerViolationRule and InternalAccessRule share physical dependency finding construction.',
+            'src/Analysis/Policy/Architecture/LayerDeclaration/ViewRefinementDiagnostic.php' =>
+                'LayerDeclarationValidator judges containment between prepared views.',
             'src/Analysis/Policy/Architecture/UnassignedClass/UnassignedClassSummary.php' =>
                 'UnassignedClassRule delegates to this summary.',
             'src/Analysis/Policy/Architecture/LayerDeclaration/UnmatchedExcludeDiagnostic.php' =>

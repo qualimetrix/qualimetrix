@@ -120,7 +120,7 @@ final class RuleExecutionTest extends TestCase
         $lv = new \Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationOptions();
         $ua = new \Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassOptions(\Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassMode::Warn);
         $ld = new \Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationOptions();
-        $collector = new \Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidenceCollector($lv, $ua, $ld, $processor);
+        $collector = new \Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidenceCollector(static fn() => $lv, static fn() => $ua, static fn() => $ld, $processor, static fn() => new \Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessOptions(enabled: false));
         $execution = $this->nativePopulationExecution([new \Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule($lv, $collector), new \Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassRule($ua, $collector), new \Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule($ld, $collector)]);
         $context = new AnalysisContext($repository, $graph);
         $weak = WeakReference::create($context);
@@ -129,7 +129,7 @@ final class RuleExecutionTest extends TestCase
         self::assertSame([], $first->produced);
         self::assertSame(1, $first->population->judgedCount());
         self::assertSame(0, $first->population->unjudgedCount());
-        self::assertSame('invocation', $first->population->judgedCounts()[0]['unit']);
+        self::assertSame('project', $first->population->judgedCounts()[0]['unit']);
         self::assertSame(2, $first->merge($second)->population->judgedCount());
         unset($context);
         gc_collect_cycles();

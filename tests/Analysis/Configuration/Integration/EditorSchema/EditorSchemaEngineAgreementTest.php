@@ -177,7 +177,7 @@ final class EditorSchemaEngineAgreementTest extends TestCase
         yield 'a fail_on threshold' => ['words, sensitive', 'fail_on: none', self::ACCEPTS, self::SCHEMA_ACCEPTS];
         yield 'a report-only severity as fail_on' => ['words, sensitive', 'fail_on: info', self::REFUSES, '/fail_on'];
         yield 'a coverage mode in another case' => ['words, folding', "architecture:\n  layers:\n    - {name: domain, patterns: ['App\\Domain\\**']}\n  coverage: WARN", self::ACCEPTS, self::SCHEMA_ACCEPTS];
-        yield 'a coverage mode outside the vocabulary' => ['words, folding', "architecture:\n  coverage: warning", self::REFUSES, '/architecture/coverage-gap'];
+        yield 'a coverage mode outside the vocabulary' => ['words, folding', "architecture:\n  coverage: warning", self::REFUSES, '/architecture/coverage'];
 
         yield 'a form feed is not blank' => ['NonBlank', "disabled_rules: [\"\\f\"]", self::ACCEPTS, self::SCHEMA_ACCEPTS];
         yield 'a no-break space is not blank' => ['NonBlank', "disabled_rules: [\"\u{00A0}\"]", self::ACCEPTS, self::SCHEMA_ACCEPTS];

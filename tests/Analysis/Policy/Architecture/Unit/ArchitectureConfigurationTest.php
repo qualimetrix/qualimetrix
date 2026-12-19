@@ -79,7 +79,7 @@ final class ArchitectureConfigurationTest extends TestCase
             layerWriters: $writers,
         );
 
-        $expanded = $config->withExpansion([], ['module-{module}']);
+        $expanded = $config->withExpansion([], ['module-{module}'], $config->registry()->contextFactory());
 
         self::assertSame($writers, $expanded->layerWriters);
         self::assertSame(' Written by configuration file "/project/qmx.yaml".', $expanded->layerWritersSentence());

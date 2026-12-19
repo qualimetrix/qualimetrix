@@ -103,22 +103,27 @@ final class UnassignedClassRule extends AbstractRule
             return [];
         }
 
-        $evidence = $this->evidence->collect($context);
+        $views = $this->evidence->collect($context);
 
         $declaration = self::channelDeclarations()[self::NAME];
         $channel = new FindingChannel(self::NAME);
-        if ($evidence === null) {
+        if ($views === []) {
+            $context->admit(self::NAME, $channel, SymbolLevel::Project, PopulationIdentity::invocation(self::NAME), $declaration, [GateInput::context('preparedEvidenceAvailable', false)]);
             return [];
         }
-        foreach ($context->metrics->allLogicalClasses() as $class) {
-            $context->admit(self::NAME, $channel, SymbolLevel::Project, PopulationIdentity::selector($class->symbolPath->toCanonical(), 'logical-class'), $declaration, [GateInput::context('preparedEvidenceAvailable', true)]);
+        $findings = [];
+        foreach ($views as $view => $evidence) {
+            foreach ($evidence->assignments as $class => $assignment) {
+                $context->admit(self::NAME, $channel, SymbolLevel::Project, PopulationIdentity::selector($view . ':' . $class, 'logical-class'), $declaration, [GateInput::context('preparedEvidenceAvailable', true)]);
+            }
+            array_push($findings, ...UnassignedClassSummary::unassignedClasses(
+                $evidence,
+                $this->options->mode,
+                $evidence->uncoveredClasses(),
+                $evidence->analysedDeclarations(),
+            ));
         }
-
-        return UnassignedClassSummary::unassignedClasses(
-            $this->options->mode,
-            $evidence->uncoveredClasses(),
-            $evidence->analysedDeclarations(),
-        );
+        return $findings;
     }
 
     public const string DOCS_PAGE = 'rules/architecture.md';

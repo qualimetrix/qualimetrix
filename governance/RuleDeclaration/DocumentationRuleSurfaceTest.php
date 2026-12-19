@@ -48,6 +48,7 @@ final class DocumentationRuleSurfaceTest extends TestCase
             'computed.health',
             'architecture.circular-dependency',
             'architecture.layer-violation',
+            'architecture.internal-access',
         ];
 
         $missing = [];
