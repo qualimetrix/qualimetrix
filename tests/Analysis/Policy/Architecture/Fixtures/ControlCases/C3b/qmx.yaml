@@ -1,0 +1,8 @@
+paths: [src]
+cache: { enabled: false }
+parallel: { workers: 0 }
+architecture:
+  coverage-gap: ignore
+  layers:
+    - name: "domain"
+      patterns: ['App\*\Domain']

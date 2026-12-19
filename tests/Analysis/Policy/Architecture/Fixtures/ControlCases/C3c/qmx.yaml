@@ -1,0 +1,13 @@
+paths: [src]
+cache: { enabled: false }
+parallel: { workers: 0 }
+architecture:
+  coverage-gap: ignore
+  layers:
+    - name: "orders"
+      patterns: ['App\Orders']
+    - name: "codes"
+      patterns: ['App\Orders\Codes']
+    - name: "future"
+      patterns: ['App\Future']
+      pending: true

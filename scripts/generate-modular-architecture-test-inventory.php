@@ -1213,6 +1213,7 @@ function testSuitePrefixTable(): array
         ['prefix' => 'tests/Analysis/Policy/Baseline/Unit/', 'suite' => 'Unit'],
         ['prefix' => 'tests/Analysis/Policy/Inline/Unit/', 'suite' => 'Unit'],
         ['prefix' => 'tests/Analysis/Evidence/CircularDependency/Unit/', 'suite' => 'Unit'],
+        ['prefix' => 'tests/Analysis/Evidence/CircularDependency/Integration/', 'suite' => 'Integration'],
         ['prefix' => 'tests/Analysis/Evidence/CodeSmell/Unit/', 'suite' => 'Unit'],
         ['prefix' => 'tests/Analysis/Evidence/Cohesion/Unit/', 'suite' => 'Unit'],
         ['prefix' => 'tests/Analysis/Evidence/Complexity/Unit/', 'suite' => 'Unit'],
@@ -1805,6 +1806,7 @@ function validateReviewedTestAuthority(array $exactIds, array $discoveredCaseCou
 function fixtureTail(string $path): string
 {
     foreach ([
+        'tests/Analysis/Evidence/CircularDependency/Fixtures/',
         'tests/Analysis/Policy/Architecture/Fixtures/',
         'tests/Analysis/Policy/Baseline/Fixtures/',
         'tests/Analysis/Policy/Inline/Fixtures/',
