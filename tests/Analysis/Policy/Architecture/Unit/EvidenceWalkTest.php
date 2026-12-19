@@ -104,9 +104,10 @@ final class EvidenceWalkTest extends TestCase
     {
         $enabled = self::views()->get('roles');
         $disabled = new ViewDefinition($enabled->registry(), $enabled->policy(), CoverageMode::Ignore, named: new NamedView('off', acyclic: false));
+        $proven = new ViewDefinition($enabled->registry(), new LayerPolicy([], provenAcyclic: true), CoverageMode::Ignore);
         $graph = self::createStub(DependencyGraphInterface::class);
         $graph->method('getAllDependencies')->willReturn([self::edge('Lib\\Api')]);
-        foreach ([[[$disabled], true, 0], [[$enabled, $disabled], true, 1], [[$enabled], false, 0]] as [$views, $publish, $expected]) {
+        foreach ([[[$disabled], true, 0], [[$proven], true, 0], [[$enabled, $disabled, $proven], true, 1], [[$enabled], false, 0]] as [$views, $publish, $expected]) {
             foreach ([null, $graph] as $input) {
                 $session = new PopulationSession(static fn(string $producer): bool => $producer === 'architecture.group-cycle');
                 $context = new AnalysisContext(new InMemoryMetricRepository(), $input, populationSession: $session);

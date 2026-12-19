@@ -259,7 +259,7 @@ membership registry, expansion, permission policy, caches and evidence.
 they cannot coexist with `architecture.views` across the resolved document.
 Names match `[a-z][a-z0-9-]*`. Every declared view needs a nonempty layer
 list. `max_expanded_layers` counts template instances across views only.
-`acyclic: false` skips just the exact allow cycle refusal for that view.
+`acyclic: false` skips the exact allow cycle refusal and runtime cycle checks for that view.
 `refines` links must resolve without cycles after merging.
 See [ADR 0148](../../../../docs/adr/0148-architecture-views.md).
 
@@ -603,7 +603,11 @@ internal accesses retain their target declaration multiplicity. Every layer-poli
 includes the view in its occurrence, independently of message formatting.
 
 `GroupCycle/` owns `architecture.group-cycle` (configurable warning).
-Only acyclic views participate. The observation walk feeds certain cross-layer
+Only acyclic views participate. If `ExactAllowCycleValidator` covered every
+permission, `LayerPolicy` retains that proof across expansion. The view has
+no runtime group-cycle population or abstentions, even with no graph.
+Observed cycles involving forbidden directions still receive explanations.
+The observation walk feeds certain cross-layer
 dependencies to the observed graph, and those permitted for their actual
 kind to the allowed graph. Exposure determines which producer owns an
 allowed site: closed targets stay with internal access, public sites in a

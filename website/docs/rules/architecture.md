@@ -246,6 +246,8 @@ Each logical class counts once, including duplicate declarations. An unassigned 
 
 In each declared view with `acyclic: true` (the default), a group is a concrete layer. A dependency connects two different groups only if both assignments are certain. Unassigned classes cannot bridge groups. A doubtful assignment can still yield a layer or access finding, but cannot prove a cycle.
 
+If every permission names both layers exactly, the configuration check already proves that allowed dependencies cannot form a group cycle. The runtime check skips that view. Forbidden dependencies can still close observed cycles.
+
 Qualimetrix checks two graphs:
 
 - **Allowed dependencies.** Each recorded use must pass `allow` for its actual dependency kind, including `relations`, globs and capture bindings. A set of groups that can all reach one another forms a strongly connected component. Every allowed use between different members participates, in every direction. `exposes` decides which rule reports the site.

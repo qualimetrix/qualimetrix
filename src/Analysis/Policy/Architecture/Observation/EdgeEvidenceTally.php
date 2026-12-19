@@ -18,6 +18,7 @@ final class EdgeEvidenceTally
 {
     private readonly GroupGraph $observed;
     private readonly GroupGraph $allowed;
+    public readonly bool $checkAllowedCycles;
 
     /** @var list<LayerEdge> */
     private array $publicSites = [];
@@ -46,8 +47,9 @@ final class EdgeEvidenceTally
     /** @var array{sourceEdges: int, targetEdges: int, classes: array<string, string>, undecidable: array<string, string>, doubted: array<string, string>} */
     private array $coverage = ['sourceEdges' => 0, 'targetEdges' => 0, 'classes' => [], 'undecidable' => [], 'doubted' => []];
 
-    public function __construct(private readonly ViewDefinition $view, public readonly bool $cyclesEnabled)
+    public function __construct(private readonly ViewDefinition $view, private readonly bool $cyclesEnabled)
     {
+        $this->checkAllowedCycles = $cyclesEnabled && $view->needsAllowedCycleCheck();
         $this->observed = new GroupGraph();
         $this->allowed = new GroupGraph();
         foreach ($view->layers() as $layer) {
@@ -136,7 +138,7 @@ final class EdgeEvidenceTally
     /** @param array<string, bool> $admitted */
     private function recordAllowed(LayerEdge $edge, array $admitted): void
     {
-        if ($this->cyclesEnabled && $edge->certain) {
+        if ($this->checkAllowedCycles && $edge->certain) {
             $this->allowed->add($edge->fromMatch->layerName, $edge->toMatch->layerName, $edge->dependency);
         }
         if ($this->isInternal($edge->toMatch, $edge->dependency)) {

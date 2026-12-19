@@ -416,10 +416,40 @@ final class NamedViewBaselineTest extends TestCase
         $absent = $this->execute(BaselineUpdateCommand::class, $selection);
         self::assertStringContainsString('analysis-incomplete', $absent->getDisplay());
         self::assertSame($before, file_get_contents(self::BASELINE));
-        unlink('src/Back.php');
+        file_put_contents('qmx.yaml', str_replace("'group-*': ['group-*']", 'group-client: []', (string) file_get_contents('qmx.yaml')));
         $this->execute(BaselineUpdateCommand::class, $selection);
         $after = json_decode((string) file_get_contents(self::BASELINE), true, flags: \JSON_THROW_ON_ERROR);
         self::assertSame(1, array_values($after['entries'])[0][0]['count']);
+    }
+
+    #[Test]
+    #[DataProvider('modes')]
+    public function itCanRetireCyclesWhenAllViewsProveAcyclicityDespiteUncertainAssignments(string $mode): void
+    {
+        $selection = ['--only-rule' => [self::CYCLE]];
+        $this->configureReturnPath();
+        $this->execute(BaselineGenerateCommand::class, [...$selection, '--mode' => $mode]);
+        $before = file_get_contents(self::BASELINE);
+        $this->configureReturnPath(' extends \Vendor\Missing');
+        $body = substr((string) file_get_contents('qmx.yaml'), \strlen("architecture:\n"));
+        $exact = str_replace("'group-*': ['group-*']", 'group-client: [group-library]', $body);
+        $views = "architecture:\n  views:\n    default:\n" . self::indentView($exact);
+        file_put_contents('qmx.yaml', $views . "\n    uncertain:\n" . self::indentView($body));
+        $update = $this->execute(BaselineUpdateCommand::class, $selection);
+        self::assertStringContainsString('2 not compared', $update->getDisplay());
+        $this->execute(BaselineGenerateCommand::class, [...$selection, '--force' => true], 4);
+        self::assertSame($before, file_get_contents(self::BASELINE));
+
+        file_put_contents('qmx.yaml', $views);
+        $cleanup = $this->execute(BaselineCleanupCommand::class, $selection);
+        self::assertSame(2, substr_count($cleanup->getDisplay(), 'nothing reported for this identity'));
+        $this->execute(BaselineGenerateCommand::class, [...$selection, '--force' => true]);
+        self::assertSame([], json_decode((string) file_get_contents(self::BASELINE), true, flags: \JSON_THROW_ON_ERROR)['entries']);
+    }
+
+    private static function indentView(string $body): string
+    {
+        return '    ' . str_replace("\n", "\n    ", $body);
     }
 
     private function configureReturnPath(string $inheritance = ''): void

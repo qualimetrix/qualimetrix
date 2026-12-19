@@ -34,7 +34,7 @@ final readonly class EdgeEvidenceWalk
         private bool $edgesEnabled = true,
     ) {
         $producers = [ArchitectureChannels::PRODUCER_RULE_NAME, ArchitectureChannels::INTERNAL_ACCESS];
-        if ($this->publishCycles && array_any($views->all(), static fn($view): bool => $view->acyclic())) {
+        if ($this->publishCycles && array_any($views->all(), static fn($view): bool => $view->needsAllowedCycleCheck())) {
             $producers[] = ArchitectureChannels::GROUP_CYCLE;
         }
         $this->declarations = array_map(
@@ -121,7 +121,7 @@ final readonly class EdgeEvidenceWalk
         $certain = $tally->certain($dependency);
         foreach ($this->declarations as [$channel, $declaration]) {
             $cycle = $channel->code === ArchitectureChannels::GROUP_CYCLE;
-            if ($cycle && !$tally->cyclesEnabled) {
+            if ($cycle && !$tally->checkAllowedCycles) {
                 continue;
             }
             $facts = $inputs;

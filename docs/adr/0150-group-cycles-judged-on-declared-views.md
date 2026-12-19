@@ -51,7 +51,12 @@ Run both access and cycle checks to see all cyclic uses. An all-private
 component has no public sites; accepting its access findings can also hide
 new cyclicity. Changing the selected rules never transfers ownership.
 
-Uncertain assignments cannot prove a transition. A missing return path can
+When preflight covered every permission, every possible allowed graph is
+a subgraph of the checked DAG. Neither uncertain assignments nor a missing
+graph can hide an allowed cycle there. Skip runtime group-cycle judgement
+for that view, but still explain observed cycles involving forbidden edges.
+
+Otherwise uncertain assignments cannot prove a transition. A missing return path can
 affect distant groups, so one such gap prevents negative conclusions across
 the group-cycle channel. Stored occurrence digests cannot reliably identify
 the affected view. Keep proven sites, withhold reductions and stale verdicts,

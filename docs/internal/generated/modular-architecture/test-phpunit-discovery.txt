@@ -9453,6 +9453,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ExactAllowCycleValidatorTest::itNamesEveryLayerThatWroteAnEdgeOfTheCycle
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ExactAllowCycleValidatorTest::itNamesTheViewWhoseAllowGraphContainsTheCycle
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ExactAllowCycleValidatorTest::itReportsADeterministicClosedCyclePath
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ExactAllowCycleValidatorTest::itStillRejectsAnExactCycleAfterAnUnprojectedPermission
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ExactAllowCycleValidatorTest::itTreatsDisjointRelationFiltersAsADeclaredCycle
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\LayersValidatorTest::itAcceptsACapturelessPatternInAnAllTemplate
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\LayersValidatorTest::itAcceptsADeclaredCaptureVariableInATemplateLayersExcludePatterns
@@ -10324,6 +10325,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\LayerViolationBaselineMigrationTest::itMigratesOnlyLayerEntriesUsingThePublishedCleanupSelectors
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\LayerViolationBaselineMigrationTest::itReportsSourceViolationsAndRetiredEntriesFromALegacyBaseline
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itAppliesOneInlineSelectorToBothViewsBeforeCapture
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itCanRetireCyclesWhenAllViewsProveAcyclicityDespiteUncertainAssignments"ratchet"
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itCanRetireCyclesWhenAllViewsProveAcyclicityDespiteUncertainAssignments"suppress"
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itComparesEverySiteAgainstOnlyItsOwnViewsCount
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itDoesNotPublishARecapturedEdgeBesideAnUnavailableGroup
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itExplainsUnequalCeilingsAtIdenticalLocationsByMeasuredViewOnly
