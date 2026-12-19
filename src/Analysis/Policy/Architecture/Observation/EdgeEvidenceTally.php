@@ -62,25 +62,25 @@ final class EdgeEvidenceTally
         $canonical = $path->toCanonical();
         $display = $path->toString();
         $matches = $registry->resolveAll($path);
-        $this->sets['matched'] = LayerEvidenceTally::matches($this->sets['matched'], $matches, $canonical);
+        LayerEvidenceTally::matches($this->sets['matched'], $matches, $canonical);
         $excluded = $registry->excludedLayers($path);
         if ($excluded !== []) {
             $this->excludedNames[$canonical] = $display;
-            $this->sets['excluded'] = LayerEvidenceTally::layers($this->sets['excluded'], $excluded, $canonical);
+            LayerEvidenceTally::layers($this->sets['excluded'], $excluded, $canonical);
         }
-        $this->sets['unanswered'] = LayerEvidenceTally::layers($this->sets['unanswered'], $registry->unansweredExcludeLayers($path), $canonical);
+        LayerEvidenceTally::layers($this->sets['unanswered'], $registry->unansweredExcludeLayers($path), $canonical);
         $match = LayerEvidenceTally::edgeEnd($matches, $canonical, $display, $this->assignedHits, $this->coverage['classes'], $unmatched);
         $undecided = $registry->undecidedLayers($path);
-        $this->sets['undecided'] = LayerEvidenceTally::layers($this->sets['undecided'], $undecided, $canonical);
-        $this->sets['contended'] = LayerEvidenceTally::layers($this->sets['contended'], $registry->contenders($path), $canonical);
+        LayerEvidenceTally::layers($this->sets['undecided'], $undecided, $canonical);
+        LayerEvidenceTally::layers($this->sets['contended'], $registry->contenders($path), $canonical);
         if ($match === null) {
-            $this->coverage['undecidable'] = LayerEvidenceTally::unanswered($this->coverage['undecidable'], $undecided, $canonical, $display);
+            LayerEvidenceTally::unanswered($this->coverage['undecidable'], $undecided, $canonical, $display);
 
             return null;
         }
 
-        $this->coverage['doubted'] = LayerEvidenceTally::unanswered($this->coverage['doubted'], $undecided, $canonical, $display);
-        $this->sets['ownsIfExcluded'] = LayerEvidenceTally::ownerIfExcluded(
+        LayerEvidenceTally::unanswered($this->coverage['doubted'], $undecided, $canonical, $display);
+        LayerEvidenceTally::ownerIfExcluded(
             $this->sets['ownsIfExcluded'],
             $match,
             $registry->establishedMatches($path),
