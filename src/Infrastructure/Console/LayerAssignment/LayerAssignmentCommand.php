@@ -19,13 +19,11 @@ use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Qualimetrix\Infrastructure\Console\Invocation\Configuration\Diagnostics\AnalysisPreflightProfile;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisPreflight;
-use Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
-use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
@@ -189,9 +187,7 @@ final class LayerAssignmentCommand extends Command
         if ($format === 'json') {
             (new LayerAssignmentJsonPresenter($output))->render($assignment);
         } else {
-            $buffer = new BufferedOutput(OutputInterface::VERBOSITY_NORMAL, $output->isDecorated(), $output->getFormatter());
-            (new LayerAssignmentTextPresenter($buffer))->render($declaredSpelling, $assignment);
-            OutputHelper::write($output, $buffer->fetch());
+            (new LayerAssignmentTextPresenter($output))->render($declaredSpelling, $assignment);
         }
 
         return self::SUCCESS;

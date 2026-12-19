@@ -19,12 +19,10 @@ use Qualimetrix\Infrastructure\Console\Invocation\Configuration\Diagnostics\Anal
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisPreflight;
 use Qualimetrix\Infrastructure\DependencyInjection\Configurator\ContainerConfiguratorInterface;
+use Qualimetrix\Infrastructure\DependencyInjection\Registration\EvidenceRegistration;
 use Qualimetrix\Infrastructure\DependencyInjection\RuleCatalog\RuleOptionsCompilerPass;
-use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\Argument\ServiceClosureArgument;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
-use Symfony\Component\DependencyInjection\Definition;
-use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 use Symfony\Component\DependencyInjection\Reference;
 
 /** Registers the Architecture policy capability and its public contracts. */
@@ -48,12 +46,8 @@ final class ArchitectureConfigurator implements ContainerConfiguratorInterface
 
     public function configure(ContainerBuilder $container): void
     {
-        $loader = new PhpFileLoader($container, new FileLocator($this->srcDir));
-
-        $rules = (new Definition())
-            ->setAutoconfigured(true)
-            ->setAutowired(false)
-            ->setLazy(true);
+        $loader = EvidenceRegistration::loader($container, $this->srcDir);
+        $rules = EvidenceRegistration::rules();
         $loader->registerClasses(
             $rules,
             'Qualimetrix\\Analysis\\Policy\\Architecture\\LayerViolation\\',
