@@ -16,7 +16,10 @@ use Symfony\Component\Console\Output\OutputInterface;
 /** Machine-readable projection of the subject and its assignments in declaration order. */
 final readonly class LayerAssignmentJsonPresenter
 {
-    public function __construct(private OutputInterface $output) {}
+    public function __construct(
+        private OutputInterface $output,
+        private bool $declarationRuns,
+    ) {}
 
     public function render(LayerAssignments $assignments): void
     {
@@ -90,7 +93,7 @@ final readonly class LayerAssignmentJsonPresenter
         }
 
         return self::match($verdict->match)
-            + ['reported' => $verdict->reported()]
+            + ['reported' => $this->declarationRuns && $verdict->reported()]
             + ($verdict->exemption === null ? [] : ['exemption' => $verdict->exemption->value]);
     }
 

@@ -39,7 +39,7 @@ final class LayerAssignmentJsonPresenterTest extends TestCase
             policyDisabled: false,
             edgeEndOnly: false,
         );
-        (new LayerAssignmentJsonPresenter($output))->render(new LayerAssignments($observed, false, false, ['default' => $assignment]));
+        (new LayerAssignmentJsonPresenter($output, declarationRuns: true))->render(new LayerAssignments($observed, false, false, ['default' => $assignment]));
         $json = $output->fetch();
         $payload = json_decode($json, true, flags: \JSON_THROW_ON_ERROR);
         self::assertIsArray($payload);

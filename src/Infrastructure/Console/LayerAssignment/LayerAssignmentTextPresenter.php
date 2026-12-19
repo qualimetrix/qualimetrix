@@ -20,8 +20,10 @@ final readonly class LayerAssignmentTextPresenter
 {
     private BufferedOutput $output;
 
-    public function __construct(private OutputInterface $destination)
-    {
+    public function __construct(
+        private OutputInterface $destination,
+        private bool $declarationRuns,
+    ) {
         $this->output = new BufferedOutput(OutputInterface::VERBOSITY_NORMAL, $destination->isDecorated(), $destination->getFormatter());
     }
 
@@ -171,7 +173,7 @@ final readonly class LayerAssignmentTextPresenter
                 ));
             }
         }
-        if ($reported === []) {
+        if (!$this->declarationRuns || $reported === []) {
             return;
         }
 

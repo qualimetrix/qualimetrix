@@ -220,14 +220,6 @@
         "count": 1
       }
     ],
-    "declaration:callable:Qualimetrix\\Analysis\\Policy\\Architecture\\Allow\\WildcardSelfAllowDetector::detect@src/Analysis/Policy/Architecture/Allow/WildcardSelfAllowDetector.php": [
-      {
-        "channel": "complexity.cognitive",
-        "magnitudes": [
-          15
-        ]
-      }
-    ],
     "declaration:callable:Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\Expansion\\TupleExtractor::extractTuple@src/Analysis/Policy/Architecture/Layer/Expansion/TupleExtractor.php": [
       {
         "channel": "complexity.cognitive",
@@ -496,14 +488,6 @@
         "channel": "design.data-class",
         "magnitudes": [
           0
-        ]
-      }
-    ],
-    "declaration:class:Qualimetrix\\Analysis\\Policy\\Architecture\\Allow\\WildcardSelfAllowDetector@src/Analysis/Policy/Architecture/Allow/WildcardSelfAllowDetector.php": [
-      {
-        "channel": "health.maintainability",
-        "magnitudes": [
-          42.5
         ]
       }
     ],

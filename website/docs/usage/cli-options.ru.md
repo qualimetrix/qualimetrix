@@ -1148,7 +1148,9 @@ bin/qmx debug:layer-assignment 'app\service\foo' --config qmx.yaml
 
 JSON содержит `meta`, канонический `fqn`, `policyDisabled`, `edgeEndOnly` и `views` (без представлений массив пуст). Каждый элемент содержит `view`, `assigned`, `contendingMatches`, `shadowed`, `shadowedBy`, `undecided`, `contenders`, `chainStopsAt` и `hasLayers`. Shadow verdict публикует точное `exemption`
 при наличии; при disabled policy нет `reported`/`exemption` или diagnostic/docs
-hint. Полная семантика и нативный пример — в [Architecture](../rules/architecture.ru.md#debug-layer-assignment).
+hint. Если `architecture.layer-declaration` выключено, но другое правило работает,
+совпадения остаются видны с `reported: false`, подсказка о диагностике отсутствует.
+Подробности и пример — в [Architecture](../rules/architecture.ru.md#debug-layer-assignment).
 Ошибки JSON заменяют ответ стандартным `error`/`exit_code` envelope.
 
 ### directives

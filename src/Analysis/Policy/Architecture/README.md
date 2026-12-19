@@ -67,7 +67,13 @@ The declaration-evidence, producer-selection and consumer migration decisions
 are recorded in [ADR 0103](../../../../docs/adr/0103-layer-policy-declaration-evidence-and-selection.md).
 Debug shadow verdicts are mandatory typed projections of the same authority;
 disabled policy output retains observed spelling without claiming a reported
-shadow or publishing a diagnostic hint.
+shadow or publishing a diagnostic hint. When only an edge producer runs,
+the inspector still exposes matches and exemptions; the console reports
+no shadow because the declaration producer is inactive.
+
+The evidence walks update each view's symbol sets in place. Exclude
+population counts authored clauses even for templates with no instances;
+only concrete matches can establish an inert exclude.
 
 `Configuration/` owns authored shape reading, positioned refusals and the
 validation operation. `Allow/` owns the selector language and policy values

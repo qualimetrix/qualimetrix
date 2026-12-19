@@ -352,7 +352,9 @@ Factory with runtime configuration awareness.
   resolvers, resets/replaces their local state, then passes RunConfiguration to
   the analysis pipeline
 - `LayerAssignmentCommand` delegates collected-state reconstruction to the
-  internal Console `LayerAssignmentResolver`
+  internal Console `LayerAssignmentResolver`. Both presenters receive the
+  declaration producer's activity separately so a live edge check cannot
+  make a disabled shadow diagnostic appear reportable.
 - Lazy rules are created with correct options
 
 ---

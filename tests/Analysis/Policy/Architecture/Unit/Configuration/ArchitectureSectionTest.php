@@ -93,6 +93,33 @@ final class ArchitectureSectionTest extends TestCase
     }
 
     #[Test]
+    public function itNamesOnlyTheEffectiveWritersOfTheRefinementCycleAfterAnAcyclicPrefix(): void
+    {
+        $error = self::refusal(static fn() => self::configure(ArchitectureDocument::compose(
+            ArchitectureDocument::fileLayer(['views' => [
+                'detail' => ['layers' => self::LAYERS, 'refines' => 'roles'],
+                'roles' => ['layers' => self::LAYERS, 'refines' => 'detail'],
+            ]], '/project/base.yaml'),
+            ArchitectureDocument::fileLayer(['views' => [
+                'areas' => ['layers' => self::LAYERS, 'refines' => 'roles'],
+            ]], '/project/areas.yaml'),
+            ArchitectureDocument::fileLayer(['views' => [
+                'roles' => ['refines' => 'ports'],
+            ]], '/project/roles.yaml'),
+            ArchitectureDocument::fileLayer(['views' => [
+                'ports' => ['layers' => self::LAYERS, 'refines' => 'areas'],
+            ]], '/project/ports.yaml'),
+        )));
+
+        self::assertStringContainsString('refinement cycle: roles -> ports -> areas -> roles.', $error->summary());
+        self::assertSame(
+            ['/project/areas.yaml', '/project/roles.yaml', '/project/ports.yaml'],
+            array_map(static fn(ConfigurationOrigin $origin): ?string => $origin->locator(), $error->sources()),
+        );
+        self::assertSame(['architecture', 'views', 'ports', 'refines'], $error->position()?->segments);
+    }
+
+    #[Test]
     public function itNamesBothSourcesOfAMixedViewDeclaration(): void
     {
         $error = self::refusal(static fn() => self::configure(ArchitectureDocument::stacked(

@@ -1133,7 +1133,9 @@ the check command's `--disable-rule` option.
 
 JSON carries `meta`, canonical `fqn`, `policyDisabled`, `edgeEndOnly` and `views` (empty without a policy). Each item has `view`, `assigned`, `contendingMatches`, `shadowed`, `shadowedBy`, `undecided`, `contenders`, `chainStopsAt` and `hasLayers`. Shadow verdicts expose their exact
 `exemption` when present; disabled policy omits `reported`/`exemption` and the
-diagnostic/docs hint. See [Architecture](../rules/architecture.md#debug-layer-assignment)
+diagnostic/docs hint. If another producer runs while `architecture.layer-declaration`
+is disabled, shadow matches remain visible with `reported: false` and no diagnostic hint.
+See [Architecture](../rules/architecture.md#debug-layer-assignment)
 for the full semantics and native example. JSON errors replace the response
 with the standard `error`/`exit_code` envelope.
 

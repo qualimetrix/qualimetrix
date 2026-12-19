@@ -576,6 +576,38 @@ final class LayerAssignmentCommandTest extends TestCase
     }
 
     #[Test]
+    public function itKeepsMatchesAndExemptionsWithoutReportingShadowsWhenLayerDeclarationIsDisabled(): void
+    {
+        $configPath = $this->writeConfig([
+            ['service', ['App\\Service\\**']],
+            ['specific', ['App\\Service\\Known']],
+            ['all', ['App\\**']],
+        ]);
+        file_put_contents($configPath, "rules:\n  architecture.layer-declaration:\n    enabled: false\n", \FILE_APPEND);
+        $this->declareClasses(['App\\Service\\Known']);
+        $arguments = ['fqn' => 'App\\Service\\Known', '--config' => $configPath];
+
+        $text = $this->newTester();
+        self::assertSame(Command::SUCCESS, $text->execute($arguments));
+        $output = $text->getDisplay();
+        self::assertStringContainsString('Assigned to: service', $output);
+        self::assertStringContainsString('- specific', $output);
+        self::assertStringContainsString('all: narrower-declared-first', $output);
+        self::assertStringNotContainsString('Diagnostic hint:', $output);
+        self::assertStringNotContainsString('architecture.potential-shadow', $output);
+
+        $json = $this->newTester();
+        self::assertSame(Command::SUCCESS, $json->execute($arguments + ['--format' => 'json']));
+        $decoded = json_decode($json->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertFalse($decoded['policyDisabled']);
+        self::assertSame('service', $decoded['views'][0]['shadowedBy']);
+        self::assertSame([
+            ['layer' => 'specific', 'criteria' => ['pattern "App\\Service\\Known"'], 'reported' => false],
+            ['layer' => 'all', 'criteria' => ['pattern "App\\**"'], 'reported' => false, 'exemption' => 'narrower-declared-first'],
+        ], $decoded['views'][0]['shadowed']);
+    }
+
+    #[Test]
     public function itReportsAKnownClassWhenTheArchitecturePolicyIsDisabled(): void
     {
         $configPath = $this->writeConfig([
@@ -599,7 +631,9 @@ final class LayerAssignmentCommandTest extends TestCase
         self::assertSame(Command::SUCCESS, $json->execute($arguments + ['--format' => 'json']));
         $decoded = json_decode($json->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
         self::assertTrue($decoded['policyDisabled']);
-        self::assertArrayNotHasKey('reported', $decoded['views'][0]['shadowed'][0] ?? []);
+        self::assertSame([
+            ['layer' => 'service', 'criteria' => ['pattern "App\\Service\\**"']],
+        ], $decoded['views'][0]['shadowed']);
     }
 
     #[Test]
@@ -619,7 +653,7 @@ final class LayerAssignmentCommandTest extends TestCase
     #[Test]
     public function itRefusesAFindingConfigurationWithoutFinalEnablement(): void
     {
-        $selection = new ReflectionMethod(LayerAssignmentCommand::class, 'policyDisabled');
+        $selection = new ReflectionMethod(LayerAssignmentCommand::class, 'activeProducers');
 
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage('completed finding enablement');

@@ -311,17 +311,23 @@ final class ArchitectureConfigurationFactoryTest extends TestCase
     {
         // End-to-end check that WildcardSelfAllowDetector is wired into the
         // factory pipeline after AllowValidator and before result assembly.
-        $result = $this->factory->fromResolved(ArchitectureDocument::file([
+        $view = [
             'layers' => [
                 ['name' => 'domain-orders', 'patterns' => ['App\\Domain\\Orders\\**']],
             ],
             'allow' => [
                 'domain-*' => ['domain-*'],
             ],
-        ]));
+        ];
 
-        self::assertCount(1, $result->warnings);
-        self::assertStringContainsString('wildcard-self-allow', $result->warnings[0]->message);
+        $shorthand = $this->factory->fromResolved(ArchitectureDocument::file($view));
+        self::assertCount(1, $shorthand->warnings);
+        self::assertStringStartsWith('architecture.allow: wildcard-self-allow', $shorthand->warnings[0]->message);
+
+        $explicit = $this->factory->fromResolved(ArchitectureDocument::file(['views' => ['default' => $view, 'roles' => $view]]));
+        self::assertCount(2, $explicit->warnings);
+        self::assertStringStartsWith('architecture.views.default.allow: wildcard-self-allow', $explicit->warnings[0]->message);
+        self::assertStringStartsWith('architecture.views.roles.allow: wildcard-self-allow', $explicit->warnings[1]->message);
     }
 
     #[Test]
