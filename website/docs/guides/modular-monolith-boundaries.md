@@ -183,8 +183,16 @@ membership can leave the cycle accepted.
 
 ## C7. What if moving a class makes the check pass?
 
-With declared views, review coupling across their boundaries and keep namespace `coupling.cbo` at warning level. A namespace move can improve the number while hiding a boundary violation. The rule still measures namespaces; view-level coupling queries are future work.
+Moving a class can lower namespace `coupling.cbo` even when every dependency stays in place. Check its assignment in each declared view and review the dependencies that became internal. Keep namespace thresholds if the team also wants to limit how many other namespaces each one touches. Even warnings block CI with `--fail-on=warning`.
 
+To keep class CBO checks and collect namespace metrics without enforcing namespace thresholds:
+
+```yaml
+rules:
+  coupling.cbo:
+    namespace:
+      enabled: false
+```
 
 Keep C1's config. Move `TariffPolicy` into `App\Orders`, update its namespace
 and run `bin/qmx debug:layer-assignment 'App\Orders\TariffPolicy'`. The class

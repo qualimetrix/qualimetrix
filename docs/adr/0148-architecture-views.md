@@ -32,11 +32,14 @@ finding. Re-adopt layer debt after review: occurrence keys include the view,
 even for shorthand `default`. Names are stable policy identities. Separate
 shorthand configurations still collide; use named views in one document.
 
-Namespace CBO measures an automatic grouping. Moving a class across a real
-boundary can improve that score while hiding a dependency. With views,
-review coupling on the declared boundaries and keep namespace thresholds
-at warning level. The rule and its defaults stay unchanged; direct coupling
-queries over views remain future work.
+Namespace CBO measures an automatic grouping. Moving a class can lower the
+count while preserving every dependency. Review changes in membership and
+the edges that became internal. A separate limit on namespace breadth can
+still catch dependencies spread over several small classes, even when each
+import is permitted. Keep the repository's explicit limits for that purpose.
+This stage leaves rule defaults unchanged. Changing the default requires a
+separate migration for presets and authored limits. A warning still blocks
+CI under `--fail-on=warning`.
 
 The Architecture owner accepts two warning-level `coupling.distance` ceilings:
 `Layer` at 0.666667 (previously 0.657143) and `View` at 0.652174. The
