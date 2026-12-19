@@ -9,7 +9,6 @@ use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelShape;
 use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Population\ContextGuard;
-use Qualimetrix\Analysis\Finding\Contract\Population\GateInput;
 use Qualimetrix\Analysis\Finding\Contract\Population\PopulationGate;
 use Qualimetrix\Analysis\Finding\Contract\Population\PopulationIdentity;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
@@ -47,21 +46,14 @@ final class LayerDeclarationRule extends AbstractRule
         return [
             ArchitectureChannels::UNMATCHED_EXCLUDE_DIAGNOSTIC_NAME => ChannelDeclaration::occurrence(SymbolLevel::Project)
                 ->describedAs('Reports a layer\'s exclude clause that removed no class while the layer\'s own criteria matched some.')
-                ->withGates(self::prepared(ArchitectureChannels::UNMATCHED_EXCLUDE_DIAGNOSTIC_NAME, 'declared-exclude-clause'), new PopulationGate('namespace-scope', new FindingChannel(ArchitectureChannels::UNMATCHED_EXCLUDE_DIAGNOSTIC_NAME), SymbolLevel::Project, 'declared-exclude-clause', new ContextGuard('namespaceClaimsJudged'), 'Namespace absence cannot be judged.'), ...UnmatchedExcludeDiagnostic::populationGates()),
+                ->withGates(new PopulationGate('namespace-scope', new FindingChannel(ArchitectureChannels::UNMATCHED_EXCLUDE_DIAGNOSTIC_NAME), SymbolLevel::Project, 'declared-exclude-clause', new ContextGuard('namespaceClaimsJudged'), 'Namespace absence cannot be judged.'), ...UnmatchedExcludeDiagnostic::populationGates()),
             ArchitectureChannels::DOUBTED_ASSIGNMENT_DIAGNOSTIC_NAME => ChannelDeclaration::occurrence(SymbolLevel::Project)
-                ->describedAs('Counts the symbols whose layer assignment is in doubt because a layer criterion could not be answered about them.')
-                ->withGates(self::prepared(ArchitectureChannels::DOUBTED_ASSIGNMENT_DIAGNOSTIC_NAME, 'project')),
+                ->describedAs('Counts the symbols whose layer assignment is in doubt because a layer criterion could not be answered about them.'),
             ArchitectureChannels::LAYER_OVERLAP_DIAGNOSTIC_NAME => ChannelDeclaration::occurrence(SymbolLevel::Project)
-                ->describedAs('Reports classes taken from a reachable non-pattern layer by an earlier layer.')
-                ->withGates(self::prepared(ArchitectureChannels::LAYER_OVERLAP_DIAGNOSTIC_NAME, 'precedence-pair')),
+                ->describedAs('Reports classes taken from a reachable non-pattern layer by an earlier layer.'),
             ArchitectureChannels::UNMATCHED_TYPE_DIAGNOSTIC_NAME => ChannelDeclaration::occurrence(SymbolLevel::Project)
-                ->describedAs('Reports an authored layer type that the complete run did not meet.')->withGates(self::prepared(ArchitectureChannels::UNMATCHED_TYPE_DIAGNOSTIC_NAME, 'authored-type-occurrence'), ...UnmatchedTypeDiagnostic::populationGates()),
+                ->describedAs('Reports an authored layer type that the complete run did not meet.')->withGates(...UnmatchedTypeDiagnostic::populationGates()),
         ];
-    }
-
-    private static function prepared(string $channel, string $unit): PopulationGate
-    {
-        return new PopulationGate('prepared-evidence', new FindingChannel($channel), SymbolLevel::Project, $unit, new ContextGuard('preparedEvidenceAvailable'), 'Prepared layer evidence is unavailable.', 'invocation');
     }
 
     /** @return list<Finding> */
@@ -69,12 +61,6 @@ final class LayerDeclarationRule extends AbstractRule
     {
         $views = $this->evidence->collect($context);
         $declarations = self::channelDeclarations();
-        if ($views === []) {
-            foreach ($declarations as $code => $declaration) {
-                $context->admit(self::NAME, new FindingChannel($code), SymbolLevel::Project, PopulationIdentity::invocation(self::NAME), $declaration, [GateInput::context('preparedEvidenceAvailable', false)]);
-            }
-            return [];
-        }
         $findings = [];
         foreach ($views as $evidence) {
             array_push($findings, ...self::forView($context, $evidence, $declarations));
@@ -92,10 +78,10 @@ final class LayerDeclarationRule extends AbstractRule
         $view = $evidence->architecture->name();
         $doubted = ArchitectureChannels::DOUBTED_ASSIGNMENT_DIAGNOSTIC_NAME;
         $overlap = ArchitectureChannels::LAYER_OVERLAP_DIAGNOSTIC_NAME;
-        $context->admit(self::NAME, new FindingChannel($doubted), SymbolLevel::Project, PopulationIdentity::selector($view, 'project'), $declarations[$doubted], [GateInput::context('preparedEvidenceAvailable', true)]);
+        $context->admit(self::NAME, new FindingChannel($doubted), SymbolLevel::Project, PopulationIdentity::selector($view, 'project'), $declarations[$doubted], []);
         foreach ($evidence->architecture->registry()->layerNames() as $later) {
             foreach ($evidence->lostByPrecedence($later) as $pair) {
-                $context->admit(self::NAME, new FindingChannel($overlap), SymbolLevel::Project, PopulationIdentity::selector(json_encode([$view, $later, $pair['earlier']], \JSON_THROW_ON_ERROR), 'precedence-pair'), $declarations[$overlap], [GateInput::context('preparedEvidenceAvailable', true)]);
+                $context->admit(self::NAME, new FindingChannel($overlap), SymbolLevel::Project, PopulationIdentity::selector(json_encode([$view, $later, $pair['earlier']], \JSON_THROW_ON_ERROR), 'precedence-pair'), $declarations[$overlap], []);
             }
         }
 

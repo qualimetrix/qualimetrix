@@ -8127,7 +8127,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Population\HostedPopulationTest::itCountsInlineUsedUnusedAndProducerDisabledSitesWithoutInferringFromFindings
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Population\HostedPopulationTest::itCreditsHealthyDiscoveryWithoutInventingJudgementForAnUnknownUniverse
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Population\HostedPopulationTest::itKeepsDuplicateSuppressionOccurrencesAndSeparatesNullNamespaceFromKnownEmpty
- - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Population\HostedPopulationTest::itSeparatesUnknownGraphFromKnownEmptyNativeArchitectureAndUnavailablePreparation
+ - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Population\HostedPopulationTest::itSeparatesAnUnknownGraphFromAnEmptyGraphAndAnEmptyPolicy
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Population\PopulationPredicatesTest::itBypassesInactiveFlagsBeforeReadingTheirMetric
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Population\PopulationPredicatesTest::itBypassesOnlyTheOppositeDeclaredSuppressionTag
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Population\PopulationPredicatesTest::itDeclaresAnInstalledWriterGateABoundaryAndNotADataGap
@@ -9822,6 +9822,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itBuildsZeroOneAndManyPolicyApprovedTargetFindings
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itControlsOwnedTargetOccurrencesByTheSourceDeclaration
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itCountsNativeDependencyEventsWithoutTreatingTheirSharedExampleAsOneJudgement
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itCountsOneDoubtSummaryAndOnePrecedencePairForTwoShadowedClasses
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itCountsOwnedTargetsWithinTheSameSourceLogicalTargetOccurrence
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itDoesNotReportUnreachableForALayerMatchedOnlyAsADependencyTarget
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itDoesNotReportUnreachableForALayerWithNoOutgoingDependencies
@@ -13569,6 +13570,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itKeepsSummaryHintsOutOfMachineReports#3
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itReportsEveryConflictingLogicalMemberAndKeepsCoverageLocal
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itShowsTheDependencySiteInText
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itTreatsAnAbsentPolicyAsAnEmptyPopulation
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itUsesStableWitnessesAndCountsDuplicateDeclarationsOnce
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itUsesTheCurrentDeclaredPolicyForSummaryHints
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itUsesTheEffectiveLimitAndExplicitRankingRequestsOnEachInvocation
@@ -13654,6 +13656,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RuleOptionsPreflightWiringTest::itRequiresLayersForAnEnabledUnassignedModeBeforeDiscovery"foreign only does not disable"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RuleOptionsPreflightWiringTest::itRequiresLayersForAnEnabledUnassignedModeBeforeDiscovery"rule option mode"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RuleOptionsPreflightWiringTest::itRequiresLayersForAnEnabledUnassignedModeBeforeDiscovery"warn empty"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RuleOptionsPreflightWiringTest::itRequiresLayersForAnEnabledUnassignedModeBeforeDiscovery"warn explicitly selected"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RuleOptionsPreflightWiringTest::itRequiresLayersForAnEnabledUnassignedModeBeforeDiscovery"warn missing"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RuleSelectorHelpGrammarTest::itAcceptsTheBareNameOfAProducerThatSharesItsFirstSegmentWithNothing
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RuleSelectorHelpGrammarTest::itGivesNoStarHintWhenTheStarSpellingWouldMatchNothingEither

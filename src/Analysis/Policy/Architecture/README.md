@@ -705,8 +705,9 @@ The shared `LayerEvidenceCollector` memo remains keyed by the run's exact
 new context for each coordinate.
 
 When evidence exists, every ordinary unit is counted separately per view.
-Missing prepared evidence yields one invocation abstention per affected channel. An unprepared `ArchitecturePolicy` still refuses. A missing graph after
-prepared evidence yields one invocation abstention per affected edge producer; a known
+A prepared policy with no views has zero members and no missing evidence.
+An unprepared `ArchitecturePolicy` still refuses. With views, a missing graph
+yields one invocation abstention per affected edge producer; a known
 empty edge roster yields zero members. Successful checks never add an invocation
 preflight. Doubted assignment is itself one summary per view. Overlap
 accounts native precedence pairs, including pairs that produce no warning;

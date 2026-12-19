@@ -51,7 +51,6 @@ final readonly class EdgeEvidenceWalk
     public static function channelDeclaration(string $producer = ArchitectureChannels::PRODUCER_RULE_NAME): ChannelDeclaration
     {
         return ChannelDeclaration::occurrence(SymbolLevel::Class_)->readingRunEvidence()->withGates(
-            new PopulationGate('prepared-evidence', new FindingChannel($producer), SymbolLevel::Class_, 'dependency-edge', new ContextGuard('preparedEvidenceAvailable'), 'Prepared layer evidence is unavailable.', 'invocation'),
             ...self::populationGates($producer),
         );
     }
@@ -64,11 +63,6 @@ final readonly class EdgeEvidenceWalk
             $tallies[$view->name()] = new EdgeEvidenceTally($view);
         }
         if ($tallies === []) {
-            foreach ($this->declarations as [$channel, $declaration]) {
-                $this->context->admit($channel->code, $channel, SymbolLevel::Class_, PopulationIdentity::invocation($channel->code), $declaration, [
-                    GateInput::context('preparedEvidenceAvailable', false),
-                ]);
-            }
             return [];
         }
 
@@ -91,7 +85,6 @@ final readonly class EdgeEvidenceWalk
     {
         foreach ($this->declarations as [$channel, $declaration]) {
             $this->context->admit($channel->code, $channel, SymbolLevel::Class_, PopulationIdentity::invocation($channel->code), $declaration, [
-                GateInput::context('preparedEvidenceAvailable', true),
                 GateInput::context('graphAvailable', false),
             ]);
         }
@@ -111,7 +104,6 @@ final readonly class EdgeEvidenceWalk
             $dependency->type->value,
         ], \JSON_THROW_ON_ERROR), 'dependency-edge');
         $inputs = [
-            GateInput::context('preparedEvidenceAvailable', true),
             GateInput::context('graphAvailable', true),
             GateInput::context('edgeSourceAssigned', $from !== null),
             GateInput::context('edgeTargetAssigned', $to !== null),

@@ -35,7 +35,7 @@ final class UnmatchedTypeDiagnostic
         $types = $configuration->namedTypes();
         $judgement = $configuration->registry()->contextFactory()->knownTypes()->unmatched($types, $scope);
         foreach ($types as $type) {
-            $context->admit(ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME, new FindingChannel(ArchitectureChannels::UNMATCHED_TYPE_DIAGNOSTIC_NAME), SymbolLevel::Project, PopulationIdentity::selector($configuration->name() . ':' . UnmatchedTypeOccurrence::identityOf($type), 'authored-type-occurrence'), $declaration, [GateInput::context('preparedEvidenceAvailable', true), GateInput::context('namedTypesJudged', $judgement->isJudged())]);
+            $context->admit(ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME, new FindingChannel(ArchitectureChannels::UNMATCHED_TYPE_DIAGNOSTIC_NAME), SymbolLevel::Project, PopulationIdentity::selector($configuration->name() . ':' . UnmatchedTypeOccurrence::identityOf($type), 'authored-type-occurrence'), $declaration, [GateInput::context('namedTypesJudged', $judgement->isJudged())]);
         }
         if (!$judgement->isJudged()) {
             return [];

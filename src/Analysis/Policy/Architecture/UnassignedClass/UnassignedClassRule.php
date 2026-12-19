@@ -8,9 +8,6 @@ use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclaration;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelShape;
 use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
-use Qualimetrix\Analysis\Finding\Contract\Population\ContextGuard;
-use Qualimetrix\Analysis\Finding\Contract\Population\GateInput;
-use Qualimetrix\Analysis\Finding\Contract\Population\PopulationGate;
 use Qualimetrix\Analysis\Finding\Contract\Population\PopulationIdentity;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\Rule\Attribute\CliAlias;
@@ -83,9 +80,7 @@ final class UnassignedClassRule extends AbstractRule
     public static function channelDeclarations(): array
     {
         return [
-            self::NAME => UnassignedClassSummary::unassignedClassChannel()->withGates(
-                new PopulationGate('prepared-evidence', new FindingChannel(self::NAME), SymbolLevel::Project, 'logical-class', new ContextGuard('preparedEvidenceAvailable'), 'Prepared layer evidence is unavailable.', 'invocation'),
-            ),
+            self::NAME => UnassignedClassSummary::unassignedClassChannel(),
         ];
     }
 
@@ -107,14 +102,10 @@ final class UnassignedClassRule extends AbstractRule
 
         $declaration = self::channelDeclarations()[self::NAME];
         $channel = new FindingChannel(self::NAME);
-        if ($views === []) {
-            $context->admit(self::NAME, $channel, SymbolLevel::Project, PopulationIdentity::invocation(self::NAME), $declaration, [GateInput::context('preparedEvidenceAvailable', false)]);
-            return [];
-        }
         $findings = [];
         foreach ($views as $view => $evidence) {
             foreach ($evidence->classes->assignments as $class => $assignment) {
-                $context->admit(self::NAME, $channel, SymbolLevel::Project, PopulationIdentity::selector($view . ':' . $class, 'logical-class'), $declaration, [GateInput::context('preparedEvidenceAvailable', true)]);
+                $context->admit(self::NAME, $channel, SymbolLevel::Project, PopulationIdentity::selector($view . ':' . $class, 'logical-class'), $declaration, []);
             }
             array_push($findings, ...UnassignedClassSummary::unassignedClasses(
                 $evidence,

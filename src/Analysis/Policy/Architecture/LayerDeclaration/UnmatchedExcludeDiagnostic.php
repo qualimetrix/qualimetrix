@@ -160,7 +160,6 @@ final class UnmatchedExcludeDiagnostic
 
         foreach ($clauses as $name => $clause) {
             if (!$context->admit(ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME, new FindingChannel(ArchitectureChannels::UNMATCHED_EXCLUDE_DIAGNOSTIC_NAME), SymbolLevel::Project, PopulationIdentity::clause($evidence->architecture->name() . ':' . $name), $populationDeclaration, (static function () use ($context, $clause): Generator {
-                yield GateInput::context('preparedEvidenceAvailable', true);
                 yield GateInput::context('namespaceClaimsJudged', $context->projectScope->judgesNamespaceClaims());
                 yield GateInput::context('excludeClauseActive', !$clause['definition']->lifecycle->isPending());
             })())) {

@@ -121,6 +121,21 @@ final class LayerDeclarationSelectionDoorsTest extends TestCase
     }
 
     #[Test]
+    public function itTreatsAnAbsentPolicyAsAnEmptyPopulation(): void
+    {
+        file_put_contents($this->directory . '/qmx.yaml', "rules: {}\n");
+        foreach ([[], ['--only-rule' => ['architecture.internal-access']]] as $arguments) {
+            [$exit, $report, $output] = $this->check($arguments);
+            self::assertSame(0, $exit, $output);
+            foreach ($report['abstentions'] as $absence) {
+                self::assertStringStartsNotWith('architecture.', $absence['producer']);
+            }
+            [, $summary] = $this->display(['--format' => 'summary', ...$arguments]);
+            self::assertStringNotContainsString('Rule population incomplete', $summary);
+        }
+    }
+
+    #[Test]
     public function itUsesTheCurrentDeclaredPolicyForSummaryHints(): void
     {
         $guide = 'declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/';

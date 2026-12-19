@@ -1826,7 +1826,6 @@ Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule	A
 Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule	Analysis.Policy.Architecture	Qualimetrix\Analysis\Finding\Contract\Channel\ChannelShape	Analysis.Finding	contract
 Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule	Analysis.Policy.Architecture	Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel	Analysis.Finding	contract
 Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule	Analysis.Policy.Architecture	Qualimetrix\Analysis\Finding\Contract\Population\ContextGuard	Analysis.Finding	contract
-Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule	Analysis.Policy.Architecture	Qualimetrix\Analysis\Finding\Contract\Population\GateInput	Analysis.Finding	contract
 Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule	Analysis.Policy.Architecture	Qualimetrix\Analysis\Finding\Contract\Population\PopulationGate	Analysis.Finding	contract
 Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule	Analysis.Policy.Architecture	Qualimetrix\Analysis\Finding\Contract\Population\PopulationIdentity	Analysis.Finding	contract
 Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule	Analysis.Policy.Architecture	Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext	Analysis.Finding	contract
@@ -1973,9 +1972,6 @@ Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassOptions	
 Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassOptions	Analysis.Policy.Architecture	Qualimetrix\Analysis\Finding\Contract\Severity	Analysis.Finding	contract
 Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassRule	Analysis.Policy.Architecture	Qualimetrix\Analysis\Finding\Contract\Channel\ChannelShape	Analysis.Finding	contract
 Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassRule	Analysis.Policy.Architecture	Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel	Analysis.Finding	contract
-Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassRule	Analysis.Policy.Architecture	Qualimetrix\Analysis\Finding\Contract\Population\ContextGuard	Analysis.Finding	contract
-Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassRule	Analysis.Policy.Architecture	Qualimetrix\Analysis\Finding\Contract\Population\GateInput	Analysis.Finding	contract
-Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassRule	Analysis.Policy.Architecture	Qualimetrix\Analysis\Finding\Contract\Population\PopulationGate	Analysis.Finding	contract
 Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassRule	Analysis.Policy.Architecture	Qualimetrix\Analysis\Finding\Contract\Population\PopulationIdentity	Analysis.Finding	contract
 Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassRule	Analysis.Policy.Architecture	Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext	Analysis.Finding	contract
 Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassRule	Analysis.Policy.Architecture	Qualimetrix\Analysis\Finding\Contract\Rule\Attribute\CliAlias	Analysis.Finding	contract

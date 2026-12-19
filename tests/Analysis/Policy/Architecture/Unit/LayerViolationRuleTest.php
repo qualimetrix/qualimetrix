@@ -1640,6 +1640,32 @@ final class LayerViolationRuleTest extends TestCase
     }
 
     #[Test]
+    public function itCountsOneDoubtSummaryAndOnePrecedencePairForTwoShadowedClasses(): void
+    {
+        $architecture = new ViewDefinition(
+            new LayerRegistry([
+                new LayerDefinition('domain', new MembershipSpec(['App\Domain\**'])),
+                new LayerDefinition('services', new MembershipSpec(suffix: ['Service'])),
+            ]),
+            AllowListBuilder::policyFromExactMap([]),
+            CoverageMode::Ignore,
+        );
+        $repo = new InMemoryMetricRepository();
+        $this->registerClass($repo, 'App\Domain', 'OrderService');
+        $this->registerClass($repo, 'App\Domain', 'UserService');
+        $session = new PopulationSession(static fn(): bool => true);
+        $context = $this->buildContext($this->buildGraph([]), $architecture, $repo)->withPopulationTrace($session);
+        $this->buildRule(new LayerViolationOptions())->analyze($context);
+
+        $counts = [];
+        foreach ($session->freeze()->judgedCounts() as $row) {
+            $counts[$row['channel']->code] = [$row['unit'], $row['count']];
+        }
+        self::assertSame(['project', 1], $counts['architecture.doubted-assignment']);
+        self::assertSame(['precedence-pair', 1], $counts['architecture.layer-overlap']);
+    }
+
+    #[Test]
     public function itAccountsAllowedEdgesAndBothUnassignedEndpointsFromTheSharedWalkOnlyOnce(): void
     {
         $options = new LayerViolationOptions();

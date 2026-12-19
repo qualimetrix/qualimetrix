@@ -156,14 +156,14 @@ Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	84	18
 Qualimetrix\Analysis\Finding\Contract\GlobalValueWriters	Analysis.Finding	2	1
 Qualimetrix\Analysis\Finding\Contract\Location	Analysis.Finding	45	16
 Qualimetrix\Analysis\Finding\Contract\OccurrenceKey	Analysis.Finding	23	9
-Qualimetrix\Analysis\Finding\Contract\Population\ContextGuard	Analysis.Finding	8	4
+Qualimetrix\Analysis\Finding\Contract\Population\ContextGuard	Analysis.Finding	7	4
 Qualimetrix\Analysis\Finding\Contract\Population\FlagExcludes	Analysis.Finding	1	1
-Qualimetrix\Analysis\Finding\Contract\Population\GateInput	Analysis.Finding	32	12
+Qualimetrix\Analysis\Finding\Contract\Population\GateInput	Analysis.Finding	30	12
 Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation	Analysis.Finding	16	5
 Qualimetrix\Analysis\Finding\Contract\Population\KeyPresent	Analysis.Finding	2	2
 Qualimetrix\Analysis\Finding\Contract\Population\KeyThreshold	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Population\KindIn	Analysis.Finding	1	1
-Qualimetrix\Analysis\Finding\Contract\Population\PopulationGate	Analysis.Finding	10	6
+Qualimetrix\Analysis\Finding\Contract\Population\PopulationGate	Analysis.Finding	9	6
 Qualimetrix\Analysis\Finding\Contract\Population\PopulationIdentity	Analysis.Finding	26	14
 Qualimetrix\Analysis\Finding\Contract\Population\RuleAbstention	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\ProjectScope\ExcludeSelectorOutcome	Analysis.Finding	2	1
