@@ -139,8 +139,8 @@ final class WorkerFallbackTraitRetryTest extends TestCase
         $pool = WorkerPool::open(2, new NullLogger(), new WorkerContextFactory(new WorkerRequest(2), $notes, new \Psr\Log\NullLogger()), $notes);
         try {
             $executions = [
-                ['file' => $files[0], 'await' => static fn(): never => throw new WorkerStartFailure('await failed')],
-                ['file' => $files[1], 'await' => static fn(): FileProcessingResult => $processor($files[1])],
+                ['path' => AbsolutePath::fromString($files[0]->getPathname()), 'expected' => RelativePath::fromString('A.php'), 'await' => static fn(): never => throw new WorkerStartFailure('await failed')],
+                ['path' => AbsolutePath::fromString($files[1]->getPathname()), 'expected' => RelativePath::fromString('B.php'), 'await' => static fn(): FileProcessingResult => $processor($files[1])],
             ];
             [$collected, $failure] = (new ReflectionMethod($parallel, 'collectBatch'))->invoke(
                 $parallel,

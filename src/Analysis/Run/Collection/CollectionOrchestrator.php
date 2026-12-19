@@ -61,24 +61,31 @@ final class CollectionOrchestrator implements CollectionOrchestratorInterface
         $profiler = $this->profiler;
 
         // Single-phase collection: metrics + dependencies in one AST traversal
-        $this->progress->start(\count($files));
-
         $this->logger->debug('Collection: metrics + dependencies (single traversal)', [
             'files' => \count($files),
         ]);
 
-        $profiler->start('collection.execute_strategy', 'collection');
-        $results = $this->strategySelector->select($projectRoot, $mode)->execute(
-            $files,
-            fn(SplFileInfo $file): FileProcessingResult => $this->processSafely($file, $projectRoot),
-        );
-        $profiler->stop('collection.execute_strategy');
+        $this->progress->start(\count($files));
+        try {
+            $profiler->start('collection.execute_strategy', 'collection');
+            try {
+                $results = $this->strategySelector->select($projectRoot, $mode)->execute(
+                    $files,
+                    fn(SplFileInfo $file): FileProcessingResult => $this->processSafely($file, $projectRoot),
+                );
+            } finally {
+                $profiler->stop('collection.execute_strategy');
+            }
 
-        $output = $this->foldResults($results, $repository, $mode);
-
-        $this->progress->finish();
-
-        return $output;
+            $profiler->start('collection.register_results', 'collection');
+            try {
+                return $this->foldResults($results, $repository, $mode);
+            } finally {
+                $profiler->stop('collection.register_results');
+            }
+        } finally {
+            $this->progress->finish();
+        }
     }
 
     /**
@@ -89,7 +96,6 @@ final class CollectionOrchestrator implements CollectionOrchestratorInterface
         MetricRepositoryInterface $repository,
         CollectionMode $mode,
     ): CollectionPhaseOutput {
-        $this->profiler->start('collection.register_results', 'collection');
         $fold = new CollectionPhaseFold();
 
         foreach ($results as $result) {
@@ -108,7 +114,6 @@ final class CollectionOrchestrator implements CollectionOrchestratorInterface
 
             $this->progress->advance();
         }
-        $this->profiler->stop('collection.register_results');
 
         return $fold->output();
     }

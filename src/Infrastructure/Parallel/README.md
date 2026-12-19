@@ -107,6 +107,9 @@ If a replacement worker fails to start during collection, the strategy keeps
 completed results, including ordinary file failures, at their input positions.
 It warns once and processes only missing positions in order, followed by the
 unsubmitted tail. Run receives one result per input for progress and registration.
+Each submitted slot retains its expected relative path. A response for another
+path aborts collection before registration, even during startup recovery:
+swapping two valid responses can change which trait consumers survive a retry.
 
 **Interruption.** `Amp\CancelledException` bypasses per-file error recovery.
 The pool kills pending workers on cancellation instead of awaiting graceful

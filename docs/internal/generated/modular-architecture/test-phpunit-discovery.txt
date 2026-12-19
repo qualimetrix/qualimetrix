@@ -11316,6 +11316,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\SkippedEntryReachesCoverageTest::itGivesASkippedEntryATerminalStateAndMarksTheRunIncomplete
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\SkippedEntryReachesCoverageTest::itLeavesACleanTreeComplete
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\TraversalPathAgreementTest::itGivesEdgeSourcesTheSameDeclarationPathOnBothPaths
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionOrchestratorTest::itClosesProgressAndProfilingWhenWorkerEvidenceIsRefused
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionOrchestratorTest::itCollectsDependenciesFromResults
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionOrchestratorTest::itCollectsMetricsFromFiles
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionOrchestratorTest::itConvertsUnexpectedSequentialExceptionsToTypedPerFileFailures
@@ -14724,6 +14725,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\AmphpParallelStrategyTest::itProcessesFilesInOrderDuringSequentialExecution
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\AmphpParallelStrategyTest::itPublishesTheNamedLinkInAWorkerForSuccessAndReadFailure
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\AmphpParallelStrategyTest::itRefusesAnExplicitRequestWhenProcOpenIsDisabled
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\AmphpParallelStrategyTest::itRefusesSwappedSuccessfulWorkerResultsEvenWhenFallbackIsPending
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\AmphpParallelStrategyTest::itRetriesFailedAwaitsBeforeTheUnsubmittedTailAndKeepsCompletedResultsInPlace
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\AmphpParallelStrategyTest::itSetsAndGetsWorkerCount
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\AmphpParallelStrategyTest::itSetsMinFilesForParallel

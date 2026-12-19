@@ -28,6 +28,8 @@ use Throwable;
  * Executes process workers after a bounded bootstrap probe, with in-process
  * fallback below the threshold and for an unavailable automatic request.
  *
+ * @phpstan-type Execution array{path: AbsolutePath, expected: RelativePath, await: Closure(): FileProcessingResult}
+ *
  * @qmx-threshold coupling.instability 0.894738 -- This execution adapter binds worker, cancellation and collection contracts with few strategy consumers; splitting it transfers the same transport dependencies.
  */
 final class AmphpParallelStrategy implements ExecutionStrategyInterface
@@ -134,6 +136,7 @@ final class AmphpParallelStrategy implements ExecutionStrategyInterface
     private function executeParallel(array $files, callable $processor): array
     {
         $root = $this->projectRoot ?? throw new LogicException('Parallel collection requires a configured project root.');
+        $root = $root->canonicalize();
         $workerCount = min($this->request->count, \count($files));
         $notes = new WorkerNotes($this->errorStream);
         try {
@@ -152,7 +155,7 @@ final class AmphpParallelStrategy implements ExecutionStrategyInterface
             $this->logger->info('AmphpParallelStrategy: starting parallel processing', ['files_count' => \count($files), 'workers' => $workerCount]);
             $this->profiler->start('collection.workers', 'collection', ['files' => \count($files), 'workers' => $workerCount, 'timing' => 'per-file timing not collected in workers']);
             try {
-                return $this->processFiles($pool, $files, $processor);
+                return $this->processFiles($pool, $root, $files, $processor);
             } finally {
                 $this->profiler->stop('collection.workers');
             }
@@ -170,11 +173,11 @@ final class AmphpParallelStrategy implements ExecutionStrategyInterface
      *
      * @return list<FileProcessingResult>
      */
-    private function processFiles(WorkerPool $pool, array $files, callable $processor): array
+    private function processFiles(WorkerPool $pool, AbsolutePath $root, array $files, callable $processor): array
     {
         $results = [];
         foreach (array_chunk($files, self::BATCH_SIZE) as $batch) {
-            [$executions, $failure] = $this->submitBatch($pool, $batch);
+            [$executions, $failure] = $this->submitBatch($pool, $root, $batch);
             [$collected, $failure] = $this->collectBatch($pool, $executions, $failure);
             unset($executions);
             if ($failure !== null) {
@@ -211,18 +214,18 @@ final class AmphpParallelStrategy implements ExecutionStrategyInterface
     /**
      * @param list<SplFileInfo> $batch
      *
-     * @return array{list<array{file: SplFileInfo, await: Closure(): FileProcessingResult}>, ?WorkerStartFailure}
+     * @return array{list<Execution>, ?WorkerStartFailure}
      */
-    private function submitBatch(WorkerPool $pool, array $batch): array
+    private function submitBatch(WorkerPool $pool, AbsolutePath $root, array $batch): array
     {
-        $root = $this->projectRoot ?? throw new LogicException('Parallel collection requires a configured project root.');
-        /** @var list<array{file: SplFileInfo, await: Closure(): FileProcessingResult}> $executions */
         $executions = [];
         $failure = null;
         foreach ($batch as $file) {
             try {
-                $task = $this->tasks->create($this->absolutePath($file), $root, $this->cacheDir);
-                $executions[] = ['file' => $file, 'await' => $pool->submit($task)];
+                $path = $this->absolutePath($file, $root);
+                $expected = $path->relativizeTo($root);
+                $task = $this->tasks->create($path, $root, $this->cacheDir);
+                $executions[] = ['path' => $path, 'expected' => $expected, 'await' => $pool->submit($task)];
             } catch (Throwable $thrown) {
                 $failure = $pool->startupFailure($thrown);
                 if ($failure === null) {
@@ -236,7 +239,7 @@ final class AmphpParallelStrategy implements ExecutionStrategyInterface
     }
 
     /**
-     * @param list<array{file: SplFileInfo, await: Closure(): FileProcessingResult}> $executions
+     * @param list<Execution> $executions
      *
      * @return array{array<int, FileProcessingResult>, ?WorkerStartFailure}
      */
@@ -245,7 +248,7 @@ final class AmphpParallelStrategy implements ExecutionStrategyInterface
         $results = [];
         foreach ($executions as $index => $item) {
             try {
-                $results[$index] = $item['await']();
+                $result = $item['await']();
             } catch (CancelledException $thrown) {
                 throw $thrown;
             } catch (Throwable $thrown) {
@@ -254,18 +257,20 @@ final class AmphpParallelStrategy implements ExecutionStrategyInterface
                     $failure ??= $start;
                     continue;
                 }
-                $message = $pool->failureMessage($thrown, $this->absolutePath($item['file'])->value());
-                $this->logger->warning('AmphpParallelStrategy: file processing failed', ['file' => $item['file']->getPathname(), 'error' => $message]);
-                $results[$index] = FileProcessingResult::failure($this->relativePathFor($item['file']), $message);
+                $message = $pool->failureMessage($thrown, $item['path']->value());
+                $this->logger->warning('AmphpParallelStrategy: file processing failed', ['file' => $item['path']->value(), 'error' => $message]);
+                $results[$index] = FileProcessingResult::failure($item['expected'], $message);
+                continue;
             }
+            $this->assertResultPath($item['expected'], $result);
+            $results[$index] = $result;
         }
         return [$results, $failure];
     }
 
     /** Resolves the containing directory while retaining the file's written name. */
-    private function absolutePath(SplFileInfo $file): AbsolutePath
+    private function absolutePath(SplFileInfo $file, AbsolutePath $root): AbsolutePath
     {
-        $root = $this->projectRoot ?? throw new LogicException('projectRoot must be set before absolutePath');
         $named = PathFactory::fromCliArgument($file->getPathname(), $root);
         $parent = realpath(\dirname($named->value()));
         if ($parent === false) {
@@ -275,14 +280,11 @@ final class AmphpParallelStrategy implements ExecutionStrategyInterface
         return AbsolutePath::fromString($parent . '/' . basename($named->value()));
     }
 
-    /** Uses the same written file name for failed and successful tasks. */
-    private function relativePathFor(SplFileInfo $file): RelativePath
+    private function assertResultPath(RelativePath $expected, FileProcessingResult $result): void
     {
-        if ($this->projectRoot === null) {
-            throw new LogicException('projectRoot must be set before relativePathFor');
+        if (!$expected->equals($result->filePath)) {
+            throw new LogicException(\sprintf('Worker returned "%s" for the task submitted for "%s".', $result->filePath->value(), $expected->value()));
         }
-
-        return PathFactory::published($this->absolutePath($file), $this->projectRoot);
     }
 
     /**

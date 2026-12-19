@@ -136,7 +136,7 @@ final class AmphpParallelStrategyTest extends TestCase
             $this->strategy->setWorkerCount(2);
 
             $results = $this->strategy->execute(
-                [new SplFileInfo($this->tempDir . '/src/Named.php'), new SplFileInfo($this->tempDir . '/src/Missing.php')],
+                [new SplFileInfo('./src/../src/Named.php'), new SplFileInfo($this->tempDir . '/src/Missing.php')],
                 static fn(): never => throw new LogicException('Parallel execution must not use the fallback.'),
             );
 
@@ -362,6 +362,32 @@ final class AmphpParallelStrategyTest extends TestCase
     }
 
     #[Test]
+    public function itRefusesSwappedSuccessfulWorkerResultsEvenWhenFallbackIsPending(): void
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->never())->method('warning');
+        $strategy = $this->createStrategy(logger: $logger);
+        $root = AbsolutePath::fromString($this->tempDir)->canonicalize();
+        $a = RelativePath::fromString('A.php');
+        $b = RelativePath::fromString('B.php');
+        $first = FileProcessingResult::success($a, new SuccessfulFileProcessing(MetricBag::fromArray([]), []));
+        $second = FileProcessingResult::success($b, new SuccessfulFileProcessing(MetricBag::fromArray([]), []));
+        $executions = [
+            ['path' => $root->joinRelative($a), 'expected' => $a, 'await' => static fn(): FileProcessingResult => $second],
+            ['path' => $root->joinRelative($b), 'expected' => $b, 'await' => static fn(): FileProcessingResult => $first],
+        ];
+        $notes = new WorkerNotes(new ErrorStream());
+        $pool = WorkerPool::open(2, $logger, new WorkerContextFactory(new WorkerRequest(2), $notes, $logger), $notes);
+        try {
+            $this->expectException(LogicException::class);
+            $this->expectExceptionMessage('Worker returned "B.php" for the task submitted for "A.php".');
+            (new ReflectionMethod($strategy, 'collectBatch'))->invoke($strategy, $pool, $executions, new WorkerStartFailure('submit failed'));
+        } finally {
+            $pool->abort();
+        }
+    }
+
+    #[Test]
     public function itRetriesFailedAwaitsBeforeTheUnsubmittedTailAndKeepsCompletedResultsInPlace(): void
     {
         $warnings = [];
@@ -374,8 +400,10 @@ final class AmphpParallelStrategyTest extends TestCase
         $strategy = $this->createStrategy(logger: $logger);
         $root = realpath($this->tempDir);
         self::assertNotFalse($root);
-        $strategy->setProjectRoot(AbsolutePath::fromString($root));
+        $projectRoot = AbsolutePath::fromString($root);
+        $strategy->setProjectRoot($projectRoot);
         $files = $this->createTestFiles(5);
+        $paths = array_map(static fn(SplFileInfo $file): RelativePath => RelativePath::fromString($file->getFilename()), $files);
         $success = FileProcessingResult::success(
             RelativePath::fromString($files[1]->getFilename()),
             new SuccessfulFileProcessing(MetricBag::fromArray([]), []),
@@ -386,9 +414,9 @@ final class AmphpParallelStrategyTest extends TestCase
         try {
             // Inject the await outcomes directly so the test does not depend on process timing.
             $executions = [
-                ['file' => $files[0], 'await' => static fn(): never => throw new WorkerStartFailure('await failed')],
-                ['file' => $files[1], 'await' => static fn(): FileProcessingResult => $success],
-                ['file' => $files[2], 'await' => static fn(): never => throw new LogicException('file failed')],
+                ['path' => $projectRoot->joinRelative($paths[0]), 'expected' => $paths[0], 'await' => static fn(): never => throw new WorkerStartFailure('await failed')],
+                ['path' => $projectRoot->joinRelative($paths[1]), 'expected' => $paths[1], 'await' => static fn(): FileProcessingResult => $success],
+                ['path' => $projectRoot->joinRelative($paths[2]), 'expected' => $paths[2], 'await' => static fn(): never => throw new LogicException('file failed')],
             ];
             [$collected, $failure] = (new ReflectionMethod($strategy, 'collectBatch'))->invoke(
                 $strategy,
