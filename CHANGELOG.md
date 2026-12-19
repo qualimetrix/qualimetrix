@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `--format=suppressed` now reports `filtered` in `notRun` when `--only-rule` or `only_rules` excludes an otherwise active rule with some levels disabled.
 - `baseline:update` keeps accepted dependency counts when a narrower scan omits target declarations. Run it over the recorded scope to tighten those limits.
 - If a parallel worker cannot restart, sequential retries preserve the original file order, including when later files have already succeeded.
 - `architecture.unreachable-layer` lists earlier owners in layer declaration order, so adding a method no longer reorders the explanation.

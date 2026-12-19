@@ -180,6 +180,9 @@ The selection half is in `$selection`: retained produced findings removed by
 channel selection carry their deciding statement. Reporting accounts for them
 under mechanism `selection`. A producer skipped before execution created no
 findings; its reason is separate `notRun` metadata, never an invented removal.
+For a skipped producer, any live channel/level cell makes the effective `only_rules`
+filter decisive. If every cell is inactive, `notRun()` reports `disabled` with
+the first cell's cause. A producer that runs has no `notRun` entry.
 Selection has no stale-suppression count because it states what this invocation
 asks to publish rather than a premise about accepted code debt.
 

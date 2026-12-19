@@ -129,6 +129,21 @@ final class NamespaceCboScopeIntegrationTest extends TestCase
     }
 
     #[Test]
+    public function itReportsTheCliFilterWhenOnlyNamespaceCboIsInactiveByDefault(): void
+    {
+        $report = $this->execute(['src'], ['--format' => 'suppressed', '--only-rule' => ['complexity.ccn']]);
+        self::assertIsList($report['notRun']);
+        $records = array_column($report['notRun'], null, 'producer');
+        self::assertSame([
+            'producer' => CboRule::NAME,
+            'reason' => 'filtered',
+            'statement' => '--only-rule=[complexity.ccn]',
+            'layer' => 'option --only-rule',
+        ], $records[CboRule::NAME]);
+        self::assertArrayNotHasKey('complexity.ccn', $records);
+    }
+
+    #[Test]
     public function itDoesNotActivateNamespaceCboThroughAWildcard(): void
     {
         $options = ['--only-rule' => ['coupling.*:namespace']];

@@ -1490,9 +1490,12 @@ only these multiset entries, never the producers that did not run.
 
 `notRun` is always an array. Each entry has `producer`, `reason` (`disabled` or
 `filtered`), the decisive `statement`, and its `layer` description. A skipped
-producer contributes no fabricated finding or suppression count. A disabled
-channel may still have a live sibling, so producer notRun and channel removal
-are separate outcomes. The standard suppressed identity and multiset rules stay
+rule appears as `filtered` if any channel at any level would run without
+`only_rules` or `--only-rule`. For example, `--only-rule=complexity.ccn` filters
+out `coupling.cbo` because class checks are active even when namespace checks
+are off. `disabled` means every channel is inactive at every level.
+If any level runs, the rule has no `notRun` entry. Skipped rules add nothing
+to suppression counts. The standard suppressed identity and multiset rules stay
 unchanged; drill-down and formatter truncation remain presentation, not selection.
 
 Directive JSON keeps `selection.only` and `selection.disabled` as string lists.

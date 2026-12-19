@@ -1497,9 +1497,14 @@ hider, отсутствующие среди источников селекто
 только эти multiset entries, никогда не число неисполненных producers.
 
 `notRun` всегда массив. У записи есть `producer`, `reason` (`disabled` или
-`filtered`), decisive `statement` и описание `layer`. Skipped producer не даёт
-искусственной находки или suppression count. У выключенного channel может быть
-живой sibling, поэтому producer notRun и channel removal — разные исходы.
+`filtered`), решающая настройка `statement` и описание её источника `layer`.
+Пропущенное правило получает причину `filtered`, если без `only_rules` или
+`--only-rule` хотя бы один канал работал бы хотя бы на одном уровне. Например,
+`--only-rule=complexity.ccn` отфильтровывает `coupling.cbo`: проверка классов
+активна даже при выключенной проверке пространств имён. `disabled` означает,
+что все каналы выключены на всех уровнях. Если правило запустилось хотя бы
+на одном уровне, оно не попадает в `notRun`. Пропущенные правила не увеличивают
+счётчики подавлений.
 Обычные suppressed identity/multiset rules сохраняются; drill-down и formatter
 truncation остаются presentation, а не selection.
 
