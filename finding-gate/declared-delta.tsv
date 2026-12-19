@@ -1,1 +1,7 @@
 surface	file	reason
+case:attribute-argument-edges|check:output:file	declared-delta/case-attribute-argument-edges-check-output-file.diff	Keep the file identical to the architecture-only JSON stream, including its measurement status.
+case:attribute-argument-edges|format:json	declared-delta/case-attribute-argument-edges-format-json.diff	Publish explicit measurement absence and omit derived health and impact for the architecture-only selection.
+case:scoped-layers|check:baseline	declared-delta/case-scoped-layers-check-baseline.diff	The architecture-only baseline check retains verdicts without computing health or ranking.
+case:scoped-layers|check:baseline-source	declared-delta/case-scoped-layers-check-baseline-source.diff	Report the source check without numeric measurements while keeping the complete baseline evidence.
+case:scoped-layers|check:output:file	declared-delta/case-scoped-layers-check-output-file.diff	Keep the file identical to the architecture-only JSON stream, including its measurement status.
+case:scoped-layers|format:json	declared-delta/case-scoped-layers-format-json.diff	Publish explicit measurement absence and omit derived health and impact for the architecture-only selection.

@@ -196,6 +196,7 @@ What follows from the decision: trade-offs, constraints, and implications.
 - [0145 — Another Own Object Is a Reference, and Own-Name Calls Are Edges](0145-another-own-object-is-a-reference-and-own-name-calls-are-edges.md) — `Own::m()` and `$this::m()` are LCOM4 edges like `self::m()`; a call on another object of decidable class keeps an initialization helper without an edge; terminality follows every always-evaluated operand; an `@` over several allowed functions is allowed; a named argument is a keyed credential literal.
 
 - [0146 — Check trait consumers before resolving calls](0146-trait-failure-order.md) — a call cannot change the first RFC composition failure and the files that survive retry.
+- [0147 — Decide measurement from enabled producers and output needs](0147-architecture-measurement-demand.md) — architecture checks can omit numeric metrics while preserving declaration coverage and inline controls.
 
 ## Superseded history
 

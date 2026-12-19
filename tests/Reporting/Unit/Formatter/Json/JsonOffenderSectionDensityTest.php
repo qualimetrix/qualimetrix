@@ -83,7 +83,7 @@ final class JsonOffenderSectionDensityTest extends TestCase
             filesAnalyzed: 10,
             filesSkipped: 0,
             duration: 1.0,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(worstClasses: [$offender]),
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([], [], [$offender])),
         );
 
         $result = $this->section->formatClasses($report, $context, 10);
@@ -203,7 +203,7 @@ final class JsonOffenderSectionDensityTest extends TestCase
             filesAnalyzed: 15,
             filesSkipped: 0,
             duration: 0.0,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(worstClasses: array_reverse($offenders)),
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([], [], array_reverse($offenders))),
         );
         self::assertCount(15, $this->section->formatClasses($report, new FormatterContext(), 20));
         foreach ([

@@ -16,4 +16,12 @@ final readonly class CompletedMeasurements
         public CollectionMode $mode,
         public ComputedMetricEvaluationSummary $computedMetricEvaluation = new ComputedMetricEvaluationSummary(),
     ) {}
+
+    public function metricsNotCollectedReason(): ?string
+    {
+        return match ($this->mode) {
+            CollectionMode::Full => null,
+            CollectionMode::Declarations => CollectionDemand::ArchitectureOnly->reason(),
+        };
+    }
 }

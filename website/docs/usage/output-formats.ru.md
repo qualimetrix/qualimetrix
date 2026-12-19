@@ -191,7 +191,29 @@ Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
 
 **Когда использовать:** Пользовательские скрипты, дашборды, программная обработка.
 
-**Ключи верхнего уровня:** `meta`, `summary`, `outOfScope`, `coverage`, `projectScope` (см. [Охват проекта во всех форматах](#project-scope-in-every-format)), `configurationDiagnostics`, `computedMetricOutcomes`, `abstentions`, `inheritanceDepthOutcomes`, `health`, `worstNamespaces`, `worstClasses`, `topIssues`, `violations`, `violationsMeta`, плюс `violationGroups`, когда передан `--group-by` — без него ключа нет вовсе, это не пустой объект.
+**Ключи верхнего уровня:** `meta`, `summary`, `outOfScope`, `coverage`, `projectScope` (см. [Охват проекта во всех форматах](#project-scope-in-every-format)), `configurationDiagnostics`, `computedMetricOutcomes`, `abstentions`, `inheritanceDepthOutcomes`, `health`, `worstNamespaces`, `worstClasses`, `topIssues`, `violations`, `violationsMeta`, плюс `metrics` и `metricsNotCollectedReason`, только когда сбор метрик пропущен, и `violationGroups`, когда передан `--group-by`.
+
+При проверке только архитектуры, например `bin/qmx check src --only-rule='architecture.*' --format=json`,
+qmx может пропустить сбор числовых метрик. Перед чтением рейтинга проверьте наличие двух дополнительных полей:
+
+```json
+{
+    "metrics": null,
+    "metricsNotCollectedReason": "only architecture rules were selected"
+}
+```
+
+В этом случае `health` и `summary.debtPer1kLoc` равны null. Пустые списки
+худших классов и пространств имён, `topIssues`, результатов расчёта глубины
+наследования и вычисляемых метрик означают, что эти данные недоступны.
+Нарушения, охват и `summary.techDebtMinutes` доступны. Форматы summary и text
+один раз выводят причину пропуска.
+
+Чтобы собрать все метрики с обычной длиной рейтинга, укажите `--top=10`.
+Явные параметры ранжирования, конечный лимит нарушений, выбор класса или
+пространства имён, `--show-suppressed`, пользовательские формулы и форматы
+кроме summary, text и JSON требуют полного сбора. В JSON `--format-opt=limit=0`
+показывает всё, а `--format-opt=violations=0` задаёт пустую выборку.
 
 `configurationDiagnostics` перечисляет предупреждения о конфигурации, которую прогон принял, — те же, что `check` печатает в stderr, — и равен `[]`, когда их нет. Каждая запись — `{"message": "…", "source": [{"kind": "preset", "name": "…", "imported_by": null}, …]}`: `source` называет каждый слой, о котором предупреждение, от младшего к старшему, в той же форме, что `source` ошибки конфигурации. Например, `only_rules: []` в `qmx.yaml` поверх пресета, фильтрующего правила, законно и даёт одну запись, называющую оба слоя.
 

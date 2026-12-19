@@ -27,7 +27,7 @@ report publication. `Hook/HookConfigurator`, `GraphExport/GraphExportConfigurato
 command bindings. Changing graph export does not require changing formatter
 registration or baseline persistence.
 
-`Run/DiscoveryConfigurator` owns the filesystem roster and generated-file filter;
+`Run/DiscoveryConfigurator` registers project scope coverage, the filesystem roster and generated-file filter;
 `Run/AnalysisConfigurator` composes collection and the analysis pipeline.
 `Inline/InlineConfigurator` owns source extraction and directive policy state.
 `ContainerFactory` names every configurator, registers the synthetic Console

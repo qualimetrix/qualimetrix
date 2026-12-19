@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Contract\Pipeline;
 
+use InvalidArgumentException;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\NamespaceTree;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
@@ -21,10 +22,15 @@ final readonly class MeasuredRunResult
         public ?ProjectScopeMeasurement $projectScope,
         public float $duration,
         public SubjectCoverageFacts $subjectCoverage,
+        public ?string $metricsNotCollectedReason = null,
     ) {}
 
     public function merge(self $other): self
     {
+        if ($this->metricsNotCollectedReason !== $other->metricsNotCollectedReason) {
+            throw new InvalidArgumentException('Cannot merge runs with different metric collection modes.');
+        }
+
         $coverage = $this->coverage->merge($other->coverage);
         $projectScope = $this->projectScope ?? $other->projectScope;
 
@@ -39,6 +45,7 @@ final readonly class MeasuredRunResult
                 $coverage->analyzedFiles,
                 array_map(static fn(AnalysisFailure $failure) => $failure->path, $coverage->failures),
             ),
+            metricsNotCollectedReason: $this->metricsNotCollectedReason,
         );
     }
 }

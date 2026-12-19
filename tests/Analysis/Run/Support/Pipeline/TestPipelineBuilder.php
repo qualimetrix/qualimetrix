@@ -276,6 +276,7 @@ final class TestPipelineBuilder
             $this->thresholdDirectiveAudit ?? self::inertThresholdAudit(),
         );
         $pipelineLogger = $this->logger ?? new NullLogger();
+        $catalog = new ResolvedComputedMetricDefinitions([]);
         $runPreparation = new \Qualimetrix\Analysis\Run\Preparation\RunPreparation(
             projectFiles: $this->projectFiles ?? throw new LogicException(
                 'TestPipelineBuilder: projectFiles is required (call withProjectFiles())',
@@ -311,11 +312,12 @@ final class TestPipelineBuilder
                 $this->measurementAggregation instanceof MetricDefinitionCatalogInterface
                     ? $this->measurementAggregation
                     : throw new LogicException('TestPipelineBuilder: measurement aggregation must supply finite definitions'),
-                new ResolvedComputedMetricDefinitions([]),
+                $catalog,
                 new DefaultMetricRepositoryFactory(),
             )),
         );
         return new AnalysisPipeline(
+            demand: new \Qualimetrix\Analysis\Run\Measurement\CollectionDemandResolver($configuration, $catalog),
             preparation: $runPreparation,
             ruleExecutor: $execution,
             rulePublication: $pipelinePublication,

@@ -134,6 +134,11 @@ final class HtmlFormatter implements FormatterInterface, FormatOptionKeysInterfa
         return $rendered;
     }
 
+    public function needsMetrics(): bool
+    {
+        return true;
+    }
+
     public function publicationKind(): PublicationKind
     {
         return PublicationKind::HtmlDocument;

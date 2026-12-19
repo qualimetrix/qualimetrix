@@ -191,7 +191,28 @@ Machine-readable JSON output. Summary-oriented format with health scores, worst 
 
 **When to use:** Custom scripts, dashboards, programmatic processing.
 
-**Top-level keys:** `meta`, `summary`, `outOfScope`, `coverage`, `projectScope` (see [Project scope in every format](#project-scope-in-every-format)), `configurationDiagnostics`, `computedMetricOutcomes`, `abstentions`, `inheritanceDepthOutcomes`, `health`, `worstNamespaces`, `worstClasses`, `topIssues`, `violations`, `violationsMeta`, plus `violationGroups` when `--group-by` is passed — without it, the key is absent entirely, not an empty object.
+**Top-level keys:** `meta`, `summary`, `outOfScope`, `coverage`, `projectScope` (see [Project scope in every format](#project-scope-in-every-format)), `configurationDiagnostics`, `computedMetricOutcomes`, `abstentions`, `inheritanceDepthOutcomes`, `health`, `worstNamespaces`, `worstClasses`, `topIssues`, `violations`, `violationsMeta`, plus `metrics` and `metricsNotCollectedReason` only when measurement was skipped, and `violationGroups` when `--group-by` is passed.
+
+An architecture-only check such as `bin/qmx check src --only-rule='architecture.*' --format=json`
+can skip numeric metrics. Look for these two extra fields before reading rankings:
+
+```json
+{
+    "metrics": null,
+    "metricsNotCollectedReason": "only architecture rules were selected"
+}
+```
+
+In this case `health` and `summary.debtPer1kLoc` are null. Empty offender,
+`topIssues`, inheritance depth and computed outcome lists mean these results
+are unavailable. Findings, coverage and `summary.techDebtMinutes` remain
+available. Summary and text print the reason once.
+
+Use `--top=10` to request full measurement with the usual ranking length.
+Explicit ranking options, finite finding limits, class or namespace selection,
+`--show-suppressed`, custom formulas and formats other than summary, text
+and JSON require full measurement. In JSON, `--format-opt=limit=0` shows
+everything; `--format-opt=violations=0` requests an empty slice.
 
 `configurationDiagnostics` lists the warnings about the configuration the run accepted — the same ones `check` prints on stderr — and is `[]` when there are none. Each entry is `{"message": "…", "source": [{"kind": "preset", "name": "…", "imported_by": null}, …]}`: `source` names every layer the warning is about, lowest precedence first, in the form a configuration error's `source` uses. For example, `only_rules: []` in `qmx.yaml` over a preset that filters the rules is lawful, and draws one entry naming both.
 

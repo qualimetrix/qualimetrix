@@ -33,11 +33,11 @@ final class Report
     public int $warningCount { get => $this->countSeverity(Severity::Warning); }
     public int $infoCount { get => $this->countSeverity(Severity::Info); }
     /** @var array<string, HealthScore> */
-    public array $healthScores { get => $this->health->healthScores; }
+    public array $healthScores { get => $this->health->summary->healthScores; }
     /** @var list<WorstOffender> */
-    public array $worstNamespaces { get => $this->health->worstNamespaces; }
+    public array $worstNamespaces { get => $this->health->summary->worstNamespaces; }
     /** @var list<WorstOffender> */
-    public array $worstClasses { get => $this->health->worstClasses; }
+    public array $worstClasses { get => $this->health->summary->worstClasses; }
     public int $techDebtMinutes { get => $this->health->techDebtMinutes; }
     public ?float $debtPer1kLoc { get => $this->health->debtPer1kLoc; }
     /** @var list<RankedIssue> */

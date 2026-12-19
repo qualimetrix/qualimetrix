@@ -11228,6 +11228,9 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"security.*"
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"threshold only"
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itJudgesTheEffectiveSelectionAndFormulaCatalog"unassigned"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itPublishesTheActualMeasurementOnEachInvocation"architecture"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itPublishesTheActualMeasurementOnEachInvocation"custom formula"
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itPublishesTheActualMeasurementOnEachInvocation"mixed"
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itRequiresMeasurementBeforePreflight
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itJudgesADeadSelectorWhileRemovedPhpClosesNamespaceClaims
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itJudgesASelectorAProjectFileAlsoWroteAndGivesNoReason
@@ -11246,6 +11249,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.layer-declaration"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.layer-violation"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.unassigned-class"
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesCollectionModeAndInlineEvidenceAcrossWorkerRetries
  - Qualimetrix\Tests\Analysis\Run\Integration\DirectiveAuditPipelineTest::itMergesRefusedSitesOnceWithMeasuredVerdicts
  - Qualimetrix\Tests\Analysis\Run\Integration\DirectiveAuditPipelineTest::itReportsWhatTheRunMeasuredAlongsideTheVerdicts
  - Qualimetrix\Tests\Analysis\Run\Integration\DirectiveAuditPipelineTest::itSeparatesTheLiveDirectiveFromTheDeadOneOnOneAnchor
@@ -11771,6 +11775,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\Pipeline\AnalysisResultTest::itMergesMetricsFromBothRepositories
  - Qualimetrix\Tests\Analysis\Run\Unit\Pipeline\AnalysisResultTest::itMergesSuppressionsForOverlappingFiles
  - Qualimetrix\Tests\Analysis\Run\Unit\Pipeline\AnalysisResultTest::itMergesThresholdOverridesForOverlappingFiles
+ - Qualimetrix\Tests\Analysis\Run\Unit\Pipeline\AnalysisResultTest::itPreservesTheMeasurementReasonWhenMergingLikeRuns
+ - Qualimetrix\Tests\Analysis\Run\Unit\Pipeline\AnalysisResultTest::itRefusesToMergeFullAndDeclarationMeasurementsEvenWithoutFiles
  - Qualimetrix\Tests\Analysis\Run\Unit\Pipeline\AnalysisResultTest::itSortsFindingsByFileAndLine
  - Qualimetrix\Tests\Analysis\Run\Unit\Pipeline\AnalysisResultTest::itSortsFindingsWithNullLines
  - Qualimetrix\Tests\Analysis\Run\Unit\Pipeline\DependencyGraphAnalyzerTest::itBuildsTheCanonicalUniverseForEveryNamedClassLikeAndExternalTarget
@@ -12970,6 +12976,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandBaselineTest::itCombinesConfiguredAndCliExclusionsWithoutLosingBaselineAnnotationOrGit
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandBaselineTest::itDoesNotPromoteWhenTheEntryCannotBeApplied
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandBaselineTest::itKeepsAGroupWithAnIgnoredMemberAcceptedAcrossGenerateAndCheck
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandBaselineTest::itKeepsAnUnselectedMetricCeilingUnmeasuredWithOrWithoutRanking
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandBaselineTest::itLeavesRunDependentCohesionUncomparedOnOneFile"growth remains unjudged"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandBaselineTest::itLeavesRunDependentCohesionUncomparedOnOneFile"unchanged remains unjudged"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandBaselineTest::itNamesUnusedCountsWhenTheAuditRuleIsNotSelected
@@ -12992,6 +12999,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandDrillDownFormatTest::itStillRunsTheLawfulNeighbours"a selection under sarif, which says it in a notification"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandDrillDownFormatTest::itStillRunsTheLawfulNeighbours"checkstyle without a selection"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandDrillDownFormatTest::itStillRunsTheLawfulNeighbours"gitlab without a selection"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandDrillDownFormatTest::itUsesTheConfiguredFormatAndKeepsDrillDownFullyMeasured
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandEmptyOptionValueTest::itRefusesAnEmptyOutputAsEmptyEvenFromAnUnwritableDirectory"nothing after "=""
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandEmptyOptionValueTest::itRefusesAnEmptyOutputAsEmptyEvenFromAnUnwritableDirectory"only whitespace after "=""
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Check\CheckCommandEmptyOptionValueTest::itRefusesAnEmptyValueByTheOptionName"--baseline"
@@ -13483,6 +13491,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itShowsAnAssignmentWhoseExcludeCannotBeAnsweredWithItsDoubt
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itValidatesDynamicComputedSelectorsFromYamlBeforeResolvingAssignment
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itBuildsDeclarationEvidenceWhenBothOtherConsumersAreDisabled
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itExplainsAnArchitectureRunUnlessDetailRequiresImpactRanking
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itHonoursTheDeclarationProducersOwnOffSwitch#0
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itHonoursTheDeclarationProducersOwnOffSwitch#1
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itHonoursTheDeclarationProducersOwnOffSwitch#2
@@ -13496,6 +13505,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itKeepsSummaryHintsOutOfMachineReports#3
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itShowsTheDependencySiteInText
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itUsesTheCurrentDeclaredPolicyForSummaryHints
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itUsesTheEffectiveLimitAndExplicitRankingRequestsOnEachInvocation
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LogFileBlankValueRefusalTest::itRefusesABlankLogFileBeforeAnalysis"empty"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LogFileBlankValueRefusalTest::itRefusesABlankLogFileBeforeAnalysis"space"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LogFileBlankValueRefusalTest::itStillWritesANamedLogFile
@@ -15541,6 +15551,7 @@ Available tests:
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itIncludesWorstClasses
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itIncludesWorstNamespaces
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itKeepsLiteralPercentAndMalformedByteFileGroupsDistinct
+ - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itKeepsOrderedFindingsAndDebtWhenMetricSectionsAreUnavailable
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itKeepsTheSummaryShapeUnderADrillDown
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itLimitsWorstNamespacesWithTopNOption
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itOverridesDefaultWithFormatOptLimit
@@ -15770,6 +15781,7 @@ Available tests:
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Summary\SummaryFormatterTest::itFormatsZeroFindings
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Summary\SummaryFormatterTest::itHidesTechDebtInScopedModeWithNoFindings
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Summary\SummaryFormatterTest::itIncludesAllRulesInDebtBreakdownWhenDetailLimitTruncates
+ - Qualimetrix\Tests\Reporting\Unit\Formatter\Summary\SummaryFormatterTest::itKeepsDetailDebtAndLayerHintsWithoutMetrics
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Summary\SummaryFormatterTest::itNamesAnUncomparedEntryWithoutClaimingABreach
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Summary\SummaryFormatterTest::itPublishesPopulationBeforeEmptyDataReturnsAndKeepsReasonsVerbose
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Summary\SummaryFormatterTest::itRendersInAsciiMode
@@ -15832,6 +15844,7 @@ Available tests:
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Text\TextFormatterTest::itCutsTheDetailListAfterSortingIt"explicit rule grouping"
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Text\TextFormatterTest::itCutsTheDetailListAfterSortingIt"explicit severity grouping"
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Text\TextFormatterTest::itDoesNotSummariseADrillDownAsACleanRun
+ - Qualimetrix\Tests\Reporting\Unit\Formatter\Text\TextFormatterTest::itExplainsMissingMetricsOnceInFlatAndDetailedOutput
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Text\TextFormatterTest::itFormatsClassLevelFinding
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Text\TextFormatterTest::itFormatsEmptyReport
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Text\TextFormatterTest::itFormatsFileLevelFinding

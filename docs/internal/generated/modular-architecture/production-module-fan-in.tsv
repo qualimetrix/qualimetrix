@@ -42,11 +42,11 @@ Qualimetrix\Analysis\Evidence\Cohesion\Contract\LcomCollectionConfigurationStore
 Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Configuration\ComputedMetricConfiguratorInterface	Analysis.Evidence.ComputedMetrics	4	2
 Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Configuration\HealthFormulaExclusionInterface	Analysis.Evidence.ComputedMetrics	1	1
 Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\ComputedMetricDefinition	Analysis.Evidence.ComputedMetrics	4	1
-Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\ComputedMetricDefinitionCatalogInterface	Analysis.Evidence.ComputedMetrics	8	5
+Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\ComputedMetricDefinitionCatalogInterface	Analysis.Evidence.ComputedMetrics	9	5
 Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\ComputedMetricReachInterface	Analysis.Evidence.ComputedMetrics	1	1
 Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\HealthDimension	Analysis.Evidence.ComputedMetrics	9	2
 Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\ResolvedComputedMetricDefinitions	Analysis.Evidence.ComputedMetrics	4	2
-Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Evaluation\ComputedMetricEvaluationSummary	Analysis.Evidence.ComputedMetrics	5	2
+Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Evaluation\ComputedMetricEvaluationSummary	Analysis.Evidence.ComputedMetrics	4	2
 Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Evaluation\ComputedMetricEvaluatorInterface	Analysis.Evidence.ComputedMetrics	1	1
 Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Evaluation\ComputedMetricExpressionInterface	Analysis.Evidence.ComputedMetrics	3	1
 Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Evaluation\ComputedMetricValueAbsence	Analysis.Evidence.ComputedMetrics	2	1
@@ -64,7 +64,7 @@ Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Score\Decompositio
 Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Score\HealthContributor	Analysis.Evidence.ComputedMetrics.Health	1	1
 Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Score\HealthCoverage	Analysis.Evidence.ComputedMetrics.Health	2	1
 Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Score\HealthScore	Analysis.Evidence.ComputedMetrics.Health	4	1
-Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary	Analysis.Evidence.ComputedMetrics.Health	1	1
+Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary	Analysis.Evidence.ComputedMetrics.Health	2	1
 Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummaryBuilder	Analysis.Evidence.ComputedMetrics.Health	1	1
 Qualimetrix\Analysis\Evidence\Coupling\Contract\Configuration\CouplingConfiguratorInterface	Analysis.Evidence.Coupling	2	2
 Qualimetrix\Analysis\Evidence\Coupling\Contract\Configuration\FrameworkNamespaces	Analysis.Evidence.Coupling	2	1
@@ -108,7 +108,7 @@ Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricReachCatalogInterface	A
 Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryFactoryInterface	Analysis.Evidence.Measurement	6	3
 Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface	Analysis.Evidence.Measurement	39	12
 Qualimetrix\Analysis\Evidence\Measurement\Contract\NamespaceMetricProviderInterface	Analysis.Evidence.Measurement	3	2
-Qualimetrix\Analysis\Evidence\Measurement\Contract\NamespaceTree	Analysis.Evidence.Measurement	14	5
+Qualimetrix\Analysis\Evidence\Measurement\Contract\NamespaceTree	Analysis.Evidence.Measurement	13	5
 Qualimetrix\Analysis\Evidence\Measurement\Contract\NamespaceWithMetrics	Analysis.Evidence.Measurement	2	1
 Qualimetrix\Analysis\Evidence\Measurement\Contract\ParallelSafeCollectorInterface	Analysis.Evidence.Measurement	3	3
 Qualimetrix\Analysis\Evidence\Measurement\Contract\ProjectNamespaceResolverInterface	Analysis.Evidence.Measurement	2	2
@@ -174,7 +174,7 @@ Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement	Analysi
 Qualimetrix\Analysis\Finding\Contract\ProjectScope\RemovedCodeNamespaces	Analysis.Finding	2	1
 Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts	Analysis.Finding	9	3
 Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageObservation	Analysis.Finding	4	2
-Qualimetrix\Analysis\Finding\Contract\RuleConfigurationInterface	Analysis.Finding	18	7
+Qualimetrix\Analysis\Finding\Contract\RuleConfigurationInterface	Analysis.Finding	19	7
 Qualimetrix\Analysis\Finding\Contract\RuleEnablement	Analysis.Finding	3	2
 Qualimetrix\Analysis\Finding\Contract\RuleExclusionAttribution	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\RuleExclusionStats	Analysis.Finding	1	1
@@ -350,7 +350,8 @@ Qualimetrix\Analysis\Run\Contract\Discovery\ProjectTreeSnapshot	Analysis.Run	1	1
 Qualimetrix\Analysis\Run\Contract\FileSetInspectionFailure	Analysis.Run	2	1
 Qualimetrix\Analysis\Run\Contract\FileSetInspectionParticipantInterface	Analysis.Run	3	2
 Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface	Analysis.Run	3	2
-Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult	Analysis.Run	10	1
+Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult	Analysis.Run	9	1
+Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement	Analysis.Run	1	1
 Qualimetrix\Analysis\Run\Contract\Progress\ProgressReporterInterface	Analysis.Run	4	2
 Qualimetrix\Core\Ast\CallTargetName	Core.Neutral	12	6
 Qualimetrix\Core\Ast\CaptureInvocation	Core.Neutral	11	6

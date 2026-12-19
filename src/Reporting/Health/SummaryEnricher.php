@@ -31,6 +31,14 @@ final readonly class SummaryEnricher
 
     public function enrich(Report $report): Report
     {
+        if ($report->health->metricsNotCollectedReason !== null) {
+            return $report->withHealth(new ReportHealth(
+                techDebtMinutes: $this->debtCalculator->calculate($report->findings)->totalMinutes,
+                namespaceTree: $report->namespaceTree,
+                metricsNotCollectedReason: $report->health->metricsNotCollectedReason,
+            ));
+        }
+
         if ($report->metrics === null) {
             return $report;
         }
@@ -53,9 +61,7 @@ final readonly class SummaryEnricher
         $topIssues = $this->impactCalculator->computeTopIssues($report->findings, $metrics, $tree);
 
         return $report->withHealth(new ReportHealth(
-            healthScores: $health->healthScores,
-            worstNamespaces: $health->worstNamespaces,
-            worstClasses: $health->worstClasses,
+            summary: $health,
             techDebtMinutes: $debtSummary->totalMinutes,
             debtPer1kLoc: $debtPer1kLoc,
             topIssues: $topIssues,

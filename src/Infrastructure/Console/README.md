@@ -514,6 +514,13 @@ existing inner claim cleanup and terminal-presenter fallback retain their own
 boundaries. `FormatOptionPairs` judges every written `--format-opt` pair
 before any fold by key and refuses a key written twice, and two keys that set
 one value (`violations` and `limit`, or `limit` beside `--all`);
+Before analysis `CheckResponse::bindFormat()` returns whether the effective
+format and options require numeric metrics. An explicit `--top`, even at
+the default value, requests full measurement. JSON uses the same limit
+calculation before analysis and when rendering. `ReportAssembler` passes
+the completed run's omission reason into `ReportBuilder` after capturing
+file namespaces for the projection.
+
 At report time `FormatterContextFactory` snapshots Git reporting scope and
 whether the configured policy declares layers into `ReportRunFacts`. The
 summary can therefore distinguish an undeclared policy from a clean run.

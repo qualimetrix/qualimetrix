@@ -123,6 +123,14 @@ final class OutputFormatSchemaConsistencyTest extends TestCase
                 contentRequirements: ['one unparsable file, so `coverage.failures[]` is not empty'],
             ),
             new OutputFormatScenario(
+                name: 'architecture',
+                directory: 'empty',
+                args: ['--only-rule=architecture.circular-dependency'],
+                expectedExit: 0,
+                expectedCoverage: ['complete' => true, 'failed' => 0],
+                contentRequirements: ['an architecture check without numeric measurements'],
+            ),
+            new OutputFormatScenario(
                 name: 'empty',
                 directory: 'empty',
                 args: ['--only-rule=code-smell.debug-code'],
@@ -480,6 +488,7 @@ final class OutputFormatSchemaConsistencyTest extends TestCase
         $byNamespace = OutputFormatObservation::json(self::scenario('group-by-namespace'), 'json');
         $broken = OutputFormatObservation::json(self::scenario('broken'), 'json');
         $empty = OutputFormatObservation::json(self::scenario('empty'), 'json');
+        $architecture = OutputFormatObservation::json(self::scenario('architecture'), 'json');
         $breach = OutputFormatObservation::json(self::scenario('breach'), 'json');
 
         /** @var list<array<string, mixed>> $violations */
@@ -512,6 +521,9 @@ final class OutputFormatSchemaConsistencyTest extends TestCase
                 && self::anyGroupKey(self::violationGroupsOf($byNamespace), static fn(string $k): bool => str_contains($k, '\\')),
             'broken: one unparsable file, so `coverage.failures[]` is not empty' => $broken['coverage']['failures'] !== [],
             'empty: a complete run that finds nothing at all' => $empty['violations'] === [],
+            'architecture: an architecture check without numeric measurements' => \array_key_exists('metrics', $architecture)
+                && $architecture['metrics'] === null && isset($architecture['metricsNotCollectedReason'])
+                && !\array_key_exists('metrics', $full) && !\array_key_exists('metricsNotCollectedReason', $full),
             'suppressed: a finding an inline `@qmx-ignore` held back, and a configured suppressor that matched nothing' => self::suppressionsWereObserved(),
             'breach: a finding whose own identity group exceeds its accepted level' => self::anyEntry($breach['violations'], static fn(array $v): bool => $v['acceptedLevel'] !== null && $v['baselineVerdict'] === 'breached'),
         ];

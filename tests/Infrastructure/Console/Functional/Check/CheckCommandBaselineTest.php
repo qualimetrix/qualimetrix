@@ -364,6 +364,48 @@ final class CheckCommandBaselineTest extends TestCase
     }
 
     #[Test]
+    public function itKeepsAnUnselectedMetricCeilingUnmeasuredWithOrWithoutRanking(): void
+    {
+        $this->writeFixture('<?php class Legacy { public int $a, $b, $c; }');
+        $this->runGenerate();
+        $before = (string) file_get_contents($this->baselinePath);
+        self::assertStringContainsString('size.property-count', $before);
+        $this->git('git init -q');
+        $this->git('git add Legacy.php');
+        $this->git('git -c user.email=test@example.com -c user.name=Test commit -qm initial');
+        $this->writeFixture('<?php class Legacy {}');
+        $this->git('git add Legacy.php');
+        foreach ([[], ['--report' => 'git:staged'], ['--top' => '10']] as $options) {
+            $tester = $this->runCheck([
+                '--only-rule' => ['architecture.circular-dependency'],
+                '--baseline' => $this->baselinePath,
+                '--format' => 'json',
+                '--show-resolved' => true,
+                ...$options,
+            ], captureErrors: true);
+            self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay());
+            $data = json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
+            self::assertSame(!isset($options['--top']), isset($data['metricsNotCollectedReason']));
+            self::assertStringContainsString('1 baseline entries were not measured by this run: producer-not-measured', $tester->getErrorOutput());
+            self::assertStringNotContainsString('stale', $tester->getErrorOutput());
+            self::assertStringNotContainsString('resolved!', $tester->getErrorOutput());
+            self::assertSame($before, file_get_contents($this->baselinePath));
+        }
+
+        file_put_contents($this->tempDir . '/Broken.php', '<?php class Broken {');
+        $incomplete = $this->runCheck([
+            '--only-rule' => ['architecture.circular-dependency'],
+            '--baseline' => $this->baselinePath,
+            '--format' => 'json',
+            '--show-resolved' => true,
+        ], captureErrors: true);
+        self::assertSame(4, $incomplete->getStatusCode(), $incomplete->getErrorOutput());
+        self::assertStringContainsString('analysis-incomplete', $incomplete->getErrorOutput());
+        self::assertStringNotContainsString('producer-not-measured', $incomplete->getErrorOutput());
+        self::assertSame($before, file_get_contents($this->baselinePath));
+    }
+
+    #[Test]
     public function itNamesUnusedCountsWhenTheAuditRuleIsNotSelected(): void
     {
         $this->writeFixture("<?php\nfinal class Clean {}\n");

@@ -3271,6 +3271,10 @@
         {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Measurement\\CollectionDemand"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Measurement\\CollectionDemandResolver"
         }
       ]
     },
@@ -3363,10 +3367,6 @@
         {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Pipeline\\AnalysisResult"
-        },
-        {
-          "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Preparation\\PreparedRun"
         },
         {
           "owner": "Reporting",
@@ -3754,6 +3754,10 @@
       "owner": "Analysis.Evidence.ComputedMetrics.Health",
       "visibility": "contract",
       "consumers": [
+        {
+          "owner": "Reporting",
+          "source_fqcn": "Qualimetrix\\Reporting\\Contract\\Report\\ReportHealth"
+        },
         {
           "owner": "Reporting",
           "source_fqcn": "Qualimetrix\\Reporting\\Health\\SummaryEnricher"
@@ -7221,10 +7225,6 @@
         {
           "owner": "Analysis.Finding",
           "source_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\Rule\\AnalysisContext"
-        },
-        {
-          "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Preparation\\PreparedRun"
         },
         {
           "owner": "Reporting",
@@ -10872,6 +10872,10 @@
         {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Measurement\\CollectionDemand"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Measurement\\CollectionDemandResolver"
         }
       ]
     },
@@ -17644,7 +17648,7 @@
         },
         {
           "owner": "Infrastructure.DependencyInjection",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Run\\AnalysisConfigurator"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Run\\DiscoveryConfigurator"
         },
         {
           "owner": "Infrastructure.DependencyInjection",
@@ -17981,7 +17985,7 @@
       "consumers": [
         {
           "owner": "Infrastructure.DependencyInjection",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Run\\AnalysisConfigurator"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Run\\DiscoveryConfigurator"
         },
         {
           "owner": "Infrastructure.DependencyInjection",
@@ -18822,10 +18826,6 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Check\\CheckCommand"
-        },
-        {
-          "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\CheckReport\\Projection\\FindingProjection"
         },
         {
@@ -18971,6 +18971,18 @@
           "relation": "contract_surface",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\CheckReport\\Assembly\\ReportAssembler",
           "carrier_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Pipeline\\AnalysisResult"
+        }
+      ]
+    },
+    "Qualimetrix\\Analysis\\Run\\Contract\\Pipeline\\MetricRequirement": {
+      "path": "src/Analysis/Run/Contract/Pipeline/MetricRequirement.php",
+      "kind": "enum",
+      "owner": "Analysis.Run",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Check\\CheckCommand"
         }
       ]
     },
@@ -19222,6 +19234,23 @@
       "owner": "Analysis.Run",
       "visibility": "internal",
       "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Measurement\\CollectionDemandResolver": {
+      "path": "src/Analysis/Run/Measurement/CollectionDemandResolver.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": [
+        {
+          "owner": "Infrastructure.DependencyInjection",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Run\\AnalysisConfigurator",
+          "relation": "composition_binding",
+          "operations": [
+            "service_reference",
+            "service_registration"
+          ]
+        }
+      ]
     },
     "Qualimetrix\\Analysis\\Run\\Measurement\\CompletedMeasurements": {
       "path": "src/Analysis/Run/Measurement/CompletedMeasurements.php",

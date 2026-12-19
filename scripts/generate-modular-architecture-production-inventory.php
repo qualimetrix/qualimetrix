@@ -1145,6 +1145,11 @@ foreach ($extensionDefinitions as $family => [$target, $tag, $registration]) {
             continue;
         }
         $extensionCount++;
+        if ($family === 'regular_collector' && $row['fqcn'] === 'Qualimetrix\\Analysis\\Evidence\\Measurement\\FileMeasurement\\DeclarationBindings') {
+            // Its callable filter belongs to the current file processor, outside the tagged collector list.
+            $extensionRows[] = [$family, $row['fqcn'], $row['path'], '', 'CompositeCollector -> declaration projection'];
+            continue;
+        }
         $configurator = $capabilityConfigurators[$row['proposed_owner']]
             ?? ($family === 'rule' ? ($otherRuleConfigurators[$row['proposed_owner']] ?? null) : null);
         $registrationPath = $configurator === null
@@ -2507,6 +2512,7 @@ function documentationDisposition(string $path): array
         'docs/adr/0144-a-capture-in-a-branch-is-invoked-in-that-branch.md' => 'Core.Neutral',
         'docs/adr/0145-another-own-object-is-a-reference-and-own-name-calls-are-edges.md' => 'Analysis.Evidence.Cohesion',
         'docs/adr/0146-trait-failure-order.md' => 'Analysis.Evidence.Coupling',
+        'docs/adr/0147-architecture-measurement-demand.md' => 'Analysis.Run',
         'src/Analysis/README.md' => 'Analysis.Run',
         'src/Analysis/Configuration/README.md' => 'Analysis.Configuration',
         'src/Analysis/ProjectManifest/README.md' => 'Analysis.ProjectManifest',

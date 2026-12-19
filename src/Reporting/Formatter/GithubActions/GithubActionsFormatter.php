@@ -73,6 +73,11 @@ final class GithubActionsFormatter implements FormatterInterface
         return 'Selected judgement incomplete: ' . implode('; ', array_map(static fn($absence): string => \sprintf('%s (%s): %d unjudged %s; %s', $absence->channel->code, $absence->level->value, $absence->count, $absence->unit, $absence->reason), $gaps));
     }
 
+    public function needsMetrics(): bool
+    {
+        return true;
+    }
+
     public function publicationKind(): PublicationKind
     {
         return PublicationKind::Prose;

@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
 use Qualimetrix\Infrastructure\Console\Application\Application;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
@@ -266,7 +267,7 @@ final class CheckCommandProfileExportTest extends TestCase
         $container->getDefinition('qmx.run.analysis_pipeline')->setSynthetic(true);
         $container->compile();
         $container->set('qmx.run.analysis_pipeline', new class implements \Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface {
-            public function analyze(\Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration $configuration): \Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult
+            public function analyze(\Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration $configuration, MetricRequirement $requirement = MetricRequirement::Required): \Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult
             {
                 throw new RuntimeException('injected pipeline failure');
             }

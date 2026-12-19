@@ -50,7 +50,10 @@ retains its own declaration lookup and method admission rules.
 
 `FileNamespaceIndex::fromRepository()` associates physical files with every
 namespace in their exact declarations and logical classes, deduplicated in
-repository order. Missing declarations or a missing repository produce an empty
+repository order. The first collector to register a declaration can differ
+between modes (for example, an enum and a trait in separate blocks). Compare
+membership across modes; Reporting sorts the combined names for publication.
+Missing declarations or a missing repository produce an empty
 list. `CompositeCollector` also records each file's lexical namespace statements
 as structured file-bag entries, including a braced global block. The index
 exposes those entries separately through `lexicalNamespacesOf()`; namespace

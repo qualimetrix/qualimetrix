@@ -42,6 +42,7 @@ Run/
 ├── FileSetInspection/          # rule-selected composite
 ├── Measurement/                # repository creation and completed graph measurement
 │   ├── CollectionDemand.php
+│   ├── CollectionDemandResolver.php
 │   ├── RunMeasurement.php
 │   └── CompletedMeasurements.php
 ├── Preparation/                # discovery, collection retries and the shared measured rule context
@@ -257,7 +258,10 @@ duration negative.
 
 ## Contracts and consumers
 
-- `AnalysisPipelineInterface` is the public run entry point for adapters.
+- `AnalysisPipelineInterface::analyze(RunConfiguration, MetricRequirement $requirement = MetricRequirement::Required)`
+  collects full metrics by default. Implementations and wrappers must accept
+  and forward the optional argument. Passing `MetricRequirement::Optional` lets Run decide whether
+  declaration evidence suffices. Directive audit always collects full metrics.
 - `DependencyGraphAnalyzerInterface` and `DirectiveAuditInterface` publish the
   graph-export and directive-audit operations without enlarging the main
   analysis pipeline surface.
@@ -476,11 +480,20 @@ runs retain one collection pass.
 can rely on declaration evidence. It requires a direct architecture selection,
 checks every executing producer against owner declarations, and keeps full
 evaluation for user formulas. An indirect Inline follower may still run.
-This decision alone does not switch the collection pipeline.
+`CollectionDemandResolver::mode()` reads the effective rule configuration and
+formula catalog for each optional request. `AnalysisPipeline::analyze()`
+selects the mode once before discovery and retains it through trait retries.
+The internal `prepare()` still accepts an explicit mode for parity tests and
+defaults to full for audit.
 
 `Measurement/RunMeasurement` starts each attempt's repository and completes
 measurement aggregation before computed-metric evaluation. Its
-`CompletedMeasurements` value carries the namespace tree and evaluation summary.
+`CompletedMeasurements` value travels intact as `PreparedRun::$measurements`
+with the namespace tree, completed mode and evaluation summary.
+`MeasuredRunResult::$metricsNotCollectedReason` is null for full measurement
+and carries `CollectionDemand::reason()` for declaration collection, even on
+empty input. The repository still supplies namespace membership in that mode.
+Merge preserves matching reasons and refuses mismatches.
 `Preparation/RunPreparation` owns discovery, trait-failure recollection, graph
 preparation and the first rule execution over one measured context. Its
 architecture preparation takes one canonical logical class per name from

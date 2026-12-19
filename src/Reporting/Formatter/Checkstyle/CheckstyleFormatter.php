@@ -61,6 +61,11 @@ final class CheckstyleFormatter implements FormatterInterface
         return new FormattedReport($xml->outputMemory(), $repairs);
     }
 
+    public function needsMetrics(): bool
+    {
+        return true;
+    }
+
     public function publicationKind(): PublicationKind
     {
         return PublicationKind::XmlDocument;

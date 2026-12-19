@@ -19,6 +19,7 @@ use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
 use Qualimetrix\Reporting\Contract\Formatting\GroupBy;
+use Qualimetrix\Reporting\Contract\Report\ReportHealth;
 use Qualimetrix\Reporting\DrillDown\OutOfScopeFindings;
 use Qualimetrix\Reporting\Formatter\Detail\DetailedFindingRenderer;
 use Qualimetrix\Reporting\Formatter\Text\TextFormatter;
@@ -59,6 +60,29 @@ final class TextFormatterTest extends TestCase
         $verbose = $this->formatter->format($report, (new FormatterContext(useColor: false, verbose: true))->withDetail(true))->body;
         self::assertStringContainsString('fixture.rule / fixture.channel (project), gate published: The fixture value is absent.', $verbose);
         self::assertStringContainsString('examples: project:fixture', $verbose);
+        self::assertStringNotContainsString('metrics not collected', $compact);
+
+        $reduced = $report->withHealth(new ReportHealth(metricsNotCollectedReason: 'only architecture rules were selected'));
+        $empty = $this->formatter->format($reduced, $this->plainContext)->body;
+        self::assertSame(1, substr_count($empty, 'metrics not collected: only architecture rules were selected'));
+        self::assertStringContainsString('project: 0 judged, 1 not judged', $empty);
+    }
+
+    #[Test]
+    public function itExplainsMissingMetricsOnceInFlatAndDetailedOutput(): void
+    {
+        self::assertFalse($this->formatter->needsMetrics());
+        $finding = self::finding(new Location(RelativePath::fromString('src/A.php'), 1), SymbolPath::forClass('Shop', 'A'), 'architecture.coverage-gap', 'architecture.coverage-gap', 'Missing layer', Severity::Warning);
+        $report = ReportBuilder::create()->addFinding($finding)->filesAnalyzed(1)->build()
+            ->withHealth(new ReportHealth(techDebtMinutes: 15, metricsNotCollectedReason: 'only architecture rules were selected'));
+
+        foreach ([$this->plainContext, new FormatterContext(useColor: false, detailLimit: 0)] as $context) {
+            $body = $this->formatter->format($report, $context)->body;
+            self::assertSame(1, substr_count($body, 'metrics not collected: only architecture rules were selected'));
+            self::assertStringContainsString('Missing layer', $body);
+            self::assertStringContainsString('1 warning(s)', $body);
+            self::assertStringContainsString('15min', $body);
+        }
     }
 
     #[Test]
@@ -822,9 +846,9 @@ final class TextFormatterTest extends TestCase
             filesSkipped: 0,
             duration: 0.0,
             computedMetricEvaluation: $summary,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: [
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([
                 'overall' => new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Score\HealthScore('overall', 0.0, 'Critical', 50.0, 25.0, \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Score\HealthCoverage::notApplicable('composes dimensions')),
-            ]),
+            ], [], [])),
         );
         $alongside = $this->formatter->format($withScores, new FormatterContext(useColor: false))->body;
         self::assertStringContainsString('missing keys [missing.input] for 2 subject(s)', $alongside);

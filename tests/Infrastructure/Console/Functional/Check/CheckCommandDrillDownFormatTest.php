@@ -11,6 +11,7 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult;
+use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use ReflectionClass;
@@ -47,6 +48,25 @@ final class CheckCommandDrillDownFormatTest extends TestCase
         rmdir($this->directory . '/src');
         (new Filesystem())->remove($this->directory . '/.qmx-cache');
         rmdir($this->directory);
+    }
+
+    #[Test]
+    public function itUsesTheConfiguredFormatAndKeepsDrillDownFullyMeasured(): void
+    {
+        file_put_contents($this->directory . '/qmx.yaml', "format: json\nonly_rules: [architecture.circular-dependency]\n");
+        foreach ([[], ['--class' => 'App\A'], ['--namespace' => 'subtree:App']] as $options) {
+            [$tester] = $this->tester();
+            $exit = $this->executeInFixture($tester, [
+                'paths' => ['src'],
+                '--config' => 'qmx.yaml',
+                '--no-progress' => true,
+                '--no-cache' => true,
+                ...$options,
+            ], ['capture_stderr_separately' => true]);
+            self::assertSame(0, $exit, $tester->getErrorOutput());
+            $data = json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
+            self::assertSame($options === [], isset($data['metricsNotCollectedReason']));
+        }
     }
 
     /** @return iterable<string, array{string, string, string}> */
@@ -221,11 +241,11 @@ final class CheckCommandDrillDownFormatTest extends TestCase
 
             public function __construct(private readonly AnalysisPipelineInterface $delegate) {}
 
-            public function analyze(RunConfiguration $configuration): AnalysisResult
+            public function analyze(RunConfiguration $configuration, MetricRequirement $requirement = MetricRequirement::Required): AnalysisResult
             {
                 ++$this->calls;
 
-                return $this->delegate->analyze($configuration);
+                return $this->delegate->analyze($configuration, $requirement);
             }
         };
 

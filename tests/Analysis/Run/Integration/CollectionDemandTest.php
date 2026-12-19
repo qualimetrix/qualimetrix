@@ -10,6 +10,8 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\ComputedMetricDefinitionCatalogInterface;
 use Qualimetrix\Analysis\Finding\Contract\RuleConfigurationInterface;
+use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface;
+use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
 use Qualimetrix\Analysis\Run\Measurement\CollectionDemand;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis;
@@ -17,6 +19,46 @@ use Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis;
 #[CoversClass(CollectionDemand::class)]
 final class CollectionDemandTest extends TestCase
 {
+    /** @return iterable<string, array{array<string, mixed>, ?string}> */
+    public static function optionalMetrics(): iterable
+    {
+        $architecture = ['only_rules' => ['architecture.*']];
+        yield 'architecture' => [$architecture, CollectionDemand::ArchitectureOnly->reason()];
+        yield 'mixed' => [['only_rules' => ['architecture.*', 'complexity.ccn']], null];
+        yield 'custom formula' => [$architecture + [
+            'computed_metrics' => ['computed.constant' => ['formula' => '42', 'levels' => ['project']]],
+        ], null];
+    }
+
+    /** @param array<string, mixed> $config */
+    #[Test]
+    #[DataProvider('optionalMetrics')]
+    public function itPublishesTheActualMeasurementOnEachInvocation(array $config, ?string $reason): void
+    {
+        $root = AbsolutePath::fromString(\dirname(__DIR__, 2) . '/Policy/Architecture/Fixtures/RelationsSample/Domain');
+        $config['architecture'] = ['layers' => [['name' => 'all', 'patterns' => ['**']]]];
+        $fixture = PreparedAnalysis::start($root, [$root], $config);
+        try {
+            $pipeline = $fixture->container()->get(AnalysisPipelineInterface::class);
+            self::assertInstanceOf(AnalysisPipelineInterface::class, $pipeline);
+            $configuration = $fixture->prepared()->runConfiguration;
+            $before = $pipeline->analyze($configuration)->measured;
+            $optional = $pipeline->analyze($configuration, requirement: MetricRequirement::Optional)->measured;
+            $after = $pipeline->analyze($configuration)->measured;
+
+            self::assertTrue($before->coverage->isComplete());
+            self::assertEquals($before->coverage, $optional->coverage);
+            self::assertNull($before->metricsNotCollectedReason);
+            self::assertSame($reason, $optional->metricsNotCollectedReason);
+            self::assertNull($after->metricsNotCollectedReason);
+            self::assertNotEmpty(iterator_to_array($before->repository->allCallables()));
+            self::assertSame($reason !== null, iterator_to_array($optional->repository->allCallables()) === []);
+            self::assertNotEmpty(iterator_to_array($after->repository->allCallables()));
+        } finally {
+            $fixture->close();
+        }
+    }
+
     #[Test]
     public function itRequiresMeasurementBeforePreflight(): void
     {

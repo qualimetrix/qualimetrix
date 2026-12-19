@@ -298,7 +298,7 @@ final class ReportAssemblerTest extends TestCase
     /**
      * An unwritable `--output` target is refused before analysis runs. The counter
      * evidence that no analysis ran lives in {@see \Qualimetrix\Infrastructure\Console\Check\CheckCommand::doExecute()},
-     * which calls this precheck before `runAnalysis()` — this test pins the
+     * which calls this precheck before analysis — this test pins the
      * precheck itself, in isolation from that ordering.
      */
     #[Test]

@@ -92,8 +92,6 @@ final class RunPreparation
             $populationPublication,
         );
         $collection = $this->collectWithTraitRetry($discovery->files, $discovery->publishedByInput, $configuration, $mode);
-        $namespaceTree = $collection->measurements->namespaceTree;
-        $computedMetricEvaluation = $collection->measurements->computedMetricEvaluation;
 
         // Phase 5: Circular dependency preparation.
         $this->ruleProducerPreparation->prepareCircularDependencies(
@@ -120,7 +118,7 @@ final class RunPreparation
         $context = new AnalysisContext(
             metrics: $collection->repository,
             dependencyGraph: $collection->graph,
-            namespaceTree: $namespaceTree,
+            namespaceTree: $collection->measurements->namespaceTree,
             thresholdOverrides: $collection->thresholdOverrides,
             projectScope: $discovery->measuredScope->judgement(),
         );
@@ -144,7 +142,7 @@ final class RunPreparation
         );
 
         return [new PreparedRun(
-            namespaceTree: $namespaceTree,
+            measurements: $collection->measurements,
             suppressions: $collection->suppressions,
             thresholdOverrides: $collection->thresholdOverrides,
             context: $context,
@@ -152,7 +150,6 @@ final class RunPreparation
             coverage: $coverage,
             subjectCoverage: $subjectCoverage,
             unmatchedExcludeFindings: $this->unmatchedExcludeAudit->findings($discovery->measuredScope->judgement(), $configuration->projectRoot),
-            computedMetricEvaluation: $computedMetricEvaluation,
             discoveryPopulation: $discoveryPopulation,
             populationPublication: $populationPublication,
         ), $discovery->measuredScope];

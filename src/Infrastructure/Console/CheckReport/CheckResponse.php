@@ -46,19 +46,19 @@ final class CheckResponse
         private readonly ?NamespacePattern $namespace,
     ) {}
 
-    public function bindFormat(OutputFormat $format): void
+    public function bindFormat(OutputFormat $format): bool
     {
-        $this->contexts->bindFormatBeforeAnalysis($this->input, $format->value);
+        return $this->contexts->bindFormatBeforeAnalysis($this->input, $format->value);
     }
 
     /**
-     * @param Closure(): AnalysisResult $analyze
+     * @param Closure(RunConfiguration): AnalysisResult $analyze
      * @param list<array{message: string, source: list<array<string, mixed>>}> $diagnostics
      */
     public function run(Closure $analyze, ResolvedCheckScope $scope, FindingProjectionOptions $options, RunConfiguration $configuration, OutputFormat $format, ExitPolicy $exitPolicy, array $diagnostics): int
     {
         try {
-            $result = $analyze();
+            $result = $analyze($configuration);
             $projection = $this->projection->project($result, $this->input, $this->output, $scope, $options, $configuration);
             $this->session->targets()->settle();
             $report = $this->renderer->render($result, $this->input, $this->output, $scope, $projection, $options, $configuration, $format, $exitPolicy, $diagnostics, $this->namespace);

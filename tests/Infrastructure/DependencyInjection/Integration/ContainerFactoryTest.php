@@ -614,7 +614,7 @@ PHP;
         self::assertCount(2, $measuredFindingSetConstructor->getParameters());
         $pipelineConstructor = (new ReflectionClass(AnalysisPipeline::class))->getConstructor();
         self::assertNotNull($pipelineConstructor);
-        self::assertCount(5, $pipelineConstructor->getParameters());
+        self::assertCount(6, $pipelineConstructor->getParameters());
         $preparationConstructor = (new ReflectionClass(RunPreparation::class))->getConstructor();
         self::assertNotNull($preparationConstructor);
         self::assertCount(11, $preparationConstructor->getParameters());

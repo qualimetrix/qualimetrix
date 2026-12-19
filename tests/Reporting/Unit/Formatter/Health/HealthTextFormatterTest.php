@@ -498,7 +498,7 @@ final class HealthTextFormatterTest extends TestCase
             filesAnalyzed: $filesAnalyzed,
             filesSkipped: 0,
             duration: 0.5,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: $healthScores),
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary($healthScores, [], [])),
         );
     }
 
@@ -534,9 +534,9 @@ final class HealthTextFormatterTest extends TestCase
             filesSkipped: 0,
             duration: 0.0,
             computedMetricEvaluation: $summary,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: [
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([
                 'overall' => new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Score\HealthScore('overall', 0.0, 'Critical', 50.0, 25.0, \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Score\HealthCoverage::notApplicable('composes dimensions')),
-            ]),
+            ], [], [])),
         );
         $alongside = $this->formatter->format($withScores, new FormatterContext(useColor: false))->body;
         self::assertStringContainsString('missing keys [missing.input] for 2 subject(s)', $alongside);
@@ -594,7 +594,7 @@ final class HealthTextFormatterTest extends TestCase
                 filesSkipped: 0,
                 duration: 0.0,
                 computedMetricEvaluation: $summary,
-                health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: $scores),
+                health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary($scores, [], [])),
             ), new FormatterContext(useColor: false))->body;
             self::assertSame(1, substr_count($body, 'Computed metric computed.custom (class):'));
             self::assertStringContainsString('missing keys [cohesion.tcc] for 2 subject(s)', $body);
