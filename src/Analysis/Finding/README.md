@@ -10,6 +10,7 @@ Finding/
 │   ├── Channel/          # channel identity, declaration, publication and presentation
 │   │   ├── AcceptedLevel.php
 │   │   ├── ChannelDeclaration.php
+│   │   ├── ChannelPurpose.php # Independent finding, aggregate site or configuration error
 │   │   ├── ChannelDeclarationRegistryInterface.php
 │   │   ├── ChannelIdentityInterface.php
 │   │   ├── ChannelPresentation.php
@@ -65,6 +66,7 @@ Finding/
 │   │   ├── ThresholdOptionQueries.php # direction-aware severity and override queries
 │   │   ├── EnablementOptionsTrait.php # enabled-only construction and queries
 │   │   ├── HierarchicalOptionsQueries.php # typed metric-owned level slots
+│   │   ├── LevelGatedOptionsInterface.php # boolean option controlling a producer level
 │   │   ├── OptionLanguage/
 │   │   │   ├── BandDirection.php
 │   │   │   ├── FrameworkOptionKeys.php
@@ -497,8 +499,19 @@ comes from each `ComputedMetricDefinition`'s own `inverted` flag at run time, so
 one producer answers both `higher` and `lower` depending on the channel, while
 its shape is uniformly `magnitude`. `ChannelDeclarationCompilerPass` checks two
 things registry assembly alone can: that a producer's declared shape agrees
-with whether its own channels carry a direction, and that a validator agrees
+with whether its independent channels carry a direction, and that a validator agrees
 with the rule whose name it borrows.
+
+`ChannelDeclaration::aggregateSite()` describes a class-level occurrence
+within a project magnitude. The compiler requires a distinct channel name
+and a primary project magnitude declared by the same rule. A site has its
+own count ceiling and no additional remediation minutes. It always reads
+run evidence and never uses the aggregate's warning threshold.
+
+`LevelGatedOptionsInterface` identifies the boolean option and effective
+state controlling all channels of a producer at one level. A null result
+leaves the level active. `OptionActivityResolution` retains the last
+effective writer and rejects competing mode or hierarchical switches.
 
 `isConfigurationError()`: whether the channel's findings report a mistake in the
 configuration rather than debt in the code — such a finding is refused by every

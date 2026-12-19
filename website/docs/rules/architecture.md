@@ -53,10 +53,7 @@ Circular dependencies cause real problems:
 
 A cycle has no natural starting point, so one member is picked as its representative: the first fully qualified class name of the cycle in byte order (`Beta` before `alpha`, since uppercase sorts first). The displayed path starts and ends there.
 
-The violation itself belongs to the project, not to a class: it has no file location, and its identity -- the baseline key -- is the complete sorted list of the cycle's members (the strongly connected component), not the representative. Both depend only on the names of the classes in the cycle, so adding or removing unrelated files never re-keys an existing cycle and never silently invalidates its baseline entry. Two consequences follow:
-
-- A new dependency between classes that are already members leaves the cycle's identity and size unchanged, so the cycle is not reported as new. It can shorten the displayed path, but the baseline does not show debt added inside a known cycle.
-- A change of membership re-keys the cycle. A class joining or leaving it, or two cycles merging into one, produces a new finding, and the entries of the previous cycles become stale. The displayed path of a merged cycle is still the shortest loop through its representative, so it need not show the dependency that joined the cycles.
+The project summary `architecture.circular-dependency` has no file location. Its baseline key is the sorted list of all members of the strongly connected component. Its size is the number of classes. The summary also counts distinct internal edges (`identities`) and their uses (`sites`), even with `report_edges: false`.
 
 The representative is not "the cause" of the cycle: every class in a cycle participates equally. Note also that the displayed path is the **shortest** loop through the representative, not a tour of every member -- a class that only lies on a longer route back does not appear in it. The `(N classes)` counter in the message is the authoritative size of the cycle.
 
@@ -74,16 +71,23 @@ rather than the useless `Service → Service → Service`. Disambiguation is com
 
 For cycles in the `large` category (21+ classes), the message truncates the displayed path to the first 5 members plus `... (N more)`, and the recommendation truncates further, to 3, when pointing at entry-point classes to focus on. A loop short enough to fit is printed whole -- the displayed loop can be much shorter than the cycle it belongs to.
 
-Cycle *identity* -- the baseline key -- is unaffected by any of this: it is the member list described above.
+### Dependencies inside a class cycle { #cycle-edge }
+
+`architecture.cycle-edge` points to each recorded reference between different members, including dependencies outside the displayed loop. Two uses of the same kind from the same declaration to the same target count as one edge and two sites, even on one line. Multiple declarations of the target do not multiply sites.
+
+Adding `A → C` to `A → B → C → A` leaves the summary unchanged in size and identity, but adds one site. Closing an acyclic chain can make every link reportable at once. A site can also violate a layer policy independently. See [baseline migration](../usage/baseline.md#class-cycle-sites).
+
+Both channels use the same filtered component. A positive `max_cycle_size` excludes larger components from both. A two-class component gives Error when `direct_as_error` is true. In all other cases the summary and sites give Warning, even for mutual references inside a larger component. The component estimate covers all its sites; see [remediation time](../reference/remediation-time.md).
 
 ### Options
 
-| Option            | Default | Description                                                            |
-| ----------------- | ------- | ---------------------------------------------------------------------- |
-| `enabled`         | `true`  | Enable or disable this rule                                            |
-| `maxCycleSize`    | `0`     | Maximum cycle size to report (0 = report all sizes)                    |
-| `directAsError`   | `true`  | Treat direct cycles (size 2) as errors                                 |
-| `ignoreRelations` | `[]`    | Dependency kinds or aliases whose edges do not form cycles (see below) |
+| Option             | Default | Description                                                            |
+| ------------------ | ------- | ---------------------------------------------------------------------- |
+| `enabled`          | `true`  | Enable or disable this rule                                            |
+| `max_cycle_size`   | `0`     | Maximum cycle size to report (0 = report all sizes)                    |
+| `direct_as_error`  | `true`  | Treat direct cycles (size 2) as errors                                 |
+| `ignore_relations` | `[]`    | Dependency kinds or aliases whose edges do not form cycles (see below) |
+| `report_edges`     | `true`  | Report individual dependency sites inside class cycles                 |
 
 ### Configuration example
 
@@ -91,9 +95,10 @@ Cycle *identity* -- the baseline key -- is unaffected by any of this: it is the 
 # qmx.yaml
 rules:
   architecture.circular-dependency:
-    maxCycleSize: 5        # ignore very large cycles
-    directAsError: true    # direct cycles are errors
-    ignoreRelations: [attribute_argument]   # references inside attribute arguments do not form cycles
+    max_cycle_size: 5        # ignore very large cycles
+    direct_as_error: true    # direct cycles are errors
+    ignore_relations: [attribute_argument]   # references inside attribute arguments do not form cycles
+    report_edges: false   # keep summaries only
 ```
 
 ### Ignoring dependency kinds
@@ -110,10 +115,17 @@ The typical use is an entity that names its repository in an attribute (`#[ORM\E
 - The value must be a list — a scalar is refused ("must be a list"). An unknown token is refused by name (exit code 3).
 - A pair of classes stays a cycle edge if **any** of its recorded dependencies is admitted. An entity that references the repository both in an attribute and in its code keeps the cycle.
 - The filter decides which cycles exist, not how a remaining cycle is identified: its representative and baseline key still depend on its members only. The displayed path uses admitted dependencies only.
-- `maxCycleSize` and `directAsError` judge the filtered cycles. A three-class component can become a direct cycle once an edge is ignored, and is then reported as an error.
+- `maxCycleSize` and `directAsError` judge the filtered cycles. A three-class component can become a direct cycle once an edge is ignored, and then defaults to Error.
 
-Cycle findings are currently project-scoped and remain visible in Git reports,
-including `--report-strict`, regardless of which files changed.
+Ignored kinds contribute no sites. Git reports retain project summaries even with `--report-strict`; sites follow their source file. `@qmx-ignore architecture.cycle-edge` on the source class and path or namespace filters can hide sites while preserving the summary.
+
+Select the rule for both channels, `:project` for summaries alone or the exact site channel for references alone. Selecting only sites while `report_edges` is false leaves an empty selection (exit 3).
+
+```bash
+bin/qmx check src/ --only-rule=architecture.circular-dependency:project
+bin/qmx check src/ --only-rule=architecture.cycle-edge --format=text --detail
+bin/qmx check src/ --rule-opt=architecture.circular-dependency:report-edges=false
+```
 
 <!-- llms:skip-begin -->
 ### Example
@@ -1272,7 +1284,7 @@ final class LegacyAdminController
 ```
 <!-- llms:skip-end -->
 
-To suppress a layer violation, address the exact channel: `@qmx-ignore architecture.layer-violation` on the source declaration suppresses its outgoing projections. A target annotation does not suppress them and may be unused when its coverage can be judged. `architecture.layer-violation.*` matches nothing; `architecture.*` also reaches independent circular-dependency. Project diagnostics have their separate [selection doors](#layer-declaration).
+To suppress a layer violation, address the exact channel: `@qmx-ignore architecture.layer-violation` on the source declaration suppresses its outgoing projections. A target annotation does not suppress them and may be unused when its coverage can be judged. `architecture.layer-violation.*` matches nothing; `architecture.*` also matches `architecture.cycle-edge`. Project diagnostics have their separate [selection doors](#layer-declaration).
 
 !!! info "Deviation from original spec"
     Layer matching is logical; the finding subject is the exact source declaration.
@@ -1287,7 +1299,7 @@ To suppress a layer violation, address the exact channel: `@qmx-ignore architect
     Next-line/file controls use the physical dependency site. Repeated identical
     edges retain one count-bounded baseline identity without using its presentation line.
 
-**Global and per-rule `suppress_namespaces` / `suppress_paths` apply to the violation's source.** Paths match the physical dependency site; namespaces match the source declaration. Excluding only the target does not suppress a violation. Declared project-scoped channels, including cycles and diagnostics, remain exempt from global filters. The per-rule form limits suppression to the explicitly named producer:
+**Global and per-rule `suppress_namespaces` / `suppress_paths` apply to the violation's source.** Paths match the physical dependency site; namespaces match the source declaration. Excluding only the target does not suppress a violation. Declared project-scoped channels, including class-cycle summaries and diagnostics, remain exempt from global filters. The per-rule form limits suppression to the explicitly named producer:
 
 ```yaml
 rules:
@@ -1298,7 +1310,7 @@ rules:
       - subtree: src/Legacy
 ```
 
-The framework (`RuleOptionsBuild`) extracts `suppress_namespaces` / `suppress_paths` for producers that report on code before building their Options. The exception is a producer whose every channel is project-scoped, such as `architecture.circular-dependency`, `architecture.layer-declaration` and `architecture.unassigned-class`: a non-empty list on it is refused at load (exit 3), because its findings are about the project and cannot be addressed by path or namespace. For cycles, narrow what counts as an edge with `ignore-relations` (see above); the rule's page says what else applies. Per-rule exclusions are counted and reported like those of other rules; see [Visibility](../getting-started/configuration.md#rules).
+The framework (`RuleOptionsBuild`) extracts `suppress_namespaces` / `suppress_paths` for producers that report on code before building their Options. The exception is a producer whose every channel is project-scoped, such as `architecture.layer-declaration` and `architecture.unassigned-class`: a non-empty list on it is refused at load (exit 3), because its findings are about the project and cannot be addressed by path or namespace. For cycles, narrow what counts as an edge with `ignore-relations` (see above); the rule's page says what else applies. Per-rule exclusions are counted and reported like those of other rules; see [Visibility](../getting-started/configuration.md#rules).
 
 ### Implementation notes
 

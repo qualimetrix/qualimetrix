@@ -26,11 +26,13 @@ final readonly class CycleExplanation implements CycleExplanationInterface
         return $this->observed ? null : serialize(['allowed', $this->view, $this->component->members[0]]);
     }
 
+    /** Identifies the view and all groups, including those outside report scope. */
     public function heading(): string
     {
         return \sprintf('%s cycle in view "%s": %s.', $this->observed ? 'Observed' : 'Allowed', $this->view, implode(', ', $this->component->members));
     }
 
+    /** Direction and number of distinct class pairs. */
     public function label(): string
     {
         return ($this->observed ? 'Observed cycle: ' : '') . self::describe($this->direction) . '.';

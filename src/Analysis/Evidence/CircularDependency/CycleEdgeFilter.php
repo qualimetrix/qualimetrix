@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\CircularDependency;
 
+use LogicException;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyRelationTokens;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
+use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionShape;
+use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionWordSet;
 
 /**
  * Which dependency records may form a cycle.
@@ -29,6 +33,32 @@ final readonly class CycleEdgeFilter
             $ignored[$kind->value] = true;
         }
         $this->ignored = $ignored;
+    }
+
+    public static function optionShape(): RuleOptionShape
+    {
+        return RuleOptionShape::listOf(
+            RuleOptionShape::words(RuleOptionWordSet::of(...DependencyRelationTokens::acceptedTokens())),
+        )->orNull();
+    }
+
+    /**
+     * @param list<string> $tokens
+     *
+     * @return list<DependencyType>
+     */
+    public static function expandRelations(array $tokens): array
+    {
+        $kinds = [];
+        foreach ($tokens as $token) {
+            $expanded = DependencyRelationTokens::expand($token)
+                ?? throw new LogicException(\sprintf('Undeclared relation token "%s" reached circular-dependency options.', $token));
+            foreach ($expanded as $kind) {
+                $kinds[] = $kind;
+            }
+        }
+
+        return $kinds;
     }
 
     public static function none(): self

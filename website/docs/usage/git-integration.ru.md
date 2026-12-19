@@ -8,7 +8,7 @@ Git reporting сохраняет выбранные пути анализа и �
 ускорение collection и не определяет, что нарушение было внесено именно этим
 коммитом. Находки по изменённым файлам сохраняются вместе с нужными namespace/
 project результатами и объявленными project-scoped диагностическими находками,
-включая циклы классов. `architecture.layer-violation`, `architecture.internal-access` и `architecture.group-cycle` относятся к source-файлу.
+включая сводки циклов классов. `architecture.cycle-edge`, `architecture.layer-violation`, `architecture.internal-access` и `architecture.group-cycle` относятся к source-файлу.
 
 ---
 
@@ -111,9 +111,9 @@ bin/qmx check src/ --report=git:abc1234..HEAD
 В обычном режиме также сохраняются namespace-находки в namespace изменённого
 PHP и его предках и project-находки без location при непустом наборе changed PHP.
 Объявленные project-scoped каналы сохраняются независимо от changed files в
-обоих режимах. Сейчас к ним относятся находки `architecture.circular-dependency`
-о циклах и project-scoped diagnostics, в том числе в strict-режиме.
-`architecture.layer-violation`, `architecture.internal-access` и `architecture.group-cycle` сохраняются только при изменении файла источника
+обоих режимах. К ним относятся сводки циклов `architecture.circular-dependency`
+и диагностика на уровне проекта, в том числе в strict-режиме.
+`architecture.cycle-edge`, `architecture.layer-violation`, `architecture.internal-access` и `architecture.group-cycle` сохраняются только при изменении файла источника
 в обоих режимах. Изменение только цели не сохраняет исходящее нарушение.
 Список каналов и два вопроса описаны в
 [охвате проекта](output-formats.ru.md#project-scope-in-every-format).
@@ -123,7 +123,7 @@ Namespace query не читает source через file links.
 
 Strict ограничивает file-scoped находки изменёнными файлами и убирает
 namespace/project расширение. Объявленные project-scoped находки, включая
-циклы классов, сохраняются. Нарушения слоёв, внутренний доступ и циклы групп фильтруются по файлу источника:
+сводки циклов классов, сохраняются. Ссылки внутри циклов классов, нарушения слоёв, внутренний доступ и циклы групп фильтруются по файлу источника:
 
 ```bash
 bin/qmx check src/ --report=git:main..HEAD --report-strict

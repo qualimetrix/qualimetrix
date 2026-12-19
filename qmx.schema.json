@@ -401,6 +401,12 @@
                             ],
                             "minimum": 0
                         },
+                        "report-edges": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
                         "enabled": {
                             "type": [
                                 "boolean",
@@ -433,6 +439,12 @@
                                 "null"
                             ],
                             "minimum": 0
+                        },
+                        "^(?:report_edges|reportEdges)$": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
                         },
                         "^(?:suppress_namespace_channels|suppressNamespaceChannels)$": {
                             "$ref": "#/definitions/d363cd54a18a"

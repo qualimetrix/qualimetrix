@@ -1,0 +1,115 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Tests\Analysis\Finding\Unit\RuleConfiguration;
+
+use LogicException;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
+use Qualimetrix\Analysis\Evidence\CircularDependency\CircularDependencyOptions;
+use Qualimetrix\Analysis\Evidence\CircularDependency\CircularDependencyRule;
+use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
+use Qualimetrix\Analysis\Finding\Contract\Rule\EnablementOptionsTrait;
+use Qualimetrix\Analysis\Finding\Contract\Rule\LevelGatedOptionsInterface;
+use Qualimetrix\Analysis\Finding\Contract\Rule\ModeGatedOptionsInterface;
+use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet;
+use Qualimetrix\Analysis\Finding\Contract\RuleMetadata;
+use Qualimetrix\Analysis\Finding\Contract\Severity;
+use Qualimetrix\Analysis\Finding\RuleConfiguration\OptionActivityResolution;
+use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Core\Symbol\SymbolLevel;
+use Qualimetrix\Tests\Analysis\Finding\Support\ResolvedOptionsFixture;
+
+final class OptionActivityResolutionTest extends TestCase
+{
+    private const string PRODUCER = CircularDependencyRule::NAME;
+
+    #[Test]
+    public function itRetainsTheEarlierSwitchAndItsSpellingAcrossANullWrite(): void
+    {
+        $metadata = self::metadata();
+        $document = ResolvedOptionsFixture::document([
+            ['source' => 'preset', 'values' => ['rules' => [self::PRODUCER => ['report_edges' => false]]]],
+            ['source' => 'config', 'values' => ['rules' => [self::PRODUCER => ['report-edges' => null]]]],
+        ], AbsolutePath::fromString('/project'), $metadata);
+        $ready = self::resolve(FindingConfiguration::fromDocument($document));
+        $options = $ready->resolvedOptions;
+        self::assertNotNull($options);
+        $activity = $options->activityOf(self::PRODUCER, SymbolLevel::Class_);
+        self::assertFalse($activity->active);
+        self::assertSame('rules.' . self::PRODUCER . '.report_edges: false', $activity->written);
+        self::assertSame(ConfigurationSource::Preset, $activity->decidedBy?->origin->source());
+        $project = $options->activityOf(self::PRODUCER, SymbolLevel::Project);
+        self::assertTrue($project->active);
+        self::assertNull($project->decidedBy);
+        self::assertNull($project->written);
+    }
+
+    #[Test]
+    public function itCreditsTheCommandLineWhenItReactivatesTheLevel(): void
+    {
+        $ready = self::resolve(ResolvedOptionsFixture::authoredConfiguration(
+            ['rules' => [self::PRODUCER => ['report-edges' => false]]],
+            self::metadata(),
+            cliOptions: [self::PRODUCER => ['report-edges' => true]],
+        ));
+        $activity = $ready->resolvedOptions?->activityOf(self::PRODUCER, SymbolLevel::Class_);
+        self::assertNotNull($activity);
+        self::assertTrue($activity->active);
+        self::assertSame('--rule-opt=' . self::PRODUCER . ':report-edges=true', $activity->written);
+        self::assertSame(ConfigurationSource::CommandLine, $activity->decidedBy?->origin->source());
+    }
+
+    #[Test]
+    public function itRefusesCompetingActivityMechanismsEvenOnAnUngatedLevel(): void
+    {
+        $ready = self::resolve(FindingConfiguration::none());
+        $decision = $ready->enablement?->decisionFor(self::PRODUCER);
+        self::assertNotNull($decision);
+        $options = new class implements LevelGatedOptionsInterface, ModeGatedOptionsInterface {
+            use EnablementOptionsTrait;
+
+            public function __construct(public bool $enabled = true) {}
+
+            public static function acceptedOptionKeys(): RuleOptionKeySet
+            {
+                return RuleOptionKeySet::of([]);
+            }
+
+            public function isMuted(): bool
+            {
+                return false;
+            }
+
+            public function levelSwitch(SymbolLevel $level): ?array
+            {
+                return null;
+            }
+
+            public function getSeverity(int|float $value): ?Severity
+            {
+                return null;
+            }
+        };
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('conflicting activity mechanisms');
+        OptionActivityResolution::forCell($ready, $decision, $options);
+    }
+
+    /** @return list<RuleMetadata> */
+    private static function metadata(): array
+    {
+        return [new RuleMetadata(self::PRODUCER, CircularDependencyOptions::class, '', [], true)];
+    }
+
+    private static function resolve(FindingConfiguration $configuration): FindingConfiguration
+    {
+        $metadata = self::metadata();
+        return ResolvedOptionsFixture::ready($configuration, $metadata, channels: ResolvedOptionsFixture::universe(
+            $metadata,
+            [self::PRODUCER => [SymbolLevel::Project, SymbolLevel::Class_]],
+        ));
+    }
+}

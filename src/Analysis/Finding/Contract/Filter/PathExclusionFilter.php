@@ -14,7 +14,7 @@ use Qualimetrix\Core\Pattern\PathMatcher;
  * diagnostics) are never filtered.
  *
  * Project-scoped channels are exempt through {@see ChannelFileScope}.
- * A cycle or declaration diagnostic concerns the project, even when it has
+ * A cycle summary or declaration diagnostic concerns the project, even when it has
  * an example location. A layer violation instead belongs to its source
  * declaration and follows that source's path and namespace exclusions.
  */

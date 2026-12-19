@@ -51,14 +51,15 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
  * estimate ({@see RuleRemediationMinutesReader}), and its declared
  * {@see ChannelShape} ({@see RuleShapeReader}).
  *
- * `$minutesByRule` additionally inherits an entry for every declared channel
+ * `$minutesByRule` additionally carries an entry for every declared channel
  * name, not only for the producers' — the architecture and annotation
  * diagnostics are emitted under their own identity (`architecture.coverage-gap`,
  * `annotation.unused-directive`, …), which is published as the finding's `rule`
  * and is distinct from the rule class's own `NAME`, and there is no separate
  * class for {@see RuleRemediationMinutesReader} to read a constant off. Mirrors
  * {@see RuleRegistryCompilerPass}, which walks the same `qmx.rule`-tagged
- * services and likewise hands the container a finished map.
+ * services and likewise hands the container a finished map. Aggregate
+ * sites have zero additional minutes; other channels inherit the estimate.
  *
  * A rule that declares no channels still contributes its name and its
  * threshold-override answer: names exist independently of channels, and the
@@ -84,10 +85,10 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
  *
  * **Two more properties guard {@see ChannelShape} (ADR 0031), which moved off
  * {@see ChannelDeclaration} onto the producer.** First: a producer's declared
- * shape must agree with whether its own channels carry a
+ * shape must agree with whether its independent channels carry a
  * {@see \Qualimetrix\Core\Observation\WorseDirection} — `magnitude` channels
- * have one, `occurrence` channels do not, and a producer that declares one
- * shape while building the other kind of channel is refused. Second: a
+ * have one, `occurrence` channels do not. Aggregate sites require a primary
+ * project magnitude and a distinct name (ADR 0151). Second: a
  * validator borrows its producer rule's name (see
  * {@see collectValidatorChannels()}), so two distinct classes — the rule and
  * its validator — answer `shape()` under one producer name, and a
@@ -134,8 +135,6 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
  * that collapses those five per-rule reader calls into one aggregate
  * "rule metadata" read, cutting this file's own efferent count rather than
  * moving the read elsewhere; no such step is planned.
- *
- * @qmx-threshold complexity.wmc 51 -- Channel metadata assembly compares rules and validators in one catalogue; separate local validation branches expose its decisions without adding another lifecycle.
  */
 final class ChannelDeclarationCompilerPass implements CompilerPassInterface, ConsumerBoundPassInterface
 {
@@ -303,16 +302,12 @@ final class ChannelDeclarationCompilerPass implements CompilerPassInterface, Con
         array &$minutesByRule,
         array $shapeByRule,
     ): void {
-        /** @var array<string, string> $producerByCode */
-        $producerByCode = [];
-
         foreach (array_keys($container->getDefinitions()) as $id) {
             if (isset($ruleClasses[$id])) {
                 $this->collectRuleChannels(
                     $ruleClasses[$id],
                     $declarations,
                     $channelKeysByProducer,
-                    $producerByCode,
                     $minutesByRule,
                     $shapeByRule,
                 );
@@ -325,7 +320,6 @@ final class ChannelDeclarationCompilerPass implements CompilerPassInterface, Con
                     $validatorClasses[$id],
                     $declarations,
                     $channelKeysByProducer,
-                    $producerByCode,
                     $minutesByRule,
                     $shapeByRule,
                 );
@@ -484,7 +478,6 @@ final class ChannelDeclarationCompilerPass implements CompilerPassInterface, Con
      * @param class-string $class
      * @param array<string, ChannelDeclaration> $declarations
      * @param array<string, list<string>> $channelKeysByProducer
-     * @param array<string, string> $producerByCode
      * @param array<string, int> $minutesByRule
      * @param array<string, ChannelShape> $shapeByRule
      */
@@ -492,30 +485,26 @@ final class ChannelDeclarationCompilerPass implements CompilerPassInterface, Con
         string $class,
         array &$declarations,
         array &$channelKeysByProducer,
-        array &$producerByCode,
         array &$minutesByRule,
         array $shapeByRule,
     ): void {
         $producerRuleName = RuleNameReader::read($class);
 
-        foreach (ChannelDeclarationReader::read($class) as $key => $declaration) {
+        $owned = ChannelDeclarationReader::read($class);
+        foreach ($owned as $key => $declaration) {
             if ($declaration->selectionRole !== ChannelSelectionRole::Selectable) {
                 throw new LogicException(\sprintf('Rule class %s cannot declare non-selectable channel "%s".', $class, $key));
             }
-            if (isset($declarations[$key])) {
-                throw new LogicException(\sprintf(
-                    'Duplicate channel declaration for "%s" — declared by more than one rule class (last seen: %s).',
-                    $key,
-                    $class,
-                ));
-            }
+            $this->assertUnclaimed($key, $class, $declarations);
 
             JudgedMetricDeclarationGuard::assertDeclarable($key, $class, $producerRuleName, $shapeByRule[$producerRuleName], $declaration);
-            $this->assertShapeAgreesWithDirection($key, $class, $producerRuleName, $shapeByRule[$producerRuleName], $declaration);
+            if ($declaration->isAggregateSite()) {
+                $primary = $owned[$producerRuleName] ?? null;
+                $shapeByRule[$producerRuleName]->assertSite($key, $producerRuleName, $primary?->isProjectMagnitude() ?? false, isset($shapeByRule[$key]));
+            } else {
+                $shapeByRule[$producerRuleName]->assertIndependent($key, $class, $producerRuleName, $declaration->direction !== null);
+            }
             self::assertDescribedOnce($key, $class, $producerRuleName, $declaration);
-
-            $channel = new FindingChannel($key);
-            $code = $channel->code;
 
             // A finding's published `rule` does not always equal its producer's
             // NAME: the architecture and annotation diagnostics are emitted under
@@ -525,19 +514,9 @@ final class ChannelDeclarationCompilerPass implements CompilerPassInterface, Con
             // as its `rule` must resolve to a remediation estimate, so the
             // channel name inherits the declaring rule's minutes here rather than
             // needing its own constant on a class that does not exist.
-            $minutesByRule[$code] ??= $minutesByRule[$producerRuleName];
+            // The aggregate already accounts for the repair of all its sites.
+            $minutesByRule[$key] ??= $declaration->isAggregateSite() ? 0 : $minutesByRule[$producerRuleName];
 
-            if (isset($producerByCode[$code])) {
-                throw new LogicException(\sprintf(
-                    'Channel "%s" is declared by two producers ("%s" and "%s"). A channel name is its identity,'
-                    . ' so that a diagnostic can answer which rule produces it.',
-                    $code,
-                    $producerByCode[$code],
-                    $producerRuleName,
-                ));
-            }
-
-            $producerByCode[$code] = $producerRuleName;
             $declarations[$key] = $declaration;
             $channelKeysByProducer[$producerRuleName][] = $key;
         }
@@ -570,7 +549,6 @@ final class ChannelDeclarationCompilerPass implements CompilerPassInterface, Con
      * @param class-string $class
      * @param array<string, ChannelDeclaration> $declarations
      * @param array<string, list<string>> $channelKeysByProducer
-     * @param array<string, string> $producerByCode
      * @param array<string, int> $minutesByRule
      * @param array<string, ChannelShape> $shapeByRule
      */
@@ -578,7 +556,6 @@ final class ChannelDeclarationCompilerPass implements CompilerPassInterface, Con
         string $class,
         array &$declarations,
         array &$channelKeysByProducer,
-        array &$producerByCode,
         array &$minutesByRule,
         array $shapeByRule,
     ): void {
@@ -596,14 +573,13 @@ final class ChannelDeclarationCompilerPass implements CompilerPassInterface, Con
         }
 
         foreach ($validatorDeclarations as $key => $declaration) {
-            $this->assertUnclaimed($key, $class, $declarations, $producerByCode, $producerRuleName);
+            $this->assertUnclaimed($key, $class, $declarations);
             JudgedMetricDeclarationGuard::assertDeclarable($key, $class, $producerRuleName, $shape, $declaration);
-            $this->assertShapeAgreesWithDirection($key, $class, $producerRuleName, $shape, $declaration);
+            $shape->assertIndependent($key, $class, $producerRuleName, $declaration->direction !== null);
             self::assertDescribedOnce($key, $class, $producerRuleName, $declaration);
 
             $channel = new FindingChannel($key);
             $minutesByRule[$channel->code] ??= $minutesByRule[$producerRuleName];
-            $producerByCode[$channel->code] = $producerRuleName;
             $declarations[$key] = $declaration->asConfigurationError();
             $channelKeysByProducer[$producerRuleName][] = $key;
         }
@@ -644,38 +620,6 @@ final class ChannelDeclarationCompilerPass implements CompilerPassInterface, Con
         }
 
         return [$producerRuleName, $shape];
-    }
-
-    /**
-     * The per-channel half of the shape guarantee: a `magnitude` producer's
-     * channel must carry a direction, an `occurrence` producer's channel must
-     * not. Shared by both producer kinds so the message and the rule are one
-     * thing, checked once.
-     *
-     * @param class-string $class
-     */
-    private function assertShapeAgreesWithDirection(
-        string $key,
-        string $class,
-        string $producerRuleName,
-        ChannelShape $declaredShape,
-        ChannelDeclaration $declaration,
-    ): void {
-        $channelIsMagnitude = $declaration->direction !== null;
-        $shapeIsMagnitude = $declaredShape === ChannelShape::Magnitude;
-
-        if ($channelIsMagnitude !== $shapeIsMagnitude) {
-            throw new LogicException(\sprintf(
-                'Channel "%s" declared by %s carries %s, but producer "%s" declares shape "%s". A magnitude'
-                . ' producer\'s channels must all carry a WorseDirection, and an occurrence producer\'s must'
-                . ' carry none.',
-                $key,
-                $class,
-                $channelIsMagnitude ? 'a direction' : 'no direction',
-                $producerRuleName,
-                $declaredShape->value,
-            ));
-        }
     }
 
     /**
@@ -723,32 +667,17 @@ final class ChannelDeclarationCompilerPass implements CompilerPassInterface, Con
 
     /**
      * @param array<string, ChannelDeclaration> $declarations
-     * @param array<string, string> $producerByCode
      */
     private function assertUnclaimed(
         string $key,
         string $class,
         array $declarations,
-        array $producerByCode,
-        string $producerRuleName,
     ): void {
         if (isset($declarations[$key])) {
             throw new LogicException(\sprintf(
                 'Duplicate channel declaration for "%s" — declared by more than one producer (last seen: %s).',
                 $key,
                 $class,
-            ));
-        }
-
-        $code = new FindingChannel($key)->code;
-
-        if (isset($producerByCode[$code])) {
-            throw new LogicException(\sprintf(
-                'Channel "%s" is declared by two producers ("%s" and "%s"). A channel name is its identity,'
-                . ' so that a diagnostic can answer which rule produces it.',
-                $code,
-                $producerByCode[$code],
-                $producerRuleName,
             ));
         }
     }

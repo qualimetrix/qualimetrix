@@ -407,6 +407,8 @@ final class ChannelEmissionStaticGuardTest extends TestCase
         return [
             'src/Analysis/Evidence/CircularDependency/CycleFinding.php' =>
                 'CircularDependencyRule delegates its prepared cycle message and occurrence projection here; CircularDependencyRuleTest pins the emitted channel and identity.',
+            'src/Analysis/Evidence/CircularDependency/Edge/SiteFinding.php' =>
+                'CircularDependencyRule delegates individual site projection here; AcceptedCyclesTest pins the channel and retained identities across component merges.',
             'src/Analysis/Evidence/Coupling/UnmatchedFramework/UnmatchedFrameworkFinding.php' =>
                 'UnmatchedFrameworkNamespaceRule delegates its unbound selector finding here; its owning test pins the channel and selector occurrence.',
             'src/Analysis/Evidence/Cohesion/LcomExcludedMethods.php' =>

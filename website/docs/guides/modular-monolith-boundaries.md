@@ -194,11 +194,9 @@ the layer pair is unchanged. Adding a second site of the original dependency
 with the same source declaration, target and kind exceeds the accepted count.
 Review the diff to locate the added site.
 
-### Not expressible yet
+### What if two accepted class cycles merge?
 
-Stage 06 adds attribution of new sites to Git changes and tracks individual
-dependencies inside class cycles. Today a new edge within the same class cycle
-membership can leave the cycle accepted.
+Suppose the baseline accepts both summaries and all four references in `A ↔ B` and `C ↔ D`. Add `B → C` and `D → A`. A full run reports one new four-class summary and two new [cycle sites](../rules/architecture.md#cycle-edge). The four original references stay accepted. Both previous summaries are stale. The displayed loop may omit both joining references.
 
 ## C7. What if moving a class makes the check pass?
 

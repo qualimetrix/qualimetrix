@@ -8,7 +8,10 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\CircularDependency\CircularDependencyDetector;
+use Qualimetrix\Analysis\Evidence\CircularDependency\CycleEdgeFilter;
+use Qualimetrix\Analysis\Evidence\CircularDependency\Edge\SiteFinding;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGraphBuilder;
 use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\DepthRecordingGraph;
@@ -21,6 +24,34 @@ final class CircularDependencyDetectorTest extends TestCase
     protected function setUp(): void
     {
         $this->detector = new CircularDependencyDetector();
+    }
+
+    #[Test]
+    public function itRetainsRepeatedSitesButExcludesLoopsExitsAndIgnoredKinds(): void
+    {
+        $graph = AdjacencyGraphBuilder::typed([
+            'A' => [
+                ['A', DependencyType::New_],
+                ['B', DependencyType::New_],
+                ['B', DependencyType::New_],
+                ['B', DependencyType::TypeHint],
+                ['B', DependencyType::StaticCall],
+                ['Outside', DependencyType::New_],
+            ],
+            'B' => [['A', DependencyType::New_]],
+        ]);
+        $filtered = $this->detector->admitting(CycleEdgeFilter::ignoring([DependencyType::StaticCall]));
+        [$cycle] = $filtered->detect($graph);
+        self::assertCount(4, $cycle->sites);
+        $identities = [];
+        foreach ($cycle->sites as $site) {
+            $identities[] = SiteFinding::identity($site)->value;
+            self::assertNotSame($site->sourceLogical()->toCanonical(), $site->targetLogical()->toCanonical());
+            self::assertNotSame('Outside', $site->targetLogical()->toString());
+            self::assertNotSame(DependencyType::StaticCall, $site->type);
+        }
+        self::assertCount(3, array_unique($identities));
+        self::assertCount(5, $this->detector->detect($graph)[0]->sites);
     }
 
     #[Test]

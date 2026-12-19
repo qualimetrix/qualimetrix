@@ -10,10 +10,10 @@ interface CycleExplanationInterface
     /** Same key within a report implies identical heading and shared advice. Null keeps the original grouping. */
     public function groupingKey(): ?string;
 
-    /** Direction and number of distinct class pairs. */
+    /** Identifies this dependency or its direction within the component. */
     public function label(): string;
 
-    /** Identifies the view and all members, including those outside report scope. */
+    /** Describes the component independently of which findings survived projection. */
     public function heading(): string;
 
     public function individualAdvice(): ?string;

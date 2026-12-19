@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\CircularDependency;
 
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
+
 use Qualimetrix\Core\Symbol\SymbolPath;
 
 /**
@@ -32,10 +34,12 @@ final readonly class Cycle
      * @param list<SymbolPath> $classes All classes involved in the cycle, sorted by canonical key;
      *                                  the first entry is the cycle representative
      * @param list<SymbolPath> $path The actual path forming the cycle (includes the representative at both ends)
+     * @param list<Dependency> $sites Every admitted internal site, including chords outside the example path
      */
     public function __construct(
         private array $classes,
         private array $path,
+        public array $sites = [],
     ) {
         // Both lists, not just $classes: the labels have to cover everything
         // that can be rendered ($path) as well as everything that can make a

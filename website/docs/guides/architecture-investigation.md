@@ -50,7 +50,7 @@ The `--detail` flag shows individual callable-level violations. Look at the "Tec
 
 ### Step 4: Verify with Source Code
 
-Check the source before deciding what to change. Some findings, including class cycles, describe the project as a whole and have no source line.
+Check the source before deciding what to change. Some findings, including class-cycle summaries, describe the project as a whole and have no source line. Use `architecture.cycle-edge` to locate the references.
 
 ---
 

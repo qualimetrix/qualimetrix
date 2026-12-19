@@ -11,6 +11,15 @@ When a recommendation suggests dependency inversion, the consumer owns
 the interface and the provider implements it. The displayed path identifies
 one cycle within the component; other paths can remain after a change.
 
+`architecture.cycle-edge` counts all internal sites by exact source
+declaration, logical target and kind. Multiple sites on one line count
+separately. The detector revisits each member's outgoing dependencies
+with the same filter and retains references to admitted internal records.
+Self-loops and edges leaving the component are excluded. The summary
+includes identity and site counts even when `report-edges: false` mutes
+the class level. Both levels apply the same size ceiling and severity.
+Only the project summary contributes remediation minutes.
+
 ## Boundary and lifecycle
 
 `CircularDependencyPreparationInterface` is the sole public preparation
@@ -61,6 +70,10 @@ CircularDependency/
 ├── CycleEdgeFilter.php          # Which dependency records may form a cycle
 ├── CycleFinding.php             # Cycle message, recommendation and occurrence projection
 ├── CycleMemberLabels.php
+├── Edge/
+│   ├── InternalSites.php        # All admitted internal records
+│   ├── SiteExplanation.php      # Shared class component and local label
+│   └── SiteFinding.php          # Exact occurrence identity and location
 ├── CircularDependencyOptions.php
 └── CircularDependencyRule.php
 ```

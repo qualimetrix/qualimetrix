@@ -137,6 +137,52 @@ final class CircularDependencyAnalysisTest extends TestCase
         self::assertSame([], $ignoring->all());
     }
 
+    #[Test]
+    public function itGroupsByTheCompleteComponentAndComparesEachSiteLabel(): void
+    {
+        $configuration = CycleRuleConfiguration::authored([]);
+        $analysis = new CircularDependencyAnalysis(new CircularDependencyDetector(), $configuration);
+        $rule = new CircularDependencyRule(CycleRuleConfiguration::options($configuration), $analysis);
+        $keys = [];
+        $headings = [];
+        foreach (['First', 'Second'] as $prefix) {
+            $a = $prefix . '\A';
+            $b = $prefix . '\B';
+            $analysis->prepare(AdjacencyGraphBuilder::build([$a => [$b], $b => [$a]]));
+            [$summary, $out, $back] = $rule->analyze(new AnalysisContext(new InMemoryMetricRepository()));
+            self::assertNull($summary->cycleExplanation());
+            $first = $out->cycleExplanation();
+            $second = $back->cycleExplanation();
+            self::assertNotNull($first);
+            self::assertNotNull($second);
+            self::assertSame($first->groupingKey(), $second->groupingKey());
+            self::assertStringStartsWith('class:', (string) $first->groupingKey());
+            self::assertNotSame($first->comparisonKey(), $second->comparisonKey());
+            $keys[] = $first->groupingKey();
+            $headings[] = $first->heading();
+        }
+        self::assertSame($headings[0], $headings[1]);
+        self::assertNotSame($keys[0], $keys[1]);
+    }
+
+    #[Test]
+    public function itSeparatesDifferentExamplePathsThroughTheSameMembers(): void
+    {
+        $configuration = CycleRuleConfiguration::authored([]);
+        $analysis = new CircularDependencyAnalysis(new CircularDependencyDetector(), $configuration);
+        $rule = new CircularDependencyRule(CycleRuleConfiguration::options($configuration), $analysis);
+        $keys = $headings = [];
+        foreach ([['B', 'C'], ['C', 'B']] as [$next, $last]) {
+            $analysis->prepare(AdjacencyGraphBuilder::build(['A' => [$next], $next => [$last], $last => ['A']]));
+            $site = $rule->analyze(new AnalysisContext(new InMemoryMetricRepository()))[1]->cycleExplanation();
+            self::assertNotNull($site);
+            $keys[] = $site->groupingKey();
+            $headings[] = $site->heading();
+        }
+        self::assertNotSame($headings[0], $headings[1]);
+        self::assertNotSame($keys[0], $keys[1]);
+    }
+
     /**
      * Severity and the size ceiling judge the cycle the filter leaves: the
      * three-class component shrinks to a direct cycle once `C → A`, an
@@ -165,18 +211,18 @@ final class CircularDependencyAnalysisTest extends TestCase
                 $case = \sprintf('ignored [%s], ceiling %d', implode(', ', $ignored), $ceiling);
 
                 if ($ignored === []) {
-                    self::assertCount($ceiling === 0 ? 1 : 0, $findings, $case);
+                    self::assertCount($ceiling === 0 ? 5 : 0, $findings, $case);
                     if ($ceiling === 0) {
                         self::assertSame(3, $findings[0]->metricValue, $case);
-                        self::assertSame(Severity::Warning, $findings[0]->severity, $case);
+                        self::assertSame(array_fill(0, 5, Severity::Warning), array_column($findings, 'severity'), $case);
                     }
 
                     continue;
                 }
 
-                self::assertCount(1, $findings, $case);
+                self::assertCount(3, $findings, $case);
                 self::assertSame(2, $findings[0]->metricValue, $case);
-                self::assertSame(Severity::Error, $findings[0]->severity, $case);
+                self::assertSame(array_fill(0, 3, Severity::Error), array_column($findings, 'severity'), $case);
             }
         }
     }

@@ -636,6 +636,60 @@ final class ChannelDeclarationCompilerPassTest extends TestCase
         self::assertSame(MetricReachCatalogInterface::class, (string) $reach->getArgument(0));
     }
 
+    #[Test]
+    public function itChargesOnlyTheProjectMagnitudeEvenWhenItsSitesAreDeclaredFirst(): void
+    {
+        $minutes = self::compileSites([
+            'fixture.site' => ChannelDeclaration::aggregateSite()->describedAs('One contributing site.'),
+            FixtureAggregate::NAME => ChannelDeclaration::magnitude(WorseDirection::Higher, SymbolLevel::Project),
+        ]);
+        self::assertSame(0, $minutes['fixture.site']);
+        self::assertSame(15, $minutes[FixtureAggregate::NAME]);
+    }
+
+    /** @return iterable<string, array{array<string, ChannelDeclaration>, ChannelShape}> */
+    public static function invalidSites(): iterable
+    {
+        $site = ChannelDeclaration::aggregateSite()->describedAs('One contributing site.');
+        $secondary = ['fixture.site' => $site];
+        yield 'no primary' => [$secondary, ChannelShape::Magnitude];
+        yield 'site as primary' => [[FixtureAggregate::NAME => $site], ChannelShape::Magnitude];
+        yield 'class magnitude' => [$secondary + [FixtureAggregate::NAME => ChannelDeclaration::magnitude(WorseDirection::Higher, SymbolLevel::Class_)], ChannelShape::Magnitude];
+        yield 'occurrence rule' => [$secondary + [FixtureAggregate::NAME => ChannelDeclaration::occurrence(SymbolLevel::Project)], ChannelShape::Occurrence];
+    }
+
+    /** @param array<string, ChannelDeclaration> $declarations */
+    #[Test]
+    #[DataProvider('invalidSites')]
+    public function itRefusesSitesWithoutTheirOwnProjectMagnitude(array $declarations, ChannelShape $shape): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Aggregate site');
+        self::compileSites($declarations, $shape);
+    }
+
+    /**
+     * @param array<string, ChannelDeclaration> $declarations
+     *
+     * @return array<string, int>
+     */
+    private static function compileSites(array $declarations, ChannelShape $shape = ChannelShape::Magnitude): array
+    {
+        $container = new ContainerBuilder();
+        self::registerUniverse($container);
+        $container->register(FixtureAggregate::class, FixtureAggregate::class)->addTag(RuleRegistryCompilerPass::TAG);
+        $container->register(RemediationTimeRegistry::class)->setArguments(['$declarations' => null, '$minutesByRule' => []]);
+        FixtureAggregate::$channels = $declarations;
+        FixtureAggregate::$shape = $shape;
+        try {
+            (new ChannelDeclarationCompilerPass())->process($container);
+            return $container->getDefinition(RemediationTimeRegistry::class)->getArgument('$minutesByRule');
+        } finally {
+            FixtureAggregate::$channels = [];
+            FixtureAggregate::$shape = ChannelShape::Magnitude;
+        }
+    }
+
     private static function registerUniverse(ContainerBuilder $container): void
     {
         $container->register(ChannelUniverse::class)
@@ -645,6 +699,39 @@ final class ChannelDeclarationCompilerPassTest extends TestCase
                 '$thresholdOverrideSupportByRule' => [],
                 '$computedMetricRuleName' => '',
             ]);
+    }
+}
+
+/** @internal */
+final class FixtureAggregate extends AbstractRule
+{
+    public const string NAME = 'fixture.aggregate';
+    public const string DESCRIPTION = 'Aggregate with dependency sites.';
+    public const string DOCS_PAGE = 'rules/architecture.md';
+    public const int REMEDIATION_MINUTES = 15;
+    public static ChannelShape $shape = ChannelShape::Magnitude;
+    /** @var array<string, ChannelDeclaration> */
+    public static array $channels = [];
+
+    public static function shape(): ChannelShape
+    {
+        return self::$shape;
+    }
+
+    /** @return array<string, ChannelDeclaration> */
+    public static function channelDeclarations(): array
+    {
+        return self::$channels;
+    }
+
+    public static function getOptionsClass(): string
+    {
+        return FixtureOptionsWithNoChannelDeclarations::class;
+    }
+
+    public function analyze(AnalysisContext $context): array
+    {
+        return [];
     }
 }
 

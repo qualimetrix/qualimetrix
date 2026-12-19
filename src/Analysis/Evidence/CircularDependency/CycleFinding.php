@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\CircularDependency;
 
 use Qualimetrix\Analysis\Evidence\CircularDependency\Contract\CircularDependencyPreparationInterface;
+use Qualimetrix\Analysis\Evidence\CircularDependency\Edge\SiteFinding;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Finding\Contract\OccurrenceKey;
@@ -31,10 +32,16 @@ final class CycleFinding
             ? $cycle->toTruncatedShortString(5)
             : $cycle->toShortString();
 
+        $identities = [];
+        foreach ($cycle->sites as $site) {
+            $identities[SiteFinding::identity($site)->value] = true;
+        }
         $message = \sprintf(
-            'Circular dependency (%d classes): %s',
+            'Circular dependency (%d classes): %s. architecture.cycle-edge: %d identities, %d sites.',
             $size,
             $pathDisplay,
+            \count($identities),
+            \count($cycle->sites),
         );
 
         $recommendation = self::recommendation($cycle, $category);

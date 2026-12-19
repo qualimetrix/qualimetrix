@@ -11,7 +11,7 @@ use Qualimetrix\Core\Pattern\NamespaceMatcher;
  * Suppresses findings whose declared namespace matches configured exclusion patterns.
  *
  * Project-scoped channels are exempt through {@see ChannelFileScope}.
- * A class cycle or declaration diagnostic concerns the project, even when
+ * A class cycle summary or declaration diagnostic concerns the project, even when
  * it has an example location. Individual edges, including group cycle
  * findings, follow their source declaration's path and namespace exclusions.
  *

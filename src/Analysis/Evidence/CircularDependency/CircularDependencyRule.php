@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\CircularDependency;
 
 use Qualimetrix\Analysis\Evidence\CircularDependency\Contract\CircularDependencyPreparationInterface;
+use Qualimetrix\Analysis\Evidence\CircularDependency\Edge\SiteFinding;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclaration;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelShape;
 use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
@@ -58,7 +59,7 @@ final class CircularDependencyRule extends AbstractRule
 
         \assert($this->options instanceof CircularDependencyOptions);
 
-        $declaration = self::channelDeclarations()[self::NAME];
+        $declarations = self::channelDeclarations();
         $findings = [];
         $projectSubject = MetricSubject::aggregate(SymbolPath::forProject());
 
@@ -68,14 +69,25 @@ final class CircularDependencyRule extends AbstractRule
             $memberCanonicals = array_map(static fn(SymbolPath $class): string => $class->toCanonical(), $classes);
             sort($memberCanonicals);
 
-            if (!$context->admit(
+            $identity = PopulationIdentity::cycle($memberCanonicals);
+            $inputs = [GateInput::ruleNumber('max-cycle-size', $cycle->getSize(), $this->options->maxCycleSize)];
+            $eligible = $context->admit(
                 self::NAME,
                 new FindingChannel(self::NAME),
                 SymbolLevel::Project,
-                PopulationIdentity::cycle($memberCanonicals),
-                $declaration,
-                [GateInput::ruleNumber('max-cycle-size', $cycle->getSize(), $this->options->maxCycleSize)],
-            )) {
+                $identity,
+                $declarations[self::NAME],
+                $inputs,
+            );
+            $sites = $this->options->reportEdges && $context->admit(
+                self::NAME,
+                new FindingChannel(SiteFinding::CHANNEL),
+                SymbolLevel::Class_,
+                $identity,
+                $declarations[SiteFinding::CHANNEL],
+                $inputs,
+            );
+            if (!$eligible) {
                 continue;
             }
             $severity = $this->getEffectiveSeverity($context, $this->options, $projectSubject, $cycle->getSize());
@@ -84,6 +96,13 @@ final class CircularDependencyRule extends AbstractRule
             }
 
             $findings[] = CycleFinding::of($cycle, $projectSubject, $severity, $memberCanonicals);
+            if ($sites) {
+                $heading = \sprintf('Class cycle (%d classes), example path: %s.', $cycle->getSize(), $cycle->toTruncatedShortString());
+                $component = hash('sha256', serialize([$memberCanonicals, $heading]));
+                foreach ($cycle->sites as $site) {
+                    $findings[] = SiteFinding::of($site, $severity, $component, $heading);
+                }
+            }
         }
 
         return $findings;
@@ -116,6 +135,9 @@ final class CircularDependencyRule extends AbstractRule
         return [
             self::NAME => ChannelDeclaration::magnitude(WorseDirection::Higher, SymbolLevel::Project)->readingRunEvidence()->withGates(
                 self::populationGate('max-cycle-size', self::NAME, SymbolLevel::Project, 'cycle', self::ruleValueThreshold('max-cycle-size', '<=', 'max-cycle-size', true), 'The cycle exceeds the configured population ceiling.'),
+            ),
+            SiteFinding::CHANNEL => ChannelDeclaration::aggregateSite()->describedAs('Dependency site inside a class cycle.')->withGates(
+                self::populationGate('max-cycle-size', SiteFinding::CHANNEL, SymbolLevel::Class_, 'cycle', self::ruleValueThreshold('max-cycle-size', '<=', 'max-cycle-size', true), 'The cycle exceeds the configured population ceiling.'),
             ),
         ];
     }

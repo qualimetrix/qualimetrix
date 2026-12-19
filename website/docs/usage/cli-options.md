@@ -133,8 +133,8 @@ bin/qmx check src/ --suppress-path='subtree:src/Entity' --suppress-path='regex:s
 Merged with `suppress_paths` from `qmx.yaml` — both sources are combined.
 
 !!! warning "Declared project-scoped channels remain visible"
-    `architecture.circular-dependency` cycles and project-scoped diagnostics remain exempt.
-    The option applies to the source of `architecture.layer-violation`, `architecture.internal-access` and `architecture.group-cycle` — see [Suppress Paths](../getting-started/configuration.md#suppress-paths)
+    `architecture.circular-dependency` summaries and project-scoped diagnostics remain exempt.
+    The option applies to the source of `architecture.cycle-edge`, `architecture.layer-violation`, `architecture.internal-access` and `architecture.group-cycle` — see [Suppress Paths](../getting-started/configuration.md#suppress-paths)
     for why and for the alternatives.
 
 ### `--suppress-namespace`
@@ -148,8 +148,8 @@ bin/qmx check src/ --suppress-namespace='subtree:App\Entity' --suppress-namespac
 Merged with `suppress_namespaces` from `qmx.yaml` — both sources are combined.
 
 !!! warning "Declared project-scoped channels remain visible"
-    `architecture.circular-dependency` cycles and project-scoped diagnostics remain exempt.
-    The option applies to the source of `architecture.layer-violation`, `architecture.internal-access` and `architecture.group-cycle` — see [Suppress Namespaces](../getting-started/configuration.md#suppress-namespaces)
+    `architecture.circular-dependency` summaries and project-scoped diagnostics remain exempt.
+    The option applies to the source of `architecture.cycle-edge`, `architecture.layer-violation`, `architecture.internal-access` and `architecture.group-cycle` — see [Suppress Namespaces](../getting-started/configuration.md#suppress-namespaces)
     for why and for the alternatives.
 
 ---
@@ -401,7 +401,7 @@ exclude_health:
 
 ### `--detail`
 
-`--detail` appends a finding list to `summary` and switches `text` from compact lines to a detailed list. `--namespace` and `--class` enable detail automatically. The default cap is 200; `--detail=N` selects the worst N before grouping; `--detail=all` or `--detail=0` removes the cap. By default, ordinary findings appear by file, followed by allowed group cycles by component. Explicit `--group-by`, including `none`, overrides that layout. For JSON, `--detail` sets the finding limit unless `--format-opt=violations` or `--format-opt=limit` specifies it.
+`--detail` appends a finding list to `summary` and switches `text` from compact lines to a detailed list. `--namespace` and `--class` enable detail automatically. The default cap is 200; `--detail=N` selects the worst N before grouping; `--detail=all` or `--detail=0` removes the cap. By default, ordinary findings appear by file, followed by class-cycle sites and allowed group cycles by component. Explicit `--group-by`, including `none`, overrides that layout. For JSON, `--detail` sets the finding limit unless `--format-opt=violations` or `--format-opt=limit` specifies it.
 
 ```bash
 # Default limit (200 violations)
@@ -670,7 +670,7 @@ bin/qmx check src/ --no-suppression-annotations
 
 ## Git scope options
 
-Publish findings relative to changed files while retaining declared project-scoped diagnostics, including class-cycle findings. Layer violations, internal access and group cycles follow the source file in both modes. See [Git Integration](git-integration.md) for the full guide.
+Publish findings relative to changed files while retaining declared project-scoped diagnostics, including class-cycle summaries. Class-cycle sites, layer violations, internal access and group cycles follow the source file in both modes. See [Git Integration](git-integration.md) for the full guide.
 
 ### `--report`
 
@@ -683,7 +683,7 @@ bin/qmx check src/ --report=git:origin/develop..HEAD
 
 ### `--report-strict`
 
-Limit file-scoped code findings to changed files without namespace/project widening. Declared project-scoped findings, including class cycles, remain visible even in strict mode. Layer violations, internal access and group cycles follow the source file:
+Limit file-scoped code findings to changed files without namespace/project widening. Declared project-scoped findings, including class-cycle summaries, remain visible even in strict mode. Class-cycle sites, layer violations, internal access and group cycles follow the source file:
 
 ```bash
 bin/qmx check src/ --report=git:main..HEAD --report-strict

@@ -13,6 +13,24 @@ bin/qmx check src/ --baseline=baseline.json
 Commit the reviewed file with your project. A comparable breach is promoted to
 Error; an inapplicable or incomparable group retains its normal severity.
 
+## Accepting class-cycle dependencies { #class-cycle-sites }
+
+Version 15 still accepts an `architecture.circular-dependency` summary by sorted member list and measures its size in classes. After upgrading, each internal reference also produces an `architecture.cycle-edge` finding by default. Accepting the summary covers none of these sites.
+
+Run the new binary on the verified pre-upgrade revision with the original full inputs and exclusions. Review all new sites before accepting them together:
+
+```bash
+bin/qmx check src/ --baseline=baseline.json --format=text --detail=all
+bin/qmx baseline:update baseline.json src/ --accept-new=architecture.cycle-edge
+git diff -- baseline.json
+```
+
+Check that unrelated ceilings and modes stayed intact. Regeneration would accept all measured debt. To keep summaries alone, set `report_edges: false` on `architecture.circular-dependency`. Before downgrading, restore the previous baseline, configuration and source directives together.
+
+Each edge has a count ceiling per exact source declaration, logical target and dependency kind, independent of the view, component, line and severity. A new kind creates a new entry. If two accepted uses become three, even on one line, a comparable ratchet run promotes all three to Error. Suppress mode hides all three. Review the diff to identify the added use.
+
+Disabling or deselecting sites leaves their entries unmeasured. Re-enabling them restores comparison. Changing `ignore_relations` or lowering `max_cycle_size` can instead leave stale entries on a complete run. Confirm disappearance with full coverage before cleanup. A narrow run cannot establish absence outside its scope or reliably tighten a partial count.
+
 ## Migrating to views
 
 Replace `coverage-gap` with `coverage` in YAML. Keep one configuration with stable view names. Every layer-policy identity now includes the view in its occurrence, even `default`. The baseline stays at version 15. Class-cycle identities are unchanged. Two shorthand files both mean `default` and can still accept each other's findings.
