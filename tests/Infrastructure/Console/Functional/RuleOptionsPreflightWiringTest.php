@@ -21,6 +21,7 @@ final class RuleOptionsPreflightWiringTest extends TestCase
     {
         yield 'error missing' => ["rules:\n  architecture.unassigned-class:\n    mode: error\n", []];
         yield 'warn missing' => ["rules:\n  architecture.unassigned-class:\n    mode: warn\n", []];
+        yield 'warn explicitly selected' => ["rules:\n  architecture.unassigned-class:\n    mode: warn\n", ['--only-rule' => ['architecture.unassigned-class']]];
         yield 'error empty' => ["architecture:\n  layers: []\nrules:\n  architecture.unassigned-class:\n    mode: error\n", []];
         yield 'warn empty' => ["architecture:\n  layers: []\nrules:\n  architecture.unassigned-class:\n    mode: warn\n", []];
         yield 'foreign only does not disable' => ["rules:\n  architecture.unassigned-class:\n    mode: error\n", ['--only-rule' => ['complexity.ccn']]];

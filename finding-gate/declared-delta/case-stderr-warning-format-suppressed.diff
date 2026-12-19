@@ -1,0 +1,9 @@
+--- candidate
++++ reference (mapped)
+@@ -302,6 +302,0 @@
+-            "producer": "architecture.internal-access",
+-            "reason": "filtered",
+-            "statement": "only_rules: [design.dit]",
+-            "layer": "configuration file \"qmx.yaml\""
+-        },
+-        {

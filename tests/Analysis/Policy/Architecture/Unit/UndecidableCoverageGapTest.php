@@ -19,8 +19,6 @@ use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ExcludeSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
@@ -31,6 +29,8 @@ use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\DeclaredLayerReach
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\DoubtedAssignmentDiagnostic;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationValidator;
 use Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationOptions;
+use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\DeclarationOrdinal;
 use Qualimetrix\Core\Symbol\DeclarationPath;
@@ -265,7 +265,7 @@ final class UndecidableCoverageGapTest extends TestCase
     #[Test]
     public function itPublishesTheDoubtWhateverTheCoverageMode(): void
     {
-        // `coverage-gap: ignore` is the default. Gating the doubt on it left an
+        // `coverage: ignore` is the default. Gating the doubt on it left an
         // `exclude:` the run could not answer with no trace in `check` at all,
         // on exactly the configuration most projects run.
         $findings = $this->findingsFor(
@@ -321,7 +321,7 @@ final class UndecidableCoverageGapTest extends TestCase
         // No later layer catches the class, so the doubt is not about an
         // assignment but about the absence of one. `architecture.unreachable-layer`
         // may no longer say "matches no class" about this layer, and under the
-        // default `coverage-gap: ignore` nothing else would name it. The layer
+        // default `coverage: ignore` nothing else would name it. The layer
         // names a class PHP declares, so the run knows the type.
         $findings = $this->findingsFor(
             [new LayerDefinition('controllers', new MembershipSpec(extends: ['RuntimeException']))],
@@ -761,7 +761,7 @@ final class UndecidableCoverageGapTest extends TestCase
             $allow[$layer->name()] = [];
         }
 
-        $architecture = new ArchitectureConfiguration(
+        $architecture = new ViewDefinition(
             new LayerRegistry($layers),
             AllowListBuilder::policyFromExactMap($allow),
             $mode,

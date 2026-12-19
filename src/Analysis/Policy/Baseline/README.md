@@ -1,5 +1,10 @@
 # Baseline Policy
 
+Layer-policy occurrences include the view name, even `default`. Keep the
+stored format: no separate view key is needed. A different view never spends
+another view's ceiling. A rename retires the previous occurrence; re-adopt
+reviewed entries. Two shorthand documents still share `default`.
+
 ## Overview
 
 The Baseline policy owns versioned snapshots of accepted findings, their
@@ -324,6 +329,10 @@ built-in omitted directory floors retain exact metadata queries.
 
 ### `BaselineUpdater` — direction-aware monotonic tightening
 
+For a run-dependent edge, a measured source can establish presence while
+the omitted targets still affect multiplicity. Tightening a lower count
+requires coverage of the whole recorded region, including in suppress mode.
+
 Ordinary update only tightens existing accepted groups. It preserves recorded
 scope, exclusions, inert payload and modes. Equal acceptance is `unchanged`;
 a no-op does not publish, change generated time or acquire a writer lock.
@@ -438,8 +447,8 @@ owns.
     "declaration:class:App\\Widget@src/Widget.php": [
       {"channel":"code-smell.unused-private","magnitudes":[3,3,3]}
     ],
-    "class:App\\Web\\Controller": [
-      {"channel":"architecture.layer-violation","edge":{"target":"class:App\\Db\\Connection","type":"new"},"count":1}
+    "declaration:class:App\\Web\\Controller@src/Web/Controller.php": [
+      {"channel":"architecture.layer-violation","occurrence":"a54907c3bf2680da","edge":{"target":"class:App\\Db\\Connection","type":"new"},"count":1}
     ]
   }
 }

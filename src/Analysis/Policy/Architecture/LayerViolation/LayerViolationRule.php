@@ -4,43 +4,20 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerViolation;
 
-use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclaration;
-use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelShape;
-use Qualimetrix\Analysis\Finding\Contract\Finding;
-use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\Rule\Attribute\CliAlias;
-use Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface;
-use Qualimetrix\Analysis\Finding\Rule\AbstractRule;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
-use Qualimetrix\Analysis\Policy\Architecture\Observation\EdgeEvidenceWalk;
-use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidence;
-use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidenceCollector;
+use Qualimetrix\Analysis\Policy\Architecture\LayerEdge\AbstractLayerEdgeRule;
 
 /** Reports forbidden dependency edges against the prepared layer policy. */
 #[CliAlias('layer-violation', 'enabled')]
 #[CliAlias('layer-violation-severity', 'severity')]
-final class LayerViolationRule extends AbstractRule
+final class LayerViolationRule extends AbstractLayerEdgeRule
 {
     public const string NAME = ArchitectureChannels::PRODUCER_RULE_NAME;
-
-    public const string DESCRIPTION = 'Checks dependencies between declared layers against the allow list. For class cycles, see architecture.circular-dependency.';
     public const string DOCS_PAGE = 'rules/architecture.md';
-
     public const int REMEDIATION_MINUTES = 15;
 
-    public const ChannelShape SHAPE = ChannelShape::Occurrence;
-
-    /**
-     * The collector is injected by {@see \Qualimetrix\Infrastructure\DependencyInjection\RuleCatalog\RuleOptionsCompilerPass::resolveExtraDependencies()}.
-     * Rules cannot use plain constructor autowiring (Critical Rule 7) so the
-     * compiler-pass injection is the supported flow.
-     */
-    public function __construct(
-        RuleOptionsInterface $options,
-        private readonly LayerEvidenceCollector $evidence,
-    ) {
-        parent::__construct($options);
-    }
+    public const string DESCRIPTION = 'Checks dependencies between declared layers against the allow list. For class cycles, see architecture.circular-dependency.';
 
     /**
      * @return class-string<LayerViolationOptions>
@@ -50,77 +27,8 @@ final class LayerViolationRule extends AbstractRule
         return LayerViolationOptions::class;
     }
 
-    /**
-     * `architecture.layer-violation` reports no magnitude — its emission site
-     * passes no `metricValue:` at all — so `occurrence` is the only shape left
-     * to declare for it. It carries a dependency edge
-     * (`dependencyTarget`/`dependencyType` on the `Finding` — see
-     * {@see buildFindings()}), so per ADR 0017 its identity is per-edge; that
-     * is an identity-layer concern the channel declaration itself does not
-     * encode.
-     *
-     * @return array<string, ChannelDeclaration>
-     */
-    public static function channelDeclarations(): array
+    protected static function findingClass(): string
     {
-        return [
-            self::NAME => EdgeEvidenceWalk::channelDeclaration(),
-
-        ];
-    }
-
-    /**
-     * @return list<Finding>
-     */
-    public function analyze(AnalysisContext $context): array
-    {
-        \assert($this->options instanceof LayerViolationOptions);
-
-        // Own gate, because the shared walk now runs for either producer: the
-        // collector answers "is there evidence", not "may this rule report".
-        if (!$this->options->isEnabled()) {
-            return [];
-        }
-
-        $evidence = $this->evidence->collect($context);
-        if ($evidence === null) {
-            return [];
-        }
-
-        $ownedTargets = OwnedLayerTargets::fromDeclarations($context->metrics->allDeclarations());
-
-        return $this->buildFindings($evidence, $ownedTargets);
-    }
-
-    /**
-     * @return list<Finding>
-     */
-    private function buildFindings(LayerEvidence $evidence, OwnedLayerTargets $ownedTargets): array
-    {
-        \assert($this->options instanceof LayerViolationOptions);
-
-        $findings = [];
-
-        foreach ($evidence->forbiddenEdges as $edge) {
-            $dependency = $edge->dependency;
-            $fromLayer = $edge->fromMatch->layerName;
-            $toLayer = $edge->toMatch->layerName;
-
-            $edgeFindings = (new LayerViolationFinding(
-                dependency: $dependency,
-                fromMatch: $edge->fromMatch,
-                toMatch: $edge->toMatch,
-                ownedTargets: $ownedTargets->forLogical($dependency->targetLogical()),
-                ruleName: self::NAME,
-                severity: $this->options->severity,
-                recommendation: LayerRoutingGuidance::forForbiddenEdge($fromLayer, $evidence->architecture),
-            ))->toFindings();
-
-            foreach ($edgeFindings as $finding) {
-                $findings[] = $finding;
-            }
-        }
-
-        return $findings;
+        return LayerViolationFinding::class;
     }
 }

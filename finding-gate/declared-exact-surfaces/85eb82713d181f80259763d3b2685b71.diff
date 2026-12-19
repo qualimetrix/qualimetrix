@@ -1,0 +1,182 @@
+--- candidate
++++ reference (mapped)
+@@ -1,6 +1,6 @@
+-visible 7765
+-[
+-    {
+-        "description": "View \"default\": Layer \"extra-by-suffix\" owns analysed classes, but 1 class(es) matching its non-pattern criteria were taken by earlier layer \"extra-broad\": Corpus\\Layers\\Extra\\HelperService. Assignment follows declaration order.",
+-        "check_name": "architecture.layer-overlap",
+-        "fingerprint": "22942cba54787edabf834cf38cafcd68",
++visible 7549
++[
++    {
++        "description": "Layer \"extra-by-suffix\" owns analysed classes, but 1 class(es) matching its non-pattern criteria were taken by earlier layer \"extra-broad\": Corpus\\Layers\\Extra\\HelperService. Assignment follows declaration order.",
++        "check_name": "architecture.layer-overlap",
++        "fingerprint": "27c4e74cf741d8cb75887d60d38eb224",
+@@ -16,3 +16,3 @@
+-        "description": "View \"default\": Layer criterion type \"Corpus\\Layers\\GraphBase\\Markre\" declared by configuration file \"qmx.yaml\" at architecture.layers[7].extends[1] was not found in the analysed declarations, dependency graph, PHP built-ins, or the analysed project's Composer install.",
+-        "check_name": "architecture.unmatched-type",
+-        "fingerprint": "8ff83a4370e60c204f0e94e0fc0cc9d7",
++        "description": "Layer criterion type \"Corpus\\Layers\\GraphBase\\Markre\" declared by configuration file \"qmx.yaml\" at architecture.layers[7].extends[1] was not found in the analysed declarations, dependency graph, PHP built-ins, or the analysed project's Composer install.",
++        "check_name": "architecture.unmatched-type",
++        "fingerprint": "8dadcdc72f638c930661c5802499609d",
+@@ -28,3 +28,3 @@
+-        "description": "View \"default\": The \"exclude\" clause of layer \"controller\" (patterns: \"Corpus\\Layers\\Controller\\NoSuch\\**\") removed no class from it, while the layer's own criteria (patterns: \"Corpus\\Layers\\Controller\\**\") matched 1 symbol(s). The layer is therefore wider than the declaration asks for, and every verdict about it is drawn from that wider set. Written by configuration file \"qmx.yaml\".",
+-        "check_name": "architecture.unmatched-exclude",
+-        "fingerprint": "065496d98954677c7f52ddbe92c2c3a1",
++        "description": "The \"exclude\" clause of layer \"controller\" (patterns: \"Corpus\\Layers\\Controller\\NoSuch\\**\") removed no class from it, while the layer's own criteria (patterns: \"Corpus\\Layers\\Controller\\**\") matched 1 symbol(s). The layer is therefore wider than the declaration asks for, and every verdict about it is drawn from that wider set. Written by configuration file \"qmx.yaml\".",
++        "check_name": "architecture.unmatched-exclude",
++        "fingerprint": "2d6df706190b24039b8e709d064c4427",
+@@ -40,3 +40,3 @@
+-        "description": "View \"default\": 3 assigned symbol(s) rest on a layer the run could not fully decide (1 analysed class(es), 2 outside the analysed paths). Layers that could not answer: \"graph-extends\" (2 assigned in doubt), \"doubt\" (1 assigned in doubt). Examples, at most 10 of each kind by name \u2014 analysed: Corpus\\Layers\\Doubt\\Gateway; outside the analysed paths: Corpus\\Outside\\Vendorish\\Base, Corpus\\Outside\\Vendorish\\Port. Each assignment stands and its edges are judged against its layer's allow-list; whether a layer the run could not answer \u2014 an earlier one, or the assigned layer's own \"exclude\" \u2014 would change it is unknown.",
+-        "check_name": "architecture.doubted-assignment",
+-        "fingerprint": "de85fea064c62db288a3e0a366863053",
++        "description": "3 assigned symbol(s) rest on a layer the run could not fully decide (1 analysed class(es), 2 outside the analysed paths). Layers that could not answer: \"graph-extends\" (2 assigned in doubt), \"doubt\" (1 assigned in doubt). Examples, at most 10 of each kind by name \u2014 analysed: Corpus\\Layers\\Doubt\\Gateway; outside the analysed paths: Corpus\\Outside\\Vendorish\\Base, Corpus\\Outside\\Vendorish\\Port. Each assignment stands and its edges are judged against its layer's allow-list; whether a layer the run could not answer \u2014 an earlier one, or the assigned layer's own \"exclude\" \u2014 would change it is unknown.",
++        "check_name": "architecture.doubted-assignment",
++        "fingerprint": "2a641a7a644a39743f076aca915017ce",
+@@ -52,3 +52,3 @@
+-        "description": "View \"default\": Layer \"anon-member\" must not depend on layer \"repository\" (Corpus\\Layers\\AnonMember\\ExtendsHost \u2192 Corpus\\Layers\\Repository\\UserRepository, uses as property type)",
+-        "check_name": "architecture.layer-violation",
+-        "fingerprint": "d0afa91c37005e1523a9e06e638821fa",
++        "description": "Layer \"anon-member\" must not depend on layer \"repository\" (Corpus\\Layers\\AnonMember\\ExtendsHost \u2192 Corpus\\Layers\\Repository\\UserRepository, uses as property type)",
++        "check_name": "architecture.layer-violation",
++        "fingerprint": "37bf6ef2c56a842bf33f30dab400040a",
+@@ -64,3 +64,3 @@
+-        "description": "View \"default\": Layer \"controller\" must not depend on layer \"repository\" (Corpus\\Layers\\Controller\\UserController \u2192 Corpus\\Layers\\Repository\\UserRepository, uses as property type)",
+-        "check_name": "architecture.layer-violation",
+-        "fingerprint": "7dd1b0a190eca185797942163d9e382f",
++        "description": "Layer \"controller\" must not depend on layer \"repository\" (Corpus\\Layers\\Controller\\UserController \u2192 Corpus\\Layers\\Repository\\UserRepository, uses as property type)",
++        "check_name": "architecture.layer-violation",
++        "fingerprint": "adcba0db7d9519cddb36e428f4b8fc2d",
+@@ -76,3 +76,3 @@
+-        "description": "View \"default\": 4 of 13 analysed class-like declaration(s) (30.8%) are not assigned to any declared layer.",
+-        "check_name": "architecture.unassigned-class",
+-        "fingerprint": "690ebe9e1b99bd5844ee85e2083c8aa7",
++        "description": "4 of 13 analysed class-like declaration(s) (30.8%) are not assigned to any declared layer.",
++        "check_name": "architecture.unassigned-class",
++        "fingerprint": "2e00fb71d45909ddeaf12e15d6173096",
+@@ -88,3 +88,3 @@
+-        "description": "View \"default\": Architecture coverage-gap: 1 edge(s) with unmatched source layer, 4 edge(s) with unmatched target layer, 4 class(es) outside all declared layers. 3 assigned class(es) rest on a layer the run could not fully decide \u2014 for example Corpus\\Layers\\Doubt\\Gateway, Corpus\\Outside\\Vendorish\\Base, Corpus\\Outside\\Vendorish\\Port.",
+-        "check_name": "architecture.coverage-gap",
+-        "fingerprint": "3ca7740425662ee8b686d22141f9f9ce",
++        "description": "Architecture coverage-gap: 1 edge(s) with unmatched source layer, 4 edge(s) with unmatched target layer, 4 class(es) outside all declared layers. 3 assigned class(es) rest on a layer the run could not fully decide \u2014 for example Corpus\\Layers\\Doubt\\Gateway, Corpus\\Outside\\Vendorish\\Base, Corpus\\Outside\\Vendorish\\Port.",
++        "check_name": "architecture.coverage-gap",
++        "fingerprint": "4cbc057ac0b67e61651082aff27101e4",
+@@ -100,3 +100,3 @@
+-        "description": "View \"default\": Layer \"service\" was assigned no symbol during analysis. 1 matching class(es) were taken by earlier layer \"extra-by-suffix\": Corpus\\Layers\\Service\\OrderService. Written by configuration file \"qmx.yaml\".",
+-        "check_name": "architecture.unreachable-layer",
+-        "fingerprint": "1900c8f3f52704df7e4a4366a0e4f212",
++        "description": "Layer \"service\" was assigned no symbol during analysis. 1 matching class(es) were taken by earlier layer \"extra-by-suffix\": Corpus\\Layers\\Service\\OrderService. Written by configuration file \"qmx.yaml\".",
++        "check_name": "architecture.unreachable-layer",
++        "fingerprint": "3a7afac29dbc26d8e1a8bb5083ef9b89",
+@@ -112,3 +112,3 @@
+-        "description": "View \"default\": Layer \"future\" is declared \"pending: true\" \u2014 code not written yet \u2014 but its criteria (patterns: \"Corpus\\Layers\\Controller\\*\") matched 1 distinct symbol(s) during analysis (each counted once, whether seen as an analysed declaration or as an end of a dependency edge). A match counts even when a layer declared earlier won the assignment, so the layer may own nothing while the code it describes already exists. Run \"qmx debug:layer-assignment <class>\" to inspect specific classes.",
+-        "check_name": "architecture.pending-layer-matched",
+-        "fingerprint": "ffa679ac745e5319882898b601681ac7",
++        "description": "Layer \"future\" is declared \"pending: true\" \u2014 code not written yet \u2014 but its criteria (patterns: \"Corpus\\Layers\\Controller\\*\") matched 1 distinct symbol(s) during analysis (each counted once, whether seen as an analysed declaration or as an end of a dependency edge). A match counts even when a layer declared earlier won the assignment, so the layer may own nothing while the code it describes already exists. Run \"qmx debug:layer-assignment <class>\" to inspect specific classes.",
++        "check_name": "architecture.pending-layer-matched",
++        "fingerprint": "91f93aef8dfa639d29252057791a5f69",
+@@ -124,3 +124,3 @@
+-        "description": "View \"default\": Layer \"controller\" (pattern \"Corpus\\Layers\\Controller\\**\") shadows layer \"future\" (pattern \"Corpus\\Layers\\Controller\\*\") for 1 class(es) including Corpus\\Layers\\Controller\\UserController. Run \"qmx debug:layer-assignment <class>\" to inspect specific cases.",
+-        "check_name": "architecture.potential-shadow",
+-        "fingerprint": "de174f5f474ee59a22018e3ace35c844",
++        "description": "Layer \"controller\" (pattern \"Corpus\\Layers\\Controller\\**\") shadows layer \"future\" (pattern \"Corpus\\Layers\\Controller\\*\") for 1 class(es) including Corpus\\Layers\\Controller\\UserController. Run \"qmx debug:layer-assignment <class>\" to inspect specific cases.",
++        "check_name": "architecture.potential-shadow",
++        "fingerprint": "789fe608c32ca90d37cb7459cc7ceb96",
+@@ -136,3 +136,3 @@
+-        "description": "View \"default\": Template layer \"mod-{m}\" expanded to zero concrete layers \u2014 no class in the analysed codebase matched the template's criteria. Common causes: (1) a typo in the template name or pattern, (2) matching classes were filtered out by file discovery (`suppress_paths` / `suppress_namespaces` at top level or in rule options), (3) the module disappeared in a recent refactor, or (4) a single-segment capture `{var}` is used where the binding spans multiple namespace segments \u2014 try `{var:**}` for cross-segment captures. Written by configuration file \"qmx.yaml\".",
+-        "check_name": "architecture.empty-template",
+-        "fingerprint": "07c9ae7dc523fe7ddd5d93b6544f0158",
++        "description": "Template layer \"mod-{m}\" expanded to zero concrete layers \u2014 no class in the analysed codebase matched the template's criteria. Common causes: (1) a typo in the template name or pattern, (2) matching classes were filtered out by file discovery (`suppress_paths` / `suppress_namespaces` at top level or in rule options), (3) the module disappeared in a recent refactor, or (4) a single-segment capture `{var}` is used where the binding spans multiple namespace segments \u2014 try `{var:**}` for cross-segment captures. Written by configuration file \"qmx.yaml\".",
++        "check_name": "architecture.empty-template",
++        "fingerprint": "5211cee0a17245f1a5ff97ef5ddbd312",
+@@ -148,6 +148,6 @@
+-invocation-format:gitlab 7765
+-[
+-    {
+-        "description": "View \"default\": Layer \"extra-by-suffix\" owns analysed classes, but 1 class(es) matching its non-pattern criteria were taken by earlier layer \"extra-broad\": Corpus\\Layers\\Extra\\HelperService. Assignment follows declaration order.",
+-        "check_name": "architecture.layer-overlap",
+-        "fingerprint": "22942cba54787edabf834cf38cafcd68",
++invocation-format:gitlab 7549
++[
++    {
++        "description": "Layer \"extra-by-suffix\" owns analysed classes, but 1 class(es) matching its non-pattern criteria were taken by earlier layer \"extra-broad\": Corpus\\Layers\\Extra\\HelperService. Assignment follows declaration order.",
++        "check_name": "architecture.layer-overlap",
++        "fingerprint": "27c4e74cf741d8cb75887d60d38eb224",
+@@ -163,3 +163,3 @@
+-        "description": "View \"default\": Layer criterion type \"Corpus\\Layers\\GraphBase\\Markre\" declared by configuration file \"qmx.yaml\" at architecture.layers[7].extends[1] was not found in the analysed declarations, dependency graph, PHP built-ins, or the analysed project's Composer install.",
+-        "check_name": "architecture.unmatched-type",
+-        "fingerprint": "8ff83a4370e60c204f0e94e0fc0cc9d7",
++        "description": "Layer criterion type \"Corpus\\Layers\\GraphBase\\Markre\" declared by configuration file \"qmx.yaml\" at architecture.layers[7].extends[1] was not found in the analysed declarations, dependency graph, PHP built-ins, or the analysed project's Composer install.",
++        "check_name": "architecture.unmatched-type",
++        "fingerprint": "8dadcdc72f638c930661c5802499609d",
+@@ -175,3 +175,3 @@
+-        "description": "View \"default\": The \"exclude\" clause of layer \"controller\" (patterns: \"Corpus\\Layers\\Controller\\NoSuch\\**\") removed no class from it, while the layer's own criteria (patterns: \"Corpus\\Layers\\Controller\\**\") matched 1 symbol(s). The layer is therefore wider than the declaration asks for, and every verdict about it is drawn from that wider set. Written by configuration file \"qmx.yaml\".",
+-        "check_name": "architecture.unmatched-exclude",
+-        "fingerprint": "065496d98954677c7f52ddbe92c2c3a1",
++        "description": "The \"exclude\" clause of layer \"controller\" (patterns: \"Corpus\\Layers\\Controller\\NoSuch\\**\") removed no class from it, while the layer's own criteria (patterns: \"Corpus\\Layers\\Controller\\**\") matched 1 symbol(s). The layer is therefore wider than the declaration asks for, and every verdict about it is drawn from that wider set. Written by configuration file \"qmx.yaml\".",
++        "check_name": "architecture.unmatched-exclude",
++        "fingerprint": "2d6df706190b24039b8e709d064c4427",
+@@ -187,3 +187,3 @@
+-        "description": "View \"default\": 3 assigned symbol(s) rest on a layer the run could not fully decide (1 analysed class(es), 2 outside the analysed paths). Layers that could not answer: \"graph-extends\" (2 assigned in doubt), \"doubt\" (1 assigned in doubt). Examples, at most 10 of each kind by name \u2014 analysed: Corpus\\Layers\\Doubt\\Gateway; outside the analysed paths: Corpus\\Outside\\Vendorish\\Base, Corpus\\Outside\\Vendorish\\Port. Each assignment stands and its edges are judged against its layer's allow-list; whether a layer the run could not answer \u2014 an earlier one, or the assigned layer's own \"exclude\" \u2014 would change it is unknown.",
+-        "check_name": "architecture.doubted-assignment",
+-        "fingerprint": "de85fea064c62db288a3e0a366863053",
++        "description": "3 assigned symbol(s) rest on a layer the run could not fully decide (1 analysed class(es), 2 outside the analysed paths). Layers that could not answer: \"graph-extends\" (2 assigned in doubt), \"doubt\" (1 assigned in doubt). Examples, at most 10 of each kind by name \u2014 analysed: Corpus\\Layers\\Doubt\\Gateway; outside the analysed paths: Corpus\\Outside\\Vendorish\\Base, Corpus\\Outside\\Vendorish\\Port. Each assignment stands and its edges are judged against its layer's allow-list; whether a layer the run could not answer \u2014 an earlier one, or the assigned layer's own \"exclude\" \u2014 would change it is unknown.",
++        "check_name": "architecture.doubted-assignment",
++        "fingerprint": "2a641a7a644a39743f076aca915017ce",
+@@ -199,3 +199,3 @@
+-        "description": "View \"default\": Layer \"anon-member\" must not depend on layer \"repository\" (Corpus\\Layers\\AnonMember\\ExtendsHost \u2192 Corpus\\Layers\\Repository\\UserRepository, uses as property type)",
+-        "check_name": "architecture.layer-violation",
+-        "fingerprint": "d0afa91c37005e1523a9e06e638821fa",
++        "description": "Layer \"anon-member\" must not depend on layer \"repository\" (Corpus\\Layers\\AnonMember\\ExtendsHost \u2192 Corpus\\Layers\\Repository\\UserRepository, uses as property type)",
++        "check_name": "architecture.layer-violation",
++        "fingerprint": "37bf6ef2c56a842bf33f30dab400040a",
+@@ -211,3 +211,3 @@
+-        "description": "View \"default\": Layer \"controller\" must not depend on layer \"repository\" (Corpus\\Layers\\Controller\\UserController \u2192 Corpus\\Layers\\Repository\\UserRepository, uses as property type)",
+-        "check_name": "architecture.layer-violation",
+-        "fingerprint": "7dd1b0a190eca185797942163d9e382f",
++        "description": "Layer \"controller\" must not depend on layer \"repository\" (Corpus\\Layers\\Controller\\UserController \u2192 Corpus\\Layers\\Repository\\UserRepository, uses as property type)",
++        "check_name": "architecture.layer-violation",
++        "fingerprint": "adcba0db7d9519cddb36e428f4b8fc2d",
+@@ -223,3 +223,3 @@
+-        "description": "View \"default\": 4 of 13 analysed class-like declaration(s) (30.8%) are not assigned to any declared layer.",
+-        "check_name": "architecture.unassigned-class",
+-        "fingerprint": "690ebe9e1b99bd5844ee85e2083c8aa7",
++        "description": "4 of 13 analysed class-like declaration(s) (30.8%) are not assigned to any declared layer.",
++        "check_name": "architecture.unassigned-class",
++        "fingerprint": "2e00fb71d45909ddeaf12e15d6173096",
+@@ -235,3 +235,3 @@
+-        "description": "View \"default\": Architecture coverage-gap: 1 edge(s) with unmatched source layer, 4 edge(s) with unmatched target layer, 4 class(es) outside all declared layers. 3 assigned class(es) rest on a layer the run could not fully decide \u2014 for example Corpus\\Layers\\Doubt\\Gateway, Corpus\\Outside\\Vendorish\\Base, Corpus\\Outside\\Vendorish\\Port.",
+-        "check_name": "architecture.coverage-gap",
+-        "fingerprint": "3ca7740425662ee8b686d22141f9f9ce",
++        "description": "Architecture coverage-gap: 1 edge(s) with unmatched source layer, 4 edge(s) with unmatched target layer, 4 class(es) outside all declared layers. 3 assigned class(es) rest on a layer the run could not fully decide \u2014 for example Corpus\\Layers\\Doubt\\Gateway, Corpus\\Outside\\Vendorish\\Base, Corpus\\Outside\\Vendorish\\Port.",
++        "check_name": "architecture.coverage-gap",
++        "fingerprint": "4cbc057ac0b67e61651082aff27101e4",
+@@ -247,3 +247,3 @@
+-        "description": "View \"default\": Layer \"service\" was assigned no symbol during analysis. 1 matching class(es) were taken by earlier layer \"extra-by-suffix\": Corpus\\Layers\\Service\\OrderService. Written by configuration file \"qmx.yaml\".",
+-        "check_name": "architecture.unreachable-layer",
+-        "fingerprint": "1900c8f3f52704df7e4a4366a0e4f212",
++        "description": "Layer \"service\" was assigned no symbol during analysis. 1 matching class(es) were taken by earlier layer \"extra-by-suffix\": Corpus\\Layers\\Service\\OrderService. Written by configuration file \"qmx.yaml\".",
++        "check_name": "architecture.unreachable-layer",
++        "fingerprint": "3a7afac29dbc26d8e1a8bb5083ef9b89",
+@@ -259,3 +259,3 @@
+-        "description": "View \"default\": Layer \"future\" is declared \"pending: true\" \u2014 code not written yet \u2014 but its criteria (patterns: \"Corpus\\Layers\\Controller\\*\") matched 1 distinct symbol(s) during analysis (each counted once, whether seen as an analysed declaration or as an end of a dependency edge). A match counts even when a layer declared earlier won the assignment, so the layer may own nothing while the code it describes already exists. Run \"qmx debug:layer-assignment <class>\" to inspect specific classes.",
+-        "check_name": "architecture.pending-layer-matched",
+-        "fingerprint": "ffa679ac745e5319882898b601681ac7",
++        "description": "Layer \"future\" is declared \"pending: true\" \u2014 code not written yet \u2014 but its criteria (patterns: \"Corpus\\Layers\\Controller\\*\") matched 1 distinct symbol(s) during analysis (each counted once, whether seen as an analysed declaration or as an end of a dependency edge). A match counts even when a layer declared earlier won the assignment, so the layer may own nothing while the code it describes already exists. Run \"qmx debug:layer-assignment <class>\" to inspect specific classes.",
++        "check_name": "architecture.pending-layer-matched",
++        "fingerprint": "91f93aef8dfa639d29252057791a5f69",
+@@ -271,3 +271,3 @@
+-        "description": "View \"default\": Layer \"controller\" (pattern \"Corpus\\Layers\\Controller\\**\") shadows layer \"future\" (pattern \"Corpus\\Layers\\Controller\\*\") for 1 class(es) including Corpus\\Layers\\Controller\\UserController. Run \"qmx debug:layer-assignment <class>\" to inspect specific cases.",
+-        "check_name": "architecture.potential-shadow",
+-        "fingerprint": "de174f5f474ee59a22018e3ace35c844",
++        "description": "Layer \"controller\" (pattern \"Corpus\\Layers\\Controller\\**\") shadows layer \"future\" (pattern \"Corpus\\Layers\\Controller\\*\") for 1 class(es) including Corpus\\Layers\\Controller\\UserController. Run \"qmx debug:layer-assignment <class>\" to inspect specific cases.",
++        "check_name": "architecture.potential-shadow",
++        "fingerprint": "789fe608c32ca90d37cb7459cc7ceb96",
+@@ -283,3 +283,3 @@
+-        "description": "View \"default\": Template layer \"mod-{m}\" expanded to zero concrete layers \u2014 no class in the analysed codebase matched the template's criteria. Common causes: (1) a typo in the template name or pattern, (2) matching classes were filtered out by file discovery (`suppress_paths` / `suppress_namespaces` at top level or in rule options), (3) the module disappeared in a recent refactor, or (4) a single-segment capture `{var}` is used where the binding spans multiple namespace segments \u2014 try `{var:**}` for cross-segment captures. Written by configuration file \"qmx.yaml\".",
+-        "check_name": "architecture.empty-template",
+-        "fingerprint": "07c9ae7dc523fe7ddd5d93b6544f0158",
++        "description": "Template layer \"mod-{m}\" expanded to zero concrete layers \u2014 no class in the analysed codebase matched the template's criteria. Common causes: (1) a typo in the template name or pattern, (2) matching classes were filtered out by file discovery (`suppress_paths` / `suppress_namespaces` at top level or in rule options), (3) the module disappeared in a recent refactor, or (4) a single-segment capture `{var}` is used where the binding spans multiple namespace segments \u2014 try `{var:**}` for cross-segment captures. Written by configuration file \"qmx.yaml\".",
++        "check_name": "architecture.empty-template",
++        "fingerprint": "5211cee0a17245f1a5ff97ef5ddbd312",

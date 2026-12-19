@@ -368,7 +368,7 @@ about it.
 filtering, collection, dependency-graph and class-set preparation needed to
 query `LayerAssignmentInspectorInterface`; the command retains input validation,
 runtime configuration, error mapping and presentation routing. The text and
-JSON presenters each receive the complete `LayerAssignment`, so format-specific
+JSON presenters each receive the `LayerAssignments` projection, so format-specific
 branching and shadow projection do not remain in the command. The text presenter
 also owns the documentation pointer after every enabled-policy report; disabled
 policy output and JSON omit it. This keeps the
@@ -376,7 +376,8 @@ adapter declarations below their complexity thresholds without introducing a
 public port.
 
 Debug JSON publishes `meta`, canonical `fqn`, `policyDisabled`, `edgeEndOnly`,
-assignment and contender evidence. An enabled shadow carries `reported` and,
+and `views[]` with each view name, assignment and contender evidence.
+`--view` selects one result after shared preparation. Unknown names exit 3. An enabled shadow carries `reported` and,
 when exempt, the typed `exemption`; disabled shadow output omits both fields and
 the text omits diagnostic guidance. All arguments other than empty input are
 resolved through observed identities after collection, never an identifier regex.

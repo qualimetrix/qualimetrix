@@ -10,6 +10,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignment;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentMatch;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignments;
 use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Infrastructure\Console\LayerAssignment\LayerAssignmentJsonPresenter;
 use Symfony\Component\Console\Output\BufferedOutput;
@@ -26,7 +27,7 @@ final class LayerAssignmentJsonPresenterTest extends TestCase
     ): void {
         $output = new BufferedOutput();
         $criterion = 'attribute "' . $observed . '"';
-        (new LayerAssignmentJsonPresenter($output))->render(new LayerAssignment(
+        $assignment = new LayerAssignment(
             matches: [new LayerAssignmentMatch('marked', [$criterion])],
             hasLayers: true,
             undecidedLayers: ['parent'],
@@ -37,7 +38,8 @@ final class LayerAssignmentJsonPresenterTest extends TestCase
             declaredSpelling: $observed,
             policyDisabled: false,
             edgeEndOnly: false,
-        ));
+        );
+        (new LayerAssignmentJsonPresenter($output))->render(new LayerAssignments($observed, false, false, ['default' => $assignment]));
         $json = $output->fetch();
         $payload = json_decode($json, true, flags: \JSON_THROW_ON_ERROR);
         self::assertIsArray($payload);
@@ -46,16 +48,19 @@ final class LayerAssignmentJsonPresenterTest extends TestCase
         $expected = [
             'meta' => ProductIdentity::meta($payload['meta']['timestamp']),
             'fqn' => $published,
-            'assigned' => ['layer' => 'marked', 'criteria' => ['attribute "' . $published . '"']],
-            'contendingMatches' => [],
-            'shadowed' => [],
-            'shadowedBy' => null,
-            'undecided' => ['parent'],
-            'contenders' => ['parent', 'marked'],
-            'chainStopsAt' => [$published],
-            'hasLayers' => true,
             'policyDisabled' => false,
             'edgeEndOnly' => false,
+            'views' => [[
+                'view' => 'default',
+                'assigned' => ['layer' => 'marked', 'criteria' => ['attribute "' . $published . '"']],
+                'contendingMatches' => [],
+                'shadowed' => [],
+                'shadowedBy' => null,
+                'undecided' => ['parent'],
+                'contenders' => ['parent', 'marked'],
+                'chainStopsAt' => [$published],
+                'hasLayers' => true,
+            ]],
         ];
         if ($repairs > 0) {
             $expected['invalidUtf8Replaced'] = $repairs;

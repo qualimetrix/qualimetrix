@@ -1,0 +1,10 @@
+{
+    "name": "finding-gate-corpus/internal-access",
+    "description": "An allowed client dependency reaches a private service.",
+    "type": "project",
+    "autoload": {
+        "psr-4": {
+            "Corpus\\Access\\": "src/"
+        }
+    }
+}

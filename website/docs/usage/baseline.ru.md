@@ -13,11 +13,23 @@ bin/qmx check src/ --baseline=baseline.json
 Добавь проверенный файл в репозиторий. Сравнимое превышение становится Error;
 несравнимая группа сохраняет обычную серьёзность.
 
-## Миграция находок слоёв после изменения свидетельств объявлений
+## Переход на представления
 
-`architecture.layer-violation` теперь принадлежит точному **объявлению источника**,
-включая файл и ordinal объявления. Принадлежащие проекту цели продолжают различать
-occurrence: порядок целей, повторные объявления и количество сохраняются.
+В YAML замените `coverage-gap` на `coverage`. Храните представления со стабильными именами в одной конфигурации. Во всех идентификаторах политики слоёв имя представления теперь входит в occurrence, даже для `default`. Версия baseline остаётся 15. Идентификаторы циклов классов не изменились. Два файла в краткой форме оба означают `default`, поэтому принятые нарушения могут совпасть.
+
+Проверьте полный прогон перед принятием долга. Создайте кандидат **рядом** со старым файлом с теми же путями, исключениями и включёнными правилами. Сравните файлы, сохраните только проверенные замены и прежние пределы для остального долга. При удалении или переименовании представления старые идентификаторы теряют силу. Конвертера нет; переименование канала не восстановит задуманное представление.
+
+```bash
+bin/qmx check src/ --baseline=baseline.json --format=json
+bin/qmx baseline:generate candidate.json src/
+bin/qmx check src/ --baseline=candidate.json
+```
+
+У `architecture.layer-violation` и `architecture.internal-access` отдельные пределы по представлению, точному объявлению источника (файл и порядковый номер), логической цели и виду зависимости. Повторные ссылки и несколько объявлений цели увеличивают счётчик одной группы. Смена строки сама по себе не сбрасывает принятие. В сравнимом прогоне превышение повышает уровень всей группы до Error. При узком охвате видимые группы могут остаться `not-compared` с обычным уровнем, а отсутствующие — без оценки. Подтвердите устаревшие записи полным прогоном перед очисткой. Подавление по каналу в коде и конфигурации охватывает все представления.
+
+## Предыдущая миграция к учёту объявлений
+
+Нарушение принадлежит объявлению источника.
 Параметры/return сохраняют `type_hint`, promoted property получает `property_type`,
 объявления констант — `constant_type`. Прежние записи с `union_type` и
 `intersection_type` становятся inert: эти формы синтаксиса теперь находятся в
@@ -66,9 +78,9 @@ target-аннотации сообщается только при достат�
 вектор; occurrence — число. Идентичность включает типизированный субъект, канал,
 необязательные occurrence и ребро зависимости.
 
-Configuration errors включают пять диагностик layer-policy (
+Configuration errors включают шесть диагностик layer-policy (
 `architecture.coverage-gap`, `architecture.unreachable-layer`,
-`architecture.potential-shadow`, `architecture.empty-template`,
+`architecture.potential-shadow`, `architecture.view-refinement`, `architecture.empty-template`,
 `architecture.pending-layer-matched`) и три диагностики inline-директив (
 `annotation.unresolved-directive`, `annotation.unsupported-threshold`,
 `annotation.invalid-threshold`).
@@ -190,6 +202,8 @@ bin/qmx baseline:update baseline.json src/
 bin/qmx baseline:update baseline.json src/ --accept-new=architecture.layer-violation
 bin/qmx baseline:update baseline.json src/ --record-exclusions
 ```
+
+Для `architecture.layer-violation` и `architecture.internal-access` проверка одного исходного файла может показать зависимость и пропустить другие объявления целевого класса. Если из-за этого счётчик стал меньше, `baseline:update` помечает группу как несопоставленную и сохраняет лимит. Чтобы подтвердить уменьшение, повтори обновление на всей области, записанной в baseline.
 
 Обычный update только ужесточает имеющиеся группы, сохраняя scope, exclusions,
 inert payload и modes. Равное принятие — unchanged; отсутствие изменений не вызывает
@@ -426,8 +440,8 @@ Suppression "complexity" addresses no channel. Addressable names closest to it: 
 
 Каналом может быть и вычисляемая метрика, например `@qmx-ignore health.cohesion` — это допустимо, пока `computed_metrics:` всё ещё определяет эту метрику. Удаление метрики превращает аннотацию в ошибку: висячая ссылка — та же ошибка, что и опечатка.
 
-!!! warning "Пять каналов здесь никогда нельзя подавить"
-    `architecture.coverage-gap`, `architecture.unreachable-layer`, `architecture.pending-layer-matched`, `architecture.potential-shadow` и `architecture.empty-template` — это конфигурационные ошибки, а не долг: `@qmx-ignore` не может их подавить, а baseline никогда не может их принять. Используй блок `exclude:` в конфигурации архитектуры или `coverage-gap: ignore` специально для диагностики покрытия. `architecture.layer-violation` это не касается — `@qmx-ignore architecture.layer-violation` и записи baseline для него по-прежнему работают.
+!!! warning "Шесть каналов здесь никогда нельзя подавить"
+    `architecture.coverage-gap`, `architecture.unreachable-layer`, `architecture.pending-layer-matched`, `architecture.potential-shadow`, `architecture.view-refinement` и `architecture.empty-template` — это конфигурационные ошибки, а не долг: `@qmx-ignore` не может их подавить, а baseline никогда не может их принять. Используй блок `exclude:` в конфигурации архитектуры или `coverage: ignore` специально для диагностики покрытия. `architecture.layer-violation` это не касается — `@qmx-ignore architecture.layer-violation` и записи baseline для него по-прежнему работают.
 
 ### Когда директива неверна
 

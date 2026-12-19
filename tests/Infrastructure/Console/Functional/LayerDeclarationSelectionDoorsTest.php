@@ -51,7 +51,7 @@ final class LayerDeclarationSelectionDoorsTest extends TestCase
               layers:
                 - name: nowhere
                   patterns: ['Missing\**']
-              coverage-gap: error
+              coverage: error
             YAML);
     }
 
@@ -121,9 +121,24 @@ final class LayerDeclarationSelectionDoorsTest extends TestCase
     }
 
     #[Test]
+    public function itTreatsAnAbsentPolicyAsAnEmptyPopulation(): void
+    {
+        file_put_contents($this->directory . '/qmx.yaml', "rules: {}\n");
+        foreach ([[], ['--only-rule' => ['architecture.internal-access']]] as $arguments) {
+            [$exit, $report, $output] = $this->check($arguments);
+            self::assertSame(0, $exit, $output);
+            foreach ($report['abstentions'] as $absence) {
+                self::assertStringStartsNotWith('architecture.', $absence['producer']);
+            }
+            [, $summary] = $this->display(['--format' => 'summary', ...$arguments]);
+            self::assertStringNotContainsString('Rule population incomplete', $summary);
+        }
+    }
+
+    #[Test]
     public function itUsesTheCurrentDeclaredPolicyForSummaryHints(): void
     {
-        $guide = 'declare architecture layers to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/';
+        $guide = 'declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/';
         $debug = 'qmx debug:layer-assignment <FQN> to explain a class assignment';
         [, $declared] = $this->display(['--format' => 'summary']);
         self::assertStringContainsString($debug, $declared);
@@ -161,7 +176,144 @@ final class LayerDeclarationSelectionDoorsTest extends TestCase
         [$exit, $body] = $this->display(['--format' => $format]);
         self::assertSame(2, $exit, $body);
         self::assertStringNotContainsString('to explain a class assignment', $body);
-        self::assertStringNotContainsString('declare architecture layers to check module boundaries', $body);
+        self::assertStringNotContainsString('declare architecture views to check module boundaries', $body);
+    }
+
+    #[Test]
+    public function itJudgesPrivateAccessAsTheOnlyActiveConsumerAndResetsBetweenRuns(): void
+    {
+        file_put_contents($this->directory . '/src/Example.php', '<?php namespace Doors; class Example { public function run(): void { new Target(); } } class Target {}');
+        $config = <<<'YAML'
+            architecture:
+              views:
+                roles:
+                  layers:
+                    - {name: caller, patterns: ['Doors\Example']}
+                    - {name: service, patterns: ['Doors\Target'], exposes: []}
+                  allow: {caller: [service]}
+                modules:
+                  layers:
+                    - {name: caller, patterns: ['Doors\Example']}
+                    - {name: service, patterns: ['Doors\Target'], exposes: []}
+                  allow: {caller: []}
+            rules:
+              architecture.layer-violation: {enabled: false}
+              architecture.layer-declaration: {enabled: false}
+              architecture.unassigned-class: {enabled: false}
+            YAML;
+        file_put_contents($this->directory . '/qmx.yaml', $config);
+        [, $report, $output] = $this->check(['--only-rule' => ['architecture.internal-access']]);
+        self::assertSame(['architecture.internal-access'], array_column($report['violations'], 'rule'), $output);
+        self::assertSame(['roles'], array_column($report['violations'], 'view'));
+        self::assertStringStartsWith('View "roles": ', $report['violations'][0]['message']);
+        self::assertArrayHasKey('metricsNotCollectedReason', $report);
+
+        file_put_contents($this->directory . '/qmx.yaml', str_replace('architecture.layer-violation', 'architecture.internal-access', $config));
+        [, $report, $output] = $this->check(['--only-rule' => ['architecture.layer-violation']]);
+        self::assertSame(['architecture.layer-violation'], array_column($report['violations'], 'rule'), $output);
+        self::assertSame(['modules'], array_column($report['violations'], 'view'));
+
+        file_put_contents($this->directory . '/qmx.yaml', <<<'YAML'
+            architecture:
+              views:
+                roles:
+                  layers: [{name: caller, patterns: ['Doors\Example']}]
+            rules:
+              architecture.unassigned-class: {mode: warn}
+            YAML);
+        [, $report, $output] = $this->check(['--only-rule' => ['architecture.unassigned-class']]);
+        self::assertSame(['architecture.unassigned-class'], array_column($report['violations'], 'rule'), $output);
+    }
+
+    #[Test]
+    public function itReportsEveryConflictingLogicalMemberAndKeepsCoverageLocal(): void
+    {
+        file_put_contents($this->directory . '/src/Example.php', '<?php namespace Doors; class Example {} class Second {} class Third {} class Other {}');
+        file_put_contents($this->directory . '/qmx.yaml', <<<'YAML'
+            architecture:
+              views:
+                roles:
+                  refines: modules
+                  layers:
+                    - {name: all, patterns: ['Doors']}
+                modules:
+                  layers:
+                    - {name: first, patterns: ['Doors\Example', 'Doors\Second']}
+                    - {name: last, patterns: ['Doors\Third']}
+            rules:
+              architecture.unassigned-class: {mode: warn}
+            YAML);
+        [, $report, $output] = $this->check(['--only-rule' => ['architecture.*']]);
+        $refinement = array_filter($report['violations'], static fn(array $row): bool => $row['rule'] === 'architecture.view-refinement');
+        self::assertCount(4, $refinement, $output);
+        self::assertSame(['roles'], array_unique(array_column($refinement, 'view')));
+        self::assertCount(4, array_unique(array_column($refinement, 'occurrence')));
+        $unassigned = array_filter($report['violations'], static fn(array $row): bool => $row['rule'] === 'architecture.unassigned-class');
+        self::assertSame(['modules'], array_column($unassigned, 'view'), $output);
+    }
+
+    #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function itDoesNotUseAnUncertainMemberAsARefinementWitness(bool $uncertainChild): void
+    {
+        file_put_contents($this->directory . '/src/Example.php', <<<'PHP'
+            <?php namespace Doors;
+            class Example {}
+            class Legacy extends \Vendor\Unknown {}
+            PHP);
+        $exclude = ", exclude: {extends: ['Vendor\\Base']}";
+        $config = <<<'YAML'
+            architecture:
+              views:
+                children:
+                  refines: parents
+                  layers:
+                    - {name: both, patterns: ['Doors\**']CHILD}
+                    - {name: empty, patterns: ['Future\**'], pending: true}
+                parents:
+                  layers:
+                    - {name: current, patterns: ['Doors\Example']}
+                    - {name: other, patterns: ['Doors\Legacy']PARENT}
+            YAML;
+        file_put_contents($this->directory . '/qmx.yaml', strtr($config, [
+            'CHILD' => $uncertainChild ? $exclude : '',
+            'PARENT' => $uncertainChild ? '' : $exclude,
+        ]));
+        [, $report, $output] = $this->check(['--only-rule' => ['architecture.*']]);
+        $rows = array_values(array_filter($report['violations'], static fn(array $row): bool => $row['rule'] === 'architecture.view-refinement'));
+        self::assertCount(1, $rows, $output);
+        self::assertStringContainsString('Doors\Legacy', $rows[0]['message']);
+        self::assertStringContainsString($uncertainChild ? 'child assignment is uncertain' : 'parent assignment is uncertain', $rows[0]['message']);
+    }
+
+    #[Test]
+    public function itUsesStableWitnessesAndCountsDuplicateDeclarationsOnce(): void
+    {
+        file_put_contents($this->directory . '/qmx.yaml', <<<'YAML'
+            architecture:
+              views:
+                coarse:
+                  layers:
+                    - {name: first, patterns: ['Doors\A', 'Doors\B']}
+                    - {name: second, patterns: ['Doors\C']}
+                fine:
+                  refines: coarse
+                  layers: [{name: all, patterns: ['Doors\**']}]
+            YAML);
+        $messages = [];
+        foreach (['class B {} class A {} class C {}', 'class C {} class A {} class B {}'] as $declarations) {
+            file_put_contents($this->directory . '/src/Example.php', '<?php namespace Doors; ' . $declarations . ' class A {}');
+            [, $report, $output] = $this->check(['--only-rule' => ['architecture.*']]);
+            $rows = array_filter($report['violations'], static fn(array $row): bool => $row['rule'] === 'architecture.view-refinement');
+            self::assertCount(3, $rows, $output);
+            $byOccurrence = array_column($rows, 'message', 'occurrence');
+            self::assertCount(3, $byOccurrence);
+            ksort($byOccurrence);
+            $messages[] = $byOccurrence;
+        }
+        self::assertSame($messages[0], $messages[1]);
+        self::assertStringContainsString('while Doors\A belongs to "first"', implode("\n", $messages[0]));
     }
 
     #[Test]

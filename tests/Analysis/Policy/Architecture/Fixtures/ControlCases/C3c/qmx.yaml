@@ -2,7 +2,7 @@ paths: [src]
 cache: { enabled: false }
 parallel: { workers: 0 }
 architecture:
-  coverage-gap: ignore
+  coverage: ignore
   layers:
     - name: "orders"
       patterns: ['App\Orders']

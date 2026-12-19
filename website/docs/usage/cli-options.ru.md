@@ -134,7 +134,7 @@ bin/qmx check src/ --suppress-path='subtree:src/Entity' --suppress-path='regex:s
 
 !!! warning "Объявленные project-scoped каналы остаются видимыми"
     Циклы `architecture.circular-dependency` и project-scoped diagnostics не подавляются.
-    Для `architecture.layer-violation` опция применяется к источнику нарушения; см.
+    Для `architecture.layer-violation` и `architecture.internal-access` опция применяется к источнику нарушения; см.
     [Подавление путей в отчёте](../getting-started/configuration.ru.md#подавление-путей-в-отчёте-suppress_paths).
 
 ### `--suppress-namespace`
@@ -149,7 +149,7 @@ bin/qmx check src/ --suppress-namespace='subtree:App\Entity' --suppress-namespac
 
 !!! warning "Объявленные project-scoped каналы остаются видимыми"
     Циклы `architecture.circular-dependency` и project-scoped diagnostics не подавляются.
-    Для `architecture.layer-violation` опция применяется к источнику нарушения; см.
+    Для `architecture.layer-violation` и `architecture.internal-access` опция применяется к источнику нарушения; см.
     [Подавление неймспейсов](../getting-started/configuration.ru.md#подавление-неймспейсов-suppress_namespaces).
 
 ---
@@ -1129,23 +1129,24 @@ bin/qmx debug:layer-assignment 'App\Service\Foo' --format=json
 bin/qmx debug:layer-assignment 'app\service\foo' --config qmx.yaml
 ```
 
-| Опция                 | Значение                                          |
-| --------------------- | ------------------------------------------------- |
-| `-c`, `--config=FILE` | Файл конфигурации; по умолчанию `qmx.yaml`.       |
-| `--preset=PRESET`     | Именованный или файловый preset; можно повторять. |
-| `--format=FORMAT`     | `text` (по умолчанию) или `json`.                 |
+| Опция                 | Значение                                                                   |
+| --------------------- | -------------------------------------------------------------------------- |
+| `-c`, `--config=FILE` | Файл конфигурации; по умолчанию `qmx.yaml`.                                |
+| `--view=NAME`         | Показать только это представление (по умолчанию все в порядке объявления). |
+| `--preset=PRESET`     | Именованный или файловый preset; можно повторять.                          |
+| `--format=FORMAT`     | `text` (по умолчанию) или `json`.                                          |
 
 Команда выполняет обычные Discovery/Collection и ищет имя среди наблюдённых
 объявлений и graph ends; install-only классы не добавляются. ASCII-регистр
 разрешается в наблюдённое написание, high-byte имена parser принимаются.
 Только пустое нормализованное имя отвергается до анализа; прочий неизвестный
 ввод даёт exit 3 после lookup, даже при выключенной политике. Информационный
-ответ даёт exit 0. Настройте выключение трёх layer-policy producers в YAML;
+ответ даёт exit 0. Настройте выключение четырёх layer-policy producers в YAML;
 `--disable-rule` команды check здесь не добавлен.
 
-JSON содержит `meta`, канонический `fqn`, `assigned`, `contendingMatches`,
-`shadowed`, `shadowedBy`, `undecided`, `contenders`, `chainStopsAt`, `hasLayers`,
-`policyDisabled`, `edgeEndOnly`. Shadow verdict публикует точное `exemption`
+`--view` ограничивает только этот ответ. Неизвестное имя даёт код 3, включая `default` при отсутствии представлений. `check` проверяет все представления для выбранных правил.
+
+JSON содержит `meta`, канонический `fqn`, `policyDisabled`, `edgeEndOnly` и `views` (без представлений массив пуст). Каждый элемент содержит `view`, `assigned`, `contendingMatches`, `shadowed`, `shadowedBy`, `undecided`, `contenders`, `chainStopsAt` и `hasLayers`. Shadow verdict публикует точное `exemption`
 при наличии; при disabled policy нет `reported`/`exemption` или diagnostic/docs
 hint. Полная семантика и нативный пример — в [Architecture](../rules/architecture.ru.md#debug-layer-assignment).
 Ошибки JSON заменяют ответ стандартным `error`/`exit_code` envelope.

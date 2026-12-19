@@ -197,7 +197,7 @@ final class RelationsFilterIntegrationTest extends TestCase
                 domain:
                   - target: vendor
                     relations: [inheritance]
-              coverage-gap: ignore
+              coverage: ignore
             YAML);
 
         try {
@@ -284,7 +284,7 @@ final class RelationsFilterIntegrationTest extends TestCase
                     'patterns' => ['Fixtures\\RelationsSample\\Vendor\\**'],
                 ],
             ],
-            'coverage-gap' => 'ignore',
+            'coverage' => 'ignore',
         ];
     }
 

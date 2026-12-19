@@ -14,6 +14,7 @@ final readonly class OutOfScopeIdentity
     public function __construct(
         public string $channel,
         public string $subject,
+        public ?string $view,
         public ?string $occurrence,
         public ?array $edge,
         public string $severity,
@@ -21,12 +22,12 @@ final readonly class OutOfScopeIdentity
 
     public static function of(Finding $finding): self
     {
-        return new self($finding->channel()->code, $finding->subject->toCanonical(), $finding->occurrenceKey?->value, PublishedFinding::edge($finding), $finding->severity->value);
+        return new self($finding->channel()->code, $finding->subject->toCanonical(), $finding->view(), $finding->occurrenceKey?->value, PublishedFinding::edge($finding), $finding->severity->value);
     }
 
-    /** @return array{channel: string, subject: string, occurrence: ?string, edge: ?array{target: string, type?: string}, severity: string} */
+    /** @return array{channel: string, subject: string, view: ?string, occurrence: ?string, edge: ?array{target: string, type?: string}, severity: string} */
     public function published(): array
     {
-        return ['channel' => $this->channel, 'subject' => $this->subject, 'occurrence' => $this->occurrence, 'edge' => $this->edge, 'severity' => $this->severity];
+        return ['channel' => $this->channel, 'subject' => $this->subject, 'view' => $this->view, 'occurrence' => $this->occurrence, 'edge' => $this->edge, 'severity' => $this->severity];
     }
 }

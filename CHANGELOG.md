@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking
 
+- Replace `architecture.coverage-gap` with `architecture.coverage` in YAML, including imports. Keep the `architecture.coverage-gap` finding code. Omit empty layer lists. The proposed `allow_same_layer` option was dropped; use a finer view to restrict dependencies inside a layer.
+- All layer-policy occurrence keys now include the view, even `default`. Review a full run and re-adopt accepted findings beside the old baseline. Keep separate policies in one `architecture.views` map; two shorthand configurations still share `default`. Class-cycle entries are unchanged.
+- Read `debug:layer-assignment` assignment fields from `views[]` by `view` instead of the top level. Native finding records add nullable `view`; SARIF uses result properties, and GitHub, GitLab and Checkstyle prefix layer messages with the view.
+
 - Architecture-only JSON can omit measurements. Check `metricsNotCollectedReason` before using empty ranking and outcome lists, or pass `--top=10` for the previous full report.
 - Formatter implementations must declare `needsMetrics()`. Pipeline wrappers must forward the optional `MetricRequirement` argument. Pass a `HealthSummary` to `ReportHealth` in place of separate score and offender arrays.
 
@@ -16,12 +20,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Check multiple architecture views in one run. Declare `exposes` to report `architecture.internal-access`, `refines` to enforce containment with `architecture.view-refinement`, and `acyclic: false` to permit mutual exact allows. Inspect one assignment with `debug:layer-assignment --view=NAME`.
+
 - Architecture-only checks can skip numeric metric collection in summary, text and JSON. These checks use one process by default to save memory and respect explicit worker counts. Reports explain the omission and retain findings, coverage and debt minutes.
 
 - Text reports show the recorded dependency line for `architecture.layer-violation`. Layer and class-cycle recommendations explain who should own a dependency or interface, and summary hints point to the module boundary guide or `debug:layer-assignment`.
 
 ### Fixed
 
+- `baseline:update` keeps accepted dependency counts when a narrower scan omits target declarations. Run it over the recorded scope to tighten those limits.
 - If a parallel worker cannot restart, sequential retries preserve the original file order, including when later files have already succeeded.
 - `architecture.unreachable-layer` lists earlier owners in layer declaration order, so adding a method no longer reorders the explanation.
 

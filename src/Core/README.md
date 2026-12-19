@@ -729,7 +729,7 @@ The address of a *kind* of finding: one name that can appear on an emitted `Find
 
 Channels are **not** in bijection with rule classes, which is why nothing downstream may key on a rule class:
 
-- one rule class can emit several channels, some under rule names no class declares as its own (`LayerViolationRule` emits `architecture.coverage-gap`, `architecture.unreachable-layer`, `architecture.potential-shadow`, `architecture.empty-template` besides its own name);
+- one rule class can emit several channels, some under rule names no class declares as its own (`LayerDeclarationValidator` emits `architecture.coverage-gap`, `architecture.unreachable-layer`, `architecture.potential-shadow`, `architecture.empty-template` besides its own name);
 - one rule class can emit one channel per configured definition (`ComputedMetricRule`, one per `health.*` / `computed.*` metric), each with its own thresholds and inversion;
 - one rule class can emit one channel whose boundaries depend on the symbol (`LongParameterListRule`).
 

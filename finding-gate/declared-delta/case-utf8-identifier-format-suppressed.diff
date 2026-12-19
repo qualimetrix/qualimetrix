@@ -1,0 +1,9 @@
+--- candidate
++++ reference (mapped)
+@@ -296,6 +296,0 @@
+-            "producer": "architecture.internal-access",
+-            "reason": "filtered",
+-            "statement": "only_rules: [complexity.ccn, architecture.circular-dependency, architecture.layer-violation, duplication.clone]",
+-            "layer": "configuration file \"qmx.yaml\""
+-        },
+-        {

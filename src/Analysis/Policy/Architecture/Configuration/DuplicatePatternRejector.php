@@ -132,12 +132,13 @@ final class DuplicatePatternRejector
     {
         throw $layers->child($entryIndex)->child('patterns')->refusal(
             \sprintf(
-                'architecture.layers: pattern "%s" declared in both "%s" (architecture.layers[%d]) and "%s" (architecture.layers[%d]). Under declaration-order matching the second occurrence is unreachable; remove or refine one of them — an "exclude" on "%s" hands the classes it removes to "%s".',
+                '%s: pattern "%s" declared in both "%s" (%s) and "%s" (%s). Under declaration-order matching the second occurrence is unreachable; remove or refine one of them — an "exclude" on "%s" hands the classes it removes to "%s".',
+                $layers->display(),
                 $pattern,
                 $owner['name'],
-                $owner['index'],
+                $layers->child($owner['index'])->display(),
                 $entryName,
-                $entryIndex,
+                $layers->child($entryIndex)->display(),
                 $owner['name'],
                 $entryName,
             ),

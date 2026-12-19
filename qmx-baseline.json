@@ -829,7 +829,7 @@
       {
         "channel": "coupling.distance",
         "magnitudes": [
-          0.6571428571428571
+          0.6666666666666667
         ]
       },
       {
@@ -844,6 +844,14 @@
         "channel": "health.cohesion",
         "magnitudes": [
           47.5
+        ]
+      }
+    ],
+    "ns:Qualimetrix\\Analysis\\Policy\\Architecture\\View": [
+      {
+        "channel": "coupling.distance",
+        "magnitudes": [
+          0.6521739130434783
         ]
       }
     ],

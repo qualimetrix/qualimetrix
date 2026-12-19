@@ -6,7 +6,7 @@ rules:
     callable: { warning: 2, error: 4 }
     class: { enabled: false }
 architecture:
-  coverage-gap: ignore
+  coverage: ignore
   layers:
     - { name: domain, patterns: ['App\Domain\**'] }
     - { name: service, patterns: ['App\Cx\**'] }

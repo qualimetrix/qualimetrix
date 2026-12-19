@@ -1,0 +1,32 @@
+--- candidate
++++ reference (mapped)
+@@ -1,16 +1,10 @@
+-visible 719
+-[project]: error[architecture.view-refinement]: View "subjects": Layer "combined" cannot be placed inside one layer of view "contexts" for Corpus\Refinement\Billing: its parent layer is "billing", while Corpus\Refinement\Orders belongs to "orders".
+-[project]: error[architecture.view-refinement]: View "subjects": Layer "combined" cannot be placed inside one layer of view "contexts" for Corpus\Refinement\Orders: its parent layer is "orders", while Corpus\Refinement\Billing belongs to "billing".
+-
+-Qualimetrix dev-main: 2 error(s), 0 warning(s) in 2 file(s)
+-Analysis complete: 2 analyzed, 0 generated file(s) excluded.
+-Technical debt: 30min
+-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+-
+-invocation-format:text 719
+-[project]: error[architecture.view-refinement]: View "subjects": Layer "combined" cannot be placed inside one layer of view "contexts" for Corpus\Refinement\Billing: its parent layer is "billing", while Corpus\Refinement\Orders belongs to "orders".
+-[project]: error[architecture.view-refinement]: View "subjects": Layer "combined" cannot be placed inside one layer of view "contexts" for Corpus\Refinement\Orders: its parent layer is "orders", while Corpus\Refinement\Billing belongs to "billing".
+-
+-Qualimetrix dev-main: 2 error(s), 0 warning(s) in 2 file(s)
+-Analysis complete: 2 analyzed, 0 generated file(s) excluded.
+-Technical debt: 30min
++visible 219
++Qualimetrix dev-main: 0 error(s), 0 warning(s) in 2 file(s)
++Analysis complete: 2 analyzed, 0 generated file(s) excluded.
++Technical debt: 0min
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-format:text 219
++Qualimetrix dev-main: 0 error(s), 0 warning(s) in 2 file(s)
++Analysis complete: 2 analyzed, 0 generated file(s) excluded.
++Technical debt: 0min
+@@ -22,1 +16,1 @@
+-2
++0

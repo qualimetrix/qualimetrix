@@ -362,6 +362,8 @@ Available tests:
  - QmxFindingGate\Tests\DeclaredRecordsTest::itWithdrawsAnUncapturableProjectGroupWithoutInventingABaselineEntry
  - QmxFindingGate\Tests\DeclaredStructuralMapsTest::itMovesOriginalValuesSimultaneouslyWithoutInventingCredit
  - QmxFindingGate\Tests\DeclaredStructuralMapsTest::itPreservesIdleInputBytesAndKeepsTheMoveStale
+ - QmxFindingGate\Tests\DeclaredStructuralMapsTest::itProjectsOnlyWitnessedViewInputsAndCreditsOnlyTheirOwnCases
+ - QmxFindingGate\Tests\DeclaredStructuralMapsTest::itRefusesAStructuralMapRowItCouldNotApply"a misdirected lift"
  - QmxFindingGate\Tests\DeclaredStructuralMapsTest::itRefusesAStructuralMapRowItCouldNotApply"a move onto itself"
  - QmxFindingGate\Tests\DeclaredStructuralMapsTest::itRefusesAStructuralMapRowItCouldNotApply"a path that is no key path"
  - QmxFindingGate\Tests\DeclaredStructuralMapsTest::itRefusesAStructuralMapRowItCouldNotApply"an unknown document"
@@ -504,6 +506,7 @@ Available tests:
  - QmxFindingGate\Tests\RankingCheckTest::itDerivesAnExactWithdrawalThatPullsTheNextRankedFindingIntoTheSlice
  - QmxFindingGate\Tests\RankingCheckTest::itDerivesFreshRankingValueBeforeConsideringAnExactJsonSurface
  - QmxFindingGate\Tests\RankingCheckTest::itDerivesOnlyDeclaredScoreKeysAndUsesTheSameLcsForExactOrderRows
+ - QmxFindingGate\Tests\RankingCheckTest::itDerivesTheRankedSpreadFromItsOwnPhysicalPublisherAndRejectsCollisions
  - QmxFindingGate\Tests\RankingCheckTest::itDistinguishesRawRankingAssociationsAfterSameSideValidation
  - QmxFindingGate\Tests\RankingCheckTest::itDoesNotDeriveHiddenRankingDriftBesideAnUnrelatedSurfaceFailure
  - QmxFindingGate\Tests\RankingCheckTest::itExcludesDeclaredScoreMovesFromTheUnchangedOrderPopulation
@@ -628,6 +631,8 @@ Available tests:
  - QmxFindingGate\Tests\ReportRecordsTest::itReportsIncompletePublishedRecordsOnEitherSideDuringCaseComparison"suppressed-extra-reference"
  - QmxFindingGate\Tests\ReportRecordsTest::itReportsIncompletePublishedRecordsOnEitherSideDuringCaseComparison"suppressed-partial-candidate"
  - QmxFindingGate\Tests\ReportRecordsTest::itReportsIncompletePublishedRecordsOnEitherSideDuringCaseComparison"suppressed-partial-reference"
+ - QmxFindingGate\Tests\ReportRecordsTest::itRequiresBothSchemaSuppliersBeforeErasingSuppressedViewAttribution
+ - QmxFindingGate\Tests\ReportRecordsTest::itRequiresExactSuppressedViewValuesAndMultiplicityAfterDerivation
  - QmxFindingGate\Tests\ReportRecordsTest::itRewritesBaselineMagnitudesUsingTheSameSemanticEdgeJoin
  - QmxFindingGate\Tests\ReportRecordsTest::itRewritesMultilineAdviceAcrossLineCountsWithoutMovingNeighbourOwnership
  - QmxFindingGate\Tests\ReportRecordsTest::itRewritesOnlyLicensedFindingValuesOnEveryReadableProjection
@@ -858,7 +863,7 @@ Available tests:
  - Qualimetrix\Governance\ConfigurationVocabulary\ConfigSchemaPolicyCoverageTest::itDeclaresAPolicyForExactlyEveryAllowedRootKey
  - Qualimetrix\Governance\ConfigurationVocabulary\ConfigSchemaPolicyCoverageTest::itReturnsTheSamePolicyAsTheSectionPoliciesEntry
  - Qualimetrix\Governance\ConfigurationVocabulary\ConfigurationValidatorSilencingPathsTest::itAppliesPathExclusionToTheDirectiveDiagnosticsButNotTheLayerOnes
- - Qualimetrix\Governance\ConfigurationVocabulary\ConfigurationValidatorSilencingPathsTest::itDoesNotLetNamespaceExclusionReachAnyOfTheEight
+ - Qualimetrix\Governance\ConfigurationVocabulary\ConfigurationValidatorSilencingPathsTest::itDoesNotLetNamespaceExclusionReachAnyOfTheNine
  - Qualimetrix\Governance\ConfigurationVocabulary\ConfigurationValidatorSilencingPathsTest::itKeepsFilterExemptLayersWhenSelectingOneDiagnostic"annotation.invalid-threshold"
  - Qualimetrix\Governance\ConfigurationVocabulary\ConfigurationValidatorSilencingPathsTest::itKeepsFilterExemptLayersWhenSelectingOneDiagnostic"annotation.unresolved-directive"
  - Qualimetrix\Governance\ConfigurationVocabulary\ConfigurationValidatorSilencingPathsTest::itKeepsFilterExemptLayersWhenSelectingOneDiagnostic"annotation.unsupported-threshold"
@@ -867,6 +872,7 @@ Available tests:
  - Qualimetrix\Governance\ConfigurationVocabulary\ConfigurationValidatorSilencingPathsTest::itKeepsFilterExemptLayersWhenSelectingOneDiagnostic"architecture.pending-layer-matched"
  - Qualimetrix\Governance\ConfigurationVocabulary\ConfigurationValidatorSilencingPathsTest::itKeepsFilterExemptLayersWhenSelectingOneDiagnostic"architecture.potential-shadow"
  - Qualimetrix\Governance\ConfigurationVocabulary\ConfigurationValidatorSilencingPathsTest::itKeepsFilterExemptLayersWhenSelectingOneDiagnostic"architecture.unreachable-layer"
+ - Qualimetrix\Governance\ConfigurationVocabulary\ConfigurationValidatorSilencingPathsTest::itKeepsFilterExemptLayersWhenSelectingOneDiagnostic"architecture.view-refinement"
  - Qualimetrix\Governance\ConfigurationVocabulary\ConfigurationValidatorSilencingPathsTest::itLeavesExactlyTheDiagnosticsAProducerOwnsWhenSelectingTheProducerOn"annotation.directive"
  - Qualimetrix\Governance\ConfigurationVocabulary\ConfigurationValidatorSilencingPathsTest::itLeavesExactlyTheDiagnosticsAProducerOwnsWhenSelectingTheProducerOn"architecture.layer-declaration"
  - Qualimetrix\Governance\ConfigurationVocabulary\ConfigurationValidatorSilencingPathsTest::itReportsEveryDiagnosticWhenNothingSilencesIt
@@ -880,11 +886,12 @@ Available tests:
  - Qualimetrix\Governance\ConfigurationVocabulary\ConfigurationValidatorSilencingPathsTest::itSilencesEachDiagnosticBySelectingItsOwnNameOff"architecture.pending-layer-matched"
  - Qualimetrix\Governance\ConfigurationVocabulary\ConfigurationValidatorSilencingPathsTest::itSilencesEachDiagnosticBySelectingItsOwnNameOff"architecture.potential-shadow"
  - Qualimetrix\Governance\ConfigurationVocabulary\ConfigurationValidatorSilencingPathsTest::itSilencesEachDiagnosticBySelectingItsOwnNameOff"architecture.unreachable-layer"
+ - Qualimetrix\Governance\ConfigurationVocabulary\ConfigurationValidatorSilencingPathsTest::itSilencesEachDiagnosticBySelectingItsOwnNameOff"architecture.view-refinement"
  - Qualimetrix\Governance\ConfigurationVocabulary\ConfigurationValidatorSilencingPathsTest::itSilencesEveryDiagnosticAProducerOwnsBySelectingTheProducerOff"annotation.directive"
  - Qualimetrix\Governance\ConfigurationVocabulary\ConfigurationValidatorSilencingPathsTest::itSilencesEveryDiagnosticAProducerOwnsBySelectingTheProducerOff"architecture.layer-declaration"
  - Qualimetrix\Governance\ConfigurationVocabulary\ConfigurationValidatorSilencingPathsTest::itSilencesEveryDiagnosticAProducerOwnsWhenDisablingTheProducerByOption"annotation.directive"
  - Qualimetrix\Governance\ConfigurationVocabulary\ConfigurationValidatorSilencingPathsTest::itSilencesEveryDiagnosticAProducerOwnsWhenDisablingTheProducerByOption"architecture.layer-declaration"
- - Qualimetrix\Governance\ConfigurationVocabulary\ConfigurationValidatorSilencingPathsTest::itVerifiesTheEnumeratedEightAreExactlyTheConfigurationErrorChannels
+ - Qualimetrix\Governance\ConfigurationVocabulary\ConfigurationValidatorSilencingPathsTest::itVerifiesTheEnumeratedNineAreExactlyTheConfigurationErrorChannels
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itFollowsTheCurrentLoaderBehaviorForAnArchitectureSubKey"architecture.allow (single-word key)"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itFollowsTheCurrentLoaderBehaviorForAnArchitectureSubKey"architecture.coverage-gap (single-word scalar)"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itFollowsTheCurrentLoaderBehaviorForAnArchitectureSubKey"architecture.layers (single-word key)"
@@ -1188,7 +1195,7 @@ Available tests:
  - Qualimetrix\Governance\ModularOwnership\DogfoodingTopologyTest::itKeepsTheGeneratedOwnerAndSeamAllowGraphExactAndAcyclic
  - Qualimetrix\Governance\ModularOwnership\DogfoodingTopologyTest::itProjectsEveryManifestDeclarationToItsOwnerOrSingletonSeam
  - Qualimetrix\Governance\ModularOwnership\DogfoodingTopologyTest::itUsesExternalOnlyForNonProjectNamespaces
- - Qualimetrix\Governance\ModularOwnership\LayerDeclarationValidatorChannelCensusTest::itLeavesTheDeclarationValidatorWithItsFiveChannels
+ - Qualimetrix\Governance\ModularOwnership\LayerDeclarationValidatorChannelCensusTest::itDeclaresTheLayerAndViewValidationChannels
  - Qualimetrix\Governance\ModularOwnership\LayersValidatorMembershipRefusalGuardTest::itCountsInvalidArgumentExceptionThrowsInTheMembershipCallTreeAsZeroOneThree
  - Qualimetrix\Governance\ModularOwnership\LayersValidatorMembershipRefusalGuardTest::itKeepsTheMembershipTryBodyToOneCallAndTheCatchToTheTwoNamedTypes
  - Qualimetrix\Governance\ModularOwnership\ModularArchitectureGovernanceIntegrationTest::itChecksEveryGeneratedProjectionWithoutWriting
@@ -1305,6 +1312,7 @@ Available tests:
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Evidence\Size\MethodCount\MethodCountOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Evidence\Size\PropertyCount\PropertyCountOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Finding\SuppressionBinding\UnboundSuppressionOptions"
+ - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassOptions"
@@ -1328,16 +1336,20 @@ Available tests:
  - Qualimetrix\Governance\RuleOptionKeys\RuleOptionKeyDeclarationCoverageTest::itSeesTheAnonymousImplementationsAsWellAsTheNamedOnes
  - Qualimetrix\Governance\RuleOptionKeys\RuleOptionKeyDeclarationCoverageTest::itSweepsEveryFileThatCouldHoldAnImplementation
  - Qualimetrix\Governance\RuleOptionKeys\RuleOptionWordSetDeclarationAgreementTest::itAcceptsEveryEnumWordExactlyAsWritten"annotation.directive unused-directive-severity"
+ - Qualimetrix\Governance\RuleOptionKeys\RuleOptionWordSetDeclarationAgreementTest::itAcceptsEveryEnumWordExactlyAsWritten"architecture.internal-access severity"
  - Qualimetrix\Governance\RuleOptionKeys\RuleOptionWordSetDeclarationAgreementTest::itAcceptsEveryEnumWordExactlyAsWritten"architecture.layer-violation severity"
  - Qualimetrix\Governance\RuleOptionKeys\RuleOptionWordSetDeclarationAgreementTest::itAcceptsEveryEnumWordExactlyAsWritten"architecture.unassigned-class mode"
  - Qualimetrix\Governance\RuleOptionKeys\RuleOptionWordSetDeclarationAgreementTest::itAgreesWithItsReaderOnACaseFlippedSpelling"annotation.directive unused-directive-severity"
+ - Qualimetrix\Governance\RuleOptionKeys\RuleOptionWordSetDeclarationAgreementTest::itAgreesWithItsReaderOnACaseFlippedSpelling"architecture.internal-access severity"
  - Qualimetrix\Governance\RuleOptionKeys\RuleOptionWordSetDeclarationAgreementTest::itAgreesWithItsReaderOnACaseFlippedSpelling"architecture.layer-violation severity"
  - Qualimetrix\Governance\RuleOptionKeys\RuleOptionWordSetDeclarationAgreementTest::itAgreesWithItsReaderOnACaseFlippedSpelling"architecture.unassigned-class mode"
  - Qualimetrix\Governance\RuleOptionKeys\RuleOptionWordSetDeclarationAgreementTest::itDeclaresExactlyTheWordsTheEnumHolds"annotation.directive unused-directive-severity"
+ - Qualimetrix\Governance\RuleOptionKeys\RuleOptionWordSetDeclarationAgreementTest::itDeclaresExactlyTheWordsTheEnumHolds"architecture.internal-access severity"
  - Qualimetrix\Governance\RuleOptionKeys\RuleOptionWordSetDeclarationAgreementTest::itDeclaresExactlyTheWordsTheEnumHolds"architecture.layer-violation severity"
  - Qualimetrix\Governance\RuleOptionKeys\RuleOptionWordSetDeclarationAgreementTest::itDeclaresExactlyTheWordsTheEnumHolds"architecture.unassigned-class mode"
  - Qualimetrix\Governance\RuleOptionKeys\RuleOptionWordSetDeclarationAgreementTest::itPairsEveryOneOfIgnoringCaseDeclarationInTheTreeWithAReader
  - Qualimetrix\Governance\RuleOptionKeys\RuleOptionWordSetDeclarationAgreementTest::itRefusesAWordOutsideTheDeclaredSet"annotation.directive unused-directive-severity"
+ - Qualimetrix\Governance\RuleOptionKeys\RuleOptionWordSetDeclarationAgreementTest::itRefusesAWordOutsideTheDeclaredSet"architecture.internal-access severity"
  - Qualimetrix\Governance\RuleOptionKeys\RuleOptionWordSetDeclarationAgreementTest::itRefusesAWordOutsideTheDeclaredSet"architecture.layer-violation severity"
  - Qualimetrix\Governance\RuleOptionKeys\RuleOptionWordSetDeclarationAgreementTest::itRefusesAWordOutsideTheDeclaredSet"architecture.unassigned-class mode"
  - Qualimetrix\Governance\SelectorSyntax\SelectorImplementationBoundaryTest::itHasNoPrivateGlobMatcherInProduction
@@ -8115,7 +8127,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Population\HostedPopulationTest::itCountsInlineUsedUnusedAndProducerDisabledSitesWithoutInferringFromFindings
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Population\HostedPopulationTest::itCreditsHealthyDiscoveryWithoutInventingJudgementForAnUnknownUniverse
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Population\HostedPopulationTest::itKeepsDuplicateSuppressionOccurrencesAndSeparatesNullNamespaceFromKnownEmpty
- - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Population\HostedPopulationTest::itSeparatesUnknownGraphFromKnownEmptyNativeArchitectureAndUnavailablePreparation
+ - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Population\HostedPopulationTest::itSeparatesAnUnknownGraphFromAnEmptyGraphAndAnEmptyPolicy
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Population\PopulationPredicatesTest::itBypassesInactiveFlagsBeforeReadingTheirMetric
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Population\PopulationPredicatesTest::itBypassesOnlyTheOppositeDeclaredSuppressionTag
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Population\PopulationPredicatesTest::itDeclaresAnInstalledWriterGateABoundaryAndNotADataGap
@@ -8380,6 +8392,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Finding\Unit\FindingTest::itFingerprintsBySubjectWhateverSymbolPathAndLocationItCarries"method"
  - Qualimetrix\Tests\Analysis\Finding\Unit\FindingTest::itFingerprintsBySubjectWhateverSymbolPathAndLocationItCarries"namespace"
  - Qualimetrix\Tests\Analysis\Finding\Unit\FindingTest::itFingerprintsEverySupportedDependencyEdgeShapeWithoutChangingExistingBytes
+ - Qualimetrix\Tests\Analysis\Finding\Unit\FindingTest::itPreservesTheDeclaredViewAcrossBaselineJudgements
  - Qualimetrix\Tests\Analysis\Finding\Unit\FindingTest::itReportsItselfAsABreachAtErrorCarryingTheAcceptedLevel
  - Qualimetrix\Tests\Analysis\Finding\Unit\FindingTest::itUsesSubjectOccurrenceAndEdgeRatherThanLocationOrMessageForFingerprint
  - Qualimetrix\Tests\Analysis\Finding\Unit\LocationNullFileTest::itPathStringMirrorsRelativePathValueForNonNullFile
@@ -8920,9 +8933,10 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Finding\Unit\ThresholdOverrideTest::itRejectsABarePrefix
  - Qualimetrix\Tests\Analysis\Finding\Unit\ThresholdOverrideTest::itRejectsAGroupSelector
  - Qualimetrix\Tests\Analysis\Finding\Unit\ThresholdOverrideTest::itRejectsTheWildcardToken
- - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AcceptedEdgesTest::itAcceptsTheSameC2bEdgeAcrossIndependentConfigs
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AcceptedEdgesTest::itAcceptsTheSameC2bEdgeAcrossTwoShorthandConfigsSharingDefault
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AcceptedEdgesTest::itDetectsBothSidesOfTheC6aSwapAtConstantDebtCount
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AcceptedEdgesTest::itDoesNotAcceptTheSecondC1bPairInTheSameDirection
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AcceptedEdgesTest::itKeepsTheC2bSubjectViolationWhenOnlyTheRoleViolationWasAccepted
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AcceptedEdgesTest::itPromotesBothC6bSitesAndPrintsTheirDistinctLines
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AcceptedEdgesTest::itReportsOnlyTheC6dBackEdgeOverFiftyAllowedPairs
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AncestryBorderIntegrationTest::itAnswersACriterionFromWhatPhpDeclaresWhateverPhpRunsTheAnalysis"PHP class of a newer PHP than the analysing one"
@@ -8979,8 +8993,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\DeclaredBoundariesTest::itJudgesOnlyTheForbiddenClassEdges"C1d two cycles sharing orders"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\DeclaredBoundariesTest::itJudgesOnlyTheForbiddenClassEdges"C1e unassigned bridge"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\DeclaredBoundariesTest::itJudgesOnlyTheForbiddenClassEdges"C1f cross-instance glob"
- - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\DeclaredBoundariesTest::itJudgesOnlyTheForbiddenClassEdges"C2a role and subject cross product"
- - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\DeclaredBoundariesTest::itJudgesOnlyTheForbiddenClassEdges"C5a contract before implementation"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\DeclaredBoundariesTest::itJudgesOnlyTheForbiddenClassEdges"C2a independent role and subject views"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\DeclaredBoundariesTest::itJudgesOnlyTheForbiddenClassEdges"C5a only the contract is exposed"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\DeclaredBoundariesTest::itJudgesOnlyTheForbiddenClassEdges"C5b mutual ports"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\DeclaredBoundariesTest::itReportsC5cRelationTokensAndTheirHumanDescriptions
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\FailClosedModularTopologyIntegrationTest::itDetectsAnActualClassCycleInsideOneDeclaredModule
@@ -9028,6 +9042,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerViolationIntegrationTest::itSuppressesTheCoverageDiagnosticInIgnoreModeEvenWithUnmatchedEnds
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\MaxExpandedLayersFromYamlTest::itFallsBackToTheDefaultWhenMaxExpandedLayersIsOmitted
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\MaxExpandedLayersFromYamlTest::itLetsAUserProvidedMaxExpandedLayersReachTheConfiguration
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\MembershipTest::itAssignsTheSameC2aClassInBothViews
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\MembershipTest::itKeepsC3aChildrenWithTheirDeclaredOwner
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\MembershipTest::itRejectsC3bAsUnreachableWhenTheWildcardStopsAtDomain
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\MembershipTest::itSeparatesC3cShadowCoverageAndAnalysedDeclarations
@@ -9140,11 +9155,13 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureConfigurationTest::itExposesTheConstructorArgumentsThroughItsGetters
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureConfigurationTest::itIsEmptyWhenNoLayerIsDeclared
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureConfigurationTest::itIsNotEmptyWhenAtLeastOneLayerIsDeclared
- - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureConfigurationTest::itKeepsTheLayerWritersThroughExpansion
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureConfigurationTest::itKeepsTheNamedViewAndLayerWritersThroughExpansion
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureConfigurationTest::itNamesNoWriterByDefault
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itAddressesExpansionFailuresAtTheAuthoredDefaultLayers
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itClearsThePreparedStateOnReplace
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itImplementsTheLayerPolicyPreparationContract
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itIsIdempotentWhenResetIsCalledRepeatedly
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itJudgesTypesFromLaterViewsAndClearsThemForAnEmptyPolicy
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itPreservesConfiguredPolicyAcrossPreparationReset
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itRebuildsObservedSpellingForEveryInspectCall
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itRebuildsPreparedStateWhenInspectFollowsReset
@@ -9155,6 +9172,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itReturnsNoPreparedConfigurationBeforeReplace
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itReturnsThePreparedConfigurationAfterPrepare
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itRunsTemplateExpansionAndReturnsAnExpandedConfigurationInstance
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itSharesClassFactsButNeverAssignmentsAndDiscardsFailedPreparation
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itThrowsWhenInspectIsCalledBeforeReplace
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itThrowsWhenPrepareIsCalledBeforeReplace
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itUsesTheLastPolicyWhenReplaceIsCalledTwice
@@ -9219,6 +9237,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\AllowValidatorTest::itExpandsDirectValuesInALongFormAllowEntryWithRelations
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\AllowValidatorTest::itLeavesRelationsNullForABareStringAllowTarget
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\AllowValidatorTest::itLetsBareAndLongFormSiblingsBothReachPolicyUnderUnionSemantics
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\AllowValidatorTest::itNamesTheViewAndTargetIndexWhenACaptureHasNoBinding
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\AllowValidatorTest::itNamesTheViewWhenJudgingALongFormTarget
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\AllowValidatorTest::itNamesTheWritingFileForAllErrors
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\AllowValidatorTest::itParsesASingleSourceAndTargetAsExactExact
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\AllowValidatorTest::itPreservesSelfReferenceForExactCycleValidation
@@ -9299,6 +9319,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itJudgesTheLayersAnAllowTargetNamesOnlyInTheListThatWon
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itKeepsALowerLayersTargetsUnderASourceWrittenAsTilde
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itLeavesAMalformedSourceSelectorToTheSelectorGrammar
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itMergesNamedViewsInOrderWithLocalAllowSources
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itNamesBothSourcesOfAMixedViewDeclaration
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itNamesBothWritersOfACoverageModeLeftWithNoLayers
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itNamesThePresetWhenTheLayerListThatWonIsThePresets
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itPublishesTheRefusedValueAsWritten"capture in a static layer"
@@ -9357,8 +9379,19 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itRefusesAnAllowSourceNamingNoLayerWhateverIsWrittenUnderIt
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itRefusesAnAllowSourceNamingNoLayerWithTheFileThatWroteIt
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itRefusesAnExcludeBlockThatWritesOnlyMatch
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itRefusesInvalidViews"bare name"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itRefusesInvalidViews"both forms"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itRefusesInvalidViews"cycle"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itRefusesInvalidViews"empty map"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itRefusesInvalidViews"empty named layers"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itRefusesInvalidViews"invalid name"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itRefusesInvalidViews"nested retired key"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itRefusesInvalidViews"retired key"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itRefusesInvalidViews"unknown local source"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itRefusesInvalidViews"unknown parent"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itRefusesToReadAnExplicitlyOpaqueSection
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itReplacesOneSourcesTargetListAndKeepsTheOtherSources
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itResolvesForwardRefinementsAndMutualPortsOnlyInTheirOwnView
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\CoverageValidatorTest::itDefaultsToIgnoreWhenValueIsNull
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\CoverageValidatorTest::itNamesTheWritingFileForEveryError
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\CoverageValidatorTest::itParsesCoverageValuesCaseInsensitively
@@ -9374,6 +9407,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ExactAllowCycleValidatorTest::itAcceptsEmptyAndAcyclicExactGraphs
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ExactAllowCycleValidatorTest::itDoesNotProjectGlobOrCapturedSelectorsAsConcreteNodes
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ExactAllowCycleValidatorTest::itNamesEveryLayerThatWroteAnEdgeOfTheCycle
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ExactAllowCycleValidatorTest::itNamesTheViewWhoseAllowGraphContainsTheCycle
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ExactAllowCycleValidatorTest::itReportsADeterministicClosedCyclePath
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ExactAllowCycleValidatorTest::itTreatsDisjointRelationFiltersAsADeclaredCycle
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\LayersValidatorTest::itAcceptsACapturelessPatternInAnAllTemplate
@@ -9529,6 +9563,10 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\CoverageModeTest::itResolvesAKnownValueCaseInsensitively"ignore uppercase"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\CoverageModeTest::itResolvesAKnownValueCaseInsensitively"warn lowercase"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\CoverageModeTest::itResolvesAKnownValueCaseInsensitively"warn uppercase"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\EvidenceWalkTest::itAbstainsOncePerProducerForMissingGraphAndNeverForKnownEmptyGraph
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\EvidenceWalkTest::itCapturesTheLogicalRosterOnceIncludingUncoveredAndUncertainAssignments
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\EvidenceWalkTest::itUsesTheMembershipSpellingForExposureEvenWhenOnlyInternalAccessIsPublished
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\EvidenceWalkTest::itWalksOnceAndKeepsEachPhysicalEdgeInOnlyItsApplicableListPerView
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ExcludeSpecTest::itAcceptsASingleNonEmptyCriterion"attributes"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ExcludeSpecTest::itAcceptsASingleNonEmptyCriterion"extends"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ExcludeSpecTest::itAcceptsASingleNonEmptyCriterion"implements"
@@ -9552,7 +9590,6 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ExcludeSpecTest::itThrowsOnAnEmptyStringEntry"patterns"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ExcludeSpecTest::itThrowsOnAnEmptyStringEntry"suffix"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ExcludeSpecTest::itThrowsWhenEveryCriterionListIsEmpty
- - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\InertArchitectureDeclarationTest::itAcceptsALayerlessSectionThatAsksForNothing
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\InertArchitectureDeclarationTest::itAcceptsTheSameTemplateCriterionUnderMatchAll"attributes"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\InertArchitectureDeclarationTest::itAcceptsTheSameTemplateCriterionUnderMatchAll"extends"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\InertArchitectureDeclarationTest::itAcceptsTheSameTemplateCriterionUnderMatchAll"implements"
@@ -9571,6 +9608,11 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\InertArchitectureDeclarationTest::itRefusesATemplateCriterionItCannotBindToTheInstance"implements"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\InertArchitectureDeclarationTest::itRefusesATemplateCriterionItCannotBindToTheInstance"suffix"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\InertArchitectureDeclarationTest::itRefusesATemplateExcludeNowhereNearThisRule
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\InertArchitectureDeclarationTest::itRefusesAnExplicitEmptyDefaultViewEvenWhenCoverageIsIgnored
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\InternalAccessFindingTest::itCountsOwnedTargetsWithinEachViewAndKeysTheExactSourceIndependentlyOfTheProducerName
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\InternalAccessFindingTest::itDefaultsToWarningAndHonoursItsOwnEnablementAndSeverity
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerAssignmentProjectionTest::itDistinguishesObservedAndUnknownSubjectsWithoutConfiguredViews
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerAssignmentProjectionTest::itResolvesTheObservedSpellingIndependentlyInEveryView
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itAcceptsAClassMatchingEveryDeclaredCriterionInAllMode
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itAcceptsALowercaseNameInExpandedMode
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itAcceptsAMemberAttributesOnlySpec
@@ -9587,6 +9629,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itDefaultsToAnyMatchMode
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itDefaultsToEmptyMetadataLists
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itDescribesItselfWithItsKindAndValue
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itDistinguishesAbsentAndEmptyExposureWithoutChangingMembership
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itDoesNotMatchASuffixThatAppearsInTheMiddleOfTheShortName
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itDowngradesAMatchToTheExcludedVariantWhenTheClauseFires
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itEvaluatesPositiveAllModeAndExcludeAllModeTogether
@@ -9613,11 +9656,14 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itMatchesATransitivelyImplementedInterface
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itMatchesAnAttributeByItsFqn
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itMatchesAnAttributeDeclaredOnAMember
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itMatchesAnyCompiledExposurePatternIndependentlyOfAssignment
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itMatchesWhenAnyOfMultiplePatternsIsSatisfied
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itOrsMultipleSuffixEntriesTogether
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itPermitsAnEmptyFqnAndShortName
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itRecordsEveryMatchingCriterionInAnyMode
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itRecordsOnlyTheFirstMatchingPatternDescriptor
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itRefusesCapturesOnConcreteExposurePatterns
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itRefusesMalformedExposureBeforeMatching
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itRejectsACharacterClassWildcard
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itRejectsAClassMissingOneCriterionInAllMode
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itRejectsANonStringPatternEntryAtANonZeroIndex
@@ -9658,7 +9704,9 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itAddsATemplateThatMatchesNoClassToTheEmptyList
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itAppliesANonCapturePatternAsAnAndFilter
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itAppliesAPhase1PrefixSemanticToANonGlobNonCaptureFilter
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itChargesOnlyGeneratedInstancesAcrossViewsAndReportsTheStoppingPoint
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itDeduplicatesObservedTuplesForASingleVariableTemplate
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itDiscoversTuplesOnlyFromMembershipAndBindsExposurePerInstance
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itDoesNotNarrowTheTupleSetByANonCaptureSuffixUnderMatchAny
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itDoesNotProduceACartesianProductForAMultiVariableTemplate
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itFailsWithAnActionableMessageOnCartesianBlowupPastTheCeiling
@@ -9676,7 +9724,9 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itRequiresAllCaptureProducingPatternsToAgreeUnderMatchAll
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itReturnsStaticLayersUnchangedWhenThereAreNoTemplates
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itTriggersCeilingOverflowFromLiberalNonPatternCriteriaUnderMatchAny
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerInstantiatorTest::itPreservesAnExplicitlyEmptyExposure
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerInstantiatorTest::itPreservesNonPatternCriteriaVerbatim
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerInstantiatorTest::itSubstitutesBindingsFromMembershipEvenWhenAbsentFromTheName
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerInstantiatorTest::itSubstitutesNameAndPatternForASingleVariable
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerInstantiatorTest::itSubstitutesTheVariableInExcludePatterns
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerInstantiatorTest::itThrowsAnActionableErrorForAnIncompleteBindingTuple
@@ -9772,6 +9822,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itBuildsZeroOneAndManyPolicyApprovedTargetFindings
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itControlsOwnedTargetOccurrencesByTheSourceDeclaration
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itCountsNativeDependencyEventsWithoutTreatingTheirSharedExampleAsOneJudgement
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itCountsOneDoubtSummaryAndOnePrecedencePairForTwoShadowedClasses
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itCountsOwnedTargetsWithinTheSameSourceLogicalTargetOccurrence
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itDoesNotReportUnreachableForALayerMatchedOnlyAsADependencyTarget
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itDoesNotReportUnreachableForALayerWithNoOutgoingDependencies
@@ -9885,6 +9936,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TemplateLayerDefinitionTest::itAcceptsExcludePatternsWithoutAnyCaptures
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TemplateLayerDefinitionTest::itCollectsTheSingleVariableFromNameAndPatterns
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TemplateLayerDefinitionTest::itRecognisesCaptureVariablesInAString
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TemplateLayerDefinitionTest::itRefusesNewBindingsInExposes
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TemplateLayerDefinitionTest::itRejectsAMultiSegmentCaptureUsedInTheConcreteLayerName
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TemplateLayerDefinitionTest::itRejectsANameTemplateWithoutVariables
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TemplateLayerDefinitionTest::itRejectsANameVariableNotBoundByAnyPattern
@@ -9894,6 +9946,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TemplateLayerDefinitionTest::itRejectsInvalidCaptureGrammarInAPattern
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TemplateLayerDefinitionTest::itRejectsInvalidCaptureGrammarInTheName
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TemplateLayerDefinitionTest::itReturnsMultipleVariablesAsASortedDistinctList
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TemplateLayerDefinitionTest::itValidatesExposureSyntaxBeforeAnyTupleIsObserved
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TupleExtractorTest::itAppliesNonCapturePatternsAsAnAndFilter
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TupleExtractorTest::itDedupesAndLexicallySortsTuplesForASingleVariableTemplate
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\TupleExtractorTest::itDoesNotNarrowTheTupleSetBySuffixUnderMatchAny
@@ -10220,6 +10273,13 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\LayerViolationBaselineMigrationTest::itKeepsAcceptedLayerOccurrencesWhenOnlyTheSourceIsSelected
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\LayerViolationBaselineMigrationTest::itMigratesOnlyLayerEntriesUsingThePublishedCleanupSelectors
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\LayerViolationBaselineMigrationTest::itReportsSourceViolationsAndRetiredEntriesFromALegacyBaseline
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itAppliesOneInlineSelectorToBothViewsBeforeCapture
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itComparesEverySiteAgainstOnlyItsOwnViewsCount
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itNeedsRunEvidenceForAbsenceEvenWhenTheSourceIsMeasured
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itNeitherAcceptsThePresentGroupNorRetiresTheAbsentOneOnIncompleteInput
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itRefusesRefinementErrorsEvenWithMatchingSuppressEntries
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itTightensEdgeCountsOnlyAfterMeasuringTheRepairAcrossTheRecordedScope"ratchet"
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itTightensEdgeCountsOnlyAfterMeasuringTheRepairAcrossTheRecordedScope"suppress"
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Integration\BaselineChannelRenamerTest::itCarriesAClosedSymlinkWithoutReplacingIt
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Integration\BaselineChannelRenamerTest::itCarriesADuplicateThatStandsOnTheRenamedChannel
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Integration\BaselineChannelRenamerTest::itCarriesAFileThatAlreadyHeldADuplicateIdentity
@@ -11246,6 +11306,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itObservesTheFullMetricPopulationInGraphDeclarations"layer policies"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.*"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.circular-dependency"
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.internal-access"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.layer-declaration"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.layer-violation"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.unassigned-class"
@@ -11793,15 +11854,16 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPassesTheRequestedSweepScopeThroughToTheThresholdAudit#0
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPassesTheRequestedSweepScopeThroughToTheThresholdAudit#1
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyForDeclarationWhenTheOldProducersAreInactive
- - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyForEitherOfItsProducersAlone#0
- - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyForEitherOfItsProducersAlone#1
- - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyForEitherOfItsProducersAlone#2
+ - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyForEachOfItsProducersAlone#0
+ - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyForEachOfItsProducersAlone#1
+ - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyForEachOfItsProducersAlone#2
+ - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyForEachOfItsProducersAlone#3
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyWhenLayerViolationRuleIsEnabled
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesTheArchitectureProducerWhenOnlyADiagnosticChannelIsSelected
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itResetsArchitecturePreparationWithoutDoingWorkWhenEveryLayerPolicyProducerIsDisabled
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itResetsCircularDependencyPreparationWithoutDoingWorkWhenRuleIsDisabled
- - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itSkipsArchitecturePreparationWhenAllThreeProducersAreSwitchedOffByTheirOptions#0
- - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itSkipsArchitecturePreparationWhenAllThreeProducersAreSwitchedOffByTheirOptions#1
+ - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itSkipsArchitecturePreparationWhenAllLayerProducersAreSwitchedOffByTheirOptions#0
+ - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itSkipsArchitecturePreparationWhenAllLayerProducersAreSwitchedOffByTheirOptions#1
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itSkipsCircularDependencyDetectionWhenRuleDisabled
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itSkipsCircularDependencyPreparationWhenItsOwnOptionsSwitchTheRuleOff#0
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itSkipsCircularDependencyPreparationWhenItsOwnOptionsSwitchTheRuleOff#1
@@ -13471,6 +13533,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itOmitsTheDocsPointerFromJsonOutput
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itPrintsTheDocsPointerAfterATextReportForAMatchedClass
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itPrintsTheDocsPointerAfterATextReportForAnUnmatchedClass
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itProjectsAllViewsInDeclarationOrderOrOnlyTheRequestedView
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itPublishesAnUndecidedLayerBesideAnAssignmentThatStands
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itRefusesAFindingConfigurationWithoutFinalEnablement
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itRefusesAProfileWithoutFindingConfigurationBeforeResolution
@@ -13479,7 +13542,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itReportsAClassMatchingNoLayerAsUnclassifiedAndSuggestsACatchAllPattern
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itReportsAKnownClassWhenTheArchitecturePolicyIsDisabled
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itReportsAUniqueAssignmentForAClassMatchingOneLayer
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itReportsHasLayersFalseWhenNoLayersAreDeclared
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itReportsAnEmptyViewListWhenNoLayersAreDeclared
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itReportsNoLayerWithoutACatchAllSuggestionWhenNoLayersAreDeclared
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itReportsTheAssignmentAndShadowedLayersForAClassMatchingMultipleLayers
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itReturnsAnErrorEnvelopeForAnInvalidFqnInJsonFormat
@@ -13491,10 +13554,13 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itShowsAnAssignmentWhoseExcludeCannotBeAnsweredWithItsDoubt
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itValidatesDynamicComputedSelectorsFromYamlBeforeResolvingAssignment
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itBuildsDeclarationEvidenceWhenBothOtherConsumersAreDisabled
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itDoesNotUseAnUncertainMemberAsARefinementWitness#0
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itDoesNotUseAnUncertainMemberAsARefinementWitness#1
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itExplainsAnArchitectureRunUnlessDetailRequiresImpactRanking
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itHonoursTheDeclarationProducersOwnOffSwitch#0
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itHonoursTheDeclarationProducersOwnOffSwitch#1
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itHonoursTheDeclarationProducersOwnOffSwitch#2
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itJudgesPrivateAccessAsTheOnlyActiveConsumerAndResetsBetweenRuns
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itKeepsDeclarationErrorsWhenTheOldProducerIsFilteredOrDisabled#0
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itKeepsDeclarationErrorsWhenTheOldProducerIsFilteredOrDisabled#1
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itKeepsDeclarationErrorsWhenTheOldProducerIsFilteredOrDisabled#2
@@ -13503,7 +13569,10 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itKeepsSummaryHintsOutOfMachineReports#1
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itKeepsSummaryHintsOutOfMachineReports#2
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itKeepsSummaryHintsOutOfMachineReports#3
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itReportsEveryConflictingLogicalMemberAndKeepsCoverageLocal
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itShowsTheDependencySiteInText
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itTreatsAnAbsentPolicyAsAnEmptyPopulation
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itUsesStableWitnessesAndCountsDuplicateDeclarationsOnce
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itUsesTheCurrentDeclaredPolicyForSummaryHints
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itUsesTheEffectiveLimitAndExplicitRankingRequestsOnEachInvocation
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LogFileBlankValueRefusalTest::itRefusesABlankLogFileBeforeAnalysis"empty"
@@ -13588,6 +13657,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RuleOptionsPreflightWiringTest::itRequiresLayersForAnEnabledUnassignedModeBeforeDiscovery"foreign only does not disable"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RuleOptionsPreflightWiringTest::itRequiresLayersForAnEnabledUnassignedModeBeforeDiscovery"rule option mode"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RuleOptionsPreflightWiringTest::itRequiresLayersForAnEnabledUnassignedModeBeforeDiscovery"warn empty"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RuleOptionsPreflightWiringTest::itRequiresLayersForAnEnabledUnassignedModeBeforeDiscovery"warn explicitly selected"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RuleOptionsPreflightWiringTest::itRequiresLayersForAnEnabledUnassignedModeBeforeDiscovery"warn missing"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RuleSelectorHelpGrammarTest::itAcceptsTheBareNameOfAProducerThatSharesItsFirstSegmentWithNothing
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RuleSelectorHelpGrammarTest::itGivesNoStarHintWhenTheStarSpellingWouldMatchNothingEither
@@ -15168,6 +15238,7 @@ Available tests:
  - Qualimetrix\Tests\Reporting\Integration\OutOfScopePublicationTest::itPublishesTheNamespacePlaceInEveryFormat"sarif-Shop"
  - Qualimetrix\Tests\Reporting\Integration\OutOfScopePublicationTest::itPublishesTheNamespacePlaceInEveryFormat"text-(global)"
  - Qualimetrix\Tests\Reporting\Integration\OutOfScopePublicationTest::itPublishesTheNamespacePlaceInEveryFormat"text-Shop"
+ - Qualimetrix\Tests\Reporting\Integration\OutOfScopePublicationTest::itPublishesTheViewOfTheOmittedFinding
  - Qualimetrix\Tests\Reporting\Integration\OutOfScopePublicationTest::itPublishesTwoDistinctOutOfScopeOccurrencesInEveryStructuredTrace
  - Qualimetrix\Tests\Reporting\Integration\OutOfScopePublicationTest::itPublishesWhatACleanSelectionLeftOut"github"
  - Qualimetrix\Tests\Reporting\Integration\OutOfScopePublicationTest::itPublishesWhatACleanSelectionLeftOut"html"
@@ -15552,6 +15623,7 @@ Available tests:
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itIncludesShownCountInFindingsMeta
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itIncludesWorstClasses
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itIncludesWorstNamespaces
+ - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itKeepsBothViewsOfOneEdgeInViolationsAndRanking
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itKeepsLiteralPercentAndMalformedByteFileGroupsDistinct
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itKeepsOrderedFindingsAndDebtWhenMetricSectionsAreUnavailable
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itKeepsTheSummaryShapeUnderADrillDown
@@ -15819,6 +15891,7 @@ Available tests:
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Summary\TopIssuesRendererTest::itSkipsRenderingWhenLimitIsZero
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Summary\TopIssuesRendererTest::itSkipsRenderingWhenNoTopIssues
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Suppressed\SuppressedFormatterTest::itCountsEachSuppressedEntryUnderItsOwnMechanism
+ - Qualimetrix\Tests\Reporting\Unit\Formatter\Suppressed\SuppressedFormatterTest::itKeepsTheViewOfEachSuppressedOccurrence
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Suppressed\SuppressedFormatterTest::itNamesItselfSuppressedAndDefaultsToNoGrouping
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Suppressed\SuppressedFormatterTest::itPublishesNeverMatchedSuppressorsSeparatelyFromSuppressedFindings
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Suppressed\SuppressedFormatterTest::itPublishesTheDocumentationAddressesInItsMeta

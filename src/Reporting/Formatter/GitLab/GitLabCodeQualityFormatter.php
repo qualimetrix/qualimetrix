@@ -30,12 +30,9 @@ final class GitLabCodeQualityFormatter implements FormatterInterface
 
         foreach ($report->findings as $finding) {
             $issues[] = [
-                // The Code Climate spec has no field for the accepted level, so
-                // a measured breach (ADR 0017) carries it in the free-text
-                // description — the fingerprint below still hashes the
-                // unmodified $finding->message, so it stays stable across
-                // the run where a breach first appears.
-                'description' => PublishedFinding::locatedMessage($finding),
+                // Code Climate has no view or accepted-level field. The fingerprint
+                // uses the occurrence key independently of this description.
+                'description' => PublishedFinding::interchangeMessage($finding),
                 'check_name' => $finding->code,
                 'fingerprint' => $this->generateFingerprint($finding),
                 'severity' => $this->mapSeverity($finding->severity),

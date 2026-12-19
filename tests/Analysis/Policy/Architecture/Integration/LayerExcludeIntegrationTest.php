@@ -40,7 +40,7 @@ use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
  * self-allow-only, a {@code source → marker} edge produces a finding iff
  * the source class is actually assigned to a non-{@code marker} layer.
  * Excluded classes (those filtered by the exclude clause) fall outside
- * every layer under {@code coverage-gap: ignore} and produce no finding —
+ * every layer under {@code coverage: ignore} and produce no finding —
  * that absence is the evidence of correct exclusion.
  */
 #[Group('integration')]
@@ -171,7 +171,7 @@ final class LayerExcludeIntegrationTest extends TestCase
                 service: []
                 'module-{m}': []
                 marker: []
-              coverage-gap: ignore
+              coverage: ignore
             YAML);
 
         try {
@@ -275,7 +275,7 @@ final class LayerExcludeIntegrationTest extends TestCase
                 'module-{m}' => [],
                 'marker' => [],
             ],
-            'coverage-gap' => 'ignore',
+            'coverage' => 'ignore',
         ];
     }
 

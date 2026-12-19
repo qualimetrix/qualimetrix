@@ -1,17 +1,17 @@
 --- candidate
 +++ reference (mapped)
 @@ -1,1 +1,1 @@
--visible 900
-+visible 782
+-visible 899
++visible 900
 @@ -16,4 +16,4 @@
--Hints: --detail to list violations (up to 200; --detail=all for every one) | declare architecture layers to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
+-Hints: --detail to list violations (up to 200; --detail=all for every one) | declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
 -Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
 -
--invocation-format:summary 900
-+Hints: --detail to list violations (up to 200; --detail=all for every one) | --format=html -o report.html for full report
+-invocation-format:summary 899
++Hints: --detail to list violations (up to 200; --detail=all for every one) | declare architecture layers to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
 +Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
 +
-+invocation-format:summary 782
++invocation-format:summary 900
 @@ -34,1 +34,1 @@
--Hints: --detail to list violations (up to 200; --detail=all for every one) | declare architecture layers to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
-+Hints: --detail to list violations (up to 200; --detail=all for every one) | --format=html -o report.html for full report
+-Hints: --detail to list violations (up to 200; --detail=all for every one) | declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
++Hints: --detail to list violations (up to 200; --detail=all for every one) | declare architecture layers to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report

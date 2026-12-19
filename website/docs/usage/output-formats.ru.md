@@ -8,6 +8,12 @@ bin/qmx check src/ --format=<формат>
 
 ---
 
+## Представление в архитектурных находках
+
+В записях находок Qualimetrix (включая рейтинги, подавленные находки, идентификаторы вне охвата и данные HTML) есть `view`: имя вроде `default` или `null` вне политики слоёв. В SARIF это `results[].properties.view`. GitHub, GitLab и Checkstyle сохраняют идентификаторы правил и добавляют перед сообщениями слоёв `View "default": ` или соответствующее имя. Обычные сообщения обходятся без префикса только при единственном представлении `default`.
+
+При наличии данных обычные правила слоёв ведут подсчёт по каждому представлению: события зависимостей для каждого активного правила связей, логические классы для подсчёта неназначенных, пары по приоритету для пересечений, записанные исключения и имена типов, одна сводка сомнительных назначений на представление. При отсутствии данных каждый затронутый канал фиксирует одно воздержание за прогон. Пустой граф даёт ноль событий зависимостей.
+
 ## summary (по умолчанию)
 
 Обзор здоровья проекта с оценками, худшими нарушителями и сводкой нарушений. Это вывод CLI по умолчанию, предназначенный для быстрой оценки состояния проекта.
@@ -76,7 +82,7 @@ Top issues by impact
          complexity.ccn: Cyclomatic complexity: 13 (threshold: 10) — too many code paths (OrderRepository::findByCriteria)
 82 violations (19 errors, 63 warnings) | Tech debt: 6h 20min (54.3 min/kLOC to fix)
 
-Hints: --detail to list violations (up to 200; --detail=all for every one) | --namespace='subtree:App\Billing\Invoice' to drill down | declare architecture layers to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
+Hints: --detail to list violations (up to 200; --detail=all for every one) | --namespace='subtree:App\Billing\Invoice' to drill down | declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
 Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
 ```
 
@@ -365,6 +371,7 @@ JSON из конфигурации следует тому же пути. Дру
             "subject": "declaration:callable:App\\Service\\UserService::calculate@src/Service/UserService.php",
             "symbol": "App\\Service\\UserService::calculate",
             "channel": "complexity.ccn",
+            "view": null,
             "occurrence": null,
             "edge": null,
             "namespace": "App\\Service",
@@ -392,6 +399,7 @@ JSON из конфигурации следует тому же пути. Дру
             "subject": "declaration:callable:App\\Service\\UserService::calculate@src/Service/UserService.php",
             "symbol": "App\\Service\\UserService::calculate",
             "channel": "complexity.ccn",
+            "view": null,
             "occurrence": null,
             "edge": null,
             "namespace": "App\\Service",
@@ -485,7 +493,7 @@ SARIF дополнительно использует уведомление и�
 
 
 `json.violations`, `json.topIssues` и HTML используют одинаковые ключи находки:
-`file`, `line`, `symbol`, `channel`, `subject`, `occurrence`, `edge`, `namespace`, `namespaces`,
+`file`, `line`, `symbol`, `channel`, `subject`, `view`, `occurrence`, `edge`, `namespace`, `namespaces`,
 `rule`, `code`, `severity`, `message`, `recommendation`, `metricValue`, `threshold`,
 `techDebtMinutes`, `acceptedLevel`, `baselineVerdict`, `baselineReason`.
 В HTML используй `rule/code/symbol` вместо `ruleName/violationCode/symbolPath`.
@@ -503,7 +511,7 @@ SARIF дополнительно использует уведомление и�
 неймспейсами входит в одну отсортированную группу и не дублируется.
 
 `outOfScope` добавляет `identities`: мультимножество `channel`, `subject`,
-`occurrence`, `edge` и `severity`, сохраняющее отдельные occurrences.
+`view`, `occurrence`, `edge` и `severity`, сохраняющее отдельные occurrences.
 JSON и metrics используют `violationCount/errorCount/warningCount/infoCount`.
 SARIF передаёт идентичности в уведомлении; GitHub сохраняет `::notice`.
 Health печатает счётчики выбранных находок и находок вне области даже без scores.
@@ -728,7 +736,7 @@ SARIF (Static Analysis Results Interchange Format) 2.1.0. Стандартный
 
 **Когда использовать:** Вкладка Security на GitHub, VS Code (с расширением SARIF Viewer), JetBrains IDE, Azure DevOps.
 
-SARIF 2.1.0: `runs[].results[]` с `ruleId`, `ruleIndex` (позиция правила в `tool.driver.rules`), `level` (error/warning/note), `message.text`, `partialFingerprints.primaryLocationLineHash`, и `locations[].physicalLocation.{artifactLocation.{uri,uriBaseId}, region.{startLine,startColumn}}`. `locations` есть не у каждой записи: у находки уровня проекта без позиции в исходнике (например, `architecture.unreachable-layer`) массива `locations` вообще нет.
+SARIF 2.1.0: `runs[].results[]` с `ruleId`, `ruleIndex` (позиция правила в `tool.driver.rules`), `level` (error/warning/note), `message.text`, `properties.view`, `partialFingerprints.primaryLocationLineHash` и `locations[].physicalLocation.{artifactLocation.{uri,uriBaseId}, region.{startLine,startColumn}}`. `locations` есть не у каждой записи: у находки уровня проекта без позиции в исходнике (например, `architecture.unreachable-layer`) массива `locations` вообще нет.
 
 `runs[].invocations[0]` сообщает `executionSuccessful` (см. таблицу coverage ниже), а `runs[].originalUriBaseIds` объявляет базу `%SRCROOT%`, на которую ссылается каждый `artifactLocation.uriBaseId`, разрешая её в корень анализируемого проекта как `file://`-URI. Каждый `artifactLocation.uri` — относительная ссылка в процентной кодировке (пробел — `%20`, `#` — `%23`), закодированная так же, как эта база. Связанное место без файла несёт `message` и не несёт `physicalLocation`.
 
@@ -780,6 +788,9 @@ SARIF 2.1.0: `runs[].results[]` с `ruleId`, `ruleIndex` (позиция пра�
                     "level": "error",
                     "message": {
                         "text": "Cyclomatic complexity is 15, max allowed is 10"
+                    },
+                    "properties": {
+                        "view": null
                     },
                     "partialFingerprints": {
                         "primaryLocationLineHash": "complexity.ccn:declaration:callable:App\\Service\\UserService::calculate@src/Service/UserService.php:4e6e45ba70fb46d4"
@@ -1055,7 +1066,7 @@ xdg-open report.html  # Linux
 (metadata producers).
 
 Каждая запись `suppressed` несёт идентичность, которую публикует `json`, —
-`channel` (здесь это код находки), `subject`, `occurrence`, `edge`, — чтобы её
+`channel` (здесь это код находки), `subject`, `view`, `occurrence`, `edge`, — чтобы её
 можно было машинно сопоставить с записью `json`, и `message` и `recommendation`
 находки под теми же ключами, что в `json`. Полей `metricValue`, `threshold`,
 `techDebtMinutes` и `acceptedLevel` в ней нет: формат проверяет, что удержало
@@ -1110,6 +1121,7 @@ xdg-open report.html  # Linux
             "suppressor": "src/Infrastructure/Ast/CachedFileParser.php:15",
             "rule": "code-smell.empty-catch",
             "channel": "code-smell.empty-catch",
+            "view": null,
             "subject": "aggregate:file:src/Infrastructure/Ast/CachedFileParser.php",
             "occurrence": "6f1c0e9b2a4d7e35",
             "edge": null,
@@ -1125,6 +1137,7 @@ xdg-open report.html  # Linux
             "suppressor": "code-smell.constructor-overinjection",
             "rule": "code-smell.constructor-overinjection",
             "channel": "code-smell.constructor-overinjection",
+            "view": null,
             "subject": "declaration:callable:Qualimetrix\\Analysis\\Run\\Contract\\Collection\\SuccessfulFileProcessing::__construct@src/Analysis/Run/Contract/Collection/SuccessfulFileProcessing.php",
             "occurrence": null,
             "edge": null,

@@ -1,0 +1,9 @@
+--- candidate
++++ reference (mapped)
+@@ -290,6 +290,0 @@
+-            "producer": "architecture.internal-access",
+-            "reason": "filtered",
+-            "statement": "only_rules: [complexity.ccn, design.god-class, design.data-class, annotation.directive]",
+-            "layer": "configuration file \"qmx.yaml\""
+-        },
+-        {

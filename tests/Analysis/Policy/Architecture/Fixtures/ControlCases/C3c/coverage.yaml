@@ -5,7 +5,7 @@ rules:
   architecture.unassigned-class:
     mode: warn
 architecture:
-  coverage-gap: error
+  coverage: error
   layers:
     - name: "orders"
       patterns: ['App\Orders']

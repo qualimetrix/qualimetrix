@@ -63,7 +63,7 @@ final class BaselineAcceptNewTest extends TestCase
               allow:
                 app: []
                 domain: []
-              coverage-gap: ignore
+              coverage: ignore
             YAML);
         chdir($this->root);
     }

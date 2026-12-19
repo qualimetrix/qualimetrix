@@ -28,8 +28,6 @@ use Qualimetrix\Analysis\Finding\Contract\Selection\CellSwitch;
 use Qualimetrix\Analysis\Finding\Contract\Selection\SelectionCellAddress;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Finding\Population\PopulationSession;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ExcludeSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
@@ -42,13 +40,17 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\UnmatchedTypeOccurrence;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\UnmatchedTypeDiagnostic;
+use Qualimetrix\Analysis\Policy\Architecture\Observation\ClassWalkEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\Observation\EdgeWalkEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
 #[CoversClass(UnmatchedTypeDiagnostic::class)]
 #[CoversClass(UnmatchedTypeOccurrence::class)]
-#[CoversClass(ArchitectureConfiguration::class)]
+#[CoversClass(ViewDefinition::class)]
 #[CoversClass(LayerEvidence::class)]
 final class UnmatchedTypeDiagnosticTest extends TestCase
 {
@@ -258,17 +260,11 @@ final class UnmatchedTypeDiagnosticTest extends TestCase
         $registry = new LayerRegistry($definitions);
         $registry->contextFactory()->bindGraph(self::createStub(DependencyGraphInterface::class), $classes, $install ? static fn(string $fqn): bool => false : null);
 
+        $sets = ['matched' => [], 'excluded' => [], 'unanswered' => [], 'undecided' => [], 'contended' => [], 'ownsIfExcluded' => []];
         return new LayerEvidence(
-            new ArchitectureConfiguration($registry, new LayerPolicy([]), CoverageMode::Ignore, $entries),
-            [],
-            [],
-            ['matched' => [], 'excluded' => [], 'unanswered' => [], 'undecided' => [], 'contended' => [], 'ownsIfExcluded' => []],
-            [],
-            ['classes' => [], 'analysed' => 0],
-            ['sourceEdges' => 0, 'targetEdges' => 0, 'classes' => [], 'undecidable' => [], 'undecidableOutsidePaths' => [], 'doubted' => [], 'doubtedOutsidePaths' => []],
-            [],
-            [],
-            [],
+            new ViewDefinition($registry, new LayerPolicy([]), CoverageMode::Ignore, $entries),
+            new ClassWalkEvidence([], $sets, [], [], [], [], [], [], []),
+            new EdgeWalkEvidence([], [], ['sourceEdges' => 0, 'targetEdges' => 0, 'classes' => [], 'undecidable' => [], 'doubted' => []], [], $sets, []),
         );
     }
 }

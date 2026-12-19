@@ -8,11 +8,13 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessRule;
 use Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ControlCaseRun;
 
 #[CoversClass(LayerViolationRule::class)]
+#[CoversClass(InternalAccessRule::class)]
 #[CoversClass(CheckCommand::class)]
 final class DeclaredBoundariesTest extends TestCase
 {
@@ -22,22 +24,23 @@ final class DeclaredBoundariesTest extends TestCase
     /** @return iterable<string, array{string, list<array{string, string, string, string, string, int}>}> */
     public static function boundaries(): iterable
     {
-        $tariff = [self::CHANNEL, '', 'App\Billing\TariffPolicy', 'class:App\Orders\SurchargeRule', 'property_type', 9];
+        $tariff = [self::CHANNEL, 'default', 'App\Billing\TariffPolicy', 'class:App\Orders\SurchargeRule', 'property_type', 9];
         yield 'C1a mutual subjects without a class cycle' => ['C1a', [$tariff]];
         yield 'C1c triangle' => ['C1c', [
-            [self::CHANNEL, '', 'App\Shipping\Fee', 'class:App\Billing\Amount', 'property_type', 29],
+            [self::CHANNEL, 'default', 'App\Shipping\Fee', 'class:App\Billing\Amount', 'property_type', 29],
         ]];
         yield 'C1d two cycles sharing orders' => ['C1d', [
             $tariff,
-            [self::CHANNEL, '', 'App\Shipping\Fee', 'class:App\Orders\SurchargeRule', 'property_type', 34],
+            [self::CHANNEL, 'default', 'App\Shipping\Fee', 'class:App\Orders\SurchargeRule', 'property_type', 34],
         ]];
         yield 'C1e unassigned bridge' => ['C1e', []];
         yield 'C1f cross-instance glob' => ['C1f', []];
-        yield 'C2a role and subject cross product' => ['C2a', [
-            [self::CHANNEL, '', 'App\Commerce\Billing\Domain\Amount', 'class:App\Commerce\Orders\Api\Checkout', 'property_type', 9],
+        yield 'C2a independent role and subject views' => ['C2a', [
+            [self::CHANNEL, 'roles', 'App\Commerce\Billing\Domain\Amount', 'class:App\Commerce\Orders\Api\Checkout', 'property_type', 9],
+            [self::CHANNEL, 'subjects', 'App\Commerce\Billing\Domain\Amount', 'class:App\Commerce\Orders\Api\Checkout', 'property_type', 9],
         ]];
-        yield 'C5a contract before implementation' => ['C5a', [
-            [self::CHANNEL, '', 'App\Orders\Checkout', 'class:App\Billing\Internal\Calculator', 'property_type', 10],
+        yield 'C5a only the contract is exposed' => ['C5a', [
+            ['architecture.internal-access', 'default', 'App\Orders\Checkout', 'class:App\Billing\Internal\Calculator', 'property_type', 10],
         ]];
         yield 'C5b mutual ports' => ['C5b', []];
     }
@@ -53,6 +56,12 @@ final class DeclaredBoundariesTest extends TestCase
         $actual = $outcome->findings;
         sort($actual);
         self::assertSame($expected, $actual);
+        if ($case === 'C5a') {
+            self::assertEqualsCanonicalizing([
+                'App\Billing\Contract\AmountQuery',
+                'App\Billing\Internal\Calculator',
+            ], array_column($run->graph(self::ROOT . $case, 'qmx.yaml')['edges'], 'to'));
+        }
         if ($expected === []) {
             $edges = $run->graph(self::ROOT . $case, 'qmx.yaml')['edges'];
             self::assertCount($case === 'C1e' ? 3 : 2, $edges);
@@ -80,7 +89,7 @@ final class DeclaredBoundariesTest extends TestCase
         ];
         self::assertCount(\count($relations), $outcome->findings);
         foreach ($relations as $kind => [$target, $line, $description]) {
-            $tuple = [self::CHANNEL, '', 'App\Billing\Amount', 'class:App\\Orders\\' . $target, $kind, $line];
+            $tuple = [self::CHANNEL, 'default', 'App\Billing\Amount', 'class:App\\Orders\\' . $target, $kind, $line];
             $index = array_search($tuple, $outcome->findings, true);
             self::assertIsInt($index, $kind);
             self::assertStringContainsString(', ' . $description . ')', $outcome->diagnostics[$index]['message']);

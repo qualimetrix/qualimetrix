@@ -1,44 +1,80 @@
 --- candidate
 +++ reference (mapped)
 @@ -1,1 +1,1 @@
--visible 13845
-+visible 13657
-@@ -20,4 +20,4 @@
--                                "text": "Detects circular dependencies between classes. For declared layer boundaries, see architecture.layer-violation."
--                            },
--                            "fullDescription": {
--                                "text": "Detects circular dependencies between classes. For declared layer boundaries, see architecture.layer-violation."
-+                                "text": "Detects circular dependencies between classes"
-+                            },
-+                            "fullDescription": {
-+                                "text": "Detects circular dependencies between classes"
-@@ -34,4 +34,4 @@
--                                "text": "Checks dependencies between declared layers against the allow list. For class cycles, see architecture.circular-dependency."
--                            },
--                            "fullDescription": {
--                                "text": "Checks dependencies between declared layers against the allow list. For class cycles, see architecture.circular-dependency."
-+                                "text": "Detects dependencies between layers that are not explicitly allowed by the architecture policy."
-+                            },
-+                            "fullDescription": {
-+                                "text": "Detects dependencies between layers that are not explicitly allowed by the architecture policy."
-@@ -298,1 +298,1 @@
--invocation-format:sarif 13845
-+invocation-format:sarif 13657
-@@ -317,4 +317,4 @@
--                                "text": "Detects circular dependencies between classes. For declared layer boundaries, see architecture.layer-violation."
--                            },
--                            "fullDescription": {
--                                "text": "Detects circular dependencies between classes. For declared layer boundaries, see architecture.layer-violation."
-+                                "text": "Detects circular dependencies between classes"
-+                            },
-+                            "fullDescription": {
-+                                "text": "Detects circular dependencies between classes"
-@@ -331,4 +331,4 @@
--                                "text": "Checks dependencies between declared layers against the allow list. For class cycles, see architecture.circular-dependency."
--                            },
--                            "fullDescription": {
--                                "text": "Checks dependencies between declared layers against the allow list. For class cycles, see architecture.circular-dependency."
-+                                "text": "Detects dependencies between layers that are not explicitly allowed by the architecture policy."
-+                            },
-+                            "fullDescription": {
-+                                "text": "Detects dependencies between layers that are not explicitly allowed by the architecture policy."
+-visible 14527
++visible 13845
+@@ -83,3 +83,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -97,5 +94,2 @@
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.layer-violation:declaration:class:Corpus\\Utf8\\Public\\K%FF@src/First.php:2500f97e1cf77dd6:new:class:Corpus\\Utf8\\Private\\W%FFX"
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "architecture.layer-violation:declaration:class:Corpus\\Utf8\\Public\\K%FF@src/First.php:5c6820f04a5a2275:new:class:Corpus\\Utf8\\Private\\W%FFX"
+@@ -125,5 +119,2 @@
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.layer-violation:declaration:class:Corpus\\Utf8\\Public\\K%FE@src/Second.php:6ac9765200d5e4bb:new:class:Corpus\\Utf8\\Private\\W%FFX"
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "architecture.layer-violation:declaration:class:Corpus\\Utf8\\Public\\K%FE@src/Second.php:a37a119ebcae1f7d:new:class:Corpus\\Utf8\\Private\\W%FFX"
+@@ -152,3 +143,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -181,3 +169,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -208,3 +193,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -254,3 +236,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -319,1 +298,1 @@
+-invocation-format:sarif 14527
++invocation-format:sarif 13845
+@@ -401,3 +380,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -415,5 +391,2 @@
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.layer-violation:declaration:class:Corpus\\Utf8\\Public\\K%FF@src/First.php:2500f97e1cf77dd6:new:class:Corpus\\Utf8\\Private\\W%FFX"
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "architecture.layer-violation:declaration:class:Corpus\\Utf8\\Public\\K%FF@src/First.php:5c6820f04a5a2275:new:class:Corpus\\Utf8\\Private\\W%FFX"
+@@ -443,5 +416,2 @@
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.layer-violation:declaration:class:Corpus\\Utf8\\Public\\K%FE@src/Second.php:6ac9765200d5e4bb:new:class:Corpus\\Utf8\\Private\\W%FFX"
++                    "partialFingerprints": {
++                        "primaryLocationLineHash": "architecture.layer-violation:declaration:class:Corpus\\Utf8\\Public\\K%FE@src/Second.php:a37a119ebcae1f7d:new:class:Corpus\\Utf8\\Private\\W%FFX"
+@@ -470,3 +440,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -499,3 +466,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -526,3 +490,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -572,3 +533,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null

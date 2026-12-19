@@ -19,6 +19,30 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 final class TemplateLayerDefinitionTest extends TestCase
 {
     #[Test]
+    public function itRefusesNewBindingsInExposes(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('exposes clause references undeclared variable(s) "tenant"');
+        new TemplateLayerDefinition(
+            'domain-{module}',
+            new MembershipSpec(['App\\{module}\\**']),
+            exposedPatterns: ['App\\{module}\\{tenant}\\Api'],
+        );
+    }
+
+    #[Test]
+    public function itValidatesExposureSyntaxBeforeAnyTupleIsObserved(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('exposes pattern');
+        new TemplateLayerDefinition(
+            'domain-{module}',
+            new MembershipSpec(['App\\{module}\\**']),
+            exposedPatterns: ['App\\{module'],
+        );
+    }
+
+    #[Test]
     public function itCollectsTheSingleVariableFromNameAndPatterns(): void
     {
         $template = new TemplateLayerDefinition(

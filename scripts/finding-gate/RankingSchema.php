@@ -30,10 +30,22 @@ final readonly class RankingSchema
             || preg_match('~\\$result\\[\\] = \\[\\n(.*?)\\n {12}\\];~s', $body, $literal) !== 1) {
             throw new GateError('The ranked publisher requires one recognized array literal.');
         }
-        preg_match_all("~^ {16}'([^']+)' => ~m", $literal[1], $keys);
-        preg_match_all('~^ {16}\\S~m', $literal[1], $members);
-        $fields = $keys[1];
-        if ($fields === [] || \count($fields) !== \count($members[0]) || \count(array_unique($fields)) !== \count($fields)) {
+        $entries = $literal[1];
+        $spread = "\n" . '                ...$record,';
+        $projection = [];
+        if (str_ends_with($entries, $spread)) {
+            $assignment = '$record = $this->findingSection->formatFinding($finding, $context, $report->fileNamespaces);';
+            if (!str_contains($body, $assignment . "\n            " . '$result[] = [')
+                || !str_contains(Fs::read($treeRoot . '/src/Reporting/Formatter/Json/JsonFindingSection.php'), 'return $this->record->of($finding, $context, $fileNamespaces);')) {
+                throw new GateError('The ranked record spread requires the physical finding publisher.');
+            }
+            $projection = EquivalenceTuple::derive($treeRoot)->fields;
+            $entries = substr($entries, 0, -\strlen($spread));
+        }
+        preg_match_all("~^ {16}'([^']+)' => ~m", $entries, $keys);
+        preg_match_all('~^ {16}\\S~m', $entries, $members);
+        $fields = [...$keys[1], ...$projection];
+        if ($fields === [] || \count($keys[1]) !== \count($members[0]) || \count(array_unique($fields)) !== \count($fields)) {
             throw new GateError('The ranked publisher has an unknown or duplicate field expression.');
         }
         return new self($fields);

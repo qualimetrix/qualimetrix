@@ -11,14 +11,18 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedDocument;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedOpaqueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureConfigurationWarning;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
+use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 
 /**
  * Converts the resolved {@code architecture:} section into a typed
- * {@see ArchitectureFactoryResult} carrying the {@see ArchitectureConfiguration}
+ * {@see ArchitectureFactoryResult} carrying the {@see ViewSet}
  * and any non-fatal warnings.
  *
  * Schema (declaration-order matching, first match wins):
@@ -32,7 +36,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
  *       patterns: ['App\Repository\**']
  *   allow:
  *     controller: [repository]
- *   coverage-gap: ignore
+ *   coverage: ignore
  * ```
  *
  * `layers` is an **ordered list**; the first layer whose patterns match a class
@@ -49,7 +53,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
  * 2. Runs the validators in a deterministic order
  *    ({@see LayersValidator} → {@see AllowValidator} →
  *    {@see ExactAllowCycleValidator} → {@see CoverageValidator}).
- * 3. Assembles the typed {@see ArchitectureConfiguration} and returns it
+ * 3. Assembles the typed {@see ViewDefinition} and returns it
  *    together with the warning values.
  *
  * Every refusal names the configuration layer that wrote the refused value,
@@ -101,44 +105,95 @@ final class ArchitectureConfigurationFactory
 
     private function fromSection(SectionSpot $section): ArchitectureFactoryResult
     {
-        if (!$section->isWritten()) {
-            return new ArchitectureFactoryResult(
-                new ArchitectureConfiguration(
-                    new LayerRegistry([]),
-                    new LayerPolicy([]),
-                    CoverageMode::Ignore,
-                ),
-            );
+        $limit = CarriedValueForm::maxExpandedLayers($section->child('max_expanded_layers'));
+        $named = $section->child('views');
+        $warnings = [];
+        if (!$named->isWritten()) {
+            $default = $this->view('default', $section, $warnings);
+            return new ArchitectureFactoryResult(new ViewSet($default->isEmpty() ? [] : [$default], $limit), $warnings);
         }
 
+        foreach (['layers', 'allow', 'coverage'] as $key) {
+            $other = $section->child($key);
+            if ($other->isWritten()) {
+                throw SectionSpot::refusalAcross([$other, $named], \sprintf(
+                    'Cannot combine "%s" with "architecture.views". Move the single-view settings into a named view.',
+                    $other->display(),
+                ));
+            }
+        }
+
+        $definitions = [];
+        foreach ($named->keys() as $name) {
+            $definitions[$name] = $this->view($name, $named->child($name), $warnings);
+        }
+        self::validateRefinements($named, $definitions);
+
+        return new ArchitectureFactoryResult(new ViewSet(array_values($definitions), $limit), $warnings);
+    }
+
+    /** @param array<string,ViewDefinition> $definitions */
+    private static function validateRefinements(SectionSpot $named, array $definitions): void
+    {
+        $done = [];
+        foreach ($definitions as $name => $definition) {
+            $path = [];
+            $current = $name;
+            while (!isset($done[$current]) && ($parent = $definitions[$current]->refines()) !== null) {
+                $path[$current] = true;
+                $link = $named->child($current)->child('refines');
+                if (!isset($definitions[$parent])) {
+                    throw $link->refusal(\sprintf('%s: unknown view "%s".', $link->display(), $parent));
+                }
+                if (isset($path[$parent])) {
+                    throw $link->refusal(\sprintf('%s: refinement cycle: %s.', $link->display(), implode(' -> ', [...array_keys($path), $parent])));
+                }
+                $current = $parent;
+            }
+            $done += $path;
+        }
+    }
+
+    /** @param list<ArchitectureConfigurationWarning> $warnings */
+    private function view(string $name, SectionSpot $section, array &$warnings): ViewDefinition
+    {
         $layers = $section->child('layers');
         $entries = $this->layersValidator->validate($layers);
         $initialRegistry = self::buildInitialRegistry($entries, $layers);
 
-        $warnings = [];
+        $localWarnings = [];
         $allow = $section->child('allow');
         $allowEntries = $this->allowValidator->validate(
             $allow,
             self::collectAllReferenceableNames($entries),
-            $warnings,
+            $localWarnings,
         );
-        $this->exactAllowCycleValidator->validate($allowEntries, $allow);
+        foreach ($localWarnings as $warning) {
+            $warnings[] = new ArchitectureConfigurationWarning($warning->message, ['view' => $name, ...$warning->context]);
+        }
+        $acyclic = $section->child('acyclic')->value() !== false;
+        if ($acyclic) {
+            $this->exactAllowCycleValidator->validate($allowEntries, $allow);
+        }
 
-        $coverageGap = $section->child('coverage-gap');
-        $coverage = $this->coverageValidator->validate($coverageGap);
-        $this->coverageValidator->rejectModeWithNothingToJudge($coverage, $entries, $coverageGap, $layers);
-        $maxExpandedLayers = CarriedValueForm::maxExpandedLayers($section->child('max_expanded_layers'));
+        $coverageSpot = $section->child('coverage');
+        $coverage = $this->coverageValidator->validate($coverageSpot);
+        $this->coverageValidator->rejectModeWithNothingToJudge($coverage, $entries, $coverageSpot, $layers);
+        if ($entries === [] && ($layers->isWritten() || $section->path !== [ArchitectureSection::KEY])) {
+            throw $layers->refusal($layers->display() . ' requires at least one layer.');
+        }
 
-        return new ArchitectureFactoryResult(
-            new ArchitectureConfiguration(
-                registry: $initialRegistry,
-                policy: new LayerPolicy($allowEntries),
-                coverage: $coverage,
-                entries: $entries,
-                maxExpandedLayers: $maxExpandedLayers,
-                layerWriters: $layers->isWritten() ? $layers->writers() : null,
+        return new ViewDefinition(
+            registry: $initialRegistry,
+            policy: new LayerPolicy($allowEntries),
+            coverage: $coverage,
+            entries: $entries,
+            layerWriters: $layers->isWritten() ? $layers->writers() : null,
+            named: $section->path === [ArchitectureSection::KEY] ? null : new NamedView(
+                $name,
+                $acyclic,
+                $section->child('refines')->value(),
             ),
-            $warnings,
         );
     }
 
@@ -146,7 +201,7 @@ final class ArchitectureConfigurationFactory
      * Builds the registry seeded with the static-only subset of entries.
      * Templates are deferred to {@see \Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerExpansionStage}
      * (runtime expansion); if the config has no templates the registry is
-     * already the final one and {@see ArchitectureConfiguration::hasTemplates()}
+     * already the final one and {@see ViewDefinition::hasTemplates()}
      * returns false.
      *
      * @param list<LayerDefinition|TemplateLayerDefinition> $entries
@@ -163,7 +218,7 @@ final class ArchitectureConfigurationFactory
         try {
             return new LayerRegistry($staticLayers);
         } catch (InvalidArgumentException $e) {
-            throw $layers->refusal(\sprintf('architecture.layers: %s', $e->getMessage()));
+            throw $layers->refusal(\sprintf('%s: %s', $layers->display(), $e->getMessage()));
         }
     }
 

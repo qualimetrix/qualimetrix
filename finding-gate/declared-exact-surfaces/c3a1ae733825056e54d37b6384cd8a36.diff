@@ -1,0 +1,25 @@
+--- candidate
++++ reference (mapped)
+@@ -1,15 +1,7 @@
+-visible 395
+-<?xml version="1.0" encoding="UTF-8"?>
+-<checkstyle version="3.0">
+-  <file name="src/Client.php">
+-    <error line="11" severity="warning" message="View &quot;default&quot;: Layer &quot;client&quot; depends on a class that layer &quot;service&quot; does not expose (Corpus\Access\Client → Corpus\Access\Service, instantiates)" source="qmx.architecture.internal-access"/>
+-  </file>
+-</checkstyle>
+-
+-invocation-format:checkstyle 395
+-<?xml version="1.0" encoding="UTF-8"?>
+-<checkstyle version="3.0">
+-  <file name="src/Client.php">
+-    <error line="11" severity="warning" message="View &quot;default&quot;: Layer &quot;client&quot; depends on a class that layer &quot;service&quot; does not expose (Corpus\Access\Client → Corpus\Access\Service, instantiates)" source="qmx.architecture.internal-access"/>
+-  </file>
+-</checkstyle>
++visible 67
++<?xml version="1.0" encoding="UTF-8"?>
++<checkstyle version="3.0"/>
++
++invocation-format:checkstyle 67
++<?xml version="1.0" encoding="UTF-8"?>
++<checkstyle version="3.0"/>

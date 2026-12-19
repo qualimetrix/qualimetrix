@@ -48,6 +48,7 @@ final class DocumentationRuleSurfaceTest extends TestCase
             'computed.health',
             'architecture.circular-dependency',
             'architecture.layer-violation',
+            'architecture.internal-access',
         ];
 
         $missing = [];
@@ -291,6 +292,7 @@ final class DocumentationRuleSurfaceTest extends TestCase
     {
         $rulesDirs = [
             self::$projectRoot . '/src/Analysis/Policy/Architecture/LayerViolation',
+            self::$projectRoot . '/src/Analysis/Policy/Architecture/InternalAccess',
             self::$projectRoot . '/src/Analysis/Policy/Architecture/LayerDeclaration',
             self::$projectRoot . '/src/Analysis/Policy/Architecture/UnassignedClass',
             self::$projectRoot . '/src/Analysis/Policy/Inline/Directive',

@@ -1,0 +1,272 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 50230
++visible 47062
+@@ -209,3 +209,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -236,3 +233,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -265,3 +259,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -292,3 +283,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -321,3 +309,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -348,3 +333,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -377,3 +359,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -404,3 +383,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -433,3 +409,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -460,3 +433,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -489,3 +459,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -516,3 +483,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -545,3 +509,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -572,3 +533,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -601,3 +559,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -628,3 +583,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -657,3 +609,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -684,3 +633,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -713,3 +659,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -740,3 +683,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -769,3 +709,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -796,3 +733,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -825,3 +759,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -852,3 +783,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -881,3 +809,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -908,3 +833,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -937,3 +859,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -964,3 +883,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -993,3 +909,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -1020,3 +933,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -1049,3 +959,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -1077,3 +984,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -1104,3 +1008,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -1141,1 +1042,1 @@
+-invocation-format:sarif 50230
++invocation-format:sarif 47062
+@@ -1349,3 +1250,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -1376,3 +1274,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -1405,3 +1300,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -1432,3 +1324,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -1461,3 +1350,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -1488,3 +1374,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -1517,3 +1400,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -1544,3 +1424,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -1573,3 +1450,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -1600,3 +1474,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -1629,3 +1500,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -1656,3 +1524,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -1685,3 +1550,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -1712,3 +1574,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -1741,3 +1600,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -1768,3 +1624,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -1797,3 +1650,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -1824,3 +1674,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -1853,3 +1700,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -1880,3 +1724,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -1909,3 +1750,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -1936,3 +1774,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -1965,3 +1800,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -1992,3 +1824,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -2021,3 +1850,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -2048,3 +1874,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -2077,3 +1900,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -2104,3 +1924,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -2133,3 +1950,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -2160,3 +1974,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null
+@@ -2189,3 +2000,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -2217,3 +2025,0 @@
+-                    "properties": {
+-                        "view": null
+-                    },
+@@ -2244,3 +2049,0 @@
+-                    },
+-                    "properties": {
+-                        "view": null

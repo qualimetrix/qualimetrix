@@ -19,11 +19,10 @@ use Qualimetrix\Infrastructure\Console\Invocation\Configuration\Diagnostics\Anal
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisPreflight;
 use Qualimetrix\Infrastructure\DependencyInjection\Configurator\ContainerConfiguratorInterface;
+use Qualimetrix\Infrastructure\DependencyInjection\Registration\EvidenceRegistration;
 use Qualimetrix\Infrastructure\DependencyInjection\RuleCatalog\RuleOptionsCompilerPass;
-use Symfony\Component\Config\FileLocator;
+use Symfony\Component\DependencyInjection\Argument\ServiceClosureArgument;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
-use Symfony\Component\DependencyInjection\Definition;
-use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 use Symfony\Component\DependencyInjection\Reference;
 
 /** Registers the Architecture policy capability and its public contracts. */
@@ -36,6 +35,7 @@ final class ArchitectureConfigurator implements ContainerConfiguratorInterface
     private const string LAYER_DECLARATION_VALIDATOR = 'Qualimetrix\\Analysis\\Policy\\Architecture\\LayerDeclaration\\LayerDeclarationValidator';
     private const string LAYER_EVIDENCE_COLLECTOR = 'Qualimetrix\\Analysis\\Policy\\Architecture\\Observation\\LayerEvidenceCollector';
     private const string LAYER_VIOLATION_RULE = 'Qualimetrix\\Analysis\\Policy\\Architecture\\LayerViolation\\LayerViolationRule';
+    private const string INTERNAL_ACCESS_RULE = 'Qualimetrix\\Analysis\\Policy\\Architecture\\InternalAccess\\InternalAccessRule';
     private const string LAYER_DECLARATION_RULE = 'Qualimetrix\\Analysis\\Policy\\Architecture\\LayerDeclaration\\LayerDeclarationRule';
     private const string UNASSIGNED_CLASS_RULE = 'Qualimetrix\\Analysis\\Policy\\Architecture\\UnassignedClass\\UnassignedClassRule';
     private const string UNASSIGNED_CLASS_LAYER_REQUIREMENT = 'Qualimetrix\\Analysis\\Policy\\Architecture\\UnassignedClass\\UnassignedClassLayerRequirement';
@@ -46,16 +46,17 @@ final class ArchitectureConfigurator implements ContainerConfiguratorInterface
 
     public function configure(ContainerBuilder $container): void
     {
-        $loader = new PhpFileLoader($container, new FileLocator($this->srcDir));
-
-        $rules = (new Definition())
-            ->setAutoconfigured(true)
-            ->setAutowired(false)
-            ->setLazy(true);
+        $loader = EvidenceRegistration::loader($container, $this->srcDir);
+        $rules = EvidenceRegistration::rules();
         $loader->registerClasses(
             $rules,
             'Qualimetrix\\Analysis\\Policy\\Architecture\\LayerViolation\\',
             $this->srcDir . '/Analysis/Policy/Architecture/LayerViolation/*Rule.php',
+        );
+        $loader->registerClasses(
+            $rules,
+            'Qualimetrix\\Analysis\\Policy\\Architecture\\InternalAccess\\',
+            $this->srcDir . '/Analysis/Policy/Architecture/InternalAccess/*Rule.php',
         );
 
         $loader->registerClasses(
@@ -115,13 +116,14 @@ final class ArchitectureConfigurator implements ContainerConfiguratorInterface
         $declarationOptions = new Reference(RuleOptionsCompilerPass::optionsServiceIdForRule(self::LAYER_DECLARATION_RULE));
         $unassignedClassOptions = new Reference(RuleOptionsCompilerPass::optionsServiceIdForRule(self::UNASSIGNED_CLASS_RULE));
 
-        // Named, because all three gates share one parameter type and a swap would
+        // Named, because all gates share one parameter type and a swap would
         // still type-check while silencing `architecture.unassigned-class`.
         $container->register(self::LAYER_EVIDENCE_COLLECTOR)
             ->setArguments([
-                '$layerViolation' => $options,
-                '$unassignedClass' => $unassignedClassOptions,
-                '$layerDeclaration' => $declarationOptions,
+                '$layerViolation' => new ServiceClosureArgument($options),
+                '$internalAccess' => new ServiceClosureArgument(new Reference(RuleOptionsCompilerPass::optionsServiceIdForRule(self::INTERNAL_ACCESS_RULE))),
+                '$unassignedClass' => new ServiceClosureArgument($unassignedClassOptions),
+                '$layerDeclaration' => new ServiceClosureArgument($declarationOptions),
                 '$processor' => new Reference(self::ARCHITECTURE_POLICY),
             ]);
 

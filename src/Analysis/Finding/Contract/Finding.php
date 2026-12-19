@@ -45,6 +45,12 @@ final readonly class Finding
         public ?string $uncomparedReason = null,
     ) {}
 
+    /** The published view must agree with the evidence used for identity. */
+    public function view(): ?string
+    {
+        return $this->occurrenceKey?->view;
+    }
+
     /**
      * The same finding, reported as a measured breach of what a baseline
      * accepted: severity raised to Error, carrying the level it was accepted

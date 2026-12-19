@@ -1,0 +1,10 @@
+{
+    "name": "finding-gate-corpus/view-refinement",
+    "description": "One subject spans two contexts.",
+    "type": "project",
+    "autoload": {
+        "psr-4": {
+            "Corpus\\Refinement\\": "src/"
+        }
+    }
+}

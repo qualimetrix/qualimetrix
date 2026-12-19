@@ -138,6 +138,7 @@ final readonly class ExecutionFingerprint
             $finding->acceptedLevel?->describe() ?? '',
             $finding->uncomparedReason ?? '',
             $finding->occurrenceKey->value ?? '',
+            $finding->occurrenceKey->view ?? '',
         ]);
     }
 

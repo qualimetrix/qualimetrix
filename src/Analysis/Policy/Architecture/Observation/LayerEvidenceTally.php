@@ -102,34 +102,4 @@ final class LayerEvidenceTally
 
         return $match;
     }
-
-    /**
-     * @param array<string, int> $into
-     * @param array<string, int> $from
-     *
-     * @return array<string, int>
-     */
-    public static function mergeHits(array $into, array $from): array
-    {
-        foreach ($from as $layer => $count) {
-            $into[$layer] = ($into[$layer] ?? 0) + $count;
-        }
-
-        return $into;
-    }
-
-    /**
-     * @param array<string, array<string, true>> $into
-     * @param array<string, array<string, true>> $from
-     *
-     * @return array<string, array<string, true>>
-     */
-    public static function mergeSymbols(array $into, array $from): array
-    {
-        foreach ($from as $layer => $symbols) {
-            $into[$layer] = ($into[$layer] ?? []) + $symbols;
-        }
-
-        return $into;
-    }
 }

@@ -11,11 +11,11 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitecturePolicyConfiguratorInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
 use Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Symbol\PhpBuiltinClassHierarchy;
@@ -83,7 +83,7 @@ final class AncestryBorderIntegrationTest extends TestCase
         // the excluded base is unknown. The class stays in `domain` and its
         // edges are judged; the doubt reaches the gap report.
         $config = self::excludeByParentConfig();
-        $config['coverage-gap'] = 'warn';
+        $config['coverage'] = 'warn';
         [$policy, $findings] = $this->analyse($config);
         $subject = SymbolPath::forClass(self::NS . '\\Domain', 'LegacyGateway');
 
@@ -384,7 +384,7 @@ final class AncestryBorderIntegrationTest extends TestCase
     /**
      * @param array<string, mixed> $config
      *
-     * @return array{0: ArchitectureConfiguration, 1: list<Finding>}
+     * @return array{0: ViewDefinition, 1: list<Finding>}
      */
     private function analyse(array $config): array
     {
@@ -403,7 +403,7 @@ final class AncestryBorderIntegrationTest extends TestCase
             $fixture->close();
         }
 
-        $prepared = $holder->getPreparedConfiguration();
+        $prepared = $holder->getPreparedConfiguration()?->get('default');
         self::assertNotNull($prepared, 'The pipeline must have prepared the architecture policy.');
 
         return [$prepared, array_values($result->findings())];

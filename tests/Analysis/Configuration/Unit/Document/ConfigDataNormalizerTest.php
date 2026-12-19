@@ -168,12 +168,12 @@ final class ConfigDataNormalizerTest extends TestCase
     public function itReadsANullKeyInsideACopiedSubtreeAsAnUnwrittenKeyWithoutTouchingItsSiblings(): void
     {
         $result = self::document([
-            'architecture' => ['coverage-gap' => 'ignore', 'layers' => null],
+            'architecture' => ['coverage' => 'ignore', 'layers' => null],
             'coupling' => ['frameworkNamespaces' => null],
             'computed_metrics' => ['health.typing' => ['enabled' => null, 'warning' => 80]],
         ]);
 
-        self::assertSame(['coverage-gap' => 'ignore'], $result['architecture']);
+        self::assertSame(['coverage' => 'ignore'], $result['architecture']);
         self::assertArrayNotHasKey('coupling', $result);
         self::assertArrayNotHasKey('coupling.framework_namespaces', $result);
         self::assertSame(['health.typing' => ['warning' => 80]], $result['computed_metrics']);

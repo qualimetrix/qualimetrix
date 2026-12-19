@@ -8,7 +8,7 @@ computed_metrics:
   health.maintainability: { enabled: false }
   health.overall: { enabled: false }
 architecture:
-  coverage-gap: error
+  coverage: error
   layers:
     - name: domain
       patterns: ['Corpus\AttributeArgumentEdges\Domain\**']

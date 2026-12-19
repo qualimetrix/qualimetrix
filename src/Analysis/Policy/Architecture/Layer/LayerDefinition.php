@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer;
 
+use InvalidArgumentException;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
 
 /**
@@ -41,6 +42,9 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
  */
 final readonly class LayerDefinition
 {
+    /** @var list<CapturePattern>|null */
+    private ?array $exposedPatterns;
+
     /**
      * Strict regex applied to names declared directly in YAML (lowercase,
      * hyphens, underscores, digits). Keeps user-written
@@ -78,8 +82,10 @@ final readonly class LayerDefinition
      *                            must judge every instance the template
      *                            produced together, and after expansion the
      *                            instances are the only objects left.
+     * @param list<string>|null $exposedPatterns Omission exposes every member; an empty list exposes none.
      *
-     * @throws InvalidLayerDefinitionException If the name is invalid.
+     * @throws InvalidLayerDefinitionException If the name is invalid or a concrete pattern contains a capture.
+     * @throws InvalidArgumentException If an exposure pattern is malformed.
      */
     public function __construct(
         public string $name,
@@ -87,8 +93,29 @@ final readonly class LayerDefinition
         public LayerLifecycle $lifecycle = LayerLifecycle::Active,
         bool $expanded = false,
         private ?string $declaredAs = null,
+        ?array $exposedPatterns = null,
     ) {
         self::validateName($name, $expanded);
+        if ($exposedPatterns === null) {
+            $this->exposedPatterns = null;
+
+            return;
+        }
+
+        CriterionListValidator::validate(self::class, 'exposes', $exposedPatterns);
+        $compiled = [];
+        foreach ($exposedPatterns as $pattern) {
+            $capture = CapturePattern::compile($pattern);
+            if ($capture->variableNames !== []) {
+                throw new InvalidLayerDefinitionException(\sprintf(
+                    'Layer "%s": exposes pattern "%s" cannot introduce captures.',
+                    $name,
+                    $pattern,
+                ));
+            }
+            $compiled[] = $capture;
+        }
+        $this->exposedPatterns = $compiled;
     }
 
     /**
@@ -101,15 +128,36 @@ final readonly class LayerDefinition
      * instance exists only because a tuple was observed in the analysed code,
      * so it has matched something by construction.
      *
+     * @param list<string>|null $exposedPatterns
+     *
      * @throws InvalidLayerDefinitionException If the produced name still
      *                                         violates the relaxed regex
      *                                         (e.g. binding contains a
      *                                         backslash, dot, or starts
      *                                         with a digit).
      */
-    public static function expanded(string $name, MembershipSpec $membership, ?string $declaredAs = null): self
+    public static function expanded(
+        string $name,
+        MembershipSpec $membership,
+        ?string $declaredAs = null,
+        ?array $exposedPatterns = null,
+    ): self {
+        return new self($name, $membership, expanded: true, declaredAs: $declaredAs, exposedPatterns: $exposedPatterns);
+    }
+
+    /** @return list<CapturePattern>|null */
+    public function exposes(): ?array
     {
-        return new self($name, $membership, expanded: true, declaredAs: $declaredAs);
+        return $this->exposedPatterns;
+    }
+
+    /** Call after assignment, with the same FQN spelling used for membership. */
+    public function exposesClass(string $fqn): bool
+    {
+        return $this->exposedPatterns === null || array_any(
+            $this->exposedPatterns,
+            static fn(CapturePattern $pattern): bool => $pattern->match($fqn) !== null,
+        );
     }
 
     /**

@@ -10,6 +10,7 @@ use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclarationRegistryInte
 
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelShape;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
+use Qualimetrix\Analysis\Policy\Baseline\Ceiling\BaselineCeilingStage;
 use Qualimetrix\Analysis\Policy\Baseline\Ceiling\GroupAcceptance;
 use Qualimetrix\Analysis\Policy\Baseline\Ceiling\GroupMeasurement;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\CeilingOutcome;
@@ -19,7 +20,10 @@ use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineEntryMode;
 /** Tightens one existing entry against the shared ceiling verdict. */
 final readonly class BaselineEntryTightening
 {
-    public function __construct(private ChannelDeclarationRegistryInterface $declarations) {}
+    public function __construct(
+        private ChannelDeclarationRegistryInterface $declarations,
+        private BaselineCeilingStage $ceiling,
+    ) {}
 
     /**
      * @param ?non-empty-list<Finding> $group
@@ -81,7 +85,7 @@ final readonly class BaselineEntryTightening
         }
 
         return $declarationIsOccurrence
-            ? $this->reconcileOccurrence($entry, $group)
+            ? $this->reconcileOccurrence($entry, $declaration, $group)
             : $this->reconcileMagnitude($entry, $declaration, $group);
     }
 
@@ -93,12 +97,20 @@ final readonly class BaselineEntryTightening
      *
      * @return array{BaselineEntry, BaselineEntryUpdateOutcome}
      */
-    private function reconcileOccurrence(BaselineEntry $entry, array $group): array
+    private function reconcileOccurrence(BaselineEntry $entry, ChannelDeclaration $declaration, array $group): array
     {
         $currentCount = GroupMeasurement::fromFindings($group, ChannelShape::Occurrence)->count;
 
         if (!GroupAcceptance::countWithin($currentCount, $entry->count)) {
             return [$entry, BaselineEntryUpdateOutcome::refused($entry->identity, self::worsenedReason($entry))];
+        }
+
+        // The source file can prove a visible edge, but omitted target declarations can lower its count.
+        if ($currentCount < $entry->count && $entry->identity->edge !== null && $declaration->readsRunEvidence) {
+            $reason = $this->ceiling->wholeRunIncomparabilityReason();
+            if ($reason !== null) {
+                return [$entry, BaselineEntryUpdateOutcome::notCompared($entry->identity, $reason)];
+            }
         }
 
         $written = new BaselineEntry($entry->identity, null, $currentCount, $entry->mode);

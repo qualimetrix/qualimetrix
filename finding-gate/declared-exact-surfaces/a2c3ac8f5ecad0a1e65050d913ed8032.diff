@@ -1,0 +1,44 @@
+--- candidate
++++ reference (mapped)
+@@ -1,5 +1,4 @@
+-visible 1152
+-Subject: project:
+-
+-  Channel: architecture.doubted-assignment
+-    Occurrence: c77671fafb0eee3f
++visible 1086
++Subject: project:
++
++  Channel: architecture.doubted-assignment
+@@ -12,1 +11,1 @@
+-    Occurrence: 487ea6d30989604c
++    Occurrence: 1871231a3b59e796
+@@ -19,1 +18,0 @@
+-    Occurrence: 1a6b1980c3490393
+@@ -26,1 +24,1 @@
+-    Occurrence: 8f27b3ac7f9ea6c1
++    Occurrence: 815101d44d72ae22
+@@ -33,1 +31,1 @@
+-    Occurrence: f3e4f616a0901992
++    Occurrence: 78a2268895c200f1
+@@ -40,5 +38,4 @@
+-invocation-explain 1152
+-Subject: project:
+-
+-  Channel: architecture.doubted-assignment
+-    Occurrence: c77671fafb0eee3f
++invocation-explain 1086
++Subject: project:
++
++  Channel: architecture.doubted-assignment
+@@ -51,1 +48,1 @@
+-    Occurrence: 487ea6d30989604c
++    Occurrence: 1871231a3b59e796
+@@ -58,1 +55,0 @@
+-    Occurrence: 1a6b1980c3490393
+@@ -65,1 +61,1 @@
+-    Occurrence: 8f27b3ac7f9ea6c1
++    Occurrence: 815101d44d72ae22
+@@ -72,1 +68,1 @@
+-    Occurrence: f3e4f616a0901992
++    Occurrence: 78a2268895c200f1

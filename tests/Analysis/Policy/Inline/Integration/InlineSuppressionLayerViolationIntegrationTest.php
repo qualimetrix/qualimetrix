@@ -43,7 +43,7 @@ final class InlineSuppressionLayerViolationIntegrationTest extends TestCase
                 'repository' => ['domain'],
                 'domain' => [],
             ],
-            'coverage-gap' => 'ignore',
+            'coverage' => 'ignore',
         ]);
 
         // Sanity: AnalysisPipeline must surface BOTH controllers as raw
@@ -105,7 +105,7 @@ final class InlineSuppressionLayerViolationIntegrationTest extends TestCase
                   allow:
                     source: []
                     target: []
-                  coverage-gap: ignore
+                  coverage: ignore
                 YAML);
             file_put_contents($root . '/src/Controlled.php', "<?php\nnamespace App\\Source;\n" . $sourceTag . "\nfinal class Controlled { public function make() { return new \\App\\Target\\Repository(); } }\n");
             file_put_contents($root . '/src/Plain.php', '<?php namespace App\\Source; final class Plain { public function make() { return new \\App\\Target\\Repository(); } }');

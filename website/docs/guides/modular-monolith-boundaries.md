@@ -57,33 +57,40 @@ and the subject cycle becomes visible: Orders → Billing → Orders.
 ### Not expressible yet
 
 Stage 05 adds cycle checks on groups. Today a wildcard permission can let both
-directions pass. A cycle in exact allow entries is a configuration error, even
+directions pass. By default a cycle in exact allow entries is a configuration error, even
 before the code is analysed. Unassigned classes can hide a return path: check
-`coverage-gap: error` when every edge end should have a layer.
+`coverage: error` when every edge end should have a layer.
 
 ## C2. Can I check both business ownership and technical roles?
 
-For `App\Billing\Domain\Price` using `App\Orders\Api\Quote`, C1 rejects
-Billing → Orders. Run a second configuration with these layers:
+Declare these views in `qmx.yaml`:
 
 ```yaml
 architecture:
-  layers:
-    - {name: domain, patterns: ['App\*\Domain\**']}
-    - {name: api, patterns: ['App\*\Api\**']}
-  allow:
-    api: [domain]
-    domain: []
+  views:
+    contexts:
+      layers:
+        - {name: orders, patterns: ['App\Orders\**']}
+        - {name: billing, patterns: ['App\Billing\**']}
+      allow: {orders: [billing]}
+    roles:
+      layers:
+        - {name: domain, patterns: ['App\*\Domain\**']}
+        - {name: api, patterns: ['App\*\Api\**']}
+      allow: {api: [domain]}
+    subjects:
+      refines: contexts
+      layers:
+        - {name: 'subject-{ctx}-{part}', patterns: ['App\{ctx}\{part}\**']}
+      allow: {'subject-*': [{target: 'subject-*', allow_cross_instance: true}]}
 ```
 
-Save it as `roles.yaml` and run `bin/qmx check src/ --config=roles.yaml --only-rule=architecture.layer-violation`.
-The same reference now yields `architecture.layer-violation` for domain → api.
-Keep separate baselines: the same physical edge can match an acceptance from the other run.
+```bash
+bin/qmx check src/ --only-rule=architecture.layer-violation --format=json
+bin/qmx debug:layer-assignment 'App\Billing\Domain\Price' --view=roles
+```
 
-### Not expressible yet
-
-Stage 04 adds independent named views in one run. Concatenating the lists today
-gives each class at most one winning layer.
+`App\Billing\Domain\Price` using `App\Orders\Api\Quote` gives two `architecture.layer-violation` findings: Billing → Orders in `contexts`, Domain → API in `roles`. The third view permits cross-instance access and checks containment. Accepting one finding leaves the other visible. Two separate shorthand files both use `default` and can share an acceptance accidentally.
 
 ## C3. Which part of Orders owns a class?
 
@@ -101,7 +108,7 @@ architecture:
 bin/qmx debug:layer-assignment 'App\Orders\Refunds\Refund' --format=json
 ```
 
-For an observed `Refund`, expect `assigned.layer` to be `returns`. A class in
+For an observed `Refund`, expect `views[0].assigned.layer` to be `returns`. A class in
 `App\Orders\Lines` stays in `orders`. If `Refund` references `Codes\Reason`,
 the C1 layer check reports returns → codes. Put narrower patterns first; inspect
 other matches before moving a class. In wildcard patterns include the trailing
@@ -135,25 +142,23 @@ cannot tell you which controller method ran, or whether a container loads a serv
 
 ```yaml
 architecture:
-  layers:
-    - {name: billing-contract, patterns: ['App\Billing\Contract\**']}
-    - {name: billing, patterns: ['App\Billing\**']}
-    - {name: orders, patterns: ['App\Orders\**']}
-  allow:
-    orders: [billing-contract]
-    billing: [billing-contract]
+  views:
+    contexts:
+      layers:
+        - name: 'module-{ctx}'
+          patterns: ['App\{ctx}\**']
+          exposes: ['App\{ctx}\Contract\**']
+      allow:
+        'module-*':
+          - target: 'module-*'
+            allow_cross_instance: true
 ```
 
-`Orders\Checkout` may depend on `Billing\Contract\AmountQuery`. A second
-dependency on `Billing\Internal\Calculator` produces `architecture.layer-violation`
-for orders → billing. Reversing the first two layers would hide the contract
-inside `billing` and reject both references.
+```bash
+bin/qmx check src/ --only-rule='architecture.*' --format=text
+```
 
-### Not expressible yet
-
-Stage 04 adds a public surface within a group. Today the contract has its own
-layer, so two modules can use each other's contracts without a class cycle.
-Stage 05 addresses cycles between the owning groups.
+`Orders\Checkout` may use `Billing\Contract\AmountQuery`. Calling `Billing\Internal\Calculator` through a recorded type produces `architecture.internal-access`. Each module exposes only its own contract. The wildcard permits all module pairs; `allow_cross_instance` acknowledges this breadth. For just two static layers, use `allow: {orders: [billing], billing: [orders]}` with `acyclic: false` in that view to allow mutual ports. Neither form checks group cycles at runtime. Class cycles remain independently reportable.
 
 ## C6. Will a baseline hide a new dependency?
 
@@ -177,6 +182,17 @@ dependencies inside class cycles. Today a new edge within the same cycle
 membership can leave the cycle accepted.
 
 ## C7. What if moving a class makes the check pass?
+
+Moving a class can lower namespace `coupling.cbo` even when every dependency stays in place. Check its assignment in each declared view and review the dependencies that became internal. Keep namespace thresholds if the team also wants to limit how many other namespaces each one touches. Even warnings block CI with `--fail-on=warning`.
+
+To keep class CBO checks and collect namespace metrics without enforcing namespace thresholds:
+
+```yaml
+rules:
+  coupling.cbo:
+    namespace:
+      enabled: false
+```
 
 Keep C1's config. Move `TariffPolicy` into `App\Orders`, update its namespace
 and run `bin/qmx debug:layer-assignment 'App\Orders\TariffPolicy'`. The class

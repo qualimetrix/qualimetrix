@@ -138,7 +138,7 @@ final class TemplateCriteriaExpansionIntegrationTest extends TestCase
             $fixture->close();
         }
 
-        $prepared = $holder->getPreparedConfiguration();
+        $prepared = $holder->getPreparedConfiguration()?->get('default');
         self::assertNotNull($prepared, 'The pipeline must have prepared the architecture policy.');
 
         $names = array_values(array_filter(
@@ -173,7 +173,7 @@ final class TemplateCriteriaExpansionIntegrationTest extends TestCase
                 'domain-*' => ['shared'],
                 'shared' => [],
             ],
-            'coverage-gap' => 'ignore',
+            'coverage' => 'ignore',
         ];
     }
 }

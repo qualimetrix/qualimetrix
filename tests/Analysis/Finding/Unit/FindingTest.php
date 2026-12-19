@@ -149,6 +149,17 @@ final class FindingTest extends TestCase
         $finding = self::warning();
 
         self::assertNull($finding->acceptedLevel);
+        self::assertNull($finding->view());
+    }
+
+    #[Test]
+    public function itPreservesTheDeclaredViewAcrossBaselineJudgements(): void
+    {
+        $level = new AcceptedLevel(null, 1);
+        $finding = new Finding(Location::none(), MetricSubject::aggregate(SymbolPath::forProject()), SymbolPath::forProject(), 'architecture.layer-overlap', 'architecture.layer-overlap', 'Overlap', Severity::Warning, occurrenceKey: OccurrenceKey::semantic('overlap', ['view' => 'roles']));
+
+        self::assertSame('roles', $finding->reportedAsBreach($level)->view());
+        self::assertSame('roles', $finding->reportedUncompared($level, 'outside-coverage')->view());
     }
 
     #[Test]

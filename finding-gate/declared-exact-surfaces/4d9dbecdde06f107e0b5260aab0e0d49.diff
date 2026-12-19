@@ -1,0 +1,115 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 1070
++visible 830
+@@ -11,31 +11,26 @@
+-    "policyDisabled": false,
+-    "edgeEndOnly": false,
+-    "views": [
+-        {
+-            "view": "default",
+-            "assigned": {
+-                "layer": "service-broad",
+-                "criteria": [
+-                    "pattern \"Corpus\\ScopedLayers\\Service*\""
+-                ]
+-            },
+-            "contendingMatches": [],
+-            "shadowed": [
+-                {
+-                    "layer": "service-shadow",
+-                    "criteria": [
+-                        "pattern \"Corpus\\ScopedLayers\\Service\""
+-                    ],
+-                    "reported": true
+-                }
+-            ],
+-            "shadowedBy": "service-broad",
+-            "undecided": [],
+-            "contenders": [],
+-            "chainStopsAt": [],
+-            "hasLayers": true
+-        }
+-    ]
+-}
+-
+-invocation-debug:layer-assignment:Corpus\ScopedLayers\Service 1070
++    "assigned": {
++        "layer": "service-broad",
++        "criteria": [
++            "pattern \"Corpus\\ScopedLayers\\Service*\""
++        ]
++    },
++    "contendingMatches": [],
++    "shadowed": [
++        {
++            "layer": "service-shadow",
++            "criteria": [
++                "pattern \"Corpus\\ScopedLayers\\Service\""
++            ],
++            "reported": true
++        }
++    ],
++    "shadowedBy": "service-broad",
++    "undecided": [],
++    "contenders": [],
++    "chainStopsAt": [],
++    "hasLayers": true,
++    "policyDisabled": false,
++    "edgeEndOnly": false
++}
++
++invocation-debug:layer-assignment:Corpus\ScopedLayers\Service 830
+@@ -51,28 +46,23 @@
+-    "policyDisabled": false,
+-    "edgeEndOnly": false,
+-    "views": [
+-        {
+-            "view": "default",
+-            "assigned": {
+-                "layer": "service-broad",
+-                "criteria": [
+-                    "pattern \"Corpus\\ScopedLayers\\Service*\""
+-                ]
+-            },
+-            "contendingMatches": [],
+-            "shadowed": [
+-                {
+-                    "layer": "service-shadow",
+-                    "criteria": [
+-                        "pattern \"Corpus\\ScopedLayers\\Service\""
+-                    ],
+-                    "reported": true
+-                }
+-            ],
+-            "shadowedBy": "service-broad",
+-            "undecided": [],
+-            "contenders": [],
+-            "chainStopsAt": [],
+-            "hasLayers": true
+-        }
+-    ]
++    "assigned": {
++        "layer": "service-broad",
++        "criteria": [
++            "pattern \"Corpus\\ScopedLayers\\Service*\""
++        ]
++    },
++    "contendingMatches": [],
++    "shadowed": [
++        {
++            "layer": "service-shadow",
++            "criteria": [
++                "pattern \"Corpus\\ScopedLayers\\Service\""
++            ],
++            "reported": true
++        }
++    ],
++    "shadowedBy": "service-broad",
++    "undecided": [],
++    "contenders": [],
++    "chainStopsAt": [],
++    "hasLayers": true,
++    "policyDisabled": false,
++    "edgeEndOnly": false

@@ -99,6 +99,8 @@ rules:
       - exact: src/Analysis/Finding/Contract/Channel/ChannelDeclarationRegistryInterface.php
       - exact: src/Analysis/Finding/Contract/Channel/ChannelShape.php
       - exact: src/Analysis/Finding/Contract/Finding.php
+      # Each occurrence producer supplies its own evidence to the same identity contract.
+      - exact: src/Analysis/Finding/Contract/OccurrenceKey.php
       - exact: src/Analysis/Finding/Contract/Channel/FindingChannel.php
       - exact: src/Analysis/Finding/Contract/Location.php
       - exact: src/Analysis/Finding/Contract/Population/GateInput.php

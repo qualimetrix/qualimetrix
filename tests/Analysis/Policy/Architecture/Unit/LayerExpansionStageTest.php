@@ -35,9 +35,57 @@ final class LayerExpansionStageTest extends TestCase
         $this->stage = new LayerExpansionStage();
     }
 
+    /** @param list<LayerDefinition|TemplateLayerDefinition> $entries */
+    private function expandDefault(array $entries, ClassSet $classes, int $limit): LayerExpansionResult
+    {
+        return $this->stage->expand(['default' => ['entries' => $entries, 'path' => 'architecture.layers']], $classes, $limit)['default'];
+    }
+
+    #[Test]
+    public function itChargesOnlyGeneratedInstancesAcrossViewsAndReportsTheStoppingPoint(): void
+    {
+        $template = new TemplateLayerDefinition('domain-{module}', new MembershipSpec(['App\{module}\Domain\**']));
+        $classes = self::classSet(['App\Orders\Domain\Order']);
+        $entries = [new LayerDefinition('shared', new MembershipSpec(['Shared'])), $template];
+        $views = [];
+        foreach (['contexts', 'roles', 'subjects'] as $name) {
+            $views[$name] = ['entries' => $entries, 'path' => "architecture.views.$name.layers"];
+        }
+        $results = $this->stage->expand($views, $classes, 3);
+        foreach ($results as $result) {
+            self::assertSame('domain-Orders', $result->expandedLayers[1]->name());
+        }
+
+        $this->expectException(ConfigurationRefusal::class);
+        $this->expectExceptionMessage('contexts=1, roles=1, subjects=unprocessed');
+        $this->stage->expand($views, $classes, 1);
+    }
+
     // -------------------------------------------------------------------------
     // Basic expansion: single-variable template + non-template entries
     // -------------------------------------------------------------------------
+
+    #[Test]
+    public function itDiscoversTuplesOnlyFromMembershipAndBindsExposurePerInstance(): void
+    {
+        $template = new TemplateLayerDefinition(
+            'domain-{module}',
+            new MembershipSpec(['App\\{module}\\Domain\\**']),
+            exposedPatterns: ['App\\{module}\\**\\Api'],
+        );
+        $classes = self::classSet([
+            'App\\Audit\\Domain\\Service',
+            'App\\Order\\Domain\\Api',
+            'App\\Other\\Support\\Api',
+        ]);
+
+        $layers = $this->expandDefault([$template], $classes, 2)->expandedLayers;
+
+        self::assertCount(2, $layers);
+        self::assertSame('domain-Audit', $layers[0]->name());
+        self::assertFalse($layers[0]->exposesClass('App\\Order\\Domain\\Api'));
+        self::assertTrue($layers[1]->exposesClass('App\\Order\\Domain\\Api'));
+    }
 
     #[Test]
     public function itProducesOneLayerPerObservedModuleForASingleVariableTemplate(): void
@@ -54,7 +102,7 @@ final class LayerExpansionStageTest extends TestCase
             'App\\Service\\Other',
         ]);
 
-        $result = $this->stage->expand([$template], $classes, 500);
+        $result = $this->expandDefault([$template], $classes, 500);
 
         self::assertSame([], $result->emptyTemplateNames);
         self::assertCount(2, $result->expandedLayers);
@@ -82,7 +130,7 @@ final class LayerExpansionStageTest extends TestCase
             'App\\Module\\Order\\Domain\\C',
         ]);
 
-        $result = $this->stage->expand([$template], $classes, 500);
+        $result = $this->expandDefault([$template], $classes, 500);
 
         self::assertCount(1, $result->expandedLayers);
         self::assertSame('domain-Order', $result->expandedLayers[0]->name());
@@ -106,7 +154,7 @@ final class LayerExpansionStageTest extends TestCase
             'App\\WidgetsLtd\\Module\\Reports\\Domain\\C',
         ]);
 
-        $result = $this->stage->expand([$template], $classes, 500);
+        $result = $this->expandDefault([$template], $classes, 500);
 
         $names = array_map(static fn(LayerDefinition $l): string => $l->name(), $result->expandedLayers);
 
@@ -141,7 +189,7 @@ final class LayerExpansionStageTest extends TestCase
             'App\\Module\\Audit\\Domain\\B',
         ]);
 
-        $result = $this->stage->expand([$staticBefore, $template, $staticAfter], $classes, 500);
+        $result = $this->expandDefault([$staticBefore, $template, $staticAfter], $classes, 500);
 
         $names = array_map(static fn(LayerDefinition $l): string => $l->name(), $result->expandedLayers);
         self::assertSame(['infra', 'domain-Audit', 'domain-Order', 'shared'], $names);
@@ -163,7 +211,7 @@ final class LayerExpansionStageTest extends TestCase
             'App\\Module\\Order\\Domain\\Customer',
         ]);
 
-        $result = $this->stage->expand([$template], $classes, 500);
+        $result = $this->expandDefault([$template], $classes, 500);
 
         self::assertSame([], $result->expandedLayers);
         self::assertSame(['domain-{module}'], $result->emptyTemplateNames);
@@ -190,7 +238,7 @@ final class LayerExpansionStageTest extends TestCase
         $this->expectException(ConfigurationRefusal::class);
         $this->expectExceptionMessage('architecture.max_expanded_layers ceiling of 2');
 
-        $this->stage->expand([$template], $classes, 2);
+        $this->expandDefault([$template], $classes, 2);
     }
 
     #[Test]
@@ -216,7 +264,7 @@ final class LayerExpansionStageTest extends TestCase
         ]);
 
         try {
-            $this->stage->expand([$first, $second], $classes, 3);
+            $this->expandDefault([$first, $second], $classes, 3);
             self::fail('Expected ConfigurationRefusal due to cumulative ceiling overflow.');
         } catch (ConfigurationRefusal $e) {
             $message = $e->getMessage();
@@ -238,7 +286,7 @@ final class LayerExpansionStageTest extends TestCase
         $this->expectException(ConfigurationRefusal::class);
         $this->expectExceptionMessage('max-expansion ceiling must be >= 1');
 
-        $this->stage->expand([$template], self::classSet([]), 0);
+        $this->expandDefault([$template], self::classSet([]), 0);
     }
 
     // -------------------------------------------------------------------------
@@ -265,7 +313,7 @@ final class LayerExpansionStageTest extends TestCase
         $this->expectExceptionMessage('"domain-order"');
         $this->expectExceptionMessage('static layer');
 
-        $this->stage->expand([$static, $template], $classes, 500);
+        $this->expandDefault([$static, $template], $classes, 500);
     }
 
     #[Test]
@@ -288,7 +336,7 @@ final class LayerExpansionStageTest extends TestCase
         $this->expectException(ConfigurationRefusal::class);
         $this->expectExceptionMessage('"domain-Order"');
 
-        $this->stage->expand([$first, $second], $classes, 500);
+        $this->expandDefault([$first, $second], $classes, 500);
     }
 
     // -------------------------------------------------------------------------
@@ -314,7 +362,7 @@ final class LayerExpansionStageTest extends TestCase
         $this->expectExceptionMessage('invalid concrete layer name');
         $this->expectExceptionMessage('Binding values must consist of');
 
-        $this->stage->expand([$template], $classes, 500);
+        $this->expandDefault([$template], $classes, 500);
     }
 
     // -------------------------------------------------------------------------
@@ -348,7 +396,7 @@ final class LayerExpansionStageTest extends TestCase
             'App\\Module\\Audit\\Domain\\AuditService',   // pattern matches; suffix does not
         ]);
 
-        $result = $this->stage->expand([$template], $classes, 500);
+        $result = $this->expandDefault([$template], $classes, 500);
 
         $names = array_map(static fn(LayerDefinition $l): string => $l->name(), $result->expandedLayers);
         self::assertSame(['domain-Audit', 'domain-Order'], $names);
@@ -374,7 +422,7 @@ final class LayerExpansionStageTest extends TestCase
             'App\\Module\\Audit\\Domain\\AuditService',   // pattern only — suffix fails
         ]);
 
-        $result = $this->stage->expand([$template], $classes, 500);
+        $result = $this->expandDefault([$template], $classes, 500);
 
         $names = array_map(static fn(LayerDefinition $l): string => $l->name(), $result->expandedLayers);
         self::assertSame(['domain-Order'], $names);
@@ -407,7 +455,7 @@ final class LayerExpansionStageTest extends TestCase
         $this->expectExceptionMessage('architecture.max_expanded_layers ceiling of 2');
 
         // 3 observed tuples post-M2 (suffix no longer narrows); ceiling is 2 → fail.
-        $this->stage->expand([$template], $classes, 2);
+        $this->expandDefault([$template], $classes, 2);
     }
 
     #[Test]
@@ -427,7 +475,7 @@ final class LayerExpansionStageTest extends TestCase
             'App\\Outside\\Order\\Entity\\Y',         // filter fails
         ]);
 
-        $result = $this->stage->expand([$template], $classes, 500);
+        $result = $this->expandDefault([$template], $classes, 500);
 
         $names = array_map(static fn(LayerDefinition $l): string => $l->name(), $result->expandedLayers);
         self::assertSame(['domain-Order'], $names);
@@ -456,7 +504,7 @@ final class LayerExpansionStageTest extends TestCase
             'App\\Other\\Order\\Entity\\X',
         ]);
 
-        $result = $this->stage->expand([$template], $classes, 500);
+        $result = $this->expandDefault([$template], $classes, 500);
 
         $names = array_map(static fn(LayerDefinition $l): string => $l->name(), $result->expandedLayers);
         self::assertSame(['domain-Audit', 'domain-Order'], $names);
@@ -492,7 +540,7 @@ final class LayerExpansionStageTest extends TestCase
         $this->expectExceptionMessage('module');
         $this->expectExceptionMessage('match: all');
 
-        $this->stage->expand([$template], $classes, 500);
+        $this->expandDefault([$template], $classes, 500);
     }
 
     // -------------------------------------------------------------------------
@@ -520,7 +568,7 @@ final class LayerExpansionStageTest extends TestCase
             // capture-producing patterns naturally yields zero tuples — empty template.
         ]);
 
-        $result = $this->stage->expand([$template], $classes, 500);
+        $result = $this->expandDefault([$template], $classes, 500);
 
         self::assertSame([], $result->expandedLayers);
         self::assertSame(['mod-{module}'], $result->emptyTemplateNames);
@@ -538,7 +586,7 @@ final class LayerExpansionStageTest extends TestCase
             new LayerDefinition('domain', new MembershipSpec(patterns: ['App\\Domain\\**'])),
         ];
 
-        $result = $this->stage->expand($layers, self::classSet([]), 500);
+        $result = $this->expandDefault($layers, self::classSet([]), 500);
 
         self::assertSame($layers, $result->expandedLayers);
         self::assertSame([], $result->emptyTemplateNames);
@@ -553,7 +601,7 @@ final class LayerExpansionStageTest extends TestCase
         $this->expectException(ConfigurationRefusal::class);
         $this->expectExceptionMessage('"infra"');
 
-        $this->stage->expand([$first, $second], self::classSet([]), 500);
+        $this->expandDefault([$first, $second], self::classSet([]), 500);
     }
 
     // -------------------------------------------------------------------------

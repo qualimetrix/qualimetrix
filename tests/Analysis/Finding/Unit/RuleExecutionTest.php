@@ -115,12 +115,12 @@ final class RuleExecutionTest extends TestCase
         $graph = self::createMock(\Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface::class);
         $graph->expects(self::exactly(2))->method('getAllDependencies')->willReturn([]);
         $graph->method('getClassLikeDeclarations')->willReturn([]);
-        $configuration = new \Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration(new \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry([new \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition('app', new \Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec(patterns: ['App']))]), new \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy([]), \Qualimetrix\Analysis\Policy\Architecture\Configuration\CoverageMode::Ignore);
+        $configuration = new \Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition(new \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry([new \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition('app', new \Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec(patterns: ['App']))]), new \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy([]), \Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode::Ignore);
         $processor = \Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ProcessorBuilder::prepared($configuration, $nativeGraph, $repository);
         $lv = new \Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationOptions();
         $ua = new \Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassOptions(\Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassMode::Warn);
         $ld = new \Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationOptions();
-        $collector = new \Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidenceCollector($lv, $ua, $ld, $processor);
+        $collector = new \Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidenceCollector(static fn() => $lv, static fn() => $ua, static fn() => $ld, $processor, static fn() => new \Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessOptions(enabled: false));
         $execution = $this->nativePopulationExecution([new \Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule($lv, $collector), new \Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassRule($ua, $collector), new \Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule($ld, $collector)]);
         $context = new AnalysisContext($repository, $graph);
         $weak = WeakReference::create($context);
@@ -129,7 +129,7 @@ final class RuleExecutionTest extends TestCase
         self::assertSame([], $first->produced);
         self::assertSame(1, $first->population->judgedCount());
         self::assertSame(0, $first->population->unjudgedCount());
-        self::assertSame('invocation', $first->population->judgedCounts()[0]['unit']);
+        self::assertSame('project', $first->population->judgedCounts()[0]['unit']);
         self::assertSame(2, $first->merge($second)->population->judgedCount());
         unset($context);
         gc_collect_cycles();

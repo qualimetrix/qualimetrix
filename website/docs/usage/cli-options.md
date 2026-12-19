@@ -134,7 +134,7 @@ Merged with `suppress_paths` from `qmx.yaml` — both sources are combined.
 
 !!! warning "Declared project-scoped channels remain visible"
     `architecture.circular-dependency` cycles and project-scoped diagnostics remain exempt.
-    The option applies to the source of `architecture.layer-violation` — see [Suppress Paths](../getting-started/configuration.md#suppress-paths)
+    The option applies to the source of `architecture.layer-violation` and `architecture.internal-access` — see [Suppress Paths](../getting-started/configuration.md#suppress-paths)
     for why and for the alternatives.
 
 ### `--suppress-namespace`
@@ -149,7 +149,7 @@ Merged with `suppress_namespaces` from `qmx.yaml` — both sources are combined.
 
 !!! warning "Declared project-scoped channels remain visible"
     `architecture.circular-dependency` cycles and project-scoped diagnostics remain exempt.
-    The option applies to the source of `architecture.layer-violation` — see [Suppress Namespaces](../getting-started/configuration.md#suppress-namespaces)
+    The option applies to the source of `architecture.layer-violation` and `architecture.internal-access` — see [Suppress Namespaces](../getting-started/configuration.md#suppress-namespaces)
     for why and for the alternatives.
 
 ---
@@ -1114,23 +1114,24 @@ bin/qmx debug:layer-assignment 'App\Service\Foo' --format=json
 bin/qmx debug:layer-assignment 'app\service\foo' --config qmx.yaml
 ```
 
-| Option                | Meaning                                 |
-| --------------------- | --------------------------------------- |
-| `-c`, `--config=FILE` | Configuration file; default `qmx.yaml`. |
-| `--preset=PRESET`     | Named or file preset; repeatable.       |
-| `--format=FORMAT`     | `text` (default) or `json`.             |
+| Option                | Meaning                                                  |
+| --------------------- | -------------------------------------------------------- |
+| `-c`, `--config=FILE` | Configuration file; default `qmx.yaml`.                  |
+| `--view=NAME`         | Show only this view (default: all in declaration order). |
+| `--preset=PRESET`     | Named or file preset; repeatable.                        |
+| `--format=FORMAT`     | `text` (default) or `json`.                              |
 
 The command runs normal Discovery/Collection and looks up observed declarations
 and graph ends; install-only classes do not enlarge that population. ASCII
 case variants resolve to observed spelling, and parser-observed high-byte names
 work. Only an empty normalized name is refused before analysis; other unknown
 input exits 3 after lookup even with disabled policy. Informational answers exit 0.
-Configure the three layer-policy producers in YAML; this command does not add
+Configure the four layer-policy producers in YAML; this command does not add
 the check command's `--disable-rule` option.
 
-JSON carries `meta`, canonical `fqn`, `assigned`, `contendingMatches`, `shadowed`,
-`shadowedBy`, `undecided`, `contenders`, `chainStopsAt`, `hasLayers`,
-`policyDisabled`, and `edgeEndOnly`. Shadow verdicts expose their exact
+`--view` filters only this answer. Unknown names exit 3, including `default` with no views. `check` always evaluates all views for the selected rules.
+
+JSON carries `meta`, canonical `fqn`, `policyDisabled`, `edgeEndOnly` and `views` (empty without a policy). Each item has `view`, `assigned`, `contendingMatches`, `shadowed`, `shadowedBy`, `undecided`, `contenders`, `chainStopsAt` and `hasLayers`. Shadow verdicts expose their exact
 `exemption` when present; disabled policy omits `reported`/`exemption` and the
 diagnostic/docs hint. See [Architecture](../rules/architecture.md#debug-layer-assignment)
 for the full semantics and native example. JSON errors replace the response

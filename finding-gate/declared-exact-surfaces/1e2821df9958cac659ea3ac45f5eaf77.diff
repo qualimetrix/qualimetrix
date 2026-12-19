@@ -1,0 +1,114 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 3140
++visible 931
+@@ -15,48 +15,4 @@
+-                    "rules": [
+-                        {
+-                            "id": "architecture.internal-access",
+-                            "name": "Architecture Internal Access",
+-                            "shortDescription": {
+-                                "text": "Checks that allowed cross-layer dependencies use classes exposed by the target layer."
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks that allowed cross-layer dependencies use classes exposed by the target layer."
+-                            },
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+-                            "defaultConfiguration": {
+-                                "level": "warning"
+-                            }
+-                        }
+-                    ]
+-                }
+-            },
+-            "results": [
+-                {
+-                    "ruleId": "architecture.internal-access",
+-                    "ruleIndex": 0,
+-                    "level": "warning",
+-                    "message": {
+-                        "text": "Layer \"client\" depends on a class that layer \"service\" does not expose (Corpus\\Access\\Client \u2192 Corpus\\Access\\Service, instantiates)"
+-                    },
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.internal-access:declaration:class:Corpus\\Access\\Client@src/Client.php:7fe9286dbc388ad8:new:class:Corpus\\Access\\Service"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Client.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 11,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ]
+-                }
+-            ],
++                    "rules": []
++                }
++            },
++            "results": [],
+@@ -77,1 +33,1 @@
+-invocation-format:sarif 3140
++invocation-format:sarif 931
+@@ -91,48 +47,4 @@
+-                    "rules": [
+-                        {
+-                            "id": "architecture.internal-access",
+-                            "name": "Architecture Internal Access",
+-                            "shortDescription": {
+-                                "text": "Checks that allowed cross-layer dependencies use classes exposed by the target layer."
+-                            },
+-                            "fullDescription": {
+-                                "text": "Checks that allowed cross-layer dependencies use classes exposed by the target layer."
+-                            },
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+-                            "defaultConfiguration": {
+-                                "level": "warning"
+-                            }
+-                        }
+-                    ]
+-                }
+-            },
+-            "results": [
+-                {
+-                    "ruleId": "architecture.internal-access",
+-                    "ruleIndex": 0,
+-                    "level": "warning",
+-                    "message": {
+-                        "text": "Layer \"client\" depends on a class that layer \"service\" does not expose (Corpus\\Access\\Client \u2192 Corpus\\Access\\Service, instantiates)"
+-                    },
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.internal-access:declaration:class:Corpus\\Access\\Client@src/Client.php:7fe9286dbc388ad8:new:class:Corpus\\Access\\Service"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Client.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 11,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ]
+-                }
+-            ],
++                    "rules": []
++                }
++            },
++            "results": [],

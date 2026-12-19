@@ -1,0 +1,6 @@
+--- candidate
++++ reference (mapped)
+@@ -1801,1 +1801,0 @@
+-                "view": null,
+@@ -1809,1 +1808,0 @@
+-                "view": null,

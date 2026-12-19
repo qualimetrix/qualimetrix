@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Observation;
 
-use Generator;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclaration;
 use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
@@ -13,9 +12,9 @@ use Qualimetrix\Analysis\Finding\Contract\Population\GateInput;
 use Qualimetrix\Analysis\Finding\Contract\Population\PopulationGate;
 use Qualimetrix\Analysis\Finding\Contract\Population\PopulationIdentity;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerMatch;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 
 /**
@@ -25,15 +24,23 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
  */
 final readonly class EdgeEvidenceWalk
 {
+    /** @var list<array{FindingChannel, ChannelDeclaration}> */
+    private array $declarations;
+
     public function __construct(
-        private ArchitectureConfiguration $architecture,
+        private ViewSet $views,
         private AnalysisContext $context,
-    ) {}
+    ) {
+        $this->declarations = array_map(
+            static fn(string $producer): array => [new FindingChannel($producer), self::channelDeclaration($producer)],
+            [ArchitectureChannels::PRODUCER_RULE_NAME, ArchitectureChannels::INTERNAL_ACCESS],
+        );
+    }
 
     /** @return list<PopulationGate> */
-    public static function populationGates(): array
+    public static function populationGates(string $producer = ArchitectureChannels::PRODUCER_RULE_NAME): array
     {
-        $channel = new FindingChannel(ArchitectureChannels::PRODUCER_RULE_NAME);
+        $channel = new FindingChannel($producer);
         return [
             new PopulationGate('graph-available', $channel, SymbolLevel::Class_, 'dependency-edge', new ContextGuard('graphAvailable'), 'The dependency graph is unavailable.', 'invocation'),
             new PopulationGate('source-assigned', $channel, SymbolLevel::Class_, 'dependency-edge', new ContextGuard('edgeSourceAssigned'), 'The source has no assigned layer.'),
@@ -41,171 +48,72 @@ final readonly class EdgeEvidenceWalk
         ];
     }
 
-    public static function channelDeclaration(): ChannelDeclaration
+    public static function channelDeclaration(string $producer = ArchitectureChannels::PRODUCER_RULE_NAME): ChannelDeclaration
     {
         return ChannelDeclaration::occurrence(SymbolLevel::Class_)->readingRunEvidence()->withGates(
-            new PopulationGate('prepared-evidence', new FindingChannel(ArchitectureChannels::PRODUCER_RULE_NAME), SymbolLevel::Class_, 'dependency-edge', new ContextGuard('preparedEvidenceAvailable'), 'Prepared layer evidence is unavailable.', 'invocation'),
-            ...self::populationGates(),
+            ...self::populationGates($producer),
         );
     }
 
-    public function collect(): EdgeWalkEvidence
+    /** @return array<string, EdgeWalkEvidence> */
+    public function collect(): array
     {
-        $forbidden = [];
-        $sourceEdges = 0;
-        $targetEdges = 0;
-        $classes = [];
-        $undecidable = [];
-        $doubted = [];
-        $assignedHits = [];
-        $matchedSymbols = [];
-        $excludedSymbols = [];
-        $excludedNames = [];
-        $unansweredSymbols = [];
-        $undecidedSymbols = [];
-        $contendedSymbols = [];
-        $ownsIfExcludedSymbols = [];
+        $tallies = [];
+        foreach ($this->views->all() as $view) {
+            $tallies[$view->name()] = new EdgeEvidenceTally($view);
+        }
+        if ($tallies === []) {
+            return [];
+        }
 
-        $declaration = self::channelDeclaration();
         $graph = $this->context->dependencyGraph;
         if ($graph === null) {
-            $this->context->admit(ArchitectureChannels::PRODUCER_RULE_NAME, new FindingChannel(ArchitectureChannels::PRODUCER_RULE_NAME), SymbolLevel::Class_, PopulationIdentity::invocation(ArchitectureChannels::PRODUCER_RULE_NAME), $declaration, (static function (): Generator {
-                yield GateInput::context('preparedEvidenceAvailable', true);
-                yield GateInput::context('graphAvailable', false);
-            })());
-            return new EdgeWalkEvidence(
-                forbiddenEdges: [],
-                coverageState: ['sourceEdges' => 0, 'targetEdges' => 0, 'classes' => [], 'undecidable' => [], 'doubted' => []],
-                assignedHits: [],
-                symbolSets: ['matched' => [], 'excluded' => [], 'unanswered' => [], 'undecided' => [], 'contended' => [], 'ownsIfExcluded' => []],
-                excludedNames: [],
-            );
-        }
-
-        $registry = $this->architecture->registry();
-        foreach ($graph->getAllDependencies() as $dependency) {
-            $source = $dependency->sourceLogical();
-            $target = $dependency->targetLogical();
-            $fromMatches = $registry->resolveAll($source);
-            $toMatches = $registry->resolveAll($target);
-            $matchedSymbols = LayerEvidenceTally::matches($matchedSymbols, $fromMatches, $source->toCanonical());
-            $matchedSymbols = LayerEvidenceTally::matches($matchedSymbols, $toMatches, $target->toCanonical());
-
-            foreach ([$source, $target] as $end) {
-                $excludedLayers = $registry->excludedLayers($end);
-                $excludedSymbols = LayerEvidenceTally::layers($excludedSymbols, $excludedLayers, $end->toCanonical());
-                if ($excludedLayers !== []) {
-                    $excludedNames[$end->toCanonical()] = $end->toString();
+            $this->missingGraph();
+        } else {
+            foreach ($graph->getAllDependencies() as $dependency) {
+                foreach ($tallies as $name => $tally) {
+                    [$from, $to] = $tally->endpoints($dependency);
+                    $this->judge($name, $tally, $dependency, $from, $to);
                 }
-            }
-            $unansweredSymbols = LayerEvidenceTally::layers(
-                $unansweredSymbols,
-                $registry->unansweredExcludeLayers($source),
-                $source->toCanonical(),
-            );
-            $unansweredSymbols = LayerEvidenceTally::layers(
-                $unansweredSymbols,
-                $registry->unansweredExcludeLayers($target),
-                $target->toCanonical(),
-            );
-
-            $fromMatch = LayerEvidenceTally::edgeEnd(
-                $fromMatches,
-                $source->toCanonical(),
-                $source->toString(),
-                $assignedHits,
-                $classes,
-                $sourceEdges,
-            );
-            $toMatch = LayerEvidenceTally::edgeEnd(
-                $toMatches,
-                $target->toCanonical(),
-                $target->toString(),
-                $assignedHits,
-                $classes,
-                $targetEdges,
-            );
-
-            foreach ([[$fromMatch, $source], [$toMatch, $target]] as [$match, $end]) {
-                $undecidedLayers = $registry->undecidedLayers($end);
-                $undecidedSymbols = LayerEvidenceTally::layers($undecidedSymbols, $undecidedLayers, $end->toCanonical());
-                $contendedSymbols = LayerEvidenceTally::layers($contendedSymbols, $registry->contenders($end), $end->toCanonical());
-                if ($match === null) {
-                    $undecidable = LayerEvidenceTally::unanswered(
-                        $undecidable,
-                        $undecidedLayers,
-                        $end->toCanonical(),
-                        $end->toString(),
-                    );
-
-                    continue;
-                }
-                $doubted = LayerEvidenceTally::unanswered(
-                    $doubted,
-                    $undecidedLayers,
-                    $end->toCanonical(),
-                    $end->toString(),
-                );
-                $ownsIfExcludedSymbols = LayerEvidenceTally::ownerIfExcluded(
-                    $ownsIfExcludedSymbols,
-                    $match,
-                    $registry->establishedMatches($end),
-                    $end->toCanonical(),
-                );
-            }
-
-            $forbiddenEdge = $this->forbiddenEdge($dependency, $fromMatch, $toMatch, $declaration);
-            if ($forbiddenEdge !== null) {
-                $forbidden[] = $forbiddenEdge;
             }
         }
 
-        return new EdgeWalkEvidence(
-            forbiddenEdges: $forbidden,
-            coverageState: [
-                'sourceEdges' => $sourceEdges,
-                'targetEdges' => $targetEdges,
-                'classes' => $classes,
-                'undecidable' => $undecidable,
-                'doubted' => $doubted,
-            ],
-            assignedHits: $assignedHits,
-            symbolSets: [
-                'matched' => $matchedSymbols,
-                'excluded' => $excludedSymbols,
-                'unanswered' => $unansweredSymbols,
-                'undecided' => $undecidedSymbols,
-                'contended' => $contendedSymbols,
-                'ownsIfExcluded' => $ownsIfExcludedSymbols,
-            ],
-            excludedNames: $excludedNames,
-        );
+        return array_map(static fn(EdgeEvidenceTally $tally): EdgeWalkEvidence => $tally->evidence(), $tallies);
     }
 
-    private function forbiddenEdge(
+    private function missingGraph(): void
+    {
+        foreach ($this->declarations as [$channel, $declaration]) {
+            $this->context->admit($channel->code, $channel, SymbolLevel::Class_, PopulationIdentity::invocation($channel->code), $declaration, [
+                GateInput::context('graphAvailable', false),
+            ]);
+        }
+    }
+
+    private function judge(
+        string $view,
+        EdgeEvidenceTally $tally,
         Dependency $dependency,
         ?LayerMatch $from,
         ?LayerMatch $to,
-        ChannelDeclaration $declaration,
-    ): ?ForbiddenEdge {
+    ): void {
         $identity = PopulationIdentity::selector(json_encode([
+            $view,
             $dependency->sourceLogical()->toCanonical(),
             $dependency->targetLogical()->toCanonical(),
             $dependency->type->value,
         ], \JSON_THROW_ON_ERROR), 'dependency-edge');
-        if (!$this->context->admit(ArchitectureChannels::PRODUCER_RULE_NAME, new FindingChannel(ArchitectureChannels::PRODUCER_RULE_NAME), SymbolLevel::Class_, $identity, $declaration, (static function () use ($from, $to): Generator {
-            yield GateInput::context('preparedEvidenceAvailable', true);
-            yield GateInput::context('graphAvailable', true);
-            yield GateInput::context('edgeSourceAssigned', $from !== null);
-            yield GateInput::context('edgeTargetAssigned', $to !== null);
-        })())) {
-            return null;
+        $inputs = [
+            GateInput::context('graphAvailable', true),
+            GateInput::context('edgeSourceAssigned', $from !== null),
+            GateInput::context('edgeTargetAssigned', $to !== null),
+        ];
+        $admitted = [];
+        foreach ($this->declarations as [$channel, $declaration]) {
+            $admitted[$channel->code] = $this->context->admit($channel->code, $channel, SymbolLevel::Class_, $identity, $declaration, $inputs);
         }
-        \assert($from !== null && $to !== null);
-        if ($this->architecture->policy()->isAllowed($from->layerName, $to->layerName, $dependency->type)) {
-            return null;
+        if ($from !== null && $to !== null) {
+            $tally->judge($dependency, $from, $to, $admitted);
         }
-
-        return new ForbiddenEdge($dependency, $from, $to);
     }
 }

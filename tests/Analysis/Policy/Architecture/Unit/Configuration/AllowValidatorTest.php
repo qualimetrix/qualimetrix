@@ -34,6 +34,31 @@ final class AllowValidatorTest extends TestCase
         $this->validator = new AllowValidator();
     }
 
+    #[Test]
+    public function itNamesTheViewAndTargetIndexWhenACaptureHasNoBinding(): void
+    {
+        $document = ArchitectureDocument::file(ArchitectureDocument::withSourceLayers([
+            'app' => ['app', ['target' => 'domain-{module}']],
+        ]));
+        $allow = SectionSpot::node(['architecture', 'views', 'roles', 'allow'], $document->get('architecture', 'allow'));
+        $warnings = [];
+
+        $this->expectException(ConfigurationRefusal::class);
+        $this->expectExceptionMessage("architecture.views.roles.allow.app[1]: captured target 'domain-{module}'");
+        $this->validator->validate($allow, ['app'], $warnings);
+    }
+
+    #[Test]
+    public function itNamesTheViewWhenJudgingALongFormTarget(): void
+    {
+        $document = ArchitectureDocument::file(ArchitectureDocument::withSourceLayers(['app' => ['domain']]));
+        $allow = SectionSpot::node(['architecture', 'views', 'roles', 'allow'], $document->get('architecture', 'allow'));
+
+        $this->expectException(ConfigurationRefusal::class);
+        $this->expectExceptionMessage("architecture.views.roles.allow.app[0]: long-form entry must include a non-empty 'target' key.");
+        LongFormAllowEntryNormalizer::normalize('app', 0, $allow->child('app')->child(0));
+    }
+
     // -------------------------------------------------------------------------
     // Happy path
     // -------------------------------------------------------------------------

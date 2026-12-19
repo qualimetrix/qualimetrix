@@ -168,7 +168,7 @@ final class JsonDocumentMetaParityTest extends TestCase
                 'fqn' => 'App\\Service\\Thing',
                 '--config' => $this->writeFile('layers.yaml', \sprintf(
                     "paths: ['%s']\narchitecture:\n  layers:\n    - name: service\n      patterns: ['App\\Service\\**']\n"
-                    . "  allow:\n    service: []\n  coverage-gap: ignore\n",
+                    . "  allow:\n    service: []\n  coverage: ignore\n",
                     $this->tempDir . '/src',
                 )),
                 '--format' => 'json',

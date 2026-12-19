@@ -629,7 +629,7 @@ final class AnalysisPipelineIntegrationTest extends TestCase
                 ['name' => 'repository', 'patterns' => ['RunResetFixture\\First\\Repository\\**']],
             ],
             'allow' => ['controller' => [], 'repository' => []],
-            'coverage-gap' => 'ignore',
+            'coverage' => 'ignore',
         ];
         $architectureDocument = LayeredDocument::of([[
             'source' => 'test',

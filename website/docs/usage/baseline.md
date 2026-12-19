@@ -13,11 +13,23 @@ bin/qmx check src/ --baseline=baseline.json
 Commit the reviewed file with your project. A comparable breach is promoted to
 Error; an inapplicable or incomparable group retains its normal severity.
 
-## Migrating layer findings after the declaration-evidence change
+## Migrating to views
 
-`architecture.layer-violation` now belongs to the exact **source declaration**,
-including its file and declaration ordinal. Owned targets still distinguish
-occurrences: target order, duplicate declarations and counts are preserved.
+Replace `coverage-gap` with `coverage` in YAML. Keep one configuration with stable view names. Every layer-policy identity now includes the view in its occurrence, even `default`. The baseline stays at version 15. Class-cycle identities are unchanged. Two shorthand files both mean `default` and can still accept each other's findings.
+
+Review a full run before accepting debt. Generate a candidate **beside** the old file with identical paths, exclusions and enabled rules. Compare both files and keep only reviewed replacements, preserving unrelated ceilings. Renaming or removing a view retires its identities. No converter or channel rename can recover the intended view.
+
+```bash
+bin/qmx check src/ --baseline=baseline.json --format=json
+bin/qmx baseline:generate candidate.json src/
+bin/qmx check src/ --baseline=candidate.json
+```
+
+`architecture.layer-violation` and `architecture.internal-access` have separate ceilings per view, exact source declaration (file and ordinal), logical target and dependency kind. Repeated sites and multiple target declarations add count units to the same group. A changed line alone does not reset acceptance. In comparable runs an excess promotes the whole group to Error. Narrow scope can leave present groups `not-compared` at normal severity and absent groups unjudged. Confirm stale entries on a complete run before cleanup. Inline and configuration suppressions by channel still span views.
+
+## Earlier declaration-evidence migration
+
+The source declaration determines ownership.
 Parameter/return dependencies keep `type_hint`; promoted-property dependencies
 use `property_type`, and constant declarations use `constant_type`. Former
 `union_type` and `intersection_type` relation entries are inert; these syntax
@@ -67,9 +79,9 @@ not widen measurement. Audit and configuration-error channels are not captured.
 Magnitude entries store complete vectors; occurrence entries store counts.
 Identity includes typed subject, channel, optional occurrence and dependency edge.
 
-The configuration errors include the five layer-policy diagnostics (
+The configuration errors include the six layer-policy diagnostics (
 `architecture.coverage-gap`, `architecture.unreachable-layer`,
-`architecture.potential-shadow`, `architecture.empty-template`,
+`architecture.potential-shadow`, `architecture.view-refinement`, `architecture.empty-template`,
 `architecture.pending-layer-matched`) and the three inline-directive diagnostics (
 `annotation.unresolved-directive`, `annotation.unsupported-threshold`,
 `annotation.invalid-threshold`).
@@ -196,6 +208,8 @@ bin/qmx baseline:update baseline.json src/
 bin/qmx baseline:update baseline.json src/ --accept-new=architecture.layer-violation
 bin/qmx baseline:update baseline.json src/ --record-exclusions
 ```
+
+For `architecture.layer-violation` and `architecture.internal-access`, a scan of the source file can show an edge but miss other declarations of the target class. If this reduces the count, `baseline:update` reports the group as not compared and keeps its limit. Run the update over the recorded scope to confirm a reduction.
 
 Ordinary update only tightens existing accepted groups. Its recorded-scope guard
 can be bypassed with --force, which cannot establish comparability or permit
@@ -440,8 +454,8 @@ Suppress every level with the bare channel name, or one level with `:level`, e.g
 
 A channel can also be a computed metric, e.g. `@qmx-ignore health.cohesion` — valid as long as `computed_metrics:` still defines that metric. Removing the metric turns the annotation into an error: a dangling reference is the same mistake as a typo.
 
-!!! warning "Five channels can never be suppressed here"
-    `architecture.coverage-gap`, `architecture.unreachable-layer`, `architecture.pending-layer-matched`, `architecture.potential-shadow`, and `architecture.empty-template` are configuration errors, not debt: `@qmx-ignore` cannot suppress them, and a baseline can never accept them. Use the architecture configuration's `exclude:` block, or `coverage-gap: ignore` for the coverage diagnostic specifically. `architecture.layer-violation` is unaffected — `@qmx-ignore architecture.layer-violation` and baseline entries still work for it.
+!!! warning "Six channels can never be suppressed here"
+    `architecture.coverage-gap`, `architecture.unreachable-layer`, `architecture.pending-layer-matched`, `architecture.potential-shadow`, `architecture.view-refinement` and `architecture.empty-template` are configuration errors, not debt: `@qmx-ignore` cannot suppress them, and a baseline can never accept them. Use the architecture configuration's `exclude:` block, or `coverage: ignore` for the coverage diagnostic specifically. `architecture.layer-violation` is unaffected — `@qmx-ignore architecture.layer-violation` and baseline entries still work for it.
 
 ### When a directive is wrong
 

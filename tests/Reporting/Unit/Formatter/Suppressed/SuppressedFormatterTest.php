@@ -141,12 +141,26 @@ final class SuppressedFormatterTest extends TestCase
             new SuppressedFinding($finding, SuppressionMechanism::Suppression, 'src/Foo.php:3'),
         ])))['suppressed'][0];
 
+        self::assertNull($entry['view']);
         self::assertSame($finding->subject->toCanonical(), $entry['subject']);
         self::assertSame($finding->occurrenceKey?->value, $entry['occurrence']);
         self::assertNotNull($entry['occurrence']);
         self::assertNull($entry['edge']);
         self::assertSame('Debug function call detected', $entry['message']);
         self::assertSame('Remove debug statements.', $entry['recommendation']);
+    }
+
+    #[Test]
+    public function itKeepsTheViewOfEachSuppressedOccurrence(): void
+    {
+        $project = SymbolPath::forProject();
+        $entries = [];
+        foreach (['roles', 'contexts'] as $view) {
+            $finding = new Finding(Location::none(), MetricSubject::aggregate($project), $project, 'architecture.layer-overlap', 'architecture.layer-overlap', 'Overlap', Severity::Warning, occurrenceKey: OccurrenceKey::semantic('overlap', ['view' => $view]));
+            $entries[] = new SuppressedFinding($finding, SuppressionMechanism::Suppression, 'fixture');
+        }
+        $data = $this->decode($this->format(new SuppressionComposition($entries)));
+        self::assertSame(['roles', 'contexts'], array_column($data['suppressed'], 'view'));
     }
 
     #[Test]

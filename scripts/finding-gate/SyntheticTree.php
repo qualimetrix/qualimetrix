@@ -123,7 +123,7 @@ final class SyntheticTree
     {
         $file = str_contains($subject, '@') ? substr($subject, (int) strrpos($subject, '@') + 1) : 'src/Alpha.php';
         $symbol = preg_replace('/^declaration:(?:callable|class):/', '', explode('@', $subject)[0]);
-        $values = ['file' => $file, 'line' => 1, 'subject' => $subject, 'symbol' => $symbol, 'channel' => $channel, 'occurrence' => null, 'edge' => null, 'namespace' => 'Replay', 'namespaces' => ['Replay'], 'rule' => $channel, 'code' => $channel, 'severity' => 'error', 'message' => 'replayed', 'recommendation' => null, 'metricValue' => 1, 'threshold' => 0, 'techDebtMinutes' => 15, 'acceptedLevel' => null, 'baselineVerdict' => null, 'baselineReason' => null];
+        $values = ['file' => $file, 'line' => 1, 'subject' => $subject, 'symbol' => $symbol, 'channel' => $channel, 'view' => null, 'occurrence' => null, 'edge' => null, 'namespace' => 'Replay', 'namespaces' => ['Replay'], 'rule' => $channel, 'code' => $channel, 'severity' => 'error', 'message' => 'replayed', 'recommendation' => null, 'metricValue' => 1, 'threshold' => 0, 'techDebtMinutes' => 15, 'acceptedLevel' => null, 'baselineVerdict' => null, 'baselineReason' => null];
         $finding = [];
 
         foreach ($fields as $field) {

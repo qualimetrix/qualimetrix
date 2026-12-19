@@ -1,0 +1,33 @@
+--- candidate
++++ reference (mapped)
+@@ -1,15 +1,15 @@
+-visible 781
+-<?xml version="1.0" encoding="UTF-8"?>
+-<checkstyle version="3.0">
+-  <file name="src/Domain/Order.php">
+-    <error line="9" severity="warning" message="View &quot;default&quot;: Layer &quot;domain&quot; must not depend on layer &quot;persistence&quot; (Corpus\AttributeArgumentEdges\Domain\Order → Corpus\AttributeArgumentEdges\Persistence\OrderRepository, uses in attribute argument)" source="qmx.architecture.layer-violation"/>
+-    <error line="9" severity="warning" message="View &quot;default&quot;: Layer &quot;domain&quot; must not depend on layer &quot;persistence&quot; (Corpus\AttributeArgumentEdges\Domain\Order → Corpus\AttributeArgumentEdges\Persistence\AuditListener, uses in attribute argument)" source="qmx.architecture.layer-violation"/>
+-  </file>
+-</checkstyle>
+-
+-invocation-format:checkstyle 781
+-<?xml version="1.0" encoding="UTF-8"?>
+-<checkstyle version="3.0">
+-  <file name="src/Domain/Order.php">
+-    <error line="9" severity="warning" message="View &quot;default&quot;: Layer &quot;domain&quot; must not depend on layer &quot;persistence&quot; (Corpus\AttributeArgumentEdges\Domain\Order → Corpus\AttributeArgumentEdges\Persistence\OrderRepository, uses in attribute argument)" source="qmx.architecture.layer-violation"/>
+-    <error line="9" severity="warning" message="View &quot;default&quot;: Layer &quot;domain&quot; must not depend on layer &quot;persistence&quot; (Corpus\AttributeArgumentEdges\Domain\Order → Corpus\AttributeArgumentEdges\Persistence\AuditListener, uses in attribute argument)" source="qmx.architecture.layer-violation"/>
++visible 729
++<?xml version="1.0" encoding="UTF-8"?>
++<checkstyle version="3.0">
++  <file name="src/Domain/Order.php">
++    <error line="9" severity="warning" message="Layer &quot;domain&quot; must not depend on layer &quot;persistence&quot; (Corpus\AttributeArgumentEdges\Domain\Order → Corpus\AttributeArgumentEdges\Persistence\OrderRepository, uses in attribute argument)" source="qmx.architecture.layer-violation"/>
++    <error line="9" severity="warning" message="Layer &quot;domain&quot; must not depend on layer &quot;persistence&quot; (Corpus\AttributeArgumentEdges\Domain\Order → Corpus\AttributeArgumentEdges\Persistence\AuditListener, uses in attribute argument)" source="qmx.architecture.layer-violation"/>
++  </file>
++</checkstyle>
++
++invocation-format:checkstyle 729
++<?xml version="1.0" encoding="UTF-8"?>
++<checkstyle version="3.0">
++  <file name="src/Domain/Order.php">
++    <error line="9" severity="warning" message="Layer &quot;domain&quot; must not depend on layer &quot;persistence&quot; (Corpus\AttributeArgumentEdges\Domain\Order → Corpus\AttributeArgumentEdges\Persistence\OrderRepository, uses in attribute argument)" source="qmx.architecture.layer-violation"/>
++    <error line="9" severity="warning" message="Layer &quot;domain&quot; must not depend on layer &quot;persistence&quot; (Corpus\AttributeArgumentEdges\Domain\Order → Corpus\AttributeArgumentEdges\Persistence\AuditListener, uses in attribute argument)" source="qmx.architecture.layer-violation"/>

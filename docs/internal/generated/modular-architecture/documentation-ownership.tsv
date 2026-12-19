@@ -139,6 +139,7 @@ docs/adr/0144-a-capture-in-a-branch-is-invoked-in-that-branch.md	Core.Neutral	"M
 docs/adr/0145-another-own-object-is-a-reference-and-own-name-calls-are-edges.md	Analysis.Evidence.Cohesion	"Move or update atomically with the named subject owner."
 docs/adr/0146-trait-failure-order.md	Analysis.Evidence.Coupling	"Move or update atomically with the named subject owner."
 docs/adr/0147-architecture-measurement-demand.md	Analysis.Run	"Move or update atomically with the named subject owner."
+docs/adr/0148-architecture-views.md	Analysis.Policy.Architecture	"Move or update atomically with the named subject owner."
 docs/adr/README.md	Architecture.Governance	"Repository-wide governance documentation; review with the manifest and generated topology."
 docs/internal/CLI_CONVENTIONS.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."
 docs/internal/COMPETITOR_COMPARISON.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."

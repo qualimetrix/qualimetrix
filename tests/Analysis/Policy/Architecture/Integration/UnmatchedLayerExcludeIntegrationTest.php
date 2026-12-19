@@ -146,7 +146,7 @@ final class UnmatchedLayerExcludeIntegrationTest extends TestCase
               allow:
                 controller: []
                 nothing: []
-              coverage-gap: ignore
+              coverage: ignore
             YAML;
 
         $tester = $this->check($yaml);
@@ -173,7 +173,7 @@ final class UnmatchedLayerExcludeIntegrationTest extends TestCase
                     patterns: ['Sample\Controller\NoSuchSubtree\**']
               allow:
                 controller: []
-              coverage-gap: ignore
+              coverage: ignore
             YAML;
 
         self::assertSame(
@@ -297,7 +297,7 @@ final class UnmatchedLayerExcludeIntegrationTest extends TestCase
     #[Test]
     public function itBuildsDeclarationEvidenceWhenBothOtherConsumerOptionsAreDisabled(): void
     {
-        $yaml = str_replace('coverage-gap: ignore', 'coverage-gap: error', $this->config("        patterns: ['Sample\\Controller\\NoSuchSubtree\\**']"));
+        $yaml = str_replace('coverage: ignore', 'coverage: error', $this->config("        patterns: ['Sample\\Controller\\NoSuchSubtree\\**']"));
         $yaml .= "\nrules:\n  architecture.layer-violation:\n    enabled: false\n  architecture.unassigned-class:\n    enabled: false\n";
         $tester = $this->check($yaml);
         self::assertSame(2, $tester->getStatusCode());
@@ -326,7 +326,7 @@ final class UnmatchedLayerExcludeIntegrationTest extends TestCase
                     suffix: ['{$suffix}']
                 - name: controller
                   patterns: ['Sample\\Controller\\**']
-              coverage-gap: ignore
+              coverage: ignore
             YAML;
     }
 
@@ -341,7 +341,7 @@ final class UnmatchedLayerExcludeIntegrationTest extends TestCase
             {$excludePatternsLine}
               allow:
                 controller: []
-              coverage-gap: ignore
+              coverage: ignore
             YAML;
     }
 

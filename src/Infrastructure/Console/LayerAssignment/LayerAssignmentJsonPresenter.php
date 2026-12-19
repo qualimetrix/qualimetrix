@@ -6,27 +6,44 @@ namespace Qualimetrix\Infrastructure\Console\LayerAssignment;
 
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignment;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentMatch;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignments;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentShadowVerdict;
 use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper;
 use Qualimetrix\Reporting\Publication\PublishedUtf8;
 use Symfony\Component\Console\Output\OutputInterface;
 
-/** Machine-readable projection of one resolved layer assignment. */
+/** Machine-readable projection of the subject and its assignments in declaration order. */
 final readonly class LayerAssignmentJsonPresenter
 {
     public function __construct(private OutputInterface $output) {}
 
-    public function render(LayerAssignment $assignment): void
+    public function render(LayerAssignments $assignments): void
+    {
+        $views = [];
+        foreach ($assignments->byView as $view => $assignment) {
+            $views[] = $this->view($view, $assignment);
+        }
+
+        OutputHelper::write($this->output, self::encode([
+            'meta' => ProductIdentity::meta(gmdate('c')),
+            'fqn' => $assignments->declaredSpelling,
+            'policyDisabled' => $assignments->policyDisabled,
+            'edgeEndOnly' => $assignments->edgeEndOnly,
+            'views' => $views,
+        ]));
+    }
+
+    /** @return array<string, mixed> */
+    private function view(string $view, LayerAssignment $assignment): array
     {
         $shadowed = array_map(
             fn(LayerAssignmentShadowVerdict $verdict): array => $this->shadowVerdict($verdict, $assignment),
             $assignment->shadowVerdicts,
         );
 
-        OutputHelper::write($this->output, self::encode([
-            'meta' => ProductIdentity::meta(gmdate('c')),
-            'fqn' => $assignment->declaredSpelling,
+        return [
+            'view' => $view,
             'assigned' => isset($assignment->matches[0]) ? self::match($assignment->matches[0]) : null,
             'contendingMatches' => $this->contendingMatches($assignment),
             'shadowed' => $shadowed,
@@ -35,9 +52,7 @@ final readonly class LayerAssignmentJsonPresenter
             'contenders' => $assignment->contenders,
             'chainStopsAt' => $assignment->chainStopsAt,
             'hasLayers' => $assignment->hasLayers,
-            'policyDisabled' => $assignment->policyDisabled,
-            'edgeEndOnly' => $assignment->edgeEndOnly,
-        ]));
+        ];
     }
 
     /** @return list<array{layer: string, criteria: non-empty-list<string>, reported?: bool}> */

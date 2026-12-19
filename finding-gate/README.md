@@ -315,6 +315,9 @@ published impact scores must not increase down the ranking. Added or removed
 ranking fields use the `json/ranking` schema view.
 
 The schema belongs to the source tree that produced each side's publication.
+The ranked array may end in `...$record` from `formatFinding()`. In that
+form the gate derives the spread keys from that tree's `FindingRecord::of()`
+and refuses collisions with explicit keys.
 For each own JSON `records/records` pair, declared field changes must reconcile
 those source schemas even when both `topIssues` lists are empty. Comparing a
 version with itself needs no declaration for fields both publishers already
@@ -384,7 +387,7 @@ declarations must agree with report exit carriers such as directives'
 `exit_code`. A shared key never authorizes an unmeasured neighbouring subject.
 
 Schema changes are `added` or `removed`. Reports and views are exact,
-including `json/ranking`. The `json-document` report declares a top-level
+including `json/ranking` and `suppressed/format:suppressed`. The `json-document` report declares a top-level
 JSON member, with exact views `format:json`, `check:output:file`,
 `check:parallel`, `check:baseline` and `check:baseline-source`. Its measured
 record is `$`; the value is the member's complete canonical JSON. Only the
@@ -415,6 +418,14 @@ the sole positive classification predicate.
 Structural maps translate named paths in configuration documents. Their
 closed document and shape vocabularies live in `DeclaredStructuralMaps`;
 the translated input is validated before reference execution.
+`same` moves a value intact. The `internal-access` and `view-refinement`
+shapes apply only to the like-named case's `qmx.yaml`. Each pins the SHA-256
+of the entire authored input and refuses any preceding vocabulary edit.
+The former removes only the second layer's empty `exposes` list. The latter
+lifts the complete `contexts` policy, discarding the `subjects` refinement.
+All retained values come from the case. Product tests judge the new clauses;
+the reference cannot evaluate them. Retire these rows when the reference
+supports the new grammar.
 
 ## Maps and translated inputs
 
@@ -461,6 +472,8 @@ parsed document changed only where declared. Comments and unrelated strings
 stay intact. A touched flow key, quoted key, alias, unsupported selector reach
 or formula is refused. A metric formula is a grammar, so a name map does not
 silently rewrite its expressions.
+Architecture symbol paths cover shorthand and named-view layers, including
+`exposes` on the layer itself and the existing criteria inside `exclude`.
 
 `PhpInputMap` translates named qmx directive targets in real comments and
 exact executable FQNs or explicitly aliased imports. Backtick/fenced examples

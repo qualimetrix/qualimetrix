@@ -126,7 +126,7 @@ final class ArchitectureCeilingRefusalTest extends TestCase
               allow:
                 domain-*: ['shared']
                 shared: []
-              coverage-gap: ignore
+              coverage: ignore
               max_expanded_layers: 1
             disabled_rules: ['coupling.*', 'health.*', 'maintainability.*', 'complexity.*', 'code-smell.*', 'design.*', 'cohesion.*', 'security.*', 'duplication.*']
             YAML);

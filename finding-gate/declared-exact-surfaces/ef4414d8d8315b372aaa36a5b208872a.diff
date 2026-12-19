@@ -1,0 +1,26 @@
+--- candidate
++++ reference (mapped)
+@@ -2,15 +2,5 @@
+-2
+-invocation-format:text-detail 1078
+-[project] (2 violations)
+-  ERROR
+-    View "subjects": Layer "combined" cannot be placed inside one layer of view "contexts" for Corpus\Refinement\Billing: its parent layer is "billing", while Corpus\Refinement\Orders belongs to "orders".  [architecture.view-refinement]
+-    Recommendation: Inspect both assignments with qmx debug:layer-assignment and adjust the layer criteria or the refines declaration.
+-
+-  ERROR
+-    View "subjects": Layer "combined" cannot be placed inside one layer of view "contexts" for Corpus\Refinement\Orders: its parent layer is "orders", while Corpus\Refinement\Billing belongs to "billing".  [architecture.view-refinement]
+-    Recommendation: Inspect both assignments with qmx debug:layer-assignment and adjust the layer criteria or the refines declaration.
+-
+-Technical debt by rule:
+-  architecture.view-refinement             ~30min    (2 violations)
+-
+-Qualimetrix dev-main: 2 error(s), 0 warning(s) in 2 file(s)
++0
++invocation-format:text-detail 220
++No violations found.
++
++Qualimetrix dev-main: 0 error(s), 0 warning(s) in 2 file(s)
+@@ -23,1 +13,1 @@
+-2
++0

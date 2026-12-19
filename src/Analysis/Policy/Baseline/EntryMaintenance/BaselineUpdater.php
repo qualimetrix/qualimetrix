@@ -89,9 +89,10 @@ final readonly class BaselineUpdater
     public function update(Baseline $baseline, array $measured, RunCoverage $coverage, array $ruleGaps): BaselineUpdateResult
     {
         $groups = self::groupByIdentity($measured);
-        $judgement = (new BaselineCeilingStage($baseline, $this->declarations, $coverage, $ruleGaps))->judgeAll($measured);
+        $ceiling = new BaselineCeilingStage($baseline, $this->declarations, $coverage, $ruleGaps);
+        $judgement = $ceiling->judgeAll($measured);
         $entries = $outcomes = [];
-        $tightening = new BaselineEntryTightening($this->declarations);
+        $tightening = new BaselineEntryTightening($this->declarations, $ceiling);
         foreach ($baseline->entries as $entry) {
             [$written, $outcome] = $tightening->tighten($entry, $groups[$entry->identity->key()] ?? null, $judgement);
             $entries[] = $written;
@@ -122,9 +123,10 @@ final readonly class BaselineUpdater
             return new BaselineUpdateResult($baseline, [], false, writeRefusal: BaselineUpdateRefusalReason::RecordedPathsDiffer);
         }
         $groups = self::groupByIdentity($measured);
-        $judgement = (new BaselineCeilingStage($baseline, $this->declarations, $coverage, $ruleGaps))->judgeAll($measured);
+        $ceiling = new BaselineCeilingStage($baseline, $this->declarations, $coverage, $ruleGaps);
+        $judgement = $ceiling->judgeAll($measured);
         $entries = $outcomes = [];
-        $tightening = new BaselineEntryTightening($this->declarations);
+        $tightening = new BaselineEntryTightening($this->declarations, $ceiling);
         $refusal = null;
         $capture = new GroupCapture($this->declarations);
         foreach ($baseline->entries as $entry) {

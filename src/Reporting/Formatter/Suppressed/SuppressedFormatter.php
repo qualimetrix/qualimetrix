@@ -96,6 +96,7 @@ final class SuppressedFormatter implements FormatterInterface
             'rule' => $finding->ruleName,
             'channel' => $finding->code,
             'subject' => $finding->subject->toCanonical(),
+            'view' => $finding->view(),
             'occurrence' => $finding->occurrenceKey?->value,
             'edge' => PublishedFinding::edge($finding),
             'file' => $finding->location->file === null ? null : $context->relativizePath($finding->location->file),

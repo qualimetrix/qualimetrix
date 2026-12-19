@@ -99,7 +99,7 @@ final class ExcludeBlockValidator
                 namedTypes: $criteria['named_types'],
             );
         } catch (InvalidArgumentException $e) {
-            throw $spot->refusal(\sprintf('architecture.layers[%d] ("%s"): exclude — %s', $index, $layerName, $e->getMessage()));
+            throw $spot->refusal(\sprintf('%s ("%s"): exclude — %s', $spot->displayLayerEntry($index), $layerName, $e->getMessage()));
         }
     }
 
@@ -137,8 +137,8 @@ final class ExcludeBlockValidator
 
         throw $spot->refusal(
             \sprintf(
-                'architecture.layers[%d] ("%s"): "exclude" must declare at least one of "patterns", "suffix", "attributes", "member_attributes", "implements" or "extends" (omit the "exclude" key to leave it undeclared).',
-                $index,
+                '%s ("%s"): "exclude" must declare at least one of "patterns", "suffix", "attributes", "member_attributes", "implements" or "extends" (omit the "exclude" key to leave it undeclared).',
+                $spot->displayLayerEntry($index),
                 $layerName,
             ),
         );

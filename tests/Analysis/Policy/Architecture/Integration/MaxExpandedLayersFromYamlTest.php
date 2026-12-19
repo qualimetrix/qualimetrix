@@ -17,9 +17,9 @@ use Qualimetrix\Analysis\Configuration\Pipeline\Stage\ConfigFileStage;
 use Qualimetrix\Analysis\Configuration\Pipeline\Stage\DefaultsStage;
 use Qualimetrix\Analysis\Configuration\Pipeline\Stage\PresetStage;
 use Qualimetrix\Analysis\Configuration\Preset\PresetResolver;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureSection;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Composer\ComposerManifestReader;
 
@@ -30,7 +30,7 @@ use Qualimetrix\Infrastructure\Composer\ComposerManifestReader;
  * ({@see \Qualimetrix\Governance\ConfigurationVocabulary\YamlNormalizationCharacterizationTest})
  * proves that the loader emits {@code architecture.max_expanded_layers}
  * verbatim. This test proves the **independent** assertion that the value
- * reaches {@see ArchitectureConfiguration::$maxExpandedLayers} via the
+ * reaches {@see ViewSet::$maxExpandedLayers} via the
  * complete {@see ConfigurationPipeline} →
  * {@see ArchitectureConfigurationFactory} wiring. A regression at any layer
  * (loader, pipeline merge, factory) trips a row here even if the
@@ -39,7 +39,7 @@ use Qualimetrix\Infrastructure\Composer\ComposerManifestReader;
  * Pinned bug class: C1 (ADR 0009) — pre-Phase 3.5 the scalar leaf under the
  * MIXED {@code architecture} root was silently camelCased to
  * {@code maxExpandedLayers}, the factory's snake_case lookup fell back to
- * {@see ArchitectureConfiguration::DEFAULT_MAX_EXPANDED_LAYERS}, and the
+ * {@see ViewSet::DEFAULT_MAX_EXPANDED_LAYERS}, and the
  * user's value was lost without warning.
  */
 #[CoversClass(ArchitectureConfigurationFactory::class)]
@@ -87,7 +87,7 @@ final class MaxExpandedLayersFromYamlTest extends TestCase
             17,
             $architecture->maxExpandedLayers,
             'architecture.max_expanded_layers must round-trip through YAML → loader → pipeline → factory '
-            . 'and reach ArchitectureConfiguration::$maxExpandedLayers verbatim (ADR 0009 C1 closure).',
+            . 'and reach ViewSet::$maxExpandedLayers verbatim (ADR 0009 C1 closure).',
         );
     }
 
@@ -105,20 +105,20 @@ final class MaxExpandedLayersFromYamlTest extends TestCase
         $architecture = $this->resolveArchitecture();
 
         self::assertSame(
-            ArchitectureConfiguration::DEFAULT_MAX_EXPANDED_LAYERS,
+            ViewSet::DEFAULT_MAX_EXPANDED_LAYERS,
             $architecture->maxExpandedLayers,
             'When max_expanded_layers is absent from YAML, the factory must use '
-            . 'ArchitectureConfiguration::DEFAULT_MAX_EXPANDED_LAYERS (negative-control case).',
+            . 'ViewSet::DEFAULT_MAX_EXPANDED_LAYERS (negative-control case).',
         );
     }
 
-    private function resolveArchitecture(): ArchitectureConfiguration
+    private function resolveArchitecture(): ViewSet
     {
         $document = $this->resolveFullPipeline();
 
         return (new ArchitectureConfigurationFactory())
             ->fromResolved($document->resolved())
-            ->configuration;
+            ->views;
     }
 
     private function writeYaml(string $contents): void

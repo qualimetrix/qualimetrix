@@ -6,8 +6,11 @@ namespace Qualimetrix\Infrastructure\Console\LayerAssignment;
 
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignment;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentMatch;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignments;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentShadowVerdict;
 use Qualimetrix\Core\ProductIdentity;
+use Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper;
+use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
@@ -15,29 +18,45 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 final readonly class LayerAssignmentTextPresenter
 {
-    public function __construct(private OutputInterface $output) {}
+    private BufferedOutput $output;
 
-    public function render(string $fqn, LayerAssignment $assignment): void
+    public function __construct(private OutputInterface $destination)
     {
-        $this->renderAssignment($fqn, $assignment);
-        if (!$assignment->policyDisabled) {
-            $this->output->writeln(\sprintf('<comment>%s</comment>', ProductIdentity::pointerText()));
-        }
+        $this->output = new BufferedOutput(OutputInterface::VERBOSITY_NORMAL, $destination->isDecorated(), $destination->getFormatter());
     }
 
-    private function renderAssignment(string $fqn, LayerAssignment $assignment): void
+    public function render(string $fqn, LayerAssignments $assignments): void
     {
-        $matches = $assignment->matches;
-        $undecided = $assignment->undecidedLayers;
+        $this->renderReport($fqn, $assignments);
+        OutputHelper::write($this->destination, $this->output->fetch());
+    }
 
+    private function renderReport(string $fqn, LayerAssignments $assignments): void
+    {
         $this->output->writeln(\sprintf('Class: <info>%s</info>', $fqn));
         $this->output->writeln('');
-
-        if ($assignment->policyDisabled) {
+        if ($assignments->policyDisabled) {
             $this->output->writeln('  Architecture layer policy is disabled in this configuration.');
 
             return;
         }
+
+        if ($assignments->byView === []) {
+            $this->renderNoLayer(null);
+        }
+        foreach ($assignments->byView as $view => $assignment) {
+            if ($view !== 'default' || \count($assignments->byView) > 1) {
+                $this->output->writeln(\sprintf('View "<info>%s</info>":', $view));
+            }
+            $this->renderAssignment($assignment);
+        }
+        $this->output->writeln(\sprintf('<comment>%s</comment>', ProductIdentity::pointerText()));
+    }
+
+    private function renderAssignment(LayerAssignment $assignment): void
+    {
+        $matches = $assignment->matches;
+        $undecided = $assignment->undecidedLayers;
 
         if ($matches === [] && $undecided !== []) {
             $this->renderUndecided($undecided, $assignment->chainStopsAt);
@@ -60,11 +79,11 @@ final readonly class LayerAssignmentTextPresenter
         $this->renderAdditionalMatches($assignment);
     }
 
-    private function renderNoLayer(LayerAssignment $assignment): void
+    private function renderNoLayer(?LayerAssignment $assignment): void
     {
         $this->output->writeln('  Assigned to: <comment>(no layer)</comment>');
         $this->output->writeln('');
-        if (!$assignment->hasLayers) {
+        if ($assignment === null || !$assignment->hasLayers) {
             $this->output->writeln('  Suggestion: no layers are declared in the configuration. Add an');
             $this->output->writeln('  <comment>architecture.layers</comment> section to qmx.yaml to start enforcing');
             $this->output->writeln('  layer boundaries.');

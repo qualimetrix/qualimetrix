@@ -1,0 +1,19 @@
+--- candidate
++++ reference (mapped)
+@@ -2,9 +2,4 @@
+-2
+-invocation-format:checkstyle 792
+-<?xml version="1.0" encoding="UTF-8"?>
+-<checkstyle version="3.0">
+-  <file name=".">
+-    <error line="1" severity="error" message="View &quot;subjects&quot;: Layer &quot;combined&quot; cannot be placed inside one layer of view &quot;contexts&quot; for Corpus\Refinement\Billing: its parent layer is &quot;billing&quot;, while Corpus\Refinement\Orders belongs to &quot;orders&quot;." source="qmx.architecture.view-refinement"/>
+-    <error line="1" severity="error" message="View &quot;subjects&quot;: Layer &quot;combined&quot; cannot be placed inside one layer of view &quot;contexts&quot; for Corpus\Refinement\Orders: its parent layer is &quot;orders&quot;, while Corpus\Refinement\Billing belongs to &quot;billing&quot;." source="qmx.architecture.view-refinement"/>
+-  </file>
+-</checkstyle>
++0
++invocation-format:checkstyle 67
++<?xml version="1.0" encoding="UTF-8"?>
++<checkstyle version="3.0"/>
+@@ -15,1 +10,1 @@
+-2
++0

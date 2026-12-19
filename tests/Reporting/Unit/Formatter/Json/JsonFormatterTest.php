@@ -97,6 +97,7 @@ final class JsonFormatterTest extends TestCase
         self::assertSame(1, $data['summary']['violationCount']);
         self::assertSame(['Other, Shop'], array_keys($data['violationGroups']));
         foreach ([$data['violations'][0], $data['topIssues'][0], $data['violationGroups']['Other, Shop']['violations'][0]] as $record) {
+            self::assertNull($record['view']);
             self::assertNull($record['namespace']);
             self::assertSame(['Other', 'Shop'], $record['namespaces']);
             self::assertSame($finding->subject->toCanonical(), $record['subject']);
@@ -194,6 +195,52 @@ final class JsonFormatterTest extends TestCase
         self::assertFalse($data['violationsMeta']['truncated']);
         self::assertSame(['src/A.php', 'src/Z.php'], array_column($data['violations'], 'file'));
         self::assertSame($data['violations'], $data['violationGroups']['Shop']['violations']);
+    }
+
+    #[Test]
+    public function itKeepsBothViewsOfOneEdgeInViolationsAndRanking(): void
+    {
+        $file = RelativePath::fromString('src/Shop.php');
+        $source = SymbolPath::forClass('App', 'Shop');
+        $subject = \Qualimetrix\Core\Symbol\MetricSubject::declaration(\Qualimetrix\Core\Symbol\DeclarationPath::of(
+            $source,
+            $file,
+            \Qualimetrix\Core\Symbol\DeclarationOrdinal::fromRank(0),
+        ));
+        $findings = [];
+        $ranked = [];
+        foreach (['roles', 'subjects'] as $view) {
+            $finding = new Finding(
+                new Location($file, 7),
+                $subject,
+                $source,
+                'architecture.layer-violation',
+                'architecture.layer-violation',
+                \sprintf('View "%s": Forbidden dependency', $view),
+                Severity::Warning,
+                dependencyTarget: SymbolPath::forClass('App', 'Orders'),
+                dependencyType: \Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType::New_,
+                occurrenceKey: \Qualimetrix\Analysis\Finding\Contract\OccurrenceKey::semantic('test-edge', ['view' => $view]),
+            );
+            $findings[] = $finding;
+            $ranked[] = new \Qualimetrix\Analysis\Evidence\Prioritization\Impact\RankedIssue($finding, 10, null, 5, 3);
+        }
+        $report = new Report(
+            fileNamespaces: \Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex::fromRepository(null),
+            findings: $findings,
+            filesAnalyzed: 1,
+            filesSkipped: 0,
+            duration: 0,
+            health: new ReportHealth(topIssues: $ranked),
+        );
+        $data = json_decode($this->formatter->format($report, new FormatterContext())->body, true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame(['roles', 'subjects'], array_column($data['topIssues'], 'view'));
+        self::assertSame($data['violations'][0]['edge'], $data['violations'][1]['edge']);
+        self::assertCount(2, array_unique(array_column($data['violations'], 'occurrence')));
+        $byOccurrence = array_column($data['violations'], 'view', 'occurrence');
+        foreach ($data['topIssues'] as $issue) {
+            self::assertSame($issue['view'], $byOccurrence[$issue['occurrence']]);
+        }
     }
 
     #[Test]

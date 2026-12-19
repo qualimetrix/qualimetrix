@@ -11,7 +11,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignment;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignments;
 use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandDefinition\AnalysisReportCommandDefinition;
@@ -19,12 +19,11 @@ use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Qualimetrix\Infrastructure\Console\Invocation\Configuration\Diagnostics\AnalysisPreflightProfile;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisPreflight;
-use Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
-use Symfony\Component\Console\Output\BufferedOutput;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
@@ -93,12 +92,13 @@ final class LayerAssignmentCommand extends Command
         );
 
         AnalysisReportCommandDefinition::addOptions($this)
+            ->addOption('view', null, InputOption::VALUE_REQUIRED, 'Show only this architecture view (default: all views)')
             ->setHelp(
                 'Reports the layer the given class is assigned to under the project'
-                . "\n" . 'architecture configuration, plus every other layer whose criteria'
+                . "\n" . 'architecture configuration in each view, plus every other layer whose criteria'
                 . "\n" . 'would have matched the class (would have been the assignment if'
                 . "\n" . 'declared earlier).' . "\n\n"
-                . 'Layer evaluation follows declaration order: the first layer whose'
+                . 'Within each view, evaluation follows declaration order: the first layer whose'
                 . "\n" . 'criteria match wins. Reorder layers in qmx.yaml or tighten broad'
                 . "\n" . 'patterns to resolve unwanted shadowing.' . "\n\n"
                 . 'The class must be observed in a declaration or at a dependency-graph end.'
@@ -187,15 +187,13 @@ final class LayerAssignmentCommand extends Command
         if ($format === 'json') {
             (new LayerAssignmentJsonPresenter($output))->render($assignment);
         } else {
-            $buffer = new BufferedOutput(OutputInterface::VERBOSITY_NORMAL, $output->isDecorated(), $output->getFormatter());
-            (new LayerAssignmentTextPresenter($buffer))->render($declaredSpelling, $assignment);
-            OutputHelper::write($output, $buffer->fetch());
+            (new LayerAssignmentTextPresenter($output))->render($declaredSpelling, $assignment);
         }
 
         return self::SUCCESS;
     }
 
-    private function resolveAssignment(InputInterface $input, OutputInterface $output, SymbolPath $symbol): LayerAssignment
+    private function resolveAssignment(InputInterface $input, OutputInterface $output, SymbolPath $symbol): LayerAssignments
     {
         $prepared = $this->preflight->resolve($input, $output, $this->preflightProfile);
 
@@ -203,6 +201,7 @@ final class LayerAssignmentCommand extends Command
             $prepared->runConfiguration,
             $symbol,
             self::policyDisabled($prepared->findingConfiguration),
+            CommandLineSpelling::option($input, 'view'),
         );
     }
 

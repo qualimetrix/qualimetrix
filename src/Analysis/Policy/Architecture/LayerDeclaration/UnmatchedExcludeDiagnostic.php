@@ -159,7 +159,7 @@ final class UnmatchedExcludeDiagnostic
         }
 
         foreach ($clauses as $name => $clause) {
-            if (!$context->admit(ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME, new FindingChannel(ArchitectureChannels::UNMATCHED_EXCLUDE_DIAGNOSTIC_NAME), SymbolLevel::Project, PopulationIdentity::clause($name), $populationDeclaration, (static function () use ($context, $clause): Generator {
+            if (!$context->admit(ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME, new FindingChannel(ArchitectureChannels::UNMATCHED_EXCLUDE_DIAGNOSTIC_NAME), SymbolLevel::Project, PopulationIdentity::clause($evidence->architecture->name() . ':' . $name), $populationDeclaration, (static function () use ($context, $clause): Generator {
                 yield GateInput::context('namespaceClaimsJudged', $context->projectScope->judgesNamespaceClaims());
                 yield GateInput::context('excludeClauseActive', !$clause['definition']->lifecycle->isPending());
             })())) {
@@ -202,7 +202,7 @@ final class UnmatchedExcludeDiagnostic
             symbolPath: SymbolPath::forProject(),
             ruleName: $channelName,
             code: $channelName,
-            message: \sprintf(
+            message: $evidence->message(\sprintf(
                 'The "exclude" clause of layer "%s" (%s) removed no class from %s, while the layer\'s own criteria (%s) matched %d symbol(s). The layer is therefore wider than the declaration asks for, and every verdict about it is drawn from that wider set.%s',
                 $declaration,
                 self::describe($exclude, $evidence),
@@ -212,13 +212,13 @@ final class UnmatchedExcludeDiagnostic
                 $definition->membership()->describe(),
                 $clause['matched'],
                 $evidence->architecture->layerWritersSentence(),
-            ),
+            )),
             severity: self::SEVERITY,
             recommendation: \sprintf(
                 'Check the exclude criteria against the classes layer "%s" actually holds — "qmx debug:layer-assignment <class>" shows what a given class matched. Correct the criteria, or drop the "exclude" clause if the classes it was written for are gone.',
                 $declaration,
             ),
-            occurrenceKey: OccurrenceKey::semantic(self::OCCURRENCE_KIND, ['declaration' => $declaration]),
+            occurrenceKey: OccurrenceKey::semantic(self::OCCURRENCE_KIND, ['view' => $evidence->architecture->name(), 'declaration' => $declaration]),
         );
     }
 

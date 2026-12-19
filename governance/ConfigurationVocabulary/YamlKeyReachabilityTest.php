@@ -377,8 +377,8 @@ final class YamlKeyReachabilityTest extends TestCase
 
         yield 'architecture.coverage-gap (single-word scalar)' => [
             'architecture.coverage-gap',
-            "architecture:\n  layers:\n    - name: a\n      patterns: ['A']\n  coverage-gap: ignore\n",
-            ['architecture', 'coverage-gap'],
+            "architecture:\n  layers:\n    - name: a\n      patterns: ['A']\n  coverage: ignore\n",
+            ['architecture', 'coverage'],
             'ignore',
         ];
 

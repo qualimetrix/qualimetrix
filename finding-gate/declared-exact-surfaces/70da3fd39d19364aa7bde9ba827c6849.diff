@@ -1,29 +1,17 @@
 --- candidate
 +++ reference (mapped)
 @@ -1,1 +1,1 @@
--visible 842
-+visible 692
-@@ -12,7 +12,7 @@
--         Recommendation: Cycle path: A → B → C → A (3 classes). To invert one dependency, let the consumer own the interface and the provider implement it.
--1 violation (1 warning) | Tech debt: 2h (2857.1 min/kLOC to fix)
--
--Hints: --detail to list violations (up to 200; --detail=all for every one) | declare architecture layers to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
+-visible 841
++visible 842
+@@ -15,4 +15,4 @@
+-Hints: --detail to list violations (up to 200; --detail=all for every one) | declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
 -Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
 -
--invocation-format:summary 842
-+         Recommendation: Cycle path: A → B → C → A (3 classes). Break by introducing an interface to invert one dependency.
-+1 violation (1 warning) | Tech debt: 2h (2857.1 min/kLOC to fix)
-+
-+Hints: --detail to list violations (up to 200; --detail=all for every one) | --format=html -o report.html for full report
+-invocation-format:summary 841
++Hints: --detail to list violations (up to 200; --detail=all for every one) | declare architecture layers to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
 +Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
 +
-+invocation-format:summary 692
-@@ -29,4 +29,4 @@
--         Recommendation: Cycle path: A → B → C → A (3 classes). To invert one dependency, let the consumer own the interface and the provider implement it.
--1 violation (1 warning) | Tech debt: 2h (2857.1 min/kLOC to fix)
--
--Hints: --detail to list violations (up to 200; --detail=all for every one) | declare architecture layers to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
-+         Recommendation: Cycle path: A → B → C → A (3 classes). Break by introducing an interface to invert one dependency.
-+1 violation (1 warning) | Tech debt: 2h (2857.1 min/kLOC to fix)
-+
-+Hints: --detail to list violations (up to 200; --detail=all for every one) | --format=html -o report.html for full report
++invocation-format:summary 842
+@@ -32,1 +32,1 @@
+-Hints: --detail to list violations (up to 200; --detail=all for every one) | declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
++Hints: --detail to list violations (up to 200; --detail=all for every one) | declare architecture layers to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report

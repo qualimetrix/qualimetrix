@@ -239,17 +239,15 @@ final class RecordCheck implements CaseCheck, RunCheck
     public function fields(string $report, string $view, string $side): array
     {
         $fields = $report === 'json' ? EquivalenceTuple::load($this->run->options->candidateRoot)->fields : ReportRecords::SCHEMAS[$report];
-        if ($report !== 'suppressed') {
-            foreach ($this->run->declarations->fields->changes($report, $view) as $field => $change) {
-                if ($change === DeclaredFields::ADDED && !\in_array($field, $fields, true)) {
-                    $fields[] = $field;
-                } elseif ($change === DeclaredFields::REMOVED) {
-                    $fields = array_values(array_diff($fields, [$field]));
-                }
+        foreach ($this->run->declarations->fields->changes($report, $view) as $field => $change) {
+            if ($change === DeclaredFields::ADDED && !\in_array($field, $fields, true)) {
+                $fields[] = $field;
+            } elseif ($change === DeclaredFields::REMOVED) {
+                $fields = array_values(array_diff($fields, [$field]));
             }
-            if ($side === 'reference') {
-                $fields = $this->run->declarations->fields->referenceFields($report, $view, $fields);
-            }
+        }
+        if ($side === 'reference') {
+            $fields = $this->run->declarations->fields->referenceFields($report, $view, $fields);
         }
         return $fields;
     }
@@ -296,7 +294,7 @@ final class RecordCheck implements CaseCheck, RunCheck
                 $identityReady = $identityReady && $this->identityReady[$case][$view][$side];
             }
             $metricPairs = $report === 'metrics' ? MetricsRecords::pair($left, $right) : null;
-            if ($report !== 'suppressed' && $this->run->declarations->fields->changes($report, $view) !== []) {
+            if ($this->run->declarations->fields->changes($report, $view) !== []) {
                 foreach (['candidate' => $candidate, 'reference' => $reference] as $side => $records) {
                     if ($records === null) {
                         continue;
@@ -513,9 +511,6 @@ final class RecordCheck implements CaseCheck, RunCheck
      */
     public function base(string $report, string $view, array $records): array
     {
-        if ($report === 'suppressed') {
-            return $records;
-        }
         $fields = array_keys($this->run->declarations->fields->changes($report, $view));
         if ($report === 'json') {
             foreach (array_keys($this->run->declarations->fields->changes('json', 'ranking')) as $field) {

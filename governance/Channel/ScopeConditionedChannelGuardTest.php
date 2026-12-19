@@ -154,7 +154,7 @@ final class ScopeConditionedChannelGuardTest extends TestCase
               frameworkNamespaces:
                 - subtree: Nowhere
             architecture:
-              coverage-gap: ignore
+              coverage: ignore
               layers:
                 - name: domain
                   patterns: ['Sample\**']

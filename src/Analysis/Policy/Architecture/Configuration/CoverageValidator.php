@@ -8,8 +8,10 @@ use InvalidArgumentException;
 
 use LogicException;
 
+use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
+
 /**
- * Parses and validates the {@code architecture.coverage-gap} scalar.
+ * Parses and validates the {@code architecture.coverage} scalar.
  *
  * Accepts a key not written (defaults to {@see CoverageMode::Ignore}) or a
  * case-insensitive string of {@code 'ignore'}, {@code 'warn'}, {@code 'error'};
@@ -31,13 +33,13 @@ final class CoverageValidator
         }
 
         if (!\is_string($value)) {
-            throw new LogicException('The configuration engine admits only a string as architecture.coverage-gap.');
+            throw new LogicException('The configuration engine admits only a string as architecture.coverage.');
         }
 
         try {
             return CoverageMode::fromString($value);
         } catch (InvalidArgumentException $e) {
-            throw new LogicException('The configuration engine admits only a coverage mode as architecture.coverage-gap.', 0, $e);
+            throw new LogicException('The configuration engine admits only a coverage mode as architecture.coverage.', 0, $e);
         }
     }
 
@@ -80,11 +82,13 @@ final class CoverageValidator
         throw SectionSpot::refusalAcross(
             [$layers, $coverage],
             \sprintf(
-                'architecture.coverage-gap: "%s" requires at least one entry under "architecture.layers". '
+                '%s: "%s" requires at least one entry under "%s". '
                 . 'With no layers declared every class is outside every layer, and the run reports none of them — '
                 . 'so the strictest setting of this option is also the silent one. Declare the layers the mode is '
-                . 'meant to enforce, or leave coverage-gap on "ignore".',
+                . 'meant to enforce, or leave coverage on "ignore".',
+                $coverage->display(),
                 $mode->value,
+                $layers->display(),
             ),
         );
     }

@@ -112,7 +112,7 @@ ancestors, and location-free project findings when changed PHP files are nonempt
 Channels declared project-scoped are kept independently of changed files in
 both modes. This currently includes `architecture.circular-dependency` cycle
 findings and project-scoped diagnostics, even in strict mode.
-`architecture.layer-violation` remains only when its source file changed, in
+`architecture.layer-violation` and `architecture.internal-access` remain only when their source file changed, in
 both modes. Changing only the target does not retain an outgoing violation.
 See the channel list and measured questions under
 [Project scope](output-formats.md#project-scope-in-every-format).
