@@ -1,0 +1,49 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 6660
++visible 6292
+@@ -34,12 +34,12 @@
+-  9. [WRN] 10.8  src/AnonMember/ExtendsHost.php:16  [15min]
+-         architecture.layer-violation: Layer "anon-member" must not depend on layer "repository" (Corpus\Layers\AnonMember\ExtendsHost → Corpus\Layers\Repository\UserRepository, uses as property type)
+-         Recommendation: Layer "anon-member" is not allowed to depend on any other declared layer. Move the dependency to the target owner, depend on a port owned by the source layer, or ask the architecture owner to change the declared direction.
+-  10. [WRN] 10.8  src/Controller/UserController.php:9  [15min]
+-          architecture.layer-violation: Layer "controller" must not depend on layer "repository" (Corpus\Layers\Controller\UserController → Corpus\Layers\Repository\UserRepository, uses as property type)
+-          Recommendation: Layer "controller" is not allowed to depend on any other declared layer. Move the dependency to the target owner, depend on a port owned by the source layer, or ask the architecture owner to change the declared direction.
+-12 violations (6 errors, 4 warnings, 2 info) | Tech debt: 3h (1000.0 min/kLOC to fix)
+-
+-Hints: --detail to list violations (up to 200; --detail=all for every one) | qmx debug:layer-assignment <FQN> to explain a class assignment | --format=html -o report.html for full report
+-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+-
+-invocation-format:summary 6660
++  9. [WRN] 10.8  src/AnonMember/ExtendsHost.php  [15min]
++         architecture.layer-violation: Layer "anon-member" must not depend on layer "repository" (Corpus\Layers\AnonMember\ExtendsHost → Corpus\Layers\Repository\UserRepository, uses as property type)
++         Recommendation: Layer "anon-member" is not allowed to depend on any other declared layer.
++  10. [WRN] 10.8  src/Controller/UserController.php  [15min]
++          architecture.layer-violation: Layer "controller" must not depend on layer "repository" (Corpus\Layers\Controller\UserController → Corpus\Layers\Repository\UserRepository, uses as property type)
++          Recommendation: Layer "controller" is not allowed to depend on any other declared layer.
++12 violations (6 errors, 4 warnings, 2 info) | Tech debt: 3h (1000.0 min/kLOC to fix)
++
++Hints: --detail to list violations (up to 200; --detail=all for every one) | --format=html -o report.html for full report
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-format:summary 6292
+@@ -78,9 +78,9 @@
+-  9. [WRN] 10.8  src/AnonMember/ExtendsHost.php:16  [15min]
+-         architecture.layer-violation: Layer "anon-member" must not depend on layer "repository" (Corpus\Layers\AnonMember\ExtendsHost → Corpus\Layers\Repository\UserRepository, uses as property type)
+-         Recommendation: Layer "anon-member" is not allowed to depend on any other declared layer. Move the dependency to the target owner, depend on a port owned by the source layer, or ask the architecture owner to change the declared direction.
+-  10. [WRN] 10.8  src/Controller/UserController.php:9  [15min]
+-          architecture.layer-violation: Layer "controller" must not depend on layer "repository" (Corpus\Layers\Controller\UserController → Corpus\Layers\Repository\UserRepository, uses as property type)
+-          Recommendation: Layer "controller" is not allowed to depend on any other declared layer. Move the dependency to the target owner, depend on a port owned by the source layer, or ask the architecture owner to change the declared direction.
+-12 violations (6 errors, 4 warnings, 2 info) | Tech debt: 3h (1000.0 min/kLOC to fix)
+-
+-Hints: --detail to list violations (up to 200; --detail=all for every one) | qmx debug:layer-assignment <FQN> to explain a class assignment | --format=html -o report.html for full report
++  9. [WRN] 10.8  src/AnonMember/ExtendsHost.php  [15min]
++         architecture.layer-violation: Layer "anon-member" must not depend on layer "repository" (Corpus\Layers\AnonMember\ExtendsHost → Corpus\Layers\Repository\UserRepository, uses as property type)
++         Recommendation: Layer "anon-member" is not allowed to depend on any other declared layer.
++  10. [WRN] 10.8  src/Controller/UserController.php  [15min]
++          architecture.layer-violation: Layer "controller" must not depend on layer "repository" (Corpus\Layers\Controller\UserController → Corpus\Layers\Repository\UserRepository, uses as property type)
++          Recommendation: Layer "controller" is not allowed to depend on any other declared layer.
++12 violations (6 errors, 4 warnings, 2 info) | Tech debt: 3h (1000.0 min/kLOC to fix)
++
++Hints: --detail to list violations (up to 200; --detail=all for every one) | --format=html -o report.html for full report

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Text reports show the exact dependency line for `architecture.layer-violation`. Layer and class-cycle recommendations explain who should own a dependency or interface, and summary hints point to the module boundary guide or `debug:layer-assignment`.
+
 ## [0.33.0] - 2026-12-18
 
 ### Breaking

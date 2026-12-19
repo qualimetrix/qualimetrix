@@ -23,7 +23,9 @@ final class LayerRoutingGuidance
         string $fromLayer,
         ArchitectureConfiguration $architecture,
     ): string {
-        return self::routingGuidance($fromLayer, $architecture->policy()->allowedTargets($fromLayer));
+        return self::routingGuidance($fromLayer, $architecture->policy()->allowedTargets($fromLayer))
+            . ' Move the dependency to the target owner, depend on a port owned by the source layer,'
+            . ' or ask the architecture owner to change the declared direction.';
     }
 
     /**
@@ -43,7 +45,7 @@ final class LayerRoutingGuidance
         }
 
         return \sprintf(
-            'Allowed targets for layer "%s": %s. Consider routing through one of them.',
+            'Allowed targets for layer "%s": %s.',
             $fromLayer,
             implode(', ', $allowedTargets),
         );

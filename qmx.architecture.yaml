@@ -1552,6 +1552,7 @@ architecture:
         - 'Qualimetrix\Reporting\Contract\Formatting\FormatterInterface'
         - 'Qualimetrix\Reporting\Contract\Formatting\FormatterRegistryInterface'
         - 'Qualimetrix\Reporting\Contract\Formatting\GroupBy'
+        - 'Qualimetrix\Reporting\Contract\Formatting\ReportRunFacts'
         - 'Qualimetrix\Reporting\Contract\OutputFormat'
         - 'Qualimetrix\Reporting\Contract\OutputFormatResolverInterface'
         - 'Qualimetrix\Reporting\Contract\Report\Report'

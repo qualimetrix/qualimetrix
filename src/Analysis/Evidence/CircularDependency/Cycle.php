@@ -125,25 +125,4 @@ final readonly class Cycle
 
         return 'large';
     }
-
-    /**
-     * Returns the cycle as structured data for JSON consumers.
-     *
-     * Members are fully qualified: this output is meant to be processed, not
-     * read, so the short names used by the display renderings — which are
-     * ambiguous across namespaces — would make it useless.
-     *
-     * @return array{cycle: list<string>, length: int, category: string}
-     */
-    public function toStructuredData(): array
-    {
-        return [
-            'cycle' => array_map(
-                static fn(SymbolPath $p): string => $p->toString(),
-                $this->path,
-            ),
-            'length' => $this->getSize(),
-            'category' => $this->getSizeCategory(),
-        ];
-    }
 }

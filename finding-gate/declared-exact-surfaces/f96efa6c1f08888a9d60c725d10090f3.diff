@@ -1,0 +1,26 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 13255
++visible 13123
+@@ -20,4 +20,4 @@
+-                                "text": "Detects circular dependencies between classes. For declared layer boundaries, see architecture.layer-violation."
+-                            },
+-                            "fullDescription": {
+-                                "text": "Detects circular dependencies between classes. For declared layer boundaries, see architecture.layer-violation."
++                                "text": "Detects circular dependencies between classes"
++                            },
++                            "fullDescription": {
++                                "text": "Detects circular dependencies between classes"
+@@ -299,1 +299,1 @@
+-invocation-format:sarif 13255
++invocation-format:sarif 13123
+@@ -318,4 +318,4 @@
+-                                "text": "Detects circular dependencies between classes. For declared layer boundaries, see architecture.layer-violation."
+-                            },
+-                            "fullDescription": {
+-                                "text": "Detects circular dependencies between classes. For declared layer boundaries, see architecture.layer-violation."
++                                "text": "Detects circular dependencies between classes"
++                            },
++                            "fullDescription": {
++                                "text": "Detects circular dependencies between classes"

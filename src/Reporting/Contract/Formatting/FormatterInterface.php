@@ -14,6 +14,9 @@ use Qualimetrix\Reporting\Publication\PublicationKind;
  */
 interface FormatterInterface
 {
+    /** These consumers count every entry as a finding, including a partial-view notice. */
+    final public const array FORMATS_WITHOUT_PARTIAL_VIEW_NOTICE = ['gitlab', 'checkstyle'];
+
     /**
      * Formats the report body and its publication diagnostics.
      */

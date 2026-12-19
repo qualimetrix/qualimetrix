@@ -44,6 +44,11 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
         $this->expansionStage = $expansionStage ?? new LayerExpansionStage();
     }
 
+    public function hasDeclaredLayers(): bool
+    {
+        return $this->configured !== null && !$this->configured->isEmpty();
+    }
+
     public function resolve(ConfigurationDocument $document): ResolvedArchitecturePolicyInterface
     {
         return $this->factory->fromResolved($document->resolved());

@@ -1,0 +1,20 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 16181
++visible 16087
+@@ -8,1 +8,1 @@
+-  architecture.circular-dependency         Detects circular dependencies between classes. For declared layer boundaries, see architecture.layer-violation.
++  architecture.circular-dependency         Detects circular dependencies between classes
+@@ -13,1 +13,1 @@
+-  architecture.layer-violation             Checks dependencies between declared layers against the allow list. For class cycles, see architecture.circular-dependency.
++  architecture.layer-violation             Detects dependencies between layers that are not explicitly allowed by the architecture policy.
+@@ -228,1 +228,1 @@
+-invocation-rules 16181
++invocation-rules 16087
+@@ -235,1 +235,1 @@
+-  architecture.circular-dependency         Detects circular dependencies between classes. For declared layer boundaries, see architecture.layer-violation.
++  architecture.circular-dependency         Detects circular dependencies between classes
+@@ -240,1 +240,1 @@
+-  architecture.layer-violation             Checks dependencies between declared layers against the allow list. For class cycles, see architecture.circular-dependency.
++  architecture.layer-violation             Detects dependencies between layers that are not explicitly allowed by the architecture policy.

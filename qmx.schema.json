@@ -361,7 +361,7 @@
                     "additionalProperties": false
                 },
                 "architecture.circular-dependency": {
-                    "description": "Detects circular dependencies between classes",
+                    "description": "Detects circular dependencies between classes. For declared layer boundaries, see architecture.layer-violation.",
                     "type": [
                         "object",
                         "boolean",
@@ -453,7 +453,7 @@
                     ]
                 },
                 "architecture.layer-violation": {
-                    "description": "Detects dependencies between layers that are not explicitly allowed by the architecture policy.",
+                    "description": "Checks dependencies between declared layers against the allow list. For class cycles, see architecture.circular-dependency.",
                     "type": [
                         "object",
                         "boolean",

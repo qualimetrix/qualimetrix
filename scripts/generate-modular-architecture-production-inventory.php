@@ -2635,6 +2635,8 @@ function documentationDisposition(string $path): array
         'website/docs/getting-started/quick-start.ru.md',
         'website/docs/guides/architecture-investigation.md',
         'website/docs/guides/architecture-investigation.ru.md',
+        'website/docs/guides/modular-monolith-boundaries.md',
+        'website/docs/guides/modular-monolith-boundaries.ru.md',
         'website/docs/index.md',
         'website/docs/index.ru.md',
         'website/docs/rules/index.md',

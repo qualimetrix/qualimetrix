@@ -86,6 +86,11 @@ final class FileTargetRefusalCommandTest extends TestCase
         try {
             $container = (new ContainerFactory())->configure();
             $inspector = new class implements LayerAssignmentInspectorInterface {
+                public function hasDeclaredLayers(): bool
+                {
+                    return true;
+                }
+
                 public function inspect(
                     DependencyGraphInterface $graph,
                     iterable $classUniverse,

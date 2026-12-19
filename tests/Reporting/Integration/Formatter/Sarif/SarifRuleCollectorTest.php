@@ -250,8 +250,12 @@ final class SarifRuleCollectorTest extends TestCase
             $this->collector->getRuleDescription('complexity.ccn'),
         );
         self::assertSame(
-            'Detects circular dependencies between classes',
+            'Detects circular dependencies between classes. For declared layer boundaries, see architecture.layer-violation.',
             $this->collector->getRuleDescription('architecture.circular-dependency'),
+        );
+        self::assertSame(
+            'Checks dependencies between declared layers against the allow list. For class cycles, see architecture.circular-dependency.',
+            $this->collector->getRuleDescription('architecture.layer-violation'),
         );
         self::assertSame(
             'Detects duplicated code blocks',

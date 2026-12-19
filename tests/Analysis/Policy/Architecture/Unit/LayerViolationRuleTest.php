@@ -8,6 +8,7 @@ use LogicException;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
@@ -282,7 +283,7 @@ final class LayerViolationRuleTest extends TestCase
             $finding->subject->toCanonical(),
         );
         self::assertNotNull($finding->occurrenceKey);
-        self::assertSame($location, $finding->location);
+        self::assertEquals($location, $finding->location);
         self::assertSame($target, $finding->dependencyTarget);
         self::assertSame(DependencyType::New_, $finding->dependencyType);
         self::assertStringContainsString('Layer "controller" must not depend on layer "repository"', $finding->message);
@@ -291,8 +292,12 @@ final class LayerViolationRuleTest extends TestCase
 
         $recommendation = $finding->recommendation;
         self::assertNotNull($recommendation);
-        self::assertStringContainsString('Allowed targets for layer "controller": service', $recommendation);
-        self::assertStringNotContainsString('Dep data:', $recommendation);
+        self::assertSame(
+            'Allowed targets for layer "controller": service.'
+            . ' Move the dependency to the target owner, depend on a port owned by the source layer,'
+            . ' or ask the architecture owner to change the declared direction.',
+            $recommendation,
+        );
     }
 
     #[Test]
@@ -367,7 +372,9 @@ final class LayerViolationRuleTest extends TestCase
         $recommendation = $findings[0]->recommendation;
         self::assertNotNull($recommendation);
         self::assertStringContainsString(
-            'Layer "core" is not allowed to depend on any other declared layer.',
+            'Layer "core" is not allowed to depend on any other declared layer.'
+            . ' Move the dependency to the target owner, depend on a port owned by the source layer,'
+            . ' or ask the architecture owner to change the declared direction.',
             $recommendation,
         );
     }
@@ -737,7 +744,8 @@ final class LayerViolationRuleTest extends TestCase
             $manyFindings,
         ));
         self::assertSame($manyFindings[0]->occurrenceKey?->value, $manyFindings[1]->occurrenceKey?->value);
-        self::assertSame($dependency->location, $manyFindings[0]->location);
+        self::assertSame($dependency->location->toString(), $manyFindings[0]->location->toString());
+        self::assertTrue($manyFindings[0]->location->precise);
         self::assertSame($target, $manyFindings[0]->dependencyTarget);
         self::assertSame(DependencyType::New_, $manyFindings[0]->dependencyType);
         self::assertStringContainsString('Layer "controller" must not depend on layer "repository"', $manyFindings[0]->message);
@@ -1456,7 +1464,7 @@ final class LayerViolationRuleTest extends TestCase
     }
 
     #[Test]
-    public function itPreservesTheDependencyLocationIdentityWhenProjectingAFinding(): void
+    public function itMarksAnExistingDependencyLocationAsPreciseWithoutMutatingIt(): void
     {
         $source = SymbolPath::forClass('App\\Controller', 'Controller');
         $target = SymbolPath::forClass('App\\Repository', 'Repository');
@@ -1471,7 +1479,10 @@ final class LayerViolationRuleTest extends TestCase
             recommendation: 'Move the dependency behind an allowed boundary.',
         );
 
-        self::assertSame($location, $finding->toFindings()[0]->location);
+        $site = $finding->toFindings()[0]->location;
+        self::assertFalse($location->precise);
+        self::assertTrue($site->precise);
+        self::assertSame($location->toString(), $site->toString());
     }
 
     /**
@@ -1559,14 +1570,17 @@ final class LayerViolationRuleTest extends TestCase
         self::assertNotSame($location, $findingLocation);
         self::assertSame('src/Controller.php', $findingLocation->file?->value());
         self::assertSame(12, $findingLocation->line);
+        self::assertTrue($findingLocation->precise);
     }
 
     #[Test]
-    public function itRejectsADependencyLocationWithoutAnExactFileAndLine(): void
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itRejectsADependencyLocationWithoutAnExactFileAndLine(bool $native): void
     {
         $source = SymbolPath::forClass('App\\Controller', 'Controller');
         $target = SymbolPath::forClass('App\\Repository', 'Repository');
-        $location = new class implements DependencyLocationInterface {
+        $location = $native ? new Location(RelativePath::fromString('src/Controller.php')) : new class implements DependencyLocationInterface {
             public function file(): ?RelativePath
             {
                 return null;

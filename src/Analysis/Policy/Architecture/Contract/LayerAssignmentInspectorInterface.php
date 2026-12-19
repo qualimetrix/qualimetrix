@@ -9,7 +9,9 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 
 interface LayerAssignmentInspectorInterface
 {
-    /** @param iterable<SymbolPath> $classUniverse */
+    /** Declared membership rules, independent of graph preparation and template expansion. */
+    public function hasDeclaredLayers(): bool;
+
     /**
      * @param iterable<SymbolPath> $classUniverse
      *

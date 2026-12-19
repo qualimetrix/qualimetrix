@@ -5,6 +5,10 @@ values, `architecture.circular-dependency`, and its per-run prepared result.
 It is independent from declared-layer policy, which lives in
 [`Analysis\\Policy\\Architecture`](../../Policy/Architecture/README.md).
 
+When a recommendation suggests dependency inversion, the consumer owns
+the interface and the provider implements it. The displayed path identifies
+one cycle within the component; other paths can remain after a change.
+
 ## Boundary and lifecycle
 
 `CircularDependencyPreparationInterface` is the sole public preparation

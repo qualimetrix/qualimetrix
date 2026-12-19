@@ -7,6 +7,7 @@ src/Reporting/Contract/Formatting/FormatterContext.php	Qualimetrix\Reporting\Con
 src/Reporting/Contract/Formatting/FormatterInterface.php	Qualimetrix\Reporting\Contract\Formatting\FormatterInterface	"output projection"	Reporting
 src/Reporting/Contract/Formatting/FormatterRegistryInterface.php	Qualimetrix\Reporting\Contract\Formatting\FormatterRegistryInterface	"output projection"	Reporting
 src/Reporting/Contract/Formatting/GroupBy.php	Qualimetrix\Reporting\Contract\Formatting\GroupBy	"output projection"	Reporting
+src/Reporting/Contract/Formatting/ReportRunFacts.php	Qualimetrix\Reporting\Contract\Formatting\ReportRunFacts	"output projection"	Reporting
 src/Reporting/Contract/OutputFormat.php	Qualimetrix\Reporting\Contract\OutputFormat	"output projection"	Reporting
 src/Reporting/Contract/OutputFormatResolverInterface.php	Qualimetrix\Reporting\Contract\OutputFormatResolverInterface	"output projection"	Reporting
 src/Reporting/Contract/Report/Report.php	Qualimetrix\Reporting\Contract\Report\Report	"output projection"	Reporting

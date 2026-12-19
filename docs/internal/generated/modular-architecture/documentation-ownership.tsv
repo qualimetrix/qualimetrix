@@ -196,6 +196,8 @@ website/docs/getting-started/quick-start.md	Architecture.Governance	"Shared repo
 website/docs/getting-started/quick-start.ru.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."
 website/docs/guides/architecture-investigation.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."
 website/docs/guides/architecture-investigation.ru.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."
+website/docs/guides/modular-monolith-boundaries.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."
+website/docs/guides/modular-monolith-boundaries.ru.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."
 website/docs/index.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."
 website/docs/index.ru.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."
 website/docs/reference/default-thresholds.md	Architecture.Governance	"Repository-wide governance documentation; review with the manifest and generated topology."

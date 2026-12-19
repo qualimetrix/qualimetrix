@@ -2745,16 +2745,13 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CycleMemberLabelsTest::itNeverGivesTwoMembersTheSameLabel"suffix chain crossing a shared name"
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CycleMemberLabelsTest::itNeverGivesTwoMembersTheSameLabel"suffix chain"
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CycleMemberLabelsTest::itNeverGivesTwoMembersTheSameLabel"unrelated names"
- - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CycleTest::itContainsFullPathInStructuredDataForLargeCycle
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CycleTest::itConvertsToShortString
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CycleTest::itConvertsToShortStringWithoutNamespace
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CycleTest::itConvertsToString
- - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CycleTest::itConvertsToStructuredData
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CycleTest::itDisambiguatesAgainstAMemberTheDisplayedPathSkips
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CycleTest::itDoesNotTruncateShortStringExactlyAtLimit
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CycleTest::itDoesNotTruncateShortStringForSmallCycle
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CycleTest::itGetsSize
- - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CycleTest::itKeepsStructuredDataUnambiguousWhenMembersShareAClassName
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CycleTest::itLabelsTruncatedPathConsistentlyWithTheFullPath
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CycleTest::itRepresentsDirectCycle
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CycleTest::itReturnsLargeSizeCategory
@@ -8882,7 +8879,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AcceptedEdgesTest::itAcceptsTheSameC2bEdgeAcrossIndependentConfigs
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AcceptedEdgesTest::itDetectsBothSidesOfTheC6aSwapAtConstantDebtCount
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AcceptedEdgesTest::itDoesNotAcceptTheSecondC1bPairInTheSameDirection
- - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AcceptedEdgesTest::itPromotesBothC6bSitesButOmitsTheirLinesInText
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AcceptedEdgesTest::itPromotesBothC6bSitesAndPrintsTheirDistinctLines
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AcceptedEdgesTest::itReportsOnlyTheC6dBackEdgeOverFiftyAllowedPairs
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AncestryBorderIntegrationTest::itAnswersACriterionFromWhatPhpDeclaresWhateverPhpRunsTheAnalysis"PHP class of a newer PHP than the analysing one"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AncestryBorderIntegrationTest::itAnswersACriterionFromWhatPhpDeclaresWhateverPhpRunsTheAnalysis"PHP class of an extension the analysing PHP may not load"
@@ -9748,14 +9745,15 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itKeepsIdenticalSemanticEdgesStableAcrossUseSiteLocations
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itKeysOccurrenceToTheFrozenChannelSpellingNotToRuleName
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itLeaksNoHitCountsOrShadowEvidenceBetweenConsecutiveAnalyzeCalls
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itMarksAnExistingDependencyLocationAsPreciseWithoutMutatingIt
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itOmitsTheRemainderHintWhenTheShadowSampleFitsEntirely
- - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itPreservesTheDependencyLocationIdentityWhenProjectingAFinding
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itProducesNoFindingForAnAllowedEdge
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itProducesOneFindingPerUseSite
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itProducesOnlyLayerDiagnosticsWhenTheDependencyGraphIsNull
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itProjectsAStructuredDependencyLocationIntoAFindingLocation
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itRefusesAnUnpreparedPolicyRatherThanMemoizingAbsentEvidence
- - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itRejectsADependencyLocationWithoutAnExactFileAndLine
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itRejectsADependencyLocationWithoutAnExactFileAndLine#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itRejectsADependencyLocationWithoutAnExactFileAndLine#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itRendersGlobAllowTargetsAsTheirPatternStringsInTheRecommendation
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itReportsAForbiddenEdgeWithTheExpectedFindingFields
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerViolationRuleTest::itReportsAnEmptyTemplateAtTheFixedConfigurationErrorSeverity
@@ -13415,6 +13413,12 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itKeepsDeclarationErrorsWhenTheOldProducerIsFilteredOrDisabled#1
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itKeepsDeclarationErrorsWhenTheOldProducerIsFilteredOrDisabled#2
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itKeepsOtherValidatorsUnderOnlyAndHonoursExplicitDiagnosticDisables
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itKeepsSummaryHintsOutOfMachineReports#0
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itKeepsSummaryHintsOutOfMachineReports#1
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itKeepsSummaryHintsOutOfMachineReports#2
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itKeepsSummaryHintsOutOfMachineReports#3
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itShowsTheDependencySiteInText
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itUsesTheCurrentDeclaredPolicyForSummaryHints
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LogFileBlankValueRefusalTest::itRefusesABlankLogFileBeforeAnalysis"empty"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LogFileBlankValueRefusalTest::itRefusesABlankLogFileBeforeAnalysis"space"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LogFileBlankValueRefusalTest::itStillWritesANamedLogFile

@@ -1,0 +1,40 @@
+--- candidate
++++ reference (mapped)
+@@ -1,9 +1,9 @@
+-visible 1481
+-src/Domain/Order.php (2 violations)
+-  WARN at line 9  Order
+-    Layer "domain" must not depend on layer "persistence" (Corpus\AttributeArgumentEdges\Domain\Order → Corpus\AttributeArgumentEdges\Persistence\OrderRepository, uses in attribute argument)  [architecture.layer-violation]
+-    Recommendation: Allowed targets for layer "domain": mapping (relations: attribute), persistence (relations: static_call, static_property_fetch, class_const_fetch, attribute). Move the dependency to the target owner, depend on a port owned by the source layer, or ask the architecture owner to change the declared direction.
+-
+-  WARN at line 9  Order
+-    Layer "domain" must not depend on layer "persistence" (Corpus\AttributeArgumentEdges\Domain\Order → Corpus\AttributeArgumentEdges\Persistence\AuditListener, uses in attribute argument)  [architecture.layer-violation]
+-    Recommendation: Allowed targets for layer "domain": mapping (relations: attribute), persistence (relations: static_call, static_property_fetch, class_const_fetch, attribute). Move the dependency to the target owner, depend on a port owned by the source layer, or ask the architecture owner to change the declared direction.
++visible 1239
++src/Domain/Order.php (2 violations)
++  WARN  Order
++    Layer "domain" must not depend on layer "persistence" (Corpus\AttributeArgumentEdges\Domain\Order → Corpus\AttributeArgumentEdges\Persistence\OrderRepository, uses in attribute argument)  [architecture.layer-violation]
++    Recommendation: Allowed targets for layer "domain": mapping (relations: attribute), persistence (relations: static_call, static_property_fetch, class_const_fetch, attribute). Consider routing through one of them.
++
++  WARN  Order
++    Layer "domain" must not depend on layer "persistence" (Corpus\AttributeArgumentEdges\Domain\Order → Corpus\AttributeArgumentEdges\Persistence\AuditListener, uses in attribute argument)  [architecture.layer-violation]
++    Recommendation: Allowed targets for layer "domain": mapping (relations: attribute), persistence (relations: static_call, static_property_fetch, class_const_fetch, attribute). Consider routing through one of them.
+@@ -18,9 +18,9 @@
+-invocation-format:text-detail 1481
+-src/Domain/Order.php (2 violations)
+-  WARN at line 9  Order
+-    Layer "domain" must not depend on layer "persistence" (Corpus\AttributeArgumentEdges\Domain\Order → Corpus\AttributeArgumentEdges\Persistence\OrderRepository, uses in attribute argument)  [architecture.layer-violation]
+-    Recommendation: Allowed targets for layer "domain": mapping (relations: attribute), persistence (relations: static_call, static_property_fetch, class_const_fetch, attribute). Move the dependency to the target owner, depend on a port owned by the source layer, or ask the architecture owner to change the declared direction.
+-
+-  WARN at line 9  Order
+-    Layer "domain" must not depend on layer "persistence" (Corpus\AttributeArgumentEdges\Domain\Order → Corpus\AttributeArgumentEdges\Persistence\AuditListener, uses in attribute argument)  [architecture.layer-violation]
+-    Recommendation: Allowed targets for layer "domain": mapping (relations: attribute), persistence (relations: static_call, static_property_fetch, class_const_fetch, attribute). Move the dependency to the target owner, depend on a port owned by the source layer, or ask the architecture owner to change the declared direction.
++invocation-format:text-detail 1239
++src/Domain/Order.php (2 violations)
++  WARN  Order
++    Layer "domain" must not depend on layer "persistence" (Corpus\AttributeArgumentEdges\Domain\Order → Corpus\AttributeArgumentEdges\Persistence\OrderRepository, uses in attribute argument)  [architecture.layer-violation]
++    Recommendation: Allowed targets for layer "domain": mapping (relations: attribute), persistence (relations: static_call, static_property_fetch, class_const_fetch, attribute). Consider routing through one of them.
++
++  WARN  Order
++    Layer "domain" must not depend on layer "persistence" (Corpus\AttributeArgumentEdges\Domain\Order → Corpus\AttributeArgumentEdges\Persistence\AuditListener, uses in attribute argument)  [architecture.layer-violation]
++    Recommendation: Allowed targets for layer "domain": mapping (relations: attribute), persistence (relations: static_call, static_property_fetch, class_const_fetch, attribute). Consider routing through one of them.

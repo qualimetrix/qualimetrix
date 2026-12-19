@@ -106,7 +106,7 @@ final class SummaryFormatter implements FormatterInterface, FormatOptionKeysInte
             $report->filesAnalyzed === 1 ? '' : 's',
         );
 
-        if ($context->scopedReporting) {
+        if ($context->run->scopedReporting) {
             $header .= ' (scoped)';
         }
 

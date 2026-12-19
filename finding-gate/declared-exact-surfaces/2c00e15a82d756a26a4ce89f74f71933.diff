@@ -1,0 +1,17 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 1535
++visible 1470
+@@ -16,4 +16,4 @@
+-Hints: --detail to list violations (up to 200; --detail=all for every one) | qmx debug:layer-assignment <FQN> to explain a class assignment | --format=html -o report.html for full report
+-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+-
+-invocation-format:summary 1535
++Hints: --detail to list violations (up to 200; --detail=all for every one) | --format=html -o report.html for full report
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-format:summary 1470
+@@ -34,1 +34,1 @@
+-Hints: --detail to list violations (up to 200; --detail=all for every one) | qmx debug:layer-assignment <FQN> to explain a class assignment | --format=html -o report.html for full report
++Hints: --detail to list violations (up to 200; --detail=all for every one) | --format=html -o report.html for full report
