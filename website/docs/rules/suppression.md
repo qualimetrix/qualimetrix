@@ -18,9 +18,9 @@ A project-level finding has no namespace, so no `suppress_namespaces` value — 
 
 ### Why it matters
 
-This is a different zero from the one `--format=suppressed` already reports. That report's `neverMatched` list is built from removals, so it answers "this suppressor removed nothing" — a state an honest, paid-down suppression also reaches, and the right response to which is to celebrate and delete. The channels here answer "this suppressor named nothing", which no amount of repaired code can cause. Only a typo, a rename, or a move can.
+`neverMatched` in `--format=suppressed` means a suppressor removed no findings in this run. Before deleting it, check that the run covered the relevant code and enabled the channel at the intended level. For example, a `coupling.cbo:namespace` suppression can appear in `neverMatched` after an upgrade because namespace checks are now opt-in. Class checks still run, so `coupling.cbo` can be absent from `notRun`. To check the suppression against the previous policy, restore the namespace thresholds and rerun the analysis.
 
-The two questions look alike in a report and lead to opposite actions, which is why they are answered separately.
+The channels on this page report a selector that matched no paths or namespaces. Check its spelling and look for renamed or moved code.
 
 ### Scope and severity
 
