@@ -29,6 +29,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Observation\ClassWalkEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassOptions;
 use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\DeclarationOrdinal;
 use Qualimetrix\Core\Symbol\DeclarationPath;
@@ -37,7 +38,6 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\AllowListBuilder;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\LayerVerdicts;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ProcessorBuilder;
-use ReflectionMethod;
 
 #[CoversClass(LayerViolationRule::class)]
 #[CoversClass(ClassEvidenceWalk::class)]
@@ -336,9 +336,8 @@ final class CoverageDiagnosticsTest extends TestCase
             ['App\\Controller\\OwnedClass', 'Vendor\\Unowned\\LonelyClass'],
         );
 
-        $walk = new ClassEvidenceWalk($arch, $context, new UnassignedClassOptions());
-        $collect = new ReflectionMethod($walk, 'collect');
-        $classWalk = $collect->invoke($walk);
+        $walk = new ClassEvidenceWalk(new ViewSet([$arch]), $context, new UnassignedClassOptions());
+        $classWalk = $walk->collect()['default'];
         self::assertInstanceOf(ClassWalkEvidence::class, $classWalk);
         self::assertSame(['broad' => 1, 'narrow' => 0], $classWalk->assignedHits);
         self::assertSame(

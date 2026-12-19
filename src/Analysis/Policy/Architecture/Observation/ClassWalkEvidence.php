@@ -13,6 +13,7 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Observation;
 final readonly class ClassWalkEvidence
 {
     /**
+     * @param array<string, array{display: string, layer: ?string, uncertain: bool}> $assignments Analysed logical classes, including uncovered classes in ignore mode.
      * @param array<string, int> $assignedHits Layer name => classes assigned to it.
      * @param SymbolSets $symbolSets Layer name => set of canonical classes, per column; see
      *                               {@see LayerEvidence::__construct()} for what each column holds.
@@ -37,5 +38,6 @@ final readonly class ClassWalkEvidence
         public array $doubtedClasses,
         public array $excludedNames,
         public array $precedenceEvidence,
+        public array $assignments,
     ) {}
 }
