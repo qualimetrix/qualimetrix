@@ -112,6 +112,25 @@ final readonly class SectionSpot
         return Provenance::display($this->path);
     }
 
+    /** A criterion or exclude refusal names its containing layer, even below a list item. */
+    public function displayLayerEntry(int $index): string
+    {
+        // A view can itself be named "layers".
+        $positions = array_keys($this->path, 'layers', true);
+        $position = end($positions);
+        if ($position === false) {
+            throw new LogicException(\sprintf('No enclosing layer at "%s".', $this->display()));
+        }
+
+        return \sprintf('%s[%d]', Provenance::display(\array_slice($this->path, 0, $position + 1)), $index);
+    }
+
+    /** At an allow target, the source is a map key even when it consists of digits. */
+    public function displayAllowEntry(string $source, int $index): string
+    {
+        return \sprintf('%s.%s[%d]', Provenance::display(\array_slice($this->path, 0, -2)), $source, $index);
+    }
+
     /** The winning writer of this exact authored value. */
     public function provenance(): Provenance
     {

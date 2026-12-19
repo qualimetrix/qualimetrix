@@ -45,6 +45,18 @@ final class ExactAllowCycleValidatorTest extends TestCase
     }
 
     #[Test]
+    public function itNamesTheViewWhoseAllowGraphContainsTheCycle(): void
+    {
+        $cyclic = ['app' => ['app']];
+        $document = ArchitectureDocument::file(ArchitectureDocument::withSourceLayers($cyclic));
+        $allow = SectionSpot::node(['architecture', 'views', 'roles', 'allow'], $document->get('architecture', 'allow'));
+
+        $this->expectException(ConfigurationRefusal::class);
+        $this->expectExceptionMessage('architecture.views.roles.allow: directed cycle detected in exact declared layer graph: app -> app.');
+        $this->validator->validate(AllowListBuilder::entriesFromExactMap($cyclic), $allow);
+    }
+
+    #[Test]
     public function itReportsADeterministicClosedCyclePath(): void
     {
         $cyclic = [

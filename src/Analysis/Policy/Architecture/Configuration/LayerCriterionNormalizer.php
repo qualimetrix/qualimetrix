@@ -220,8 +220,8 @@ final class LayerCriterionNormalizer
     ): never {
         throw $spot->refusal(
             \sprintf(
-                'architecture.layers[%d] ("%s"): "patterns" uses the selector grammar; %s',
-                $index,
+                '%s ("%s"): "patterns" uses the selector grammar; %s',
+                $spot->displayLayerEntry($index),
                 $layerName,
                 self::selectorSubtreeError($root, '{subtree: ' . $root . '}'),
             ),
@@ -273,7 +273,7 @@ final class LayerCriterionNormalizer
      */
     private function entryError(SectionSpot $spot, int $index, string $layerName, string $message): ConfigurationRefusal
     {
-        return $spot->refusal(\sprintf('architecture.layers[%d] ("%s"): %s', $index, $layerName, $message));
+        return $spot->refusal(\sprintf('%s ("%s"): %s', $spot->displayLayerEntry($index), $layerName, $message));
     }
 
     public function normalizeMatchMode(int $index, string $layerName, SectionSpot $match): MatchMode
@@ -344,8 +344,8 @@ final class LayerCriterionNormalizer
         if ($semanticError !== null) {
             throw $spot->refusal(
                 \sprintf(
-                    'architecture.layers[%d] ("%s"): "%s" entry at index %d %s',
-                    $index,
+                    '%s ("%s"): "%s" entry at index %d %s',
+                    $spot->displayLayerEntry($index),
                     $layerName,
                     $kind,
                     $entryIndex,

@@ -78,7 +78,7 @@ final class CarriedValueForm
         $name = $entry->child('name');
         $value = $name->value();
         if (!\is_string($value) || $value === '') {
-            throw $name->refusal(\sprintf('architecture.layers[%d]: missing or empty "name" (must be a non-empty string).', $index));
+            throw $name->refusal(\sprintf('%s: missing or empty "name" (must be a non-empty string).', $entry->displayLayerEntry($index)));
         }
 
         if (TemplateLayerDefinition::containsCaptureVariable($value)) {
@@ -86,8 +86,8 @@ final class CarriedValueForm
                 CapturePattern::extractVariables($value);
             } catch (InvalidArgumentException $error) {
                 throw $name->refusal(\sprintf(
-                    'architecture.layers[%d] ("%s"): TemplateLayerDefinition: name template "%s" has invalid capture grammar — %s',
-                    $index,
+                    '%s ("%s"): TemplateLayerDefinition: name template "%s" has invalid capture grammar — %s',
+                    $entry->displayLayerEntry($index),
                     $value,
                     $value,
                     $error->getMessage(),
@@ -100,7 +100,7 @@ final class CarriedValueForm
         try {
             LayerDefinition::assertValidDeclaredName($value);
         } catch (InvalidLayerDefinitionException $error) {
-            throw $name->refusal(\sprintf('architecture.layers[%d] ("%s"): %s', $index, $value, $error->getMessage()));
+            throw $name->refusal(\sprintf('%s ("%s"): %s', $entry->displayLayerEntry($index), $value, $error->getMessage()));
         }
 
         return $value;
@@ -143,7 +143,7 @@ final class CarriedValueForm
     /** A short-form target: the selector string itself, refused when it is not one. */
     public static function selector(string $source, int $index, SectionSpot $entry): string
     {
-        $context = \sprintf('architecture.allow.%s[%d]', $source, $index);
+        $context = $entry->displayAllowEntry($source, $index);
         $value = $entry->value();
 
         if (\is_string($value)) {
@@ -184,8 +184,8 @@ final class CarriedValueForm
             if (!\is_string($entry) || $entry === '') {
                 throw $spot->refusal(
                     \sprintf(
-                        'architecture.layers[%d] ("%s"): "%s" entry at index %d must be a non-empty string (got %s).',
-                        $index,
+                        '%s ("%s"): "%s" entry at index %d must be a non-empty string (got %s).',
+                        $spot->displayLayerEntry($index),
                         $layerName,
                         $kind,
                         $entryIndex,
@@ -212,8 +212,8 @@ final class CarriedValueForm
         if (!\is_array($entries)) {
             throw $spot->refusal(
                 \sprintf(
-                    'architecture.layers[%d] ("%s"): "%s" must be a string or a non-empty list of strings, got %s.',
-                    $index,
+                    '%s ("%s"): "%s" must be a string or a non-empty list of strings, got %s.',
+                    $spot->displayLayerEntry($index),
                     $layerName,
                     $kind,
                     get_debug_type($value),
@@ -227,8 +227,8 @@ final class CarriedValueForm
             // for what should be a sequence ({@code - val}).
             throw $spot->refusal(
                 \sprintf(
-                    'architecture.layers[%d] ("%s"): "%s" must be a string or a non-empty list of strings, got an associative map (keys: %s). Use sequence syntax (a "-" prefix per entry) or omit the key to leave the criterion undeclared.',
-                    $index,
+                    '%s ("%s"): "%s" must be a string or a non-empty list of strings, got an associative map (keys: %s). Use sequence syntax (a "-" prefix per entry) or omit the key to leave the criterion undeclared.',
+                    $spot->displayLayerEntry($index),
                     $layerName,
                     $kind,
                     self::renderMapKeysForError($entries),
@@ -239,8 +239,8 @@ final class CarriedValueForm
         if ($entries === []) {
             throw $spot->refusal(
                 \sprintf(
-                    'architecture.layers[%d] ("%s"): "%s" must contain at least one entry; omit the key to leave the criterion undeclared.',
-                    $index,
+                    '%s ("%s"): "%s" must contain at least one entry; omit the key to leave the criterion undeclared.',
+                    $spot->displayLayerEntry($index),
                     $layerName,
                     $kind,
                 ),
@@ -271,8 +271,8 @@ final class CarriedValueForm
                 $kindSpot = $spot->child($kind);
                 throw (\is_array($kindSpot->value()) ? $kindSpot->child($entryIndex) : $kindSpot)->refusal(
                     \sprintf(
-                        'architecture.layers[%d] ("%s"): exclude.%s entry at index %d "%s" contains a capture variable — %s',
-                        $index,
+                        '%s ("%s"): exclude.%s entry at index %d "%s" contains a capture variable — %s',
+                        $spot->displayLayerEntry($index),
                         $layerName,
                         $kind,
                         $entryIndex,

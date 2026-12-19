@@ -49,14 +49,15 @@ final class LongFormAllowEntryNormalizer
      */
     public static function normalize(string $source, int $index, SectionSpot $entry): array
     {
-        [$keys, $targetRaw] = self::judgeKeysAndTarget($source, $index, $entry);
+        $context = $entry->displayAllowEntry($source, $index);
+        [$keys, $targetRaw] = self::judgeKeysAndTarget($context, $entry);
 
         $relations = $entry->child($keys['relations'] ?? 'relations');
 
         return [
             $targetRaw,
-            self::parseAllowCrossInstanceFlag($source, $index, $entry->child($keys['allow_cross_instance'] ?? 'allow_cross_instance')),
-            self::parseRelations($source, $index, $relations),
+            self::parseAllowCrossInstanceFlag($context, $entry->child($keys['allow_cross_instance'] ?? 'allow_cross_instance')),
+            self::parseRelationList($relations, $context),
             $relations,
         ];
     }
@@ -64,38 +65,20 @@ final class LongFormAllowEntryNormalizer
     /**
      * @return array{array<string, string>, string} the recognised keys and the written target
      */
-    private static function judgeKeysAndTarget(string $source, int $index, SectionSpot $entry): array
+    private static function judgeKeysAndTarget(string $context, SectionSpot $entry): array
     {
-        $keys = self::recogniseKeys($source, $index, $entry);
+        $keys = self::recogniseKeys($context, $entry);
 
         $target = $entry->child($keys['target'] ?? 'target');
         $targetRaw = $target->value();
         if (!\is_string($targetRaw) || $targetRaw === '') {
             throw $target->refusal(\sprintf(
-                "architecture.allow.%s[%d]: long-form entry must include a non-empty 'target' key.",
-                $source,
-                $index,
+                "%s: long-form entry must include a non-empty 'target' key.",
+                $context,
             ));
         }
 
         return [$keys, $targetRaw];
-    }
-
-    /**
-     * Not written — absent or {@code ~} — is the documented default, "any
-     * relation allowed", the same as a bare target. A written list is a
-     * filter: {@see parseRelationList()} owns its shape (non-list, empty).
-     * Semantic token expansion belongs to {@see AllowValidator}.
-     *
-     * @return list<string>|null
-     */
-    private static function parseRelations(string $source, int $index, SectionSpot $relations): ?array
-    {
-        if (!$relations->isWritten()) {
-            return null;
-        }
-
-        return self::parseRelationList($relations, \sprintf('architecture.allow.%s[%d]', $source, $index));
     }
 
     /**
@@ -162,7 +145,7 @@ final class LongFormAllowEntryNormalizer
      * "false" default and surprise the user with wildcard self-allow warnings
      * they thought they had silenced.
      */
-    private static function parseAllowCrossInstanceFlag(string $source, int $index, SectionSpot $flag): bool
+    private static function parseAllowCrossInstanceFlag(string $context, SectionSpot $flag): bool
     {
         $value = $flag->value();
         if ($value === null) {
@@ -171,9 +154,8 @@ final class LongFormAllowEntryNormalizer
 
         if (!\is_bool($value)) {
             throw $flag->refusal(\sprintf(
-                "architecture.allow.%s[%d]: '%s' must be a boolean, got %s.",
-                $source,
-                $index,
+                "%s: '%s' must be a boolean, got %s.",
+                $context,
                 $flag->path[\count($flag->path) - 1],
                 get_debug_type($value),
             ));
@@ -189,17 +171,16 @@ final class LongFormAllowEntryNormalizer
      *
      * @return array<string, string> canonical key => the spelling written
      */
-    private static function recogniseKeys(string $source, int $index, SectionSpot $entry): array
+    private static function recogniseKeys(string $context, SectionSpot $entry): array
     {
         $recognised = [];
         foreach ($entry->keys() as $written) {
-            $canonical = self::canonical($source, $index, $entry, $written);
+            $canonical = self::canonical($context, $entry, $written);
 
             if (isset($recognised[$canonical])) {
                 throw $entry->child($written)->refusal(\sprintf(
-                    "architecture.allow.%s[%d]: '%s' and '%s' are two spellings of one key; keep one of them.",
-                    $source,
-                    $index,
+                    "%s: '%s' and '%s' are two spellings of one key; keep one of them.",
+                    $context,
                     $recognised[$canonical],
                     $written,
                 ));
@@ -211,7 +192,7 @@ final class LongFormAllowEntryNormalizer
         return $recognised;
     }
 
-    private static function canonical(string $source, int $index, SectionSpot $entry, string $written): string
+    private static function canonical(string $context, SectionSpot $entry, string $written): string
     {
         foreach (self::KEYS as $canonical) {
             if (\in_array($written, ConfigKeySpelling::acceptedSpellings($canonical), true)) {
@@ -226,9 +207,8 @@ final class LongFormAllowEntryNormalizer
             if (ConfigKeySpelling::sameWords($written, $canonical)) {
                 throw $entry->child($written)->refusal(
                     \sprintf(
-                        "architecture.allow.%s[%d]: long-form key '%s' is not written in an accepted spelling; write '%s' (its snake_case, camelCase and kebab-case spellings are accepted).",
-                        $source,
-                        $index,
+                        "%s: long-form key '%s' is not written in an accepted spelling; write '%s' (its snake_case, camelCase and kebab-case spellings are accepted).",
+                        $context,
                         $written,
                         $canonical,
                     ),
@@ -239,9 +219,8 @@ final class LongFormAllowEntryNormalizer
 
         throw $entry->child($written)->refusal(
             \sprintf(
-                "architecture.allow.%s[%d]: unknown long-form key '%s'. Allowed keys: %s.",
-                $source,
-                $index,
+                "%s: unknown long-form key '%s'. Allowed keys: %s.",
+                $context,
                 $written,
                 implode(', ', array_map(static fn(string $key): string => "'" . $key . "'", self::KEYS)),
             ),
