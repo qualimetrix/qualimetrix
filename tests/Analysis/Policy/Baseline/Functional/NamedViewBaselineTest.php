@@ -10,6 +10,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Policy\Baseline\Ceiling\BaselineCeilingStage;
 use Qualimetrix\Analysis\Policy\Baseline\EntryMaintenance\BaselineEntryTightening;
+use Qualimetrix\Infrastructure\Console\Baseline\Explanation\BaselineExplainCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\Generation\BaselineGenerateCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\Maintenance\BaselineCleanupCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\Maintenance\BaselineUpdateCommand;
@@ -132,6 +133,129 @@ final class NamedViewBaselineTest extends TestCase
         }
         $unchanged = $this->execute(BaselineUpdateCommand::class, [...$narrow, '--force' => true]);
         self::assertStringContainsString('2 unchanged', $unchanged->getDisplay());
+    }
+
+    #[Test]
+    public function itExplainsUnequalCeilingsAtIdenticalLocationsByMeasuredViewOnly(): void
+    {
+        $baseline = $this->capture();
+        file_put_contents(self::SOURCE, '<?php namespace App; class Client { public Hidden $first; public Hidden $second; }');
+        $occurrences = array_column($this->findings($this->check(exit: 2)), 'occurrence', 'view');
+        foreach ($baseline['entries'][self::SUBJECT] as $i => $entry) {
+            if ($entry['occurrence'] === $occurrences['roles']) {
+                $baseline['entries'][self::SUBJECT][$i]['count'] = 2;
+            }
+        }
+        file_put_contents(self::BASELINE, json_encode($baseline, \JSON_THROW_ON_ERROR));
+        $display = $this->execute(BaselineExplainCommand::class)->getDisplay();
+        self::assertStringContainsString('Subject: ' . self::SUBJECT, $display);
+        foreach (['roles' => '2 occurrences', 'subjects' => '1 occurrence'] as $view => $limit) {
+            self::assertStringContainsString(
+                "Occurrence: {$occurrences[$view]}\n    View: {$view}\n    Reported at: src/Client.php:1, src/Client.php:1\n"
+                . "    baseline:      accepted {$limit}\n    now:           2 occurrences",
+                $display,
+            );
+        }
+
+        $this->configure(exposeInRoles: true);
+        $display = $this->execute(BaselineExplainCommand::class)->getDisplay();
+        self::assertStringContainsString("Occurrence: {$occurrences['roles']}\n    baseline:      accepted 2 occurrences (stale)", $display);
+        self::assertSame(1, substr_count($display, 'View: '));
+        self::assertStringContainsString('View: subjects', $display);
+    }
+
+    #[Test]
+    #[DataProvider('modes')]
+    public function itRecordsTheReducedTargetPopulationWithoutAcceptingLaterGrowth(string $mode): void
+    {
+        $this->configure(denyInSubjects: true);
+        $selection = ['--only-rule' => [self::CHANNEL, self::DENIED]];
+        copy('src/Hidden.php', 'src/Other.php');
+        $this->execute(BaselineGenerateCommand::class, [...$selection, '--mode' => $mode]);
+        $before = json_decode((string) file_get_contents(self::BASELINE), true, flags: \JSON_THROW_ON_ERROR);
+        $entries = $before['entries'][self::SUBJECT];
+        self::assertEqualsCanonicalizing([self::CHANNEL, self::DENIED], array_column($entries, 'channel'));
+        self::assertSame([2, 2], array_column($entries, 'count'));
+
+        file_put_contents('qmx.yaml', "\nexclude: [{exact: 'src/Other.php'}]\n", \FILE_APPEND);
+        $record = $this->execute(BaselineUpdateCommand::class, [...$selection, '--record-exclusions' => true]);
+        self::assertStringContainsString('2 re-recorded', $record->getDisplay());
+        $after = json_decode((string) file_get_contents(self::BASELINE), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame(['exact:src/Other.php'], $after['exclusions']['patterns']);
+        foreach ($entries as $i => $entry) {
+            self::assertSame($mode, $entry['mode'] ?? 'ratchet');
+            self::assertSame([...$entry, 'count' => 1], $after['entries'][self::SUBJECT][$i]);
+        }
+
+        file_put_contents(self::SOURCE, '<?php namespace App; class Client { public Hidden $first; public Hidden $second; }');
+        $visible = $this->findings($this->execute(CheckCommand::class, $selection, $mode === 'ratchet' ? 2 : 0));
+        if ($mode === 'suppress') {
+            self::assertSame([], $visible);
+            return;
+        }
+        self::assertEqualsCanonicalizing([self::CHANNEL, self::CHANNEL, self::DENIED, self::DENIED], array_column($visible, 'channel'));
+        foreach ($visible as $finding) {
+            self::assertSame('breached', $finding['baselineVerdict']);
+            self::assertSame(1, $finding['acceptedLevel']['count']);
+        }
+    }
+
+    #[Test]
+    #[DataProvider('modes')]
+    public function itKeepsTheOldEdgeLimitsWhenUnrelatedExclusionsAccompanyGrowth(string $mode): void
+    {
+        $this->configure(denyInSubjects: true);
+        $selection = ['--only-rule' => [self::CHANNEL, self::DENIED]];
+        file_put_contents('src/Other.php', '<?php namespace App; class Other {}');
+        $this->execute(BaselineGenerateCommand::class, [...$selection, '--mode' => $mode]);
+        $before = json_decode((string) file_get_contents(self::BASELINE), true, flags: \JSON_THROW_ON_ERROR);
+        file_put_contents(self::SOURCE, '<?php namespace App; class Client { public Hidden $first; public Hidden $second; }');
+        file_put_contents('qmx.yaml', "\nexclude: [{exact: 'src/Other.php'}]\n", \FILE_APPEND);
+
+        $record = $this->execute(BaselineUpdateCommand::class, [...$selection, '--record-exclusions' => true]);
+        self::assertStringContainsString('2 refused', $record->getDisplay());
+        $after = json_decode((string) file_get_contents(self::BASELINE), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame(['exact:src/Other.php'], $after['exclusions']['patterns']);
+        self::assertSame($before['entries'], $after['entries']);
+    }
+
+    #[Test]
+    public function itRefusesTheEntireWriteWhenOnlyTheDecreasingEdgeLacksWholeRunProof(): void
+    {
+        $this->configure(exposeInRoles: true);
+        $selection = ['--only-rule' => [self::CHANNEL, 'complexity.ccn']];
+        copy('src/Hidden.php', 'src/Other.php');
+        $function = static fn(int $branches): string => '<?php function work($a) { ' . str_repeat('if ($a) { echo 1; } ', $branches) . '}';
+        file_put_contents('src/Work.php', $function(20));
+        $this->execute(BaselineGenerateCommand::class, $selection);
+        $before = (string) file_get_contents(self::BASELINE);
+        $entries = json_decode($before, true, flags: \JSON_THROW_ON_ERROR)['entries'];
+        self::assertSame([2], array_column($entries[self::SUBJECT], 'count'));
+        $occurrence = $entries[self::SUBJECT][0]['occurrence'];
+
+        file_put_contents('src/Work.php', $function(16));
+        file_put_contents('qmx.yaml', "\nexclude: [{exact: 'src/Other.php'}]\n", \FILE_APPEND);
+        $record = $this->execute(BaselineUpdateCommand::class, [...$selection, '--record-exclusions' => true, '--include-generated' => true], 3);
+        self::assertStringContainsString(
+            'not compared  ' . self::SUBJECT . ' ' . self::CHANNEL . " [{$occurrence}] -> class:App\\Hidden (property_type) (metadata-unknown)",
+            $record->getDisplay(),
+        );
+        self::assertStringContainsString('1 updated, 0 unchanged, 0 removed, 1 not compared, 0 refused, 0 skipped', $record->getDisplay());
+        self::assertSame($before, file_get_contents(self::BASELINE));
+    }
+
+    #[Test]
+    public function itDoesNotPublishARecapturedEdgeBesideAnUnavailableGroup(): void
+    {
+        copy('src/Hidden.php', 'src/Other.php');
+        $this->capture();
+        $before = file_get_contents(self::BASELINE);
+        $this->configure(exposeInRoles: true);
+        file_put_contents('qmx.yaml', "\nexclude: [{exact: 'src/Other.php'}]\n", \FILE_APPEND);
+        $record = $this->execute(BaselineUpdateCommand::class, ['--record-exclusions' => true], 3);
+        self::assertStringContainsString('1 re-recorded', $record->getDisplay());
+        self::assertStringContainsString('1 refused', $record->getDisplay());
+        self::assertSame($before, file_get_contents(self::BASELINE));
     }
 
     #[Test]
@@ -282,7 +406,11 @@ final class NamedViewBaselineTest extends TestCase
             '--workers' => '0',
             '--no-cache' => true,
             '--no-progress' => true,
-            ...($class === CheckCommand::class ? ['--baseline' => self::BASELINE, '--format' => 'json'] : ['baseline' => self::BASELINE]),
+            ...match ($class) {
+                CheckCommand::class => ['--baseline' => self::BASELINE, '--format' => 'json'],
+                BaselineExplainCommand::class => ['--baseline' => self::BASELINE, 'subject' => self::SUBJECT],
+                default => ['baseline' => self::BASELINE],
+            },
             ...$options,
         ], ['capture_stderr_separately' => true]);
         self::assertSame($exit, $tester->getStatusCode(), $tester->getErrorOutput() . $tester->getDisplay());

@@ -157,10 +157,12 @@ final readonly class BaselineUpdater
         BaselineEntryTightening $tightening,
         GroupCapture $capture,
     ): array {
-        $reason = $judgement->reasonFor($entry->identity);
+        // A visible edge can pass the ceiling while tightening its count still needs whole-run evidence.
+        [$written, $outcome] = $tightening->tighten($entry, $group, $judgement);
+        $reason = $outcome->reasonCode;
         if ($reason === 'metadata-unknown' || $reason === 'analysis-incomplete'
             || (!$baseline->exclusions->equals($coverage->exclusions) && $reason === 'producer-not-measured')) {
-            return [$entry, BaselineEntryUpdateOutcome::notCompared($entry->identity, $reason), BaselineUpdateRefusalReason::ComparisonMetadataUnknown];
+            return [$entry, $outcome, BaselineUpdateRefusalReason::ComparisonMetadataUnknown];
         }
         if ($group === null && !$baseline->exclusions->equals($coverage->exclusions)) {
             if (ExclusionRemovedPopulation::proves($entry, $baseline, $coverage)) {
@@ -173,7 +175,6 @@ final readonly class BaselineUpdater
         if ($reason === 'exclusions-differ') {
             return self::recaptureEntry($entry, $group, $capture);
         }
-        [$written, $outcome] = $tightening->tighten($entry, $group, $judgement);
 
         return [$written, $outcome, null];
     }

@@ -203,7 +203,7 @@ bin/qmx baseline:update baseline.json src/ --accept-new=architecture.layer-viola
 bin/qmx baseline:update baseline.json src/ --record-exclusions
 ```
 
-Для `architecture.layer-violation` и `architecture.internal-access` проверка одного исходного файла может показать зависимость и пропустить другие объявления целевого класса. Если из-за этого счётчик стал меньше, `baseline:update` помечает группу как несопоставленную и сохраняет лимит. Чтобы подтвердить уменьшение, повтори обновление на всей области, записанной в baseline.
+Для `architecture.layer-violation` и `architecture.internal-access` проверка одного исходного файла может показать зависимость и пропустить другие объявления целевого класса. При неполном охвате записанной области `baseline:update` по умолчанию завершается с кодом 3. С `--force` уменьшившийся счётчик получает отметку `not compared`, лимит сохраняется. Чтобы подтвердить уменьшение, повтори обновление на всей области, записанной в baseline.
 
 Обычный update только ужесточает имеющиеся группы, сохраняя scope, exclusions,
 inert payload и modes. Равное принятие — unchanged; отсутствие изменений не вызывает
@@ -273,8 +273,10 @@ Selector меняется вместе с каналом identity.
 Пустой `--channel=` отклоняется с кодом 3.
 
 ```bash
-bin/qmx baseline:explain 'class:App\OrderService' src/ --baseline=baseline.json
+bin/qmx baseline:explain 'declaration:class:App\OrderService@src/OrderService.php' src/ --baseline=baseline.json
 ```
+
+Скопируй точный идентификатор субъекта из отчёта. Для измеренной находки по слоям `View:` рядом с `Occurrence:` показывает представление. Если осталась только запись baseline, восстановить имя представления по ключу occurrence нельзя.
 
 Отдельные строки baseline и now показывают независимые принятие и текущие свидетельства,
 даже без baseline или с inert. Состояния: reported, nothing reported, not measured,

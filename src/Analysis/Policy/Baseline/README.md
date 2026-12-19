@@ -332,6 +332,10 @@ built-in omitted directory floors retain exact metadata queries.
 For a run-dependent edge, a measured source can establish presence while
 the omitted targets still affect multiplicity. Tightening a lower count
 requires coverage of the whole recorded region, including in suppress mode.
+Recording exclusions uses this same proof before publication: an exclusion
+change alone permits recapture, while unknown metadata blocks the write.
+`baseline:explain` takes the view from the current group when available.
+Stored occurrence keys alone cannot identify a view by name.
 
 Ordinary update only tightens existing accepted groups. It preserves recorded
 scope, exclusions, inert payload and modes. Equal acceptance is `unchanged`;
