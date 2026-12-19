@@ -133,7 +133,7 @@ final class GitMembershipTest extends TestCase
         self::assertSame(realpath($repo), trim(self::git($repo, 'rev-parse', '--show-toplevel')));
         self::assertSame('.git/index', trim(self::git($repo, 'rev-parse', '--git-path', 'index')));
         self::git($repo, 'add', 'src', 'qmx.yaml');
-        self::git($repo, '-c', 'core.hooksPath=/dev/null', '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '--no-gpg-sign', '-qm', 'Base');
+        self::git($repo, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '--no-gpg-sign', '-qm', 'Base');
 
         return $repo;
     }
@@ -151,7 +151,7 @@ final class GitMembershipTest extends TestCase
 
     private static function git(string $repo, string ...$arguments): string
     {
-        $result = ChildProcess::run(['git', ...array_values($arguments)], $repo);
+        $result = ChildProcess::run(['git', '-c', 'core.hooksPath=/dev/null', ...array_values($arguments)], $repo);
         self::assertSame(0, $result['exitCode'], $result['stderr']);
 
         return $result['stdout'];
