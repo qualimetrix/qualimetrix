@@ -64,12 +64,20 @@ final class RfcCollector extends AbstractCollector implements DeclarationIndexAw
         \assert($this->visitor instanceof RfcVisitor);
         $classes = [];
         foreach ($this->visitor->getClassesData() as $facts) {
-            $path = $this->declarationPathOf(SymbolPath::forClass($facts->namespace, $facts->className), $file, $facts->startFilePos);
-            $bag = new MetricBag();
-            foreach ($facts->wireRows($path->toCanonical()) as $row) {
-                $bag = $bag->withEntry(self::FACTS, $row);
-            }
-            $classes[] = new ClassWithMetrics($path, $facts->startFilePos, $facts->line, $bag);
+            $classes[] = $this->classWithMetrics(
+                SymbolPath::forClass($facts->namespace, $facts->className),
+                $file,
+                $facts->startFilePos,
+                $facts->line,
+                static function (string $key) use ($facts): MetricBag {
+                    $bag = new MetricBag();
+                    foreach ($facts->wireRows($key) as $row) {
+                        $bag = $bag->withEntry(self::FACTS, $row);
+                    }
+
+                    return $bag;
+                },
+            );
         }
 
         return $classes;

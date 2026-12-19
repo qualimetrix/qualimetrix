@@ -16,7 +16,6 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricDefinition;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionOwner;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionSourceInterface;
 use Qualimetrix\Core\Path\RelativePath;
-use Qualimetrix\Core\Symbol\SymbolPath;
 use SplFileInfo;
 
 /**
@@ -91,23 +90,7 @@ final class LcomCollector extends AbstractCollector implements DeclarationIndexA
     {
         \assert($this->visitor instanceof LcomVisitor);
 
-        $kinds = $this->visitor->compositionKinds();
-        if ($kinds === null) {
-            return $this->classesWithCohesionFacts($file, $this->visitor->getClassData(), self::FACTS);
-        }
-
-        $result = [];
-        foreach ($this->visitor->getClassData() as $position => $data) {
-            $logical = SymbolPath::forClass($data->namespace ?? '', $data->className);
-            $path = $this->declarationPathOf($logical, $file, $position);
-            $bag = new MetricBag();
-            foreach (CohesionMemberWire::declarationRows($data->declaration(), $path->toCanonical(), $kinds[$position]) as $row) {
-                $bag = $bag->withEntry(self::FACTS, $row);
-            }
-            $result[] = new ClassWithMetrics($path, $position, $data->line, $bag);
-        }
-
-        return $result;
+        return $this->classesWithCohesionFacts($file, $this->visitor->getClassData(), self::FACTS, $this->visitor->compositionKinds());
     }
 
     /**
