@@ -1,34 +1,17 @@
 --- candidate
 +++ reference (mapped)
-@@ -13,6 +13,6 @@
--        "violationCount": 1,
--        "errorCount": 0,
--        "warningCount": 1,
--        "infoCount": 0,
--        "techDebtMinutes": 15,
--        "debtPer1kLoc": 750
-+        "violationCount": 0,
-+        "errorCount": 0,
-+        "warningCount": 0,
-+        "infoCount": 0,
-+        "techDebtMinutes": 0,
-+        "debtPer1kLoc": 0
-@@ -301,11 +301,7 @@
--    "violations": [
--        
--    ],
--    "violationsMeta": {
--        "total": 1,
--        "shown": 1,
--        "limit": null,
--        "truncated": false,
--        "byRule": {
--            "architecture.internal-access": 1
--        }
-+    "violations": [],
-+    "violationsMeta": {
-+        "total": 0,
-+        "shown": 0,
-+        "limit": null,
-+        "truncated": false,
-+        "byRule": []
+@@ -93,0 +93,14 @@
++            "producer": "coupling.cbo",
++            "channel": "coupling.cbo",
++            "level": "namespace",
++            "gate": "own-classes",
++            "reason": "Own classes are below the configured minimum. Metric population boundary was not met.",
++            "unit": "namespace",
++            "count": 2,
++            "examples": [
++                "ns:Corpus",
++                "ns:Corpus\\Access"
++            ],
++            "dataGap": false
++        },
++        {

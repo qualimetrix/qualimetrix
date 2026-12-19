@@ -1,44 +1,20 @@
 --- candidate
 +++ reference (mapped)
-@@ -40,29 +40,0 @@
--            "producer": "architecture.internal-access",
--            "channel": "architecture.internal-access",
--            "level": "class",
--            "gate": "source-assigned",
--            "reason": "The source has no assigned layer. Required population context was not judged.",
--            "unit": "dependency-edge",
--            "count": 1,
--            "examples": [
--                "[\"default\",\"class:Corpus\\\\Layers\\\\Orphan\\\\Loner\",\"class:Corpus\\\\Layers\\\\Extra\\\\HelperService\",\"property_type\"]"
--            ],
--            "dataGap": false
--        },
--        {
--            "producer": "architecture.internal-access",
--            "channel": "architecture.internal-access",
--            "level": "class",
--            "gate": "target-assigned",
--            "reason": "The target has no assigned layer. Required population context was not judged.",
--            "unit": "dependency-edge",
--            "count": 4,
--            "examples": [
--                "[\"default\",\"class:Corpus\\\\Layers\\\\AnonMember\\\\AnchoredChild\",\"class:Corpus\\\\Layers\\\\GraphBase\\\\Marker\",\"extends\"]",
--                "[\"default\",\"class:Corpus\\\\Layers\\\\AnonMember\\\\AttributesHost\",\"class:Corpus\\\\Layers\\\\GraphBase\\\\MarkerAttribute\",\"attribute\"]",
--                "[\"default\",\"class:Corpus\\\\Layers\\\\AnonMember\\\\ExtendsHost\",\"class:Corpus\\\\Layers\\\\GraphBase\\\\Marker\",\"extends\"]",
--                "[\"default\",\"class:Corpus\\\\Layers\\\\AnonMember\\\\ImplementsHost\",\"class:Corpus\\\\Layers\\\\GraphBase\\\\MarkerContract\",\"implements\"]"
--            ],
--            "dataGap": false
--        },
--        {
-@@ -77,1 +48,1 @@
--                "[\"default\",\"class:Corpus\\\\Layers\\\\Orphan\\\\Loner\",\"class:Corpus\\\\Layers\\\\Extra\\\\HelperService\",\"property_type\"]"
-+                "[\"class:Corpus\\\\Layers\\\\Orphan\\\\Loner\",\"class:Corpus\\\\Layers\\\\Extra\\\\HelperService\",\"property_type\"]"
-@@ -90,4 +61,4 @@
--                "[\"default\",\"class:Corpus\\\\Layers\\\\AnonMember\\\\AnchoredChild\",\"class:Corpus\\\\Layers\\\\GraphBase\\\\Marker\",\"extends\"]",
--                "[\"default\",\"class:Corpus\\\\Layers\\\\AnonMember\\\\AttributesHost\",\"class:Corpus\\\\Layers\\\\GraphBase\\\\MarkerAttribute\",\"attribute\"]",
--                "[\"default\",\"class:Corpus\\\\Layers\\\\AnonMember\\\\ExtendsHost\",\"class:Corpus\\\\Layers\\\\GraphBase\\\\Marker\",\"extends\"]",
--                "[\"default\",\"class:Corpus\\\\Layers\\\\AnonMember\\\\ImplementsHost\",\"class:Corpus\\\\Layers\\\\GraphBase\\\\MarkerContract\",\"implements\"]"
-+                "[\"class:Corpus\\\\Layers\\\\AnonMember\\\\AnchoredChild\",\"class:Corpus\\\\Layers\\\\GraphBase\\\\Marker\",\"extends\"]",
-+                "[\"class:Corpus\\\\Layers\\\\AnonMember\\\\AttributesHost\",\"class:Corpus\\\\Layers\\\\GraphBase\\\\MarkerAttribute\",\"attribute\"]",
-+                "[\"class:Corpus\\\\Layers\\\\AnonMember\\\\ExtendsHost\",\"class:Corpus\\\\Layers\\\\GraphBase\\\\Marker\",\"extends\"]",
-+                "[\"class:Corpus\\\\Layers\\\\AnonMember\\\\ImplementsHost\",\"class:Corpus\\\\Layers\\\\GraphBase\\\\MarkerContract\",\"implements\"]"
+@@ -194,0 +194,17 @@
++            "producer": "coupling.cbo",
++            "channel": "coupling.cbo",
++            "level": "namespace",
++            "gate": "own-classes",
++            "reason": "Own classes are below the configured minimum. Metric population boundary was not met.",
++            "unit": "namespace",
++            "count": 9,
++            "examples": [
++                "ns:Corpus",
++                "ns:Corpus\\Layers",
++                "ns:Corpus\\Layers\\Controller",
++                "ns:Corpus\\Layers\\Doubt",
++                "ns:Corpus\\Layers\\Extra"
++            ],
++            "dataGap": false
++        },
++        {

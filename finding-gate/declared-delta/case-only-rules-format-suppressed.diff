@@ -1,9 +1,9 @@
 --- candidate
 +++ reference (mapped)
-@@ -302,6 +302,0 @@
--            "producer": "architecture.internal-access",
+@@ -147,3 +147,3 @@
 -            "reason": "filtered",
 -            "statement": "only_rules: [code-smell.eval]",
 -            "layer": "configuration file \"qmx.yaml\""
--        },
--        {
++            "reason": "disabled",
++            "statement": "inactive by default",
++            "layer": "default"

@@ -1,6 +1,1 @@
 change	report	view	field	reason
-added	json	format:json	view	Publish the architecture view or null for unrelated findings.
-added	json	check:baseline-source	view	Publish the architecture view or null for unrelated findings.
-added	json	check:baseline	view	Publish the architecture view or null for unrelated findings.
-added	json	ranking	view	Publish the architecture view or null for unrelated findings.
-added	suppressed	format:suppressed	view	Publish the architecture view or null for unrelated findings.

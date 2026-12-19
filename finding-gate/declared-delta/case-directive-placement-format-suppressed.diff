@@ -1,13 +1,9 @@
 --- candidate
 +++ reference (mapped)
-@@ -53,1 +53,0 @@
--            
-@@ -69,1 +68,0 @@
--            
-@@ -330,6 +328,0 @@
+@@ -180,3 +180,3 @@
 -            "reason": "filtered",
 -            "statement": "only_rules: [complexity.ccn, annotation.directive, annotation.unused-directive]",
 -            "layer": "configuration file \"qmx.yaml\""
--        },
--        {
--            "producer": "architecture.internal-access",
++            "reason": "disabled",
++            "statement": "inactive by default",
++            "layer": "default"

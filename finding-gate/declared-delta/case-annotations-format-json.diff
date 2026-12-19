@@ -1,16 +1,17 @@
 --- candidate
 +++ reference (mapped)
-@@ -262,1 +262,0 @@
--            
-@@ -287,1 +286,0 @@
--            
-@@ -312,1 +310,0 @@
--            
-@@ -337,1 +334,0 @@
--            
-@@ -362,1 +358,0 @@
--            
-@@ -387,1 +382,0 @@
--            
-@@ -412,1 +406,0 @@
--            
+@@ -70,0 +70,14 @@
++            "producer": "coupling.cbo",
++            "channel": "coupling.cbo",
++            "level": "namespace",
++            "gate": "own-classes",
++            "reason": "Own classes are below the configured minimum. Metric population boundary was not met.",
++            "unit": "namespace",
++            "count": 2,
++            "examples": [
++                "ns:Corpus",
++                "ns:Corpus\\Annotations"
++            ],
++            "dataGap": false
++        },
++        {

@@ -1,104 +1,58 @@
 surface	file	reason
-case:annotations|check:output:file	declared-delta/case-annotations-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:annotations|format:json	declared-delta/case-annotations-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:applied-threshold|check:output:file	declared-delta/case-applied-threshold-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:applied-threshold|format:json	declared-delta/case-applied-threshold-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:attribute-argument-edges|format:suppressed	declared-delta/case-attribute-argument-edges-format-suppressed.diff	Include the filtered internal-access producer in the rule selection ledger.
-case:baseline-cycle|check:baseline	declared-delta/case-baseline-cycle-check-baseline.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:baseline-cycle|check:baseline-source	declared-delta/case-baseline-cycle-check-baseline-source.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:baseline-cycle|check:output:file	declared-delta/case-baseline-cycle-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:baseline-cycle|format:json	declared-delta/case-baseline-cycle-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:baseline-cycle|format:suppressed	declared-delta/case-baseline-cycle-format-suppressed.diff	Include the filtered internal-access producer in the rule selection ledger.
-case:complexity|check:output:file	declared-delta/case-complexity-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:complexity|format:json	declared-delta/case-complexity-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:config-precedence|check:output:file	declared-delta/case-config-precedence-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:config-precedence|format:json	declared-delta/case-config-precedence-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:config-precedence|format:suppressed	declared-delta/case-config-precedence-format-suppressed.diff	Include the filtered internal-access producer in the rule selection ledger.
-case:coupling|check:output:file	declared-delta/case-coupling-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:coupling|format:json	declared-delta/case-coupling-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:cycle|check:output:file	declared-delta/case-cycle-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:cycle|format:json	declared-delta/case-cycle-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:design|check:output:file	declared-delta/case-design-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:design|format:json	declared-delta/case-design-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:detectors-security|check:output:file	declared-delta/case-detectors-security-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:detectors-security|format:json	declared-delta/case-detectors-security-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:detectors-smells|check:output:file	declared-delta/case-detectors-smells-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:detectors-smells|format:json	declared-delta/case-detectors-smells-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:detectors-smells|format:suppressed	declared-delta/case-detectors-smells-format-suppressed.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:detectors|check:output:file	declared-delta/case-detectors-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:detectors|format:json	declared-delta/case-detectors-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:directive-placement|check:output:file	declared-delta/case-directive-placement-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:directive-placement|format:json	declared-delta/case-directive-placement-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:directive-placement|format:suppressed	declared-delta/case-directive-placement-format-suppressed.diff	Include the filtered internal-access producer in the rule selection ledger.
-case:disabled-rule-duplication|check:output:file	declared-delta/case-disabled-rule-duplication-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:disabled-rule-duplication|format:json	declared-delta/case-disabled-rule-duplication-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:disabled-rule|check:output:file	declared-delta/case-disabled-rule-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:disabled-rule|format:json	declared-delta/case-disabled-rule-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:discovery|check:output:file	declared-delta/case-discovery-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:discovery|format:json	declared-delta/case-discovery-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:discovery|format:suppressed	declared-delta/case-discovery-format-suppressed.diff	Include the filtered internal-access producer in the rule selection ledger.
-case:drill-down|check:baseline	declared-delta/case-drill-down-check-baseline.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:drill-down|check:baseline-source	declared-delta/case-drill-down-check-baseline-source.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:drill-down|check:output:file	declared-delta/case-drill-down-check-output-file.diff	Carry nullable view attribution in out-of-scope identities.
-case:drill-down|format:json	declared-delta/case-drill-down-format-json.diff	Carry nullable view attribution in out-of-scope identities.
-case:drill-down|format:metrics	declared-delta/case-drill-down-format-metrics.diff	Carry nullable view attribution in out-of-scope identities.
-case:duplicate-declaration|check:output:file	declared-delta/case-duplicate-declaration-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:duplicate-declaration|format:json	declared-delta/case-duplicate-declaration-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:duplication-size|check:output:file	declared-delta/case-duplication-size-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:duplication-size|format:json	declared-delta/case-duplication-size-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:duplication-size|format:suppressed	declared-delta/case-duplication-size-format-suppressed.diff	Include the filtered internal-access producer in the rule selection ledger.
-case:duplication|check:output:file	declared-delta/case-duplication-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:duplication|format:json	declared-delta/case-duplication-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:excluded-path|check:output:file	declared-delta/case-excluded-path-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:excluded-path|format:json	declared-delta/case-excluded-path-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:excluded-path|format:suppressed	declared-delta/case-excluded-path-format-suppressed.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:external-parent|check:output:file	declared-delta/case-external-parent-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:external-parent|format:json	declared-delta/case-external-parent-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:health|check:output:file	declared-delta/case-health-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:health|format:json	declared-delta/case-health-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:incomplete-directory-symlink|check:output:file	declared-delta/case-incomplete-directory-symlink-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:incomplete-directory-symlink|format:json	declared-delta/case-incomplete-directory-symlink-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:incomplete-directory-symlink|format:suppressed	declared-delta/case-incomplete-directory-symlink-format-suppressed.diff	Include the filtered internal-access producer in the rule selection ledger.
-case:internal-access|baseline-file	declared-delta/case-internal-access-baseline-file.diff	Preserve the multiline empty entries object left after matching the introduced internal-access entry.
-case:internal-access|check:output:file	declared-delta/case-internal-access-check-output-file.diff	Include one internal-access warning in publication totals and remediation time.
-case:internal-access|directives	declared-delta/case-internal-access-directives.diff	Count one internal-access warning in produced_findings.
-case:internal-access|format:json	declared-delta/case-internal-access-format-json.diff	Include one internal-access warning in publication totals and remediation time.
-case:internal-access|format:metrics	declared-delta/case-internal-access-format-metrics.diff	Include one internal-access warning in the severity totals.
-case:layered-threshold|check:output:file	declared-delta/case-layered-threshold-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:layered-threshold|format:json	declared-delta/case-layered-threshold-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:layers|check:output:file	declared-delta/case-layers-check-output-file.diff	Include internal-access and qualify dependency examples by view in the population report.
-case:layers|format:json	declared-delta/case-layers-format-json.diff	Include internal-access and qualify dependency examples by view in the population report.
-case:name-case|check:output:file	declared-delta/case-name-case-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:name-case|format:json	declared-delta/case-name-case-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:only-rules|check:output:file	declared-delta/case-only-rules-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:only-rules|format:json	declared-delta/case-only-rules-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:only-rules|format:suppressed	declared-delta/case-only-rules-format-suppressed.diff	Include the filtered internal-access producer in the rule selection ledger.
-case:parallel-files|check:output:file	declared-delta/case-parallel-files-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:parallel-files|check:parallel	declared-delta/case-parallel-files-check-parallel.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:parallel-files|format:json	declared-delta/case-parallel-files-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:parallel-files|format:suppressed	declared-delta/case-parallel-files-format-suppressed.diff	Include the filtered internal-access producer in the rule selection ledger.
-case:rule-exclusion-ledger|check:output:file	declared-delta/case-rule-exclusion-ledger-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:rule-exclusion-ledger|format:json	declared-delta/case-rule-exclusion-ledger-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:rule-exclusion-ledger|format:suppressed	declared-delta/case-rule-exclusion-ledger-format-suppressed.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:scoped-layers|format:suppressed	declared-delta/case-scoped-layers-format-suppressed.diff	Include the filtered internal-access producer in the rule selection ledger.
-case:security|check:output:file	declared-delta/case-security-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:security|format:json	declared-delta/case-security-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:smells|check:output:file	declared-delta/case-smells-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:smells|format:json	declared-delta/case-smells-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:smells|format:suppressed	declared-delta/case-smells-format-suppressed.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:stderr-warning|check:output:file	declared-delta/case-stderr-warning-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:stderr-warning|format:json	declared-delta/case-stderr-warning-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:stderr-warning|format:suppressed	declared-delta/case-stderr-warning-format-suppressed.diff	Include the filtered internal-access producer in the rule selection ledger.
-case:suppression|check:output:file	declared-delta/case-suppression-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:suppression|format:json	declared-delta/case-suppression-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:suppression|format:suppressed	declared-delta/case-suppression-format-suppressed.diff	Include the filtered internal-access producer in the rule selection ledger.
-case:threshold-raising|check:output:file	declared-delta/case-threshold-raising-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:threshold-raising|format:json	declared-delta/case-threshold-raising-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:threshold-raising|format:suppressed	declared-delta/case-threshold-raising-format-suppressed.diff	Include the filtered internal-access producer in the rule selection ledger.
-case:utf8-identifier|check:output:file	declared-delta/case-utf8-identifier-check-output-file.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:utf8-identifier|format:json	declared-delta/case-utf8-identifier-format-json.diff	Preserve the exact JSON spacing left after accounting for the new view field.
-case:utf8-identifier|format:suppressed	declared-delta/case-utf8-identifier-format-suppressed.diff	Include the filtered internal-access producer in the rule selection ledger.
-case:view-refinement|check:output:file	declared-delta/case-view-refinement-check-output-file.diff	Include two refinement errors in publication totals and remediation time.
-case:view-refinement|directives	declared-delta/case-view-refinement-directives.diff	Count two refinement errors in produced_findings.
-case:view-refinement|format:json	declared-delta/case-view-refinement-format-json.diff	Include two refinement errors in publication totals and remediation time.
-case:view-refinement|format:metrics	declared-delta/case-view-refinement-format-metrics.diff	Include two refinement errors in the severity totals.
+case:annotations|check:output:file	declared-delta/case-annotations-check-output-file.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:annotations|format:json	declared-delta/case-annotations-format-json.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:applied-threshold|check:output:file	declared-delta/case-applied-threshold-check-output-file.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:applied-threshold|format:json	declared-delta/case-applied-threshold-format-json.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:attribute-argument-edges|format:suppressed	declared-delta/case-attribute-argument-edges-format-suppressed.diff	Attribute the skipped NPath producer to only_rules: its callable level is active even when the class level is inactive.
+case:baseline-cycle|format:suppressed	declared-delta/case-baseline-cycle-format-suppressed.diff	Attribute the skipped NPath producer to only_rules: its callable level is active even when the class level is inactive.
+case:complexity|check:output:file	declared-delta/case-complexity-check-output-file.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:complexity|format:json	declared-delta/case-complexity-format-json.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:cycle|check:output:file	declared-delta/case-cycle-check-output-file.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:cycle|format:json	declared-delta/case-cycle-format-json.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:design|check:output:file	declared-delta/case-design-check-output-file.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:design|format:json	declared-delta/case-design-format-json.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:detectors-security|check:output:file	declared-delta/case-detectors-security-check-output-file.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:detectors-security|format:json	declared-delta/case-detectors-security-format-json.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:detectors-smells|check:output:file	declared-delta/case-detectors-smells-check-output-file.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:detectors-smells|format:json	declared-delta/case-detectors-smells-format-json.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:detectors|check:output:file	declared-delta/case-detectors-check-output-file.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:detectors|format:json	declared-delta/case-detectors-format-json.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:directive-placement|format:suppressed	declared-delta/case-directive-placement-format-suppressed.diff	Attribute the skipped NPath producer to only_rules: its callable level is active even when the class level is inactive.
+case:disabled-rule-duplication|check:output:file	declared-delta/case-disabled-rule-duplication-check-output-file.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:disabled-rule-duplication|format:json	declared-delta/case-disabled-rule-duplication-format-json.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:disabled-rule|check:output:file	declared-delta/case-disabled-rule-check-output-file.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:disabled-rule|format:json	declared-delta/case-disabled-rule-format-json.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:discovery|format:suppressed	declared-delta/case-discovery-format-suppressed.diff	Attribute the skipped NPath producer to only_rules: its callable level is active even when the class level is inactive.
+case:duplicate-declaration|check:output:file	declared-delta/case-duplicate-declaration-check-output-file.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:duplicate-declaration|format:json	declared-delta/case-duplicate-declaration-format-json.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:duplication-size|format:suppressed	declared-delta/case-duplication-size-format-suppressed.diff	Attribute the skipped NPath producer to only_rules: its callable level is active even when the class level is inactive.
+case:duplication|check:output:file	declared-delta/case-duplication-check-output-file.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:duplication|format:json	declared-delta/case-duplication-format-json.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:excluded-path|check:output:file	declared-delta/case-excluded-path-check-output-file.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:excluded-path|format:json	declared-delta/case-excluded-path-format-json.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:external-parent|check:output:file	declared-delta/case-external-parent-check-output-file.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:external-parent|format:json	declared-delta/case-external-parent-format-json.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:health|check:output:file	declared-delta/case-health-check-output-file.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:health|format:json	declared-delta/case-health-format-json.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:incomplete-directory-symlink|format:suppressed	declared-delta/case-incomplete-directory-symlink-format-suppressed.diff	Attribute the skipped NPath producer to only_rules: its callable level is active even when the class level is inactive.
+case:internal-access|check:output:file	declared-delta/case-internal-access-check-output-file.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:internal-access|format:json	declared-delta/case-internal-access-format-json.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:layered-threshold|check:output:file	declared-delta/case-layered-threshold-check-output-file.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:layered-threshold|format:json	declared-delta/case-layered-threshold-format-json.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:layers|check:output:file	declared-delta/case-layers-check-output-file.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:layers|format:json	declared-delta/case-layers-format-json.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:only-rules|format:suppressed	declared-delta/case-only-rules-format-suppressed.diff	Attribute the skipped NPath producer to only_rules: its callable level is active even when the class level is inactive.
+case:parallel-files|format:suppressed	declared-delta/case-parallel-files-format-suppressed.diff	Attribute the skipped NPath producer to only_rules: its callable level is active even when the class level is inactive.
+case:rule-exclusion-ledger|check:output:file	declared-delta/case-rule-exclusion-ledger-check-output-file.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:rule-exclusion-ledger|format:json	declared-delta/case-rule-exclusion-ledger-format-json.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:scoped-layers|format:suppressed	declared-delta/case-scoped-layers-format-suppressed.diff	Attribute the skipped NPath producer to only_rules: its callable level is active even when the class level is inactive.
+case:security|check:output:file	declared-delta/case-security-check-output-file.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:security|format:json	declared-delta/case-security-format-json.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:smells|check:output:file	declared-delta/case-smells-check-output-file.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:smells|format:json	declared-delta/case-smells-format-json.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:stderr-warning|format:suppressed	declared-delta/case-stderr-warning-format-suppressed.diff	Attribute the skipped NPath producer to only_rules: its callable level is active even when the class level is inactive.
+case:suppression|format:suppressed	declared-delta/case-suppression-format-suppressed.diff	Attribute the skipped NPath producer to only_rules: its callable level is active even when the class level is inactive.
+case:threshold-raising|format:suppressed	declared-delta/case-threshold-raising-format-suppressed.diff	Attribute the skipped NPath producer to only_rules: its callable level is active even when the class level is inactive.
+case:utf8-identifier|format:suppressed	declared-delta/case-utf8-identifier-format-suppressed.diff	Attribute the skipped NPath producer to only_rules: its callable level is active even when the class level is inactive.
+case:view-refinement|check:output:file	declared-delta/case-view-refinement-check-output-file.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.
+case:view-refinement|format:json	declared-delta/case-view-refinement-format-json.diff	Omit the namespace CBO own-classes population gate when namespace checks are inactive.

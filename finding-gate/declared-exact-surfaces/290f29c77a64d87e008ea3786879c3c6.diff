@@ -1,18 +1,14 @@
 --- candidate
 +++ reference (mapped)
-@@ -1,2 +1,2 @@
--visible 16252
--57 rules available
-+visible 16101
-+56 rules available
-@@ -12,2 +12,0 @@
--  architecture.internal-access             Checks that allowed cross-layer dependencies use classes exposed by the target layer.
--    options: severity
-@@ -230,2 +228,2 @@
--invocation-rules 16252
--57 rules available
-+invocation-rules 16101
-+56 rules available
-@@ -241,2 +239,0 @@
--  architecture.internal-access             Checks that allowed cross-layer dependencies use classes exposed by the target layer.
--    options: severity
+@@ -1,1 +1,1 @@
+-visible 16271
++visible 16252
+@@ -102,1 +102,1 @@
+-  coupling.cbo                             Checks CBO (Coupling Between Objects) for classes by default and namespaces on request
++  coupling.cbo                             Checks CBO (Coupling Between Objects) at class and namespace levels
+@@ -230,1 +230,1 @@
+-invocation-rules 16271
++invocation-rules 16252
+@@ -331,1 +331,1 @@
+-  coupling.cbo                             Checks CBO (Coupling Between Objects) for classes by default and namespaces on request
++  coupling.cbo                             Checks CBO (Coupling Between Objects) at class and namespace levels

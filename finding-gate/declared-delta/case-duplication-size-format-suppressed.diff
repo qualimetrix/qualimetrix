@@ -1,9 +1,9 @@
 --- candidate
 +++ reference (mapped)
-@@ -308,6 +308,0 @@
--            "producer": "architecture.internal-access",
+@@ -153,3 +153,3 @@
 -            "reason": "filtered",
 -            "statement": "only_rules: [duplication.clone]",
 -            "layer": "configuration file \"qmx.yaml\""
--        },
--        {
++            "reason": "disabled",
++            "statement": "inactive by default",
++            "layer": "default"

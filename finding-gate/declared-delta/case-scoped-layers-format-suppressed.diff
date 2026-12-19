@@ -1,9 +1,9 @@
 --- candidate
 +++ reference (mapped)
-@@ -321,6 +321,0 @@
--            "producer": "architecture.internal-access",
+@@ -172,3 +172,3 @@
 -            "reason": "filtered",
 -            "statement": "only_rules: [architecture.layer-violation]",
 -            "layer": "configuration file \"qmx.yaml\""
--        },
--        {
++            "reason": "disabled",
++            "statement": "inactive by default",
++            "layer": "default"
