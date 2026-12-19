@@ -1,0 +1,159 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Tests\Analysis\Policy\Architecture\Integration;
+
+use Override;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule;
+use Qualimetrix\Infrastructure\Console\Baseline\Generation\BaselineGenerateCommand;
+use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
+use Qualimetrix\Infrastructure\Console\GraphExport\GraphExportCommand;
+use Qualimetrix\Subprocess\ChildProcess;
+use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ControlCaseRun;
+
+require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
+
+#[CoversClass(LayerViolationRule::class)]
+#[CoversClass(BaselineGenerateCommand::class)]
+#[CoversClass(CheckCommand::class)]
+#[CoversClass(GraphExportCommand::class)]
+final class GitMembershipTest extends TestCase
+{
+    private const string ROOT = __DIR__ . '/../Fixtures/ControlCases/';
+    private const string CHANNEL = 'architecture.layer-violation';
+    private const string TARGET = 'class:App\Orders\SurchargeRule';
+
+    /** @var array<string, string> */
+    private array $inheritedGit = [];
+
+    /** @var array<string, mixed> */
+    private array $inheritedEnv = [];
+
+    #[Override]
+    protected function setUp(): void
+    {
+        // Hooks can export absolute repository and index paths. Keep the
+        // bootstrap's maintenance settings for both Git and the CLI.
+        foreach ([
+            'GIT_DIR', 'GIT_COMMON_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE',
+            'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+            'GIT_NAMESPACE', 'GIT_QUARANTINE_PATH',
+        ] as $name) {
+            if (\array_key_exists($name, $_ENV)) {
+                $this->inheritedEnv[$name] = $_ENV[$name];
+                unset($_ENV[$name]);
+            }
+            $value = getenv($name);
+            if ($value !== false) {
+                $this->inheritedGit[$name] = $value;
+                self::assertTrue(putenv($name));
+            }
+        }
+    }
+
+    #[Override]
+    protected function tearDown(): void
+    {
+        $_ENV = $this->inheritedEnv + $_ENV;
+        foreach ($this->inheritedGit as $name => $value) {
+            putenv($name . '=' . $value);
+        }
+    }
+
+    #[Test]
+    public function itReportsC6cAsStaleAndNewWithoutAMoveEvent(): void
+    {
+        $repo = self::base('C6c');
+        $run = new ControlCaseRun(report: 'git:staged', path: '.');
+        $baseline = $run->capture($repo, 'qmx.yaml');
+        self::stageRename($repo, 'C6c', 'ShippingTariff.php');
+
+        $result = $run->run($repo, 'qmx.yaml', $baseline);
+        self::assertSame(0, $result->exitCode, $result->stderr);
+        self::assertSame([
+            [self::CHANNEL, '', 'App\Shipping\TariffPolicy', self::TARGET, 'property_type', 11],
+        ], $result->findings);
+        self::assertCount(1, $result->staleEntries);
+        self::assertStringContainsString('App\Billing\TariffPolicy', $result->staleEntries[0]);
+        self::assertStringContainsString(self::TARGET . ' (property_type)', $result->staleEntries[0]);
+    }
+
+    #[Test]
+    public function itLosesTheC7aViolationWhenThePolicyMovesIntoOrders(): void
+    {
+        $repo = self::base('C7a');
+        $before = (new ControlCaseRun())->run($repo, 'qmx.yaml');
+        self::assertSame([
+            [self::CHANNEL, '', 'App\Billing\TariffPolicy', self::TARGET, 'property_type', 11],
+        ], $before->findings);
+
+        self::stageRename($repo, 'C7a', 'OrdersTariff.php');
+        self::assertCleanStagedReport($repo);
+    }
+
+    #[Test]
+    public function itReportsNothingForTheNewC7bPolicyInOrders(): void
+    {
+        $repo = self::base('C7b');
+        self::assertTrue(copy(self::ROOT . 'C7b/src/OrdersTariff.php', $repo . '/src/OrdersTariff.php'));
+        self::git($repo, 'add', 'src/OrdersTariff.php');
+        self::assertSame("A\tsrc/OrdersTariff.php\n", self::git($repo, 'diff', '--cached', '--name-status'));
+        self::assertCleanStagedReport($repo);
+    }
+
+    private static function assertCleanStagedReport(string $repo): void
+    {
+        $run = new ControlCaseRun(report: 'git:staged');
+        $graph = $run->graph($repo, 'qmx.yaml');
+        self::assertSame([
+            'App\Orders\Checkout' => 'App\Billing\Amount',
+            'App\Orders\TariffPolicy' => 'App\Orders\SurchargeRule',
+        ], array_column($graph['edges'], 'to', 'from'));
+        $result = $run->run($repo, 'qmx.yaml');
+        self::assertSame(0, $result->exitCode, $result->stderr);
+        self::assertSame([], $result->findings);
+        self::assertSame([], $result->staleEntries);
+    }
+
+    private static function base(string $case): string
+    {
+        $repo = \constant('QMX_TEST_PROCESS_ROOT') . '/membership-' . bin2hex(random_bytes(12));
+        self::assertTrue(mkdir($repo . '/src', 0o700, true));
+        $fixture = self::ROOT . $case;
+        self::assertTrue(copy($fixture . '/qmx.yaml', $repo . '/qmx.yaml'));
+        self::assertTrue(copy($fixture . '/src/Subjects.php', $repo . '/src/Subjects.php'));
+        if ($case !== 'C7b') {
+            self::assertTrue(copy($fixture . '/before/BillingTariff.php', $repo . '/src/BillingTariff.php'));
+        }
+        self::git($repo, 'init', '-q', '--template=');
+        self::assertSame(realpath($repo), trim(self::git($repo, 'rev-parse', '--show-toplevel')));
+        self::assertSame('.git/index', trim(self::git($repo, 'rev-parse', '--git-path', 'index')));
+        self::git($repo, 'add', 'src', 'qmx.yaml');
+        self::git($repo, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '--no-gpg-sign', '-qm', 'Base');
+
+        return $repo;
+    }
+
+    private static function stageRename(string $repo, string $case, string $file): void
+    {
+        self::assertTrue(unlink($repo . '/src/BillingTariff.php'));
+        self::assertTrue(copy(self::ROOT . $case . '/src/' . $file, $repo . '/src/' . $file));
+        self::git($repo, 'add', '-A', 'src');
+        self::assertMatchesRegularExpression(
+            '/^R\d{3}\tsrc\/BillingTariff\.php\tsrc\/' . preg_quote($file, '/') . '\n$/D',
+            self::git($repo, 'diff', '--cached', '-M', '--name-status'),
+        );
+    }
+
+    private static function git(string $repo, string ...$arguments): string
+    {
+        $result = ChildProcess::run(['git', '-c', 'core.hooksPath=/dev/null', ...array_values($arguments)], $repo);
+        self::assertSame(0, $result['exitCode'], $result['stderr']);
+
+        return $result['stdout'];
+    }
+}

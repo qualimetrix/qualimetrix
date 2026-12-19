@@ -2661,6 +2661,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Configuration\Unit\SelectorYamlDecoderTest::itRefusesEveryMalformedYamlSelectorEntry"multiple kinds"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\SelectorYamlDecoderTest::itRefusesEveryMalformedYamlSelectorEntry"non-string value"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\SelectorYamlDecoderTest::itRefusesEveryMalformedYamlSelectorEntry"unknown kind"
+ - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\AcceptedCyclesTest::itAcceptsTheC6eShortcutInsideAnExistingCycle
+ - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\AcceptedCyclesTest::itReplacesBothC6fCyclesWithOneFindingWhosePathOmitsTheJoiningEdge
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CircularDependencyAnalysisTest::itFiltersByTheIgnoredRelationsOfTheRunsResolvedOptions
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CircularDependencyAnalysisTest::itJudgesSizeCeilingAndDirectSeverityOnTheFilteredGraph
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CircularDependencyAnalysisTest::itReplacesResultsAcrossSequentialPrepares
@@ -8877,6 +8879,11 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Finding\Unit\ThresholdOverrideTest::itRejectsABarePrefix
  - Qualimetrix\Tests\Analysis\Finding\Unit\ThresholdOverrideTest::itRejectsAGroupSelector
  - Qualimetrix\Tests\Analysis\Finding\Unit\ThresholdOverrideTest::itRejectsTheWildcardToken
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AcceptedEdgesTest::itAcceptsTheSameC2bEdgeAcrossIndependentConfigs
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AcceptedEdgesTest::itDetectsBothSidesOfTheC6aSwapAtConstantDebtCount
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AcceptedEdgesTest::itDoesNotAcceptTheSecondC1bPairInTheSameDirection
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AcceptedEdgesTest::itPromotesBothC6bSitesButOmitsTheirLinesInText
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AcceptedEdgesTest::itReportsOnlyTheC6dBackEdgeOverFiftyAllowedPairs
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AncestryBorderIntegrationTest::itAnswersACriterionFromWhatPhpDeclaresWhateverPhpRunsTheAnalysis"PHP class of a newer PHP than the analysing one"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AncestryBorderIntegrationTest::itAnswersACriterionFromWhatPhpDeclaresWhateverPhpRunsTheAnalysis"PHP class of an extension the analysing PHP may not load"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AncestryBorderIntegrationTest::itAnswersACriterionFromWhatPhpDeclaresWhateverPhpRunsTheAnalysis"PHP interface above the one an interface extends"
@@ -8926,12 +8933,24 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\CaptureBindingIntegrationTest::itKeepsAllowCrossInstanceIntactThroughYamlConfigLoaderNormalization
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\CaptureBindingIntegrationTest::itLetsAllowCrossInstancePermitCrossModuleEdges
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\CaptureBindingIntegrationTest::itPassesSameModuleEdgesAndViolatesCrossModuleEdges
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\DeclaredBoundariesTest::itJudgesOnlyTheForbiddenClassEdges"C1a mutual subjects without a class cycle"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\DeclaredBoundariesTest::itJudgesOnlyTheForbiddenClassEdges"C1c triangle"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\DeclaredBoundariesTest::itJudgesOnlyTheForbiddenClassEdges"C1d two cycles sharing orders"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\DeclaredBoundariesTest::itJudgesOnlyTheForbiddenClassEdges"C1e unassigned bridge"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\DeclaredBoundariesTest::itJudgesOnlyTheForbiddenClassEdges"C1f cross-instance glob"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\DeclaredBoundariesTest::itJudgesOnlyTheForbiddenClassEdges"C2a role and subject cross product"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\DeclaredBoundariesTest::itJudgesOnlyTheForbiddenClassEdges"C5a contract before implementation"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\DeclaredBoundariesTest::itJudgesOnlyTheForbiddenClassEdges"C5b mutual ports"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\DeclaredBoundariesTest::itReportsC5cRelationTokensAndTheirHumanDescriptions
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\FailClosedModularTopologyIntegrationTest::itDetectsAnActualClassCycleInsideOneDeclaredModule
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\FailClosedModularTopologyIntegrationTest::itDoesNotAutoEnrollAnUnlistedChildModule
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\FailClosedModularTopologyIntegrationTest::itFailsCoverageForAnIsolatedUncoveredClassWithAnEmptyGraph
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\FailClosedModularTopologyIntegrationTest::itFailsCoverageForAnUncoveredDependencyEndpoint
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\FailClosedModularTopologyIntegrationTest::itKeepsAContractAndItsInternalSiblingInOneCoarseOwnerLayer
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\FailClosedModularTopologyIntegrationTest::itLeavesAClassDirectlyUnderTheAnalysisTaxonomyUncovered
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itLosesTheC7aViolationWhenThePolicyMovesIntoOrders
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itReportsC6cAsStaleAndNewWithoutAMoveEvent
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itReportsNothingForTheNewC7bPolicyInOrders
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\InstalledVendorTypeIntegrationTest::itFollowsNestedInstalledTraitsToImplicitStringable
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\InstalledVendorTypeIntegrationTest::itFollowsTheInstalledVendorChainToTheTypeTheLayerNames
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\InstalledVendorTypeIntegrationTest::itReportsOnlyTheUnmatchedTypeWhenAnotherCriterionTypeWasMet
@@ -8967,6 +8986,9 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\LayerViolationIntegrationTest::itSuppressesTheCoverageDiagnosticInIgnoreModeEvenWithUnmatchedEnds
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\MaxExpandedLayersFromYamlTest::itFallsBackToTheDefaultWhenMaxExpandedLayersIsOmitted
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\MaxExpandedLayersFromYamlTest::itLetsAUserProvidedMaxExpandedLayersReachTheConfiguration
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\MembershipTest::itKeepsC3aChildrenWithTheirDeclaredOwner
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\MembershipTest::itRejectsC3bAsUnreachableWhenTheWildcardStopsAtDomain
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\MembershipTest::itSeparatesC3cShadowCoverageAndAnalysedDeclarations
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\NarrowedRunDeclarationVerdictIntegrationTest::itDoesNotCallALayerOrTemplateEmptyOnARunNarrowedBelowTheAutoloadRoots
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\NarrowedRunDeclarationVerdictIntegrationTest::itDoesNotWarnForAnUnselectedArchitectureChannel#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\NarrowedRunDeclarationVerdictIntegrationTest::itDoesNotWarnForAnUnselectedArchitectureChannel#1
@@ -13671,6 +13693,9 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ConfigurationRefusalRoutingTest::itRefusesAnUnknownDocumentKeyAtTheNewDoors"rules"
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ConfigurationRefusalRoutingTest::itRoutesAnActualEvaluatorFailureThroughNativeDirectivesPreparation
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ConfigurationRefusalRoutingTest::itWiresThePresenterIntoEveryCommandTheRealContainerBuilds
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ConsumerGraphTest::itAggregatesTheThreeC4bRoutesAndBothDtosAtControllerLevel
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ConsumerGraphTest::itExportsBothC4aConsumersAndTheReadersOwnDependency
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ConsumerGraphTest::itOnlySeesTheC4cPreviewConsumerWhenTestsAreInScope
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ReportAssemblerTest::itAcceptsAWritableOutputFileInADirectoryItCannotWrite
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ReportAssemblerTest::itAcceptsAWritableOutputTargetOrNoTargetAtAll
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ReportAssemblerTest::itAppliesTheExplicitExitPolicyWithoutAConfigurationProvider
