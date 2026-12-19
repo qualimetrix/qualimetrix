@@ -1,0 +1,108 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ControlCases;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use Qualimetrix\Infrastructure\Console\Baseline\Generation\BaselineGenerateCommand;
+use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
+use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ControlCaseRun;
+
+#[CoversClass(BaselineGenerateCommand::class)]
+#[CoversClass(CheckCommand::class)]
+final class AcceptedEdgesTest extends TestCase
+{
+    private const string ROOT = __DIR__ . '/../../Fixtures/ControlCases/';
+    private const string CHANNEL = 'architecture.layer-violation';
+
+    #[Test]
+    public function itDoesNotAcceptTheSecondC1bPairInTheSameDirection(): void
+    {
+        $run = new ControlCaseRun(path: '.');
+        $baseline = $run->capture(self::ROOT . 'C1a', 'qmx.yaml');
+        $result = $run->run(self::ROOT . 'C1b', 'qmx.yaml', $baseline);
+        self::assertSame(0, $result->exitCode, $result->stderr);
+        self::assertSame([], $result->staleEntries);
+        self::assertSame([
+            [self::CHANNEL, '', 'App\Billing\Discounts', 'class:App\Orders\Channel', 'property_type', 18],
+        ], $result->findings);
+    }
+
+    #[Test]
+    public function itAcceptsTheSameC2bEdgeAcrossIndependentConfigs(): void
+    {
+        $run = new ControlCaseRun(path: '.');
+        $case = self::ROOT . 'C2b';
+        foreach (['qmx.yaml' => 'domain', 'subjects.yaml' => 'billing'] as $config => $layer) {
+            $before = $run->run($case, $config);
+            self::assertSame([
+                [self::CHANNEL, '', 'App\Commerce\Billing\Domain\Amount', 'class:App\Commerce\Orders\Api\Checkout', 'property_type', 9],
+            ], $before->findings);
+            self::assertStringContainsString('Layer "' . $layer . '" must not depend', $before->diagnostics[0]['message']);
+        }
+        $result = $run->run($case, 'subjects.yaml', $run->capture($case, 'qmx.yaml'));
+        self::assertSame(0, $result->exitCode, $result->stderr);
+        self::assertSame([], $result->staleEntries);
+        self::assertSame([], $result->findings);
+    }
+
+    #[Test]
+    public function itDetectsBothSidesOfTheC6aSwapAtConstantDebtCount(): void
+    {
+        $run = new ControlCaseRun(path: '.');
+        $baseline = $run->capture(self::ROOT . 'C6aOld', 'qmx.yaml');
+        $result = $run->run(self::ROOT . 'C6a', 'qmx.yaml', $baseline);
+        self::assertSame(0, $result->exitCode, $result->stderr);
+        self::assertSame([
+            [self::CHANNEL, '', 'App\Billing\E', 'class:App\Orders\F', 'property_type', 18],
+        ], $result->findings);
+        self::assertCount(1, $result->staleEntries);
+        self::assertStringContainsString('App\Billing\A', $result->staleEntries[0]);
+        self::assertStringContainsString('class:App\Orders\B (property_type)', $result->staleEntries[0]);
+    }
+
+    #[Test]
+    public function itPromotesBothC6bSitesButOmitsTheirLinesInText(): void
+    {
+        $run = new ControlCaseRun(path: '.');
+        $case = self::ROOT . 'C6b';
+        $baseline = $run->capture(self::ROOT . 'C6bOld', 'qmx.yaml');
+        $result = $run->run($case, 'qmx.yaml', $baseline);
+        self::assertSame(2, $result->exitCode, $result->stderr);
+        self::assertSame([], $result->staleEntries);
+        self::assertEqualsCanonicalizing([
+            [self::CHANNEL, '', 'App\Billing\A', 'class:App\Orders\B', 'property_type', 9],
+            [self::CHANNEL, '', 'App\Billing\A', 'class:App\Orders\B', 'property_type', 10],
+        ], $result->findings);
+        self::assertSame(['error', 'error'], array_column($result->diagnostics, 'severity'));
+        self::assertSame(['breached', 'breached'], array_column($result->diagnostics, 'baselineVerdict'));
+        $text = $run->text($case, 'qmx.yaml', $baseline);
+        self::assertSame(2, substr_count($text, 'Edges.php: error[architecture.layer-violation]'));
+        self::assertDoesNotMatchRegularExpression('/Edges\.php:\d+/', $text);
+    }
+
+    #[Test]
+    public function itReportsOnlyTheC6dBackEdgeOverFiftyAllowedPairs(): void
+    {
+        $run = new ControlCaseRun();
+        $previous = $run->graph(self::ROOT . 'C6dOld', 'qmx.yaml')['edges'];
+        $current = $run->graph(self::ROOT . 'C6d', 'qmx.yaml')['edges'];
+        self::assertCount(50, $previous);
+        self::assertCount(51, $current);
+        self::assertEqualsCanonicalizing($previous, array_values(array_filter(
+            $current,
+            static fn(array $edge): bool => $edge['from'] !== 'App\Orders\Checkout',
+        )));
+        $old = $run->run(self::ROOT . 'C6dOld', 'qmx.yaml');
+        self::assertSame(0, $old->exitCode, $old->stderr);
+        self::assertSame([], $old->findings);
+        $result = $run->run(self::ROOT . 'C6d', 'qmx.yaml');
+        self::assertSame(0, $result->exitCode, $result->stderr);
+        self::assertSame([
+            [self::CHANNEL, '', 'App\Orders\Checkout', 'class:App\Billing\Amount', 'property_type', 88],
+        ], $result->findings);
+    }
+}
