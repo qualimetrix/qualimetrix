@@ -112,7 +112,12 @@ final class FormatterContextFactory
         return $namespaceFilter !== null || $classFilter !== null
             || $input->getOption('show-suppressed') === true
             || CommandLineSpelling::option($input, 'top') !== null
-            || $this->formatOptionPairs->needsMetrics($format, $this->formatOptions($input), $this->detailLimit($input, null, null));
+            // --all already sets unlimited detail. Only authored pairs can request extra work.
+            || $this->formatOptionPairs->needsMetrics(
+                $format,
+                $this->formatOptionPairs->resolve(CommandLineSpelling::options($input, 'format-opt')),
+                $this->detailLimit($input, null, null),
+            );
     }
 
     private function refuseSelectionUnder(string $format, ?string $namespaceFilter, ?string $classFilter): void

@@ -230,7 +230,15 @@ final class LayerDeclarationSelectionDoorsTest extends TestCase
     {
         foreach (['summary', 'text'] as $format) {
             $args = ['--format' => $format, '--only-rule' => ['architecture.layer-violation']];
-            foreach ([[[], 1], [['--detail' => 'all'], 1], [['--detail' => '1'], 0], [['--top' => '10'], 0]] as [$options, $expected]) {
+            foreach ([
+                [[], 1],
+                [['--detail' => 'all'], 1],
+                [['--detail' => '1'], 0],
+                [['--top' => '10'], 0],
+                [['--all' => true], 1],
+                [['--format-opt' => ['violations=all']], 0],
+                [['--all' => true, '--format-opt' => ['violations=all']], 0],
+            ] as [$options, $expected]) {
                 [, $output] = $this->display([...$args, ...$options]);
                 self::assertSame($expected, substr_count($output, 'metrics not collected: only architecture rules were selected'), $output);
             }

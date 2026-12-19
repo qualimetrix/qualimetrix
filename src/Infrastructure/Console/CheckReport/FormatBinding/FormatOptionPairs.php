@@ -25,7 +25,7 @@ final readonly class FormatOptionPairs
      */
     public function __construct(private FormatterRegistryInterface $formatterRegistry) {}
 
-    /** @param array<string, string> $options Validated pairs including any --all expansion. */
+    /** @param array<string, string> $options Validated pairs explicitly written by the caller. */
     public function needsMetrics(string $format, array $options, ?int $detail): bool
     {
         if ($this->formatterRegistry->get($format)->needsMetrics()) {
@@ -36,7 +36,7 @@ final readonly class FormatOptionPairs
                 || FormatOptionValue::findingLimit($options['violations'] ?? '', $options['limit'] ?? '', $detail) !== null;
         }
 
-        return ($detail ?? 0) > 0 || ($options !== [] && $options !== ['violations' => 'all']);
+        return ($detail ?? 0) > 0 || $options !== [];
     }
 
     /**
