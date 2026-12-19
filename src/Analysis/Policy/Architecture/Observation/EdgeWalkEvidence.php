@@ -14,6 +14,7 @@ final readonly class EdgeWalkEvidence
 {
     /**
      * @param list<ForbiddenEdge> $forbiddenEdges Edges the allow-list rejects, in graph order.
+     * @param list<ForbiddenEdge> $internalEdges Allowed inter-layer edges reaching a non-exposed target.
      * @param array{sourceEdges: int, targetEdges: int, classes: array<string, string>, undecidable: array<string, string>, doubted: array<string, string>} $coverageState
      * @param array<string, int> $assignedHits Layer name => dependency-edge ends assigned to it.
      * @param SymbolSets $symbolSets Layer name => set of canonical edge ends, per column; see
@@ -22,6 +23,7 @@ final readonly class EdgeWalkEvidence
      */
     public function __construct(
         public array $forbiddenEdges,
+        public array $internalEdges,
         public array $coverageState,
         public array $assignedHits,
         public array $symbolSets,

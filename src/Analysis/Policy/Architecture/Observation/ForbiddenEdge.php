@@ -8,8 +8,8 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerMatch;
 
 /**
- * One dependency edge the allow-list rejects, with the layer each end was
- * assigned to.
+ * One physical dependency rejected by the allow-list or target exposure,
+ * with the layer each end was assigned to in this view.
  */
 final readonly class ForbiddenEdge
 {
