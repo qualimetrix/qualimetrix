@@ -253,6 +253,7 @@ Available tests:
  - QmxFindingGate\Tests\ChannelRenameTsvGateAgreementTest::itRefusesAKeyCollisionAndAnUnaddressableYamlPath
  - QmxFindingGate\Tests\ChannelRenameTsvGateAgreementTest::itRefusesAffectedCliRolesAtomicallyAndKeepsUnknownInputsUncredited
  - QmxFindingGate\Tests\ChannelRenameTsvGateAgreementTest::itRefusesAffectedSelectorReachAndMetricFormulaGrammarWithoutCreditingRows
+ - QmxFindingGate\Tests\ChannelRenameTsvGateAgreementTest::itRefusesAmbiguousArchitectureSelectorsOnlyForPotentiallyAffectedSymbols
  - QmxFindingGate\Tests\ChannelRenameTsvGateAgreementTest::itRefusesMappedPhpNamesOutsideTheFiniteInputProfileWithoutCreditingRows"declaration after matched reference"
  - QmxFindingGate\Tests\ChannelRenameTsvGateAgreementTest::itRefusesMappedPhpNamesOutsideTheFiniteInputProfileWithoutCreditingRows"declaration"
  - QmxFindingGate\Tests\ChannelRenameTsvGateAgreementTest::itRefusesMappedPhpNamesOutsideTheFiniteInputProfileWithoutCreditingRows"dynamic name"
@@ -893,7 +894,7 @@ Available tests:
  - Qualimetrix\Governance\ConfigurationVocabulary\ConfigurationValidatorSilencingPathsTest::itSilencesEveryDiagnosticAProducerOwnsWhenDisablingTheProducerByOption"architecture.layer-declaration"
  - Qualimetrix\Governance\ConfigurationVocabulary\ConfigurationValidatorSilencingPathsTest::itVerifiesTheEnumeratedNineAreExactlyTheConfigurationErrorChannels
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itFollowsTheCurrentLoaderBehaviorForAnArchitectureSubKey"architecture.allow (single-word key)"
- - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itFollowsTheCurrentLoaderBehaviorForAnArchitectureSubKey"architecture.coverage-gap (single-word scalar)"
+ - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itFollowsTheCurrentLoaderBehaviorForAnArchitectureSubKey"architecture.coverage (single-word scalar)"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itFollowsTheCurrentLoaderBehaviorForAnArchitectureSubKey"architecture.layers (single-word key)"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itFollowsTheCurrentLoaderBehaviorForAnArchitectureSubKey"architecture.max_expanded_layers (PRESERVE_SUBTREE — fixed in Phase 3.5)"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itGivesEveryDocumentedRootKeyAReachabilityCase
@@ -945,7 +946,7 @@ Available tests:
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlKeyReachabilityTest::itPreservesTheIdentifierAndNormalizesOptionsInAnIdentifierSection"rules: snake_case rule name preserved"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlNormalizationCharacterizationTest::itCoversEveryAllowedRootKeyWithACharacterizationCase
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlNormalizationCharacterizationTest::itNormalizesEachRootKeyExactlyAsTheCurrentSnapshot"architecture.allow subtree preserves snake_case verbatim"
- - Qualimetrix\Governance\ConfigurationVocabulary\YamlNormalizationCharacterizationTest::itNormalizesEachRootKeyExactlyAsTheCurrentSnapshot"architecture.coverage-gap (scalar, single-word key)"
+ - Qualimetrix\Governance\ConfigurationVocabulary\YamlNormalizationCharacterizationTest::itNormalizesEachRootKeyExactlyAsTheCurrentSnapshot"architecture.coverage (scalar, single-word key)"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlNormalizationCharacterizationTest::itNormalizesEachRootKeyExactlyAsTheCurrentSnapshot"architecture.layers (list, items preserved)"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlNormalizationCharacterizationTest::itNormalizesEachRootKeyExactlyAsTheCurrentSnapshot"architecture.max_expanded_layers (scalar leaf preserved under PRESERVE_SUBTREE)"
  - Qualimetrix\Governance\ConfigurationVocabulary\YamlNormalizationCharacterizationTest::itNormalizesEachRootKeyExactlyAsTheCurrentSnapshot"cache: sub-keys camelCased"
@@ -9085,7 +9086,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\TemplateCriteriaExpansionIntegrationTest::itObservesNoTupleWhenAGraphBackedCriterionMatchesNothing"attributes"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\TemplateCriteriaExpansionIntegrationTest::itObservesNoTupleWhenAGraphBackedCriterionMatchesNothing"extends"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\TemplateCriteriaExpansionIntegrationTest::itObservesNoTupleWhenAGraphBackedCriterionMatchesNothing"implements"
- - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\UnmatchedLayerExcludeIntegrationTest::itBuildsDeclarationEvidenceWhenBothOtherConsumerOptionsAreDisabled
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\UnmatchedLayerExcludeIntegrationTest::itBuildsDeclarationEvidenceWhenAllOtherConsumerOptionsAreDisabled
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\UnmatchedLayerExcludeIntegrationTest::itDoesNotReportALayerWhosePositiveCriteriaMatchedNothing
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\UnmatchedLayerExcludeIntegrationTest::itFailsTheRunUnderFailOnWarning
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\UnmatchedLayerExcludeIntegrationTest::itJudgesATemplateExcludeClauseOnceAcrossEveryInstance
@@ -9322,6 +9323,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itMergesNamedViewsInOrderWithLocalAllowSources
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itNamesBothSourcesOfAMixedViewDeclaration
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itNamesBothWritersOfACoverageModeLeftWithNoLayers
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itNamesOnlyTheEffectiveWritersOfTheRefinementCycleAfterAnAcyclicPrefix
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itNamesThePresetWhenTheLayerListThatWonIsThePresets
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itPublishesTheRefusedValueAsWritten"capture in a static layer"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Configuration\ArchitectureSectionTest::itPublishesTheRefusedValueAsWritten"pattern syntax"
@@ -9565,6 +9567,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\CoverageModeTest::itResolvesAKnownValueCaseInsensitively"warn uppercase"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\EvidenceWalkTest::itAbstainsOncePerProducerForMissingGraphAndNeverForKnownEmptyGraph
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\EvidenceWalkTest::itCapturesTheLogicalRosterOnceIncludingUncoveredAndUncertainAssignments
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\EvidenceWalkTest::itKeepsDistinctMembershipSetsPerViewWhileCountingRepeatedEndpoints
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\EvidenceWalkTest::itUsesTheMembershipSpellingForExposureEvenWhenOnlyInternalAccessIsPublished
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\EvidenceWalkTest::itWalksOnceAndKeepsEachPhysicalEdgeInOnlyItsApplicableListPerView
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ExcludeSpecTest::itAcceptsASingleNonEmptyCriterion"attributes"
@@ -10275,9 +10278,16 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\LayerViolationBaselineMigrationTest::itReportsSourceViolationsAndRetiredEntriesFromALegacyBaseline
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itAppliesOneInlineSelectorToBothViewsBeforeCapture
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itComparesEverySiteAgainstOnlyItsOwnViewsCount
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itDoesNotPublishARecapturedEdgeBesideAnUnavailableGroup
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itExplainsUnequalCeilingsAtIdenticalLocationsByMeasuredViewOnly
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itKeepsTheOldEdgeLimitsWhenUnrelatedExclusionsAccompanyGrowth"ratchet"
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itKeepsTheOldEdgeLimitsWhenUnrelatedExclusionsAccompanyGrowth"suppress"
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itNeedsRunEvidenceForAbsenceEvenWhenTheSourceIsMeasured
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itNeitherAcceptsThePresentGroupNorRetiresTheAbsentOneOnIncompleteInput
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itRecordsTheReducedTargetPopulationWithoutAcceptingLaterGrowth"ratchet"
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itRecordsTheReducedTargetPopulationWithoutAcceptingLaterGrowth"suppress"
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itRefusesRefinementErrorsEvenWithMatchingSuppressEntries
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itRefusesTheEntireWriteWhenOnlyTheDecreasingEdgeLacksWholeRunProof
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itTightensEdgeCountsOnlyAfterMeasuringTheRepairAcrossTheRecordedScope"ratchet"
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itTightensEdgeCountsOnlyAfterMeasuringTheRepairAcrossTheRecordedScope"suppress"
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Integration\BaselineChannelRenamerTest::itCarriesAClosedSymlinkWithoutReplacingIt
@@ -13518,6 +13528,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itFindsAnAnalysedClassSpelledInAnotherCase
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itHandlesAClassInTheGlobalNamespace
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itIsRegisteredAndDiscoverableOnAConsoleApplication
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itKeepsMatchesAndExemptionsWithoutReportingShadowsWhenLayerDeclarationIsDisabled
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itKeepsReportingAnAnsweredNonMatchAsUnclassified
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itKeepsTheEmptyFqnRefusalVisibleUnderQuiet
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itKeepsTheUnanalysedFqnRefusalVisibleUnderQuiet
