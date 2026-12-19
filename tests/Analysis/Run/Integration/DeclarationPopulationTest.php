@@ -227,9 +227,13 @@ final class DeclarationPopulationTest extends TestCase
             'rules' => ['architecture.unassigned-class' => ['mode' => 'warn']],
             'architecture' => ['coverage' => 'error', 'layers' => [
                 ['name' => 'domain', 'patterns' => ['Fixtures\AncestryBorderSample\Domain\**']],
-                ['name' => 'infra', 'patterns' => ['Fixtures\AncestryBorderSample\Infra\**']],
+                ['name' => 'infra', 'patterns' => ['Fixtures\AncestryBorderSample\Infra\**'], 'exposes' => []],
                 ['name' => 'missing', 'patterns' => ['Missing\**']],
-            ], 'allow' => ['domain' => [], 'infra' => [], 'missing' => []]],
+            ], 'allow' => [
+                'domain' => $selection === ArchitectureChannels::INTERNAL_ACCESS ? ['infra'] : [],
+                'infra' => [],
+                'missing' => [],
+            ]],
         ]);
         try {
             $preparation = $fixture->container()->get(RunPreparation::class);

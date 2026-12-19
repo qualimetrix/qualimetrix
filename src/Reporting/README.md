@@ -186,8 +186,8 @@ their public builder operations.
 
 ### Published finding records
 
-`Formatter\FindingRecord` builds the same twenty fields for JSON violations,
-ranked topIssues and HTML: file, line, subject, symbol, channel, occurrence,
+`FindingPublication\FindingRecord` builds the same fields for JSON violations,
+ranked topIssues and HTML: file, line, subject, symbol, channel, view, occurrence,
 edge, namespace, namespaces, rule, code, severity, message, recommendation, metricValue,
 threshold, techDebtMinutes, acceptedLevel, baselineVerdict and baselineReason.
 `Report` carries one required `FileNamespaceIndex`. The presenter creates it

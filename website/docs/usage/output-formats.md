@@ -369,6 +369,7 @@ formats also publish under quiet and silent; file targets keep their format.
             "subject": "declaration:callable:App\\Service\\UserService::calculate@src/Service/UserService.php",
             "symbol": "App\\Service\\UserService::calculate",
             "channel": "complexity.ccn",
+            "view": null,
             "occurrence": null,
             "edge": null,
             "namespace": "App\\Service",
@@ -396,6 +397,7 @@ formats also publish under quiet and silent; file targets keep their format.
             "subject": "declaration:callable:App\\Service\\UserService::calculate@src/Service/UserService.php",
             "symbol": "App\\Service\\UserService::calculate",
             "channel": "complexity.ccn",
+            "view": null,
             "occurrence": null,
             "edge": null,
             "namespace": "App\\Service",
@@ -489,7 +491,7 @@ formats count repaired fields. These counts need not be equal across formats.
 
 
 `json.violations`, `json.topIssues` and HTML use the same finding record keys:
-`file`, `line`, `symbol`, `channel`, `subject`, `occurrence`, `edge`, `namespace`, `namespaces`,
+`file`, `line`, `symbol`, `channel`, `subject`, `view`, `occurrence`, `edge`, `namespace`, `namespaces`,
 `rule`, `code`, `severity`, `message`, `recommendation`, `metricValue`, `threshold`,
 `techDebtMinutes`, `acceptedLevel`, `baselineVerdict`, `baselineReason`.
 HTML readers must use `rule/code/symbol` instead of
@@ -507,7 +509,7 @@ or `null` for multiple names and project findings. A multi-namespace file
 finding belongs to one sorted group and is not duplicated.
 
 `outOfScope` adds `identities`, an occurrence-preserving multiset of
-`channel`, `subject`, `occurrence`, `edge` and `severity`. JSON and metrics use
+`channel`, `subject`, `view`, `occurrence`, `edge` and `severity`. JSON and metrics use
 `violationCount/errorCount/warningCount/infoCount`. SARIF carries identities
 in its notification; GitHub retains its `::notice`. Health prints selected
 and outside counts even when no health scores are available.
@@ -730,7 +732,7 @@ SARIF (Static Analysis Results Interchange Format) 2.1.0. A standard for static 
 
 **When to use:** GitHub Security tab, VS Code (with SARIF Viewer extension), JetBrains IDEs, Azure DevOps.
 
-SARIF 2.1.0 spec — `runs[].results[]` entries with `ruleId`, `ruleIndex` (position of the rule in `tool.driver.rules`), `level` (error/warning/note), `message.text`, `partialFingerprints.primaryLocationLineHash`, and `locations[].physicalLocation.{artifactLocation.{uri,uriBaseId}, region.{startLine,startColumn}}`. `locations` is not present on every result: a project-level finding with no source position (e.g. `architecture.unreachable-layer`) has no `locations` array at all.
+SARIF 2.1.0 spec — `runs[].results[]` entries with `ruleId`, `ruleIndex` (position of the rule in `tool.driver.rules`), `level` (error/warning/note), `message.text`, `properties.view`, `partialFingerprints.primaryLocationLineHash`, and `locations[].physicalLocation.{artifactLocation.{uri,uriBaseId}, region.{startLine,startColumn}}`. `locations` is not present on every result: a project-level finding with no source position (e.g. `architecture.unreachable-layer`) has no `locations` array at all.
 
 `runs[].invocations[0]` reports `executionSuccessful` (see the coverage table below), and `runs[].originalUriBaseIds` declares the `%SRCROOT%` base referenced by every `artifactLocation.uriBaseId`, resolving it to the analyzed project root as a `file://` URI. Every `artifactLocation.uri` is a percent-encoded relative reference (a space is `%20`, `#` is `%23`), encoded the same way as that base. A related location without a file carries its `message` and no `physicalLocation`.
 
@@ -781,6 +783,9 @@ fingerprint is stable between runs.
                     "level": "error",
                     "message": {
                         "text": "Cyclomatic complexity is 15, max allowed is 10"
+                    },
+                    "properties": {
+                        "view": null
                     },
                     "partialFingerprints": {
                         "primaryLocationLineHash": "complexity.ccn:declaration:callable:App\\Service\\UserService::calculate@src/Service/UserService.php:4e6e45ba70fb46d4"
@@ -1052,7 +1057,7 @@ always present), `byMechanism` (count per mechanism, including zero),
 `suppressed` (the multiset), `neverMatched`, and `notRun` (producer metadata).
 
 Each `suppressed` entry carries the identity `json` publishes — `channel`
-(here the finding's code), `subject`, `occurrence`, `edge` — so it can be
+(here the finding's code), `subject`, `view`, `occurrence`, `edge` — so it can be
 joined to a `json` record by machine, and the finding's `message` and
 `recommendation` under the same keys as `json`. It does not carry `metricValue`,
 `threshold`, `techDebtMinutes` or `acceptedLevel`: the format audits what held
@@ -1107,6 +1112,7 @@ a finding back, and the identity leads to the finding's own record.
             "suppressor": "src/Infrastructure/Ast/CachedFileParser.php:15",
             "rule": "code-smell.empty-catch",
             "channel": "code-smell.empty-catch",
+            "view": null,
             "subject": "aggregate:file:src/Infrastructure/Ast/CachedFileParser.php",
             "occurrence": "6f1c0e9b2a4d7e35",
             "edge": null,
@@ -1122,6 +1128,7 @@ a finding back, and the identity leads to the finding's own record.
             "suppressor": "code-smell.constructor-overinjection",
             "rule": "code-smell.constructor-overinjection",
             "channel": "code-smell.constructor-overinjection",
+            "view": null,
             "subject": "declaration:callable:Qualimetrix\\Analysis\\Run\\Contract\\Collection\\SuccessfulFileProcessing::__construct@src/Analysis/Run/Contract/Collection/SuccessfulFileProcessing.php",
             "occurrence": null,
             "edge": null,

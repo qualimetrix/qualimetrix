@@ -10,9 +10,8 @@ use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationVa
 
 final class LayerDeclarationValidatorChannelCensusTest extends TestCase
 {
-    /** The five declaration verdicts stayed five: nothing moved into the validator. */
     #[Test]
-    public function itLeavesTheDeclarationValidatorWithItsFiveChannels(): void
+    public function itDeclaresTheLayerAndViewValidationChannels(): void
     {
         self::assertSame(
             [
@@ -21,6 +20,7 @@ final class LayerDeclarationValidatorChannelCensusTest extends TestCase
                 'architecture.potential-shadow',
                 'architecture.empty-template',
                 'architecture.pending-layer-matched',
+                'architecture.view-refinement',
             ],
             array_keys(LayerDeclarationValidator::channelDeclarations()),
         );

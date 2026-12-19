@@ -30,6 +30,8 @@ use Qualimetrix\Analysis\Finding\RuleConfiguration\RuleOptionsRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\UnmatchedTypeWarningInterface;
+use Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessOptions;
+use Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessRule;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationOptions;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationValidator;
@@ -130,9 +132,10 @@ final class RuleProducerPreparationTest extends TestCase
      */
     #[Test]
     #[TestWith([[ArchitectureChannels::PRODUCER_RULE_NAME]])]
+    #[TestWith([[ArchitectureChannels::INTERNAL_ACCESS]])]
     #[TestWith([[ArchitectureChannels::UNASSIGNED_CLASS_DIAGNOSTIC_NAME]])]
     #[TestWith([[ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME]])]
-    public function itPreparesArchitecturePolicyForEitherOfItsProducersAlone(array $only): void
+    public function itPreparesArchitecturePolicyForEachOfItsProducersAlone(array $only): void
     {
         $graph = self::createStub(DependencyGraphInterface::class);
         $architecture = $this->architectureMock();
@@ -208,15 +211,17 @@ final class RuleProducerPreparationTest extends TestCase
     #[Test]
     #[TestWith([[
         ArchitectureChannels::PRODUCER_RULE_NAME => ['enabled' => false],
+        ArchitectureChannels::INTERNAL_ACCESS => false,
         ArchitectureChannels::UNASSIGNED_CLASS_DIAGNOSTIC_NAME => false,
         ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME => false,
     ]])]
     #[TestWith([[
         ArchitectureChannels::PRODUCER_RULE_NAME => false,
+        ArchitectureChannels::INTERNAL_ACCESS => ['enabled' => false],
         ArchitectureChannels::UNASSIGNED_CLASS_DIAGNOSTIC_NAME => ['enabled' => false],
         ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME => ['enabled' => false],
     ]])]
-    public function itSkipsArchitecturePreparationWhenAllThreeProducersAreSwitchedOffByTheirOptions(array $ruleOptions): void
+    public function itSkipsArchitecturePreparationWhenAllLayerProducersAreSwitchedOffByTheirOptions(array $ruleOptions): void
     {
         $architecture = $this->architectureMock();
         $architecture->expects(self::never())->method('prepare');
@@ -353,12 +358,14 @@ final class RuleProducerPreparationTest extends TestCase
         $metadata = [
             new RuleMetadata(ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME, LayerDeclarationOptions::class, '', [], false),
             new RuleMetadata(ArchitectureChannels::PRODUCER_RULE_NAME, LayerViolationOptions::class, '', [], false),
+            new RuleMetadata(ArchitectureChannels::INTERNAL_ACCESS, InternalAccessOptions::class, '', [], false),
             new RuleMetadata(ArchitectureChannels::UNASSIGNED_CLASS_DIAGNOSTIC_NAME, UnassignedClassOptions::class, '', [], false),
             new RuleMetadata(CircularDependencyPreparationInterface::PRODUCER_RULE_NAME, CircularDependencyOptions::class, '', [], false),
             new RuleMetadata('duplication.clone', CodeDuplicationOptions::class, '', [], false),
         ];
         $channelsByProducer = [
             ArchitectureChannels::PRODUCER_RULE_NAME => LayerViolationRule::channelDeclarations(),
+            ArchitectureChannels::INTERNAL_ACCESS => InternalAccessRule::channelDeclarations(),
             ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME => [
                 ...LayerDeclarationRule::channelDeclarations(),
                 ...LayerDeclarationValidator::channelDeclarations(),
