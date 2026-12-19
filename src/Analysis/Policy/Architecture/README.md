@@ -24,6 +24,8 @@ External owners use only the contracts in `Contract/`:
   class-universe or template-expansion work.
 - `ArchitectureChannels` owns the literal channel names, the three preparation
   producer names, and their project-scoped subset; it carries no lifecycle.
+  `GRAPH_ONLY_PRODUCERS` separately declares whose findings require no numeric
+  metrics. Requiring policy preparation alone makes no such guarantee.
 - `UnassignedClassLayerRequirementInterface` judges completed Finding options and
   enablement before Console discovers files. Its implementation and mode semantics
   stay in `UnassignedClass/`.

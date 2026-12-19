@@ -40,6 +40,7 @@ Run/
 ├── ExcludeBinding/             # per-walk selector facts and audit publication
 ├── FileSetInspection/          # rule-selected composite
 ├── Measurement/                # repository creation and completed graph measurement
+│   ├── CollectionDemand.php
 │   ├── RunMeasurement.php
 │   └── CompletedMeasurements.php
 ├── Preparation/                # discovery, collection retries and the shared measured rule context
@@ -465,6 +466,12 @@ that file from the collection input and rebuilds measurement from the remaining
 files; its parse failure keeps coverage incomplete (exit 4). Other files and
 their findings are published. Invalid input pays for recollection; successful
 runs retain one collection pass.
+
+`Measurement/CollectionDemand` decides whether an output with optional metrics
+can rely on declaration evidence. It requires a direct architecture selection,
+checks every executing producer against owner declarations, and keeps full
+evaluation for user formulas. An indirect Inline follower may still run.
+This decision alone does not switch the collection pipeline.
 
 `Measurement/RunMeasurement` starts each attempt's repository and completes
 measurement aggregation before computed-metric evaluation. Its

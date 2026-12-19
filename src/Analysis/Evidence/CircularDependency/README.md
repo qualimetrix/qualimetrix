@@ -2,6 +2,8 @@
 
 `Analysis\\Evidence\\CircularDependency` owns the SCC detector, immutable cycle
 values, `architecture.circular-dependency`, and its per-run prepared result.
+`CircularDependencyPreparationInterface::GRAPH_ONLY_PRODUCERS` declares
+that the cycle producer needs graph evidence without numeric metrics.
 It is independent from declared-layer policy, which lives in
 [`Analysis\\Policy\\Architecture`](../../Policy/Architecture/README.md).
 
