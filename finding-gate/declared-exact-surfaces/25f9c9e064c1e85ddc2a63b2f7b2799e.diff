@@ -1,0 +1,145 @@
+--- candidate
++++ reference (mapped)
+@@ -1,4 +1,4 @@
+-visible 2415
+-[
+-    {
+-        "description": "Circular dependency (3 classes): A \u2192 B \u2192 C \u2192 A. architecture.cycle-edge: 5 identities, 5 sites.",
++visible 370
++[
++    {
++        "description": "Circular dependency (3 classes): A \u2192 B \u2192 C \u2192 A",
+@@ -14,66 +14,6 @@
+-    },
+-    {
+-        "description": "Dependency inside a class cycle: Corpus\\Cycle\\A \u2192 Corpus\\Cycle\\B (uses as property type)",
+-        "check_name": "architecture.cycle-edge",
+-        "fingerprint": "e8f99e5282dc6842bc4917b47adbef87",
+-        "severity": "major",
+-        "location": {
+-            "path": "src/A.php",
+-            "lines": {
+-                "begin": 7
+-            }
+-        }
+-    },
+-    {
+-        "description": "Dependency inside a class cycle: Corpus\\Cycle\\B \u2192 Corpus\\Cycle\\C (uses as property type)",
+-        "check_name": "architecture.cycle-edge",
+-        "fingerprint": "b356daaf75d297e700ae67c26443a7d6",
+-        "severity": "major",
+-        "location": {
+-            "path": "src/B.php",
+-            "lines": {
+-                "begin": 7
+-            }
+-        }
+-    },
+-    {
+-        "description": "Dependency inside a class cycle: Corpus\\Cycle\\C \u2192 Corpus\\Cycle\\A (uses as type hint)",
+-        "check_name": "architecture.cycle-edge",
+-        "fingerprint": "d37562456982a2da2eb5fd86d85bd8c7",
+-        "severity": "major",
+-        "location": {
+-            "path": "src/C.php",
+-            "lines": {
+-                "begin": 12
+-            }
+-        }
+-    },
+-    {
+-        "description": "Dependency inside a class cycle: Corpus\\Cycle\\C \u2192 Corpus\\Cycle\\A (instantiates)",
+-        "check_name": "architecture.cycle-edge",
+-        "fingerprint": "7070532b34c3fa8db846001baf647606",
+-        "severity": "major",
+-        "location": {
+-            "path": "src/C.php",
+-            "lines": {
+-                "begin": 14
+-            }
+-        }
+-    },
+-    {
+-        "description": "Dependency inside a class cycle: Corpus\\Cycle\\C \u2192 Corpus\\Cycle\\B (instantiates)",
+-        "check_name": "architecture.cycle-edge",
+-        "fingerprint": "a4a6e4f71646d6df649b6f5dfe04dd32",
+-        "severity": "major",
+-        "location": {
+-            "path": "src/C.php",
+-            "lines": {
+-                "begin": 14
+-            }
+-        }
+-    }
+-]
+-invocation-format:gitlab 2415
+-[
+-    {
+-        "description": "Circular dependency (3 classes): A \u2192 B \u2192 C \u2192 A. architecture.cycle-edge: 5 identities, 5 sites.",
++    }
++]
++invocation-format:gitlab 370
++[
++    {
++        "description": "Circular dependency (3 classes): A \u2192 B \u2192 C \u2192 A",
+@@ -87,60 +27,0 @@
+-            }
+-        }
+-    },
+-    {
+-        "description": "Dependency inside a class cycle: Corpus\\Cycle\\A \u2192 Corpus\\Cycle\\B (uses as property type)",
+-        "check_name": "architecture.cycle-edge",
+-        "fingerprint": "e8f99e5282dc6842bc4917b47adbef87",
+-        "severity": "major",
+-        "location": {
+-            "path": "src/A.php",
+-            "lines": {
+-                "begin": 7
+-            }
+-        }
+-    },
+-    {
+-        "description": "Dependency inside a class cycle: Corpus\\Cycle\\B \u2192 Corpus\\Cycle\\C (uses as property type)",
+-        "check_name": "architecture.cycle-edge",
+-        "fingerprint": "b356daaf75d297e700ae67c26443a7d6",
+-        "severity": "major",
+-        "location": {
+-            "path": "src/B.php",
+-            "lines": {
+-                "begin": 7
+-            }
+-        }
+-    },
+-    {
+-        "description": "Dependency inside a class cycle: Corpus\\Cycle\\C \u2192 Corpus\\Cycle\\A (uses as type hint)",
+-        "check_name": "architecture.cycle-edge",
+-        "fingerprint": "d37562456982a2da2eb5fd86d85bd8c7",
+-        "severity": "major",
+-        "location": {
+-            "path": "src/C.php",
+-            "lines": {
+-                "begin": 12
+-            }
+-        }
+-    },
+-    {
+-        "description": "Dependency inside a class cycle: Corpus\\Cycle\\C \u2192 Corpus\\Cycle\\A (instantiates)",
+-        "check_name": "architecture.cycle-edge",
+-        "fingerprint": "7070532b34c3fa8db846001baf647606",
+-        "severity": "major",
+-        "location": {
+-            "path": "src/C.php",
+-            "lines": {
+-                "begin": 14
+-            }
+-        }
+-    },
+-    {
+-        "description": "Dependency inside a class cycle: Corpus\\Cycle\\C \u2192 Corpus\\Cycle\\B (instantiates)",
+-        "check_name": "architecture.cycle-edge",
+-        "fingerprint": "a4a6e4f71646d6df649b6f5dfe04dd32",
+-        "severity": "major",
+-        "location": {
+-            "path": "src/C.php",
+-            "lines": {
+-                "begin": 14

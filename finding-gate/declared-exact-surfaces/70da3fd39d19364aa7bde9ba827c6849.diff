@@ -1,0 +1,52 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 2543
++visible 841
+@@ -11,18 +11,3 @@
+-         architecture.circular-dependency: Circular dependency (3 classes): A → B → C → A. architecture.cycle-edge: 5 identities, 5 sites.
+-         Recommendation: Cycle path: A → B → C → A (3 classes). To invert one dependency, let the consumer own the interface and the provider implement it.
+-  2. [WRN] 0.00  src/A.php:7  [0min]
+-         architecture.cycle-edge: Dependency inside a class cycle: Corpus\Cycle\A → Corpus\Cycle\B (uses as property type)
+-         Recommendation: Class cycle (3 classes), example path: A → B → C → A. Remove an internal dependency or invert it through an interface owned by the consumer.
+-  3. [WRN] 0.00  src/B.php:7  [0min]
+-         architecture.cycle-edge: Dependency inside a class cycle: Corpus\Cycle\B → Corpus\Cycle\C (uses as property type)
+-         Recommendation: Class cycle (3 classes), example path: A → B → C → A. Remove an internal dependency or invert it through an interface owned by the consumer.
+-  4. [WRN] 0.00  src/C.php:12  [0min]
+-         architecture.cycle-edge: Dependency inside a class cycle: Corpus\Cycle\C → Corpus\Cycle\A (uses as type hint)
+-         Recommendation: Class cycle (3 classes), example path: A → B → C → A. Remove an internal dependency or invert it through an interface owned by the consumer.
+-  5. [WRN] 0.00  src/C.php:14  [0min]
+-         architecture.cycle-edge: Dependency inside a class cycle: Corpus\Cycle\C → Corpus\Cycle\A (instantiates)
+-         Recommendation: Class cycle (3 classes), example path: A → B → C → A. Remove an internal dependency or invert it through an interface owned by the consumer.
+-  6. [WRN] 0.00  src/C.php:14  [0min]
+-         architecture.cycle-edge: Dependency inside a class cycle: Corpus\Cycle\C → Corpus\Cycle\B (instantiates)
+-         Recommendation: Class cycle (3 classes), example path: A → B → C → A. Remove an internal dependency or invert it through an interface owned by the consumer.
+-6 violations (6 warnings) | Tech debt: 2h (2857.1 min/kLOC to fix)
++         architecture.circular-dependency: Circular dependency (3 classes): A → B → C → A
++         Recommendation: Cycle path: A → B → C → A (3 classes). To invert one dependency, let the consumer own the interface and the provider implement it.
++1 violation (1 warning) | Tech debt: 2h (2857.1 min/kLOC to fix)
+@@ -33,1 +18,1 @@
+-invocation-format:summary 2543
++invocation-format:summary 841
+@@ -43,18 +28,3 @@
+-         architecture.circular-dependency: Circular dependency (3 classes): A → B → C → A. architecture.cycle-edge: 5 identities, 5 sites.
+-         Recommendation: Cycle path: A → B → C → A (3 classes). To invert one dependency, let the consumer own the interface and the provider implement it.
+-  2. [WRN] 0.00  src/A.php:7  [0min]
+-         architecture.cycle-edge: Dependency inside a class cycle: Corpus\Cycle\A → Corpus\Cycle\B (uses as property type)
+-         Recommendation: Class cycle (3 classes), example path: A → B → C → A. Remove an internal dependency or invert it through an interface owned by the consumer.
+-  3. [WRN] 0.00  src/B.php:7  [0min]
+-         architecture.cycle-edge: Dependency inside a class cycle: Corpus\Cycle\B → Corpus\Cycle\C (uses as property type)
+-         Recommendation: Class cycle (3 classes), example path: A → B → C → A. Remove an internal dependency or invert it through an interface owned by the consumer.
+-  4. [WRN] 0.00  src/C.php:12  [0min]
+-         architecture.cycle-edge: Dependency inside a class cycle: Corpus\Cycle\C → Corpus\Cycle\A (uses as type hint)
+-         Recommendation: Class cycle (3 classes), example path: A → B → C → A. Remove an internal dependency or invert it through an interface owned by the consumer.
+-  5. [WRN] 0.00  src/C.php:14  [0min]
+-         architecture.cycle-edge: Dependency inside a class cycle: Corpus\Cycle\C → Corpus\Cycle\A (instantiates)
+-         Recommendation: Class cycle (3 classes), example path: A → B → C → A. Remove an internal dependency or invert it through an interface owned by the consumer.
+-  6. [WRN] 0.00  src/C.php:14  [0min]
+-         architecture.cycle-edge: Dependency inside a class cycle: Corpus\Cycle\C → Corpus\Cycle\B (instantiates)
+-         Recommendation: Class cycle (3 classes), example path: A → B → C → A. Remove an internal dependency or invert it through an interface owned by the consumer.
+-6 violations (6 warnings) | Tech debt: 2h (2857.1 min/kLOC to fix)
++         architecture.circular-dependency: Circular dependency (3 classes): A → B → C → A
++         Recommendation: Cycle path: A → B → C → A (3 classes). To invert one dependency, let the consumer own the interface and the provider implement it.
++1 violation (1 warning) | Tech debt: 2h (2857.1 min/kLOC to fix)

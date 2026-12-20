@@ -1,0 +1,20 @@
+--- candidate
++++ reference (mapped)
+@@ -1,6 +1,2 @@
+-visible 1975
+-::error title=architecture.circular-dependency::Circular dependency (2 classes): B → FOO → B. architecture.cycle-edge: 4 identities, 4 sites.
+-::error file=src/B.php,line=9,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\NameCase\B → Corpus\NameCase\FOO (uses as type hint)
+-::error file=src/B.php,line=11,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\NameCase\B → Corpus\NameCase\FOO (instantiates)
+-::error file=src/FooFirst.php,line=9,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\NameCase\FOO → Corpus\NameCase\B (uses as type hint)
+-::error file=src/FooFirst.php,line=11,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\NameCase\FOO → Corpus\NameCase\B (instantiates)
++visible 1296
++::error title=architecture.circular-dependency::Circular dependency (2 classes): B → FOO → B
+@@ -17,6 +13,2 @@
+-invocation-format:github 1975
+-::error title=architecture.circular-dependency::Circular dependency (2 classes): B → FOO → B. architecture.cycle-edge: 4 identities, 4 sites.
+-::error file=src/B.php,line=9,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\NameCase\B → Corpus\NameCase\FOO (uses as type hint)
+-::error file=src/B.php,line=11,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\NameCase\B → Corpus\NameCase\FOO (instantiates)
+-::error file=src/FooFirst.php,line=9,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\NameCase\FOO → Corpus\NameCase\B (uses as type hint)
+-::error file=src/FooFirst.php,line=11,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\NameCase\FOO → Corpus\NameCase\B (instantiates)
++invocation-format:github 1296
++::error title=architecture.circular-dependency::Circular dependency (2 classes): B → FOO → B

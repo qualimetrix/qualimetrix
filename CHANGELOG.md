@@ -34,6 +34,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `check` and `graph:export` protect known inputs from redirected diagnostics and avoid appending a second JSON response after output starts.
+- Limited JSON and detailed reports retain the individual rank of repeated dependency sites.
+- Rule selection errors identify the command-line option that disabled the selected level.
 
 - `--format=suppressed` now reports `filtered` in `notRun` when `--only-rule` or `only_rules` excludes an otherwise active rule with some levels disabled.
 - `baseline:update` keeps accepted dependency counts when a narrower scan omits target declarations. Run it over the recorded scope to tighten those limits.

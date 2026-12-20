@@ -2692,22 +2692,25 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\AcceptedCyclesTest::itSelectsClassSitesIndependentlyAndChargesOnlyTheComponent
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itAcceptsOnlyTheNewSitesAndBreachesEveryUseEvenOnTheSameLine
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itCanMuteAnEarlierSelectedSiteLevelWithoutDisablingTheSummary
- - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itCannotTightenOrAcceptSitesAfterAParseFailure
+ - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itCannotAcceptNewSitesFromAnIncompleteCycleAnalysis
+ - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itCannotTightenSitesAfterAParseFailure
+ - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itCapsRepeatedSitesByTheirIndividualRank
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itDoesNotMultiplyIncomingSitesByTargetDeclarations
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itHidesOnlyTheOutgoingSitesAndKeepsTheOriginalCounts"blanket"
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itHidesOnlyTheOutgoingSitesAndKeepsTheOriginalCounts"path"
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itHidesOnlyTheOutgoingSitesAndKeepsTheOriginalCounts"prefix"
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itHidesOnlyTheOutgoingSitesAndKeepsTheOriginalCounts"site"
+ - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itNamesTheCliSwitchThatDisabledTheSelectedSites
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itPreservesAnImportedSwitchThroughNullAndHonoursALaterCliWrite
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itRequiresFullEvidenceForADecreaseOrDisappearance"ratchet"
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itRequiresFullEvidenceForADecreaseOrDisappearance"suppress"
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CircularDependencyAnalysisTest::itDiscardsEarlierCyclesWhenTraversalFails
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CircularDependencyAnalysisTest::itFiltersByTheIgnoredRelationsOfTheRunsResolvedOptions
- - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CircularDependencyAnalysisTest::itGroupsByTheCompleteComponentAndComparesEachSiteLabel
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CircularDependencyAnalysisTest::itJudgesSizeCeilingAndDirectSeverityOnTheFilteredGraph
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CircularDependencyAnalysisTest::itReplacesResultsAcrossSequentialPrepares
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CircularDependencyAnalysisTest::itResetsPreparedCyclesWithoutTraversingTheGraph
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CircularDependencyAnalysisTest::itSeparatesDifferentExamplePathsThroughTheSameMembers
+ - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CircularDependencyAnalysisTest::itSharesOneExplanationAcrossDistinctSiteMessagesInAComponent
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CircularDependencyAnalysisTest::itTakesEvidenceOnlyFromPreparation
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CircularDependencyDetectorTest::itDetectsDirectCycle
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CircularDependencyDetectorTest::itDetectsMultipleCycles
@@ -10869,13 +10872,18 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itCallsASuppressionEffectiveWhenSomethingItCoversWasProduced
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itCallsASuppressionInertWhenNothingItCoversWasProduced
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itCarriesTheSiteTheDirectiveWasWrittenAt
+ - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itChecksBothInclusiveEndpointsAndRejectsAdjacentAndProjectedLocationsForBoundedReach
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itDoesNotCallARunWideProducerInertOnAPartialSelection
+ - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itForgetsAllMatchesBetweenEvaluations
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itGroupsAuthoredSitesTheSameWayThePolicyDoes
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itJudgesADirectiveWithoutARuleFilterByWhatItSilenced
+ - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itJudgesOneInertSiteForSixBindingsWhenNothingWasProduced
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itKeepsEveryAffectedSiteFileBeyondTheExampleLimitAndStillReportsKnownInertSites
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itKeepsIdenticalSuppressionsFromTwoPositionsOnOneLineApart
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itKeepsTwoDirectiveFormsWrittenOnOneLineApart
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itKeepsTwoRefusalsOfDifferentFormsOnOneLineApart
+ - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itMatchesShuffledDeclarationsAcrossFilesAndKeepsOverlappingCredit
+ - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itNeverCreditsBlanketControlsForConfigurationErrorsOrTheAuditItself
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itProjectsExactlyTheInertVerdictsIntoStaleFindings
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itRefusesToJudgeAChannelLevelPairAddressabilityAlreadyRefused
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itRefusesToJudgeADirectiveThatReachesTheBannedChannel
@@ -10885,6 +10893,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itRefusesToJudgeASelectorThatNamesNoChannelAtAll
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itReportsAnUnreadableTagUnderTheFormItWasWrittenAs
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itReportsOneVerdictForAClassDocblockThatBoundSixDeclarations
+ - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itSeparatesFileOnlyAndMissingLocationsFromTheLineAfterAMultilineComment
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itWithholdsOnlyMissesThatCanReachTheIncompleteClassChannel
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\InlineSuppressionLayerViolationIntegrationTest::itAppliesOnlySourceDeclarationControlsInTheRealCommand"plain declarations"
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\InlineSuppressionLayerViolationIntegrationTest::itAppliesOnlySourceDeclarationControlsInTheRealCommand"source declaration"
@@ -15923,6 +15932,7 @@ Available tests:
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Ordering\FindingSorterTest::itGroupsByNamespaceNameUsingGlobalForEmptyNamespace
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Ordering\FindingSorterTest::itGroupsByNoneReturningSingleGroup
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Ordering\FindingSorterTest::itGroupsBySeverity
+ - Qualimetrix\Tests\Reporting\Unit\Formatter\Ordering\FindingSorterTest::itRanksPhysicalSitesIndependentlyEvenOnTheSameLine
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Ordering\FindingSorterTest::itSortsClassNameGroupByClassThenSeverityThenLine
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Ordering\FindingSorterTest::itSortsEmptyArrayToEmptyArray
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Ordering\FindingSorterTest::itSortsFileGroupByFileThenSeverityThenLine

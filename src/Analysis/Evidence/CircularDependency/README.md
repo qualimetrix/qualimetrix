@@ -72,7 +72,7 @@ CircularDependency/
 ├── CycleMemberLabels.php
 ├── Edge/
 │   ├── InternalSites.php        # All admitted internal records
-│   ├── SiteExplanation.php      # Shared class component and local label
+│   ├── SiteExplanation.php      # One heading and recommendation shared by all sites in the component
 │   └── SiteFinding.php          # Exact occurrence identity and location
 ├── CircularDependencyOptions.php
 └── CircularDependencyRule.php

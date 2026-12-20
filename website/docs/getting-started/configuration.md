@@ -201,8 +201,9 @@ Also available as a CLI option: `--suppress-namespace` (merged with YAML config)
 !!! warning "Declared project scope remains exempt"
     `suppress_namespaces` does not suppress `architecture.circular-dependency` summaries or
     declared project-scoped diagnostics. Exemption is declared per channel;
-    the `architecture.` prefix alone grants none. The per-rule form of the option is
-    refused for such producers; see the note under
+    the `architecture.` prefix alone grants none. A non-empty per-rule list is
+    refused only if every channel is project-scoped. For `architecture.circular-dependency`
+    it filters outgoing cycle edges and leaves the summary visible. See
     [Works for every rule](#per-rule-project-scoped-producers).
 
     `architecture.cycle-edge`, `architecture.layer-violation`, `architecture.internal-access` and `architecture.group-cycle` belong to the source declaration: global

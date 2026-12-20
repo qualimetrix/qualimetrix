@@ -199,8 +199,9 @@ suppress_namespaces:
 !!! warning "Объявленный project scope сохраняется"
     `suppress_namespaces` не подавляет сводки `architecture.circular-dependency` и объявленные
     project-scoped diagnostics. Исключение задаётся для каждого канала отдельно;
-    префикс `architecture.` сам по себе его не даёт. Форма этой опции на уровне правила для
-    таких producer отказывается; см. примечание под
+    префикс `architecture.` сам по себе его не даёт. Непустой список на уровне правила
+    отклоняется, только если все его каналы относятся ко всему проекту. Для
+    `architecture.circular-dependency` он фильтрует исходящие рёбра цикла и сохраняет сводку. См.
     [«Работает для любого правила»](#per-rule-project-scoped-producers).
 
     `architecture.cycle-edge`, `architecture.layer-violation`, `architecture.internal-access` и `architecture.group-cycle` относятся к объявлению-источнику: глобальный

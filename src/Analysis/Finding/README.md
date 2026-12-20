@@ -25,7 +25,7 @@ Finding/
 │   │   ├── OptionActivity.php
 │   │   └── ProducerDeclaration.php
 │   ├── Cycle/
-│   │   └── CycleExplanationInterface.php # Shared component and per-edge advice
+│   │   └── CycleExplanationInterface.php # Shared component, optional edge label and advice
 │   ├── ThresholdCrossing.php # Raw value against selected effective threshold
 │   ├── RulePublicationInterface.php # External selection and activity projection
 │   ├── GlobalValueWriters.php # Who wrote each global suppress_paths / suppress_namespaces value
@@ -519,14 +519,17 @@ run evidence and never uses the aggregate's warning threshold.
 state controlling all channels of a producer at one level. A null result
 leaves the level active. `OptionActivityResolution` retains the last
 effective writer and rejects competing mode or hierarchical switches.
+`CircularDependencyOptions` implements this contract for `report-edges`.
+The same capability's `Edge\SiteExplanation` implements `CycleExplanationInterface`
+to share advice across the sites of one class cycle.
 
 `isConfigurationError()`: whether the channel's findings report a mistake in the
 configuration rather than debt in the code — such a finding is refused by every
 baseline path and fails the run without consulting `fail_on`. **It is not
 authored.** `ConfigurationValidatorInterface` is the second kind of finding
 producer, and a channel is a configuration error exactly when a validator
-declared it. `ChannelDeclaration`'s constructor is private, its two factories
-both yield `false`, and `asConfigurationError()` is applied in one place — the
+declared it. `ChannelDeclaration`'s constructor is private, its public factories
+yield `false`, and `asConfigurationError()` is applied in one place — the
 channel-registry assembly in `ChannelDeclarationCompilerPass`, where the
 declaring type is still known. `ConfigurationErrorClassificationTopologyTest`
 counts that place, and pins that no other production file even names the wither, so

@@ -59,6 +59,9 @@ final class CycleSiteControlTest extends TestCase
         self::assertSame($summary['project:'], $updated['project:']);
         self::assertCount(3, $updated);
         self::assertSame(2, $updated[self::SUBJECT][0]['count']);
+        $accepted = file_get_contents('baseline.json');
+        $this->execute(BaselineUpdateCommand::class, ['--accept-new' => [self::EDGE]]);
+        self::assertSame($accepted, file_get_contents('baseline.json'));
         file_put_contents(self::SOURCE, '<?php namespace App; class A { function a(){ new B(); new B(); new B(); } }');
         $rows = $this->check(['--baseline' => 'baseline.json'], 2);
         self::assertCount(3, $rows);
@@ -98,7 +101,22 @@ final class CycleSiteControlTest extends TestCase
     }
 
     #[Test]
-    public function itCannotTightenOrAcceptSitesAfterAParseFailure(): void
+    public function itCannotAcceptNewSitesFromAnIncompleteCycleAnalysis(): void
+    {
+        file_put_contents('src/Other.php', '<?php namespace App; class Other {}');
+        $this->execute(BaselineGenerateCommand::class, ['--only-rule' => [self::RULE . ':project']]);
+        $before = file_get_contents('baseline.json');
+        $accept = ['--accept-new' => [self::EDGE], '--force' => true];
+        $narrow = $this->execute(BaselineUpdateCommand::class, [...$accept, 'paths' => [self::SOURCE, 'src/B.php']]);
+        self::assertSame(2, substr_count($narrow->getDisplay(), '(outside-coverage)'));
+        self::assertSame($before, file_get_contents('baseline.json'));
+        file_put_contents('src/Other.php', '<?php class Other {');
+        $this->execute(BaselineUpdateCommand::class, $accept, 4);
+        self::assertSame($before, file_get_contents('baseline.json'));
+    }
+
+    #[Test]
+    public function itCannotTightenSitesAfterAParseFailure(): void
     {
         $this->execute(BaselineGenerateCommand::class);
         $before = file_get_contents('baseline.json');
@@ -163,6 +181,44 @@ final class CycleSiteControlTest extends TestCase
         $this->execute(CheckCommand::class, ['--only-rule' => [self::EDGE, self::RULE . ':project']], 3);
         $rows = $this->check([...$only, '--rule-opt' => [self::RULE . ':report-edges=true']]);
         self::assertSame(array_fill(0, 3, self::EDGE), array_column($rows, 'channel'));
+    }
+
+    #[Test]
+    public function itNamesTheCliSwitchThatDisabledTheSelectedSites(): void
+    {
+        $switch = self::RULE . ':report-edges=false';
+        foreach ([[self::EDGE], [self::EDGE, self::RULE . ':project']] as $selectors) {
+            $tester = $this->execute(CheckCommand::class, ['--only-rule' => $selectors, '--rule-opt' => [$switch]], 3);
+            self::assertStringContainsString('--rule-opt=' . $switch . ' (the command line)', $tester->getErrorOutput() . $tester->getDisplay());
+        }
+    }
+
+    #[Test]
+    public function itCapsRepeatedSitesByTheirIndividualRank(): void
+    {
+        unlink('src/B.php');
+        file_put_contents(self::SOURCE, <<<'PHP'
+            <?php
+            namespace App;
+            class A {
+                public function f() {
+                    new B();
+                    new C();
+                    new B();
+                }
+            }
+            class B { public A $a; }
+            class C { public A $a; }
+            PHP);
+        $only = ['--only-rule' => [self::EDGE]];
+        $json = $this->execute(CheckCommand::class, [...$only, '--format-opt' => ['limit=1'], '--top' => '5']);
+        $report = json_decode($json->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame([5, 6, 7, 10, 11], array_column($report['topIssues'], 'line'));
+        self::assertSame([5], array_column($report['violations'], 'line'));
+        $detail = $this->execute(CheckCommand::class, [...$only, '--format' => 'text', '--detail' => '1'])->getDisplay();
+        self::assertStringContainsString('src/A.php:5', $detail);
+        self::assertStringNotContainsString('src/A.php:6', $detail);
+        self::assertStringContainsString('... and 4 more', $detail);
     }
 
     #[Test]

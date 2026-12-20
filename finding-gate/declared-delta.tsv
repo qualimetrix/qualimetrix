@@ -1,20 +1,18 @@
 surface	file	reason
-case:attribute-argument-edges|format:suppressed	declared-delta/case-attribute-argument-edges-format-suppressed.diff	Include the filtered group-cycle producer in the selection trace.
-case:baseline-cycle|format:suppressed	declared-delta/case-baseline-cycle-format-suppressed.diff	Include the filtered group-cycle producer in the selection trace.
-case:config-precedence|format:suppressed	declared-delta/case-config-precedence-format-suppressed.diff	Include the filtered group-cycle producer in the selection trace.
-case:directive-placement|format:suppressed	declared-delta/case-directive-placement-format-suppressed.diff	Include the filtered group-cycle producer in the selection trace.
-case:discovery|format:suppressed	declared-delta/case-discovery-format-suppressed.diff	Include the filtered group-cycle producer in the selection trace.
-case:duplication-size|format:suppressed	declared-delta/case-duplication-size-format-suppressed.diff	Include the filtered group-cycle producer in the selection trace.
-case:group-cycle|baseline-file	declared-delta/case-group-cycle-baseline-file.diff	Reflect the two new public dependency sites in the group-cycle case totals and report structure.
-case:group-cycle|check:output:file	declared-delta/case-group-cycle-check-output-file.diff	Reflect the two new public dependency sites in the group-cycle case totals and report structure.
-case:group-cycle|directives	declared-delta/case-group-cycle-directives.diff	Reflect the two new public dependency sites in the group-cycle case totals and report structure.
-case:group-cycle|format:json	declared-delta/case-group-cycle-format-json.diff	Reflect the two new public dependency sites in the group-cycle case totals and report structure.
-case:group-cycle|format:metrics	declared-delta/case-group-cycle-format-metrics.diff	Reflect the two new public dependency sites in the group-cycle case totals and report structure.
-case:incomplete-directory-symlink|format:suppressed	declared-delta/case-incomplete-directory-symlink-format-suppressed.diff	Include the filtered group-cycle producer in the selection trace.
-case:only-rules|format:suppressed	declared-delta/case-only-rules-format-suppressed.diff	Include the filtered group-cycle producer in the selection trace.
-case:parallel-files|format:suppressed	declared-delta/case-parallel-files-format-suppressed.diff	Include the filtered group-cycle producer in the selection trace.
-case:scoped-layers|format:suppressed	declared-delta/case-scoped-layers-format-suppressed.diff	Include the filtered group-cycle producer in the selection trace.
-case:stderr-warning|format:suppressed	declared-delta/case-stderr-warning-format-suppressed.diff	Include the filtered group-cycle producer in the selection trace.
-case:suppression|format:suppressed	declared-delta/case-suppression-format-suppressed.diff	Include the filtered group-cycle producer in the selection trace.
-case:threshold-raising|format:suppressed	declared-delta/case-threshold-raising-format-suppressed.diff	Include the filtered group-cycle producer in the selection trace.
-case:utf8-identifier|format:suppressed	declared-delta/case-utf8-identifier-format-suppressed.diff	Include the filtered group-cycle producer in the selection trace.
+case:cycle|baseline-file	declared-delta/case-cycle-baseline-file.diff	Retain whitespace left by removing new cycle sites from baseline comparison.
+case:cycle|check:output:file	declared-delta/case-cycle-check-output-file.diff	Match the JSON count and summary encoding changes in the saved report.
+case:cycle|directives	declared-delta/case-cycle-directives.diff	Count the sites in the produced finding population.
+case:cycle|format:json	declared-delta/case-cycle-format-json.diff	Include cycle sites in counts and preserve the arrow encoding difference after summary comparison.
+case:cycle|format:metrics	declared-delta/case-cycle-format-metrics.diff	Include class cycle sites in severity totals.
+case:name-case|baseline-file	declared-delta/case-name-case-baseline-file.diff	Retain whitespace left by removing new cycle sites from baseline comparison.
+case:name-case|check:output:file	declared-delta/case-name-case-check-output-file.diff	Match the JSON count and summary encoding changes in the saved report.
+case:name-case|directives	declared-delta/case-name-case-directives.diff	Count the sites in the produced finding population.
+case:name-case|format:json	declared-delta/case-name-case-format-json.diff	Include cycle sites in counts and preserve the arrow encoding difference after summary comparison.
+case:name-case|format:metrics	declared-delta/case-name-case-format-metrics.diff	Include class cycle sites in severity totals.
+case:utf8-identifier|baseline-file	declared-delta/case-utf8-identifier-baseline-file.diff	Retain whitespace left by removing new cycle sites from baseline comparison.
+case:utf8-identifier|check:output:file	declared-delta/case-utf8-identifier-check-output-file.diff	Match the JSON count and summary encoding changes in the saved report.
+case:utf8-identifier|directives	declared-delta/case-utf8-identifier-directives.diff	Count the sites in the produced finding population.
+case:utf8-identifier|format:json	declared-delta/case-utf8-identifier-format-json.diff	Include cycle sites in counts and preserve the arrow encoding difference after summary comparison.
+case:utf8-identifier|format:metrics	declared-delta/case-utf8-identifier-format-metrics.diff	Include class cycle sites in severity totals.
+case:utf8-identifier|stderr:check:output	declared-delta/case-utf8-identifier-stderr-check-output.diff	Count invalid source strings published by the additional cycle sites.
+case:utf8-identifier|stderr:format:json	declared-delta/case-utf8-identifier-stderr-format-json.diff	Count invalid source strings published by the additional cycle sites.

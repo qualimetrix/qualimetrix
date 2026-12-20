@@ -1,0 +1,19 @@
+--- candidate
++++ reference (mapped)
+@@ -13,2 +13,2 @@
+-        "violationCount": 14,
+-        "errorCount": 5,
++        "violationCount": 10,
++        "errorCount": 1,
+@@ -384,1 +384,1 @@
+-            "message": "Circular dependency (2 classes): B → FOO → B",
++            "message": "Circular dependency (2 classes): B \u2192 FOO \u2192 B",
+@@ -393,1 +393,0 @@
+-        
+@@ -621,2 +620,2 @@
+-        "total": 14,
+-        "shown": 14,
++        "total": 10,
++        "shown": 10,
+@@ -627,1 +626,0 @@
+-            "architecture.cycle-edge": 4,
