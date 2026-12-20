@@ -36,7 +36,7 @@ DependencyModel/
 │   ├── DependencyResolver.php
 │   ├── DependencyVisitor.php
 │   ├── Docblock/
-│   │   ├── DocblockScope.php      # shadowing and physical block ownership
+│   │   ├── DocblockScope.php      # binding scopes and reference emission
 │   │   ├── DocumentedClassName.php
 │   │   └── DocumentedTypes.php    # admitted tags and local binders
 │   └── Handler/                  # position/site-aware extraction family
@@ -139,6 +139,9 @@ occurrence.
 Read `@param`, `@return`, `@var`, `@property`, `@property-read`,
 `@property-write`, `@method`, `@throws`, template bounds, `@extends`,
 `@implements` and `@use`. Local aliases and templates shadow class names.
+Explicit class imports take precedence over pseudo-types such as `resource`.
+The syntax adapter identifies positioned blocks and deduplicates offsets
+per file before returning their bindings and raw names.
 A malformed supported tag prevents publication from its block. Recovered
 binders still shadow names; if recovery loses a binder, skip unqualified
 names in that scope. If speculative parsing exhausts its allowance,

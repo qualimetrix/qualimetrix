@@ -23,6 +23,32 @@ use Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory;
 final class DocblockScopeTest extends TestCase
 {
     #[Test]
+    public function itLetsOnlyClassImportsOverridePseudoTypesWithinTheirNamespace(): void
+    {
+        $source = <<<'PHP'
+            <?php
+            namespace App;
+            use Vendor\Resource;
+            use Vendor\{Double, Amount as Number, function f as Scalar, const C as Real};
+            /** @return resource|Double|Number|Scalar|Real */
+            class A {
+                /** @template Resource
+                 * @return Resource
+                 */
+                function shadowed() {}
+            }
+            namespace Other;
+            /** @return Resource|Double|Number */
+            class B {}
+            PHP;
+        self::assertSame([
+            'App\A docblock Vendor\Resource:5',
+            'App\A docblock Vendor\Double:5',
+            'App\A docblock Vendor\Amount:5',
+        ], $this->extract($source, new DependencyVisitor(DocumentedTypeSyntaxFactory::create())));
+    }
+
+    #[Test]
     public function itDistinguishesMentionedAndSwallowedTemplatesDuringRecovery(): void
     {
         $source = <<<'PHP'

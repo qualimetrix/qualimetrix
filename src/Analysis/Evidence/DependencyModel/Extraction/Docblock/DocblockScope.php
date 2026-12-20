@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\Docblock;
 
-use PhpParser\Comment\Doc;
 use PhpParser\Node;
 use PhpParser\Node\Stmt;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
@@ -22,9 +21,6 @@ final class DocblockScope
     /** @var array<int, array{bool, array<string, true>|null}> */
     private array $frames = [];
 
-    /** @var array<int, true> */
-    private array $seen = [];
-
     public function __construct(private readonly DocumentedTypeSyntaxInterface $syntax) {}
 
     public function reset(): void
@@ -33,7 +29,6 @@ final class DocblockScope
         $this->owned = false;
         $this->bindings = [];
         $this->frames = [];
-        $this->seen = [];
     }
 
     public function enter(Node $node, ?DependencyContext $context): void
@@ -70,12 +65,7 @@ final class DocblockScope
     {
         // All attached blocks share one scope, including a binder after its use.
         $references = [];
-        foreach ($node->getComments() as $comment) {
-            if (!$comment instanceof Doc || !$this->claim($comment)) {
-                continue;
-            }
-
-            [$bindings, $names] = DocumentedTypes::parse($this->syntax, $comment);
+        foreach (DocumentedTypes::parse($this->syntax, $node) as [$bindings, $names]) {
             $this->bind($node, $bindings);
             array_push($references, ...$names);
         }
@@ -104,14 +94,4 @@ final class DocblockScope
         }
     }
 
-    private function claim(Doc $comment): bool
-    {
-        $offset = $comment->getStartFilePos();
-        if ($offset < 0 || $comment->getStartLine() < 1 || isset($this->seen[$offset])) {
-            return false;
-        }
-        $this->seen[$offset] = true;
-
-        return true;
-    }
 }

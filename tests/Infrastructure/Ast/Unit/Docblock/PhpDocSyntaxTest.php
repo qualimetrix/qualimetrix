@@ -10,8 +10,8 @@ use PhpParser\Node\Stmt\Namespace_;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Qualimetrix\Infrastructure\Ast\Docblock\BacktrackingLimitReached;
 use Qualimetrix\Infrastructure\Ast\Docblock\BoundedTokenIterator;
+use Qualimetrix\Infrastructure\Ast\Docblock\DocblockLimitReached;
 use Qualimetrix\Infrastructure\Ast\Docblock\GenericArguments;
 use Qualimetrix\Infrastructure\Ast\Docblock\LexicalNames;
 use Qualimetrix\Infrastructure\Ast\Docblock\PhpDocSyntax;
@@ -22,7 +22,7 @@ use Qualimetrix\Infrastructure\Ast\Docblock\TypeReferences;
 
 #[CoversClass(PhpDocSyntax::class)]
 #[CoversClass(BoundedTokenIterator::class)]
-#[CoversClass(BacktrackingLimitReached::class)]
+#[CoversClass(DocblockLimitReached::class)]
 #[CoversClass(TagBindings::class)]
 #[CoversClass(TypeReferences::class)]
 #[CoversClass(TypeChildren::class)]
@@ -31,6 +31,24 @@ use Qualimetrix\Infrastructure\Ast\Docblock\TypeReferences;
 #[CoversClass(LexicalNames::class)]
 final class PhpDocSyntaxTest extends TestCase
 {
+    #[Test]
+    public function itLimitsStructuralTokensBeforeParsingAndRecoversPerBlock(): void
+    {
+        $syntax = new PhpDocSyntax();
+        $tags = ['@return'];
+        $binders = ['@template'];
+        foreach (['Leaf' . str_repeat('[]', 385), str_repeat('Box<', 385) . 'Leaf' . str_repeat('>', 385),
+            str_repeat('T is A ? B : ', 385) . 'Leaf', 'array{key: Leaf' . str_repeat('[]', 384) . '}'] as $type) {
+            self::assertSame([[], []], $syntax->parse(new Doc("/** @return $type */", 1), $tags, $binders));
+            self::assertSame([null, []], $syntax->parse(new Doc("/** @return $type\n * @template T */", 1), $tags, $binders));
+        }
+        $allowed = 'Leaf' . str_repeat('[]', 384);
+        $literal = str_repeat('<?>', 400);
+        foreach ([$allowed, "'$literal'|Leaf"] as $type) {
+            self::assertSame([[], [['Leaf', 1]]], $syntax->parse(new Doc("/** @return $type */", 1), $tags, $binders));
+        }
+    }
+
     #[Test]
     public function itBoundsRepeatedParsingWithoutLimitingOrdinaryNesting(): void
     {

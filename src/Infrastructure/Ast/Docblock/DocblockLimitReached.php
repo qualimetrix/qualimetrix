@@ -6,4 +6,4 @@ namespace Qualimetrix\Infrastructure\Ast\Docblock;
 
 use RuntimeException;
 
-final class BacktrackingLimitReached extends RuntimeException {}
+final class DocblockLimitReached extends RuntimeException {}

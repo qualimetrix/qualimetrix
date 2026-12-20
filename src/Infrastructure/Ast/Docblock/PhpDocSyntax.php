@@ -6,6 +6,7 @@ namespace Qualimetrix\Infrastructure\Ast\Docblock;
 
 use LogicException;
 use PhpParser\Comment\Doc;
+use PhpParser\Node;
 use PhpParser\Node\Stmt;
 use PHPStan\PhpDocParser\Ast\Attribute;
 use PHPStan\PhpDocParser\Ast\PhpDoc;
@@ -23,6 +24,8 @@ final class PhpDocSyntax implements DocumentedTypeSyntaxInterface
     private readonly LexicalNames $names;
     private ?Lexer $lexer = null;
     private ?PhpDocParser $parser = null;
+    /** @var array<int, true> */
+    private array $seen = [];
 
     public function __construct()
     {
@@ -39,6 +42,7 @@ final class PhpDocSyntax implements DocumentedTypeSyntaxInterface
     public function reset(): void
     {
         $this->names->reset();
+        $this->seen = [];
     }
 
     public function observe(Stmt $statement): void
@@ -51,13 +55,44 @@ final class PhpDocSyntax implements DocumentedTypeSyntaxInterface
         return $this->names->resolve($name);
     }
 
+    public function hasClassImport(string $name): bool
+    {
+        return $this->names->hasClassImport($name);
+    }
+
+    public function parseAttached(Node $node, array $admittedTags, array $binderTags): iterable
+    {
+        foreach ($node->getComments() as $comment) {
+            if ($comment instanceof Doc && $this->claim($comment)) {
+                yield $this->parse($comment, $admittedTags, $binderTags);
+            }
+        }
+    }
+
+    private function claim(Doc $comment): bool
+    {
+        $offset = $comment->getStartFilePos();
+        if ($offset < 0 || $comment->getStartLine() < 1 || isset($this->seen[$offset])) {
+            return false;
+        }
+        $this->seen[$offset] = true;
+
+        return true;
+    }
+
+    /**
+     * @param list<string> $admittedTags
+     * @param list<string> $binderTags
+     *
+     * @return array{array<string, true>|null, list<array{string, int}>}
+     */
     public function parse(Doc $comment, array $admittedTags, array $binderTags): array
     {
         $this->parser ??= $this->parser();
         $tokens = $this->tokens($comment->getText());
         try {
             $document = $this->parser->parse(new BoundedTokenIterator($tokens));
-        } catch (BacktrackingLimitReached) {
+        } catch (DocblockLimitReached) {
             // Without a possible binder, nested declarations can still use their imports.
             return [TagBindings::complete($tokens, [], $binderTags) ? [] : null, []];
         } catch (ParserException|LogicException) {

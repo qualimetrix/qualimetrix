@@ -7,10 +7,12 @@ namespace Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Do
 use PhpParser\Comment\Doc;
 use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\Namespace_;
+use PhpParser\Node\Stmt\Nop;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DocumentedTypeSyntaxInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\Docblock\DocumentedClassName;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\Docblock\DocumentedTypes;
 use Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory;
@@ -25,9 +27,9 @@ final class DocumentedTypesTest extends TestCase
     public function itSelectsOnlyClassReferencesAtThePhysicalTagLine(string $tag, array $expected): void
     {
         $syntax = DocumentedTypeSyntaxFactory::create();
-        $syntax->observe(new Namespace_(new Name('App')));
         $comment = new Doc("/** Summary\r\n * $tag\r\n */", 41, 12);
-        [$bindings, $references] = DocumentedTypes::parse($syntax, $comment);
+        [$bindings, $references] = self::parse($syntax, $comment);
+        $syntax->observe(new Namespace_(new Name('App')));
         self::assertNotNull($bindings);
         $actual = [];
         foreach ($references as [$name, $line]) {
@@ -71,6 +73,7 @@ final class DocumentedTypesTest extends TestCase
         yield 'literals' => ["@return 'text'|42|int<min, max>|max", ['App\max']];
         yield 'variance' => ['@return Box<covariant TItem, contravariant T, *>', ['App\Box', 'App\TItem', 'App\T']];
         yield 'pseudo' => ['@return non-empty-list<value-of<Dict>>|positive-int|array-key', ['App\Dict']];
+        yield 'phpstan keywords' => ['@return number|empty|__stringandstringable|__stringnotstringable|\Vendor\Number', ['Vendor\Number']];
         yield 'new type' => ['@return new<Factory>|Vendor\NewThing', ['App\Factory', 'App\Vendor\NewThing']];
         yield 'qualified special' => ['@return \self|\STATIC|\parent|namespace\self|\Vendor\SelfReference', ['Vendor\SelfReference']];
         yield 'builtins' => ['@return mixed|never|void|bool|boolean|true|false|null|int|integer|float|double|real|string|array|object|iterable|list|scalar|numeric|resource|callable|self|parent|static|$this', []];
@@ -82,7 +85,7 @@ final class DocumentedTypesTest extends TestCase
     {
         foreach (["\n", "\r\n"] as $eol) {
             $text = implode($eol, ['/**', ' * "first', ' * second"', ' * @return Target', ' */']);
-            self::assertSame([[], [['Target', 14]]], DocumentedTypes::parse(DocumentedTypeSyntaxFactory::create(), new Doc($text, 11)));
+            self::assertSame([[], [['Target', 14]]], self::parse(DocumentedTypeSyntaxFactory::create(), new Doc($text, 11)));
         }
     }
 
@@ -90,7 +93,7 @@ final class DocumentedTypesTest extends TestCase
     public function itWithholdsBindingsWhenAnAliasSwallowsATemplate(): void
     {
         $comment = new Doc("/**\n * @phpstan-type Broken array<\n * @template T\n */", 1);
-        self::assertSame([null, []], DocumentedTypes::parse(DocumentedTypeSyntaxFactory::create(), $comment));
+        self::assertSame([null, []], self::parse(DocumentedTypeSyntaxFactory::create(), $comment));
     }
 
     #[Test]
@@ -98,12 +101,22 @@ final class DocumentedTypesTest extends TestCase
     {
         $syntax = DocumentedTypeSyntaxFactory::create();
         $known = new Doc("/**\n * @return Lost\n * @property Broken\n * @template T\n * @phpstan-import-type X from P as Y\n */", 1, 0);
-        self::assertSame([['T' => true, 'Y' => true], []], DocumentedTypes::parse($syntax, $known));
-        self::assertSame([['Alias' => true], []], DocumentedTypes::parse($syntax, new Doc("/** @return Lost\n * @phpstan-type Alias bad< */", 1, 0)));
+        self::assertSame([['T' => true, 'Y' => true], []], self::parse($syntax, $known));
+        self::assertSame([['Alias' => true], []], self::parse($syntax, new Doc("/** @return Lost\n * @phpstan-type Alias bad< */", 1, 0)));
         foreach (['@template T of', '@phpstan-import-type X from P as', '@phpstan-type'] as $broken) {
-            self::assertSame([null, []], DocumentedTypes::parse($syntax, new Doc("/** @return Lost\n * $broken */", 1, 0)));
+            self::assertSame([null, []], self::parse($syntax, new Doc("/** @return Lost\n * $broken */", 1, 0)));
         }
-        self::assertSame([null, []], DocumentedTypes::parse($syntax, new Doc('missing opening token', 1, 0)));
-        self::assertSame([[], [['Kept', 9]]], DocumentedTypes::parse($syntax, new Doc('/** @return Kept */', 9, 20)));
+        self::assertSame([null, []], self::parse($syntax, new Doc('missing opening token', 1, 0)));
+        self::assertSame([[], [['Kept', 9]]], self::parse($syntax, new Doc('/** @return Kept */', 9, 20)));
+    }
+
+    /** @return array{array<string, true>|null, list<array{string, int}>} */
+    private static function parse(DocumentedTypeSyntaxInterface $syntax, Doc $comment): array
+    {
+        $syntax->reset();
+        $node = new Nop(['comments' => [new Doc($comment->getText(), $comment->getStartLine(), 0)]]);
+        $result = iterator_to_array(DocumentedTypes::parse($syntax, $node));
+
+        return $result[0];
     }
 }

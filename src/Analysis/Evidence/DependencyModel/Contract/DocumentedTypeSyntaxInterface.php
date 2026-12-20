@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\DependencyModel\Contract;
 
-use PhpParser\Comment\Doc;
+use PhpParser\Node;
 use PhpParser\Node\Stmt;
 
 /** One participant owns the lexical state for its current file. */
@@ -16,14 +16,16 @@ interface DocumentedTypeSyntaxInterface
 
     public function resolve(string $name): ?string;
 
+    public function hasClassImport(string $name): bool;
+
     /**
-     * Return bindings and ordered raw names with physical tag lines.
+     * Yield each positioned block once per file, in attachment order.
      * Malformed blocks publish no names; null means recovery lost a binder.
      *
      * @param list<string> $admittedTags
      * @param list<string> $binderTags
      *
-     * @return array{array<string, true>|null, list<array{string, int}>}
+     * @return iterable<array{array<string, true>|null, list<array{string, int}>}>
      */
-    public function parse(Doc $comment, array $admittedTags, array $binderTags): array;
+    public function parseAttached(Node $node, array $admittedTags, array $binderTags): iterable;
 }

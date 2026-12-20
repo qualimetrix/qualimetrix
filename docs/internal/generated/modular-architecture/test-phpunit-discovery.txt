@@ -5886,6 +5886,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocblockScopeTest::itDoesNotGuessAnImportAfterLosingABinder
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocblockScopeTest::itKeepsLostBindingsUnknownAfterLaterValidBlocksUntilTheNodeEnds
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocblockScopeTest::itKeepsSignatureAndNodeBindingsLocalAndPreservesRepeatedSites
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocblockScopeTest::itLetsOnlyClassImportsOverridePseudoTypesWithinTheirNamespace
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocblockScopeTest::itLimitsAmbiguityAfterExpensiveParsingToScopesWithPossibleBinders
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocblockScopeTest::itRecordsDocumentationOutsideTheNativeAttributeArgumentFlag
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocblockScopeTest::itResolvesImportsAtEachSiteAndResetsBetweenBlocksAndFiles
@@ -5910,6 +5911,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"offset and constant"
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"param"
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"parameter conditional"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"phpstan keywords"
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"property"
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"property-read"
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"property-write"
@@ -13161,6 +13163,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\CachedFileParserTest::itWorksWithRealCache
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\Docblock\PhpDocSyntaxTest::itBoundsRepeatedParsingWithoutLimitingOrdinaryNesting
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\Docblock\PhpDocSyntaxTest::itKeepsSignatureOrderAndRawNamesIncludingDuplicatesOnPhysicalTagLines
+ - Qualimetrix\Tests\Infrastructure\Ast\Unit\Docblock\PhpDocSyntaxTest::itLimitsStructuralTokensBeforeParsingAndRecoversPerBlock
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\Docblock\PhpDocSyntaxTest::itUsesTheSuppliedBinderAndPublicationListsIndependently
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\Docblock\PhpDocSyntaxTest::itValidatesPathPartsAndResetsLexicalState
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\FileParserFactoryTest::itCachesWhenTheRunEnablesCachingAfterTheParserWasBuilt

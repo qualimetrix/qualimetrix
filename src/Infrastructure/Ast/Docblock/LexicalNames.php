@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Ast\Docblock;
 
 use PhpParser\ErrorHandler\Collecting;
+use PhpParser\NameContext;
 use PhpParser\Node\Name;
 use PhpParser\Node\Stmt;
-use PhpParser\NodeVisitor\NameResolver;
 
 /** Replay lexical imports without resolving native nodes a second time. */
 final class LexicalNames
 {
-    private NameResolver $imports;
+    private NameContext $imports;
+
+    /** @var array<string, true> */
+    private array $aliases = [];
 
     public function __construct()
     {
@@ -21,22 +24,38 @@ final class LexicalNames
 
     public function reset(): void
     {
-        $this->imports = new NameResolver(new Collecting(), ['replaceNodes' => false]);
-        $this->imports->beforeTraverse([]);
+        $this->aliases = [];
+        $this->imports = new NameContext(new Collecting());
+        $this->imports->startNamespace();
     }
 
     public function observe(Stmt $statement): void
     {
-        if ($statement instanceof Stmt\Namespace_ || $statement instanceof Stmt\Use_ || $statement instanceof Stmt\GroupUse) {
-            $this->imports->enterNode($statement);
+        if ($statement instanceof Stmt\Namespace_) {
+            $this->aliases = [];
+            $this->imports->startNamespace($statement->name);
+        } elseif ($statement instanceof Stmt\Use_ || $statement instanceof Stmt\GroupUse) {
+            $prefix = $statement instanceof Stmt\GroupUse ? $statement->prefix . '\\' : '';
+            foreach ($statement->uses as $item) {
+                if (($statement->type | $item->type) === Stmt\Use_::TYPE_NORMAL) {
+                    $alias = (string) $item->getAlias();
+                    $this->aliases[strtolower($alias)] = true;
+                    $this->imports->addAlias(new Name($prefix . $item->name), $alias, Stmt\Use_::TYPE_NORMAL);
+                }
+            }
         }
+    }
+
+    public function hasClassImport(string $name): bool
+    {
+        return isset($this->aliases[strtolower($name)]);
     }
 
     public function resolve(string $name): ?string
     {
         $class = self::className($name);
 
-        return $class === null ? null : $this->imports->getNameContext()->getResolvedClassName($class)->toString();
+        return $class === null ? null : $this->imports->getResolvedClassName($class)->toString();
     }
 
     private static function className(string $name): ?Name

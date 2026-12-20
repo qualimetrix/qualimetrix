@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\Docblock;
 
-use PhpParser\Comment\Doc;
+use PhpParser\Node;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DocumentedTypeSyntaxInterface;
 
 final class DocumentedTypes
@@ -21,9 +21,9 @@ final class DocumentedTypes
         '@phpstan-type', '@psalm-type', '@phan-type', '@phpstan-import-type', '@psalm-import-type',
     ];
 
-    /** @return array{array<string, true>|null, list<array{string, int}>} */
-    public static function parse(DocumentedTypeSyntaxInterface $syntax, Doc $comment): array
+    /** @return iterable<array{array<string, true>|null, list<array{string, int}>}> */
+    public static function parse(DocumentedTypeSyntaxInterface $syntax, Node $node): iterable
     {
-        return $syntax->parse($comment, self::TAGS, self::BINDERS);
+        return $syntax->parseAttached($node, self::TAGS, self::BINDERS);
     }
 }

@@ -6,7 +6,8 @@ file parser contract. DependencyModel owns the documented type syntax port.
 `DocumentedTypeSyntaxFactory::create()` supplies `WorkerComposition` and
 `DependencyModelConfigurator` with a fresh `Docblock/PhpDocSyntax` instance.
 The first parsed block initializes the lexer and parser. Both survive file
-changes. `LexicalNames` resets its PHP
+changes. `PhpDocSyntax` claims each positioned doc comment once by byte
+offset and clears those offsets on file reset. `LexicalNames` resets its PHP
 import context for each file and observes namespace and import statements
 in traversal order, including on AST cache hits. `TagBindings` recovers
 binders independently of reference validity. `TypeReferences` walks the
@@ -14,8 +15,9 @@ type tree in order using `TypeChildren`, `SignatureTypes` and
 `GenericArguments`. Only raw names, tag lines and binding facts leave
 the adapter. The worker payload and the AST cache contain no PHPStan nodes.
 
-`BoundedTokenIterator` charges each rollback one unit plus the number
-of tokens rewound. `BacktrackingLimitReached` stops speculative parsing
+`BoundedTokenIterator` allows up to 384 opening delimiters and question
+marks combined per block, excluding quoted tokens. It charges each rollback one unit plus the number
+of tokens rewound. `DocblockLimitReached` stops speculative parsing
 after 128 units plus 32 per input token. The allowance scales with block
 length so ordinary nested types remain eligible. Only this block loses
 its references; possible lost binders also make unqualified names in

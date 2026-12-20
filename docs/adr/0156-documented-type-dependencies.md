@@ -45,7 +45,13 @@ unit per rollback plus the number of tokens revisited, allowing 128
 units plus 32 per input token per block. The largest observed ratio across
 the benchmark projects was below 2.1 units per token. This leaves room for
 unusual signatures while limiting repeated work independently of machine
-speed. A depth limit would also reject cheap nested collection types.
+speed. Forward-only parsing can also become expensive. Before parsing,
+allow at most 384 opening delimiters and question marks combined per
+physical block. This counts successive array suffixes and conditional
+types as well as nested generics. The benchmark maximum was 320; a limit
+of 256 would have discarded a real block. The trade-off is that wide
+valid blocks and punctuation in prose can exhaust the allowance too.
+Neither limit guarantees a total running time or bounds lexer memory.
 On exhaustion, discard the block's references. Preserve the outer scope
 when no binder tag was present. Revisit this adapter if upstream eliminates
 speculative reparsing or changes its token iterator.

@@ -1338,8 +1338,8 @@ architecture:
     - name: infrastructure-ast
       patterns:
         - 'Qualimetrix\Infrastructure\Ast\CachedFileParser'
-        - 'Qualimetrix\Infrastructure\Ast\Docblock\BacktrackingLimitReached'
         - 'Qualimetrix\Infrastructure\Ast\Docblock\BoundedTokenIterator'
+        - 'Qualimetrix\Infrastructure\Ast\Docblock\DocblockLimitReached'
         - 'Qualimetrix\Infrastructure\Ast\Docblock\GenericArguments'
         - 'Qualimetrix\Infrastructure\Ast\Docblock\LexicalNames'
         - 'Qualimetrix\Infrastructure\Ast\Docblock\PhpDocSyntax'

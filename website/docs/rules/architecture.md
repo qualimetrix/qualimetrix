@@ -833,8 +833,11 @@ Qualimetrix reads `@param`, `@return`, `@var`, `@property`, `@property-read`,
 `@implements` and `@use` inside named class-like declarations. Generic
 arguments such as `class-string<Order>` count. Local aliases and template
 parameters shadow class names. `@see` and `@mixin` add no dependencies.
-If a supported tag cannot be parsed or the parser exceeds its limit on
-repeated token reads, the block contributes no references. If that block
+An explicit class import such as `use Vendor\Resource;` takes precedence
+over the pseudo-type `resource`. A block contributes no references if a
+supported tag cannot be parsed, parsing exceeds the repeated-read limit,
+or the block contains more than 384 opening delimiters (`(`, `[`, `{`, `<`)
+and question marks combined outside quoted tokens, including prose. If that block
 could introduce aliases or templates, Qualimetrix also skips ambiguous
 unqualified names in its scope.
 The file remains eligible for analysis. Documented references keep their

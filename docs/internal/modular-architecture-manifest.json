@@ -30901,8 +30901,8 @@
       "visibility": "internal",
       "consumers": []
     },
-    "Qualimetrix\\Infrastructure\\Ast\\Docblock\\BacktrackingLimitReached": {
-      "path": "src/Infrastructure/Ast/Docblock/BacktrackingLimitReached.php",
+    "Qualimetrix\\Infrastructure\\Ast\\Docblock\\DocblockLimitReached": {
+      "path": "src/Infrastructure/Ast/Docblock/DocblockLimitReached.php",
       "owner": "Infrastructure.Ast",
       "kind": "class",
       "visibility": "internal",
