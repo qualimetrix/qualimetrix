@@ -15,6 +15,16 @@ use Qualimetrix\Core\Symbol\SymbolType;
 #[CoversClass(SymbolPath::class)]
 final class SymbolPathTest extends TestCase
 {
+    #[DataProvider('canonicalDataProvider')]
+    #[Test]
+    public function itRestoresTheExactSymbolFromWorkerMessages(SymbolPath $symbolPath, string $expected): void
+    {
+        $restored = unserialize(serialize($symbolPath));
+        self::assertInstanceOf(SymbolPath::class, $restored);
+        self::assertEquals($symbolPath, $restored);
+        self::assertSame($expected, $restored->toCanonical());
+    }
+
     #[Test]
     public function itPublishesReversibleCanonicalComponentsWithoutChangingRawSymbols(): void
     {
@@ -39,6 +49,9 @@ final class SymbolPathTest extends TestCase
      */
     public static function canonicalDataProvider(): iterable
     {
+        yield 'raw bytes' => [SymbolPath::forMethod("N\xFF", "K\xFE", "f\xE9"), 'callable:N%FF\\K%FE::f%E9'];
+        yield 'project spelling as namespace' => [SymbolPath::forNamespace('(project)'), 'ns:(project)'];
+
         yield 'method with namespace' => [
             SymbolPath::forMethod('App\Service', 'UserService', 'calculateTotal'),
             'callable:App\Service\UserService::calculateTotal',
