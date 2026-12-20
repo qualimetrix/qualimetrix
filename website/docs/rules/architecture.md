@@ -834,12 +834,17 @@ Qualimetrix reads `@param`, `@return`, `@var`, `@property`, `@property-read`,
 arguments such as `class-string<Order>` count. Local aliases and template
 parameters shadow class names. `@see` and `@mixin` add no dependencies.
 An explicit class import such as `use Vendor\Resource;` takes precedence
-over the pseudo-type `resource`. A block contributes no references if a
+over the pseudo-type `resource`. Without an import, `Resource` is treated
+as a pseudo-type even if your namespace declares that class. Use a fully
+qualified name such as `\App\Resource` to refer to it.
+
+A block contributes no references if a
 supported tag cannot be parsed, parsing exceeds the repeated-read limit,
 or the block contains more than 384 opening delimiters (`(`, `[`, `{`, `<`)
 and question marks combined outside quoted tokens, including prose. If that block
 could introduce aliases or templates, Qualimetrix also skips ambiguous
-unqualified names in its scope.
+unqualified names in its scope. For a class comment this can affect
+every method in that class. Neither limit produces a separate diagnostic.
 The file remains eligible for analysis. Documented references keep their
 kind even inside attribute arguments.
 

@@ -53,7 +53,13 @@ of 256 would have discarded a real block. The trade-off is that wide
 valid blocks and punctuation in prose can exhaust the allowance too.
 Neither limit guarantees a total running time or bounds lexer memory.
 On exhaustion, discard the block's references. Preserve the outer scope
-when no binder tag was present. Revisit this adapter if upstream eliminates
+when no binder tag was present. A possible binder in a skipped class
+comment makes unqualified references ambiguous throughout the class,
+including its methods. The adapter emits no separate diagnostic.
+Resolve pseudo-type collisions lexically: require an explicit class
+import or qualified name even for a sibling class. Looking up declarations
+elsewhere in the project would make extraction depend on discovery scope.
+Revisit this adapter if upstream eliminates
 speculative reparsing or changes its token iterator.
 
 ## Consequences

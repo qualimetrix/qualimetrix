@@ -21,7 +21,9 @@ of tokens rewound. `DocblockLimitReached` stops speculative parsing
 after 128 units plus 32 per input token. The allowance scales with block
 length so ordinary nested types remain eligible. Only this block loses
 its references; possible lost binders also make unqualified names in
-its scope ambiguous. This bounds replay, not lexer memory or stack depth.
+its scope ambiguous. For a class comment this includes unqualified names
+in member comments. No diagnostic is emitted for either limit. The adapter
+does not search sibling declarations to disambiguate pseudo-types.
 
 `FileParserFactory::create()` builds a `CachedFileParser`. Whether it
 caches is asked through the run cache opener per coordinator parse (a worker
