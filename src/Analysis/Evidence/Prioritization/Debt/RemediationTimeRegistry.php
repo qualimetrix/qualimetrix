@@ -54,8 +54,7 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\RuleRemediationMinutesReader;
 final class RemediationTimeRegistry
 {
     /**
-     * @param array<string, int> $minutesByRule every registered rule name => its declared
-     *                                          `REMEDIATION_MINUTES`, injected by
+     * @param array<string, int> $minutesByRule Registered rule and static channel prices injected by
      *                                          {@see \Qualimetrix\Infrastructure\DependencyInjection\ChannelCatalog\ChannelDeclarationCompilerPass}
      */
     public function __construct(
@@ -93,6 +92,10 @@ final class RemediationTimeRegistry
     public function getMinutesForFinding(Finding $finding): int
     {
         $base = $this->getBaseMinutes($finding->ruleName);
+        if ($finding->code !== $finding->ruleName) {
+            // A site costs zero even under its aggregate's name. Runtime channels inherit the rule price.
+            $base = $this->minutesByRule[$finding->code] ?? $base;
+        }
         $ratio = $this->overshootRatio($finding);
 
         // Below/at 1.0 means not exceeding threshold (edge case) — use base;
