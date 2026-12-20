@@ -349,17 +349,50 @@ final class RunInputCollisionTest extends TestCase
     }
 
     #[Test]
+    public function itUsesTheSelectedFormatForLateRefusals(): void
+    {
+        foreach (['text', 'json'] as $last) {
+            $first = $last === 'json' ? 'text' : 'json';
+            foreach ([true, false] as $merged) {
+                $run = ChildProcess::run([
+                    '/bin/sh', '-c', $merged ? 'exec "$@" 2>&1' : 'exec "$@"', 'sh',
+                    \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', 'check', 'src', '-v',
+                    '--format=' . $first, '-f' . $last, '--report=bad', '--no-cache', '--workers=0',
+                ], $this->directory);
+                self::assertSame(3, $run['exitCode']);
+                if ($last === 'json') {
+                    self::assertSame(3, json_decode($run['stdout'], true, 512, \JSON_THROW_ON_ERROR)['exit_code']);
+                } else {
+                    self::assertStringNotContainsString('exit_code', $run['stdout']);
+                    self::assertStringContainsString('Invalid report scope', $merged ? $run['stdout'] : $run['stderr']);
+                }
+            }
+        }
+    }
+
+    #[Test]
+    public function itUsesTheResolvedYamlFormatBeforeOutputValidation(): void
+    {
+        file_put_contents('qmx.yaml', "paths: [src]\nformat: json\n");
+        $run = ChildProcess::run([
+            \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', 'check', '--output=src', '--no-cache', '--workers=0',
+        ], $this->directory);
+        self::assertSame(3, $run['exitCode']);
+        self::assertSame(3, json_decode($run['stdout'], true, 512, \JSON_THROW_ON_ERROR)['exit_code']);
+    }
+
+    #[Test]
     public function itAllowsWarningsOnlyAlongsideLineOrientedCheckReports(): void
     {
         rename('qmx.yaml', 'backup-qmx.yml');
-        foreach (['text', 'summary', 'github', 'json', 'checkstyle'] as $format) {
+        foreach (['text', 'summary', 'github', 'health', 'json', 'checkstyle', 'html'] as $format) {
             $run = ChildProcess::run([
                 '/bin/sh', '-c', 'exec "$@" 2>&1', 'sh',
                 \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', 'check', 'src',
                 '--format=' . $format, '--workers=0', '--no-cache', '--no-progress',
             ], $this->directory);
             self::assertSame(0, $run['exitCode'], $run['stdout']);
-            self::assertSame(\in_array($format, ['text', 'summary', 'github'], true), str_contains($run['stdout'], 'Warning: Ignored'), $format);
+            self::assertSame(\in_array($format, ['text', 'summary', 'github', 'health'], true), str_contains($run['stdout'], 'Warning: Ignored'), $format);
             if ($format === 'json') {
                 self::assertTrue(json_validate($run['stdout']), $run['stdout']);
             }

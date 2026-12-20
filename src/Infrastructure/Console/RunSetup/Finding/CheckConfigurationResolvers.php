@@ -21,13 +21,17 @@ final readonly class CheckConfigurationResolvers
         private FindingConfigurationPreparation $findingConfigurationPreparation,
     ) {}
 
-    /** @param Closure(Closure): void $protectInputs */
-    public function resolve(ConfigurationDocument $document, Closure $protectInputs): CheckResolvedConfiguration
+    /**
+     * @param Closure(Closure): void $protectInputs
+     * @param Closure(string): void $bindFormat
+     */
+    public function resolve(ConfigurationDocument $document, Closure $protectInputs, Closure $bindFormat): CheckResolvedConfiguration
     {
         $run = $this->runConfigurationPreparation->resolve($document);
         $protectInputs($run->fileReadAs(...));
         $exclusions = $this->findingExclusionsResolver->resolve($document);
         $outputFormat = $this->outputFormatResolver->resolve($document);
+        $bindFormat($outputFormat->value);
         $findingConfiguration = $this->findingConfigurationPreparation->resolve($document);
         return new CheckResolvedConfiguration($run, $exclusions, $outputFormat, $findingConfiguration);
     }

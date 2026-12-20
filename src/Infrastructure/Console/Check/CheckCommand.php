@@ -147,10 +147,7 @@ final class CheckCommand extends Command
      * what this method exists to survive: {@see self::run()} catches it
      * before `execute()` ever runs, so `getOption()` may not have a value
      * yet. `getParameterOption()` reads the tokens directly and needs no
-     * binding, which is also why {@see self::execute()} uses this instead of
-     * `getOption('format')` — a `--format` value is available for the
-     * envelope even when everything after it in `doExecute()` throws before
-     * resolving one itself.
+     * binding. After binding, the last parsed occurrence wins.
      */
     private static function formatOption(InputInterface $input): ?string
     {
@@ -161,9 +158,9 @@ final class CheckCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $format = self::formatOption($input);
+        $format = $input->getOption('format');
 
-        return $this->runTargetSession->run($output, $format, fn(): int => $this->doExecute($input, $output), $input);
+        return $this->runTargetSession->run($output, \is_string($format) ? $format : null, fn(): int => $this->doExecute($input, $output), $input);
     }
 
     /**
@@ -181,7 +178,7 @@ final class CheckCommand extends Command
         $document = $this->configurationInputAdapter->resolve($input);
 
         $this->protectRunInputs($input, $document->fileReadAs(...));
-        $resolved = $this->configurationResolvers->resolve($document, $this->runTargetSession->targets()->protectInputs(...));
+        $resolved = $this->configurationResolvers->resolve($document, $this->runTargetSession->targets()->protectInputs(...), $this->runTargetSession->bindReportFormat(...));
         $response = $this->reportDelivery->prepare($input, $output, $this->runTargetSession);
         $runConfiguration = $resolved->run->runConfiguration;
         $findingConfiguration = $resolved->findingConfiguration;

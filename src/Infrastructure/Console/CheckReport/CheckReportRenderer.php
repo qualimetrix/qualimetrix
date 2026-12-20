@@ -26,6 +26,11 @@ final readonly class CheckReportRenderer
 {
     public function __construct(private ReportAssembler $assembler, private ReportFormatter $formatter, private ExitCodeResolver $exitCodeResolver, private ProfilerInterface $profiler, private \Qualimetrix\Infrastructure\Console\CheckScope\ProjectScopePresenter $scopePresenter) {}
 
+    public function isProse(OutputFormat $format): bool
+    {
+        return $this->formatter->isProse($format);
+    }
+
     /**
      * @param list<array{message: string, source: list<array<string, mixed>>}> $configurationDiagnostics
      *

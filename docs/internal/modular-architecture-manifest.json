@@ -1485,10 +1485,6 @@
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Refusal\\FileTargetRefusal"
         },
         {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\RunTargetSession"
-        },
-        {
           "owner": "Analysis.Policy.Baseline",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\DocumentReading\\CanonicalBaselineReader"
         },

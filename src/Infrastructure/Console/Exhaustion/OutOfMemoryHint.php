@@ -17,7 +17,6 @@ final class OutOfMemoryHint
     private ?string $reserve;
     private ?RefusalPresenter $presenter = null;
     private ?OutputInterface $output = null;
-    private ?string $format = null;
     private ?ConfigurationOrigin $limitSource = null;
     private int|false $owner;
     /** @var array<int, array{Closure(): void, (Closure(): bool)|null}> */
@@ -56,7 +55,7 @@ final class OutOfMemoryHint
         }
         $this->presenter = $presenter;
         $this->output = $output;
-        $this->format = $format;
+        $presenter->channels()->format = $format;
     }
 
     /** @return Closure(): void Releases only the session's own binding. */
@@ -67,7 +66,7 @@ final class OutOfMemoryHint
         if ($standalone) {
             $this->answerThrough($presenter, $output, $format);
         }
-        $presenter->beginInvocation($this->presenter?->channels());
+        $presenter->beginInvocation($this->presenter?->channels())->format = $format;
 
         return function () use ($presenter, $standalone): void {
             $presenter->endInvocation();
@@ -120,7 +119,6 @@ final class OutOfMemoryHint
     {
         $this->presenter = null;
         $this->output = null;
-        $this->format = null;
         $this->limitSource = null;
         $this->releases = [];
     }
@@ -161,7 +159,7 @@ final class OutOfMemoryHint
     {
         $presenter = $this->presenter;
         $output = $this->output;
-        $format = $this->format;
+        $format = $presenter?->channels()->format;
         $source = $this->limitSource?->describe() ?? 'php.ini';
         $releases = $this->releases;
         $presenter?->channels()->freeze();

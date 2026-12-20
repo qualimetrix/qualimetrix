@@ -53,6 +53,28 @@ PHP;
     }
 
     #[Test]
+    public function itUsesTheResolvedSessionFormatOnExhaustion(): void
+    {
+        $result = $this->runChild(<<<'PHP'
+require $argv[1];
+$hint = \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register();
+$diagnostics = \Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostics::around($hint);
+$output = new \Symfony\Component\Console\Output\ConsoleOutput();
+$hint->answerThrough($diagnostics->refusalPresenter, $output, 'text');
+$targets = new \Qualimetrix\Infrastructure\Console\RunTarget\RunTargets(new \Qualimetrix\Infrastructure\Logging\LoggerFactory(), $hint);
+$session = new \Qualimetrix\Infrastructure\Console\RunTarget\RunTargetSession($targets, $diagnostics->refusalPresenter);
+$session->run($output, null, static function () use ($session): int {
+    $session->bindReportFormat('json');
+    ini_set('memory_limit', (string) (memory_get_usage(true) + 2 * 1024 * 1024));
+    str_repeat('x', 8 * 1024 * 1024);
+    return 0;
+});
+PHP);
+        self::assertSame(4, $result['exitCode'], $result['stderr']);
+        self::assertSame(4, json_decode($result['stdout'], true, 512, \JSON_THROW_ON_ERROR)['exit_code']);
+    }
+
+    #[Test]
     public function itProbesBeforeReleaseAndKeepsTheDecisionAcrossFormatRebinding(): void
     {
         $result = $this->runChild(<<<'PHP'

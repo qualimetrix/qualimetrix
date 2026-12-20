@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking
 
+- `check` now uses the last bound `--format` and then the resolved format (including YAML) for subsequent refusals and memory exhaustion. Consumers expecting text errors with a JSON configuration should read the JSON error envelope on stdout.
+
 - When `2>&1` combines a report and diagnostics in a pipe or file, `check` and `graph:export` can suppress warnings for structured documents and errors after publication. Keep stderr separate to retain them.
 
 - `--report=git:HEAD` now exits with code 3 if it cannot prepare a private index copy. Set PHP's `sys_temp_dir` to a writable directory outside both the checkout and the directory containing the Git index. If you use `GIT_INDEX_FILE`, keep it in a separate subdirectory.

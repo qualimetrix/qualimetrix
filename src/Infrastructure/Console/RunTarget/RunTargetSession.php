@@ -6,7 +6,6 @@ namespace Qualimetrix\Infrastructure\Console\RunTarget;
 
 use InvalidArgumentException;
 use LogicException;
-use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
 use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
 use Qualimetrix\Infrastructure\Console\CacheLifecycle\CacheRunLifecycle;
@@ -30,9 +29,12 @@ final readonly class RunTargetSession
 
     public function bindReportFormat(string $format): void
     {
-        if (\in_array($format, ['summary', 'text', 'health', 'github'], true)) {
-            $this->refusalPresenter->channels()->allowTextDiagnostics();
-        }
+        $this->refusalPresenter->channels()->format = $format;
+    }
+
+    public function allowTextDiagnostics(): void
+    {
+        $this->refusalPresenter->channels()->allowTextDiagnostics();
     }
 
     public function targets(): RunTargets
@@ -66,7 +68,7 @@ final readonly class RunTargetSession
 
                 return 128 + $signal;
             }
-            return $this->presentOutcome($output, $envelopeFormat, $result, $primary, $cleanup);
+            return $this->presentOutcome($output, $this->refusalPresenter->channels()->format, $result, $primary, $cleanup);
         } finally {
             $unbind();
         }
@@ -93,11 +95,23 @@ final readonly class RunTargetSession
         return $failure;
     }
 
-    public function refuseBeforeExecution(InputInterface $input, OutputInterface $output, ?string $format, ConfigurationRefusal $refusal): int
+    public static function protectBoundFiles(InputInterface $input, RefusalPresenter $presenter): void
     {
-        $channels = $this->refusalPresenter->beginInvocation();
+        $channels = $presenter->channels();
         try {
             ExplicitFiles::afterBindingFailure($input, $channels->protectFile(...));
+        } catch (Throwable) {
+            // An uninspectable embedder input must not replace the original failure.
+            $channels->protectAnswer();
+            $channels->blockDiagnostics();
+        }
+    }
+
+    public function refuseBeforeExecution(InputInterface $input, OutputInterface $output, ?string $format, RefusalInterface $refusal): int
+    {
+        $this->refusalPresenter->beginInvocation();
+        try {
+            self::protectBoundFiles($input, $this->refusalPresenter);
             return $this->refusalPresenter->refusal($output, $format, $refusal);
         } finally {
             $this->refusalPresenter->endInvocation();
@@ -182,7 +196,7 @@ final readonly class RunTargetSession
 
     private function presentFailure(OutputInterface $output, ?string $format, Throwable $failure): int
     {
-        if ($failure instanceof ConfigurationRefusal) {
+        if ($failure instanceof RefusalInterface) {
             return $this->refusalPresenter->refusal($output, $format, $failure);
         }
         if ($failure instanceof InvalidArgumentException) {

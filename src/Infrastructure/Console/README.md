@@ -627,6 +627,10 @@ alone" forms (`null`, or `true` from an array input) before spelling the value.
 `Application::doRun()` reads the long `--format` off the raw tokens, so a
 refusal it catches is enveloped for the JSON formats like one a command catches,
 and `RefusalPresenter` frames the fallback path exactly like a carried refusal.
+Check and Graph replace that initial spelling with Symfony's bound option.
+Check then records the resolved report format as soon as the resolver returns,
+before Finding and output validation. The session, loader and exhaustion handler
+share this selection. Secondary failures still use diagnostics only.
 The JSON envelope is `{error, exit_code, position, source}`: `position` publishes a
 refusal's `RefusedPosition` (`path`, `written`, `accepted`, `closed`) — the
 refused spot as its throw site located it — and is `null` for every outcome

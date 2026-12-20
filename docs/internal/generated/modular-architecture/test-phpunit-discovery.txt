@@ -13808,6 +13808,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itPublishesAJsonEnvelopeAfterCapturingFatalAndReleasingTargets
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itReportsAControlledMemoryFatalOnStderrWithExitFour
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itRetainsKnownChannelRestrictionsWhenDiscoveryExhaustsMemory
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itUsesTheResolvedSessionFormatOnExhaustion
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ProcessEdgeDiagnosticsTest::itKeepsPhpShutdownWarningsOffAJsonAnswer
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ProcessEdgeDiagnosticsTest::itPresentsBuildFailuresInsideTheLadderAndNeverBuildsForVersionOrTypo
  - Qualimetrix\Tests\Infrastructure\Console\Functional\QuietKeepsTheAnswerTest::itKeepsAnAnswerForShellQuietAndSilentVerbosity
@@ -13992,6 +13993,8 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAWriteOverAManifestThatDeclaresNoCode
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itScopesRetiredOptionProtectionToOneStandaloneInvocation
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itUsesTheBoundFileInTheEffectiveDirectory
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itUsesTheResolvedYamlFormatBeforeOutputValidation
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itUsesTheSelectedFormatForLateRefusals
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itWritesANewFileAmongTheAnalysedSources
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itAcceptsOnlyTheReportOnAnExplicitErrorDescriptor
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itAllowsAnExplicitStderrReportWhenShellRedirectsStderrToStdout"--log-file"

@@ -7,12 +7,11 @@ namespace Qualimetrix\Infrastructure\Console\Application;
 use Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint;
 
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
-use Qualimetrix\Infrastructure\Console\RunTarget\ExplicitFiles;
+use Qualimetrix\Infrastructure\Console\RunTarget\RunTargetSession;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
 use Qualimetrix\Infrastructure\Console\Terminal\Glyphs\OutputEncoding;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
-use Throwable;
 
 final readonly class ConsoleDiagnostics
 {
@@ -24,14 +23,7 @@ final readonly class ConsoleDiagnostics
 
     public static function protectBoundFiles(InputInterface $input, RefusalPresenter $presenter): void
     {
-        $channels = $presenter->channels();
-        try {
-            ExplicitFiles::afterBindingFailure($input, $channels->protectFile(...));
-        } catch (Throwable) {
-            // An uninspectable embedder input must not replace the original failure.
-            $channels->protectAnswer();
-            $channels->blockDiagnostics();
-        }
+        RunTargetSession::protectBoundFiles($input, $presenter);
     }
 
     public static function configureGlyphs(ErrorStream $stream): void

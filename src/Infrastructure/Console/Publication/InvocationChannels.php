@@ -24,6 +24,8 @@ final class InvocationChannels
     private bool $reservationClosed = false;
     public private(set) bool $started = false;
     public private(set) int $generation = 0;
+    /** Raw request, then the bound option, then the resolved report format. */
+    public ?string $format = null;
 
     public function __construct()
     {

@@ -19,11 +19,15 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 /**
  * @qmx-threshold coupling.instability 0.875001 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
- * @qmx-threshold health.cohesion 40.0 -- Independent immutable observations or stateless declaration operations intentionally have no shared instance-field graph; this finite class boundary keeps a further cohesion loss visible.
  */
 final readonly class ReportFormatter
 {
     public function __construct(private FormatterRegistryInterface $formatterRegistry, private FormatterContextFactory $formatterContextFactory, private ErrorStream $errorStream) {}
+
+    public function isProse(OutputFormat $format): bool
+    {
+        return $this->formatterRegistry->get($format->value)->publicationKind() === PublicationKind::Prose;
+    }
 
     public function context(InputInterface $input, OutputInterface $output, AbsolutePath $root, OutputFormat $format, bool $scoped, ?NamespacePattern $namespace): BoundCheckReportFormat
     {

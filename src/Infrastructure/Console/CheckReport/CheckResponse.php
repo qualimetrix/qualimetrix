@@ -48,7 +48,9 @@ final class CheckResponse
 
     public function bindFormat(OutputFormat $format): bool
     {
-        $this->session->bindReportFormat($format->value);
+        if ($this->renderer->isProse($format)) {
+            $this->session->allowTextDiagnostics();
+        }
         return $this->contexts->bindFormatBeforeAnalysis($this->input, $format->value);
     }
 

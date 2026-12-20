@@ -55,7 +55,6 @@ final class Application extends BaseApplication
 
     private ?OutOfMemoryHint $memoryHint = null;
     private ?ProductCommandLoader $productLoader = null;
-    private ?string $invocationFormat = null;
 
     /** @param Closure(): ManifestSnapshotControlInterface $manifestSnapshot */
     public function __construct(
@@ -194,8 +193,8 @@ final class Application extends BaseApplication
     public function doRun(InputInterface $input, OutputInterface $output): int
     {
         $format = self::requestedFormat($input);
-        $this->invocationFormat = $format;
-        $this->refusalPresenter->beginInvocation();
+        $channels = $this->refusalPresenter->beginInvocation();
+        $channels->format = $format;
 
         try {
             $exitCode = null;
@@ -217,13 +216,13 @@ final class Application extends BaseApplication
 
             return $exitCode;
         } catch (RefusalInterface $refusal) {
-            return $this->refusalPresenter->refusal($output, $this->invocationFormat, $refusal);
+            return $this->refusalPresenter->refusal($output, $channels->format, $refusal);
         } catch (ConsoleLogicException $e) {
-            return $this->refusalPresenter->unhandled($output, $this->invocationFormat, $e);
+            return $this->refusalPresenter->unhandled($output, $channels->format, $e);
         } catch (ConsoleExceptionInterface|InvalidArgumentException $e) {
-            return $this->refusalPresenter->fallbackRefusal($output, $this->invocationFormat, $e);
+            return $this->refusalPresenter->fallbackRefusal($output, $channels->format, $e);
         } catch (Throwable $e) {
-            return $this->refusalPresenter->unhandled($output, $this->invocationFormat, $e);
+            return $this->refusalPresenter->unhandled($output, $channels->format, $e);
         } finally {
             $this->memoryHint?->unbind();
             $this->refusalPresenter->endInvocation();
@@ -245,8 +244,9 @@ final class Application extends BaseApplication
 
     protected function doRunCommand(Command $command, InputInterface $input, OutputInterface $output): int
     {
-        $this->invocationFormat = ConsoleDiagnostics::commandFormat($command, $input, $this->invocationFormat);
-        $this->memoryHint?->answerThrough($this->refusalPresenter, $output, $this->invocationFormat);
+        $channels = $this->refusalPresenter->channels();
+        $channels->format = ConsoleDiagnostics::commandFormat($command, $input, $channels->format);
+        $this->memoryHint?->answerThrough($this->refusalPresenter, $output, $channels->format);
         if ($this->productLoader === null || $this->productLoader->has($command->getName() ?? '')) {
             ($this->manifestSnapshot)()->beginInvocation();
         }
