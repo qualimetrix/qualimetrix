@@ -17,10 +17,8 @@ use Qualimetrix\Analysis\Evidence\Duplication\Normalization\TokenNormalizer;
 use Qualimetrix\Analysis\Evidence\Duplication\Token\RetokenizedFiles;
 use Qualimetrix\Analysis\Evidence\Duplication\Token\TokenStream;
 use Qualimetrix\Analysis\Finding\Contract\RuleConfigurationInterface;
-use Qualimetrix\Analysis\Run\Contract\FileSetInspectionFailure;
 use Qualimetrix\Analysis\Run\Contract\FileSetInspectionParticipantInterface;
 use Qualimetrix\Core\Path\AbsolutePath;
-use Qualimetrix\Core\Path\PathFactory;
 use SplFileInfo;
 
 /**
@@ -144,14 +142,8 @@ final class DuplicationDetector implements FileSetInspectionParticipantInterface
         $fileSources = [];
 
         foreach ($index->neededFileIndices() as $fileIdx => $_) {
-            $ioPath = $index->ioPaths[$fileIdx] ?? throw new LogicException('Duplication retokenization referenced an unknown selected file index.');
-            $source = @file_get_contents($ioPath);
-            if ($source === false) {
-                throw new FileSetInspectionFailure([[
-                    'input' => PathFactory::fromCliArgument($ioPath, $projectRoot),
-                    'message' => 'Cannot read selected file during duplication retokenization.',
-                ]]);
-            }
+            $indexed = $index->sources[$fileIdx] ?? throw new LogicException('Duplication retokenization referenced an unknown selected file index.');
+            $source = $indexed->reread($projectRoot, 'retokenization');
             $observeSource?->__invoke($index->filePaths[$fileIdx], $source);
             $fileTokens[$fileIdx] = $this->normalizer->normalize($source);
             $fileSources[$fileIdx] = $source;
