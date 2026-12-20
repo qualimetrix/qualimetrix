@@ -35,7 +35,8 @@ a copy contributes only its destination. The same parent-only request binds
 analysis and report projection. Movement owns version expectations for all
 its destinations, including those for which it has no usable version.
 After `GitClient` resolves endpoints and translates the listing,
-`GitComparison::capture()` requests movement first, then changed lines.
+`GitClient::capture()` requests movement first. `GitComparison::fromPairs()`
+verifies changed lines against those pairs on the same observation.
 With both options off it starts no supplementary process.
 For literal `HEAD`, `Comparison/WorkingIndex` supplies one private index
 to the listing and its supplementary reads. The copy expires before

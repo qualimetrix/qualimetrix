@@ -8,16 +8,11 @@ use Psr\Log\LoggerInterface;
 use Qualimetrix\Analysis\Run\Contract\Movement\MovementRequest;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Git\ChangeListing\ChangedFile;
-use Qualimetrix\Infrastructure\Git\ChangeListing\NameStatusRecord;
 use Qualimetrix\Infrastructure\Git\Diff\Record\DiffRecord;
 use Qualimetrix\Infrastructure\Git\GitReportOptions;
 use Qualimetrix\Reporting\FindingProjection\Contract\GitScopeRequest;
 
-/**
- * One report's frozen listing, optional movement observation and proved patch candidates.
- *
- * @qmx-threshold coupling.instability 0.800001 -- This snapshot joins the listing, movement pairs and line evidence under one endpoint identity. Separate captures could observe different revisions.
- */
+/** One report's frozen listing, optional movement observation and proved patch candidates. */
 final readonly class GitComparison
 {
     /**
@@ -36,29 +31,22 @@ final readonly class GitComparison
 
     /**
      * @param list<ChangedFile> $files
-     * @param list<NameStatusRecord> $listing
+     * @param list<DiffRecord>|null $pairs
      */
-    public static function capture(
+    public static function fromPairs(
         DiffObservation $observation,
         AbsolutePath $projectRoot,
         array $files,
-        array $listing,
+        ChangedPaths $paths,
+        ?array $pairs,
         GitReportOptions $options,
         LoggerInterface $logger,
     ): self {
-        $root = $observation->root;
-        $endpoints = $observation->endpoints;
-        if (!$options->movement && !$options->lines) {
-            return new self($root, $endpoints, $files, null, [], $options);
-        }
-
-        $paths = ChangedPaths::listed($listing);
-        $pairs = $options->movement ? MovementPairs::read($paths, $observation) : null;
         $sites = $options->lines
-            ? SiteCandidates::read($paths->forLines($files, $root, $projectRoot), $observation, $pairs, $logger)
+            ? SiteCandidates::read($paths->forLines($files, $observation->root, $projectRoot), $observation, $pairs, $logger)
             : [];
 
-        return new self($root, $endpoints, $files, $pairs, $sites, $options);
+        return new self($observation->root, $observation->endpoints, $files, $pairs, $sites, $options);
     }
 
     public function request(AbsolutePath $projectRoot, ?MovementRequest $movement = null): GitScopeRequest

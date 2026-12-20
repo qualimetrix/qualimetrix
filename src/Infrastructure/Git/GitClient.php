@@ -11,9 +11,11 @@ use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Git\ChangeListing\ChangedFile;
 use Qualimetrix\Infrastructure\Git\ChangeListing\NameStatusListing;
 use Qualimetrix\Infrastructure\Git\ChangeListing\NameStatusRecord;
+use Qualimetrix\Infrastructure\Git\Comparison\ChangedPaths;
 use Qualimetrix\Infrastructure\Git\Comparison\DiffEndpoints;
 use Qualimetrix\Infrastructure\Git\Comparison\DiffObservation;
 use Qualimetrix\Infrastructure\Git\Comparison\GitComparison;
+use Qualimetrix\Infrastructure\Git\Comparison\MovementPairs;
 use Qualimetrix\Infrastructure\Git\Comparison\WorkingIndex;
 use RuntimeException;
 use Symfony\Component\Process\Exception\ProcessFailedException;
@@ -105,9 +107,16 @@ final class GitClient
         $listing = $this->listing($endpoints, $env);
         $files = $this->parseNameStatus($listing);
 
-        $observation = new DiffObservation($this->gitToplevel(), $endpoints, $env);
+        $root = $this->gitToplevel();
+        if (!$options->movement && !$options->lines) {
+            return new GitComparison($root, $endpoints, $files, null, [], $options);
+        }
 
-        return GitComparison::capture($observation, $this->projectRoot, $files, $listing, $options, $this->logger);
+        $observation = new DiffObservation($root, $endpoints, $env);
+        $paths = ChangedPaths::listed($listing);
+        $pairs = $options->movement ? MovementPairs::read($paths, $observation) : null;
+
+        return GitComparison::fromPairs($observation, $this->projectRoot, $files, $paths, $pairs, $options, $this->logger);
     }
 
     /**
