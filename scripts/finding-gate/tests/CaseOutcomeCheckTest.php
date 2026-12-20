@@ -57,6 +57,17 @@ PHP;
         self::assertSame(['error', 'exit_code', 'position', 'source'], CaseOutcomeCheck::deriveRefusalFields($source));
     }
 
+    #[Test]
+    public function itFollowsExactlyOneDelegationToTheEnvelopeOfTheSameTree(): void
+    {
+        $source = '<?php class RefusalPresenter { function present() { return RefusalEnvelope::encode("bad"); } }';
+        $encoder = static fn(): string => '<?php class RefusalEnvelope { static function encode($text) { return PublishedUtf8::encodeJsonObject(["error" => $text]); } }';
+        self::assertSame(['error'], CaseOutcomeCheck::deriveRefusalFields($source, $encoder));
+
+        $this->expectException(\QmxFindingGate\GateError::class);
+        CaseOutcomeCheck::deriveRefusalFields($source . ' RefusalEnvelope::encode("other");', $encoder);
+    }
+
     /** A partial application creates a closure and publishes nothing. */
     #[Test]
     public function itRefusesAnEncoderThatIsOnlyAPartialApplication(): void
