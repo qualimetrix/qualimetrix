@@ -211,59 +211,8 @@ final class RunPreparation
     {
         $compositionFailures = [];
         while (true) {
-            $repository = $this->runMeasurement->startRepository();
             try {
-                $phaseStartTime = hrtime(true);
-                $this->logger->debug('Starting collection phase', ['files' => \count($files)]);
-
-                $this->profiler->start('collection', 'pipeline');
-                try {
-                    $collectionResult = $this->collectionOrchestrator->collect($files, $repository, $configuration->projectRoot, $mode);
-                } finally {
-                    $this->profiler->stop('collection');
-                }
-
-                $this->logPhaseCompleted('Collection', $phaseStartTime, [
-                    'processed' => $collectionResult->filesAnalyzed,
-                    'errors' => $collectionResult->filesSkipped,
-                    'dependencies' => \count($collectionResult->dependencies),
-                ]);
-
-                $this->logger->debug('Building dependency graph', [
-                    'dependencies' => \count($collectionResult->dependencies),
-                ]);
-                $this->profiler->start('dependency', 'pipeline');
-                $graphBuild = $this->graphBuilder->build(
-                    $collectionResult->dependencies,
-                    $collectionResult->classLikeDeclarations,
-                );
-                $graph = $graphBuild->graph;
-                $this->profiler->stop('dependency');
-                $this->reportMixedSpellings([...$repository->mixedSpellings(), ...$graphBuild->mixedSpellings]);
-
-                $this->ruleProducerPreparation->prepareArchitecture($graph, $this->profiler);
-
-                $filesAnalyzed = $collectionResult->filesAnalyzed;
-                $analyzedFiles = $collectionResult->analyzedFiles;
-                $collectionFailures = [...$collectionResult->failures, ...$compositionFailures];
-                $suppressions = $collectionResult->suppressions;
-                $thresholdOverrides = $collectionResult->thresholdOverrides;
-                $thresholdDiagnostics = $collectionResult->thresholdDiagnostics;
-                unset($collectionResult);
-
-                $measurements = $this->runMeasurement->complete($repository, $graph, $filesAnalyzed, $mode);
-
-                return new CollectionResult(
-                    repository: $repository,
-                    graph: $graph,
-                    measurements: $measurements,
-                    analyzedFiles: $analyzedFiles,
-                    failures: $collectionFailures,
-                    suppressions: $suppressions,
-                    thresholdOverrides: $thresholdOverrides,
-                    thresholdDiagnostics: $thresholdDiagnostics,
-                    files: $files,
-                );
+                return $this->collectAttempt($files, $configuration, $mode, $compositionFailures);
             } catch (TraitCompositionFailure $failure) {
                 $declaration = $failure->declaration;
                 if ($declaration === null) {
@@ -284,9 +233,72 @@ final class RunPreparation
                     $declaration->logical->toString() . ': ' . $failure->getMessage(),
                     FileProcessingFailureKind::Parse,
                 );
+                // The exception chain can retain the repository through trace arguments.
+                unset($failure);
+                $this->ruleProducerPreparation->discardArchitecture();
                 $files = $remaining;
             }
         }
+    }
+
+    /**
+     * @param list<SplFileInfo> $files
+     * @param list<FileProcessingResult> $compositionFailures
+     */
+    private function collectAttempt(array $files, RunConfiguration $configuration, CollectionMode $mode, array $compositionFailures): CollectionResult
+    {
+        $repository = $this->runMeasurement->startRepository();
+        $phaseStartTime = hrtime(true);
+        $this->logger->debug('Starting collection phase', ['files' => \count($files)]);
+
+        $this->profiler->start('collection', 'pipeline');
+        try {
+            $collectionResult = $this->collectionOrchestrator->collect($files, $repository, $configuration->projectRoot, $mode);
+        } finally {
+            $this->profiler->stop('collection');
+        }
+
+        $this->logPhaseCompleted('Collection', $phaseStartTime, [
+            'processed' => $collectionResult->filesAnalyzed,
+            'errors' => $collectionResult->filesSkipped,
+            'dependencies' => \count($collectionResult->dependencies),
+        ]);
+
+        $this->logger->debug('Building dependency graph', [
+            'dependencies' => \count($collectionResult->dependencies),
+        ]);
+        $this->profiler->start('dependency', 'pipeline');
+        $graphBuild = $this->graphBuilder->build(
+            $collectionResult->dependencies,
+            $collectionResult->classLikeDeclarations,
+        );
+        $graph = $graphBuild->graph;
+        $this->profiler->stop('dependency');
+        $this->reportMixedSpellings([...$repository->mixedSpellings(), ...$graphBuild->mixedSpellings]);
+
+        $this->ruleProducerPreparation->prepareArchitecture($graph, $this->profiler);
+
+        $filesAnalyzed = $collectionResult->filesAnalyzed;
+        $analyzedFiles = $collectionResult->analyzedFiles;
+        $collectionFailures = [...$collectionResult->failures, ...$compositionFailures];
+        $suppressions = $collectionResult->suppressions;
+        $thresholdOverrides = $collectionResult->thresholdOverrides;
+        $thresholdDiagnostics = $collectionResult->thresholdDiagnostics;
+        unset($collectionResult);
+
+        $measurements = $this->runMeasurement->complete($repository, $graph, $filesAnalyzed, $mode);
+
+        return new CollectionResult(
+            repository: $repository,
+            graph: $graph,
+            measurements: $measurements,
+            analyzedFiles: $analyzedFiles,
+            failures: $collectionFailures,
+            suppressions: $suppressions,
+            thresholdOverrides: $thresholdOverrides,
+            thresholdDiagnostics: $thresholdDiagnostics,
+            files: $files,
+        );
     }
 
     private function executeRules(AnalysisContext $context, ?string $unmatchedTypeWarning): \Qualimetrix\Analysis\Finding\Contract\RuleExecutionResult

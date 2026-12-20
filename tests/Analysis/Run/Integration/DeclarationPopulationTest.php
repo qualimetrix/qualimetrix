@@ -9,13 +9,20 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\CircularDependency\Contract\CircularDependencyPreparationInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\MeasurementAggregationInterface;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\NamespaceTree;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
+use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessorInterface;
+use Qualimetrix\Analysis\Run\Contract\Progress\ProgressReporterInterface;
+use Qualimetrix\Analysis\Run\Measurement\RunMeasurement;
 use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
@@ -30,10 +37,75 @@ use Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis;
 use Qualimetrix\Tests\TestSupport\Logging\Support\RecordingLogger;
 use SplFileInfo;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use WeakReference;
 
 #[CoversClass(RunPreparation::class)]
 final class DeclarationPopulationTest extends TestCase
 {
+    #[Test]
+    public function itReleasesTheRejectedMeasurementBeforeCollectingSurvivors(): void
+    {
+        $directory = sys_get_temp_dir() . '/qmx-retry-' . bin2hex(random_bytes(8));
+        mkdir($directory);
+        file_put_contents($directory . '/Broken.php', '<?php trait T {} enum Broken { use T { x as y; } }');
+        file_put_contents($directory . '/Valid.php', '<?php class Valid {}');
+        try {
+            $root = AbsolutePath::fromString($directory);
+            foreach ([CollectionMode::Full, CollectionMode::Declarations] as $mode) {
+                // A PHPUnit invocation history would itself retain the two arguments.
+                $probe = new class implements MeasurementAggregationInterface {
+                    public MeasurementAggregationInterface $real;
+
+                    /** @var list<WeakReference<object>> */
+                    public array $observed = [];
+
+                    public function aggregate(MetricRepositoryInterface $repository, DependencyGraphInterface $dependencies): NamespaceTree
+                    {
+                        $this->observed = [WeakReference::create($repository), WeakReference::create($dependencies)];
+
+                        return $this->real->aggregate($repository, $dependencies);
+                    }
+
+                    public function completeDeclarations(MetricRepositoryInterface $repository, DependencyGraphInterface $dependencies): NamespaceTree
+                    {
+                        $this->observed = [WeakReference::create($repository), WeakReference::create($dependencies)];
+
+                        return $this->real->completeDeclarations($repository, $dependencies);
+                    }
+                };
+                $attempts = [];
+                $progress = self::createStub(ProgressReporterInterface::class);
+                $progress->method('start')->willReturnCallback(static function (int $total) use (&$attempts, $probe): void {
+                    $attempts[] = [$total, array_map(static fn(WeakReference $ref): bool => $ref->get() !== null, $probe->observed)];
+                });
+                $fixture = PreparedAnalysis::start($root, [$root], [
+                    'only_rules' => ['architecture.layer-violation'],
+                    'architecture' => ['layers' => [['name' => 'all', 'patterns' => ['**']]]],
+                ], static function (ContainerBuilder $container) use ($probe, $progress): void {
+                    $container->getAlias(MeasurementAggregationInterface::class)->setPublic(true);
+                    $container->getDefinition(RunMeasurement::class)->setArgument(1, $probe);
+                    $container->findDefinition(CollectionOrchestratorInterface::class)->setArgument(3, $progress);
+                });
+                try {
+                    $real = $fixture->container()->get(MeasurementAggregationInterface::class);
+                    self::assertInstanceOf(MeasurementAggregationInterface::class, $real);
+                    $probe->real = $real;
+                    $preparation = $fixture->container()->get(RunPreparation::class);
+                    self::assertInstanceOf(RunPreparation::class, $preparation);
+                    [$run] = $preparation->prepare($fixture->prepared()->runConfiguration, $mode);
+                    self::assertSame(['Broken: Unknown trait alias method x'], array_column($run->coverage->failures, 'message'));
+                    self::assertSame([[2, []], [1, [false, false]]], $attempts);
+                } finally {
+                    $fixture->close();
+                }
+            }
+        } finally {
+            unlink($directory . '/Broken.php');
+            unlink($directory . '/Valid.php');
+            rmdir($directory);
+        }
+    }
+
     #[Test]
     public function itDoesNotRetainMethodBodyFactsInArchitectureClassBags(): void
     {
