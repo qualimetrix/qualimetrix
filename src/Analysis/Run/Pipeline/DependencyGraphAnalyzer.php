@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Pipeline;
 
-use PhpParser\NodeTraverser;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyTraversalParticipantInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory;
-use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarInterface;
+use Qualimetrix\Analysis\Run\Collection\DeclarationTraversal;
 use Qualimetrix\Analysis\Run\Collection\SourceReader;
 use Qualimetrix\Analysis\Run\Collection\UnreadableSource;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
@@ -21,7 +20,6 @@ use Qualimetrix\Analysis\Run\Contract\DependencyGraph\DependencyGraphAnalysisRes
 use Qualimetrix\Analysis\Run\Contract\DependencyGraph\DependencyGraphAnalyzerInterface;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface;
 use Qualimetrix\Core\Ast\FileParserInterface;
-use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Core\Ast\ParseException;
 use Qualimetrix\Core\Path\PathFactory;
 use Throwable;
@@ -35,21 +33,23 @@ use Throwable;
 final readonly class DependencyGraphAnalyzer implements DependencyGraphAnalyzerInterface
 {
     private SourceReader $sourceReader;
+    private DeclarationTraversal $traversal;
 
     public function __construct(
         private ProjectFilesInterface $projectFiles,
-        private FileParserInterface $fileParser,
-        private DependencyTraversalParticipantInterface $dependencyVisitor,
+        FileParserInterface $fileParser,
+        DependencyTraversalParticipantInterface $dependencyVisitor,
         private DependencyGraphBuilderInterface $graphBuilder,
-        private DeclarationRegistrarFactory $declarationRegistrarFactory,
+        DeclarationRegistrarFactory $declarationRegistrarFactory,
     ) {
         $this->sourceReader = new SourceReader();
+        $this->traversal = new DeclarationTraversal($fileParser, $dependencyVisitor, $declarationRegistrarFactory);
     }
 
     public function analyze(RunConfiguration $configuration): DependencyGraphAnalysisResult
     {
         $projectRoot = $configuration->projectRoot->canonicalize();
-        $discovery = $this->projectFiles->discover($configuration);
+        $discovery = $this->projectFiles->discover($configuration)->withoutReplay();
         $files = $discovery->eligibleFiles;
         $analyzedFiles = [];
         $failures = [];
@@ -69,15 +69,9 @@ final readonly class DependencyGraphAnalyzer implements DependencyGraphAnalyzerI
             }
 
             try {
-                $ast = $this->fileParser->parseContent($file, $source);
-                NameResolution::resolve($ast);
-                $traverser = new NodeTraverser();
-                $registrar = $this->beginNumbering($traverser);
-                $traverser->addVisitor($this->dependencyVisitor);
-                $this->dependencyVisitor->beginFile($path, $registrar->index());
-                $traverser->traverse($ast);
-                array_push($dependencies, ...$this->dependencyVisitor->dependencies());
-                array_push($classLikeDeclarations, ...$this->dependencyVisitor->classLikeDeclarations());
+                $facts = $this->traversal->traverse($file, $source, $path);
+                array_push($dependencies, ...$facts['dependencies']);
+                array_push($classLikeDeclarations, ...$facts['declarations']);
                 $analyzedFiles[] = $path;
             } catch (ParseException $e) {
                 $failures[] = new AnalysisFailure($path, AnalysisFailureKind::Parse, $e->getMessage());
@@ -107,21 +101,4 @@ final readonly class DependencyGraphAnalyzer implements DependencyGraphAnalyzerI
             $build->mixedSpellings,
         );
     }
-
-    /**
-     * Numbering belongs to one traversal of one file: the registrar and its
-     * index are rebuilt per file, and the visitor shared with the check path
-     * is rebound to this path's index. The registrar registers the whole file
-     * in its own walk from `beforeTraverse()`, so every rank is final before a
-     * producer asks; it goes in first so that walk also precedes every other
-     * visitor's `beforeTraverse()`.
-     */
-    private function beginNumbering(NodeTraverser $traverser): DeclarationRegistrarInterface
-    {
-        $registrar = $this->declarationRegistrarFactory->createForFile();
-        $traverser->addVisitor($registrar);
-
-        return $registrar;
-    }
-
 }

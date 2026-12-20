@@ -12,6 +12,13 @@ and `ChangeStatus` for name-status parsing and project path translation.
 these values, the patch reader enriches them and `Comparison/` checks them
 against the repository paths from the name-status listing.
 
+`Base/GitBaseSource` reads previous blobs by full object ID in one
+`git --no-replace-objects cat-file --batch` process. `BlobBatch` checks
+framing, order and content identity. Each payload is limited to 16 MiB;
+the 120-second process budget includes callbacks. A synchronous callback
+can overrun the deadline before control returns. Any failure invalidates
+the entire batch, including previously delivered files.
+
 ### GitClient
 
 Wrapper around git commands for obtaining the list of changed files.
@@ -21,19 +28,49 @@ Wrapper around git commands for obtaining the list of changed files.
 - `getChangedFiles(string $scope): array` — get list of changed files by scope
 
 `GitReportOptions` selects namespace widening and supplementary evidence.
-`GitScopeResolution` captures one `GitComparison` before collection.
+`GitScopeResolution` retains one `GitComparison` before collection.
+`Comparison/MovementSources` translates each local PHP side independently.
+An inbound rename retains its origin even when no old path is visible;
+a copy contributes only its destination. The same parent-only request binds
+analysis and report projection. Movement owns version expectations for all
+its destinations, including those for which it has no usable version.
+After `GitClient` resolves endpoints and translates the listing,
+`GitClient::capture()` requests movement first. `GitComparison::fromPairs()`
+verifies changed lines against those pairs on the same observation.
+With both options off it starts no supplementary process.
 For literal `HEAD`, `Comparison/WorkingIndex` supplies one private index
 to the listing and its supplementary reads. The copy expires before
 `GitClient` returns. Direct low-level observations require their caller to
 supply the same environment. See ADR 0152 for the split-index limitation.
 `Comparison/DiffEndpoints` pins revisions. `ChangedPaths` compares repository
-paths before project translation, `DiffObservation` streams optional evidence
-and `SiteCandidates` checks agreement with any movement observation.
-For possible renames without that observation, a full raw `-M` pass
-establishes the pairs before the path-limited patch. Both sides are
-literal paths, including non-PHP sources. The patch can supply an unknown
-right ID only for a separate working-tree line observation. The final
-source read must still match.
+paths before project translation. `DiffObservation` streams raw records,
+metadata and line evidence in separate processes.
+
+`Comparison/MovementPairs` takes an unrestricted raw `-M` observation for
+movement. It compares present and lost PHP names with the configured
+name-status listing before reading any patch. Lost names are deleted and
+renamed sources minus present destinations. A failed or conflicting roster
+gives `null`; `[]` means a proved empty diff. A valid roster retains raw
+order, deletions, non-PHP rows and every known ID. Staged and historical
+comparisons need only that raw observation.
+
+For literal `HEAD`, an unknown regular PHP destination ID triggers one
+metadata patch. Both sides of all PHP destination pairs participate,
+including non-PHP sources and pairs with known IDs, to preserve rename
+competition. A unique destination can gain a version only when status,
+score, both paths, modes and known IDs agree. A missing or changed known
+pair leaves its original facts intact. Failure leaves unresolved versions
+in the roster for admission to judge. A newly established ID describes
+the later read; there is no atomic snapshot across Git and collection.
+Actual source bytes must match, including any generated-file exclusion
+that depends on them.
+
+`SiteCandidates` reads its own optional patch for changed lines. A non-null
+movement roster requires strict pair and version agreement; line evidence
+cannot fill a missing movement version. Without a roster, possible renames
+require an independent unrestricted raw `-M` pass before the scoped line
+patch. Only in this independent working-tree comparison may the line patch
+supply a missing right ID. Collection still verifies the selected bytes.
 
 `DiffObservation` sends `:(top,literal)<name>` for every selected name
 and `:(top,exclude,literal)<name>/` for each one without a selected
@@ -42,9 +79,9 @@ directory or vice versa. A selected ancestor can still bring in siblings
 of a selected descendant. The process clears Git's literal, glob, noglob
 and icase pathspec environment variables.
 
-`ChangedPaths` requests a global patch if the original path operands exceed
-64 KiB. Otherwise, if the full encoded command exceeds 64 KiB, Git receives
-the original names under `--literal-pathspecs`. Both budgets count a NUL
+If the full encoded command exceeds 64 KiB, Git receives the original
+names under `--literal-pathspecs`. Only when the original path operands
+alone exceed 64 KiB does `ChangedPaths` request a global patch. Both budgets count a NUL
 and a pointer per argument. Either fallback can read unrelated subtrees.
 Selection happens before launching the patch process; a failure never
 triggers a second patch. See [ADR 0152](../../../docs/adr/0152-git-changed-lines.md).
@@ -78,7 +115,8 @@ way out of `NameStatusListing`.
 `GitClient` parses each `--name-status -z` stream once. `NameStatusListing`
 translates the records into `ChangedFile`s. When supplementary evidence is
 requested, `ChangedPaths` uses the same records with their original names.
-`getChangedFiles()` resolves the Git root only on the first supported status.
+`getChangedFiles()` resolves the Git root before preparing a private index
+for `HEAD`, otherwise on the first supported status.
 `GitClient` reports skipped rows once per reason. An inbound rename keeps
 its destination even when the source lies outside the project.
 
@@ -144,13 +182,24 @@ ordinary patches (`-p --full-index`, C locale, `core.quotePath=true`,
 the entire expected `diff --git` header. Splitting on spaces would confuse
 names containing spaces. `PatchSet` requires a unique claim per record,
 with separate deletion and creation claims for `T`. Block order is free.
-`PatchMetadata` checks modes, rename/copy fields, index IDs and both
-text labels, allowing a final tab separator. Only a matched block can
-supply a missing working ID. A binary marker leaves an unknown ID unknown.
-Inconsistent metadata in an otherwise framed block leaves only its raw
-record. Missing, ambiguous or repeated claims refuse the stream.
+`PatchMetadata` checks modes, rename/copy fields and both text labels,
+allowing a final tab separator. `PatchIndex` checks the full object IDs
+and optional unchanged mode against the raw sides. Only a matched block can
+supply a missing working ID. For an unscored `M` between distinct regular
+modes, exactly the two expected mode lines and no other fields or content
+allow the known left ID as a candidate. This supplies no changed lines.
+Binary markers and contradictory blocks cannot prove a new version, even
+when the metadata pass itself now has a raw right ID. Missing, ambiguous
+or repeated claims refuse the stream.
 
-`PatchBlock` can read metadata alone, skipping hunk coordinates and counts.
+Both passes require LF termination through the last line and a complete
+set of claims. In metadata mode `PatchBlock` skips hunk coordinates and
+counts. A matching index and labels can therefore supply a candidate even
+when the line pass rejects the coordinates. Collection must still verify
+the source bytes. A binary deletion or creation in a `T` pair prevents
+metadata from proving its version. The line pass can still attribute a
+text creation after a binary deletion; a binary creation supplies no lines.
+
 With line collection enabled, `PatchHunks` advances two `HunkCursor`s,
 checks equal unchanged gaps and exact counts, and handles the C-locale
 missing-newline notice. Malformed hunk framing refuses the stream.

@@ -218,7 +218,7 @@ final class CheckCommand extends Command
             ->withSourceVersions($resolvedScope->scope->sourceVersions())
             ->withNamespaceSuppressionValues(array_map(static fn($pattern) => $pattern->definition, $projectionOptions->exclusions->suppressNamespaces));
         return $response->run(
-            fn(RunConfiguration $configuration) => $this->analyzer->analyze($configuration, $requirement),
+            fn(RunConfiguration $configuration) => $this->analyzer->analyze($configuration, $requirement, $resolvedScope->scope->movement),
             $resolvedScope,
             $projectionOptions,
             $scopedRunConfiguration,

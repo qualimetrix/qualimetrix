@@ -15,8 +15,8 @@ use Qualimetrix\Infrastructure\Console\CheckReport\FormatBinding\ReportFormatter
 use Qualimetrix\Infrastructure\Console\CheckReport\Projection\CheckFindingProjection;
 use Qualimetrix\Infrastructure\Console\CheckReport\Projection\FindingDiagnostics;
 use Qualimetrix\Infrastructure\Console\CheckReport\Projection\FindingProjection;
+use Qualimetrix\Infrastructure\Console\CheckScope\Composer\ObservedProjectScopeReasons;
 use Qualimetrix\Infrastructure\Console\CheckScope\FindingProjectionOptionsResolver;
-use Qualimetrix\Infrastructure\Console\CheckScope\ObservedProjectScopeReasons;
 use Qualimetrix\Infrastructure\Console\CheckScope\ProjectScopePresenter;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandDefinition\CheckCommandDefinition;
 use Qualimetrix\Infrastructure\Console\RunSetup\Finding\CheckConfigurationResolvers;
@@ -45,6 +45,7 @@ final class CheckConfigurator implements ContainerConfiguratorInterface
 
     private function registerScopeProjection(ContainerBuilder $container): void
     {
+        $container->register('Qualimetrix\\Infrastructure\\Console\\CheckScope\\Movement\\MovementDemand')->setAutowired(true);
         $container->register(FindingProjectionOptionsResolver::class)->setAutowired(true);
         $container->register(ProjectScopePresenter::class)->setAutowired(true);
         $container->register(ObservedProjectScopeReasons::class)->setAutowired(true);

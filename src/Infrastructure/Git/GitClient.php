@@ -15,7 +15,7 @@ use Qualimetrix\Infrastructure\Git\Comparison\ChangedPaths;
 use Qualimetrix\Infrastructure\Git\Comparison\DiffEndpoints;
 use Qualimetrix\Infrastructure\Git\Comparison\DiffObservation;
 use Qualimetrix\Infrastructure\Git\Comparison\GitComparison;
-use Qualimetrix\Infrastructure\Git\Comparison\SiteCandidates;
+use Qualimetrix\Infrastructure\Git\Comparison\MovementPairs;
 use Qualimetrix\Infrastructure\Git\Comparison\WorkingIndex;
 use RuntimeException;
 use Symfony\Component\Process\Exception\ProcessFailedException;
@@ -106,23 +106,17 @@ final class GitClient
     {
         $listing = $this->listing($endpoints, $env);
         $files = $this->parseNameStatus($listing);
+
         $root = $this->gitToplevel();
         if (!$options->movement && !$options->lines) {
             return new GitComparison($root, $endpoints, $files, null, [], $options);
         }
 
-        $paths = ChangedPaths::listed($listing);
         $observation = new DiffObservation($root, $endpoints, $env);
-        $pairs = $options->movement ? $observation->read() : null;
-        if ($pairs !== null && !$paths->agreesWith($pairs)) {
-            $pairs = null;
-        }
+        $paths = ChangedPaths::listed($listing);
+        $pairs = $options->movement ? MovementPairs::read($paths, $observation) : null;
 
-        $sites = $options->lines
-            ? SiteCandidates::read($paths->forLines($files, $root, $this->projectRoot), $observation, $pairs, $this->logger)
-            : [];
-
-        return new GitComparison($root, $endpoints, $files, $pairs, $sites, $options);
+        return GitComparison::fromPairs($observation, $this->projectRoot, $files, $paths, $pairs, $options, $this->logger);
     }
 
     /**

@@ -21,6 +21,7 @@ final readonly class ControlCaseRun
         private string $path = 'src',
         private array $rules = ['architecture.*'],
         private int $workers = 0,
+        private bool $strict = false,
         private ?string $failOn = null,
     ) {}
 
@@ -53,7 +54,7 @@ final readonly class ControlCaseRun
             ];
         }
 
-        return new ControlCaseOutcome($tester->getStatusCode(), $findings, $diagnostics, $stale, $tester->getErrorOutput());
+        return new ControlCaseOutcome($tester->getStatusCode(), $findings, $diagnostics, $stale, $tester->getErrorOutput(), $payload['movementComparison'] ?? null);
     }
 
     public function capture(string $case, string $config): string
@@ -130,6 +131,7 @@ final readonly class ControlCaseRun
         }
         if ($this->report !== null) {
             $input['--report'] = $this->report;
+            $input['--report-strict'] = $this->strict;
         }
 
         return $this->execute($case, CheckCommand::class, $input);
@@ -158,7 +160,8 @@ final readonly class ControlCaseRun
             Assert::assertInstanceOf(Command::class, $command);
             $tester = new CommandTester($command);
             $tester->execute($input, ['capture_stderr_separately' => true]);
-            Assert::assertContains($tester->getStatusCode(), [0, 1, 2], $tester->getDisplay() . $tester->getErrorOutput());
+            $allowed = $class === CheckCommand::class && $this->report !== null ? [0, 1, 2, 4] : [0, 1, 2];
+            Assert::assertContains($tester->getStatusCode(), $allowed, $tester->getDisplay() . $tester->getErrorOutput());
 
             return $tester;
         } finally {

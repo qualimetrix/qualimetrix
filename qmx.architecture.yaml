@@ -769,6 +769,7 @@ architecture:
         - 'Qualimetrix\Analysis\Finding\Rule\Override\NonNegativeOverrideThresholds'
         - 'Qualimetrix\Analysis\Finding\Rule\Override\StandardOverrideValidator'
         - 'Qualimetrix\Analysis\Finding\Rule\RuleInterface'
+        - 'Qualimetrix\Analysis\Finding\Rule\RulePopulationAdmission'
         - 'Qualimetrix\Analysis\Finding\Rule\RulePopulationDeclarations'
         - 'Qualimetrix\Analysis\Finding\Selection\AuthoredSelection'
         - 'Qualimetrix\Analysis\Finding\Selection\AuthoredSelectionDiagnostics'
@@ -823,6 +824,9 @@ architecture:
         - 'Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentShadowVerdict'
         - 'Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignments'
         - 'Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementPreparationInterface'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementSelection'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementStatus'
         - 'Qualimetrix\Analysis\Policy\Architecture\Contract\ResolvedArchitecturePolicyInterface'
         - 'Qualimetrix\Analysis\Policy\Architecture\Contract\ShadowExemption'
         - 'Qualimetrix\Analysis\Policy\Architecture\Contract\UnassignedClassLayerRequirementInterface'
@@ -900,6 +904,26 @@ architecture:
         - 'Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition'
         - 'Qualimetrix\Analysis\Policy\Architecture\Layer\UnmatchedTypeJudgement'
         - 'Qualimetrix\Analysis\Policy\Architecture\Layer\UnmatchedTypeOccurrence'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Movement\Comparison\Assignments'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Movement\Comparison\Comparison'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Movement\Comparison\ComparisonResult'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Movement\Comparison\MoveObservation'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Movement\Comparison\NewObservation'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Movement\MembershipChangeOptions'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Movement\MembershipChangeRule'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Movement\MovementPreparation'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Movement\MovementResults'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Movement\NewDeclarationOptions'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Movement\NewDeclarationRule'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Movement\Pairing\DeclarationIndex'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Movement\Pairing\Pairing'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Movement\Pairing\PairingBasis'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Movement\Pairing\PairingEntry'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Movement\Pairing\PairingOrigin'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Movement\Pairing\PairingResult'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Movement\Publication\EventPopulation'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Movement\Publication\EventText'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Movement\Publication\HeadSites'
         - 'Qualimetrix\Analysis\Policy\Architecture\Observation\ClassEvidenceTally'
         - 'Qualimetrix\Analysis\Policy\Architecture\Observation\ClassEvidenceWalk'
         - 'Qualimetrix\Analysis\Policy\Architecture\Observation\ClassWalkEvidence'
@@ -919,6 +943,7 @@ architecture:
         - 'Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassSummary'
         - 'Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode'
         - 'Qualimetrix\Analysis\Policy\Architecture\View\NamedView'
+        - 'Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding'
         - 'Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition'
         - 'Qualimetrix\Analysis\Policy\Architecture\View\ViewSet'
     - name: analysis-policy-baseline
@@ -1083,6 +1108,7 @@ architecture:
       patterns:
         - 'Qualimetrix\Analysis\Run\Collection\CollectionOrchestrator'
         - 'Qualimetrix\Analysis\Run\Collection\CollectionPhaseFold'
+        - 'Qualimetrix\Analysis\Run\Collection\DeclarationTraversal'
         - 'Qualimetrix\Analysis\Run\Collection\FileProcessor'
         - 'Qualimetrix\Analysis\Run\Collection\MatchedSourceVersion'
         - 'Qualimetrix\Analysis\Run\Collection\SourceReader'
@@ -1134,6 +1160,12 @@ architecture:
         - 'Qualimetrix\Analysis\Run\Contract\Discovery\SkippedEntry'
         - 'Qualimetrix\Analysis\Run\Contract\FileSetInspectionFailure'
         - 'Qualimetrix\Analysis\Run\Contract\FileSetInspectionParticipantInterface'
+        - 'Qualimetrix\Analysis\Run\Contract\Movement\BaseSourceInterface'
+        - 'Qualimetrix\Analysis\Run\Contract\Movement\ComparisonInstallInterface'
+        - 'Qualimetrix\Analysis\Run\Contract\Movement\MovementOutcome'
+        - 'Qualimetrix\Analysis\Run\Contract\Movement\MovementRequest'
+        - 'Qualimetrix\Analysis\Run\Contract\Movement\SourceChange'
+        - 'Qualimetrix\Analysis\Run\Contract\Movement\SourceSide'
         - 'Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface'
         - 'Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult'
         - 'Qualimetrix\Analysis\Run\Contract\Pipeline\MeasuredRunResult'
@@ -1151,10 +1183,17 @@ architecture:
         - 'Qualimetrix\Analysis\Run\Discovery\RemovedNamespaceText'
         - 'Qualimetrix\Analysis\Run\Discovery\RemovedRunPhpEvidence'
         - 'Qualimetrix\Analysis\Run\Discovery\ScopeFacts'
+        - 'Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection'
+        - 'Qualimetrix\Analysis\Run\Discovery\Selection\FileAliases'
+        - 'Qualimetrix\Analysis\Run\Discovery\Selection\RootAddresses'
+        - 'Qualimetrix\Analysis\Run\Discovery\Selection\RootCapture'
+        - 'Qualimetrix\Analysis\Run\Discovery\Selection\SelectedSources'
+        - 'Qualimetrix\Analysis\Run\Discovery\Selection\SelectionRoots'
         - 'Qualimetrix\Analysis\Run\Discovery\WalkRequest'
         - 'Qualimetrix\Analysis\Run\Discovery\WalkedEntryOutcome'
         - 'Qualimetrix\Analysis\Run\Discovery\WalkedEntrySelection'
         - 'Qualimetrix\Analysis\Run\Discovery\WalkedProject'
+        - 'Qualimetrix\Analysis\Run\ExcludeBinding\ExcludeAuditResult'
         - 'Qualimetrix\Analysis\Run\ExcludeBinding\ExcludeSelectorLedger'
         - 'Qualimetrix\Analysis\Run\ExcludeBinding\UnjudgedExcludeFinding'
         - 'Qualimetrix\Analysis\Run\ExcludeBinding\UnmatchedExcludeAudit'
@@ -1169,6 +1208,12 @@ architecture:
         - 'Qualimetrix\Analysis\Run\Measurement\CollectionDemandResolver'
         - 'Qualimetrix\Analysis\Run\Measurement\CompletedMeasurements'
         - 'Qualimetrix\Analysis\Run\Measurement\RunMeasurement'
+        - 'Qualimetrix\Analysis\Run\Movement\MovementComparison'
+        - 'Qualimetrix\Analysis\Run\Movement\PreviousGraph'
+        - 'Qualimetrix\Analysis\Run\Movement\PreviousGraphResult'
+        - 'Qualimetrix\Analysis\Run\Movement\PreviousSources'
+        - 'Qualimetrix\Analysis\Run\Movement\SourceAdmission'
+        - 'Qualimetrix\Analysis\Run\Movement\SourceFailures'
         - 'Qualimetrix\Analysis\Run\Pipeline\AnalysisPipeline'
         - 'Qualimetrix\Analysis\Run\Pipeline\DependencyGraphAnalyzer'
         - 'Qualimetrix\Analysis\Run\Preparation\CollectionResult'
@@ -1319,17 +1364,20 @@ architecture:
     - name: infrastructure-composer
       patterns:
         - 'Qualimetrix\Infrastructure\Composer\ClassmapPath'
+        - 'Qualimetrix\Infrastructure\Composer\Comparison\ComparedInstall'
+        - 'Qualimetrix\Infrastructure\Composer\Comparison\PreviousSupertypes'
+        - 'Qualimetrix\Infrastructure\Composer\Comparison\SourceMask'
         - 'Qualimetrix\Infrastructure\Composer\ComposerAutoloadMap'
         - 'Qualimetrix\Infrastructure\Composer\ComposerClassPathLookup'
         - 'Qualimetrix\Infrastructure\Composer\ComposerManifestReader'
         - 'Qualimetrix\Infrastructure\Composer\Contract\AnalysedInstallAnchorInterface'
         - 'Qualimetrix\Infrastructure\Composer\Contract\ComposerRootOmission'
-        - 'Qualimetrix\Infrastructure\Composer\DeclaredClassLikeFactExtractor'
-        - 'Qualimetrix\Infrastructure\Composer\DeclaredParentReader'
-        - 'Qualimetrix\Infrastructure\Composer\DeclaredSupertypeReader'
+        - 'Qualimetrix\Infrastructure\Composer\Declaration\DeclaredClassLikeFactExtractor'
+        - 'Qualimetrix\Infrastructure\Composer\Declaration\DeclaredParentReader'
+        - 'Qualimetrix\Infrastructure\Composer\Declaration\DeclaredSupertypeReader'
+        - 'Qualimetrix\Infrastructure\Composer\Declaration\InstalledExternalClassSpelling'
         - 'Qualimetrix\Infrastructure\Composer\GeneratedClassmap'
         - 'Qualimetrix\Infrastructure\Composer\InstallLocator'
-        - 'Qualimetrix\Infrastructure\Composer\InstalledExternalClassSpelling'
         - 'Qualimetrix\Infrastructure\Composer\LocatedComposerRoots'
     - name: infrastructure-console
       patterns:
@@ -1371,8 +1419,9 @@ architecture:
         - 'Qualimetrix\Infrastructure\Console\CheckReport\Projection\FindingDiagnostics'
         - 'Qualimetrix\Infrastructure\Console\CheckReport\Projection\FindingProjection'
         - 'Qualimetrix\Infrastructure\Console\CheckScope\CheckScopeResolver'
+        - 'Qualimetrix\Infrastructure\Console\CheckScope\Composer\ObservedProjectScopeReasons'
         - 'Qualimetrix\Infrastructure\Console\CheckScope\FindingProjectionOptionsResolver'
-        - 'Qualimetrix\Infrastructure\Console\CheckScope\ObservedProjectScopeReasons'
+        - 'Qualimetrix\Infrastructure\Console\CheckScope\Movement\MovementDemand'
         - 'Qualimetrix\Infrastructure\Console\CheckScope\ProjectScopePresenter'
         - 'Qualimetrix\Infrastructure\Console\CheckScope\ResolvedCheckScope'
         - 'Qualimetrix\Infrastructure\Console\CheckScope\ScopeWarningChecker'
@@ -1473,6 +1522,7 @@ architecture:
         - 'Qualimetrix\Infrastructure\DependencyInjection\Architecture\ArchitectureConfigurator'
         - 'Qualimetrix\Infrastructure\DependencyInjection\Baseline\BaselineCommandsConfigurator'
         - 'Qualimetrix\Infrastructure\DependencyInjection\Baseline\BaselineConfigurator'
+        - 'Qualimetrix\Infrastructure\DependencyInjection\ChannelCatalog\ChangeEventCostGuard'
         - 'Qualimetrix\Infrastructure\DependencyInjection\ChannelCatalog\ChannelDeclarationCompilerPass'
         - 'Qualimetrix\Infrastructure\DependencyInjection\ChannelCatalog\DeclaredChannelFileScope'
         - 'Qualimetrix\Infrastructure\DependencyInjection\ChannelCatalog\JudgedMetricDeclarationGuard'
@@ -1488,6 +1538,7 @@ architecture:
         - 'Qualimetrix\Infrastructure\DependencyInjection\CompilerPass\GlobalCollectorCompilerPass'
         - 'Qualimetrix\Infrastructure\DependencyInjection\CompilerPass\TagPopulationFloorCompilerPass'
         - 'Qualimetrix\Infrastructure\DependencyInjection\Complexity\ComplexityConfigurator'
+        - 'Qualimetrix\Infrastructure\DependencyInjection\Composer\InstalledDeclarationsConfigurator'
         - 'Qualimetrix\Infrastructure\DependencyInjection\ComputedMetrics\ComputedMetricsConfigurator'
         - 'Qualimetrix\Infrastructure\DependencyInjection\Configuration\ConfigurationConfigurator'
         - 'Qualimetrix\Infrastructure\DependencyInjection\Configurator\ContainerConfiguratorInterface'
@@ -1523,10 +1574,13 @@ architecture:
         - 'Qualimetrix\Infrastructure\DependencyInjection\RuleCatalog\ThresholdValidatorMapCompilerPass'
         - 'Qualimetrix\Infrastructure\DependencyInjection\Run\AnalysisConfigurator'
         - 'Qualimetrix\Infrastructure\DependencyInjection\Run\DiscoveryConfigurator'
+        - 'Qualimetrix\Infrastructure\DependencyInjection\Run\Movement\MovementConfigurator'
         - 'Qualimetrix\Infrastructure\DependencyInjection\Security\SecurityConfigurator'
         - 'Qualimetrix\Infrastructure\DependencyInjection\Size\SizeConfigurator'
     - name: infrastructure-git
       patterns:
+        - 'Qualimetrix\Infrastructure\Git\Base\BlobBatch'
+        - 'Qualimetrix\Infrastructure\Git\Base\GitBaseSource'
         - 'Qualimetrix\Infrastructure\Git\ChangeListing\ChangeStatus'
         - 'Qualimetrix\Infrastructure\Git\ChangeListing\ChangedFile'
         - 'Qualimetrix\Infrastructure\Git\ChangeListing\NameStatusListing'
@@ -1536,12 +1590,15 @@ architecture:
         - 'Qualimetrix\Infrastructure\Git\Comparison\DiffEndpoints'
         - 'Qualimetrix\Infrastructure\Git\Comparison\DiffObservation'
         - 'Qualimetrix\Infrastructure\Git\Comparison\GitComparison'
+        - 'Qualimetrix\Infrastructure\Git\Comparison\MovementPairs'
+        - 'Qualimetrix\Infrastructure\Git\Comparison\MovementSources'
         - 'Qualimetrix\Infrastructure\Git\Comparison\SiteCandidates'
         - 'Qualimetrix\Infrastructure\Git\Comparison\WorkingIndex'
         - 'Qualimetrix\Infrastructure\Git\Diff\DiffStream'
         - 'Qualimetrix\Infrastructure\Git\Diff\Patch\HunkCursor'
         - 'Qualimetrix\Infrastructure\Git\Diff\Patch\PatchBlock'
         - 'Qualimetrix\Infrastructure\Git\Diff\Patch\PatchHunks'
+        - 'Qualimetrix\Infrastructure\Git\Diff\Patch\PatchIndex'
         - 'Qualimetrix\Infrastructure\Git\Diff\Patch\PatchMetadata'
         - 'Qualimetrix\Infrastructure\Git\Diff\Patch\PatchNames'
         - 'Qualimetrix\Infrastructure\Git\Diff\Patch\PatchSet'
@@ -1863,6 +1920,7 @@ architecture:
       - analysis-evidence-dependencymodel
       - analysis-finding
       - core-neutral
+      - core-path
       - core-symbol
       - external
     analysis-policy-baseline:
@@ -1936,6 +1994,8 @@ architecture:
       - analysis-evidence-design
       - analysis-policy-architecture
       - analysis-projectmanifest
+      - analysis-run
+      - core-filetarget
       - core-neutral
       - core-path
       - core-symbol
@@ -2000,6 +2060,7 @@ architecture:
       - reporting
       - external
     infrastructure-git:
+      - analysis-policy-architecture
       - analysis-run
       - core-environment
       - core-filetarget

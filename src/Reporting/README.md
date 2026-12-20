@@ -220,6 +220,13 @@ repository metric bags and never recomputes subtree health.
 
 ### Finding projection
 
+Git change events bypass inline suppression, baseline accounting and Git
+file filtering. Configured exclusions still apply to their head subjects.
+This keeps indirect moves visible without widening the scope for ordinary
+findings in the same file. `ReportCoverage` exposes file coverage separately
+from execution completeness. Active comparisons add `movementComparison`
+to JSON; an incomplete comparison prevents a successful execution verdict.
+
 `FindingProjector` owns the framework-free projection order: annotation
 suppression, configured path exclusion, configured namespace exclusion,
 Baseline ceiling, optional annotation rejoin, and Git scope last. Git scope is

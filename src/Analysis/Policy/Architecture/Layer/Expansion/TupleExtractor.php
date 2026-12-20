@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion;
 
+use Generator;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CapturePattern;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
@@ -19,8 +20,8 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
  * Walks a {@see ClassSet} once and collects the distinct observed binding
  * tuples for a {@see TemplateLayerDefinition}.
  *
- * Its public output is a deduplicated, lexicographically sorted list of
- * binding tuples. Two semantic constraints keep observation aligned with
+ * {@see collect()} returns sorted, distinct binding tuples and reports whether
+ * any lack a certain witness. Two constraints keep observation aligned with
  * runtime matching:
  *
  * - **Exclude during observation.** The template's {@see ExcludeSpec}
@@ -59,19 +60,31 @@ final class TupleExtractor
      * Collects the distinct observed binding tuples for the template, lex-
      * sorted by the template's variable order.
      *
-     * @return list<array<string, string>>
+     * @return array{tuples: list<array<string, string>>, hasProvisionalTuples: bool}
      */
     public function collect(TemplateLayerDefinition $template, ClassSet $classes): array
     {
-        $tuples = self::collectObservedTuples($template, $classes);
+        $observed = [];
+        $certain = [];
+        foreach (self::witnesses($template, $classes) as $outcome => $tuple) {
+            $key = self::tupleKey($tuple);
+            $observed[$key] ??= $tuple;
+            // Any certain witness establishes this binding within this template.
+            $certain[$key] = ($certain[$key] ?? false) || $outcome === CriterionOutcome::Matches;
+        }
 
-        return self::sortTuplesLexicographically($tuples, $template->variables());
+        return [
+            'tuples' => self::sortTuplesLexicographically(array_values($observed), $template->variables()),
+            'hasProvisionalTuples' => \in_array(false, $certain, true),
+        ];
     }
 
     /**
-     * @return list<array<string, string>>
+     * Yield before deduplication: the first witness need not be certain.
+     *
+     * @return Generator<CriterionOutcome, array<string, string>>
      */
-    private static function collectObservedTuples(TemplateLayerDefinition $template, ClassSet $classes): array
+    private static function witnesses(TemplateLayerDefinition $template, ClassSet $classes): Generator
     {
         $membership = $template->membership();
 
@@ -81,11 +94,8 @@ final class TupleExtractor
             // TemplateLayerDefinition's invariant guarantees at least one
             // capture-producing pattern, but defend against future contract
             // drift.
-            return [];
+            return;
         }
-
-        /** @var array<string, array<string, string>> */
-        $observed = [];
 
         foreach ($classes->classes() as $classPath) {
             $context = $classes->contextFor($classPath);
@@ -102,15 +112,11 @@ final class TupleExtractor
                 continue;
             }
 
-            if (!self::admitsBoundTuple($membership, $context, $tuple)) {
-                continue;
+            $outcome = self::boundTupleOutcome($membership, $context, $tuple);
+            if ($outcome !== CriterionOutcome::DoesNotMatch) {
+                yield $outcome => $tuple;
             }
-
-            $key = self::tupleKey($tuple);
-            $observed[$key] ??= $tuple;
         }
-
-        return array_values($observed);
     }
 
     /**
@@ -126,13 +132,20 @@ final class TupleExtractor
      *
      * @param array<string, string> $tuple
      */
-    private static function admitsBoundTuple(MembershipSpec $membership, ClassContext $context, array $tuple): bool
+    private static function boundTupleOutcome(MembershipSpec $membership, ClassContext $context, array $tuple): CriterionOutcome
     {
-        if ($membership->mode === MatchMode::All && !self::admitsNonPatternCriteria($membership, $context)) {
-            return false;
+        $positive = $membership->mode === MatchMode::All
+            ? self::nonPatternOutcome($membership, $context)
+            : CriterionOutcome::Matches;
+        if ($positive === CriterionOutcome::DoesNotMatch || $membership->exclude === null) {
+            return $positive;
         }
 
-        return $membership->exclude === null || !self::excludeRemoves($membership->exclude, $context, $tuple);
+        return match (self::excludeOutcome($membership->exclude, $context, $tuple)) {
+            CriterionOutcome::Matches => CriterionOutcome::DoesNotMatch,
+            CriterionOutcome::Undecidable => CriterionOutcome::Undecidable,
+            CriterionOutcome::DoesNotMatch => $positive,
+        };
     }
 
     /**
@@ -198,7 +211,7 @@ final class TupleExtractor
      * alongside — noisy rather than silent, which is the failure direction this
      * slice chooses.
      */
-    private static function admitsNonPatternCriteria(MembershipSpec $membership, ClassContext $context): bool
+    private static function nonPatternOutcome(MembershipSpec $membership, ClassContext $context): CriterionOutcome
     {
         $evaluation = LayerCriteriaMatcher::evaluate(
             $context,
@@ -210,7 +223,7 @@ final class TupleExtractor
             $membership->extends,
         );
 
-        $outcome = $evaluation->outcome(MatchMode::All, LayerCriteriaMatcher::declaredKindCount(
+        return $evaluation->outcome(MatchMode::All, LayerCriteriaMatcher::declaredKindCount(
             [],
             $membership->suffix,
             $membership->attributes,
@@ -218,8 +231,6 @@ final class TupleExtractor
             $membership->implements,
             $membership->extends,
         ));
-
-        return $outcome !== CriterionOutcome::DoesNotMatch;
     }
 
     /**
@@ -233,18 +244,18 @@ final class TupleExtractor
      * exclude do not support captures and pass through verbatim.
      *
      * An exclude clause the run cannot decide does NOT remove the tuple, for
-     * the reason {@see admitsNonPatternCriteria()} gives.
+     * the reason {@see nonPatternOutcome()} gives.
      *
      * @param array<string, string> $bindings
      */
-    private static function excludeRemoves(ExcludeSpec $exclude, ClassContext $context, array $bindings): bool
+    private static function excludeOutcome(ExcludeSpec $exclude, ClassContext $context, array $bindings): CriterionOutcome
     {
         $substitutedPatterns = array_map(
             static fn(string $pattern): string => CapturePattern::applySubstitution($pattern, $bindings),
             $exclude->patterns,
         );
 
-        return LayerDefinition::excludeOutcome($context, $exclude, $substitutedPatterns) === CriterionOutcome::Matches;
+        return LayerDefinition::excludeOutcome($context, $exclude, $substitutedPatterns);
     }
 
     /**

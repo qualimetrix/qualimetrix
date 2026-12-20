@@ -30,6 +30,9 @@ final readonly class GroupCapture
         if ($declaration->isConfigurationError()) {
             return UncapturedReason::ConfigurationErrorChannel;
         }
+        if ($declaration->isChangeEvent()) {
+            return UncapturedReason::ChangeEventChannel;
+        }
 
         $measurement = GroupMeasurement::fromFindings($group, $declaration->direction === null ? ChannelShape::Occurrence : ChannelShape::Magnitude);
         if (!$measurement->complete()) {

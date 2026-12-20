@@ -22,6 +22,8 @@ External owners use only the contracts in `Contract/`:
 - `LayerPolicyPreparationInterface` is the Run-owned sequential preparation
   boundary. When no layer-policy producer runs, it clears state and does no
   class-universe or template-expansion work.
+- `MovementPreparationInterface` lets Run compare a previous graph with the
+  prepared head, publish an empty or unavailable comparison, and clear results.
 - `ArchitectureChannels` owns the literal channel names, the preparation
   producer names, and their project-scoped subset; it carries no lifecycle.
   `GRAPH_ONLY_PRODUCERS` separately declares whose findings require no numeric
@@ -127,9 +129,18 @@ Architecture/
 │   ├── LayerAssignments.php
 │   ├── LayerPolicyPreparationInterface.php
 │   ├── ResolvedArchitecturePolicyInterface.php
+│   ├── Movement/               # MovementPreparationInterface, MovementSelection, MovementStatus
 │   ├── ShadowExemption.php
 │   ├── UnassignedClassLayerRequirementInterface.php
 │   └── UnmatchedTypeWarningInterface.php
+├── Movement/
+│   ├── MembershipChangeRule.php, MembershipChangeOptions.php
+│   ├── NewDeclarationRule.php, NewDeclarationOptions.php
+│   ├── MovementPreparation.php # Prepared head and previous-side comparison
+│   ├── MovementResults.php    # Current comparison, cleared after rule execution
+│   ├── Comparison/            # Assignments, Comparison, ComparisonResult, MoveObservation, NewObservation
+│   ├── Publication/           # EventPopulation, EventText, HeadSites
+│   └── Pairing/                # DeclarationIndex, Pairing, PairingBasis, PairingEntry, PairingOrigin, PairingResult
 ├── GroupCycle/
 │   ├── GroupCycleFinding.php
 │   ├── GroupCycleOptions.php
@@ -236,16 +247,45 @@ Architecture/
 ├── View/
 │   ├── CoverageMode.php
 │   ├── NamedView.php
+│   ├── ViewBinding.php
 │   ├── ViewDefinition.php
 │   └── ViewSet.php
 └── ArchitecturePolicy.php
 ```
 
 `Configuration/`, `View/`, `Allow/`, `Layer/`, `InternalAccess/`, `GroupCycle/`, `Layer/ClassContext/`, `Layer/Expansion/`,
+`Movement/`, `Movement/Pairing/`, `Movement/Comparison/`, `Movement/Publication/`,
 `LayerAssignment/`, `Observation/`, `LayerEdge/`,
 `LayerViolation/`, `LayerDeclaration/`, `UnassignedClass/`, and the policy coordinator are internal zones of one leaf. The
 manifest-backed Architecture topology test enforces their exact DAG; sibling
 internals are not a public API. The generated qmx projection enforces the leaf owner boundary.
+
+`Movement/Pairing` reserves unique folded names across the whole comparison
+before considering a rename. A rename can pair different names only when
+both files have one declaration of the same kind and neither is already
+paired. Duplicate folded identities invalidate the whole comparison.
+
+`TupleExtractor` records certainty while collecting each template's bindings.
+One certain witness suffices for a binding, regardless of iteration order.
+`LayerExpansionStage` flags views with any solely provisional binding.
+`Assignments` uses these flags without repeating the template walk.
+
+`ArchitecturePolicy` and Run share one `MovementPreparation`. After successful
+preparation with layers, the policy supplies the prepared views, provisional
+names, a weak graph identity and the `ViewBinding` for the same configuration.
+`MovementPreparation::compare()` pairs declarations before binding the previous
+graph with its own install reader. A previous expansion refusal makes the
+comparison unavailable. A head refusal propagates. Both event rules read the
+same `MovementResults`; `clearComparison()` clears only those results so another
+comparison can reuse the head. Policy reset, replacement and every preparation
+attempt discard both the previous head and results before doing any work.
+
+All paired declarations
+participate, including unchanged files affected by a changed ancestor. Only
+selected assertions contribute assignment gaps. A missing winner differs
+from an uncertain one: the former can establish a move into or out of a
+layer, while the latter leaves the comparison partial. A proven new
+declaration can still be published with unknown membership.
 
 ## Configuration and lifecycle
 
@@ -358,7 +398,7 @@ comparable run, exceeding the count breaches the whole group.
 
 `ClassContextFactory` coordinates the run's **class universe** alongside its
 graph and Architecture's external-supertype source
-(`ArchitecturePolicy::prepare()` is the single binding point). It follows a
+(`ViewBinding::bind()` binds each side once). It follows a
 non-analysed link through an exactly placed Composer source file, without
 loading the declaration. An unmapped, unreadable, conditional, or unresolved
 declaration remains a cut: `ClassContext::$declarationAnalysed` says whether
@@ -667,8 +707,9 @@ named after itself. Existing channel publication order is retained.
 
 `UnassignedClass/` owns the separate magnitude producer
 `architecture.unassigned-class`, its mode options and summary. Preparation
-reads `ArchitectureChannels::PRODUCERS` and the final `RuleEnablement::runs`
-answer for each producer. The collector's disjunction permits declaration
+reads `ArchitectureChannels::HEAD_PRODUCERS` and the final `RuleEnablement::runs`
+answer for each producer. Git movement requires a separate active comparison
+request. The collector's disjunction permits declaration
 judgement when the forbidden-edge and unassigned-class consumers are disabled.
 
 `UnassignedClassLayerRequirement` rejects a merged configuration with an enabled

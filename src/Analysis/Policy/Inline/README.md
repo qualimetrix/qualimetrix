@@ -240,6 +240,14 @@ channel-level admission happen before the ban. Blanket `*` or a bare file direct
 Effective/Inert against the real produced findings, while matching continues
 to exclude those banned channels and configuration errors.
 
+Git change events are outside inline control. An exact event selector or a
+prefix matching only events at the requested level is refused. Mixed prefixes
+and blanket controls still reach ordinary findings. Reporting passes only
+inline candidates to `SuppressionFilter`; usage independently excludes events
+from hits, producer activity and evidence gaps. Name hints omit events.
+Both threshold sweeps exclude events from the original and repeated results,
+so a comparison available only in the original run cannot change a verdict.
+
 There are five effects: Effective, Overrun, Inert, Unmeasured and Refused.
 Disabled producers, incomplete subject coverage and masked thresholds can
 leave sites unmeasured. An unmeasured suppression prevents a smaller unused

@@ -101,7 +101,7 @@ final class ChannelPresentationCoverageTest extends TestCase
         self::assertCount(
             ChannelUniverseCoverageTest::DECLARED_CHANNEL_COUNT + \count(ComputedMetricDefaults::getDefaults()),
             $channels,
-            'The universe should now report the 52 static channels plus the 6 built-in computed/health definitions.',
+            'The universe should report all static channels plus the 6 built-in computed/health definitions.',
         );
 
         $missing = [];

@@ -65,13 +65,19 @@ discovery, parsing, dependency traversal and declaration registration.
 Exact private composition bindings and named public consumers remain manifest
 entries rather than wildcard visibility.
 
-`DependencyModelConfigurator` binds DependencyModel's
-`ExternalClassSpellingInterface` to Composer's `InstalledExternalClassSpelling`.
-It uses the same stateless `DeclaredSupertypeReader` as Architecture's external
-facts binding. Placement and directory listings share the captured install
-anchor; `pointAt()` refreshes that snapshot. Parsed external facts are not a
-shared memo: the reader can parse again, while Architecture's factory memo
-belongs to its own prepared run.
+`DependencyModelConfigurator` delegates installed facts to
+`Composer/InstalledDeclarationsConfigurator` before registering the ordinary
+graph builder. This binds DependencyModel's `ExternalClassSpellingInterface`
+to `Composer/Declaration/InstalledExternalClassSpelling`.
+It uses the same `DeclaredSupertypeReader` as Architecture's external facts
+binding. Placement and directory listings share the captured install anchor;
+`pointAt()` refreshes that snapshot. Ordinary reads can parse again.
+During a movement comparison, `ComparedInstall` shares exact placements and
+unmasked answers across the two graph builders. `movement.previous_supertypes`
+creates a non-shared reader on demand. Ending the comparison releases that
+reader, its parser, the source mask and the table of external facts.
+Only `movement.previous_graph_builder` uses `movement.previous_spelling`.
+`DesignConfigurator` anchors their shared map through `Declaration/DeclaredParentReader`.
 
 `ArchitectureConfigurator` binds preparation, assignment inspection and the pure
 `UnmatchedTypeWarningInterface` query to the same policy instance. Run requires

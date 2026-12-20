@@ -51,6 +51,15 @@ final readonly class UnmatchedExcludeAudit
         );
     }
 
+    public function result(
+        ProjectScopeJudgement $scope,
+        AbsolutePath $projectRoot,
+        JudgedPopulation $population,
+        ChannelPublication $publication,
+    ): ExcludeAuditResult {
+        return new ExcludeAuditResult($this->findings($scope, $projectRoot), $population, $publication);
+    }
+
     /** @return list<Finding> */
     public function findings(ProjectScopeJudgement $scope, AbsolutePath $projectRoot): array
     {

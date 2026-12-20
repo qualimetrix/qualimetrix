@@ -130,6 +130,12 @@ final readonly class BaselineUpdater
         $refusal = null;
         $capture = new GroupCapture($this->declarations);
         foreach ($baseline->entries as $entry) {
+            if ($this->declarations->declarationFor($entry->identity->channel)?->isChangeEvent() === true) {
+                $entries[] = $entry;
+                $outcomes[] = BaselineEntryUpdateOutcome::skipped($entry->identity, 'change-event-channel');
+
+                continue;
+            }
             [$written, $outcome, $entryRefusal] = $this->recordEntry($entry, $groups[$entry->identity->key()] ?? null, $baseline, $coverage, $judgement, $tightening, $capture);
             if ($written !== null) {
                 $entries[] = $written;

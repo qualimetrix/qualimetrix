@@ -328,6 +328,7 @@ final class ChannelDeclarationTest extends TestCase
             ->selectedAs(ChannelSelectionRole::Selectable)->withoutConfiguredWarningBoundary()
             ->readingRunEvidence()->withGates();
         self::assertTrue($site->isAggregateSite());
+        self::assertFalse($site->isChangeEvent());
         self::assertTrue($site->readsRunEvidence);
         self::assertSame([SymbolLevel::Class_], $site->levels);
         self::assertFalse($site->usesProducerWarningBoundary);
@@ -336,6 +337,32 @@ final class ChannelDeclarationTest extends TestCase
         self::assertNull($site->judges);
         $this->expectException(LogicException::class);
         $site->asConfigurationError();
+    }
+
+    #[Test]
+    public function itPreservesChangeEventsAcrossCopiesAndRefusesValidatorClassification(): void
+    {
+        $event = ChannelDeclaration::changeEvent();
+        $copy = $event->describedAs('Changed assignment.')
+            ->selectedAs(ChannelSelectionRole::Selectable)->withoutConfiguredWarningBoundary()
+            ->readingRunEvidence()->withGates();
+
+        foreach ([$event, $copy] as $declaration) {
+            self::assertTrue($declaration->isChangeEvent());
+            self::assertTrue($declaration->readsRunEvidence);
+            self::assertSame([SymbolLevel::Class_], $declaration->levels);
+            self::assertSame(ChannelSelectionRole::Selectable, $declaration->selectionRole);
+            self::assertFalse($declaration->usesProducerWarningBoundary);
+            self::assertFalse($declaration->isAggregateSite());
+            self::assertFalse($declaration->isConfigurationError());
+            self::assertNull($declaration->direction);
+            self::assertNull($declaration->judges);
+        }
+
+        self::assertFalse(ChannelDeclaration::occurrence(SymbolLevel::Class_)->readingRunEvidence()->isChangeEvent());
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('cannot declare a change event');
+        $copy->asConfigurationError();
     }
 
 }

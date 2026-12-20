@@ -98,7 +98,7 @@ bin/qmx check src/ --report=git:abc1234..HEAD
 ```
 
 !!! note
-    `--report` preserves the selected analysis paths and filters publication only. Scope is established by actual analysis, not by the Git filter.
+    `--report` preserves the selected analysis paths. With architecture views it can also compare layer membership. The generated hook passes individual paths to `check`; use `--report=git:staged` explicitly for this comparison.
 
 ---
 
@@ -118,6 +118,71 @@ See the channel list and measured questions under
 [Project scope](output-formats.md#project-scope-in-every-format).
 Namespace queries do not read source through file links.
 
+## Comparing layer membership { #movement }
+
+With declared views, Git reports check [membership changes](../rules/architecture.md#membership-change)
+by default. You can also request [new declarations](../rules/architecture.md#new-declaration).
+Both events survive `--report-strict`. Deleting a parent can change a child's
+layer in an untouched file. Only the event bypasses the file filter; other
+findings in that file and namespace gain no visibility.
+
+If you change a declaration's qualified name and rewrite its file so Git
+reports a deletion and an addition, the default rule cannot pair the two.
+Enable `rules.architecture.new-declaration.report_new: true` to review
+the new declaration separately.
+
+Without a Git report, declared views or an active event rule there is no
+comparison or status. Baseline commands, `directives`, `graph:export` and
+`debug:layer-assignment` never request it.
+
+The comparison measures **the selected PHP changes in the analysed working
+context**. `staged` compares HEAD (empty tree before the first commit) to
+the index. Literal `HEAD` compares HEAD to tracked working files. `A` means
+`A..HEAD`, `A..B` compares the commits directly and `A...B` starts at their
+merge base. Qualimetrix checks changed right-side bytes, restores previous
+source facts from Git blobs and applies today's roots, exclusions, generated
+file policy, views and Composer installation to both sides. A policy-only
+edit cannot show a historical reassignment.
+
+Files outside the delta retain their working contents. An unstaged edit to
+a child can affect the result; a missing unchanged child can escape it.
+There is no atomic snapshot of concurrent edits or comparison of two full
+historical trees. For reproducible CI, fetch the base, check out the right
+commit in isolation, install its dependencies and keep the tree stable.
+
+Read the [comparison status](output-formats.md#movement-status) even with zero findings:
+
+- `complete`: all selected questions answered, including an empty in-scope diff.
+- `partial`: some pairings or assignments are uncertain. Review the reported
+  paths and layer criteria. Reliable events remain visible.
+- `unavailable`: no events. Check for partial staging, line-ending conversion,
+  a recreated deletion, duplicate qualified names, missing or unparseable old
+  blobs (16 MiB per blob limit), incomplete collection or conflicting autoload
+  evidence. Git's configured path listing and explicit rename detection must
+  agree on present and lost PHP paths.
+
+Unchanged files also affect completeness. For example, two declarations
+with the same qualified name in untouched files can make the comparison
+`unavailable`. A template instance supported only by uncertain matches
+can leave every pair in its view undecided, even for an unrelated edit.
+An unresolved parent can also make an untouched class's layer uncertain.
+If Composer resolves a current class through a protected project file,
+the comparison reports `install-conflict`. This includes excluded generated
+files and changed PHP paths under the project root, even a tracked vendor
+file outside the selected source directories.
+
+**CI migration:** `partial` and `unavailable` exit **4** in every format,
+even with `--quiet` or `--fail-on=none`. Ordinary findings remain useful;
+absence of moves is unproven. Invalid Git input still exits 3. To skip the
+comparison, disable both producers (disabling just moves suffices by default):
+
+```bash
+bin/qmx check src/ --report=git:staged --disable-rule=architecture.membership-change --disable-rule=architecture.new-declaration
+```
+
+When rolling back the CLI, remove these selectors and any configuration for
+the two rules at the same time. Earlier versions reject unknown rules.
+
 ## Changed lines
 
 For `--report=git:…`, text and summary append `[new]` to findings on added
@@ -130,6 +195,10 @@ The marker describes the precise primary location. A formatting edit can
 mark an existing problem, and changing another file can introduce a problem
 on an untouched line. Declaration hints, related locations and configuration
 errors never establish a match.
+
+A new declaration can have a precise site. A move always points to the
+current declaration for context, even when that line changed. Missing line
+evidence alone does not make the membership comparison incomplete.
 
 Analysis reads the working files even for `staged` and historical ranges.
 If the analysed bytes differ from the right side of the diff, the file gets

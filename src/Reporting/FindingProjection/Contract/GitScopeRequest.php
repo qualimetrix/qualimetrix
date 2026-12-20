@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Reporting\FindingProjection\Contract;
 
+use Qualimetrix\Analysis\Run\Contract\Movement\MovementRequest;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 
@@ -19,5 +20,6 @@ final readonly class GitScopeRequest
         public bool $includeParentNamespaces,
         public array $paths,
         public array $candidates = [],
+        public ?MovementRequest $movement = null,
     ) {}
 }

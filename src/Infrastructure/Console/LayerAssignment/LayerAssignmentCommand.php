@@ -252,7 +252,7 @@ final class LayerAssignmentCommand extends Command
         $enablement = $configuration->enablement
             ?? throw new LogicException('debug:layer-assignment requires analysis preflight with completed finding enablement.');
 
-        return array_filter(ArchitectureChannels::PRODUCERS, $enablement->runs(...));
+        return array_filter(ArchitectureChannels::HEAD_PRODUCERS, $enablement->runs(...));
     }
 
 }

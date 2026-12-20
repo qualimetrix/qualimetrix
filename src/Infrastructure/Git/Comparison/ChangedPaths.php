@@ -108,6 +108,14 @@ final class ChangedPaths
         return $this->present;
     }
 
+    public function needsVersion(DiffRecord $pair): bool
+    {
+        $right = $pair->right;
+
+        return $right !== null && $right->id === null && isset($this->present[$right->path])
+            && \in_array($right->mode, ['100644', '100755'], true);
+    }
+
     /**
      * @param list<DiffRecord> $pairs
      *

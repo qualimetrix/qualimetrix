@@ -163,6 +163,12 @@ final readonly class BaselineEntryParser
         $declaration = $this->acceptanceDeclaration($identity);
         $entry = self::entryFromValues($identity, $values);
         self::assertShape($entry, $declaration);
+        if ($declaration->isChangeEvent()) {
+            throw new BaselineEntryRejection(
+                InertEntryReason::ChangeEventChannel,
+                'the event describes only the selected Git comparison',
+            );
+        }
 
         return $entry;
     }

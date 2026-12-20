@@ -9,7 +9,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 /**
  * Output of {@see LayerExpansionStage::expand()}.
  *
- * Carries two pieces of information consumed downstream:
+ * Carries three observations per view:
  *
  * 1. {@see expandedLayers} — the fully resolved declaration-order list of
  *    {@see LayerDefinition} instances that {@see \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry}
@@ -23,6 +23,9 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
  *    during expansion. {@see \Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule}
  *    drains this list into one {@code architecture.empty-template} warning
  *    diagnostic per template name at the end of the run.
+ *
+ * 3. {@see hasProvisionalTuples} — at least one instance lacks a certain
+ *    witness, so movement comparison cannot rely on this view's precedence.
  *
  * Consumed by
  * {@see \Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy::prepare()}
@@ -41,6 +44,7 @@ final readonly class LayerExpansionResult
     public function __construct(
         public array $expandedLayers,
         public array $emptyTemplateNames,
+        public bool $hasProvisionalTuples = false,
     ) {}
 
     /**

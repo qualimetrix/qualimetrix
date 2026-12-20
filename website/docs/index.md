@@ -14,7 +14,7 @@
 - **Modern PHP** — built for PHP 8.4, leveraging php-parser v5
 - **CI/CD ready** — text, JSON, Checkstyle, SARIF, and GitLab Code Quality output formats
 - **Baseline support** — ignore known issues, focus on new code quality
-- **Git integration** — analyze only changed or staged files
+- **Git integration** — focus reports on changed files and review [layer changes](usage/git-integration.md#movement)
 
 ## Quick Example
 
@@ -28,7 +28,7 @@ vendor/bin/qmx check src/
 # Use with git pre-commit hook
 vendor/bin/qmx hook:install
 
-# Report only violations from changed files
+# Review changes against main
 vendor/bin/qmx check src/ --report=git:main..HEAD
 ```
 

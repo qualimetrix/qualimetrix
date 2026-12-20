@@ -87,7 +87,7 @@ final class TupleExtractorTest extends TestCase
             new ClassContextFactory(),
         );
 
-        self::assertSame([['module' => 'Order']], $this->extractor->collect($template, $unbound));
+        self::assertSame([['module' => 'Order']], $this->extractor->collect($template, $unbound)['tuples']);
     }
 
     #[Test]
@@ -104,7 +104,7 @@ final class TupleExtractorTest extends TestCase
             'App\\Module\\Order\\Domain\\C',
         ]);
 
-        $tuples = $this->extractor->collect($template, $classes);
+        $tuples = $this->extractor->collect($template, $classes)['tuples'];
 
         self::assertSame(
             [
@@ -151,7 +151,7 @@ final class TupleExtractorTest extends TestCase
             'App\\WidgetsLtd\\Module\\Reports\\Domain\\C',
         ]);
 
-        $tuples = $this->extractor->collect($template, $classes);
+        $tuples = $this->extractor->collect($template, $classes)['tuples'];
 
         self::assertCount(3, $tuples);
         // Sort order is by (module, tenant) per variable order (sorted alphabetically),
@@ -177,7 +177,7 @@ final class TupleExtractorTest extends TestCase
             $this->extractor->collect(
                 $template,
                 self::classSet(['App\\Company\\Product\\Module\\Order\\Domain\\Entity']),
-            ),
+            )['tuples'],
         );
     }
 
@@ -191,7 +191,7 @@ final class TupleExtractorTest extends TestCase
 
         $classes = self::classSet(['App\\Module\\Order\\Domain\\A']);
 
-        self::assertSame([], $this->extractor->collect($template, $classes));
+        self::assertSame(['tuples' => [], 'hasProvisionalTuples' => false], $this->extractor->collect($template, $classes));
     }
 
     #[Test]
@@ -202,7 +202,7 @@ final class TupleExtractorTest extends TestCase
             new MembershipSpec(patterns: ['App\\Module\\{module}\\Domain\\**']),
         );
 
-        $tuples = $this->extractor->collect($template, self::classSet([]));
+        $tuples = $this->extractor->collect($template, self::classSet([]))['tuples'];
 
         self::assertSame([], $tuples);
     }
@@ -226,7 +226,7 @@ final class TupleExtractorTest extends TestCase
             'App\\OtherRoot\\Order\\Domain\\B',  // capture pattern would not match anyway
         ]);
 
-        $tuples = $this->extractor->collect($template, $classes);
+        $tuples = $this->extractor->collect($template, $classes)['tuples'];
 
         self::assertSame([['module' => 'Order']], $tuples);
     }
@@ -252,7 +252,7 @@ final class TupleExtractorTest extends TestCase
             'App\\Module\\Audit\\Domain\\AuditRepository',  // pattern only — under `all`, no tuple
         ]);
 
-        $tuples = $this->extractor->collect($template, $classes);
+        $tuples = $this->extractor->collect($template, $classes)['tuples'];
 
         self::assertSame([['module' => 'Order']], $tuples);
     }
@@ -271,7 +271,7 @@ final class TupleExtractorTest extends TestCase
 
         self::assertSame(
             [['module' => 'Order']],
-            $this->extractor->collect($template, self::classSetWithMemberAttribute('App\\Module\\Order\\Controller', 'App\\Route')),
+            $this->extractor->collect($template, self::classSetWithMemberAttribute('App\\Module\\Order\\Controller', 'App\\Route'))['tuples'],
         );
     }
 
@@ -288,7 +288,7 @@ final class TupleExtractorTest extends TestCase
 
         self::assertSame(
             [],
-            $this->extractor->collect($template, self::classSetWithMemberAttribute('App\\Module\\Order\\Controller', 'App\\Internal')),
+            $this->extractor->collect($template, self::classSetWithMemberAttribute('App\\Module\\Order\\Controller', 'App\\Internal'))['tuples'],
         );
     }
 
@@ -314,7 +314,7 @@ final class TupleExtractorTest extends TestCase
             'App\\Module\\Audit\\Domain\\AuditRepository',  // captures `Audit` even though suffix fails
         ]);
 
-        $tuples = $this->extractor->collect($template, $classes);
+        $tuples = $this->extractor->collect($template, $classes)['tuples'];
 
         self::assertSame(
             [
@@ -345,7 +345,7 @@ final class TupleExtractorTest extends TestCase
             'App\\AcmeCorp\\Module\\Order\\Domain\\A',
         ]);
 
-        $tuples = $this->extractor->collect($template, $classes);
+        $tuples = $this->extractor->collect($template, $classes)['tuples'];
 
         self::assertCount(1, $tuples);
         self::assertSame('AcmeCorp', $tuples[0]['tenant']);
@@ -371,7 +371,7 @@ final class TupleExtractorTest extends TestCase
             'App\\AcmeCorp\\Module\\Order\\InfraThing\\A',
         ]);
 
-        $tuples = $this->extractor->collect($template, $classes);
+        $tuples = $this->extractor->collect($template, $classes)['tuples'];
 
         self::assertSame([], $tuples);
     }
@@ -403,7 +403,7 @@ final class TupleExtractorTest extends TestCase
             'App\\Module\\Inventory\\Domain\\Stock',                  // not excluded
         ]);
 
-        $tuples = $this->extractor->collect($template, $classes);
+        $tuples = $this->extractor->collect($template, $classes)['tuples'];
 
         // Only Inventory survives — Order's only candidate is excluded, so
         // no tuple for `m=Order` should be observed.
@@ -431,7 +431,7 @@ final class TupleExtractorTest extends TestCase
             'App\\Module\\Inventory\\Domain\\Stock',                  // kept
         ]);
 
-        $tuples = $this->extractor->collect($template, $classes);
+        $tuples = $this->extractor->collect($template, $classes)['tuples'];
 
         self::assertSame(
             [
@@ -460,7 +460,7 @@ final class TupleExtractorTest extends TestCase
             'App\\Module\\Audit\\AuditTrail',          // kept
         ]);
 
-        $tuples = $this->extractor->collect($template, $classes);
+        $tuples = $this->extractor->collect($template, $classes)['tuples'];
 
         self::assertSame([['m' => 'Audit']], $tuples);
     }
@@ -489,7 +489,7 @@ final class TupleExtractorTest extends TestCase
             'App\\Module\\Audit\\AuditProxy',                       // only suffix matches — kept
         ]);
 
-        $tuples = $this->extractor->collect($template, $classes);
+        $tuples = $this->extractor->collect($template, $classes)['tuples'];
 
         self::assertSame(
             [
@@ -518,7 +518,7 @@ final class TupleExtractorTest extends TestCase
             'App\\Module\\Audit\\AuditTrail',
         ]);
 
-        $tuples = $this->extractor->collect($template, $classes);
+        $tuples = $this->extractor->collect($template, $classes)['tuples'];
 
         self::assertSame([['m' => 'Audit']], $tuples);
     }

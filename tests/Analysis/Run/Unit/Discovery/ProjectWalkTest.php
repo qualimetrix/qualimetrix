@@ -32,9 +32,16 @@ use Qualimetrix\Analysis\Run\Discovery\GeneratedFileFilter;
 use Qualimetrix\Analysis\Run\Discovery\ProjectFiles;
 use Qualimetrix\Analysis\Run\Discovery\ProjectWalk;
 use Qualimetrix\Analysis\Run\Discovery\RemovedNamespaceSurvey;
+use Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection;
+use Qualimetrix\Analysis\Run\Discovery\Selection\FileAliases;
+use Qualimetrix\Analysis\Run\Discovery\Selection\RootAddresses;
+use Qualimetrix\Analysis\Run\Discovery\Selection\RootCapture;
+use Qualimetrix\Analysis\Run\Discovery\Selection\SelectedSources;
+use Qualimetrix\Analysis\Run\Discovery\Selection\SelectionRoots;
 use Qualimetrix\Analysis\Run\Discovery\WalkedProject;
 use Qualimetrix\Analysis\Run\Discovery\WalkRequest;
 use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Pattern\PathPattern;
 use Qualimetrix\Core\Pattern\SelectorDefinition;
 use Qualimetrix\Core\Pattern\SelectorKind;
@@ -44,6 +51,12 @@ use SplFileInfo;
 
 #[CoversClass(ProjectWalk::class)]
 #[CoversClass(ProjectFiles::class)]
+#[CoversClass(CandidateSelection::class)]
+#[CoversClass(RootAddresses::class)]
+#[CoversClass(SelectionRoots::class)]
+#[CoversClass(FileAliases::class)]
+#[CoversClass(RootCapture::class)]
+#[CoversClass(SelectedSources::class)]
 final class ProjectWalkTest extends TestCase
 {
     private string $root;
@@ -483,6 +496,14 @@ final class ProjectWalkTest extends TestCase
         ));
 
         self::assertSame(['A.php'], array_map(static fn(SplFileInfo $file): string => $file->getFilename(), $result->eligibleFiles));
+        self::assertNotNull($result->candidates->sources);
+        $roots = $result->candidates->sources->roots;
+        self::assertTrue($roots->aliasesMatch());
+        self::assertNull($roots->admits(RelativePath::fromString('src/Alias.php')));
+        self::assertNull($roots->admits(RelativePath::fromString('src/A.php')));
+        unlink($this->root . '/src/Alias.php');
+        symlink($this->root . '/src/Legacy/Old/O.php', $this->root . '/src/Alias.php');
+        self::assertFalse($roots->aliasesMatch());
     }
 
     #[Test]
@@ -506,6 +527,199 @@ final class ProjectWalkTest extends TestCase
             static fn(SplFileInfo $file): string => $file->getFilename(),
             $result->eligibleFiles,
         ));
+        self::assertNotNull($result->candidates->sources);
+        $roots = $result->candidates->sources->roots;
+        self::assertFalse($roots->confirmedBy(['src/Second.php' => realpath($this->root . '/src/A.php'), 'src/First.php' => false]));
+        self::assertTrue($roots->aliasesMatch());
+        foreach (['First.php', 'Second.php', 'A.php'] as $name) {
+            self::assertNull($roots->admits(RelativePath::fromString('src/' . $name)));
+        }
+        self::assertTrue($roots->admits(RelativePath::fromString('src/Hard.php')));
+        self::assertFalse($roots->admits(RelativePath::fromString('src/Other.php')));
+        unlink($this->root . '/src/Second.php');
+        symlink($this->root . '/src/Hard.php', $this->root . '/src/Second.php');
+        self::assertFalse($roots->aliasesMatch());
+        self::assertNull($roots->admits(RelativePath::fromString('src/A.php')));
+    }
+
+    #[Test]
+    public function itConfirmsOnePublishedLinkAndRechecksBothOriginalRoutesInEitherOrder(): void
+    {
+        $alias = $this->root . '/Alias';
+        $direct = $this->root . '/src/L.php';
+        $indirect = $alias . '/L.php';
+        symlink($this->root . '/src', $alias);
+        symlink($this->root . '/src/A.php', $direct);
+        symlink($this->root . '/src/A.php', $this->root . '/src/Legacy/L.php');
+        $files = new ProjectFiles(new ProjectWalk(new EntryInspector()), new GeneratedFileFilter());
+        $snapshots = [];
+        foreach ([[$direct, $indirect], [$indirect, $direct]] as $paths) {
+            $run = $this->configuration($paths, [], false);
+            $walked = $files->select($run);
+            self::assertCount(1, $walked);
+            self::assertSame($paths[0], $walked[0]->getPathname());
+            $result = $files->discover($run);
+            self::assertSame(1, $result->candidates->count);
+            $sources = $result->candidates->sources;
+            self::assertNotNull($sources);
+            self::assertSame(['src/L.php'], array_keys($sources->files));
+            self::assertSame([$sources->files['src/L.php']], $result->eligibleFiles);
+            self::assertTrue($sources->roots->aliasesMatch());
+            self::assertNull($sources->roots->admits(RelativePath::fromString('src/A.php')));
+            $snapshots[] = $sources->roots;
+        }
+
+        unlink($alias);
+        symlink($this->root . '/src/Legacy', $alias);
+        foreach ($snapshots as $roots) {
+            self::assertFalse($roots->aliasesMatch());
+        }
+    }
+
+    #[Test]
+    public function itShadowsOnlyTheNameOfAnExcludedFileLink(): void
+    {
+        $link = $this->root . '/src/L.php';
+        symlink($this->root . '/src/A.php', $link);
+        $exclude = $this->selector(SelectorKind::Exact, 'src/L.php', ConfigurationSource::ConfigFile);
+        $files = new ProjectFiles(new ProjectWalk(new EntryInspector()), new GeneratedFileFilter());
+        $result = $files->discover($this->configuration([$link, $this->root . '/src/A.php'], [$exclude], false));
+
+        self::assertSame(1, $result->candidates->count);
+        $sources = $result->candidates->sources;
+        self::assertNotNull($sources);
+        self::assertSame(['src/A.php'], array_keys($sources->files));
+        self::assertTrue($sources->roots->admits(RelativePath::fromString('src/A.php')));
+        self::assertNull($sources->roots->admits(RelativePath::fromString('src/L.php')));
+        self::assertFalse($sources->roots->confirmedBy(['src/L.php' => realpath($link)]));
+        unlink($link);
+        self::assertFalse($sources->roots->aliasesMatch());
+    }
+
+    #[Test]
+    public function itCapturesTheAliasTargetBeforeGeneratedPolicyRuns(): void
+    {
+        symlink($this->root . '/src/A.php', $this->root . '/Alias.php');
+        $filter = new class implements GeneratedFileFilterInterface {
+            public function isGenerated(SplFileInfo $file): ?bool
+            {
+                unlink($file->getPathname());
+                symlink($file->getPath() . '/src/Legacy/Old/O.php', $file->getPathname());
+
+                return true;
+            }
+        };
+        $result = (new ProjectFiles(new ProjectWalk(new EntryInspector()), $filter))
+            ->discover($this->configuration([$this->root . '/Alias.php'], [], false));
+
+        self::assertSame([], $result->eligibleFiles);
+        $sources = $result->candidates->sources;
+        self::assertNotNull($sources);
+        self::assertSame(['Alias.php'], array_keys($sources->files));
+        self::assertNull($sources->roots->admits(RelativePath::fromString('src/A.php')));
+        self::assertFalse($sources->roots->aliasesMatch());
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function provideAliasedRoots(): iterable
+    {
+        yield 'named directory link' => ['Alias'];
+        yield 'intermediate link to a directory' => ['Alias/sub'];
+        yield 'intermediate link to a regular file' => ['Alias/sub/A.php'];
+    }
+
+    #[Test]
+    #[DataProvider('provideAliasedRoots')]
+    public function itRechecksEveryNamedSpellingEvenWhenAnotherRootSelectsTheSameFile(string $input): void
+    {
+        foreach (['first', 'second'] as $directory) {
+            mkdir($this->root . '/' . $directory . '/sub', 0777, true);
+            file_put_contents($this->root . '/' . $directory . '/sub/A.php', '<?php');
+        }
+        $alias = $this->root . '/Alias';
+        symlink($this->root . '/first', $alias);
+        $files = new ProjectFiles(new ProjectWalk(new EntryInspector()), new GeneratedFileFilter());
+        $result = $files->discover($this->configuration([$this->root . '/first', $this->root . '/' . $input], [], false));
+
+        $sources = $result->candidates->sources;
+        self::assertNotNull($sources);
+        self::assertSame(['first/sub/A.php'], array_keys($sources->files));
+        $roots = $sources->roots;
+        self::assertTrue($roots->aliasesMatch());
+        unlink($alias);
+        symlink($this->root . '/second', $alias);
+        self::assertFalse($roots->aliasesMatch());
+        self::assertTrue($roots->admits(RelativePath::fromString('first/sub/A.php')));
+        self::assertFalse($roots->admits(RelativePath::fromString('second/sub/A.php')));
+    }
+
+    #[Test]
+    public function itDistinguishesAnEmptySelectionFromUnavailableReplay(): void
+    {
+        mkdir($this->root . '/empty');
+        symlink($this->root . '/gone.php', $this->root . '/broken.php');
+        $files = new ProjectFiles(new ProjectWalk(new EntryInspector()), new GeneratedFileFilter());
+        $empty = $files->discover($this->configuration([$this->root . '/empty'], [], false));
+        self::assertSame(0, $empty->candidates->count);
+        self::assertNotNull($empty->candidates->sources);
+        self::assertSame([], $empty->candidates->sources->files);
+        self::assertTrue($empty->candidates->sources->roots->admits(RelativePath::fromString('empty/deleted.php')));
+
+        $unknown = $files->discover($this->configuration([$this->root . '/broken.php', $this->root . '/src/A.php'], [], false));
+        self::assertSame(1, $unknown->candidates->count);
+        self::assertNull($unknown->candidates->sources);
+        self::assertCount(1, $unknown->skippedEntries);
+        self::assertCount(1, $unknown->eligibleFiles);
+    }
+
+    #[Test]
+    public function itReplaysTheWalkForMissingFilesFromEachNamedBase(): void
+    {
+        mkdir($this->root . '/vendor/pkg/vendor', 0777, true);
+        mkdir($this->root . '/src/Dir.php');
+        mkdir($this->root . '/src2');
+        symlink($this->root . '/src', $this->root . '/Alias');
+        $names = [
+            'src/.php', 'src/Upper.PHP', 'src/Legacy/Old/O.php', 'src/Dir.php/D.php',
+            'vendor/pkg/V.php', 'vendor/pkg/vendor/N.php', 'src/A.php', 'src2/X.php',
+        ];
+        foreach ($names as $name) {
+            file_put_contents($this->root . '/' . $name, '<?php');
+        }
+        $files = new ProjectFiles(new ProjectWalk(new EntryInspector()), new GeneratedFileFilter());
+        $exclude = $this->selector(SelectorKind::Exact, 'src/Legacy', ConfigurationSource::ConfigFile);
+        $cases = [
+            [[''], ['src/.php', 'src/Dir.php/D.php', 'src/A.php', 'src2/X.php']],
+            [['/Alias'], ['src/.php', 'src/Dir.php/D.php', 'src/A.php']],
+            [['/src/Legacy'], []],
+            [['/src/Dir.php'], ['src/Dir.php/D.php']],
+            [['/src/A.php'], ['src/A.php']],
+            [['/vendor/pkg/vendor/N.php'], ['vendor/pkg/vendor/N.php']],
+            [['', '/vendor/pkg', '/src/Legacy/Old'], ['src/.php', 'src/Dir.php/D.php', 'src/A.php', 'src2/X.php', 'vendor/pkg/V.php', 'src/Legacy/Old/O.php']],
+        ];
+        $snapshots = [];
+        foreach ($cases as [$suffixes, $expected]) {
+            $paths = array_map(fn(string $suffix): string => $this->root . $suffix, $suffixes);
+            $result = $files->discover($this->configuration($paths, [$exclude], false));
+            $sources = $result->candidates->sources;
+            self::assertNotNull($sources);
+            self::assertEqualsCanonicalizing($expected, array_keys($sources->files));
+            self::assertTrue($sources->roots->aliasesMatch());
+            $snapshots[] = $sources;
+        }
+        foreach ($names as $name) {
+            unlink($this->root . '/' . $name);
+        }
+        foreach ($snapshots as $snapshot) {
+            foreach ($names as $name) {
+                self::assertSame(isset($snapshot->files[$name]), $snapshot->roots->admits(RelativePath::fromString($name)), $name);
+            }
+        }
+        self::assertTrue($snapshots[1]->roots->aliasesMatch());
+        self::assertFalse($snapshots[4]->roots->aliasesMatch());
+        self::assertFalse($snapshots[1]->roots->admits(RelativePath::fromString('Alias/A.php')));
+        self::assertFalse($snapshots[3]->roots->admits(RelativePath::fromString('src/Dir.php')));
+        self::assertFalse($snapshots[4]->roots->admits(RelativePath::fromString('src/A.php/X.php')));
     }
 
     #[Test]
@@ -519,6 +733,7 @@ final class ProjectWalkTest extends TestCase
         )));
 
         self::assertSame([], $walked->candidates);
+        self::assertNull($walked->selectionRoots);
         self::assertSame(['First.php', 'Second.php'], array_map(
             static fn($skip): string => basename($skip->path->value()),
             $walked->skipped,

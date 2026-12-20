@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Policy\Architecture\Integration;
 
-use Override;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -26,43 +25,6 @@ final class GitMembershipTest extends TestCase
     private const string ROOT = __DIR__ . '/../Fixtures/ControlCases/';
     private const string CHANNEL = 'architecture.layer-violation';
     private const string TARGET = 'class:App\Orders\SurchargeRule';
-
-    /** @var array<string, string> */
-    private array $inheritedGit = [];
-
-    /** @var array<string, mixed> */
-    private array $inheritedEnv = [];
-
-    #[Override]
-    protected function setUp(): void
-    {
-        // Hooks can export absolute repository and index paths. Keep the
-        // bootstrap's maintenance settings for both Git and the CLI.
-        foreach ([
-            'GIT_DIR', 'GIT_COMMON_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE',
-            'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES',
-            'GIT_NAMESPACE', 'GIT_QUARANTINE_PATH',
-        ] as $name) {
-            if (\array_key_exists($name, $_ENV)) {
-                $this->inheritedEnv[$name] = $_ENV[$name];
-                unset($_ENV[$name]);
-            }
-            $value = getenv($name);
-            if ($value !== false) {
-                $this->inheritedGit[$name] = $value;
-                self::assertTrue(putenv($name));
-            }
-        }
-    }
-
-    #[Override]
-    protected function tearDown(): void
-    {
-        $_ENV = $this->inheritedEnv + $_ENV;
-        foreach ($this->inheritedGit as $name => $value) {
-            putenv($name . '=' . $value);
-        }
-    }
 
     #[Test]
     public function itMarksOnlyTheAddedC6bSiteIndependentlyOfBaselinePromotion(): void
@@ -93,7 +55,9 @@ final class GitMembershipTest extends TestCase
 
         file_put_contents($file, "\n// unstaged\n", \FILE_APPEND);
         $mismatch = $run->run($repo, 'qmx.yaml', $baseline);
-        self::assertSame(2, $mismatch->exitCode);
+        self::assertSame(4, $mismatch->exitCode, $mismatch->stderr);
+        self::assertSame('unavailable', $mismatch->comparison['status'] ?? null);
+        self::assertSame(['current-version-mismatch' => 1], $mismatch->comparison['reasons']);
         self::assertCount(2, $mismatch->diagnostics);
         self::assertSame([], array_column($mismatch->diagnostics, 'changed'));
         self::assertStringContainsString('Changed lines could not be verified', $mismatch->stderr);
@@ -115,13 +79,14 @@ final class GitMembershipTest extends TestCase
 
         file_put_contents($file, "\n// unrelated working change\n", \FILE_APPEND);
         $different = $range->run($repo, 'qmx.yaml');
+        self::assertNull($different->comparison);
         self::assertSame($matching->findings, $different->findings);
         self::assertSame([], array_column($different->diagnostics, 'changed'));
         self::assertStringContainsString('Changed lines could not be verified', $different->stderr);
     }
 
     #[Test]
-    public function itReportsC6cAsStaleAndNewWithoutAMoveEvent(): void
+    public function itReportsC6cMovementAlongsideBothBaselineConsequences(): void
     {
         $repo = self::base('C6c');
         $run = new ControlCaseRun(report: 'git:staged', path: '.');
@@ -130,8 +95,10 @@ final class GitMembershipTest extends TestCase
 
         $result = $run->run($repo, 'qmx.yaml', $baseline);
         self::assertSame(0, $result->exitCode, $result->stderr);
-        self::assertSame([
+        self::assertSame('complete', $result->comparison['status'] ?? null);
+        self::assertEqualsCanonicalizing([
             [self::CHANNEL, 'default', 'App\Shipping\TariffPolicy', self::TARGET, 'property_type', 11],
+            ['architecture.membership-change', 'default', 'App\Shipping\TariffPolicy', null, null, 9],
         ], $result->findings);
         self::assertCount(1, $result->staleEntries);
         self::assertStringContainsString('App\Billing\TariffPolicy', $result->staleEntries[0]);
@@ -148,20 +115,155 @@ final class GitMembershipTest extends TestCase
         ], $before->findings);
 
         self::stageRename($repo, 'C7a', 'OrdersTariff.php');
-        self::assertCleanStagedReport($repo);
+        self::assertStagedReport($repo, [
+            ['architecture.membership-change', 'default', 'App\Orders\TariffPolicy', null, null, 7],
+        ]);
     }
 
     #[Test]
-    public function itReportsNothingForTheNewC7bPolicyInOrders(): void
+    public function itRetainsIndirectMovesWithoutWideningGitScope(): void
+    {
+        $repo = self::base('C7b');
+        file_put_contents($repo . '/qmx.yaml', <<<'YAML'
+            paths: [src]
+            architecture:
+              layers:
+                - name: special
+                  extends: ['App\Root']
+                - name: other
+                  patterns: ['App']
+            YAML);
+        file_put_contents($repo . '/src/Parent.php', '<?php namespace App; class Root {} class ParentType {}');
+        file_put_contents($repo . '/src/Child.php', '<?php namespace App; class Child extends ParentType { function debug() { var_dump(1); } }');
+        self::git($repo, 'add', 'src', 'qmx.yaml');
+        self::git($repo, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '--no-gpg-sign', '-qm', 'Initial hierarchy');
+        file_put_contents($repo . '/src/Parent.php', '<?php namespace App; class Root {} class ParentType extends Root {}');
+        self::git($repo, 'add', 'src/Parent.php');
+        $rules = ['architecture.membership-change', 'code-smell.debug-code'];
+        $ordinary = (new ControlCaseRun(rules: $rules))->run($repo, 'qmx.yaml');
+        self::assertNull($ordinary->comparison);
+        self::assertContains('code-smell.debug-code', array_column($ordinary->diagnostics, 'channel'));
+        foreach ([false, true] as $strict) {
+            $run = new ControlCaseRun(report: 'git:staged', rules: $rules, strict: $strict);
+            $report = $run->run($repo, 'qmx.yaml');
+            self::assertSame(0, $report->exitCode, $report->stderr);
+            self::assertSame('complete', $report->comparison['status'] ?? null);
+            self::assertEqualsCanonicalizing(['App\Child', 'App\ParentType'], array_column($report->diagnostics, 'symbol'));
+            self::assertSame([], array_column($report->diagnostics, 'changed'));
+            $rows = array_column($report->diagnostics, null, 'symbol');
+            self::assertStringContainsString('indirect change', $rows['App\Child']['message']);
+        }
+    }
+
+    #[Test]
+    public function itReportsHistoricalSyntaxFailuresOnlyThroughTheComparison(): void
+    {
+        $repo = self::base('C7b');
+        $file = $repo . '/src/Fixed.php';
+        $broken = '<?php namespace App\Orders; class Fixed {';
+        file_put_contents($file, $broken);
+        self::git($repo, 'add', 'src/Fixed.php');
+        self::git($repo, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '--no-gpg-sign', '-qm', 'Broken base');
+        file_put_contents($file, $broken . '}');
+        self::git($repo, 'add', 'src/Fixed.php');
+
+        foreach (['previous-traversal-failed', 'incomplete-head'] as $reason) {
+            $historical = $reason === 'previous-traversal-failed';
+            if (!$historical) {
+                file_put_contents($file, $broken);
+            }
+            $log = $repo . '/' . $reason . '.log';
+            $result = ChildProcess::run([
+                \PHP_BINARY, \dirname(__DIR__, 5) . '/bin/qmx', 'check', 'src',
+                '--only-rule=architecture.membership-change', '--format=json', '--no-cache',
+                '--workers=0', '--report=git:staged', '--log-level=debug', '--log-file=' . $log,
+            ], $repo);
+            self::assertSame(4, $result['exitCode'], $result['stderr']);
+            $report = json_decode($result['stdout'], true, flags: \JSON_THROW_ON_ERROR);
+            self::assertSame($historical, $report['coverage']['complete']);
+            self::assertSame([$reason => 1], $report['movementComparison']['reasons']);
+            self::assertSame(['src/Fixed.php'], $report['movementComparison']['samples']);
+            $contents = file_get_contents($log);
+            self::assertIsString($contents);
+            foreach ([$result['stderr'], $contents] as $output) {
+                self::assertSame(!$historical, str_contains($output, 'Parse error'), $output);
+            }
+        }
+    }
+
+    #[Test]
+    public function itRefusesAHeadLookupThroughAnUnchangedGeneratedParent(): void
+    {
+        $repo = self::base('C7b');
+        file_put_contents($repo . '/composer.json', json_encode(['autoload' => ['psr-4' => ['App\\' => 'src/']]], \JSON_THROW_ON_ERROR));
+        self::assertTrue(mkdir($repo . '/vendor/composer', 0o700, true));
+        file_put_contents($repo . '/vendor/composer/installed.json', '{"packages":[]}');
+        file_put_contents($repo . '/qmx.yaml', <<<'YAML'
+            paths: [src]
+            architecture:
+              coverage: ignore
+              layers:
+                - name: special
+                  implements: ['App\Marker']
+                - name: other
+                  patterns: ['App\**']
+            YAML);
+        file_put_contents($repo . '/src/Marker.php', '<?php namespace App; interface Marker {}');
+        file_put_contents($repo . '/src/GeneratedParent.php', "<?php\n// @generated\nnamespace App; class GeneratedParent implements Marker {}");
+        file_put_contents($repo . '/src/Child.php', '<?php namespace App; class Child {}');
+        self::git($repo, 'add', 'src');
+        self::git($repo, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '--no-gpg-sign', '-qm', 'Parent');
+        file_put_contents($repo . '/src/Child.php', '<?php namespace App; class Child extends GeneratedParent {}');
+        self::git($repo, 'add', 'src/Child.php');
+
+        $run = new ControlCaseRun(report: 'git:staged', rules: ['architecture.membership-change']);
+        $result = $run->run($repo, 'qmx.yaml');
+        self::assertSame(4, $result->exitCode, $result->stderr);
+        self::assertSame(['install-conflict' => 1], $result->comparison['reasons'] ?? null);
+        self::assertSame([], $result->findings);
+    }
+
+    #[Test]
+    public function itDistinguishesAnEmptyComparisonFromAnUnverifiableStagedRoster(): void
+    {
+        $repo = self::base('C7b');
+        $run = new ControlCaseRun(report: 'git:staged', rules: ['architecture.membership-change']);
+        $empty = $run->run($repo, 'qmx.yaml');
+        self::assertSame('complete', $empty->comparison['status'] ?? null);
+        self::assertSame([], $empty->findings);
+        foreach (range(1, 7) as $index) {
+            $path = "src/Changed$index.php";
+            file_put_contents($repo . '/' . $path, "<?php namespace App\\Orders; class Added$index {}");
+            self::git($repo, 'add', $path);
+            file_put_contents($repo . '/' . $path, "\n", \FILE_APPEND);
+        }
+        $unavailable = $run->run($repo, 'qmx.yaml');
+        self::assertSame(4, $unavailable->exitCode, $unavailable->stderr);
+        self::assertSame('unavailable', $unavailable->comparison['status'] ?? null);
+        self::assertSame(['current-version-mismatch' => 7], $unavailable->comparison['reasons']);
+        self::assertCount(5, $unavailable->comparison['samples']);
+        self::assertSame([], $unavailable->findings);
+    }
+
+    #[Test]
+    public function itReportsTheNewC7bPolicyOnlyWhenRequested(): void
     {
         $repo = self::base('C7b');
         self::assertTrue(copy(self::ROOT . 'C7b/src/OrdersTariff.php', $repo . '/src/OrdersTariff.php'));
         self::git($repo, 'add', 'src/OrdersTariff.php');
         self::assertSame("A\tsrc/OrdersTariff.php\n", self::git($repo, 'diff', '--cached', '--name-status'));
-        self::assertCleanStagedReport($repo);
+        self::assertStagedReport($repo, []);
+        file_put_contents($repo . '/qmx.yaml', "\nrules:\n  architecture.new-declaration: { report-new: true }\n", \FILE_APPEND);
+        $result = (new ControlCaseRun(report: 'git:staged', rules: ['architecture.new-declaration']))->run($repo, 'qmx.yaml');
+        self::assertSame(0, $result->exitCode, $result->stderr);
+        self::assertSame('complete', $result->comparison['status'] ?? null);
+        self::assertSame(['architecture.new-declaration'], array_column($result->diagnostics, 'channel'));
+        self::assertSame(['declaration:class:App\Orders\TariffPolicy@src/OrdersTariff.php'], array_column($result->diagnostics, 'subject'));
+        self::assertSame([true], array_column($result->diagnostics, 'changed'));
     }
 
-    private static function assertCleanStagedReport(string $repo): void
+    /** @param list<array{string, ?string, string, ?string, ?string, ?int}> $expected */
+    private static function assertStagedReport(string $repo, array $expected): void
     {
         $run = new ControlCaseRun(report: 'git:staged');
         $graph = $run->graph($repo, 'qmx.yaml');
@@ -171,7 +273,13 @@ final class GitMembershipTest extends TestCase
         ], array_column($graph['edges'], 'to', 'from'));
         $result = $run->run($repo, 'qmx.yaml');
         self::assertSame(0, $result->exitCode, $result->stderr);
-        self::assertSame([], $result->findings);
+        self::assertSame('complete', $result->comparison['status'] ?? null);
+        self::assertSame($expected, $result->findings);
+        self::assertSame(
+            $expected === [] ? [] : ['declaration:class:App\Orders\TariffPolicy@src/OrdersTariff.php'],
+            array_column($result->diagnostics, 'subject'),
+        );
+        self::assertSame([], array_column($result->diagnostics, 'changed'));
         self::assertSame([], $result->staleEntries);
     }
 

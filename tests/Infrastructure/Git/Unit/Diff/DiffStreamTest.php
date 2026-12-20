@@ -147,14 +147,15 @@ final class DiffStreamTest extends TestCase
     #[Test]
     public function itChecksVersionsIndependentlyOfLineCollection(): void
     {
-        $bytes = self::WORK . "\0" . self::HEADER . "@@ invalid coordinates @@\n+new\n";
-        $stream = new DiffStream(true, false, true);
-        $stream->push($bytes);
-        $rows = $stream->finish();
-        self::assertNotNull($rows);
-        self::assertSame(self::NEW, $rows[0]->right?->id);
-        self::assertNull($rows[0]->addedLines);
-        self::assertNull(self::patch($bytes));
+        foreach (["@@ invalid coordinates @@\n+new\n", "@@ -1 +1,2 @@\n-old\n+new\n"] as $body) {
+            $bytes = self::WORK . "\0" . self::HEADER . $body;
+            $rows = self::metadata($bytes);
+            self::assertNotNull($rows);
+            self::assertSame(self::NEW, $rows[0]->right?->id);
+            self::assertNull($rows[0]->addedLines);
+            self::assertNull(self::patch($bytes));
+            self::assertNull(self::metadata(rtrim($bytes)));
+        }
     }
 
     #[Test]
@@ -200,11 +201,58 @@ final class DiffStreamTest extends TestCase
     }
 
     #[Test]
+    public function itRequiresAnExactModeOnlyModificationBeforeReusingTheLeftId(): void
+    {
+        $raw = ':100644 100755 ' . self::OLD . ' ' . self::ZERO . " M\0x\0\0";
+        $header = "diff --git a/x b/x\n";
+        $modes = "old mode 100644\nnew mode 100755\n";
+        $bytes = $raw . $header . $modes;
+        foreach ([40, 64] as $width) {
+            $id = str_repeat('a', $width);
+            $input = str_replace([self::OLD, self::ZERO], [$id, str_repeat('0', $width)], $bytes);
+            $rows = self::metadata($input);
+            self::assertNotNull($rows);
+            self::assertSame($id, $rows[0]->right?->id);
+            self::assertNull($rows[0]->addedLines);
+            self::assertSame([], self::patch($input)[0]->addedLines ?? null);
+        }
+
+        $rename = str_replace("M\0x", "R100\0y\0x", $raw);
+        foreach ([
+            $raw . $header . "old mode 100644\n",
+            $raw . $header . "new mode 100755\n",
+            $raw . $header . "new mode 100755\nold mode 100644\n",
+            str_replace('100755', '100644', $bytes),
+            $bytes . "Binary files a/x and b/x differ\n",
+            $bytes . self::INDEX,
+            $bytes . self::REPLACE,
+            $rename . "diff --git a/y b/x\n" . $modes . "similarity index 100%\nrename from y\nrename to x\n",
+        ] as $invalid) {
+            $rows = self::metadata($invalid);
+            self::assertNotNull($rows);
+            self::assertNull($rows[0]->right?->id);
+            $lines = self::patch($invalid);
+            self::assertNotNull($lines);
+            self::assertNull($lines[0]->right?->id);
+            self::assertNull($lines[0]->addedLines);
+        }
+        foreach ([rtrim($bytes), $raw . $header, $bytes . $header . $modes] as $incomplete) {
+            self::assertNull(self::metadata($incomplete));
+            self::assertNull(self::patch($incomplete));
+        }
+    }
+
+    #[Test]
     public function itAcceptsReorderedLinesAtFullRenameSimilarity(): void
     {
         foreach ([self::NEW, self::ZERO] as $right) {
             $raw = str_replace(self::NEW, $right, self::BOTH);
-            $rows = self::patch($raw . self::RENAME . self::INDEX . self::REORDER);
+            $input = $raw . self::RENAME . self::INDEX . self::REORDER;
+            $metadata = self::metadata($input);
+            self::assertNotNull($metadata);
+            self::assertSame(self::NEW, $metadata[0]->right?->id);
+            self::assertNull($metadata[0]->addedLines);
+            $rows = self::patch($input);
             self::assertNotNull($rows);
             self::assertSame(100, $rows[0]->score);
             self::assertSame(self::NEW, $rows[0]->right?->id);
@@ -225,10 +273,33 @@ final class DiffStreamTest extends TestCase
             $prefix . str_replace(self::NEW, $other, self::INDEX) . self::REORDER,
             str_replace(self::NEW, self::OLD, $prefix . self::INDEX) . self::REORDER,
         ] as $bytes) {
+            $metadata = self::metadata($bytes);
+            self::assertNotNull($metadata);
+            self::assertNull($metadata[0]->right?->id);
             $rows = self::patch($bytes);
             self::assertNotNull($rows);
             self::assertNull($rows[0]->addedLines);
         }
+    }
+
+    #[Test]
+    public function itWithholdsNewlyKnownRawIdsWhenTheMetadataCannotProveThem(): void
+    {
+        $raw = self::BOTH . "M\0x\0\0diff --git a/x b/x\n";
+        foreach ([self::INDEX . "Binary files a/x and b/x differ\n", "old mode 100644\n", str_replace(self::NEW, self::OLD, self::INDEX) . self::LABELS . self::REPLACE] as $block) {
+            $rows = self::metadata($raw . $block);
+            self::assertNotNull($rows);
+            self::assertNull($rows[0]->right?->id);
+        }
+    }
+
+    /** @return list<DiffRecord>|null */
+    private static function metadata(string $bytes): ?array
+    {
+        $stream = new DiffStream(true, false, true);
+        $stream->push($bytes);
+
+        return $stream->finish();
     }
 
     #[Test]
@@ -272,7 +343,9 @@ final class DiffStreamTest extends TestCase
     public function itRefusesTwoRenamesWithTheSameRenderedHeader(): void
     {
         $raw = self::BOTH . "R097\0a\0b b/c\0" . self::BOTH . "R097\0a b/b\0c\0";
-        self::assertNull(self::patch($raw . "\0diff --git a/a b/b b/c\n" . self::INDEX . self::LABELS . self::REPLACE));
+        $bytes = $raw . "\0diff --git a/a b/b b/c\n" . self::INDEX . self::LABELS . self::REPLACE;
+        self::assertNull(self::patch($bytes));
+        self::assertNull(self::metadata($bytes));
     }
 
     #[Test]
@@ -289,8 +362,43 @@ final class DiffStreamTest extends TestCase
         self::assertNotNull($result);
         self::assertSame([[[1, 2]], null, [[1, 1]]], array_column($result, 'addedLines'));
         self::assertSame(self::NEW, $result[0]->right?->id);
+        $metadata = self::metadata($raw . "\0" . $add . $delete . $tail);
+        self::assertNotNull($metadata);
+        self::assertSame(self::NEW, $metadata[0]->right?->id);
         self::assertNull(self::patch($raw . "\0" . $add . $tail));
         self::assertNull(self::patch($raw . "\0" . $add . $add . $tail));
+        self::assertNull(self::metadata($raw . "\0" . $add . $tail));
+        self::assertNull(self::metadata($raw . "\0" . $add . $add . $tail));
+    }
+
+    #[Test]
+    public function itWithholdsTypeChangeMetadataForEitherBinaryHalfAndKeepsNeighbourEvidence(): void
+    {
+        $delete = "diff --git a/link b/link\ndeleted file mode 120000\nindex " . self::OLD . '..' . self::ZERO . "\n";
+        $add = "diff --git a/link b/link\nnew file mode 100644\nindex " . self::ZERO . '..' . self::NEW . "\n";
+        $binaryDelete = $delete . "Binary files a/link and /dev/null differ\n";
+        $binaryAdd = $add . "Binary files /dev/null and b/link differ\n";
+        $textDelete = $delete . "--- a/link\n+++ /dev/null\n@@ -1 +0,0 @@\n-target\n";
+        $textAdd = $add . "--- /dev/null\n+++ b/link\n@@ -0,0 +1 @@\n+new\n";
+
+        foreach ([self::ZERO, self::NEW] as $id) {
+            $raw = ':120000 100644 ' . self::OLD . ' ' . $id . " T\0link\0" . self::WORK . "\0";
+            foreach ([[$binaryDelete . $textAdd, [[1, 1]]], [$textDelete . $binaryAdd, null]] as [$blocks, $expected]) {
+                $bytes = $raw . $blocks . self::HEADER . self::REPLACE;
+                $metadata = self::metadata($bytes);
+                self::assertNotNull($metadata);
+                self::assertNotNull($metadata[0]->right);
+                self::assertNull($metadata[0]->right->id);
+                self::assertSame(self::NEW, $metadata[1]->right?->id);
+                self::assertSame([null, null], array_column($metadata, 'addedLines'));
+
+                $lines = self::patch($bytes);
+                self::assertNotNull($lines);
+                self::assertSame([$expected, [[1, 1]]], array_column($lines, 'addedLines'));
+                self::assertSame($expected === null && $id === self::ZERO ? null : self::NEW, $lines[0]->right?->id);
+                self::assertSame(self::NEW, $lines[1]->right?->id);
+            }
+        }
     }
 
     #[Test]

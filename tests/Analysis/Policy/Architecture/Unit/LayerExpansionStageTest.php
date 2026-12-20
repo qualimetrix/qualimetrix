@@ -215,6 +215,7 @@ final class LayerExpansionStageTest extends TestCase
 
         self::assertSame([], $result->expandedLayers);
         self::assertSame(['domain-{module}'], $result->emptyTemplateNames);
+        self::assertFalse($result->hasProvisionalTuples);
     }
 
     // -------------------------------------------------------------------------
@@ -590,6 +591,7 @@ final class LayerExpansionStageTest extends TestCase
 
         self::assertSame($layers, $result->expandedLayers);
         self::assertSame([], $result->emptyTemplateNames);
+        self::assertFalse($result->hasProvisionalTuples);
     }
 
     #[Test]
@@ -615,6 +617,7 @@ final class LayerExpansionStageTest extends TestCase
 
         self::assertSame([], $result->expandedLayers());
         self::assertSame([], $result->emptyTemplateNames());
+        self::assertFalse($result->hasProvisionalTuples);
     }
 
     // -------------------------------------------------------------------------

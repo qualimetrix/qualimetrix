@@ -194,6 +194,21 @@ the layer pair is unchanged. Adding a second site of the original dependency
 with the same source declaration, target and kind exceeds the accepted count.
 Review the diff to locate the added site.
 
+### What if the source moves but the dependency stays forbidden?
+
+Add a `shipping` layer matching `App\Shipping\**` with no allowed targets.
+Before capturing the baseline, commit `TariffPolicy` in its own file as
+described in C7. Then move it from Billing to Shipping and stage the rename.
+Keep the reference to `App\Orders\SurchargeRule`.
+
+```bash
+bin/qmx check src/ --baseline=boundaries.json --report=git:staged --only-rule='architecture.*' --format=text
+```
+
+With a confirmed pair and comparable coverage, the old Billing entry is
+stale, the Shipping dependency is a new violation and the move is a separate
+warning. Selecting only `architecture.layer-violation` omits that warning.
+
 ### What if two accepted class cycles merge?
 
 Suppose the baseline accepts both summaries and all four references in `A ↔ B` and `C ↔ D`. Add `B → C` and `D → A`. A full run reports one new four-class summary and two new [cycle sites](../rules/architecture.md#cycle-edge). The four original references stay accepted. Both previous summaries are stale. The displayed loop may omit both joining references.
@@ -222,10 +237,29 @@ layer, so the C1 violation disappears. A new class placed there gets the same
 result. Ask who changes tariff policy and review that decision with the owners
 of both modules before accepting the move.
 
-### Not expressible yet
+### Review the move and a fresh addition
 
-Stage 06 adds move and new-declaration signals for review. A passing dependency
-check alone cannot establish business ownership.
+Before moving the class, split `TariffPolicy` out of C1's `Example.php`
+into `src/BillingTariff.php` with its original namespace and commit that
+state. Rename the file to `src/OrdersTariff.php`, change the namespace
+and stage both paths. Check for an `R` record:
+
+```bash
+git diff --cached -M --name-status
+bin/qmx check src/ --report=git:staged --only-rule='architecture.*' --format=text
+```
+
+With one class per renamed file, `architecture.membership-change` reports
+`billing` → `orders` even though the violation disappeared. If Git reports
+delete/add and the full name changed, check for an addition instead:
+
+```bash
+bin/qmx check src/ --report=git:staged --rule-opt=architecture.new-declaration:report-new=true --format=text
+```
+
+The same command reports a genuinely new Orders class once with its assignments.
+By default additions are silent. Check the [comparison status](../usage/git-integration.md#movement)
+before interpreting silence. Neither event decides business ownership.
 
 See [Architecture rules](../rules/architecture.md) for the layer grammar and
 [Investigating architecture](architecture-investigation.md) for graph and metric commands.

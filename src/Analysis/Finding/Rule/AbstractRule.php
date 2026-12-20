@@ -8,14 +8,10 @@ use Closure;
 use InvalidArgumentException;
 use LogicException;
 
-use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
-use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclaration;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelShape;
 use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Location;
-use Qualimetrix\Analysis\Finding\Contract\Population\GateInput;
-use Qualimetrix\Analysis\Finding\Contract\Population\PopulationIdentity;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\Rule\LevelOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface;
@@ -24,7 +20,6 @@ use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Finding\Contract\ThresholdCrossing;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolInfo;
-use Qualimetrix\Core\Symbol\SymbolLevel;
 
 /**
  * Base class for all analysis rules.
@@ -33,10 +28,11 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
  * Validates that the options instance matches the expected class from getOptionsClass().
  */
 /**
- * @qmx-threshold coupling.cbo 61 -- The executable rule base binds option validation, population admission and finding construction. Declaration factories were separated; another dependency must be reviewed rather than duplicating these runtime invariants across rules.
+ * @qmx-threshold coupling.cbo 61 -- CBO counts concrete rules inheriting this base alongside its dependencies for option validation, channel identity and threshold findings. Review new dependencies here to keep these invariants shared.
  */
 abstract class AbstractRule implements RuleInterface
 {
+    use RulePopulationAdmission;
     use RulePopulationDeclarations;
     private readonly FindingChannel $populationChannel;
     /**
@@ -172,70 +168,5 @@ abstract class AbstractRule implements RuleInterface
             recommendation: $recommendation,
             threshold: $threshold,
         );
-    }
-
-    /**
-     * @param Closure(MetricBag): iterable<GateInput> $inputs
-     * @param iterable<GateInput> $before
-     */
-    protected function admittedMetrics(AnalysisContext $context, MetricSubject $subject, ChannelDeclaration $declaration, Closure $inputs, iterable $before = [], string $unit = 'declaration', ?SymbolLevel $level = null): ?MetricBag
-    {
-        $metrics = null;
-        $admitted = $this->admitSubject(
-            $context,
-            $subject,
-            $declaration,
-            (static function () use ($context, $subject, $inputs, $before, &$metrics): iterable {
-                yield from $before;
-                $metrics = $context->metrics->getSubject($subject);
-                yield from $inputs($metrics);
-            })(),
-            $level ?? MetricSubject::levelOfCanonical($subject->toCanonical()),
-            $unit,
-        );
-        return $admitted ? $metrics : null;
-    }
-
-    /** @param iterable<GateInput> $inputs */
-    protected function admitSubject(AnalysisContext $context, MetricSubject $subject, ChannelDeclaration $declaration, iterable $inputs, SymbolLevel $level, string $unit = 'declaration'): bool
-    {
-        return $context->admit(
-            $this->getName(),
-            $this->populationChannel,
-            $level,
-            PopulationIdentity::subject($subject, $unit),
-            $declaration,
-            $inputs,
-        );
-    }
-
-    /** @param iterable<GateInput> $inputs */
-    protected function admitOccurrence(AnalysisContext $context, MetricSubject $subject, int $ordinal, ChannelDeclaration $declaration, iterable $inputs): bool
-    {
-        return $context->admit(
-            $this->getName(),
-            $this->populationChannel,
-            MetricSubject::levelOfCanonical($subject->toCanonical()),
-            PopulationIdentity::occurrence($subject->toCanonical(), $ordinal),
-            $declaration,
-            $inputs,
-        );
-    }
-
-    /**
-     * @param iterable<SymbolInfo> $roster
-     *
-     * @return iterable<array{SymbolInfo, MetricSubject, MetricBag}>
-     */
-    protected function admittedDeclarations(AnalysisContext $context, ChannelDeclaration $declaration, iterable $roster, SymbolLevel $level, string $valueSource, ?string $kindSource = null, string $unit = 'declaration'): iterable
-    {
-        foreach ($roster as $info) {
-            $subject = $info->subject ?? throw new LogicException('Metric judgement requires an exact declaration subject');
-            $before = $kindSource === null ? [] : [GateInput::kind($kindSource, $subject->toSymbolPath()->getType())];
-            $metrics = $this->admittedMetrics($context, $subject, $declaration, static fn(MetricBag $metrics): array => [GateInput::metrics($valueSource, $metrics)], $before, $unit, $level);
-            if ($metrics !== null) {
-                yield [$info, $subject, $metrics];
-            }
-        }
     }
 }

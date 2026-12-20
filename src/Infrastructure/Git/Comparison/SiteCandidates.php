@@ -20,7 +20,7 @@ final class SiteCandidates
     {
         $authority = $movement;
         if ($authority === null && $paths->needsPairing()) {
-            $authority = $observation->pairing();
+            $authority = $observation->linePairing();
             if ($authority === null) {
                 $logger->warning('Git rename evidence is unavailable; changed lines cannot be marked.');
                 return [];
@@ -47,9 +47,9 @@ final class SiteCandidates
      */
     public static function select(ChangedPaths $paths, array $patch, ?array $authority, LoggerInterface $logger, ?DiffEndpoints $working = null): array
     {
-        $records = self::destinations($patch);
+        $records = MovementPairs::destinations($patch);
         $destinations = $paths->destinations();
-        $expected = $authority === null ? $destinations : self::destinations($authority);
+        $expected = $authority === null ? $destinations : MovementPairs::destinations($authority);
 
         $sites = [];
         $conflicts = 0;
@@ -80,24 +80,6 @@ final class SiteCandidates
         return $row->addedLines === null || $row->right?->id === null;
     }
 
-    /**
-     * @param list<DiffRecord> $rows
-     *
-     * @return array<string, DiffRecord|null> Duplicate destinations have no unique record.
-     */
-    private static function destinations(array $rows): array
-    {
-        $pairs = [];
-        foreach ($rows as $row) {
-            if ($row->right !== null) {
-                $name = $row->right->path;
-                $pairs[$name] = \array_key_exists($name, $pairs) ? null : $row;
-            }
-        }
-
-        return $pairs;
-    }
-
     private static function report(LoggerInterface $logger, int $conflicts, int $unavailable): void
     {
         $messages = [];
@@ -117,38 +99,15 @@ final class SiteCandidates
         return \in_array($side?->mode, ['100644', '100755'], true);
     }
 
-    private static function agrees(DiffRecord $row, DiffRecord|string|null $pair, ?DiffEndpoints $working): bool
+    private static function agrees(DiffRecord $row, DiffRecord|string $pair, ?DiffEndpoints $working): bool
     {
         if (\is_string($pair)) {
             return $row->status === $pair;
         }
-        if ($pair === null || [$pair->status, $pair->score] !== [$row->status, $row->score]) {
-            return false;
-        }
         if (!self::regular($pair->right) && !self::regular($row->right)) {
-            return true;
+            return [$pair->status, $pair->score] === [$row->status, $row->score];
         }
 
-        return self::sameLeft($pair->left, $row->left)
-            && self::sameRight($pair->right, $row->right, $working);
-    }
-
-    private static function sameLeft(?DiffSide $a, ?DiffSide $b): bool
-    {
-        if ($a === null || $b === null) {
-            return $a === $b;
-        }
-
-        return $a->id !== null && [$a->id, $a->mode, $a->path] === [$b->id, $b->mode, $b->path];
-    }
-
-    private static function sameRight(?DiffSide $a, ?DiffSide $b, ?DiffEndpoints $working): bool
-    {
-        if ($a === null || $b === null || $a->mode !== $b->mode) {
-            return false;
-        }
-
-        // Two unknown IDs leave evidence unavailable. Only a separate HEAD patch may supply one.
-        return $a->id === $b->id || ($a->id === null && $working?->workingTree === true);
+        return MovementPairs::agrees($row, $pair, $working);
     }
 }

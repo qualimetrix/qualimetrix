@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Run\Discovery;
 
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ExcludeSelectorVerdict;
 use Qualimetrix\Analysis\Run\Contract\Discovery\SkippedEntry;
+use Qualimetrix\Analysis\Run\Discovery\Selection\SelectionRoots;
 use Qualimetrix\Core\Path\RelativePath;
 use SplFileInfo;
 
@@ -24,5 +25,11 @@ final readonly class WalkedProject
         public array $namedExcluded,
         public array $verdicts,
         public ScopeFacts $facts,
+        public ?SelectionRoots $selectionRoots = null,
     ) {}
+
+    public function withRoots(?SelectionRoots $roots): self
+    {
+        return new self($this->candidates, $this->skipped, $this->namedExcluded, $this->verdicts, $this->facts, $roots);
+    }
 }

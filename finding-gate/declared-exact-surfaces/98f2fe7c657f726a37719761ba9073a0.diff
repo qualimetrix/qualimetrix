@@ -1,0 +1,15 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 1621
++visible 1427
+@@ -49,8 +49,1 @@
+-    "notRun": [
+-        {
+-            "producer": "architecture.new-declaration",
+-            "reason": "disabled",
+-            "statement": "inactive by default",
+-            "layer": "default"
+-        }
+-    ]
++    "notRun": []

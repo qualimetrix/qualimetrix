@@ -9,5 +9,6 @@ enum ChannelPurpose
 {
     case Independent;
     case AggregateSite;
+    case ChangeEvent;
     case ConfigurationError;
 }

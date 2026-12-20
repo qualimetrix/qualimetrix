@@ -188,6 +188,8 @@ final class ChannelDeclarationCompilerPass implements CompilerPassInterface, Con
             $shapeByRule,
         );
 
+        ChangeEventCostGuard::check($thresholdOverrideSupport, $channelKeysByProducer, $declarations, $minutesByRule);
+
         $container->getDefinition(ChannelUniverse::class)
             ->setArgument('$staticDeclarations', $declarations)
             ->setArgument('$staticChannelKeysByProducer', $channelKeysByProducer)

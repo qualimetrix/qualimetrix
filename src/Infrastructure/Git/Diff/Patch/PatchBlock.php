@@ -55,15 +55,17 @@ final class PatchBlock
     public function resolve(DiffRecord $row, int $width): ?DiffRecord
     {
         $result = (new PatchMetadata($row, $width))->resolve($this->fields, $this->text);
-        if ($result === null || !$this->collectLines || $result->right === null) {
-            return $result;
-        }
-
-        if (!str_starts_with($result->right->mode, '100') || $this->hunks?->fits($result) === false) {
-            return $result;
-        }
-
         if ($this->isBinary()) {
+            // A type change requires version evidence from its deletion as well as its creation.
+            return $this->collectLines ? $result : null;
+        }
+
+        return $this->collectLines && $result !== null ? $this->withLines($result) : $result;
+    }
+
+    private function withLines(DiffRecord $result): DiffRecord
+    {
+        if ($result->right === null || !str_starts_with($result->right->mode, '100') || $this->hunks?->fits($result) === false) {
             return $result;
         }
 
