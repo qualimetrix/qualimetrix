@@ -1,0 +1,120 @@
+--- candidate
++++ reference (mapped)
+@@ -1,4 +1,4 @@
+-visible 4693
+-[
+-    {
+-        "description": "Circular dependency (2 classes): Line \u2192 Order \u2192 Line. architecture.cycle-edge: 4 identities, 5 sites.",
++visible 2777
++[
++    {
++        "description": "Circular dependency (2 classes): Line \u2192 Order \u2192 Line. architecture.cycle-edge: 3 identities, 3 sites.",
+@@ -22,24 +22,0 @@
+-            "lines": {
+-                "begin": 11
+-            }
+-        }
+-    },
+-    {
+-        "description": "Dependency inside a class cycle: Corpus\\DocumentedTypes\\Orders\\Order \u2192 Corpus\\DocumentedTypes\\Lines\\Line (references in PHPDoc)",
+-        "check_name": "architecture.cycle-edge",
+-        "fingerprint": "a438065e098e3eab4a0e013d1c5f6e48",
+-        "severity": "critical",
+-        "location": {
+-            "path": "src/Orders/Order.php",
+-            "lines": {
+-                "begin": 11
+-            }
+-        }
+-    },
+-    {
+-        "description": "Dependency inside a class cycle: Corpus\\DocumentedTypes\\Orders\\Order \u2192 Corpus\\DocumentedTypes\\Lines\\Line (references in PHPDoc)",
+-        "check_name": "architecture.cycle-edge",
+-        "fingerprint": "a438065e098e3eab4a0e013d1c5f6e48",
+-        "severity": "critical",
+-        "location": {
+-            "path": "src/Orders/Order.php",
+@@ -88,24 +64,0 @@
+-        "description": "View \"default\": Layer \"orders\" must not depend on layer \"lines\" (Corpus\\DocumentedTypes\\Orders\\Order \u2192 Corpus\\DocumentedTypes\\Lines\\Line, references in PHPDoc)",
+-        "check_name": "architecture.layer-violation",
+-        "fingerprint": "c71761a24f8f8cd601f10285d1b711e4",
+-        "severity": "major",
+-        "location": {
+-            "path": "src/Orders/Order.php",
+-            "lines": {
+-                "begin": 11
+-            }
+-        }
+-    },
+-    {
+-        "description": "View \"default\": Layer \"orders\" must not depend on layer \"lines\" (Corpus\\DocumentedTypes\\Orders\\Order \u2192 Corpus\\DocumentedTypes\\Lines\\Line, references in PHPDoc)",
+-        "check_name": "architecture.layer-violation",
+-        "fingerprint": "c71761a24f8f8cd601f10285d1b711e4",
+-        "severity": "major",
+-        "location": {
+-            "path": "src/Orders/Order.php",
+-            "lines": {
+-                "begin": 11
+-            }
+-        }
+-    },
+-    {
+@@ -124,4 +76,4 @@
+-invocation-format:gitlab 4693
+-[
+-    {
+-        "description": "Circular dependency (2 classes): Line \u2192 Order \u2192 Line. architecture.cycle-edge: 4 identities, 5 sites.",
++invocation-format:gitlab 2777
++[
++    {
++        "description": "Circular dependency (2 classes): Line \u2192 Order \u2192 Line. architecture.cycle-edge: 3 identities, 3 sites.",
+@@ -145,24 +97,0 @@
+-            "lines": {
+-                "begin": 11
+-            }
+-        }
+-    },
+-    {
+-        "description": "Dependency inside a class cycle: Corpus\\DocumentedTypes\\Orders\\Order \u2192 Corpus\\DocumentedTypes\\Lines\\Line (references in PHPDoc)",
+-        "check_name": "architecture.cycle-edge",
+-        "fingerprint": "a438065e098e3eab4a0e013d1c5f6e48",
+-        "severity": "critical",
+-        "location": {
+-            "path": "src/Orders/Order.php",
+-            "lines": {
+-                "begin": 11
+-            }
+-        }
+-    },
+-    {
+-        "description": "Dependency inside a class cycle: Corpus\\DocumentedTypes\\Orders\\Order \u2192 Corpus\\DocumentedTypes\\Lines\\Line (references in PHPDoc)",
+-        "check_name": "architecture.cycle-edge",
+-        "fingerprint": "a438065e098e3eab4a0e013d1c5f6e48",
+-        "severity": "critical",
+-        "location": {
+-            "path": "src/Orders/Order.php",
+@@ -205,24 +133,0 @@
+-            "lines": {
+-                "begin": 11
+-            }
+-        }
+-    },
+-    {
+-        "description": "View \"default\": Layer \"orders\" must not depend on layer \"lines\" (Corpus\\DocumentedTypes\\Orders\\Order \u2192 Corpus\\DocumentedTypes\\Lines\\Line, references in PHPDoc)",
+-        "check_name": "architecture.layer-violation",
+-        "fingerprint": "c71761a24f8f8cd601f10285d1b711e4",
+-        "severity": "major",
+-        "location": {
+-            "path": "src/Orders/Order.php",
+-            "lines": {
+-                "begin": 11
+-            }
+-        }
+-    },
+-    {
+-        "description": "View \"default\": Layer \"orders\" must not depend on layer \"lines\" (Corpus\\DocumentedTypes\\Orders\\Order \u2192 Corpus\\DocumentedTypes\\Lines\\Line, references in PHPDoc)",
+-        "check_name": "architecture.layer-violation",
+-        "fingerprint": "c71761a24f8f8cd601f10285d1b711e4",
+-        "severity": "major",
+-        "location": {
+-            "path": "src/Orders/Order.php",

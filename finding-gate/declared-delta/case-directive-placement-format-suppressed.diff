@@ -1,9 +1,0 @@
---- candidate
-+++ reference (mapped)
-@@ -341,6 +341,0 @@
--            "producer": "architecture.group-cycle",
--            "reason": "filtered",
--            "statement": "only_rules: [complexity.ccn, annotation.directive, annotation.unused-directive]",
--            "layer": "configuration file \"qmx.yaml\""
--        },
--        {

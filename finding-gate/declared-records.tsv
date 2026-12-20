@@ -1,2 +1,3 @@
 change	case	report	view	selector	reason
-introduced	group-cycle	json	format:json	{"channel":"architecture.group-cycle"}	Report each public dependency in the permitted group cycle.
+introduced	documented-types	json	format:json	{"channel":"architecture.cycle-edge","file":"src/Orders/Order.php","line":11}	Report both references on the documented array shape.
+introduced	documented-types	json	format:json	{"channel":"architecture.layer-violation","file":"src/Orders/Order.php","line":11}	Report both references on the documented array shape.

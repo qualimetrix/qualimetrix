@@ -1,20 +1,6 @@
 surface	file	reason
-case:attribute-argument-edges|format:suppressed	declared-delta/case-attribute-argument-edges-format-suppressed.diff	Include the filtered group-cycle producer in the selection trace.
-case:baseline-cycle|format:suppressed	declared-delta/case-baseline-cycle-format-suppressed.diff	Include the filtered group-cycle producer in the selection trace.
-case:config-precedence|format:suppressed	declared-delta/case-config-precedence-format-suppressed.diff	Include the filtered group-cycle producer in the selection trace.
-case:directive-placement|format:suppressed	declared-delta/case-directive-placement-format-suppressed.diff	Include the filtered group-cycle producer in the selection trace.
-case:discovery|format:suppressed	declared-delta/case-discovery-format-suppressed.diff	Include the filtered group-cycle producer in the selection trace.
-case:duplication-size|format:suppressed	declared-delta/case-duplication-size-format-suppressed.diff	Include the filtered group-cycle producer in the selection trace.
-case:group-cycle|baseline-file	declared-delta/case-group-cycle-baseline-file.diff	Reflect the two new public dependency sites in the group-cycle case totals and report structure.
-case:group-cycle|check:output:file	declared-delta/case-group-cycle-check-output-file.diff	Reflect the two new public dependency sites in the group-cycle case totals and report structure.
-case:group-cycle|directives	declared-delta/case-group-cycle-directives.diff	Reflect the two new public dependency sites in the group-cycle case totals and report structure.
-case:group-cycle|format:json	declared-delta/case-group-cycle-format-json.diff	Reflect the two new public dependency sites in the group-cycle case totals and report structure.
-case:group-cycle|format:metrics	declared-delta/case-group-cycle-format-metrics.diff	Reflect the two new public dependency sites in the group-cycle case totals and report structure.
-case:incomplete-directory-symlink|format:suppressed	declared-delta/case-incomplete-directory-symlink-format-suppressed.diff	Include the filtered group-cycle producer in the selection trace.
-case:only-rules|format:suppressed	declared-delta/case-only-rules-format-suppressed.diff	Include the filtered group-cycle producer in the selection trace.
-case:parallel-files|format:suppressed	declared-delta/case-parallel-files-format-suppressed.diff	Include the filtered group-cycle producer in the selection trace.
-case:scoped-layers|format:suppressed	declared-delta/case-scoped-layers-format-suppressed.diff	Include the filtered group-cycle producer in the selection trace.
-case:stderr-warning|format:suppressed	declared-delta/case-stderr-warning-format-suppressed.diff	Include the filtered group-cycle producer in the selection trace.
-case:suppression|format:suppressed	declared-delta/case-suppression-format-suppressed.diff	Include the filtered group-cycle producer in the selection trace.
-case:threshold-raising|format:suppressed	declared-delta/case-threshold-raising-format-suppressed.diff	Include the filtered group-cycle producer in the selection trace.
-case:utf8-identifier|format:suppressed	declared-delta/case-utf8-identifier-format-suppressed.diff	Include the filtered group-cycle producer in the selection trace.
+case:documented-types|baseline-file	declared-delta/case-documented-types-baseline-file.diff	Removing both introduced acceptance groups during comparison leaves one indentation line.
+case:documented-types|check:output:file	declared-delta/case-documented-types-check-output-file.diff	Preserve the same documented sites and totals in saved JSON.
+case:documented-types|directives	declared-delta/case-documented-types-directives.diff	Count the four additional findings produced by the two documented references.
+case:documented-types|format:json	declared-delta/case-documented-types-format-json.diff	Count four sites and 30 additional debt minutes; value mapping re-encodes arrows and record removal leaves indentation.
+case:documented-types|format:metrics	declared-delta/case-documented-types-format-metrics.diff	Count additional findings while preserving native metrics.
