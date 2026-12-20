@@ -26,7 +26,7 @@ final readonly class SiteFinding
         ]);
     }
 
-    public static function of(Dependency $edge, Severity $severity, string $component, string $heading): Finding
+    public static function of(Dependency $edge, Severity $severity, SiteExplanation $explanation): Finding
     {
         $file = $edge->location->file();
         $line = $edge->location->line();
@@ -43,7 +43,7 @@ final readonly class SiteFinding
             code: self::CHANNEL,
             message: 'Dependency inside a class cycle: ' . $label,
             severity: $severity,
-            recommendation: new SiteExplanation($component, $heading, $label . '.'),
+            recommendation: $explanation,
             dependencyTarget: $edge->targetLogical(),
             dependencyType: $edge->type,
             occurrenceKey: self::identity($edge),

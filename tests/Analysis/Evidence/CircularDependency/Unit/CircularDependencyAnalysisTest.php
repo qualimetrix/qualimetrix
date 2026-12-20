@@ -138,7 +138,7 @@ final class CircularDependencyAnalysisTest extends TestCase
     }
 
     #[Test]
-    public function itGroupsByTheCompleteComponentAndComparesEachSiteLabel(): void
+    public function itSharesOneExplanationAcrossDistinctSiteMessagesInAComponent(): void
     {
         $configuration = CycleRuleConfiguration::authored([]);
         $analysis = new CircularDependencyAnalysis(new CircularDependencyDetector(), $configuration);
@@ -157,7 +157,10 @@ final class CircularDependencyAnalysisTest extends TestCase
             self::assertNotNull($second);
             self::assertSame($first->groupingKey(), $second->groupingKey());
             self::assertStringStartsWith('class:', (string) $first->groupingKey());
-            self::assertNotSame($first->comparisonKey(), $second->comparisonKey());
+            self::assertSame($first, $second);
+            self::assertSame('', $first->label());
+            self::assertStringContainsString($a . ' → ' . $b, $out->message);
+            self::assertStringContainsString($b . ' → ' . $a, $back->message);
             $keys[] = $first->groupingKey();
             $headings[] = $first->heading();
         }

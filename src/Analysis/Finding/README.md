@@ -25,7 +25,7 @@ Finding/
 │   │   ├── OptionActivity.php
 │   │   └── ProducerDeclaration.php
 │   ├── Cycle/
-│   │   └── CycleExplanationInterface.php # Shared component and per-edge advice
+│   │   └── CycleExplanationInterface.php # Shared component, optional edge label and advice
 │   ├── ThresholdCrossing.php # Raw value against selected effective threshold
 │   ├── RulePublicationInterface.php # External selection and activity projection
 │   ├── GlobalValueWriters.php # Who wrote each global suppress_paths / suppress_namespaces value
