@@ -33,10 +33,10 @@ final class JsonFindingSectionTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->section = new JsonFindingSection(
+        $this->section = new JsonFindingSection(new \Qualimetrix\Reporting\FindingPublication\FindingRecord(
             new RemediationTimeRegistry(StubChannelDeclarationRegistry::alwaysHigherMagnitude(), StubRemediationMinutes::withRealValues()),
             new JsonSanitizer(),
-        );
+        ));
     }
 
     // --- format ---

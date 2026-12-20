@@ -3915,11 +3915,10 @@ Qualimetrix\Reporting\Formatter\Html\HtmlTreeBuilder	Reporting	Qualimetrix\Core\
 Qualimetrix\Reporting\Formatter\Html\HtmlTreeBuilder	Reporting	Qualimetrix\Core\Symbol\SymbolLevel	Core.Symbol	contract
 Qualimetrix\Reporting\Formatter\Html\HtmlTreeBuilder	Reporting	Qualimetrix\Core\Symbol\SymbolPath	Core.Symbol	contract
 Qualimetrix\Reporting\Formatter\Json\JsonFindingSection	Reporting	Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex	Analysis.Evidence.Measurement	contract
-Qualimetrix\Reporting\Formatter\Json\JsonFindingSection	Reporting	Qualimetrix\Analysis\Evidence\Prioritization\Debt\RemediationTimeRegistry	Analysis.Evidence.Prioritization	contract
 Qualimetrix\Reporting\Formatter\Json\JsonFindingSection	Reporting	Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	contract
+Qualimetrix\Reporting\Formatter\Json\JsonFindingSection	Reporting	Qualimetrix\Analysis\Finding\Contract\Severity	Analysis.Finding	contract
 Qualimetrix\Reporting\Formatter\Json\JsonFormatter	Reporting	Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Evaluation\ComputedMetricValueAbsence	Analysis.Evidence.ComputedMetrics	contract
 Qualimetrix\Reporting\Formatter\Json\JsonFormatter	Reporting	Qualimetrix\Analysis\Evidence\Prioritization\Debt\DebtCalculator	Analysis.Evidence.Prioritization	contract
-Qualimetrix\Reporting\Formatter\Json\JsonFormatter	Reporting	Qualimetrix\Analysis\Finding\Contract\Severity	Analysis.Finding	contract
 Qualimetrix\Reporting\Formatter\Json\JsonFormatter	Reporting	Qualimetrix\Core\ProductIdentity	Core.Neutral	contract
 Qualimetrix\Reporting\Formatter\Json\JsonFormatter	Reporting	Qualimetrix\Core\SourceText\SourceBytes	Core.Neutral	contract
 Qualimetrix\Reporting\Formatter\Json\JsonHealthSection	Reporting	Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\HealthDimension	Analysis.Evidence.ComputedMetrics	contract
@@ -3931,6 +3930,8 @@ Qualimetrix\Reporting\Formatter\Json\JsonHealthSection	Reporting	Qualimetrix\Cor
 Qualimetrix\Reporting\Formatter\Json\JsonOffenderSection	Reporting	Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\DrillDown\WorstClassDrillDown	Analysis.Evidence.ComputedMetrics.Health	contract
 Qualimetrix\Reporting\Formatter\Json\JsonOffenderSection	Reporting	Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Offender\OffenderNamespaceSelection	Analysis.Evidence.ComputedMetrics.Health	contract
 Qualimetrix\Reporting\Formatter\Json\JsonOffenderSection	Reporting	Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Offender\WorstOffender	Analysis.Evidence.ComputedMetrics.Health	contract
+Qualimetrix\Reporting\Formatter\Json\JsonViolation	Reporting	Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex	Analysis.Evidence.Measurement	contract
+Qualimetrix\Reporting\Formatter\Json\JsonViolation	Reporting	Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	contract
 Qualimetrix\Reporting\Formatter\MetricsJson\MetricsJsonFormatter	Reporting	Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface	Analysis.Evidence.Measurement	contract
 Qualimetrix\Reporting\Formatter\MetricsJson\MetricsJsonFormatter	Reporting	Qualimetrix\Core\ProductIdentity	Core.Neutral	contract
 Qualimetrix\Reporting\Formatter\MetricsJson\MetricsJsonFormatter	Reporting	Qualimetrix\Core\Symbol\MetricSubject	Core.Symbol	contract

@@ -6268,6 +6268,10 @@
         {
           "owner": "Reporting",
           "source_fqcn": "Qualimetrix\\Reporting\\Formatter\\Html\\HtmlFindingPartitioner"
+        },
+        {
+          "owner": "Reporting",
+          "source_fqcn": "Qualimetrix\\Reporting\\Formatter\\Json\\JsonViolation"
         }
       ]
     },
@@ -7801,10 +7805,6 @@
         {
           "owner": "Infrastructure.DependencyInjection",
           "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\ChannelCatalog\\ChannelDeclarationCompilerPass"
-        },
-        {
-          "owner": "Reporting",
-          "source_fqcn": "Qualimetrix\\Reporting\\Formatter\\Json\\JsonFindingSection"
         },
         {
           "owner": "Reporting",
@@ -9847,6 +9847,10 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Movement\\NewDeclarationRule"
+        },
+        {
+          "owner": "Reporting",
+          "source_fqcn": "Qualimetrix\\Reporting\\Formatter\\Json\\JsonViolation"
         }
       ]
     },
@@ -14340,7 +14344,7 @@
         },
         {
           "owner": "Reporting",
-          "source_fqcn": "Qualimetrix\\Reporting\\Formatter\\Json\\JsonFormatter"
+          "source_fqcn": "Qualimetrix\\Reporting\\Formatter\\Json\\JsonFindingSection"
         },
         {
           "owner": "Reporting",
@@ -30802,6 +30806,13 @@
       "path": "src/Infrastructure/Console/Publication/InvocationChannels.php",
       "owner": "Infrastructure.Console",
       "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Reporting\\Formatter\\Json\\JsonViolation": {
+      "path": "src/Reporting/Formatter/Json/JsonViolation.php",
+      "kind": "class",
+      "owner": "Reporting",
       "visibility": "internal",
       "consumers": []
     }

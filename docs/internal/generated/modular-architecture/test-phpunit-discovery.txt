@@ -16228,6 +16228,7 @@ Available tests:
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itRejectsAnInvalidViolationsOptionThatBypassedTheCommandLine
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itRendersInfoSeverityWithoutUsingItAsTheSortKey
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itRepairsBinaryPopulationExamplesOnlyAtPublication
+ - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itRepairsThePublishedRecordInBothFlatAndGroupedOutput
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itReturnsDefaultGroupByNone
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itReturnsEmptyFindingGroupsWhenNoFindings
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Json\JsonFormatterTest::itReturnsJsonName

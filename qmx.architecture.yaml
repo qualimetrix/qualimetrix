@@ -1747,6 +1747,7 @@ architecture:
         - 'Qualimetrix\Reporting\Formatter\Json\JsonHealthSection'
         - 'Qualimetrix\Reporting\Formatter\Json\JsonOffenderSection'
         - 'Qualimetrix\Reporting\Formatter\Json\JsonSanitizer'
+        - 'Qualimetrix\Reporting\Formatter\Json\JsonViolation'
         - 'Qualimetrix\Reporting\Formatter\MetricsJson\MetricsJsonFormatter'
         - 'Qualimetrix\Reporting\Formatter\Ordering\FindingSorter'
         - 'Qualimetrix\Reporting\Formatter\Prose\AsciiGlyphs'

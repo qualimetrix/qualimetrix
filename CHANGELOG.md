@@ -48,6 +48,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Large JSON reports use less memory by expanding violations one at a time during encoding.
+
 - `check` and `graph:export` protect known inputs from redirected diagnostics, including when memory runs out during source discovery.
 - `directives`, `debug:layer-assignment` and `baseline:rename-channels` refuse JSON output redirected to a known input. Option errors also protect reports addressed by descriptor.
 - CLI delivery and cleanup failures no longer append a second JSON response. A failed cleanup diagnostic preserves the exit status of an interrupted run.
