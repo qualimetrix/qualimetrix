@@ -114,7 +114,7 @@ cli="$PWD/bin/qmx"
 work=$(mktemp -d)
 python3 benchmarks/collection.py "$work/case" --files 501 --methods 6
 cd "$work/case"
-php -d opcache.enable_cli=0 -d memory_limit=-1 "$cli" check src --config=qmx.yaml --no-cache --format=json --format-opt=limit=0 --workers=2
+php -d opcache.enable_cli=0 -d zend.exception_ignore_args=0 -d memory_limit=-1 "$cli" check src --config=qmx.yaml --no-cache --format=json --format-opt=limit=0 --workers=2
 ```
 
 `--files` includes the library, a control file and `Item00000.php`. Only
@@ -122,6 +122,10 @@ that first item uses `--methods`; the other items always have six readers.
 Each item depends on a forbidden layer. Add `--retry` to the generator
 to replace the control class with a rejected trait alias. Expect incomplete
 coverage and exit 4 in that case. Use a new directory for each input shape.
+Repeat the retry case with `-d zend.exception_ignore_args=1` to isolate the
+cost of keeping arguments in exception traces. Record this setting alongside
+the PHP build. Check the report for the expected trait refusal: a coordinator
+out-of-memory error can also return 4.
 
 Compare 99/100 files (parallel threshold) and 500/501 (batch boundary).
 Repeat with `--workers=0`, omitted workers and `--workers=2`, then with
