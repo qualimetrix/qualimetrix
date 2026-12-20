@@ -593,6 +593,7 @@ Available tests:
  - QmxFindingGate\Tests\ReportRecordsTest::itJoinsBaselineEdgesByExactNamedFieldsAndPreservesTheirPublishedBytes
  - QmxFindingGate\Tests\ReportRecordsTest::itKeepsCurrentAndHistoricalDependencyKindEdgesInRecordIdentity"current attribute argument kind"
  - QmxFindingGate\Tests\ReportRecordsTest::itKeepsCurrentAndHistoricalDependencyKindEdgesInRecordIdentity"current constant type position"
+ - QmxFindingGate\Tests\ReportRecordsTest::itKeepsCurrentAndHistoricalDependencyKindEdgesInRecordIdentity"current documented type"
  - QmxFindingGate\Tests\ReportRecordsTest::itKeepsCurrentAndHistoricalDependencyKindEdgesInRecordIdentity"historical intersection type position"
  - QmxFindingGate\Tests\ReportRecordsTest::itKeepsCurrentAndHistoricalDependencyKindEdgesInRecordIdentity"historical union type position"
  - QmxFindingGate\Tests\ReportRecordsTest::itKeepsFieldValueMeasurementsDistinctAcrossMainAndVariantInvocations
@@ -1157,6 +1158,7 @@ Available tests:
  - Qualimetrix\Governance\LayerPolicyVocabulary\DependencyTypeAliasCensusTest::itAcceptsEveryDependencyTypeCaseAsADirectToken"catch"
  - Qualimetrix\Governance\LayerPolicyVocabulary\DependencyTypeAliasCensusTest::itAcceptsEveryDependencyTypeCaseAsADirectToken"class_const_fetch"
  - Qualimetrix\Governance\LayerPolicyVocabulary\DependencyTypeAliasCensusTest::itAcceptsEveryDependencyTypeCaseAsADirectToken"constant_type"
+ - Qualimetrix\Governance\LayerPolicyVocabulary\DependencyTypeAliasCensusTest::itAcceptsEveryDependencyTypeCaseAsADirectToken"docblock"
  - Qualimetrix\Governance\LayerPolicyVocabulary\DependencyTypeAliasCensusTest::itAcceptsEveryDependencyTypeCaseAsADirectToken"extends"
  - Qualimetrix\Governance\LayerPolicyVocabulary\DependencyTypeAliasCensusTest::itAcceptsEveryDependencyTypeCaseAsADirectToken"implements"
  - Qualimetrix\Governance\LayerPolicyVocabulary\DependencyTypeAliasCensusTest::itAcceptsEveryDependencyTypeCaseAsADirectToken"instanceof"
@@ -2031,14 +2033,19 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NameVocabularyTest::itExposesTheNamesOfAClosedVocabularyOnly
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NameVocabularyTest::itKeepsAClosedVocabularyAPredicateForTheEngine
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NameVocabularyTest::itRefusesANonMemberWithTheRefusalTheOwnerWorded
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NodeSchemaTest::itAcceptsANestedShorthandAsTheLastSegmentOnly
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NodeSchemaTest::itAdvisesTheExactLiteralBeforeTheGeneralHint
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NodeSchemaTest::itAnnouncesAnEmptyOverrideOnlyOnAReplacedList
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NodeSchemaTest::itDeclaresOnePolicyPerFactory
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NodeSchemaTest::itDescribesANodeWithoutTouchingItsOtherWording
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NodeSchemaTest::itDescribesTheDeclaredFormAndRetainsItAcrossModifiers
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NodeSchemaTest::itKeepsAHintForAWordOutsideACaseSensitiveVocabulary
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NodeSchemaTest::itKeepsEachPolicyFormAcrossWordingAndJudgeUpdates
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NodeSchemaTest::itKeepsEveryDeclarationWhenAHintAndAnEmptyOverrideNoticeAreAdded
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NodeSchemaTest::itKeepsFixedEntriesAndResolvesDynamicEntriesOnlyOnDemand
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NodeSchemaTest::itKeepsHintsForLiteralsThatDifferOnlyInType
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NodeSchemaTest::itKeepsTheElementWhenChangingHowACollectionIsWritten
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NodeSchemaTest::itPreservesDeclaredFieldsAndShorthandOrderAcrossMapUpdates
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NodeSchemaTest::itRefusesAHintForAWordTheNodeAccepts"the hint, then words"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NodeSchemaTest::itRefusesAHintForAWordTheNodeAccepts"words, then the hint"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NodeSchemaTest::itRefusesAShorthandSpreadingToAnUndeclaredKey
@@ -2047,6 +2054,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NodeSchemaTest::itRefusesToDeclareANonCanonicalKey
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NodeSchemaTest::itRefusesTwoHintsForOneLiteral
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NodeSchemaTest::itRefusesTwoShorthandsSpreadingToOneKey
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NodeSchemaTest::itRequiresAnExclusivelyBooleanBareField
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NodeSchemaTest::itRetainsBlankWordsInAScalarVocabulary
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NodeSchemaTest::itRetainsTheDescriptionAcrossEveryModifier"admittingBareElement"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NodeSchemaTest::itRetainsTheDescriptionAcrossEveryModifier"atLeast"
@@ -2057,6 +2065,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NodeSchemaTest::itRetainsTheDescriptionAcrossEveryModifier"withWording(emptyOverrideNotice)"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NodeSchemaTest::itRetainsTheDescriptionAcrossEveryModifier"withWording(hint)"
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NodeSchemaTest::itRetainsTheDescriptionAcrossEveryModifier"words"
+ - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\NodeSchemaTest::itStopsAtATerminalButChecksTheNextSegmentInsideAnEmptyMap
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\ResolvedDocumentOriginsTest::itKeepsTheWriterOfAReplacedScalarAndAReplacedList
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\ResolvedDocumentOriginsTest::itNamesEachOriginOnce
  - Qualimetrix\Tests\Analysis\Configuration\Unit\Contract\Document\ResolvedDocumentOriginsTest::itNamesNoOriginForAnEmptyDocument
@@ -2709,6 +2718,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CircularDependencyAnalysisTest::itResetsPreparedCyclesWithoutTraversingTheGraph
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CircularDependencyAnalysisTest::itSeparatesDifferentExamplePathsThroughTheSameMembers
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CircularDependencyAnalysisTest::itTakesEvidenceOnlyFromPreparation
+ - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CircularDependencyAnalysisTest::itUsesTheSameDocumentedChordsForWitnessesAndInternalSites
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CircularDependencyDetectorTest::itDetectsDirectCycle
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CircularDependencyDetectorTest::itDetectsMultipleCycles
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CircularDependencyDetectorTest::itDetectsTransitiveCycle
@@ -2806,6 +2816,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\CycleTest::itTruncatesShortStringForLargeCycle
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\IgnoreRelationsCheckTest::itDropsTheCycleWhenAttributeArgumentsAreIgnoredInTheConfigurationFile
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\IgnoreRelationsCheckTest::itDropsTheCycleWhenAttributeArgumentsAreIgnoredOnTheCommandLine
+ - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\IgnoreRelationsCheckTest::itJudgesDocumentedSitesSeparatelyInYamlAndCommandLineFilters
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\IgnoreRelationsCheckTest::itKeepsTheCycleWhenOnlyUnrelatedKindsAreIgnored
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\IgnoreRelationsCheckTest::itRefusesAnUnknownRelationInTheConfigurationFileByName
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Unit\IgnoreRelationsCheckTest::itRefusesAnUnknownRelationOnTheCommandLineByName
@@ -4852,6 +4863,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Unit\ComputedMetricEvaluatorTest::itUsesTccTrackedMethodCountForThePureMethodAdjustment
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Unit\ComputedMetricEvaluatorTest::itUsesTheNullCoalescingFallbackForAMissingMetric
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Unit\ComputedMetricEvaluatorTest::itUsesTheSameUnadjustedLcomScaleForClassAndNamespace
+ - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Unit\ComputedMetricEvaluatorTest::itValidatesAcrossSparseDeclarationsAndPublishesToEachExactClass
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Unit\ComputedMetricExpressionTest::itAcceptsALiteralIndexHoweverItIsSpaced
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Unit\ComputedMetricExpressionTest::itEvaluatesNullableMeanClampArgumentsOnceInNativeOrder
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Unit\ComputedMetricExpressionTest::itEvaluatesOrderedNullableMeansWithoutDroppingZero
@@ -4961,6 +4973,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Unit\ComputedMetricLayeringTest::itRefusesAPresetsMisspelledKeyUnderAFileThatWritesTheSection
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Unit\ComputedMetricLayeringTest::itRefusesAnOptionsUnknownHealthExclusionInTheOptionsWords
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Unit\ComputedMetricLayeringTest::itRefusesAnUnknownHealthNameInTheLayerThatWroteItFirst
+ - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Unit\ComputedMetricLayeringTest::itRefusesOverallSyntaxBeforeApplyingExclusions
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Unit\ComputedMetricLayeringTest::itRefusesTheShorthandBesideItsTargetInOneLayer
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Unit\ComputedMetricLayeringTest::itRefusesToReadASectionTheDocumentCarriedUnread
  - Qualimetrix\Tests\Analysis\Evidence\ComputedMetrics\Unit\ComputedMetricLayeringTest::itRemovesAPresetMetricByEnabledFalse
@@ -5255,6 +5268,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\ClassRank\ClassRankCollectorTest::itGivesTheHubOfAStarTopologyTheHighestRank
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\ClassRank\ClassRankCollectorTest::itGivesTheMostDependedOnClassTheHighestRank
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\ClassRank\ClassRankCollectorTest::itIncreasesRankAlongADependencyChain
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\ClassRank\ClassRankCollectorTest::itKeepsDanglingMassAndShareWhenDocumentationAddsAReverseLink
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\ClassRank\ClassRankCollectorTest::itNamesItselfClassRank
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\ClassRank\ClassRankCollectorTest::itProvidesTheClassRankMetric
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\ClassRank\ClassRankCollectorTest::itPublishesUniformShareSeparatelyFromTheAcademicProbability
@@ -5335,6 +5349,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\CouplingCollectorTest::itIsNamedCoupling
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\CouplingCollectorTest::itKeepsDegreeZeroClassAndNamespaceCouplingMetricsExplicit
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\CouplingCollectorTest::itKeepsEveryNamespaceCboWithinTheCouplingItsCaAndCeMeasure
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\CouplingCollectorTest::itKeepsTheCompleteNativeMetricBagsWhenOnlyDocsCrossAFrameworkBoundary
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\CouplingCollectorTest::itMakesCboAppEqualCboWhenNoFrameworkNamespacesAreConfigured
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\CouplingCollectorTest::itMatchesFrameworkPrefixesOnNamespaceBoundariesWhenClassifyingDependencies
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\CouplingCollectorTest::itPartitionsCeIntoCeAppAndCeFrameworkWithoutOverlap
@@ -5541,6 +5556,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcGlobalCollectorTest::itResolvesOnlyEffectiveOwnedBodies"conditional assignment cannot narrow the following statement"
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcGlobalCollectorTest::itResolvesOnlyEffectiveOwnedBodies"conflicting trait hooks have no arbitrary source"
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcGlobalCollectorTest::itResolvesOnlyEffectiveOwnedBodies"destructuring assignment invalidates nested receiver targets"
+ - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcGlobalCollectorTest::itResolvesOnlyEffectiveOwnedBodies"documented parent and trait supply no methods"
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcGlobalCollectorTest::itResolvesOnlyEffectiveOwnedBodies"dynamic assignment invalidates possible receiver targets"
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcGlobalCollectorTest::itResolvesOnlyEffectiveOwnedBodies"empty declaration gets explicit zero"
  - Qualimetrix\Tests\Analysis\Evidence\Coupling\Unit\Rfc\RfcGlobalCollectorTest::itResolvesOnlyEffectiveOwnedBodies"excluded trait body is not scanned"
@@ -5671,8 +5687,9 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Contract\DependencyRelationTokensTest::itExpandsAnAliasToItsMembersInDeclaredOrder"runtime_check"
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Contract\DependencyRelationTokensTest::itExpandsAnAliasToItsMembersInDeclaredOrder"static_access"
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Contract\DependencyRelationTokensTest::itExpandsAnAliasToItsMembersInDeclaredOrder"type_reference"
- - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Contract\DependencyRelationTokensTest::itKeepsAttributeKindsOutOfEveryAlias"attribute"
- - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Contract\DependencyRelationTokensTest::itKeepsAttributeKindsOutOfEveryAlias"attribute_argument"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Contract\DependencyRelationTokensTest::itKeepsStandaloneKindsOutOfEveryAlias"attribute"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Contract\DependencyRelationTokensTest::itKeepsStandaloneKindsOutOfEveryAlias"attribute_argument"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Contract\DependencyRelationTokensTest::itKeepsStandaloneKindsOutOfEveryAlias"docblock"
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Contract\DependencyRelationTokensTest::itListsEveryKindAndAliasAsAcceptedSorted
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Contract\DependencyRelationTokensTest::itReturnsNullForAnUnknownToken
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Contract\TypeShapeTest::itPublishesTheCompleteShapeVocabulary
@@ -5682,11 +5699,14 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itDoesNotWidenSelfDeclarationFactsToInterfacesOrNestedAnonymousClasses
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itDropsSelfReferencesAfterCanonicalization
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itFiltersBuiltinCouplingButRetainsBuiltinInheritanceForInheritanceReadersOnly
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itFreezesNativePlacementBeforeTryingDocumentationOnlyNames
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itKeepsADeclarationEdgeToAPhpTypeForDeclarationReadersOnly
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itKeepsDegreeZeroDeclarationsAndUndeclaredExternalTargets
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itKeepsTypedFactsForDegreeZeroDeclarations
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itLeavesEveryCouplingViewAsItWasWithoutThePhpTypedDeclarationEdges
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itPreservesOnlyNamedClassSelfExtendsInTheDeclarationView
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itRetainsEachPhysicalSourceWhenDocumentedEdgesShareOneLogicalRow
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itSeparatesOrdinaryOrderAndCycleSitesFromEveryNativeView
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itTreatsSiblingEdgesAsInternalToTheirParentAndExternalEdgesAsBoundaryCrossings
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itUsesTheInstalledDeclarationSpellingForAnExternalIdentity
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphTest::itCountsAChildNamespaceDependencyOutsideTheParentAsCe
@@ -5724,8 +5744,10 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphTest::itTreatsAGlobalNamespaceClassAsAValidMember
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphTest::itTreatsDependenciesBetweenSiblingChildrenAsInternalToTheParent
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyTest::itConstructorWithAllProperties
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyTest::itDescribesEveryRelationAndIdentifiesStrongCoupling
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyTest::itIsStrongCoupling"attribute argument is not strong"
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyTest::itIsStrongCoupling"attribute is not strong"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyTest::itIsStrongCoupling"docblock is not strong"
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyTest::itIsStrongCoupling"extends is strong"
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyTest::itIsStrongCoupling"implements is strong"
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyTest::itIsStrongCoupling"new is not strong"
@@ -5736,6 +5758,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyTest::itRewritesLogicalEndpointsWithoutChangingTheExactSource
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyTest::itToString"attribute argument dependency"
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyTest::itToString"dependency without line"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyTest::itToString"documented type"
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyTest::itToString"extends dependency"
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyTest::itToString"implements dependency"
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyTest::itToString"new dependency with line"
@@ -5850,6 +5873,47 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\DependencyVisitorTest::itReturnsDependencyModelOwnedLocationsForExtractedDependencies
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\DependencyVisitorTest::itStartsANamedClassDeclaredInsideAnAttributeArgumentOutsideAnyAttribute
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\DependencyVisitorTest::itStillDetectsInstantiationInsideClosureBody
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocblockScopeTest::itClaimsOnlyPositionedCommentsAndResetsAfterInterruptedTraversal
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocblockScopeTest::itClearsTheNamespaceAndImportsAfterInterruptedTraversal
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocblockScopeTest::itDoesNotGuessAnImportAfterLosingABinder
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocblockScopeTest::itKeepsLostBindingsUnknownAfterLaterValidBlocksUntilTheNodeEnds
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocblockScopeTest::itKeepsSignatureAndNodeBindingsLocalAndPreservesRepeatedSites
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocblockScopeTest::itRecordsDocumentationOutsideTheNativeAttributeArgumentFlag
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocblockScopeTest::itResolvesImportsAtEachSiteAndResetsBetweenBlocksAndFiles
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocblockScopeTest::itShadowsImportsAcrossBlocksEvenWhenPublicationFailsAndRestoresOnLeave
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocblockScopeTest::itUsesNamedOwnersAndSuspendsDocumentationInsideFunctionsAndAnonymousClasses
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"builtins"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"callable"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"conditional"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"contravariant"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"covariant"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"extends"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"implements"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"implicit map template"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"inline template"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"intersection and union"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"literals"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"map"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"method template return"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"method"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"multiline"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"offset and constant"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"param"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"parameter conditional"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"property"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"property-read"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"property-write"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"pseudo"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"return"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"template"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"throws"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"typeless"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"unsealed template"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"unsupported"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"use"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"var"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSelectsOnlyClassReferencesAtThePhysicalTagLine"variance"
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocumentedTypesTest::itSeparatesInvalidBlocksFromUnrecoverableBindings
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\DuplicateDeclarationEdgeSourceTest::itNumbersTheSecondDeclarationOfOneClassIdentityInItsEdges
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Handler\TypeDependencyHelperTest::itDoesNotProduceADependencyForSelfInAParameterTypeHint
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Handler\TypeDependencyHelperTest::itDoesNotProduceADependencyForSelfInAPropertyTypeHint
@@ -5981,6 +6045,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Design\Unit\Inheritance\DitGlobalCollectorTest::itComputesDitTwoAcrossFilesForATwoLevelInheritanceChain
  - Qualimetrix\Tests\Analysis\Evidence\Design\Unit\Inheritance\DitGlobalCollectorTest::itCountsABuiltinInsideAnExternalChain
  - Qualimetrix\Tests\Analysis\Evidence\Design\Unit\Inheritance\DitGlobalCollectorTest::itDeclaresTheIncompleteAndExceptionSumsAtBothAggregateLevels
+ - Qualimetrix\Tests\Analysis\Evidence\Design\Unit\Inheritance\DitGlobalCollectorTest::itDoesNotCountDocumentedAncestorsInEitherDirection
  - Qualimetrix\Tests\Analysis\Evidence\Design\Unit\Inheritance\DitGlobalCollectorTest::itDoesNotLookOutsideForAParentTheProjectDeclares
  - Qualimetrix\Tests\Analysis\Evidence\Design\Unit\Inheritance\DitGlobalCollectorTest::itDoesNotPublishAFalseExceptionClassificationForAThrowableInterface
  - Qualimetrix\Tests\Analysis\Evidence\Design\Unit\Inheritance\DitGlobalCollectorTest::itGivesEachDeclarationOfADuplicatedNameItsOwnDepth
@@ -8299,6 +8364,9 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Rule\OptionLanguage\RuleOptionKeySetTest::itRefusesAKeyDeclaredInAnythingButKebab
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Rule\OptionLanguage\RuleOptionKeySetTest::itRefusesAKeyThatWouldSitInTwoStatesAtOnce
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Rule\OptionLanguage\RuleOptionKeySetTest::itRefusesALevelSlotThatWasAlreadyDeclaredByHand
+ - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Rule\OptionLanguage\RuleOptionKeySetTest::itRefusesInvalidLevelSlots"blank"
+ - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Rule\OptionLanguage\RuleOptionKeySetTest::itRefusesInvalidLevelSlots"duplicate"
+ - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Rule\OptionLanguage\RuleOptionKeySetTest::itRefusesInvalidLevelSlots"wrong case"
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Rule\OptionLanguage\RuleOptionKeySetTest::itRefusesTheSameKeyDeclaredTwiceInTheAnsweredHalf
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Rule\OptionLanguage\RuleOptionShapeTest::itAcceptsAValueOfTheFormItNames"block"
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Rule\OptionLanguage\RuleOptionShapeTest::itAcceptsAValueOfTheFormItNames"boolean"
@@ -9067,6 +9135,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itReportsC6cAsStaleAndNewWithoutAMoveEvent
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itReportsNothingForTheNewC7bPolicyInOrders
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GroupCycleTest::itJudgesC5bMutualPortsOnlyInTheAcyclicView
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GroupCycleTest::itJudgesDocumentedPairsPerViewEvenWhenClassCyclesIgnoreThem
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GroupCycleTest::itKeepsPrivateSitesWithInternalAccessEvenWhenAcceptedOrIgnored"both"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GroupCycleTest::itKeepsPrivateSitesWithInternalAccessEvenWhenAcceptedOrIgnored"cycle only"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GroupCycleTest::itKeepsPrivateSitesWithInternalAccessEvenWhenAcceptedOrIgnored"internal only"
@@ -9270,6 +9339,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itPlacesImplicitStringableByTheExternalDeclarationKind
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itReadsDirectSelfInheritanceAsABoundedDeclarationFactWithoutCoupling
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itResetsCachedContextsWhenTheGraphIsRebound
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itSuggestsDocumentedPrefixesWithoutChangingClassSpellingOrAncestry
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itSwitchesBackToAMinimalContextWhenTheGraphIsUnbound
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itWalksExternalParentInterfaceAndTraitChains
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itWalksTheTransitiveParentChain
@@ -11478,6 +11548,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\SkippedEntryReachesCoverageTest::itGivesASkippedEntryATerminalStateAndMarksTheRunIncomplete
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\SkippedEntryReachesCoverageTest::itLeavesACleanTreeComplete
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\TraversalPathAgreementTest::itGivesEdgeSourcesTheSameDeclarationPathOnBothPaths
+ - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\TraversalPathAgreementTest::itPreservesOrderedNativeAndDocumentedOccurrencesOnEveryPath
+ - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\TraversalPathAgreementTest::itStillReportsInvalidPhpAsAParseFailure
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionOrchestratorTest::itClosesProgressAndProfilingWhenWorkerEvidenceIsRefused
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionOrchestratorTest::itCollectsDependenciesFromResults
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionOrchestratorTest::itCollectsMetricsFromFiles
@@ -12913,6 +12985,9 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\CachedFileParserTest::itReturnsCachedAstOnHit
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\CachedFileParserTest::itSkipsInvalidCachedValue
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\CachedFileParserTest::itWorksWithRealCache
+ - Qualimetrix\Tests\Infrastructure\Ast\Unit\Docblock\PhpDocSyntaxTest::itKeepsSignatureOrderAndRawNamesIncludingDuplicatesOnPhysicalTagLines
+ - Qualimetrix\Tests\Infrastructure\Ast\Unit\Docblock\PhpDocSyntaxTest::itUsesTheSuppliedBinderAndPublicationListsIndependently
+ - Qualimetrix\Tests\Infrastructure\Ast\Unit\Docblock\PhpDocSyntaxTest::itValidatesPathPartsAndResetsLexicalState
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\FileParserFactoryTest::itCachesWhenTheRunEnablesCachingAfterTheParserWasBuilt
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\FileParserFactoryTest::itStillParsesWhenCachingIsOff
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\FileParserFactoryTest::itStopsCachingTheMomentTheRunTurnsCachingOff
@@ -12933,7 +13008,9 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\PhpFileParserTest::itThrowsExceptionWhenParserReturnsNull
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\AstEntryCodecTest::itAllowsEveryNodeAndCommentClassObservedInStoredAstEntries
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\AstEntryCodecTest::itPreservesAstPrecisionAndRestoresTheProcessSetting
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\AstEntryCodecTest::itPreservesPhysicalDocCommentsThroughDecodingAndNameResolution
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\AstEntryCodecTest::itRefusesForeignObjectsAndInvalidRootsIncludingNestedAttributes
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\AstEntryCodecTest::itRetainsMultilineTraitUseDocumentationWithCrLf
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\AstEntryCodecTest::itRetainsSharedNodesWithoutTreatingThemAsAnActiveCycle
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\AstEntryDepthTest::itDecodesWithinTheCodecBoundRegardlessOfTheUnserializeIniDepth
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\AstEntryDepthTest::itDoesNotEncodeOrDecodeATreeBeyondTheSharedDepthLimit
@@ -13086,6 +13163,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstalledExternalClassSpellingTest::itCanonicalizesMixedExternalNamesAndKeepsTheOnlyUnplacedSpelling
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstalledExternalClassSpellingTest::itReadsTheCurrentInstallAfterTheMapIsReanchored
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstalledExternalClassSpellingTest::itReturnsTheInstalledDeclarationSpellingOnlyForExactComposerPlacement
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstalledExternalClassSpellingTest::itUsesAnExactDocumentedPlacementOnlyForAnOtherwiseUnseenIdentity
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ApplicationRefusalTest::itCancelsExitCode255ForAnUncaughtPhpError
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ApplicationRefusalTest::itCatchesTheSameErrorEvenWithoutSetCatchErrors
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ApplicationRefusalTest::itEnvelopesAnOuterLadderRefusalWhenJsonWasRequested"bad working directory"
@@ -14520,6 +14598,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\DependencyInjection\Integration\ContainerFactoryTest::itRegistersAllRules
  - Qualimetrix\Tests\Infrastructure\DependencyInjection\Integration\ContainerFactoryTest::itRegistersDerivedCollectors
  - Qualimetrix\Tests\Infrastructure\DependencyInjection\Integration\ContainerFactoryTest::itRegistersFormattersViaCompilerPass
+ - Qualimetrix\Tests\Infrastructure\DependencyInjection\Integration\ContainerFactoryTest::itResolvesDocumentedImportsThroughTheRegisteredTraversalParticipant
  - Qualimetrix\Tests\Infrastructure\DependencyInjection\Integration\ContainerFactoryTest::itSharesTheManifestReaderWithTheInvocationControl
  - Qualimetrix\Tests\Infrastructure\DependencyInjection\Integration\ContainerFactoryTest::itWiresDependencyModelAndGraphProjectionThroughPublicContracts
  - Qualimetrix\Tests\Infrastructure\DependencyInjection\Integration\ContainerFactoryTest::itWiresFileSetInspectionAndTraversalContractsWithoutLegacyCapabilityImports
@@ -14882,6 +14961,27 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Parallel\Integration\WorkerFallbackTraitRetryTest::itPreservesTraitRefusalOrderAndProgressAcrossWorkerFallbackAndRecollection
  - Qualimetrix\Tests\Infrastructure\Parallel\Integration\WorkerMemoryLimitTest::itFailsTheFileInTheWorkerWhenTheResolvedLimitIsTooSmallAndNamesTheLimit
  - Qualimetrix\Tests\Infrastructure\Parallel\Integration\WorkerMemoryLimitTest::itLetsTheWorkerUseALimitLargerThanPhpIni
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Bootstrap\WorkerBootstrapTest::itCachesProcessorEvenWithComplexConfiguration
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Bootstrap\WorkerBootstrapTest::itCachesProcessorForRepeatedCallsWithSameParameters
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Bootstrap\WorkerBootstrapTest::itChangesTheCacheKeyWhenTheTraversalParticipantClassChanges
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Bootstrap\WorkerBootstrapTest::itCreatesCachedFileParserWhenCacheDirProvided
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Bootstrap\WorkerBootstrapTest::itCreatesFileProcessorOnFirstCall
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Bootstrap\WorkerBootstrapTest::itCreatesNewProcessorAfterReset
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Bootstrap\WorkerBootstrapTest::itCreatesNewProcessorWhenCacheDirChanges
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Bootstrap\WorkerBootstrapTest::itCreatesNewProcessorWhenCollectorClassesChange
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Bootstrap\WorkerBootstrapTest::itCreatesNewProcessorWhenDerivedCollectorClassesChange
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Bootstrap\WorkerBootstrapTest::itCreatesNewProcessorWhenProjectRootChanges
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Bootstrap\WorkerBootstrapTest::itCreatesPlainFileParserWhenCacheDirIsNull
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Bootstrap\WorkerBootstrapTest::itHandlesEmptyCollectorLists
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Bootstrap\WorkerBootstrapTest::itHandlesMultipleCollectors
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Bootstrap\WorkerBootstrapTest::itReconstructsTheConfiguredDependencyTraversalParticipantWithoutImportingItsImplementation
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Bootstrap\WorkerBootstrapTest::itRefusesAnUnmarkedCompositionOnceInTheCoordinator
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Bootstrap\WorkerBootstrapTest::itRejectsAClassThatDoesNotImplementDependencyTraversalParticipantInterface
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Bootstrap\WorkerBootstrapTest::itRejectsAMissingDependencyTraversalParticipantClass
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Bootstrap\WorkerBootstrapTest::itResetsDocumentedImportsBetweenFilesOnAReusedWorker
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Bootstrap\WorkerBootstrapTest::itResetsStaticState
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Bootstrap\WorkerBootstrapTest::itSeparatesDeclarationAndFullProcessorsWithIdenticalSourceClasses
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Bootstrap\WorkerBootstrapTest::itTreatsCollectorOrderAsIrrelevantInCacheKey
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\FileProcessingResultWireFormatTest::itRoundTripsFileProcessingResultFailureViaPhpSerialize
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\FileProcessingResultWireFormatTest::itRoundTripsFileProcessingResultSuccessViaPhpSerialize
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\FileProcessingResultWireFormatTest::itRoundTripsFileProcessingTaskViaPhpSerialize
@@ -14972,26 +15072,6 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\WorkerCountDetectorTest::itRefusesInvalidWindowsProcessorCounts"value abc"
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\WorkerCountDetectorTest::itReturnsConsistentResults
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Strategy\WorkerCountDetectorTest::itSkipsAnUnavailableShellProbe
- - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerBootstrapTest::itCachesProcessorEvenWithComplexConfiguration
- - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerBootstrapTest::itCachesProcessorForRepeatedCallsWithSameParameters
- - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerBootstrapTest::itChangesTheCacheKeyWhenTheTraversalParticipantClassChanges
- - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerBootstrapTest::itCreatesCachedFileParserWhenCacheDirProvided
- - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerBootstrapTest::itCreatesFileProcessorOnFirstCall
- - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerBootstrapTest::itCreatesNewProcessorAfterReset
- - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerBootstrapTest::itCreatesNewProcessorWhenCacheDirChanges
- - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerBootstrapTest::itCreatesNewProcessorWhenCollectorClassesChange
- - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerBootstrapTest::itCreatesNewProcessorWhenDerivedCollectorClassesChange
- - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerBootstrapTest::itCreatesNewProcessorWhenProjectRootChanges
- - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerBootstrapTest::itCreatesPlainFileParserWhenCacheDirIsNull
- - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerBootstrapTest::itHandlesEmptyCollectorLists
- - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerBootstrapTest::itHandlesMultipleCollectors
- - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerBootstrapTest::itReconstructsTheConfiguredDependencyTraversalParticipantWithoutImportingItsImplementation
- - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerBootstrapTest::itRefusesAnUnmarkedCompositionOnceInTheCoordinator
- - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerBootstrapTest::itRejectsAClassThatDoesNotImplementDependencyTraversalParticipantInterface
- - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerBootstrapTest::itRejectsAMissingDependencyTraversalParticipantClass
- - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerBootstrapTest::itResetsStaticState
- - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerBootstrapTest::itSeparatesDeclarationAndFullProcessorsWithIdenticalSourceClasses
- - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerBootstrapTest::itTreatsCollectorOrderAsIrrelevantInCacheKey
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerContextFactoryTest::itClassifiesAnUnavailableLocalIpcDirectoryAsWorkerStartupFailure
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerContextFactoryTest::itDoesNotInheritTheCoordinatorsHeldTargetDescriptor
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\WorkerContextFactoryTest::itRemovesOnlyItsStartupLogsUnderALiteralTemporaryDirectory#0
@@ -15092,6 +15172,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Rule\Unit\RuleRegistryTest::itReturnsEmptyResultsForAnEmptyRegistry
  - Qualimetrix\Tests\Infrastructure\Rule\Unit\RuleRegistryTest::itReturnsRegisteredRuleClassNames
  - Qualimetrix\Tests\Infrastructure\Rule\Unit\RuleRegistryTest::itThrowsWhenTwoRulesShareACliAlias
+ - Qualimetrix\Tests\Reporting\GraphProjection\Unit\DependencyGraphProjectorTest::itBindsAndProjectsDocumentedEndpointsWithoutAddingNativeShapesOrDegrees
  - Qualimetrix\Tests\Reporting\GraphProjection\Unit\DependencyGraphProjectorTest::itForwardsEveryRequestFieldToDotProjection
  - Qualimetrix\Tests\Reporting\GraphProjection\Unit\DependencyGraphProjectorTest::itForwardsNamespaceFiltersToJsonProjection
  - Qualimetrix\Tests\Reporting\GraphProjection\Unit\DependencyGraphProjectorTest::itProjectsSupportedFormats"dot"

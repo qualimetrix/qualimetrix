@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Tests\Infrastructure\Parallel\Unit;
+namespace Qualimetrix\Tests\Infrastructure\Parallel\Unit\Bootstrap;
 
 use LogicException;
 use PhpParser\NodeVisitorAbstract;
@@ -14,6 +14,7 @@ use Qualimetrix\Analysis\Evidence\Complexity\Cyclomatic\CyclomaticComplexityColl
 use Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcCollector;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyTraversalParticipantInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DocumentedTypeSyntaxInterface;
 use Qualimetrix\Analysis\Evidence\Maintainability\MaintainabilityIndexCollector;
 use Qualimetrix\Analysis\Evidence\Size\LocCollector;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\OptionForms\RuleOptionDocumentForms;
@@ -26,8 +27,8 @@ use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\FileDeclarationIndex;
 use Qualimetrix\Infrastructure\Ast\CachedFileParser;
 use Qualimetrix\Infrastructure\Ast\PhpFileParser;
-use Qualimetrix\Infrastructure\Parallel\WorkerBootstrap;
-use Qualimetrix\Infrastructure\Parallel\WorkerComposition;
+use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerBootstrap;
+use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerComposition;
 use ReflectionClass;
 use RuntimeException;
 use SplFileInfo;
@@ -453,14 +454,30 @@ final class WorkerBootstrapTest extends TestCase
     }
 
     #[Test]
+    public function itResetsDocumentedImportsBetweenFilesOnAReusedWorker(): void
+    {
+        $root = AbsolutePath::fromString($this->tempCacheDir);
+        $composition = new WorkerComposition([], self::TRAVERSAL_PARTICIPANT_CLASS);
+        $processor = WorkerBootstrap::getFileProcessor($root, $composition, new RuleOptionDocumentForms());
+        foreach ([
+            'First' => ['use Vendor\Model as Alias;', 'Vendor\Model'],
+            'Second' => ['', 'Alias'],
+        ] as $name => [$import, $expected]) {
+            $file = new SplFileInfo($this->tempCacheDir . '/' . $name . '.php');
+            file_put_contents($file->getPathname(), "<?php $import /** @return Alias */ class $name {}");
+            $edges = $processor->process($file)->dependencies();
+            self::assertCount(1, $edges);
+            self::assertSame($expected, $edges[0]->targetLogical()->toString());
+        }
+    }
+
+    #[Test]
     public function itReconstructsTheConfiguredDependencyTraversalParticipantWithoutImportingItsImplementation(): void
     {
+        $composition = new WorkerComposition([], TestDependencyTraversalParticipant::class);
         $processor = WorkerBootstrap::getFileProcessor(
             projectRoot: AbsolutePath::fromString('/tmp/test-project'),
-            composition: new WorkerComposition(
-                collectorClasses: [],
-                dependencyTraversalParticipantClass: TestDependencyTraversalParticipant::class,
-            ),
+            composition: $composition,
             documentForms: new RuleOptionDocumentForms(),
         );
 
@@ -468,10 +485,11 @@ final class WorkerBootstrapTest extends TestCase
         $composite = $processorReflection->getProperty('collector')->getValue($processor);
         $compositeReflection = new ReflectionClass($composite);
 
-        self::assertInstanceOf(
-            TestDependencyTraversalParticipant::class,
-            $compositeReflection->getProperty('dependencyTraversalParticipant')->getValue($composite),
-        );
+        $participant = $compositeReflection->getProperty('dependencyTraversalParticipant')->getValue($composite);
+        self::assertInstanceOf(TestDependencyTraversalParticipant::class, $participant);
+        $next = $composition->createDependencyTraversalParticipant();
+        self::assertInstanceOf(TestDependencyTraversalParticipant::class, $next);
+        self::assertNotSame($participant->syntax, $next->syntax);
     }
 
     #[Test]
@@ -617,6 +635,8 @@ final class WorkerBootstrapTest extends TestCase
 
 class TestDependencyTraversalParticipant extends NodeVisitorAbstract implements DependencyTraversalParticipantInterface
 {
+    public function __construct(public readonly DocumentedTypeSyntaxInterface $syntax) {}
+
     public function beginFile(RelativePath $file, FileDeclarationIndex $index): void {}
 
     /** @return list<Dependency> */

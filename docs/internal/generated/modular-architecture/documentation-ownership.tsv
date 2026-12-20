@@ -143,6 +143,7 @@ docs/adr/0148-architecture-views.md	Analysis.Policy.Architecture	"Move or update
 docs/adr/0149-namespace-cbo-opt-in.md	Analysis.Evidence.Coupling	"Move or update atomically with the named subject owner."
 docs/adr/0150-group-cycles-judged-on-declared-views.md	Analysis.Policy.Architecture	"Move or update atomically with the named subject owner."
 docs/adr/0151-class-cycle-sites.md	Analysis.Evidence.CircularDependency	"Move or update atomically with the named subject owner."
+docs/adr/0155-documented-type-dependencies.md	Analysis.Evidence.DependencyModel	"Move or update atomically with the named subject owner."
 docs/adr/README.md	Architecture.Governance	"Repository-wide governance documentation; review with the manifest and generated topology."
 docs/internal/CLI_CONVENTIONS.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."
 docs/internal/COMPETITOR_COMPARISON.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."

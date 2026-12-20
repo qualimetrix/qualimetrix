@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Infrastructure\Parallel;
+namespace Qualimetrix\Infrastructure\Parallel\Bootstrap;
 
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyTraversalParticipantInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DerivedCollectorInterface;
@@ -10,6 +10,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricCollectorInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\ParallelSafeCollectorInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleDefinitionInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
+use Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory;
 use RuntimeException;
 
 /**
@@ -34,6 +35,13 @@ final readonly class WorkerComposition
         public array $ruleClasses = [],
         public CollectionMode $mode = CollectionMode::Full,
     ) {}
+
+    public function createDependencyTraversalParticipant(): DependencyTraversalParticipantInterface
+    {
+        $class = $this->dependencyTraversalParticipantClass;
+
+        return new $class(DocumentedTypeSyntaxFactory::create());
+    }
 
     public function assertInstantiable(): void
     {

@@ -13,9 +13,9 @@ use Qualimetrix\Analysis\Evidence\Complexity\Cyclomatic\CyclomaticComplexityColl
 use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyVisitor;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\OptionForms\RuleOptionDocumentForms;
 use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerBootstrap;
+use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerComposition;
 use Qualimetrix\Infrastructure\Parallel\FileProcessingTask;
-use Qualimetrix\Infrastructure\Parallel\WorkerBootstrap;
-use Qualimetrix\Infrastructure\Parallel\WorkerComposition;
 
 #[CoversClass(FileProcessingTask::class)]
 final class FileProcessingTaskTest extends TestCase

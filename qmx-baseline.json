@@ -109,14 +109,6 @@
         ]
       }
     ],
-    "declaration:callable:Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Contract\\DependencyType::description@src/Analysis/Evidence/DependencyModel/Contract/DependencyType.php": [
-      {
-        "channel": "complexity.ccn",
-        "magnitudes": [
-          15
-        ]
-      }
-    ],
     "declaration:callable:Qualimetrix\\Analysis\\Evidence\\Design\\GodClass\\GodClassOptions::__construct@src/Analysis/Evidence/Design/GodClass/GodClassOptions.php": [
       {
         "channel": "code-smell.long-parameter-list",
@@ -457,93 +449,6 @@
         "channel": "code-smell.boolean-argument",
         "occurrence": "79aecf1e084dd904",
         "count": 1
-      }
-    ],
-    "declaration:class:Qualimetrix\\Analysis\\Configuration\\Contract\\Document\\Schema\\NodeCollectionFacts@src/Analysis/Configuration/Contract/Document/Schema/NodeCollectionFacts.php": [
-      {
-        "channel": "architecture.cycle-edge",
-        "occurrence": "e034265c54d64a80",
-        "edge": {
-          "target": "class:Qualimetrix\\Analysis\\Configuration\\Contract\\Document\\Schema\\NodeSchema",
-          "type": "property_type"
-        },
-        "count": 1
-      }
-    ],
-    "declaration:class:Qualimetrix\\Analysis\\Configuration\\Contract\\Document\\Schema\\NodeMapFacts@src/Analysis/Configuration/Contract/Document/Schema/NodeMapFacts.php": [
-      {
-        "channel": "architecture.cycle-edge",
-        "occurrence": "488bae34efdd29ca",
-        "edge": {
-          "target": "class:Qualimetrix\\Analysis\\Configuration\\Contract\\Document\\Schema\\NodeSchema",
-          "type": "property_type"
-        },
-        "count": 1
-      },
-      {
-        "channel": "architecture.cycle-edge",
-        "occurrence": "41f1d238762926ce",
-        "edge": {
-          "target": "class:Qualimetrix\\Analysis\\Configuration\\Contract\\Document\\Schema\\NodeSchema",
-          "type": "type_hint"
-        },
-        "count": 1
-      }
-    ],
-    "declaration:class:Qualimetrix\\Analysis\\Configuration\\Contract\\Document\\Schema\\NodeSchema@src/Analysis/Configuration/Contract/Document/Schema/NodeSchema.php": [
-      {
-        "channel": "architecture.cycle-edge",
-        "occurrence": "821ccbf63cefd294",
-        "edge": {
-          "target": "class:Qualimetrix\\Analysis\\Configuration\\Contract\\Document\\Schema\\NodeCollectionFacts",
-          "type": "property_type"
-        },
-        "count": 1
-      },
-      {
-        "channel": "architecture.cycle-edge",
-        "occurrence": "25c108ea73882056",
-        "edge": {
-          "target": "class:Qualimetrix\\Analysis\\Configuration\\Contract\\Document\\Schema\\NodeCollectionFacts",
-          "type": "type_hint"
-        },
-        "count": 1
-      },
-      {
-        "channel": "architecture.cycle-edge",
-        "occurrence": "7d32ce927605f33c",
-        "edge": {
-          "target": "class:Qualimetrix\\Analysis\\Configuration\\Contract\\Document\\Schema\\NodeMapFacts",
-          "type": "property_type"
-        },
-        "count": 1
-      },
-      {
-        "channel": "architecture.cycle-edge",
-        "occurrence": "8d98289bf11a8b8f",
-        "edge": {
-          "target": "class:Qualimetrix\\Analysis\\Configuration\\Contract\\Document\\Schema\\NodeMapFacts",
-          "type": "type_hint"
-        },
-        "count": 1
-      },
-      {
-        "channel": "architecture.cycle-edge",
-        "occurrence": "8a1b5a3edfb6524b",
-        "edge": {
-          "target": "class:Qualimetrix\\Analysis\\Configuration\\Contract\\Document\\Schema\\NodeCollectionFacts",
-          "type": "new"
-        },
-        "count": 3
-      },
-      {
-        "channel": "architecture.cycle-edge",
-        "occurrence": "e4c8e08e39cc4b5e",
-        "edge": {
-          "target": "class:Qualimetrix\\Analysis\\Configuration\\Contract\\Document\\Schema\\NodeMapFacts",
-          "type": "new"
-        },
-        "count": 7
       }
     ],
     "declaration:class:Qualimetrix\\Analysis\\Evidence\\Coupling\\CouplingCollector@src/Analysis/Evidence/Coupling/CouplingCollector.php": [
@@ -1286,14 +1191,6 @@
         ]
       }
     ],
-    "ns:Qualimetrix\\Infrastructure\\DependencyInjection\\DependencyModel": [
-      {
-        "channel": "health.maintainability",
-        "magnitudes": [
-          26.4
-        ]
-      }
-    ],
     "ns:Qualimetrix\\Infrastructure\\DependencyInjection\\Finding": [
       {
         "channel": "health.maintainability",
@@ -1339,12 +1236,6 @@
         "channel": "coupling.cbo",
         "magnitudes": [
           24
-        ]
-      },
-      {
-        "channel": "coupling.instability",
-        "magnitudes": [
-          0.9148936170212766
         ]
       }
     ],
@@ -1423,15 +1314,6 @@
         "channel": "coupling.cbo",
         "magnitudes": [
           20
-        ]
-      }
-    ],
-    "project:": [
-      {
-        "channel": "architecture.circular-dependency",
-        "occurrence": "366eed4cdda70adf",
-        "magnitudes": [
-          3
         ]
       }
     ]

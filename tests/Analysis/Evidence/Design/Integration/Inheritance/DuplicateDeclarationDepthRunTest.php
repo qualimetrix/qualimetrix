@@ -23,6 +23,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFacto
 use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\DeclarationPath;
+use Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory;
 use Qualimetrix\Infrastructure\Composer\ComposerAutoloadMap;
 use Qualimetrix\Infrastructure\Composer\ComposerManifestReader;
 use Qualimetrix\Infrastructure\Composer\DeclaredParentReader;
@@ -213,7 +214,7 @@ final class DuplicateDeclarationDepthRunTest extends TestCase
             self::assertNotNull($ast);
             NameResolution::resolve($ast);
             $registrar = (new DeclarationRegistrarFactory())->createForFile();
-            $visitor = new DependencyVisitor();
+            $visitor = new DependencyVisitor(DocumentedTypeSyntaxFactory::create());
             $visitor->beginFile(RelativePath::fromString($file), $registrar->index());
             (new NodeTraverser($registrar, $visitor))->traverse($ast);
             array_push($facts, ...$visitor->classLikeDeclarations());

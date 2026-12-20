@@ -14,13 +14,13 @@ use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\ComputedMe
 interface HealthFormulaExclusionInterface
 {
     /**
-     * `$refuseOverall` builds the refusal of `health.overall` at a level whose
+     * `$refuseOverall` throws the refusal of `health.overall` at a level whose
      * formula cannot be renormalized, from the level and the summary: only the
      * caller knows which layers wrote that formula and the exclusions.
      *
      * @param list<ComputedMetricDefinition> $definitions
      * @param list<string> $excludedDimensions known dimension names, bare or `health.`-prefixed
-     * @param Closure(string, string): ConfigurationRefusal $refuseOverall
+     * @param Closure(string, string): never $refuseOverall
      *
      * @throws ConfigurationRefusal
      *

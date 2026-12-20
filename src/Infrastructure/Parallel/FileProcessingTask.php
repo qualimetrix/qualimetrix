@@ -12,6 +12,9 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionDocument
 use Qualimetrix\Analysis\Run\Collection\FileProcessor;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
 use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerBootstrap;
+use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerComposition;
+use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerFatalNotes;
 use RuntimeException;
 use SplFileInfo;
 

@@ -13,6 +13,8 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
+use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraphBuilder;
+use Qualimetrix\Analysis\Evidence\DependencyModel\UnplacedExternalClassSpelling;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\AggregationStrategy;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
 use Qualimetrix\Analysis\Evidence\Measurement\Repository\InMemoryMetricRepository;
@@ -388,12 +390,39 @@ final class ClassRankCollectorTest extends TestCase
         self::assertEqualsWithDelta(3.0, $shareSum, 1e-6);
     }
 
-    private function dep(string $source, string $target): Dependency
+    #[Test]
+    public function itKeepsDanglingMassAndShareWhenDocumentationAddsAReverseLink(): void
+    {
+        $link = $this->dep('App\A', 'App\B');
+        $reverse = $this->dep('App\B', 'App\A', DependencyType::Docblock);
+        $external = $this->dep('App\B', 'Vendor\Only', DependencyType::Docblock);
+        $snapshots = [];
+        foreach ([[$link], [$reverse, $link, $reverse, $external]] as $events) {
+            $graph = (new DependencyGraphBuilder(new UnplacedExternalClassSpelling()))->build($events, [
+                ClassLikeDeclaration::of($link->source, ClassType::Class_, false, false),
+                ClassLikeDeclaration::of($reverse->source, ClassType::Class_, false, false),
+            ])->graph;
+            $repository = new InMemoryMetricRepository($this->collector->getMetricDefinitions());
+            $this->registerClass($repository, 'App\A');
+            $this->registerClass($repository, 'App\B');
+            $this->collector->calculate($graph, $repository);
+            $snapshots[] = [
+                $this->logicalMetrics($repository, $link->sourceLogical())->all(),
+                $this->logicalMetrics($repository, $reverse->sourceLogical())->all(),
+            ];
+            self::assertFalse($this->hasLogical($repository, $external->targetLogical()));
+        }
+        self::assertGreaterThan(0.5, $snapshots[0][1]['coupling.class-rank']);
+        self::assertGreaterThan(1.0, $snapshots[0][1]['coupling.class-rank-share']);
+        self::assertSame($snapshots[0], $snapshots[1]);
+    }
+
+    private function dep(string $source, string $target, DependencyType $type = DependencyType::New_): Dependency
     {
         return Dependency::ofKind(
             DeclarationPath::of(SymbolPath::fromClassFqn($source), RelativePath::fromString('test.php'), DeclarationOrdinal::fromRank(0)),
             new LogicalClassPath(SymbolPath::fromClassFqn($target)),
-            DependencyType::New_,
+            $type,
             new Location(RelativePath::fromString('test.php'), 1),
         );
     }

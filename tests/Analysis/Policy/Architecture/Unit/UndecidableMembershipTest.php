@@ -888,6 +888,21 @@ final class UndecidableMembershipTest extends TestCase
              */
             public function __construct(private array $deps) {}
 
+            public function getOrdinaryClasses(): array
+            {
+                return $this->getAllClasses();
+            }
+
+            public function getOrdinaryNamespaces(): array
+            {
+                return $this->getAllNamespaces();
+            }
+
+            public function getCycleDependencies(SymbolPath $class): array
+            {
+                return $this->getClassDependencies($class);
+            }
+
             public function getClassDependencies(SymbolPath $class): array
             {
                 return [];

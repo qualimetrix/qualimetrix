@@ -2,11 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Infrastructure\Parallel;
+namespace Qualimetrix\Infrastructure\Parallel\Bootstrap;
 
 use Qualimetrix\Analysis\Evidence\Cohesion\Contract\LcomCollectionConfigurableInterface;
 use Qualimetrix\Analysis\Evidence\Cohesion\Contract\LcomCollectionConfiguration;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyTraversalParticipantInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DerivedCollectorInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\FileMeasurementCollectorInterface;
@@ -166,9 +165,6 @@ final class WorkerBootstrap
         $collectors = self::instantiateCollectors($composition->collectorClasses, $lcomConfiguration);
         $derivedCollectors = self::instantiateDerivedCollectors($composition->derivedCollectorClasses, $lcomConfiguration);
 
-        $dependencyTraversalParticipantClass = $composition->dependencyTraversalParticipantClass;
-        /** @var DependencyTraversalParticipantInterface $dependencyTraversalParticipant */
-        $dependencyTraversalParticipant = new $dependencyTraversalParticipantClass();
         $fileMeasurementCollectorClass = self::validatedImplementationClass(
             self::FILE_MEASUREMENT_COLLECTOR_CLASS,
             FileMeasurementCollectorInterface::class,
@@ -177,7 +173,7 @@ final class WorkerBootstrap
             $collectors,
             new DeclarationRegistrarFactory(),
             $derivedCollectors,
-            $dependencyTraversalParticipant,
+            $composition->createDependencyTraversalParticipant(),
         );
 
         // Build per-rule threshold-override validator map (static lookup, no DI)

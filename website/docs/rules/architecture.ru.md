@@ -748,7 +748,7 @@ new,
 static_call, static_property_fetch, class_const_fetch,
 type_hint, property_type, constant_type,
 catch, instanceof,
-attribute, attribute_argument
+attribute, attribute_argument, docblock
 ```
 
 **Алиасы** — это сокращения configuration-уровня, раскрывающиеся в составляющие прямые значения:
@@ -760,7 +760,26 @@ attribute, attribute_argument
 | `type_reference` | `type_hint`, `property_type`, `constant_type`               |
 | `runtime_check`  | `catch`, `instanceof`                                       |
 
-`attribute` и `attribute_argument` стоят особняком — ни в какую группу они не входят. Алиасы и прямые значения можно смешивать в одном `relations:`-списке; после раскрытия дубликаты убираются. Прямые значения валидируются против `DependencyType::cases()` рефлективно, поэтому добавление нового вида зависимости в коллектор автоматически становится принимаемым в YAML без релиза.
+`attribute`, `attribute_argument` и `docblock` не входят ни в один алиас. В `relations:` можно смешивать алиасы и отдельные виды зависимостей. После раскрытия Qualimetrix убирает дубликаты.
+
+**Зависимости из PHPDoc.** Если в файле есть `use App\Domain\Order;`,
+аннотация метода `@param list<Order> $orders` добавляет зависимость
+`docblock` от `App\Domain\Order` на строке тега. Ссылка на тот же класс
+в коде учитывается отдельно. Чтобы разрешить оба вида ссылок на тип,
+укажите в `relations:` и `type_reference`, и `docblock`. Чтобы исключить
+PHPDoc только из циклов классов, задайте
+`rules.architecture.circular-dependency.ignore-relations: [docblock]`.
+Проверки слоёв, циклы групп и экспорт графа сохранят эти ссылки.
+
+В именованных объявлениях классов, интерфейсов, трейтов и перечислений
+Qualimetrix читает `@param`, `@return`, `@var`, `@property`, `@property-read`,
+`@property-write`, `@method`, `@throws`, ограничения шаблонных типов,
+`@extends`, `@implements` и `@use`. Аргументы обобщённых типов, например
+`class-string<Order>`, тоже учитываются. Локальные алиасы и параметры
+шаблона скрывают одноимённые классы. `@see` и `@mixin` не добавляют
+зависимостей. Если поддерживаемый тег не удалось разобрать, Qualimetrix
+пропускает ссылки всего блока и продолжает анализ файла. В аргументах
+атрибутов ссылки из PHPDoc сохраняют вид `docblock`.
 
 Анонимный класс, вложенный в именованный, вносит свои рёбра `extends`,
 `implements`, `trait_use` и `attribute` в фильтрацию `relations:` точно так

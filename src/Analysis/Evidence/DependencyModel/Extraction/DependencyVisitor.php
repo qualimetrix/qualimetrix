@@ -14,8 +14,9 @@ use PhpParser\NodeVisitorAbstract;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyTraversalParticipantInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DocumentedTypeSyntaxInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\Docblock\DocblockScope;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\Handler\ClassLikeHandler;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\Handler\DependencyContext;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\Handler\DependencyHandlerTable;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\DeclarationKey;
@@ -32,7 +33,8 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  * - TypeHint, PropertyType and ConstantType, each with its type shape
  * - Catch, Instanceof
  * - Attribute, with the declaration site and nesting preserved
- * - AttributeArgument, for every other edge recorded inside an attribute's arguments
+ * - AttributeArgument, for native usages inside an attribute's arguments
+ * - Docblock, for documented types even inside an attribute's arguments
  *
  * Named class-like declarations travel beside edges so declarations without
  * dependencies retain their kind and direct-body Stringable facts.
@@ -80,6 +82,7 @@ final class DependencyVisitor extends NodeVisitorAbstract implements DependencyT
     private array $classStack = [];
 
     private readonly DependencyHandlerTable $handlers;
+    private readonly DocblockScope $docblocks;
 
     /**
      * Held and invoked directly rather than through `$handlers` — see
@@ -89,6 +92,7 @@ final class DependencyVisitor extends NodeVisitorAbstract implements DependencyT
     private readonly ClassLikeHandler $classLikeHandler;
 
     public function __construct(
+        DocumentedTypeSyntaxInterface $syntax,
         ?DependencyResolver $resolver = null,
         ?DependencyHandlerTable $handlers = null,
         ?ClassLikeHandler $classLikeHandler = null,
@@ -96,6 +100,7 @@ final class DependencyVisitor extends NodeVisitorAbstract implements DependencyT
         $this->resolver = $resolver ?? new DependencyResolver();
         $this->handlers = $handlers ?? new DependencyHandlerTable();
         $this->classLikeHandler = $classLikeHandler ?? new ClassLikeHandler();
+        $this->docblocks = new DocblockScope($syntax);
     }
 
     /**
@@ -115,6 +120,7 @@ final class DependencyVisitor extends NodeVisitorAbstract implements DependencyT
      */
     public function reset(): void
     {
+        $this->docblocks->reset();
         $this->dependencies = [];
         $this->classLikeDeclarations = [];
         $this->classStack = [];
@@ -151,25 +157,21 @@ final class DependencyVisitor extends NodeVisitorAbstract implements DependencyT
             ++$this->attributeArgumentDepth;
         }
 
-        if ($this->consumeNamespace($node)) {
-            return null;
-        }
+        $handled = $this->consumeNamespace($node)
+            || $this->enterNamedClassLike($node)
+            || $this->consumeAnonymousClass($node);
 
-        if ($this->enterNamedClassLike($node)) {
-            return null;
+        $this->docblocks->enter($node, $this->currentContext);
+        if (!$handled) {
+            $this->dispatchInCurrentContext($node);
         }
-
-        if ($this->consumeAnonymousClass($node)) {
-            return null;
-        }
-
-        $this->dispatchInCurrentContext($node);
 
         return null;
     }
 
     public function leaveNode(Node $node): ?int
     {
+        $this->docblocks->leave($node);
         if ($node instanceof Attribute) {
             --$this->attributeArgumentDepth;
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Infrastructure\Parallel;
+namespace Qualimetrix\Infrastructure\Parallel\Bootstrap;
 
 use Qualimetrix\Core\Path\AbsolutePath;
 

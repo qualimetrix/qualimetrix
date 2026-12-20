@@ -16,7 +16,6 @@ use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Evaluation\ComputedMe
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Evaluation\ComputedMetricEvaluatorInterface;
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Evaluation\ComputedMetricValueAbsence;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface;
-use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Profiler\Contract\ProfilerInterface;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolLevel;
@@ -79,7 +78,7 @@ class ComputedMetricEvaluator implements ComputedMetricEvaluatorInterface
             $this->validateFormulaVariables($repo, $definition, $level, $formula, $symbols);
         }
         $summary = new ComputedMetricEvaluationSummary();
-        foreach ($symbols as [$subject]) {
+        foreach ($symbols as $subject) {
             $outcome = $this->subjectEvaluation->evaluate($definition, $level, $repo->getSubject($subject)->all());
             $summary = $summary->merge($this->publishOutcome($repo, $definition, $level, $subject, $outcome));
         }
@@ -134,7 +133,7 @@ class ComputedMetricEvaluator implements ComputedMetricEvaluatorInterface
      * `m["computed.x"] ?? m["size.y"]`, whose measured link only a run can
      * judge.
      *
-     * @param list<array{\Qualimetrix\Core\Symbol\MetricSubject, ?RelativePath, ?int}> $symbols
+     * @param list<MetricSubject> $symbols
      *
      * @throws \Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal if the formula names a metric no symbol at this level carries
      */
@@ -177,14 +176,14 @@ class ComputedMetricEvaluator implements ComputedMetricEvaluatorInterface
     /**
      * Collects the union of all known metric keys across all symbols at a level.
      *
-     * @param list<array{\Qualimetrix\Core\Symbol\MetricSubject, ?RelativePath, ?int}> $symbols
+     * @param list<MetricSubject> $symbols
      *
      * @return array<string, true>
      */
     private function collectKnownMetricKeys(MetricRepositoryInterface $repo, array $symbols): array
     {
         $allKnownKeys = [];
-        foreach ($symbols as [$subject]) {
+        foreach ($symbols as $subject) {
             foreach (array_keys($repo->getSubject($subject)->all()) as $key) {
                 $allKnownKeys[$key] = true;
             }
@@ -215,18 +214,18 @@ class ComputedMetricEvaluator implements ComputedMetricEvaluatorInterface
     }
 
     /**
-     * @return list<array{\Qualimetrix\Core\Symbol\MetricSubject, ?RelativePath, ?int}>
+     * @return list<MetricSubject>
      */
     private function getSymbolsForLevel(MetricRepositoryInterface $repo, SymbolLevel $level): array
     {
         return match ($level) {
-            SymbolLevel::Project => [[\Qualimetrix\Core\Symbol\MetricSubject::aggregate(SymbolPath::forProject()), null, null]],
+            SymbolLevel::Project => [MetricSubject::aggregate(SymbolPath::forProject())],
             SymbolLevel::Namespace_ => array_map(
-                static fn(string $ns) => [\Qualimetrix\Core\Symbol\MetricSubject::aggregate(SymbolPath::forNamespace($ns)), null, null],
+                static fn(string $ns): MetricSubject => MetricSubject::aggregate(SymbolPath::forNamespace($ns)),
                 $repo->getNamespaces(),
             ),
             SymbolLevel::Class_ => array_map(
-                static fn($info) => [$info->subject ?? throw new LogicException('Computed class metric requires exact declaration subject'), $info->file, $info->line],
+                static fn($info): MetricSubject => $info->subject ?? throw new LogicException('Computed class metric requires exact declaration subject'),
                 iterator_to_array($repo->allClassDeclarations(), false),
             ),
             SymbolLevel::Callable, SymbolLevel::File => [],

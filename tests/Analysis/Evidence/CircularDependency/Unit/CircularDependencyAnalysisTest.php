@@ -13,6 +13,8 @@ use Qualimetrix\Analysis\Evidence\CircularDependency\CircularDependencyDetector;
 use Qualimetrix\Analysis\Evidence\CircularDependency\CircularDependencyRule;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
+use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraphBuilder;
+use Qualimetrix\Analysis\Evidence\DependencyModel\UnplacedExternalClassSpelling;
 use Qualimetrix\Analysis\Evidence\Measurement\Repository\InMemoryMetricRepository;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
@@ -26,6 +28,32 @@ use RuntimeException;
 final class CircularDependencyAnalysisTest extends TestCase
 {
     #[Test]
+    public function itUsesTheSameDocumentedChordsForWitnessesAndInternalSites(): void
+    {
+        $input = AdjacencyGraphBuilder::typed([
+            'A' => [['B', DependencyType::New_], ['C', DependencyType::Docblock]],
+            'B' => [['C', DependencyType::New_], ['External', DependencyType::Docblock]],
+            'C' => [['A', DependencyType::New_], ['D', DependencyType::Docblock]],
+            'D' => [['C', DependencyType::Docblock]],
+        ]);
+        $graph = (new DependencyGraphBuilder(new UnplacedExternalClassSpelling()))->build(array_values($input->getAllDependencies()), [])->graph;
+        foreach ([[[], 4, 'A → C → A', 6], [['docblock'], 3, 'A → B → C → A', 3]] as [$ignored, $size, $path, $sites]) {
+            $configuration = CycleRuleConfiguration::authored(['ignore_relations' => $ignored, 'report_edges' => false]);
+            $analysis = new CircularDependencyAnalysis(new CircularDependencyDetector(), $configuration);
+            $analysis->prepare($graph);
+            self::assertCount(1, $analysis->all());
+            $cycle = $analysis->all()[0];
+            self::assertSame($size, $cycle->getSize());
+            self::assertSame($path, $cycle->toString());
+            self::assertCount($sites, $cycle->sites);
+            $rule = new CircularDependencyRule(CycleRuleConfiguration::options($configuration), $analysis);
+            $findings = $rule->analyze(new AnalysisContext(new InMemoryMetricRepository()));
+            self::assertCount(1, $findings);
+            self::assertStringContainsString("$sites identities, $sites sites", $findings[0]->message);
+        }
+    }
+
+    #[Test]
     public function itDiscardsEarlierCyclesWhenTraversalFails(): void
     {
         $analysis = new CircularDependencyAnalysis(new CircularDependencyDetector(), CycleRuleConfiguration::authored());
@@ -34,9 +62,9 @@ final class CircularDependencyAnalysisTest extends TestCase
         self::assertCount(1, $analysis->all());
 
         $broken = self::createStub(DependencyGraphInterface::class);
-        $broken->method('getAllClasses')->willReturn($graph->getAllClasses());
+        $broken->method('getOrdinaryClasses')->willReturn($graph->getOrdinaryClasses());
         $failure = new RuntimeException('Cannot read neighbours');
-        $broken->method('getClassDependencies')->willThrowException($failure);
+        $broken->method('getCycleDependencies')->willThrowException($failure);
         try {
             $analysis->prepare($broken);
             self::fail('Traversal failure must reach the caller.');

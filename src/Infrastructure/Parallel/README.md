@@ -3,6 +3,12 @@
 Parallel execution adapters own worker configuration and runtime transport.
 Their public contracts are limited to named external consumers.
 
+`Bootstrap/` holds `WorkerComposition`, `WorkerBootstrap` and
+`WorkerFatalNotes`. They describe the worker's services, rebuild a processor
+and capture failures in that process. The parent owns requests, task
+construction and interpretation of failure notes. Deploy the coordinator
+and workers together: the serialized composition includes its class name.
+
 `ParallelConfigurationResolver` declares the `parallel.workers` section and
 reads its resolved scalar. Every layer that writes it must supply an integer
 of at least zero, even when another layer overrides it. The section and the
@@ -34,7 +40,9 @@ environment values so tests do not mutate process-global environment. Native
 shell probes run only without a planted root; unavailable `shell_exec` skips
 them, leaving the documented fallback of four processors when no probe answers.
 
-**The worker's parser.** `WorkerBootstrap` asks
+**The worker's parser.** `WorkerComposition` constructs the traversal
+participant with a fresh syntax adapter from `DocumentedTypeSyntaxFactory`.
+The participant resets lexical state before each file. `WorkerBootstrap` asks
 [`WorkerParserFactory`](../Ast/WorkerParserFactory.php) for it rather than
 assembling it. The assembly is the same subject as the container's
 `FileParserFactory`, and keeping it there is what keeps the cache vocabulary out

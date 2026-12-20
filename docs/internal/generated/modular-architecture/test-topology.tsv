@@ -1,6 +1,6 @@
 metric	count
-mapped_artifacts	1492
+mapped_artifacts	1495
 fixture_directories	232
-phpunit_classes	1102
-phpunit_ids	16127
+phpunit_classes	1105
+phpunit_ids	16208
 orphan_dispositions	28

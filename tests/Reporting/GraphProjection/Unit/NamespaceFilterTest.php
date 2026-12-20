@@ -12,6 +12,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraph;
 use Qualimetrix\Analysis\Evidence\DependencyModel\NamespaceCouplings;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Projection\OrdinaryGraph;
 use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\DeclarationOrdinal;
@@ -213,7 +214,7 @@ final class NamespaceFilterTest extends TestCase
         $outsider = SymbolPath::fromClassFqn('Other\\Outsider');
 
         return new DependencyGraph(
-            dependencies: [
+            ordinary: new OrdinaryGraph([
                 Dependency::ofKind(
                     DeclarationPath::of($producer, RelativePath::fromString('Producer.php'), DeclarationOrdinal::fromRank(0)),
                     new LogicalClassPath($consumer),
@@ -226,7 +227,7 @@ final class NamespaceFilterTest extends TestCase
                     DependencyType::TypeHint,
                     new Location(RelativePath::fromString('Consumer.php'), 12),
                 ),
-            ],
+            ], [$producer, $consumer, $ignored, $outsider], [], []),
             bySource: [],
             byTarget: [],
             classes: [$producer, $consumer, $ignored, $outsider],

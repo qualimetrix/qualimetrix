@@ -69,7 +69,7 @@ final readonly class ResolvedDocument
     private static function declaredChild(NodeSchema $schema, string $segment, array $path): NodeSchema
     {
         return match ($schema->policy) {
-            MergePolicy::DeepMerge => $schema->map->keys->fields()[$segment] ?? self::undeclared($path),
+            MergePolicy::DeepMerge => $schema->fields[$segment] ?? self::undeclared($path),
             MergePolicy::ByName => self::descendNamedEntry($schema, $segment, $path),
             MergePolicy::Replace, MergePolicy::Accumulate => self::listElement($schema, $segment, $path),
             default => self::undeclared($path),
@@ -82,7 +82,7 @@ final readonly class ResolvedDocument
         if (preg_match('/^(0|[1-9][0-9]*)$/D', $index) !== 1) {
             self::undeclared($path);
         }
-        return ($schema->collection ?? throw new LogicException(\sprintf('A %s node has no element schema.', $schema->policy->value)))->element;
+        return $schema->element ?? throw new LogicException(\sprintf('A %s node has no element schema.', $schema->policy->value));
     }
 
     /** @param non-empty-list<string> $path */
@@ -97,7 +97,7 @@ final readonly class ResolvedDocument
     private static function descendNamedEntry(NodeSchema $schema, string $name, array $path): NodeSchema
     {
         self::terminalNamedEntry($schema, $name, $path);
-        $entry = $schema->map->entryForName($name);
+        $entry = $schema->entryForName($name);
         return $entry ?? self::undeclared($path);
     }
 

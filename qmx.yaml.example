@@ -436,10 +436,10 @@
 #     # Long-form target with relations: filter (whitelist of dependency
 #     # kinds). Aliases: inheritance, static_access, type_reference,
 #     # runtime_check. `attribute` and `attribute_argument` (references inside
-#     # attribute arguments) are standalone kinds in no alias.
+#     # attribute arguments) and `docblock` (PHPDoc types) have no alias.
 #     repository:
 #       - target: doctrine
-#         relations: [implements, extends, type_reference]
+#         relations: [implements, extends, type_reference, docblock]
 #
 #   coverage: ignore                 # ignore (default) | warn | error
 #   max_expanded_layers: 500             # cumulative cap for template expansion

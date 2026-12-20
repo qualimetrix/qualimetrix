@@ -41,6 +41,7 @@ use Qualimetrix\Core\Symbol\DeclarationOrdinal;
 use Qualimetrix\Core\Symbol\DeclarationPath;
 use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
+use Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory;
 use SplFileInfo;
 
 #[CoversClass(FileProcessor::class)]
@@ -280,7 +281,7 @@ final class FileProcessorTest extends TestCase
 
         // Use real DependencyVisitor with DependencyResolver
         $dependencyResolver = new DependencyResolver();
-        $dependencyVisitor = new DependencyVisitor($dependencyResolver);
+        $dependencyVisitor = new DependencyVisitor(DocumentedTypeSyntaxFactory::create(), $dependencyResolver);
 
         $compositeCollector = new CompositeCollector([], new DeclarationRegistrarFactory(), [], $dependencyVisitor);
 

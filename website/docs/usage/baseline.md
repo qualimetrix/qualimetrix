@@ -15,6 +15,12 @@ Error; an inapplicable or incomparable group retains its normal severity.
 
 ## Accepting class-cycle dependencies { #class-cycle-sites }
 
+PHPDoc references can close a cycle. On upgrade, inspect the whole component:
+native references can become cycle sites too. A `docblock` reference has
+its own dependency kind, so accepting a native reference between the same
+classes does not cover it. Repeated mentions of the same target in the
+same source declaration count toward the `docblock` group's ceiling.
+
 Version 15 still accepts an `architecture.circular-dependency` summary by sorted member list and measures its size in classes. After upgrading, each internal reference also produces an `architecture.cycle-edge` finding by default. Accepting the summary covers none of these sites.
 
 Run the new binary on the verified pre-upgrade revision with the original full inputs and exclusions. Review all new sites before accepting them together:

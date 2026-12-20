@@ -28,7 +28,7 @@ Qualimetrix\Analysis\Configuration\Contract\Pipeline\CommandLinePathWrite	Analys
 Qualimetrix\Analysis\Configuration\Contract\Pipeline\ConfigurationPipelineInterface	Analysis.Configuration	2	2
 Qualimetrix\Analysis\Configuration\Contract\Pipeline\ConfigurationResolutionRequest	Analysis.Configuration	1	1
 Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin	Analysis.Configuration	12	6
-Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	57	8
+Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	56	8
 Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource	Analysis.Configuration	10	5
 Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface	Analysis.Configuration	10	1
 Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition	Analysis.Configuration	14	4
@@ -77,6 +77,7 @@ Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyLocationInterfa
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyRelationTokens	Analysis.Evidence.DependencyModel	2	2
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyTraversalParticipantInterface	Analysis.Evidence.DependencyModel	7	4
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType	Analysis.Evidence.DependencyModel	8	5
+Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DocumentedTypeSyntaxInterface	Analysis.Evidence.DependencyModel	3	2
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface	Analysis.Evidence.DependencyModel	2	2
 Qualimetrix\Analysis\Evidence\Design\Inheritance\Contract\ExternalParentSourceInterface	Analysis.Evidence.Design	2	2
 Qualimetrix\Analysis\Evidence\Design\Inheritance\Contract\ParentLookup	Analysis.Evidence.Design	1	1
@@ -414,7 +415,7 @@ Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry	Core.Symbol	6	3
 Qualimetrix\Core\Symbol\SymbolInfo	Core.Symbol	32	12
 Qualimetrix\Core\Symbol\SymbolLevel	Core.Symbol	169	22
 Qualimetrix\Core\Symbol\SymbolLevelProjection	Core.Symbol	6	4
-Qualimetrix\Core\Symbol\SymbolPath	Core.Symbol	94	21
+Qualimetrix\Core\Symbol\SymbolPath	Core.Symbol	95	21
 Qualimetrix\Core\Symbol\SymbolType	Core.Symbol	43	13
 Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitCompositionFailure	Core.Symbol	3	3
 Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitCompositionResult	Core.Symbol	2	2
@@ -425,6 +426,7 @@ Qualimetrix\Core\Symbol\TraitComposition\TraitComposition	Core.Symbol	2	2
 Qualimetrix\Core\Time\ClockInterface	Core.Neutral	4	2
 Qualimetrix\Core\Version	Core.Neutral	7	2
 Qualimetrix\Infrastructure\Ast\CachedFileParser	Infrastructure.Ast	1	1
+Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory	Infrastructure.Ast	2	2
 Qualimetrix\Infrastructure\Ast\PhpFileParser	Infrastructure.Ast	1	1
 Qualimetrix\Infrastructure\Ast\WorkerParserFactory	Infrastructure.Ast	1	1
 Qualimetrix\Infrastructure\Cache\CacheClearOutcome	Infrastructure.Cache	1	1

@@ -278,7 +278,9 @@ two native positions.
   page, threshold-override support) for the channel declaration
   compiler pass, and arbitrates which producer owns a given definition.
 - `HealthFormulaExclusionInterface` and `ComputedMetricDefinition` — Health's
-  exclusion implementation.
+  exclusion implementation. The caller supplies a throwing callback for
+  formulas that cannot be renormalized. Configuration owns the refusal
+  and preserves both the formula and exclusion writers.
 - `HealthDimension` — Reporting's HTML, JSON, and summary projections plus
   Health's exclusion, summary, and drill-down services.
 - Health contracts — exact Reporting consumers for score/decomposition values,
@@ -466,7 +468,7 @@ these class overrides with the same exact declaration identity as other rules.
 
 `Finding/HealthThresholdOverrideValidator` is an executable public capability
 service, outside the vocabulary-only `Contract` subtree. Its two named consumers
-are `Infrastructure\Parallel\WorkerBootstrap` and
+are `Infrastructure\Parallel\Bootstrap\WorkerBootstrap` and
 `Infrastructure\DependencyInjection\RuleCatalog\ThresholdValidatorMapCompilerPass`.
 `forBuiltinHealthProducers()` supplies validators for the six declared builtin
 health producers; each accepts one finite nonnegative boundary (a scalar or equal

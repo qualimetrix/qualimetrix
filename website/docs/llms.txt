@@ -51,6 +51,8 @@ Rule groups: `complexity`, `coupling`, `size`, `design`, `maintainability`, `coh
 
 Declare `architecture.views` in one config for independent policies and baseline identities. Single-view `architecture.layers` means `default`. Use `coverage`, not the retired `coverage-gap` key.
 
+Architecture checks and graph exports include PHPDoc types as `docblock`. Name it explicitly in relation lists; `type_reference` covers native types only. Coupling metrics, RFC and ClassRank retain native evidence.
+
 In acyclic views (default), exact allow cycles fail at load time. Check actual allowed group cycles with both `architecture.group-cycle` (public targets) and `architecture.internal-access` (private targets). Use `--format=text --detail` for component advice and observed return paths on `architecture.layer-violation`. Class cycles are independent. `architecture.circular-dependency` reports project summaries and, by default, `architecture.cycle-edge` sites. Review these separately on upgrade; see [Baseline](https://qualimetrix.dev/usage/baseline/#class-cycle-sites).
 
 Configuration: `qmx.yaml` (auto-discovered) or `--config=path`. Root keys: `imports`, `paths`, `exclude`, `format`, `rules`, `disabledRules`, `onlyRules`, `suppressPaths`, `suppressNamespaces`, `failOn`, `cache`, `parallel`, `coupling`, `includeGenerated`, `includeAutoloadDev`, `memoryLimit`, `architecture`, `computed_metrics`, `exclude_health`.

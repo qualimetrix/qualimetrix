@@ -139,7 +139,7 @@ function shorthandTargetSchema(NodeSchema $map, string $target, array $visiting 
             }
         }
 
-        $field = $node->map->keys->fields()[$segment] ?? null;
+        $field = $node->fields[$segment] ?? null;
         if ($field === null) {
             fail(\sprintf('shorthand target "%s" is not declared', $target));
         }
@@ -160,7 +160,7 @@ function shorthandTargetSchema(NodeSchema $map, string $target, array $visiting 
 function below(NodeSchema $node, string $path, array $rows, bool $inItem): array
 {
     if ($node->policy === MergePolicy::DeepMerge) {
-        $fields = $node->map->keys->fields();
+        $fields = $node->fields;
 
         foreach ($fields as $key => $child) {
             $rows = walk($child, $path . '.' . $key, KEY, $path, $rows, $inItem);
@@ -180,27 +180,30 @@ function below(NodeSchema $node, string $path, array $rows, bool $inItem): array
 
     if ($node->policy === MergePolicy::ByName) {
         $closed = $node->map->names?->closedNames();
-        if ($node->map->namedEntrySchema !== null) {
+        if ($node->namedEntrySchema !== null) {
             if ($closed === null) {
                 fail(\sprintf('the named map "%s" derives its entries from names but declares no closed vocabulary', $path));
             }
             $names = $closed;
             sort($names, \SORT_STRING);
             foreach ($names as $name) {
-                $entry = $node->map->entryForName($name);
+                $entry = $node->entryForName($name);
                 if ($entry === null) {
                     fail(\sprintf('name "%s" under "%s" has no declared document schema', $name, $path));
                 }
                 $rows = walk($entry, $path . '.' . $name, ENTRY, $path, $rows, $inItem);
             }
         } else {
-            $rows = walk($node->map->entry ?? throw new LogicException('A named map needs an entry schema.'), $path . '.<name>', ENTRY, $path, $rows, $inItem);
+            $rows = walk($node->entry ?? throw new LogicException('A named map needs an entry schema.'), $path . '.<name>', ENTRY, $path, $rows, $inItem);
         }
     }
 
     $isList = $node->policy === MergePolicy::Replace || $node->policy === MergePolicy::Accumulate;
-    if ($isList && ($node->collection ?? throw new LogicException('A list needs an element schema.'))->element->policy === MergePolicy::DeepMerge) {
-        $rows = below(($node->collection ?? throw new LogicException('A list needs an element schema.'))->element, $path . '[]', $rows, true);
+    if ($isList) {
+        $element = $node->element ?? throw new LogicException('A list needs an element schema.');
+        if ($element->policy === MergePolicy::DeepMerge) {
+            $rows = below($element, $path . '[]', $rows, true);
+        }
     }
 
     return $rows;
@@ -283,7 +286,7 @@ function valueCell(array $row, string $language): string
     return match ($node->policy) {
         MergePolicy::LastWriterWins => scalar($node, $language),
         MergePolicy::DeepMerge => $ru ? 'карта' : 'map',
-        MergePolicy::Replace, MergePolicy::Accumulate => \sprintf($ru ? 'список (элемент: %s)' : 'list (item: %s)', item(($node->collection ?? throw new LogicException('A list needs an element schema.'))->element, $language)),
+        MergePolicy::Replace, MergePolicy::Accumulate => \sprintf($ru ? 'список (элемент: %s)' : 'list (item: %s)', item($node->element ?? throw new LogicException('A list needs an element schema.'), $language)),
         MergePolicy::ByName => \sprintf($ru ? 'карта по имени: %s' : 'map by name: %s', vocabulary($node->map->names, dotParent($row['path']), $language)),
         MergePolicy::PerLayer => $ru ? 'читает владелец' : 'read by its owner',
     };
@@ -368,7 +371,7 @@ function tildeCell(array $row, string $language): string
     $node = $row['node'];
     $isList = $node->policy === MergePolicy::Replace || $node->policy === MergePolicy::Accumulate;
 
-    if ($isList && ($node->collection ?? throw new LogicException('A list needs an element schema.'))->element->policy !== MergePolicy::PerLayer) {
+    if ($isList && ($node->element ?? throw new LogicException('A list needs an element schema.'))->policy !== MergePolicy::PerLayer) {
         $cell .= $ru ? ' Элемент `~` — отказ.' : ' An item written `~` is refused.';
     }
 

@@ -16,9 +16,11 @@ use Qualimetrix\Analysis\Evidence\CircularDependency\CircularDependencyAnalysis;
 use Qualimetrix\Analysis\Evidence\CircularDependency\CircularDependencyDetector;
 use Qualimetrix\Analysis\Evidence\CircularDependency\CircularDependencyOptions;
 use Qualimetrix\Analysis\Evidence\CircularDependency\CircularDependencyRule;
+use Qualimetrix\Analysis\Evidence\CircularDependency\Edge\SiteFinding;
 use Qualimetrix\Analysis\Evidence\Cohesion\Runtime\LcomCollectionConfigurationStore;
 use Qualimetrix\Analysis\Evidence\Complexity\Cyclomatic\ComplexityRule;
 use Qualimetrix\Analysis\Evidence\Complexity\Cyclomatic\CyclomaticComplexityCollector;
+use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\ResolvedComputedMetricDefinitions;
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Evaluation\ComputedMetricEvaluationSummary;
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Evaluation\ComputedMetricEvaluator;
 use Qualimetrix\Analysis\Evidence\Coupling\CouplingAnalysis;
@@ -97,6 +99,7 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Core\Symbol\SymbolType;
 use Qualimetrix\Infrastructure\Ast\CachedFileParser;
+use Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory;
 use Qualimetrix\Infrastructure\Ast\PhpFileParser;
 use Qualimetrix\Infrastructure\Cache\CacheConfigurationStore;
 use Qualimetrix\Infrastructure\Cache\CacheKeyGenerator;
@@ -117,6 +120,7 @@ use Qualimetrix\Infrastructure\Parallel\Strategy\StrategySelector;
 use Qualimetrix\Infrastructure\Parallel\Strategy\WorkerCountDetector;
 use Qualimetrix\Infrastructure\Profiler\Contract\ProfileReportInterface;
 use Qualimetrix\Infrastructure\Profiler\ProfileSession;
+use Qualimetrix\Infrastructure\Rule\ChannelUniverse;
 use Qualimetrix\Reporting\GraphProjection\Contract\DependencyGraphProjectionInterface;
 use Qualimetrix\Reporting\GraphProjection\Contract\GraphExportFormat;
 use Qualimetrix\Reporting\GraphProjection\Contract\GraphProjectionRequest;
@@ -495,14 +499,6 @@ final class AnalysisPipelineIntegrationTest extends TestCase
         self::assertInstanceOf(DependencyGraphInterface::class, $capturedContext->dependencyGraph); // @phpstan-ignore staticMethod.alreadyNarrowedType
     }
 
-    /**
-     * Bug: CircularDependencyRule expects AnalysisContext::$cycles to be populated,
-     * but AnalysisPipeline never calls CircularDependencyDetector and never populates
-     * cycles in AnalysisContext.
-     *
-     * This test creates a circular dependency (A -> B -> A) and runs the full pipeline
-     * with CircularDependencyRule. It should produce findings but currently won't.
-     */
     #[Test]
     public function itProducesCircularDependencyFindingsForActualCycles(): void
     {
@@ -543,7 +539,15 @@ final class AnalysisPipelineIntegrationTest extends TestCase
         $rule = new CircularDependencyRule(new CircularDependencyOptions(enabled: true), $analysis);
         $lookup = ResolvedOptionsFixture::lookup($rule);
         $configuration = FindingConfiguration::none();
-        $registry->replace(ResolvedOptionsFixture::ready($configuration, [$lookup['metadata']]));
+        $channels = CircularDependencyRule::channelDeclarations();
+        $universe = new ChannelUniverse(
+            $channels,
+            [CircularDependencyRule::NAME => array_keys($channels)],
+            [CircularDependencyRule::NAME => false],
+            new ResolvedComputedMetricDefinitions([]),
+            ...ResolvedOptionsFixture::unusedReachPorts(),
+        );
+        $registry->replace(ResolvedOptionsFixture::ready($configuration, [$lookup['metadata']], channels: $universe));
         $ruleExecutor = ResolvedOptionsFixture::executionFromLookups([$lookup], $this->profiler, $registry);
 
         // Pre-populate the repository with the classes so CouplingCollector can find them
@@ -571,18 +575,8 @@ final class AnalysisPipelineIntegrationTest extends TestCase
         // Act
         $result = $pipeline->analyze(self::runConfiguration(AbsolutePath::fromString(sys_get_temp_dir())));
 
-        // Assert: should find circular dependency findings
-        $circularFindings = array_filter(
-            $result->findings(),
-            static fn(Finding $v): bool => $v->ruleName === CircularDependencyRule::NAME,
-        );
-
-        self::assertNotEmpty(
-            $circularFindings,
-            'CircularDependencyRule should produce violations when circular dependencies exist. '
-            . 'Currently the pipeline never calls CircularDependencyDetector and never populates '
-            . 'the $cycles property in AnalysisContext.',
-        );
+        self::assertCount(1, self::findingsNamed($result->findings(), CircularDependencyRule::NAME));
+        self::assertCount(2, self::findingsNamed($result->findings(), SiteFinding::CHANNEL));
     }
 
     #[Test]
@@ -1408,7 +1402,7 @@ PHP);
             [new LocCollector(), new CyclomaticComplexityCollector()],
             new DeclarationRegistrarFactory(),
             [],
-            new DependencyVisitor(new DependencyResolver()),
+            new DependencyVisitor(DocumentedTypeSyntaxFactory::create(), new DependencyResolver()),
         );
         $productionProcessor = new FileProcessor(
             new PhpFileParser(),

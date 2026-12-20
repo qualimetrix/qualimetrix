@@ -21,6 +21,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationIndexAwareInte
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory;
 use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Core\Path\RelativePath;
+use Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory;
 
 /**
  * Regression tests for anonymous class context handling in visitors.
@@ -295,7 +296,7 @@ class OuterClass
 PHP;
 
         $resolver = new DependencyResolver();
-        $visitor = new DependencyVisitor($resolver);
+        $visitor = new DependencyVisitor(DocumentedTypeSyntaxFactory::create(), $resolver);
 
         $parser = (new ParserFactory())->createForHostVersion();
         $ast = $parser->parse($code) ?? [];

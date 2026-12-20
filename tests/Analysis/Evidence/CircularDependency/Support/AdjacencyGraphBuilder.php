@@ -205,6 +205,21 @@ final readonly class AdjacencyGraphBuilder
                 $this->classLikeDeclarations = $classLikeDeclarations;
             }
 
+            public function getOrdinaryClasses(): array
+            {
+                return $this->getAllClasses();
+            }
+
+            public function getOrdinaryNamespaces(): array
+            {
+                return $this->getAllNamespaces();
+            }
+
+            public function getCycleDependencies(SymbolPath $class): array
+            {
+                return $this->getClassDependencies($class);
+            }
+
             public function getClassDependencies(SymbolPath $class): array
             {
                 return $this->bySource[$class->toCanonical()] ?? [];

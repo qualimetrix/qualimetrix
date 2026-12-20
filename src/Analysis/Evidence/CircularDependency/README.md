@@ -7,6 +7,11 @@ that the cycle producer needs graph evidence without numeric metrics.
 It is independent from declared-layer policy, which lives in
 [`Analysis\\Policy\\Architecture`](../../Policy/Architecture/README.md).
 
+Both detection and site enumeration use `getCycleDependencies()` over
+the ordinary class inventory. Documented type references participate by
+default. `ignore-relations: [docblock]` removes them from both steps.
+The native coupling indexes remain independent of this choice.
+
 When a recommendation suggests dependency inversion, the consumer owns
 the interface and the provider implements it. The displayed path identifies
 one cycle within the component; other paths can remain after a change.

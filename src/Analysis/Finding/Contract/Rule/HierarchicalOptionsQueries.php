@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Finding\Contract\Rule;
 
 use InvalidArgumentException;
+use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet;
+use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionShape;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 
@@ -13,6 +15,12 @@ trait HierarchicalOptionsQueries
 {
     /** @return non-empty-array<string, LevelOptionsInterface> */
     abstract protected function levelOptions(): array;
+
+    /** @param array<string, RuleOptionShape> $root */
+    private static function hierarchicalKeys(array $root): RuleOptionKeySet
+    {
+        return RuleOptionKeySet::of($root)->withLevelSlots(array_map(strval(...), array_keys(self::levelOptionsClasses())));
+    }
 
     public function isEnabled(): bool
     {

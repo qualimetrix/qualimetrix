@@ -2,13 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\Handler;
+namespace Qualimetrix\Analysis\Evidence\DependencyModel\Extraction;
 
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\AttributeSite;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\TypeShape;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyRecorder;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyResolver;
 
 final class DependencyContext
 {

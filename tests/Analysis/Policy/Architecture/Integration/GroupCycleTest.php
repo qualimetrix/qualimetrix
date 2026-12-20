@@ -23,6 +23,108 @@ final class GroupCycleTest extends TestCase
     private const string INTERNAL = 'architecture.internal-access';
     private const string DENIED = 'architecture.layer-violation';
 
+    #[Test]
+    public function itJudgesDocumentedPairsPerViewEvenWhenClassCyclesIgnoreThem(): void
+    {
+        $case = \constant('QMX_TEST_PROCESS_ROOT') . '/doc-pairs-' . bin2hex(random_bytes(12));
+        mkdir($case . '/src', 0o700, true);
+        try {
+            file_put_contents($case . '/src/Example.php', <<<'PHP'
+                <?php
+                namespace App\Orders;
+                use App\Billing\Amount;
+                final class Cart {
+                    /** @return array{Amount, Amount} */
+                    public function amounts(): array { return []; }
+                }
+                namespace App\Billing;
+                final class Amount { public \App\Orders\Cart $cart; }
+                namespace App\Orders;
+                use App\Billing\Amount as Item;
+                /**
+                 * @template Item of \App\Billing\Amount
+                 * @property array< $broken
+                 */
+                final class Templated {
+                    /** @return Item */
+                    public function item() {}
+                }
+                /** @template */
+                final class Uncertain {
+                    /** @return Item */
+                    public function item() {}
+                }
+                /** @phpstan-import-type Original from Source as Item */
+                final class Aliased {
+                    /** @return Item */
+                    public function item() {}
+                }
+                PHP);
+            file_put_contents($case . '/qmx.yaml', <<<'YAML'
+                paths: [src]
+                rules:
+                  architecture.circular-dependency:
+                    ignore-relations: [docblock]
+                architecture:
+                  views:
+                    explicit:
+                      layers:
+                        - name: orders
+                          patterns: ['App\Orders']
+                        - name: billing
+                          patterns: ['App\Billing']
+                      allow:
+                        orders:
+                          - target: 'bill*'
+                            relations: [docblock]
+                        billing: ['ord*']
+                    native:
+                      layers:
+                        - name: orders
+                          patterns: ['App\Orders']
+                        - name: billing
+                          patterns: ['App\Billing']
+                      allow:
+                        orders:
+                          - target: 'bill*'
+                            relations: [type_reference]
+                        billing: ['ord*']
+                    private:
+                      layers:
+                        - name: orders
+                          patterns: ['App\Orders']
+                        - name: billing
+                          patterns: ['App\Billing']
+                          exposes: []
+                      allow:
+                        orders: ['bill*']
+                        billing: ['ord*']
+                YAML);
+            $result = (new ControlCaseRun())->run($case, 'qmx.yaml');
+            $doc = ['App\Orders\Cart', 'class:App\Billing\Amount', 'docblock', 5];
+            $back = ['App\Billing\Amount', 'class:App\Orders\Cart', 'property_type', 9];
+            self::assertEqualsCanonicalizing([
+                [self::CYCLE, 'explicit', ...$doc],
+                [self::CYCLE, 'explicit', ...$doc],
+                [self::CYCLE, 'explicit', ...$back],
+                [self::DENIED, 'native', ...$doc],
+                [self::DENIED, 'native', ...$doc],
+                [self::INTERNAL, 'private', ...$doc],
+                [self::INTERNAL, 'private', ...$doc],
+                [self::CYCLE, 'private', ...$back],
+            ], $result->findings, $result->stderr);
+            foreach ($result->diagnostics as $row) {
+                self::assertStringContainsString($row['view'] === 'native' ? 'Observed cycle' : 'Allowed cycle', $row['recommendation']);
+                self::assertStringContainsString('1 class pair', $row['recommendation']);
+            }
+        } finally {
+            unlink($case . '/src/Example.php');
+            unlink($case . '/qmx.yaml');
+            rmdir($case . '/src');
+            rmdir($case);
+        }
+    }
+
     /** @return iterable<string, array{string, list<array{string, string, int}>, list<string>}> */
     public static function components(): iterable
     {

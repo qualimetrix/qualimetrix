@@ -152,8 +152,8 @@ final class GraphExportCommand extends Command
         ]);
 
         $this->logger->info('Dependency graph built', [
-            'classes' => \count($result->graph->getAllClasses()),
-            'namespaces' => \count($result->graph->getAllNamespaces()),
+            'classes' => \count($result->graph->getOrdinaryClasses()),
+            'namespaces' => \count($result->graph->getOrdinaryNamespaces()),
             'dependencies' => \count($result->graph->getAllDependencies()),
         ]);
     }

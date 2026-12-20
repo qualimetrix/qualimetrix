@@ -909,6 +909,11 @@ CBO and instability spread a top band to class and namespace in its writing laye
 
 ## Dependency position and type shape
 
+Architecture checks and graph exports include `docblock` references.
+Coupling metrics, ClassRank and RFC use native PHP evidence only. For
+example, documenting an `array` as `list<Order>` can introduce a layer
+violation while the class's CBO stays the same.
+
 An edge type names the reference position: `type_hint` for parameter/return,
 `property_type` for a property or promoted parameter, and `constant_type` for a
 typed constant. Union/intersection/DNF are not separate relation kinds.

@@ -8,8 +8,10 @@ use Qualimetrix\Analysis\Evidence\Cohesion\Contract\LcomCollectionConfigurationS
 
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyTraversalParticipantInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DocumentedTypeSyntaxInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\StrategySelectorInterface;
+use Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory;
 use Qualimetrix\Infrastructure\Cache\Contract\CacheOpener;
 use Qualimetrix\Infrastructure\Composer\InstalledExternalClassSpelling;
 use Qualimetrix\Infrastructure\DependencyInjection\Configurator\ContainerConfiguratorInterface;
@@ -34,7 +36,18 @@ final class DependencyModelConfigurator implements ContainerConfiguratorInterfac
 
     public function configure(ContainerBuilder $container): void
     {
-        $container->register(self::TRAVERSAL_PARTICIPANT_SERVICE_ID, self::TRAVERSAL_PARTICIPANT_CLASS);
+        $this->registerTraversal($container);
+        $this->registerStrategies($container);
+        $this->registerGraph($container);
+    }
+
+    private function registerTraversal(ContainerBuilder $container): void
+    {
+        $container->register(DocumentedTypeSyntaxInterface::class)
+            ->setFactory([DocumentedTypeSyntaxFactory::class, 'create'])
+            ->setShared(false);
+        $container->register(self::TRAVERSAL_PARTICIPANT_SERVICE_ID, self::TRAVERSAL_PARTICIPANT_CLASS)
+            ->setArgument('$syntax', new Reference(DocumentedTypeSyntaxInterface::class));
         $container->setAlias(
             DependencyTraversalParticipantInterface::class,
             self::TRAVERSAL_PARTICIPANT_SERVICE_ID,
@@ -46,7 +59,10 @@ final class DependencyModelConfigurator implements ContainerConfiguratorInterfac
                 new Reference(LcomCollectionConfigurationStoreInterface::class),
             )
             ->setArgument('$dependencyTraversalParticipantClass', self::TRAVERSAL_PARTICIPANT_CLASS);
+    }
 
+    private function registerStrategies(ContainerBuilder $container): void
+    {
         $container->register(StrategySelector::class)
             ->setArguments([
                 '$amphpStrategy' => new Reference(self::AMPHP_PARALLEL_STRATEGY_SERVICE_ID),
@@ -57,14 +73,18 @@ final class DependencyModelConfigurator implements ContainerConfiguratorInterfac
                 '$logger' => new Reference(DelegatingLogger::class),
             ]);
         $container->setAlias(StrategySelectorInterface::class, StrategySelector::class);
+    }
+
+    private function registerGraph(ContainerBuilder $container): void
+    {
         $container->register(InstalledExternalClassSpelling::class)
-                    ->setAutowired(true);
+            ->setAutowired(true);
         $container->setAlias(ExternalClassSpellingInterface::class, InstalledExternalClassSpelling::class);
         $container->register(
             'dependency_model.graph_builder',
             'Qualimetrix\\Analysis\\Evidence\\DependencyModel\\DependencyGraphBuilder',
         )->setArgument('$externalClassSpelling', new Reference(ExternalClassSpellingInterface::class));
         $container->setAlias(DependencyGraphBuilderInterface::class, 'dependency_model.graph_builder')
-                    ->setPublic(true);
+            ->setPublic(true);
     }
 }

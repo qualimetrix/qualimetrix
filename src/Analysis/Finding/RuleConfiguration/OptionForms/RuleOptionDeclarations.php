@@ -6,7 +6,6 @@ namespace Qualimetrix\Analysis\Finding\RuleConfiguration\OptionForms;
 
 use LogicException;
 use Qualimetrix\Analysis\Configuration\ConfigKeySpelling;
-use Qualimetrix\Analysis\Finding\Contract\Rule\LevelOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionShape;
 
 /** The four disjoint recognition states of an option key. */
@@ -49,10 +48,9 @@ final readonly class RuleOptionDeclarations
         return new self($this->accepted, $this->shapes + [ConfigKeySpelling::normalize($key) => $shape], $this->validated + $indexed, $this->answered);
     }
 
-    /** @param array<string, class-string<LevelOptionsInterface>> $levelOptionsClasses */
-    public function withLevelSlots(array $levelOptionsClasses): self
+    /** @param list<string> $slots */
+    public function withLevelSlots(array $slots): self
     {
-        $slots = array_map(strval(...), array_keys($levelOptionsClasses));
         $shapes = $this->shapes;
         $taken = $this->accepted + $this->validated + $this->answered;
         foreach ($slots as $slot) {

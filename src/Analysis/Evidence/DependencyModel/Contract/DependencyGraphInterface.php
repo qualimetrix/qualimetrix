@@ -21,7 +21,7 @@ interface DependencyGraphInterface
     /**
      * Returns all dependencies FROM the given class (efferent dependencies).
      *
-     * These are the edges coupling is counted from: an `extends` of a class
+     * Native coupling excludes PHPDoc and built-in targets: an `extends` of a class
      * PHP itself declares is not among them, though {@see getAllDependencies()}
      * keeps it.
      *
@@ -93,21 +93,34 @@ interface DependencyGraphInterface
     public function getNamespaceOwnCa(SymbolPath $namespace): int;
 
     /**
-     * Returns all unique classes in the graph.
+     * Native class inventory, including isolated declarations. PHPDoc adds no vertices here.
      *
      * @return array<SymbolPath> Class-level SymbolPaths
      */
     public function getAllClasses(): array;
 
     /**
-     * Returns all unique namespaces in the graph.
+     * Native namespace inventory, including ancestors of native leaves only.
      *
      * @return array<SymbolPath> Namespace-level SymbolPaths
      */
     public function getAllNamespaces(): array;
 
+    /** @return array<SymbolPath> Declarations and ordinary endpoints, including PHPDoc-only classes */
+    public function getOrdinaryClasses(): array;
+
+    /** @return array<SymbolPath> Ordinary namespaces and their ancestors */
+    public function getOrdinaryNamespaces(): array;
+
     /**
-     * Returns all dependencies in the graph.
+     * Outgoing ordinary occurrences excluding built-in targets, before cycle rule filters.
+     *
+     * @return array<Dependency> Empty for an unknown class
+     */
+    public function getCycleDependencies(SymbolPath $class): array;
+
+    /**
+     * Ordinary occurrences in encounter order, including PHPDoc references.
      *
      * Besides every coupling edge, this list keeps the `extends` edges to a
      * class PHP itself declares, which inheritance readers (DIT, NOC) need and

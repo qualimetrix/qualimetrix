@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Qualimetrix\Tests\Infrastructure\DependencyInjection\Integration;
 
 use Closure;
+use PhpParser\NodeTraverser;
+use PhpParser\ParserFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -65,6 +67,7 @@ use Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcGlobalCollector;
 use Qualimetrix\Analysis\Evidence\Coupling\UnmatchedFramework\UnmatchedFrameworkNamespaceRule;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyTraversalParticipantInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Evidence\Design\DataClass\DataClassRule;
 use Qualimetrix\Analysis\Evidence\Design\GodClass\GodClassRule;
 use Qualimetrix\Analysis\Evidence\Design\Inheritance\DitGlobalCollector;
@@ -81,6 +84,7 @@ use Qualimetrix\Analysis\Evidence\Maintainability\Halstead\HalsteadCollector;
 use Qualimetrix\Analysis\Evidence\Maintainability\MaintainabilityIndexCollector;
 use Qualimetrix\Analysis\Evidence\Maintainability\MaintainabilityRule;
 use Qualimetrix\Analysis\Evidence\Measurement\Aggregation\MeasurementAggregationService;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DerivedCollectorInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\FileMeasurementCollectorInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\GlobalContextCollectorInterface;
@@ -126,6 +130,7 @@ use Qualimetrix\Analysis\Run\ExcludeBinding\UnmatchedExcludeRule;
 use Qualimetrix\Analysis\Run\Measurement\RunMeasurement;
 use Qualimetrix\Analysis\Run\Pipeline\AnalysisPipeline;
 use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
+use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\DeclarationOrdinal;
@@ -569,6 +574,25 @@ PHP;
         );
 
         self::assertSame([], $resultProvider->all());
+    }
+
+    #[Test]
+    public function itResolvesDocumentedImportsThroughTheRegisteredTraversalParticipant(): void
+    {
+        $participant = $this->factory->create()->get(DependencyTraversalParticipantInterface::class);
+        self::assertInstanceOf(DependencyTraversalParticipantInterface::class, $participant);
+        $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse(
+            '<?php namespace App; use Vendor\Model as Alias; /** @return Alias */ class Example {}',
+        ) ?? [];
+        NameResolution::resolve($ast);
+        $registrar = (new DeclarationRegistrarFactory())->createForFile();
+        $participant->beginFile(RelativePath::fromString('Example.php'), $registrar->index());
+        (new NodeTraverser($registrar, $participant))->traverse($ast);
+
+        $edges = $participant->dependencies();
+        self::assertCount(1, $edges);
+        self::assertSame(DependencyType::Docblock, $edges[0]->type);
+        self::assertSame('Vendor\Model', $edges[0]->targetLogical()->toString());
     }
 
     #[Test]
