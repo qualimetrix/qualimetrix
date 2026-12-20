@@ -843,7 +843,8 @@ contribute no references. A block contributes no references if a
 supported tag cannot be parsed, parsing exceeds the repeated-read limit,
 or a single top-level tag exceeds 384 opening delimiters (`(`, `[`, `{`, `<`),
 question marks and nested tags combined. Quoted strings and prose skipped
-by the parser do not count. If that block
+by the parser do not count. When the parser looks ahead for a matching
+HTML end tag, it can count later tags toward the current limit. If that block
 could introduce aliases or templates, Qualimetrix also skips ambiguous
 unqualified names in its scope. For a class comment this can affect
 every method in that class. Neither limit produces a separate diagnostic.

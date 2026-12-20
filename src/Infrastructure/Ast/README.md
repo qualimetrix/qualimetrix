@@ -19,7 +19,9 @@ the adapter. The worker payload and the AST cache contain no PHPStan nodes.
 marks and nested tags combined per top-level tag. It counts each token
 once, skipping quoted tokens and prose. PHPStan opens savepoints for
 speculative tags and nested annotations, so only tags outside a savepoint
-reset the count. It charges each rollback one unit plus the number
+reset the count. Lookahead can charge later tags to the current tag,
+for example when searching for a matching HTML end tag. The iterator
+charges each rollback one unit plus the number
 of tokens rewound. `DocblockLimitReached` stops speculative parsing
 after 128 units plus 32 per input token. The allowance scales with block
 length so ordinary nested types remain eligible. Only this block loses

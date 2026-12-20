@@ -47,12 +47,15 @@ the benchmark projects was below 2.1 units per token. This leaves room for
 unusual signatures while limiting repeated work independently of machine
 speed. Forward-only parsing can also become expensive. Allow at most
 384 opening delimiters, question marks and nested tags combined per
-top-level tag. Count each structural token once when the parser advances
-over it. PHPStan skips prose with `joinUntil()`. Only a tag consumed
+top-level tag. Count each structural token once during that tag's parse,
+including speculative reads. PHPStan skips prose with `joinUntil()`. Only a tag consumed
 outside a savepoint starts a new allowance: nested Doctrine arguments
 and speculative parsing of adjacent tags can recurse before rollback.
 This keeps wide lists of independent methods eligible. A single wide
-signature can still exceed the limit. Ignore comments carried only by
+signature can still exceed the limit. When checking whether `Foo<Bar>`
+contains HTML, PHPStan can scan ahead to `</Bar>` across later tags.
+Those reads count because speculative parsing can itself recurse before
+the first rollback. Ignore comments carried only by
 empty statements or the end of a body, which have no subject.
 Neither limit guarantees a total running time or bounds lexer memory.
 On exhaustion, discard the block's references. Preserve the outer scope

@@ -7,6 +7,8 @@ namespace Qualimetrix\Tests\Infrastructure\Ast\Unit\Docblock;
 use PhpParser\Comment\Doc;
 use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\Namespace_;
+use PHPStan\PhpDocParser\Lexer\Lexer;
+use PHPStan\PhpDocParser\ParserConfig;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -57,7 +59,7 @@ final class PhpDocSyntaxTest extends TestCase
     {
         $syntax = new PhpDocSyntax();
         $text = str_repeat('(?) ', 500) . "\n * " . str_repeat("@method Builder<Thing> get(?V \$v)\n * ", 200);
-        $text .= str_repeat("@ORM\\Column()\n * ", 400) . '@return Leaf' . str_repeat('[]', 384);
+        $text .= str_repeat("@\\ORM\\Column()\n * ", 400) . '@return Leaf' . str_repeat('[]', 384);
         [, $names] = $syntax->parse(new Doc("/** $text */", 1), ['@method', '@return'], []);
         self::assertCount(601, $names);
         self::assertSame(['Leaf', 602], $names[600]);
@@ -67,16 +69,32 @@ final class PhpDocSyntaxTest extends TestCase
     public function itChargesNestedAnnotationsAndSpeculativeTagsToTheirParent(): void
     {
         $syntax = new PhpDocSyntax();
-        foreach ([str_repeat('@unknown ', 390), str_repeat('@ORM\\Item(', 200) . '1' . str_repeat(')', 200)] as $nested) {
+        foreach ([str_repeat('@unknown ', 390), str_repeat('@\\ORM\\Item(', 200) . '1' . str_repeat(')', 200)] as $nested) {
             $doc = new Doc("/** @return Leaf\n * $nested\n */", 1);
             self::assertSame([[], []], $syntax->parse($doc, ['@return'], []));
         }
+
+        $lexer = new Lexer(new ParserConfig([]));
+        $tokens = new BoundedTokenIterator($lexer->tokenize('/** ' . str_repeat('@unknown ', 385) . '*/'));
+        $tokens->consumeTokenType(Lexer::TOKEN_OPEN_PHPDOC);
+        $tokens->pushSavePoint();
+        for ($i = 0; $i < 384; ++$i) {
+            $tokens->consumeTokenType(Lexer::TOKEN_PHPDOC_TAG);
+        }
+        $this->expectException(DocblockLimitReached::class);
+        $tokens->consumeTokenType(Lexer::TOKEN_PHPDOC_TAG);
     }
 
     #[Test]
     public function itBoundsRepeatedParsingWithoutLimitingOrdinaryNesting(): void
     {
         $syntax = new PhpDocSyntax();
+        $wide = "/** @return Foo<Bar>\n * " . str_repeat("@param Foo \$p\n * ", 390);
+        $tags = ['@return', '@param'];
+        self::assertCount(392, $syntax->parse(new Doc($wide . ' */', 1), $tags, [])[1]);
+        // HTML lookahead visits subsequent tags before the parser can roll back.
+        self::assertSame([[], []], $syntax->parse(new Doc($wide . '</Bar> */', 1), $tags, []));
+
         $expensive = str_repeat('Box<T of ', 12) . 'Leaf' . str_repeat('>', 12);
         $doc = new Doc("/** @return $expensive */", 1);
         self::assertSame([[], []], $syntax->parse($doc, ['@return'], ['@template']));
