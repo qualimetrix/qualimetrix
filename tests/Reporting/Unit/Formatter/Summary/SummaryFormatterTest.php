@@ -29,7 +29,6 @@ use Qualimetrix\Reporting\Contract\Formatting\GroupBy;
 use Qualimetrix\Reporting\Contract\Formatting\ReportRunFacts;
 use Qualimetrix\Reporting\Contract\Report\Report;
 use Qualimetrix\Reporting\Contract\Report\ReportHealth;
-use Qualimetrix\Reporting\Contract\Report\ReportSelection;
 use Qualimetrix\Reporting\Coverage\ReportCoverage;
 use Qualimetrix\Reporting\DrillDown\FindingFilter;
 use Qualimetrix\Reporting\DrillDown\OutOfScopeFindings;
@@ -41,6 +40,7 @@ use Qualimetrix\Reporting\Formatter\Summary\OffenderListRenderer;
 use Qualimetrix\Reporting\Formatter\Summary\SummaryFormatter;
 use Qualimetrix\Reporting\Formatter\Summary\TopIssuesRenderer;
 use Qualimetrix\Reporting\Health\HealthScoreResolver;
+use Qualimetrix\Reporting\ReportSelection;
 use Qualimetrix\Tests\Analysis\Evidence\Prioritization\Support\StubRemediationMinutes;
 use Qualimetrix\Tests\Analysis\Finding\Support\StubChannelDeclarationRegistry;
 

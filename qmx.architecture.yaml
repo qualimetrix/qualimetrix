@@ -1647,7 +1647,6 @@ architecture:
         - 'Qualimetrix\Reporting\Contract\Report\Report'
         - 'Qualimetrix\Reporting\Contract\Report\ReportHealth'
         - 'Qualimetrix\Reporting\Contract\Report\ReportProjectScope'
-        - 'Qualimetrix\Reporting\Contract\Report\ReportSelection'
         - 'Qualimetrix\Reporting\Coverage\CoverageFailure'
         - 'Qualimetrix\Reporting\Coverage\ReportCoverage'
         - 'Qualimetrix\Reporting\DrillDown\DrillDownBinding'
@@ -1727,6 +1726,7 @@ architecture:
         - 'Qualimetrix\Reporting\Publication\PublicationKind'
         - 'Qualimetrix\Reporting\Publication\PublishedUtf8'
         - 'Qualimetrix\Reporting\ReportBuilder'
+        - 'Qualimetrix\Reporting\ReportSelection'
     - name: reporting-graphprojection
       patterns:
         - 'Qualimetrix\Reporting\GraphProjection\Contract\DependencyGraphProjectionInterface'

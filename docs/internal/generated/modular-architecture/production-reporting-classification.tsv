@@ -13,7 +13,6 @@ src/Reporting/Contract/OutputFormatResolverInterface.php	Qualimetrix\Reporting\C
 src/Reporting/Contract/Report/Report.php	Qualimetrix\Reporting\Contract\Report\Report	"output projection"	Reporting
 src/Reporting/Contract/Report/ReportHealth.php	Qualimetrix\Reporting\Contract\Report\ReportHealth	"output projection"	Reporting
 src/Reporting/Contract/Report/ReportProjectScope.php	Qualimetrix\Reporting\Contract\Report\ReportProjectScope	"output projection"	Reporting
-src/Reporting/Contract/Report/ReportSelection.php	Qualimetrix\Reporting\Contract\Report\ReportSelection	"output projection"	Reporting
 src/Reporting/Coverage/CoverageFailure.php	Qualimetrix\Reporting\Coverage\CoverageFailure	"output projection"	Reporting
 src/Reporting/Coverage/ReportCoverage.php	Qualimetrix\Reporting\Coverage\ReportCoverage	"output projection"	Reporting
 src/Reporting/DrillDown/DrillDownBinding.php	Qualimetrix\Reporting\DrillDown\DrillDownBinding	"output projection"	Reporting
@@ -103,3 +102,4 @@ src/Reporting/Publication/FormattedReport.php	Qualimetrix\Reporting\Publication\
 src/Reporting/Publication/PublicationKind.php	Qualimetrix\Reporting\Publication\PublicationKind	"output projection"	Reporting
 src/Reporting/Publication/PublishedUtf8.php	Qualimetrix\Reporting\Publication\PublishedUtf8	"output projection"	Reporting
 src/Reporting/ReportBuilder.php	Qualimetrix\Reporting\ReportBuilder	"output projection"	Reporting
+src/Reporting/ReportSelection.php	Qualimetrix\Reporting\ReportSelection	"output projection"	Reporting

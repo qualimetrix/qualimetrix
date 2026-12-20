@@ -172,7 +172,9 @@ a second version probe.
 ---
 
 `git:HEAD` needs temporary space for one private copy of the Git index
-outside the checkout. This keeps Git from refreshing the main index during
+outside both the checkout and the directory containing the index. If you
+set `GIT_INDEX_FILE`, put the index in its own subdirectory or set PHP's
+`sys_temp_dir` to a separate directory. This keeps Git from refreshing the main index during
 comparison. Git can still update shared file timestamps in split-index mode.
 If the copy cannot be prepared, the command exits with code 3.
 

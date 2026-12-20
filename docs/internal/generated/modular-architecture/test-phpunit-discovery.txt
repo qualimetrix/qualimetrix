@@ -14747,6 +14747,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itPassesAShellSignificantRangeToGitLiterally"command separator and redirection"
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itPassesAShellSignificantRangeToGitLiterally"command substitution"
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itPassesAShellSignificantRangeToGitLiterally"pipe"
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itPreservesLineBreaksAtTheEndOfTheCheckoutName
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itPreservesTheIndexReadOutcomeWhenCleanupAndLoggingFail#0
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itPreservesTheIndexReadOutcomeWhenCleanupAndLoggingFail#1
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itPreservesTheWorkingIndexAcrossStatOnlyAndRealChanges#0
@@ -14934,6 +14935,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Git\Unit\Diff\DiffStreamTest::itRefusesMalformedRawWithoutPublishingEarlierRows"width"
  - Qualimetrix\Tests\Infrastructure\Git\Unit\Diff\DiffStreamTest::itRefusesMalformedRawWithoutPublishingEarlierRows"zero source"
  - Qualimetrix\Tests\Infrastructure\Git\Unit\Diff\DiffStreamTest::itRefusesTwoRenamesWithTheSameRenderedHeader
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Diff\DiffStreamTest::itRejectsAnUnknownRawDestinationForFrozenEndpoints
  - Qualimetrix\Tests\Infrastructure\Git\Unit\Diff\DiffStreamTest::itRequiresAnExactModeOnlyModificationBeforeReusingTheLeftId
  - Qualimetrix\Tests\Infrastructure\Git\Unit\Diff\DiffStreamTest::itRequiresBothTypeHalvesAndKeepsFollowingRowsIndependent
  - Qualimetrix\Tests\Infrastructure\Git\Unit\Diff\DiffStreamTest::itRequiresMatchingBlobEvidenceAtFullRenameSimilarity

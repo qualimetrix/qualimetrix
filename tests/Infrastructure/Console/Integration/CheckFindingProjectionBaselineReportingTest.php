@@ -292,7 +292,6 @@ final class CheckFindingProjectionBaselineReportingTest extends TestCase
             new GitScopeResolution(
                 paths: [$projectRoot],
                 comparison: null,
-                reportScope: null,
                 projectRoot: $projectRoot,
             ),
         );
@@ -504,7 +503,6 @@ final class CheckFindingProjectionBaselineReportingTest extends TestCase
                 $paths,
             ),
             comparison: null,
-            reportScope: null,
             projectRoot: $projectRoot,
         );
     }

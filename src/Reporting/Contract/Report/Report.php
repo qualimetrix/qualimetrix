@@ -19,6 +19,7 @@ use Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Reporting\Coverage\ReportCoverage;
 use Qualimetrix\Reporting\Health\InheritanceDepthCompleteness;
+use Qualimetrix\Reporting\ReportSelection;
 
 /**
  * Value Object representing the analysis report.

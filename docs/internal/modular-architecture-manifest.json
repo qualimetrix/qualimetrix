@@ -27231,15 +27231,8 @@
       "path": "src/Infrastructure/Git/GitScope.php",
       "kind": "class",
       "owner": "Infrastructure.Git",
-      "visibility": "contract",
-      "consumers": [
-        {
-          "owner": "Infrastructure.Console",
-          "relation": "contract_surface",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\CheckScope\\FindingProjectionOptionsResolver",
-          "carrier_fqcn": "Qualimetrix\\Infrastructure\\Git\\GitScopeResolution"
-        }
-      ]
+      "visibility": "internal",
+      "consumers": []
     },
     "Qualimetrix\\Infrastructure\\Git\\GitScopeParser": {
       "path": "src/Infrastructure/Git/GitScopeParser.php",
@@ -29764,13 +29757,6 @@
         }
       ]
     },
-    "Qualimetrix\\Reporting\\Contract\\Report\\ReportSelection": {
-      "path": "src/Reporting/Contract/Report/ReportSelection.php",
-      "kind": "class",
-      "owner": "Reporting",
-      "visibility": "internal",
-      "consumers": []
-    },
     "Qualimetrix\\Analysis\\Run\\Contract\\Collection\\SourceVersionInterface": {
       "path": "src/Analysis/Run/Contract/Collection/SourceVersionInterface.php",
       "kind": "interface",
@@ -30033,6 +30019,13 @@
       "path": "src/Analysis/Run/Discovery/Selection/CandidateSelection.php",
       "kind": "class",
       "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Reporting\\ReportSelection": {
+      "path": "src/Reporting/ReportSelection.php",
+      "kind": "class",
+      "owner": "Reporting",
       "visibility": "internal",
       "consumers": []
     }

@@ -40,7 +40,6 @@ final class GitScopeResolver
         return new GitScopeResolution(
             paths: $paths,
             comparison: $comparison,
-            reportScope: $reportScope,
             projectRoot: $projectRoot,
         );
     }

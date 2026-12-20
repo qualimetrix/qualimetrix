@@ -89,7 +89,7 @@ final class GitScopeResolverTest extends TestCase
         self::assertSame($resolved->paths, $result->paths);
         self::assertCount(2, $result->paths);
         self::assertSame($projectRoot, $result->projectRoot);
-        self::assertNull($result->reportScope);
+        self::assertNull($result->request);
     }
 
     #[Test]
