@@ -18,6 +18,7 @@ final class GlyphConsoleSection extends ConsoleSectionOutput
      * @param-out array<ConsoleSectionOutput> $sections
      *
      * @param Closure(): GlyphMode $mode
+     * @param Closure(?int=): bool $permitted
      *
      * @qmx-ignore code-smell.boolean-argument — Symfony's native section constructor requires the decoration flag.
      */
@@ -28,13 +29,45 @@ final class GlyphConsoleSection extends ConsoleSectionOutput
         bool $decorated,
         OutputFormatterInterface $formatter,
         private readonly Closure $mode,
+        private readonly Closure $permitted,
     ) {
         parent::__construct($stream, $sections, $verbosity, $decorated, $formatter);
+    }
+
+    public function isDecorated(): bool
+    {
+        // Symfony 8.2 checks decoration before writing progress OSC bytes directly to getStream().
+        return ($this->permitted)() && parent::isDecorated();
+    }
+
+    public function setMaxHeight(int $maxHeight): void
+    {
+        if (($this->permitted)()) {
+            parent::setMaxHeight($maxHeight);
+        }
+    }
+
+    public function clear(?int $lines = null): void
+    {
+        if (($this->permitted)()) {
+            parent::clear($lines);
+        }
+    }
+
+    /** @param string|iterable<mixed> $message */
+    public function overwrite(string|iterable $message): void
+    {
+        if (($this->permitted)()) {
+            parent::overwrite($message);
+        }
     }
 
     /** @qmx-ignore code-smell.boolean-argument — Overrides Symfony's required output signature. */
     protected function doWrite(string $message, bool $newline): void
     {
-        parent::doWrite(ProseText::publish($message, ($this->mode)())->body, $newline);
+        // Symfony has already applied verbosity before calling doWrite.
+        if (($this->permitted)(self::VERBOSITY_QUIET)) {
+            parent::doWrite(ProseText::publish($message, ($this->mode)())->body, $newline);
+        }
     }
 }

@@ -12,9 +12,6 @@ use Qualimetrix\Core\FileTarget\PrivateGroup\NativePrivateGroupMembership;
 use Qualimetrix\Core\FileTarget\PrivateGroup\PrivateGroupMembership;
 use Qualimetrix\Core\FileTarget\TargetKind;
 
-/**
- * @qmx-threshold coupling.cbo 21 -- Destination spelling, resolution and directory or entry identity form one file-target judgement before any write is claimed.
- */
 final class TargetPath
 {
     public static function resolve(string $spelling, ?PrivateGroupMembership $membership = null): ResolvedTarget

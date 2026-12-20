@@ -1524,6 +1524,35 @@ A symbolic link **named as a scanned path** is the one exception: `qmx check src
 !!! note
     All `check` diagnostics outside the selected report payload (configuration notices and errors, deprecation messages, logging, and output-file notices) are written to **stderr**, not stdout. This means you can safely pipe the analysis output to a file or another tool without interference: `bin/qmx check src/ --format=json > results.json`.
 
+!!! warning "Keep report and diagnostic streams separate"
+    After option binding, `check` uses the last `--format` for errors.
+    Once configuration resolves the format, it also applies to subsequent
+    refusals and memory exhaustion, even when selected in YAML.
+
+    When `2>&1` merges a report and diagnostics in a file or pipe, `check`
+    and `graph:export` can suppress warnings for structured documents and
+    errors after publication. `check` allows warnings before text, summary,
+    health and GitHub reports once it knows the format.
+    A shared interactive terminal still shows diagnostics.
+    With a named report, if diagnostics have already used the merged pipe
+    or file, a later refusal is text. It cannot start a clean JSON document.
+    Use `--output=report.json` for a file and keep stderr separate. The shell
+    can truncate a file redirected with `>` before qmx starts. Once qmx
+    identifies an input, it suppresses diagnostics or fallback JSON that
+    would write to that input. A separate report file can still be written.
+    `directives` and `debug:layer-assignment` check standard output against
+    known configuration and source files. `baseline:rename-channels` checks
+    it against the baseline and rename map before rewriting the baseline.
+    If writing to a stream fails, it can contain a partial document. Check
+    the exit code: qmx will not append another JSON answer to that stream.
+    This also applies to JSON from `directives`, `debug:layer-assignment`
+    and `baseline:rename-channels`. A late error goes to a separate, safe
+    stderr when available, even if cleanup failed after the last byte.
+    Source discovery may run before `--memory-limit` takes effect. If PHP
+    runs out of memory while checking redirected files against the sources,
+    qmx skips writes to any file it could not verify. To raise the startup
+    limit, run `php -d memory_limit=1G bin/qmx check src/`.
+
 ## Selection removals and skipped producers
 
 `selection` is the eighth suppression mechanism. It contains actual produced

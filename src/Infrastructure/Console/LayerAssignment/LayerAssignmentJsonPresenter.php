@@ -9,32 +9,27 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentMatch;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignments;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentShadowVerdict;
 use Qualimetrix\Core\ProductIdentity;
-use Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper;
 use Qualimetrix\Reporting\Publication\PublishedUtf8;
-use Symfony\Component\Console\Output\OutputInterface;
 
 /** Machine-readable projection of the subject and its assignments in declaration order. */
 final readonly class LayerAssignmentJsonPresenter
 {
-    public function __construct(
-        private OutputInterface $output,
-        private bool $declarationRuns,
-    ) {}
+    public function __construct(private bool $declarationRuns) {}
 
-    public function render(LayerAssignments $assignments): void
+    public function render(LayerAssignments $assignments): string
     {
         $views = [];
         foreach ($assignments->byView as $view => $assignment) {
             $views[] = $this->view($view, $assignment);
         }
 
-        OutputHelper::write($this->output, self::encode([
+        return self::encode([
             'meta' => ProductIdentity::meta(gmdate('c')),
             'fqn' => $assignments->declaredSpelling,
             'policyDisabled' => $assignments->policyDisabled,
             'edgeEndOnly' => $assignments->edgeEndOnly,
             'views' => $views,
-        ]));
+        ]);
     }
 
     /** @return array<string, mixed> */

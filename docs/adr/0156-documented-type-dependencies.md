@@ -1,4 +1,4 @@
-# 0155. Documented type dependencies
+# 0156. Documented type dependencies
 
 **Date:** 2026-12-20
 **Status:** Accepted

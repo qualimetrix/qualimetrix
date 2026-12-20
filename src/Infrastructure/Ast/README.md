@@ -5,7 +5,8 @@ file parser contract. DependencyModel owns the documented type syntax port.
 
 `DocumentedTypeSyntaxFactory::create()` supplies `WorkerComposition` and
 `DependencyModelConfigurator` with a fresh `Docblock/PhpDocSyntax` instance.
-The lexer and parser survive file changes. `LexicalNames` resets its PHP
+The first parsed block initializes the lexer and parser. Both survive file
+changes. `LexicalNames` resets its PHP
 import context for each file and observes namespace and import statements
 in traversal order, including on AST cache hits. `TagBindings` recovers
 binders independently of reference validity. `TypeReferences` walks the

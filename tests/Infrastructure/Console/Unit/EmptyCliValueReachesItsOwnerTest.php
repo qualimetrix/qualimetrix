@@ -38,7 +38,7 @@ final class EmptyCliValueReachesItsOwnerTest extends TestCase
         try {
             $app = \Qualimetrix\Infrastructure\Console\Application\Application::forProduct(
                 static fn(\Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostics $diagnostics) => (new \Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory())->create($diagnostics),
-                \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register(),
+                \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register(),
             );
             $app->setAutoExit(false);
             $tester = new \Symfony\Component\Console\Tester\ApplicationTester($app);

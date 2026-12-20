@@ -4,37 +4,46 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\Terminal\ReportPublication;
 
-use Qualimetrix\Core\FileTarget\Publication\HeldTarget;
-
-use Qualimetrix\Infrastructure\Console\Application\Application;
+use Closure;
+use Qualimetrix\Infrastructure\Console\Publication\AnswerChannel;
+use Qualimetrix\Infrastructure\Console\Publication\InvocationChannels;
+use Qualimetrix\Infrastructure\Console\RunTarget\ExplicitFiles;
+use Qualimetrix\Infrastructure\Console\RunTarget\RunInputs;
+use Qualimetrix\Infrastructure\Console\RunTarget\StandardOutput;
+use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
-use Symfony\Component\Console\Output\StreamOutput;
 
-/**
- * Writes serialized console output without parsing literal markup.
- */
 final class OutputHelper
 {
-    /**
-     * Publishes a command answer at QUIET verbosity, preserving raw bytes and checked stream writes.
-     * Application normalizes --silent to QUIET, so its answers survive too.
-     *
-     * @param OutputInterface $output Symfony Console output
-     * @param string $content Content to write
-     */
+    /** @return Closure(Closure): void */
+    public static function inputProtection(OutputInterface $output, InvocationChannels $invocation, string $format = 'json'): Closure
+    {
+        return RunInputs::standardAnswer($invocation, $output, $format)->protectStandardAnswer(...);
+    }
+
+    public static function observeInputs(InputInterface $input, InvocationChannels $invocation): void
+    {
+        ExplicitFiles::bound($input, $invocation->protectFile(...));
+    }
+
+    /** @param resource|null $borrowed */
+    public static function requireAnswer(OutputInterface $output, InvocationChannels $invocation, mixed $borrowed = null): AnswerChannel
+    {
+        $channels = AnswerChannel::observe($output, $borrowed);
+        RunInputs::requireStandardAnswer($invocation, $channels);
+
+        return $channels;
+    }
+
     public static function write(OutputInterface $output, string $content): void
     {
-        if ($output->getVerbosity() < OutputInterface::VERBOSITY_QUIET) {
-            return;
-        }
-        if ($output instanceof StreamOutput) {
-            $stream = $output->getStream();
-            $spelling = stream_get_meta_data($stream)['uri'] ?? 'console output stream';
-            HeldTarget::writeToStream($stream, $content, $spelling);
+        StandardOutput::write($output, $content);
+    }
 
-            return;
-        }
-
-        $output->write($content, false, OutputInterface::OUTPUT_RAW | OutputInterface::VERBOSITY_QUIET);
+    public static function writeJson(OutputInterface $output, string $content, InvocationChannels $invocation): void
+    {
+        StandardOutput::write($output, $content, static function ($borrowed) use ($output, $invocation): void {
+            $invocation->commit(self::requireAnswer($output, $invocation, $borrowed));
+        });
     }
 }

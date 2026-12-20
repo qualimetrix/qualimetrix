@@ -9,10 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking
 
+- Update production dependencies with the executable: documented types require `phpstan/phpdoc-parser` `^2.6`.
+
+- `check` now uses the last bound `--format` and then the resolved format (including YAML) for subsequent refusals and memory exhaustion. Consumers expecting text errors with a JSON configuration should read the JSON error envelope on stdout.
+
+- When `2>&1` combines a report and diagnostics in a pipe or file, `check` and `graph:export` can suppress warnings for structured documents and errors after publication. Keep stderr separate to retain them.
+- With a named report and `2>&1`, a refusal after diagnostics now stays textual. Keep stderr separate to receive the JSON error envelope on stdout.
+
 - Architecture checks and graph exports include PHPDoc type references as `docblock`. Review new sites before updating your baseline. Add `docblock` explicitly to allowed relations where appropriate; `type_reference` stays native-only.
 - Implement `getOrdinaryClasses()`, `getOrdinaryNamespaces()` and `getCycleDependencies()` on `DependencyGraphInterface`. Use these for export and cycles; keep `getAllClasses()`, `getAllNamespaces()` and coupling queries native.
 - Read child schemas from `NodeSchema::$fields`, `$element` and `$entry` or `entryForName()` instead of the key dictionary, collection and map facts. Pass ordered slot names to `withLevelSlots()` instead of a class map.
-- Pass a throwing `(level, summary): never` closure to `HealthFormulaExclusionInterface::applyExcludeHealth()` and update implementations to invoke it on refusal. See ADR 0155 for migration and rollback.
+- Pass a throwing `(level, summary): never` closure to `HealthFormulaExclusionInterface::applyExcludeHealth()` and update implementations to invoke it on refusal. See ADR 0156 for migration and rollback.
 - Pass a fresh `DocumentedTypeSyntaxInterface` as the first constructor argument to every `DependencyTraversalParticipantInterface` implementation, including `DependencyVisitor`. Use `DocumentedTypeSyntaxFactory::create()` in custom worker and container wiring.
 - `--report=git:HEAD` now exits with code 3 if it cannot prepare a private index copy. Set PHP's `sys_temp_dir` to a writable directory outside both the checkout and the directory containing the Git index. If you use `GIT_INDEX_FILE`, keep it in a separate subdirectory.
 - `check --report=git:…` with declared architecture views now compares membership by default. A move can fail `--fail-on=warning` even in an unchanged file under `--report-strict`. Partial or unavailable comparisons exit 4 even with `--fail-on=none`. Run against a clean right endpoint with its dependencies or pass `--disable-rule=architecture.membership-change` to retain the previous scope (leave new declarations off).
@@ -48,6 +55,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Large JSON reports use less memory by expanding violations one at a time during encoding.
+
+- `check` and `graph:export` protect known inputs from redirected diagnostics, including when memory runs out during source discovery.
+- `directives`, `debug:layer-assignment` and `baseline:rename-channels` refuse JSON output redirected to a known input. Option errors also protect reports addressed by descriptor.
+- CLI delivery and cleanup failures no longer append a second JSON response. A failed cleanup diagnostic preserves the exit status of an interrupted run.
 - Lower peak memory use during parallel analysis and when retrying after an invalid trait adaptation.
 
 - Duplication now reports incomplete analysis (exit 4) if source bytes change between passes, preventing invalid clone locations and baseline writes.

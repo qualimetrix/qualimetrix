@@ -20,10 +20,15 @@ final class TagBindings
     public static function complete(array $tokens, array $tags, array $binderTags): bool
     {
         $expected = [];
+        $atStart = false;
         foreach ($tokens as [$value, $type]) {
-            if ($type === Lexer::TOKEN_PHPDOC_TAG && \in_array($value, $binderTags, true)) {
+            if ($type === Lexer::TOKEN_HORIZONTAL_WS) {
+                continue;
+            }
+            if ($atStart && $type === Lexer::TOKEN_PHPDOC_TAG && \in_array($value, $binderTags, true)) {
                 $expected[] = $value;
             }
+            $atStart = $type === Lexer::TOKEN_OPEN_PHPDOC || $type === Lexer::TOKEN_PHPDOC_EOL;
         }
 
         return $expected === array_values(array_intersect(array_column($tags, 'name'), $binderTags));

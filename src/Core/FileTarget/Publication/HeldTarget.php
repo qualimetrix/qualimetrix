@@ -28,6 +28,8 @@ final class HeldTarget
         $this->handle = $handle;
     }
 
+    private function __clone() {}
+
     public static function claim(ResolvedTarget $judged): self
     {
         $ownerPid = getmypid();
@@ -52,7 +54,7 @@ final class HeldTarget
             throw new FileTargetFailure(FileTargetFailureKind::Unopenable, $spelling, 'cannot enable blocking writes', $warning ?? 'unknown error');
         }
 
-        self::writeAllTo($stream, $bytes, $spelling);
+        CheckedWrite::all($stream, [$bytes], $spelling);
     }
 
     public function identity(): FileIdentity
@@ -160,30 +162,15 @@ final class HeldTarget
 
     private function writeAll(string $bytes): void
     {
-        self::writeAllTo($this->openedHandle(), $bytes, $this->target->spelling);
-    }
-
-    /** @param resource $handle */
-    private static function writeAllTo(mixed $handle, string $bytes, string $spelling): void
-    {
-        $total = \strlen($bytes);
-        $offset = 0;
-        while ($offset < $total) {
-            [$written, $warning] = NativeCall::attempt(static fn() => fwrite($handle, substr($bytes, $offset)));
-            if ($written === false || $written === 0) {
-                throw new FileTargetFailure(FileTargetFailureKind::PartialWrite, $spelling, \sprintf('wrote %d of %d bytes', $offset, $total), $warning ?? 'write returned no bytes');
-            }
-            $offset += $written;
-        }
-        [$flushed, $warning] = NativeCall::attempt(static fn() => fflush($handle));
-        if (!$flushed) {
-            throw new FileTargetFailure(FileTargetFailureKind::PartialWrite, $spelling, \sprintf('wrote %d of %d bytes but flush failed', $offset, $total), $warning ?? 'unknown error');
-        }
+        CheckedWrite::all($this->openedHandle(), [$bytes], $this->target->spelling);
     }
 
     /** @return resource */
     private function openedHandle(): mixed
     {
+        if ($this->ownerPid !== getmypid()) {
+            throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $this->target->spelling, 'target belongs to another process');
+        }
         if ($this->handle === null) {
             throw new LogicException('Target handle has been released');
         }

@@ -18,19 +18,22 @@ use PHPStan\PhpDocParser\ParserConfig;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DocumentedTypeSyntaxInterface;
 
 /** One physical block is the unit of recovery, even when PHPStan recovers individual tags. */
-final readonly class PhpDocSyntax implements DocumentedTypeSyntaxInterface
+final class PhpDocSyntax implements DocumentedTypeSyntaxInterface
 {
-    private LexicalNames $names;
-    private Lexer $lexer;
-    private PhpDocParser $parser;
+    private readonly LexicalNames $names;
+    private ?Lexer $lexer = null;
+    private ?PhpDocParser $parser = null;
 
     public function __construct()
     {
         $this->names = new LexicalNames();
+    }
+
+    private function parser(): PhpDocParser
+    {
         $config = new ParserConfig(['lines' => true]);
-        $this->lexer = new Lexer($config);
         $constants = new ConstExprParser($config);
-        $this->parser = new PhpDocParser($config, new TypeParser($config, $constants), $constants);
+        return new PhpDocParser($config, new TypeParser($config, $constants), $constants);
     }
 
     public function reset(): void
@@ -50,6 +53,7 @@ final readonly class PhpDocSyntax implements DocumentedTypeSyntaxInterface
 
     public function parse(Doc $comment, array $admittedTags, array $binderTags): array
     {
+        $this->parser ??= $this->parser();
         $tokens = $this->tokens($comment->getText());
         try {
             $document = $this->parser->parse(new BoundedTokenIterator($tokens));
@@ -73,6 +77,7 @@ final readonly class PhpDocSyntax implements DocumentedTypeSyntaxInterface
     /** @return list<array{string, int, int}> */
     private function tokens(string $text): array
     {
+        $this->lexer ??= new Lexer(new ParserConfig(['lines' => true]));
         $tokens = $this->lexer->tokenize($text);
         // The lexer counts EOL tokens but misses line breaks inside quoted literals.
         if ($tokens !== [] && $tokens[array_key_last($tokens)][Lexer::LINE_OFFSET] !== 1 + substr_count($text, "\n")) {

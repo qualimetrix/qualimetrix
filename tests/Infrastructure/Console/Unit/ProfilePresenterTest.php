@@ -48,7 +48,7 @@ final class ProfilePresenterTest extends TestCase
                 require $argv[1];
                 $GLOBALS['qmx_profile_hit'] = 0;
                 $target = $argv[2];
-                $targets = new \Qualimetrix\Infrastructure\Console\RunTarget\RunTargets(new \Qualimetrix\Infrastructure\Logging\LoggerFactory(), \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register());
+                $targets = new \Qualimetrix\Infrastructure\Console\RunTarget\RunTargets(new \Qualimetrix\Infrastructure\Logging\LoggerFactory(), \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register());
                 $targets->judge('--profile', $target);
                 $targets->claim(static fn(): null => null);
                 $report = new class implements \Qualimetrix\Infrastructure\Profiler\Contract\ProfileReportInterface {
@@ -96,7 +96,7 @@ final class ProfilePresenterTest extends TestCase
             new ErrorStream(),
             new \Qualimetrix\Infrastructure\Profiler\ProfileSession(),
         );
-        $targets = new RunTargets(new LoggerFactory(), \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register());
+        $targets = new RunTargets(new LoggerFactory(), \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register());
 
         try {
             $targets->judge('--profile', $target);

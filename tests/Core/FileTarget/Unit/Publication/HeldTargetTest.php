@@ -244,6 +244,17 @@ PHP;
     }
 
     #[Test]
+    public function itStopsAnInheritedShortWriteBeforeRetrying(): void
+    {
+        if (!\function_exists('pcntl_fork')) {
+            self::markTestSkipped('Requires fork.');
+        }
+        $result = $this->writeProbe('fork', 'write');
+        self::assertNull($result['kind']);
+        self::assertSame('abcdef', $result['content']);
+    }
+
+    #[Test]
     public function itReportsPartialWriteWhenTheWriterStopsAfterTwoBytes(): void
     {
         $result = $this->writeProbe('zero', 'write');
@@ -276,6 +287,18 @@ PHP;
 namespace Qualimetrix\Core\FileTarget\Publication {
     function fwrite($stream, string $bytes)
     {
+        if ($GLOBALS['qmx_probe_mode'] === 'fork' && $GLOBALS['qmx_probe_writes']++ === 0) {
+            $written = \fwrite($stream, \substr($bytes, 0, 2));
+            $child = pcntl_fork();
+            if ($child > 0) {
+                pcntl_waitpid($child, $status);
+            } elseif ($child === 0) {
+                $GLOBALS['inherited'] = true;
+            } else {
+                throw new \RuntimeException('fork failed');
+            }
+            return $written;
+        }
         if ($GLOBALS['qmx_probe_mode'] === 'short') {
             return \fwrite($stream, \substr($bytes, 0, 2));
         }
@@ -312,6 +335,9 @@ namespace {
     } catch (\Qualimetrix\Core\FileTarget\FileTargetFailure $failure) {
         $kind = $failure->kind->name;
         $message = $failure->getMessage();
+    }
+    if (isset($GLOBALS['inherited'])) {
+        exit(0);
     }
     $held->release();
     echo \json_encode(['kind' => $kind, 'message' => $message]);
