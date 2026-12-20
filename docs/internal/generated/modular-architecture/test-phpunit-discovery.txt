@@ -7093,6 +7093,9 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Prioritization\Unit\Debt\RemediationTimeRegistryTest::itHandlesComputedHealthWithNormalMetric
  - Qualimetrix\Tests\Analysis\Evidence\Prioritization\Unit\Debt\RemediationTimeRegistryTest::itHandlesInvertedRuleForMaintainabilityIndex
  - Qualimetrix\Tests\Analysis\Evidence\Prioritization\Unit\Debt\RemediationTimeRegistryTest::itHandlesInvertedRuleForTypeCoverage
+ - Qualimetrix\Tests\Analysis\Evidence\Prioritization\Unit\Debt\RemediationTimeRegistryTest::itPricesRuntimeChannelsByTheirProducerAndScalesByChannelDirection
+ - Qualimetrix\Tests\Analysis\Evidence\Prioritization\Unit\Debt\RemediationTimeRegistryTest::itRejectsAnUnknownRuleAndChannel
+ - Qualimetrix\Tests\Analysis\Evidence\Prioritization\Unit\Debt\RemediationTimeRegistryTest::itRejectsAnUnknownRuleEvenWhenTheChannelHasACompiledPrice
  - Qualimetrix\Tests\Analysis\Evidence\Prioritization\Unit\Debt\RemediationTimeRegistryTest::itReturnsTheInjectedBaseMinutesForKnownRule"annotation.directive"
  - Qualimetrix\Tests\Analysis\Evidence\Prioritization\Unit\Debt\RemediationTimeRegistryTest::itReturnsTheInjectedBaseMinutesForKnownRule"annotation.invalid-threshold"
  - Qualimetrix\Tests\Analysis\Evidence\Prioritization\Unit\Debt\RemediationTimeRegistryTest::itReturnsTheInjectedBaseMinutesForKnownRule"annotation.unresolved-directive"
@@ -7169,6 +7172,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Prioritization\Unit\Debt\RemediationTimeRegistryTest::itUsesBaseMinutesForZeroMetricValue
  - Qualimetrix\Tests\Analysis\Evidence\Prioritization\Unit\Debt\RemediationTimeRegistryTest::itUsesBaseMinutesForZeroThreshold
  - Qualimetrix\Tests\Analysis\Evidence\Prioritization\Unit\Debt\RemediationTimeRegistryTest::itUsesBaseMinutesWhenMetricEqualsThreshold
+ - Qualimetrix\Tests\Analysis\Evidence\Prioritization\Unit\Debt\RemediationTimeRegistryTest::itUsesTheCompiledSitePriceEvenWhenTheRuleNamesTheAggregate
  - Qualimetrix\Tests\Analysis\Evidence\Prioritization\Unit\Impact\ClassRankResolverTest::itDoesNotUseRawProbabilityWhenShareIsAbsent
  - Qualimetrix\Tests\Analysis\Evidence\Prioritization\Unit\Impact\ClassRankResolverTest::itFiltersOutNanAndInfiniteClassRankValues
  - Qualimetrix\Tests\Analysis\Evidence\Prioritization\Unit\Impact\ClassRankResolverTest::itIncludesSubNamespacesWhenResolvingANamespaceFinding
@@ -8602,6 +8606,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Finding\Unit\Population\PopulationSessionTest::itAdoptsTheSamePartitionOnceAndSumsIndependentCalls
  - Qualimetrix\Tests\Analysis\Finding\Unit\Population\PopulationSessionTest::itBoundsDistinctCanonicalExamplesAndKeepsOccurrenceCounts
  - Qualimetrix\Tests\Analysis\Finding\Unit\Population\PopulationSessionTest::itCountsHealthyMembersWithoutRetainingTheirIdentities
+ - Qualimetrix\Tests\Analysis\Finding\Unit\Population\PopulationSessionTest::itFindsAllRequestedDataGapsAcrossPartitionsInRequestOrder
  - Qualimetrix\Tests\Analysis\Finding\Unit\Population\PopulationSessionTest::itPublishesPopulationGroupsBySemanticFieldsRatherThanStorageKeys
  - Qualimetrix\Tests\Analysis\Finding\Unit\Population\PopulationSessionTest::itReleasesTransientMetricInputsAfterFreezing
  - Qualimetrix\Tests\Analysis\Finding\Unit\PredicateFilterStageTest::itKeepsWhatThePredicateIncludesAndCollectsWhatItDoesNot
@@ -10494,6 +10499,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itKeepsTheFileCeilingWhenOneUnusedDirectiveCannotBeJudged"suppress"
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itKeepsTheOldEdgeLimitsWhenUnrelatedExclusionsAccompanyGrowth"ratchet"
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itKeepsTheOldEdgeLimitsWhenUnrelatedExclusionsAccompanyGrowth"suppress"
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itKeepsTheVisibleCycleCountUntilAllReturnPathsAreMeasured"ratchet"
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itKeepsTheVisibleCycleCountUntilAllReturnPathsAreMeasured"suppress"
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itNeedsRunEvidenceForAbsenceEvenWhenTheSourceIsMeasured
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itNeitherAcceptsThePresentGroupNorRetiresTheAbsentOneOnIncompleteInput
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Functional\NamedViewBaselineTest::itRecordsTheReducedTargetPopulationWithoutAcceptingLaterGrowth"ratchet"
@@ -15788,7 +15795,9 @@ Available tests:
  - Qualimetrix\Tests\Reporting\Integration\CoverageProjectionFormatterTest::itProjectsCoverageInEveryNativeFormat"text-named-excluded"
  - Qualimetrix\Tests\Reporting\Integration\CoverageProjectionFormatterTest::itProjectsCoverageInEveryNativeFormat"text-partial-failure"
  - Qualimetrix\Tests\Reporting\Integration\FindingProjection\ConfigurationErrorProjectionTest::itIsNotPartOfTheSetABaselineMeasures
+ - Qualimetrix\Tests\Reporting\Integration\FindingProjection\ConfigurationErrorProjectionTest::itKeepsEventsAndErrorsOutsideMeasurementAndPreservesExclusionOrder
  - Qualimetrix\Tests\Reporting\Integration\FindingProjection\ConfigurationErrorProjectionTest::itMarksOnlyPreciseOrdinaryFindingsInTheVerifiedVersion
+ - Qualimetrix\Tests\Reporting\Integration\FindingProjection\ConfigurationErrorProjectionTest::itRefusesEventsWithoutComparisonBeforeExclusions
  - Qualimetrix\Tests\Reporting\Integration\FindingProjection\ConfigurationErrorProjectionTest::itSurvivesABaselineEntryClaimingToAcceptIt
  - Qualimetrix\Tests\Reporting\Integration\FindingProjection\ConfigurationErrorProjectionTest::itSurvivesAGitScopeThatContainsNothing
  - Qualimetrix\Tests\Reporting\Integration\FindingProjection\ConfigurationErrorProjectionTest::itSurvivesAnInlineSuppressionCoveringEveryChannelOfTheFile

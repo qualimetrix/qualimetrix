@@ -387,6 +387,36 @@ final class NamedViewBaselineTest extends TestCase
 
     #[Test]
     #[DataProvider('modes')]
+    public function itKeepsTheVisibleCycleCountUntilAllReturnPathsAreMeasured(string $mode): void
+    {
+        $selection = ['--only-rule' => [self::CYCLE]];
+        $this->configureReturnPath();
+        file_put_contents('src/Hidden.php', '<?php namespace App; class Hidden { public Client $client; }');
+        file_put_contents(self::SOURCE, <<<'PHP'
+            <?php namespace App;
+            class Client {
+                public Hidden $first;
+                public Hidden $second;
+            }
+            PHP);
+        $this->execute(BaselineGenerateCommand::class, [...$selection, '--mode' => $mode]);
+        $count = static fn(): int => json_decode((string) file_get_contents(self::BASELINE), true, flags: \JSON_THROW_ON_ERROR)['entries'][self::SUBJECT][0]['count'];
+        self::assertSame(2, $count());
+
+        // Hidden still closes the cycle, but the independent Back transition is uncertain.
+        file_put_contents(self::SOURCE, '<?php namespace App; class Client { public Hidden $first; }');
+        $this->configureReturnPath(' extends \Vendor\Missing');
+        $update = $this->execute(BaselineUpdateCommand::class, $selection);
+        self::assertStringContainsString('analysis-incomplete', $update->getDisplay());
+        self::assertSame(2, $count());
+
+        $this->configureReturnPath();
+        $this->execute(BaselineUpdateCommand::class, $selection);
+        self::assertSame(1, $count());
+    }
+
+    #[Test]
+    #[DataProvider('modes')]
     public function itKeepsTheFileCeilingWhenOneUnusedDirectiveCannotBeJudged(string $mode): void
     {
         $selection = ['--only-rule' => [self::CYCLE, self::DENIED, 'annotation.unused-directive']];

@@ -226,6 +226,11 @@ repository metric bags and never recomputes subtree health.
 
 ### Finding projection
 
+`FindingProjector` partitions the input once into ordinary findings, Git
+change events and configuration errors. Exclusions record removals in order:
+ordinary findings, events, then inline-suppressed findings. Configuration
+errors bypass every stage and rejoin last.
+
 Git change events bypass inline suppression, baseline accounting and Git
 file filtering. Configured exclusions still apply to their head subjects.
 This keeps indirect moves visible without widening the scope for ordinary

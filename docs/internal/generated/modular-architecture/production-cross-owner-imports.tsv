@@ -3848,7 +3848,6 @@ Qualimetrix\Reporting\FindingProjection\FindingProjector	Reporting	Qualimetrix\A
 Qualimetrix\Reporting\FindingProjection\FindingProjector	Reporting	Qualimetrix\Analysis\Finding\Contract\Filter\ChannelFileScope	Analysis.Finding	contract
 Qualimetrix\Reporting\FindingProjection\FindingProjector	Reporting	Qualimetrix\Analysis\Finding\Contract\Filter\FindingFilterStage	Analysis.Finding	contract
 Qualimetrix\Reporting\FindingProjection\FindingProjector	Reporting	Qualimetrix\Analysis\Finding\Contract\Filter\PredicateFilterStage	Analysis.Finding	contract
-Qualimetrix\Reporting\FindingProjection\FindingProjector	Reporting	Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	contract
 Qualimetrix\Reporting\FindingProjection\FindingProjector	Reporting	Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation	Analysis.Finding	contract
 Qualimetrix\Reporting\FindingProjection\FindingProjector	Reporting	Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineLoader	Analysis.Policy.Baseline	contract
 Qualimetrix\Reporting\FindingProjection\FindingProjector	Reporting	Qualimetrix\Analysis\Policy\Baseline\EntryBinding\UnusedEntryAudit	Analysis.Policy.Baseline	contract

@@ -51,6 +51,23 @@ final class PopulationSessionTest extends TestCase
     }
 
     #[Test]
+    public function itFindsAllRequestedDataGapsAcrossPartitionsInRequestOrder(): void
+    {
+        $population = JudgedPopulation::empty();
+        $identity = PopulationIdentity::selector('member', 'declaration');
+        foreach (['first', 'unrelated', 'boundary', 'second', 'first'] as $code) {
+            $trace = new \Qualimetrix\Analysis\Finding\Population\PopulationTrace();
+            $trace->record('producer', new FindingChannel($code), SymbolLevel::Class_, $identity, 'gate', 'Excluded.', $code !== 'boundary');
+            $partition = $trace->freeze();
+            $population = $population->merge($partition)->merge($partition);
+        }
+
+        self::assertSame(['second', 'first'], $population->channelsWithDataGaps(['second', 'boundary', 'first', 'missing', 'second']));
+        self::assertSame([], $population->channelsWithDataGaps([]));
+        self::assertSame([], JudgedPopulation::empty()->channelsWithDataGaps(['first']));
+    }
+
+    #[Test]
     public function itCountsHealthyMembersWithoutRetainingTheirIdentities(): void
     {
         $population = $this->measured(20, true);

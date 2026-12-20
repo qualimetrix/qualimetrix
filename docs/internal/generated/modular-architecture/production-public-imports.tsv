@@ -1288,7 +1288,6 @@ Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	Qualimetrix\Repor
 Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	Qualimetrix\Reporting\DrillDown\OutOfScopeIdentity	Reporting	src/Reporting/DrillDown/OutOfScopeIdentity.php	ast-name
 Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	Qualimetrix\Reporting\FindingProjection\Contract\ChangedSites	Reporting	src/Reporting/FindingProjection/Contract/ChangedSites.php	ast-name
 Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	Qualimetrix\Reporting\FindingProjection\FindingNamespaces	Reporting	src/Reporting/FindingProjection/FindingNamespaces.php	ast-name
-Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	Qualimetrix\Reporting\FindingProjection\FindingProjector	Reporting	src/Reporting/FindingProjection/FindingProjector.php	ast-name
 Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	Qualimetrix\Reporting\FindingProjection\GitScopeFindingFilter	Reporting	src/Reporting/FindingProjection/GitScopeFindingFilter.php	ast-name
 Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	Qualimetrix\Reporting\FindingProjection\SuppressedFinding	Reporting	src/Reporting/FindingProjection/SuppressedFinding.php	ast-name
 Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	Qualimetrix\Reporting\FindingProjection\SuppressionCompositionBuilder	Reporting	src/Reporting/FindingProjection/SuppressionCompositionBuilder.php	ast-name

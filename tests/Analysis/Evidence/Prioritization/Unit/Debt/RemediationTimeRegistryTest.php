@@ -85,6 +85,44 @@ final class RemediationTimeRegistryTest extends TestCase
     }
 
     #[Test]
+    public function itUsesTheCompiledSitePriceEvenWhenTheRuleNamesTheAggregate(): void
+    {
+        $declarations = StubChannelDeclarationRegistry::withDefaults();
+        $declarations->declare('fixture.site', ChannelDeclaration::aggregateSite());
+        $registry = new RemediationTimeRegistry($declarations, ['fixture.aggregate' => 120, 'fixture.site' => 0]);
+
+        self::assertSame(120, $registry->getMinutesForFinding($this->createFinding('fixture.aggregate')));
+        self::assertSame(0, $registry->getMinutesForFinding($this->createFinding('fixture.aggregate', code: 'fixture.site')));
+    }
+
+    #[Test]
+    public function itPricesRuntimeChannelsByTheirProducerAndScalesByChannelDirection(): void
+    {
+        $declarations = StubChannelDeclarationRegistry::withDefaults();
+        $declarations->declare('computed.example', ChannelDeclaration::magnitude(WorseDirection::Lower, SymbolLevel::Class_));
+        $producer = ComputedMetricChannelFamily::OPEN_PRODUCER_RULE_NAME;
+        $registry = new RemediationTimeRegistry($declarations, [$producer => 10]);
+
+        self::assertSame(23, $registry->getMinutesForFinding($this->createFinding($producer, 1, 10, 'computed.example')));
+    }
+
+    #[Test]
+    public function itRejectsAnUnknownRuleEvenWhenTheChannelHasACompiledPrice(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('unknown.rule');
+        $this->registry->getMinutesForFinding($this->createFinding('unknown.rule', code: 'complexity.ccn'));
+    }
+
+    #[Test]
+    public function itRejectsAnUnknownRuleAndChannel(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('unknown.rule');
+        $this->registry->getMinutesForFinding($this->createFinding('unknown.rule'));
+    }
+
+    #[Test]
     public function itUsesBaseMinutesForFindingWithoutMetricValue(): void
     {
         $finding = $this->createFinding('complexity.ccn');
@@ -333,13 +371,14 @@ final class RemediationTimeRegistryTest extends TestCase
         string $ruleName,
         int|float|null $metricValue = null,
         int|float|null $threshold = null,
+        ?string $code = null,
     ): Finding {
         return new Finding(
             location: new Location(RelativePath::fromString('src/Test.php'), 1),
             subject: MetricSubject::declaration(DeclarationPath::of(SymbolPath::forClass('App', 'TestClass'), RelativePath::fromString('src/Test.php'), DeclarationOrdinal::fromRank(0))),
             symbolPath: SymbolPath::forClass('App', 'TestClass'),
             ruleName: $ruleName,
-            code: $ruleName,
+            code: $code ?? $ruleName,
             message: 'Test violation',
             severity: Severity::Warning,
             metricValue: $metricValue,
