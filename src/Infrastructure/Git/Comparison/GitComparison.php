@@ -34,21 +34,24 @@ final readonly class GitComparison
      * @param list<NameStatusRecord> $listing
      */
     public static function capture(
-        AbsolutePath $root,
-        DiffEndpoints $endpoints,
+        DiffObservation $observation,
+        AbsolutePath $projectRoot,
         array $files,
         array $listing,
         GitReportOptions $options,
         LoggerInterface $logger,
     ): self {
+        $root = $observation->root;
+        $endpoints = $observation->endpoints;
         if (!$options->movement && !$options->lines) {
             return new self($root, $endpoints, $files, null, [], $options);
         }
 
         $paths = ChangedPaths::listed($listing);
-        $observation = new DiffObservation($root, $endpoints);
         $pairs = $options->movement ? MovementPairs::read($paths, $observation) : null;
-        $sites = $options->lines ? SiteCandidates::read($paths, $observation, $pairs, $logger) : [];
+        $sites = $options->lines
+            ? SiteCandidates::read($paths->forLines($files, $root, $projectRoot), $observation, $pairs, $logger)
+            : [];
 
         return new self($root, $endpoints, $files, $pairs, $sites, $options);
     }

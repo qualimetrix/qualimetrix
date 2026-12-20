@@ -78,7 +78,7 @@ final class GitDiagnosticWiringTest extends TestCase
         self::assertStringContainsString(
             'Outsider.php',
             $stderr,
-            'The run dropped a changed file without saying so. ReportingGitScopeQuery is not reaching the '
+            'The run dropped a changed file without saying so. GitScopeResolver is not reaching the '
             . 'container\'s logger, so its warnings go to a NullLogger.',
         );
     }

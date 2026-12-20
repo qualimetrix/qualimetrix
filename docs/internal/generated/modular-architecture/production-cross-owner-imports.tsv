@@ -3589,9 +3589,11 @@ Qualimetrix\Infrastructure\Git\ChangeListing\ChangedFile	Infrastructure.Git	Qual
 Qualimetrix\Infrastructure\Git\ChangeListing\ChangedFile	Infrastructure.Git	Qualimetrix\Core\Path\RelativePath	Core.Path	contract
 Qualimetrix\Infrastructure\Git\ChangeListing\NameStatusListing	Infrastructure.Git	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Infrastructure\Git\Comparison\BlobVersion	Infrastructure.Git	Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface	Analysis.Run	contract
+Qualimetrix\Infrastructure\Git\Comparison\ChangedPaths	Infrastructure.Git	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Infrastructure\Git\Comparison\DiffObservation	Infrastructure.Git	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Infrastructure\Git\Comparison\GitComparison	Infrastructure.Git	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Infrastructure\Git\Comparison\GitComparison	Infrastructure.Git	Qualimetrix\Reporting\FindingProjection\Contract\GitScopeRequest	Reporting	contract
+Qualimetrix\Infrastructure\Git\Comparison\WorkingIndex	Infrastructure.Git	Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Git\GitClient	Infrastructure.Git	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Infrastructure\Git\GitRepositoryLocator	Infrastructure.Git	Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Git\GitRepositoryLocator	Infrastructure.Git	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract

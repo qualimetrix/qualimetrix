@@ -10,10 +10,8 @@ use Psr\Log\NullLogger;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 
 /**
- * Resolves analysis scope, file discovery strategy and git client from the
- * `--report` value.
- *
- * Stateless service — no DI registration needed, instantiate via `new`.
+ * Captures Git report membership and optional line evidence for `--report`.
+ * CheckConfigurator supplies the logger for skipped paths and evidence gaps.
  */
 final class GitScopeResolver
 {

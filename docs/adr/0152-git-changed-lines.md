@@ -16,6 +16,17 @@ sites at once when only one site changed.
 Freeze the ordinary name-status listing and pin commit operands before
 collection. Keep the existing file and namespace selection semantics.
 Request extra patch evidence only for formats that publish changed lines.
+
+For literal `HEAD`, use one private copy of the index across all observations.
+Git can refresh the repository index after a timestamp-only change even
+with optional locks disabled. Disabling automatic refresh also changes the
+listing: Git can report an unchanged file as modified. Preserve Git's own
+filtering and prevent refresh by reserving the private lock. Resolve the
+index from the listing directory and round its timestamp down to seconds
+so Git rechecks potentially simultaneous edits. This costs one path probe
+and temporary space proportional to the index. Git may still update the
+timestamps of shared split-index files. Abrupt termination can leave a
+private directory behind.
 Use raw names and modes alongside full object IDs and zero-context hunks.
 Stream bodies without retaining source lines. Treat line attribution as
 optional when Git cannot supply an unambiguous right side.

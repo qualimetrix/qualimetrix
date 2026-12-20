@@ -40,7 +40,7 @@ final class MovementPairs
         $result = [];
         foreach ($pairs as $pair) {
             $row = $pair->right === null ? null : ($versions[$pair->right->path] ?? null);
-            if ($row !== null && $paths->needsVersion($pair) && self::agrees($row, $pair, $endpoints)) {
+            if ($row?->right?->id !== null && $paths->needsVersion($pair) && self::agrees($row, $pair, $endpoints)) {
                 $pair = new DiffRecord($pair->status, $pair->score, $pair->left, $row->right);
             }
             $result[] = $pair;
@@ -67,23 +67,24 @@ final class MovementPairs
         return $pairs;
     }
 
-    public static function agrees(DiffRecord $row, ?DiffRecord $pair, ?DiffEndpoints $working): bool
+    public static function agrees(DiffRecord $row, DiffRecord $pair, ?DiffEndpoints $working): bool
     {
-        return $pair !== null && $pair->status === $row->status
+        return $pair->status === $row->status
             && $pair->score === $row->score
-            && self::sameSide($pair->left, $row->left)
+            && ($pair->left === null || $pair->left->id !== null)
+            && self::sameSide($pair->left, $row->left, null)
             && self::sameSide($pair->right, $row->right, $working);
     }
 
-    private static function sameSide(?DiffSide $a, ?DiffSide $b, ?DiffEndpoints $working = null): bool
+    private static function sameSide(?DiffSide $a, ?DiffSide $b, ?DiffEndpoints $working): bool
     {
         if ($a === null || $b === null) {
             return $a === $b;
         }
 
-        // Only a raw working-tree observation may leave a right version for the patch to supply.
-        $matches = $a->id === null ? $working?->workingTree === true : $a->id === $b->id;
+        // Two missing IDs agree on absence; neither enrichment nor attribution can use them.
+        $matches = $a->id === $b->id || ($a->id === null && $working?->workingTree === true);
 
-        return $matches && $b->id !== null && $a->mode === $b->mode && $a->path === $b->path;
+        return $matches && $a->mode === $b->mode && $a->path === $b->path;
     }
 }

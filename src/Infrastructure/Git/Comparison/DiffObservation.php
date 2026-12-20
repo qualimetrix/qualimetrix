@@ -13,6 +13,8 @@ use Symfony\Component\Process\Process;
 /** Supplementary evidence. A failed read cannot invalidate the ordinary listing. */
 final readonly class DiffObservation
 {
+    private const string LINE_FILTER = '--diff-filter=ACDMRT';
+
     private const array PATCH = [
         '-p', '--full-index', '-U0', '--inter-hunk-context=0', '--no-color',
         '--src-prefix=a/', '--dst-prefix=b/', '--submodule=short',
@@ -20,9 +22,11 @@ final readonly class DiffObservation
         '--diff-algorithm=myers', '--no-indent-heuristic',
     ];
 
+    /** @param array<string, string> $environment */
     public function __construct(
-        private AbsolutePath $root,
+        public AbsolutePath $root,
         public DiffEndpoints $endpoints,
+        private array $environment = [],
     ) {}
 
     /**
@@ -32,7 +36,7 @@ final readonly class DiffObservation
      */
     public function read(array $paths): ?array
     {
-        return $this->capture(self::PATCH, $paths, new DiffStream(true, true));
+        return $this->capture([...self::PATCH, self::LINE_FILTER], $paths, new DiffStream(true, true));
     }
 
     /**
@@ -49,6 +53,12 @@ final readonly class DiffObservation
     public function pairing(): ?array
     {
         return $this->capture([], [], new DiffStream(false, false));
+    }
+
+    /** @return list<DiffRecord>|null */
+    public function linePairing(): ?array
+    {
+        return $this->capture([self::LINE_FILTER], [], new DiffStream(false, false));
     }
 
     /**
@@ -112,6 +122,7 @@ final readonly class DiffObservation
     private function capture(array $options, array $paths, DiffStream $stream): ?array
     {
         $process = new Process($this->command($options, $paths), $this->root->value(), [
+            ...$this->environment,
             'LC_ALL' => 'C',
             'GIT_OPTIONAL_LOCKS' => '0',
             'GIT_DIFF_OPTS' => false,

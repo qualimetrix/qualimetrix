@@ -20013,6 +20013,10 @@
       "visibility": "contract",
       "consumers": [
         {
+          "owner": "Infrastructure.Git",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Git\\Comparison\\WorkingIndex"
+        },
+        {
           "owner": "Analysis.Configuration",
           "source_fqcn": "Qualimetrix\\Analysis\\Configuration\\Loader\\ImportTarget"
         },
@@ -20917,6 +20921,10 @@
         {
           "owner": "Infrastructure.Git",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Git\\Comparison\\DiffObservation"
+        },
+        {
+          "owner": "Infrastructure.Git",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Git\\Comparison\\ChangedPaths"
         },
         {
           "owner": "Infrastructure.Git",
@@ -29607,6 +29615,13 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Infrastructure\\Git\\Comparison\\WorkingIndex": {
+      "path": "src/Infrastructure/Git/Comparison/WorkingIndex.php",
+      "kind": "class",
+      "owner": "Infrastructure.Git",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Infrastructure\\Git\\Comparison\\DiffObservation": {
       "path": "src/Infrastructure/Git/Comparison/DiffObservation.php",
       "kind": "class",
@@ -29653,8 +29668,15 @@
       "path": "src/Reporting/FindingProjection/Contract/ChangedSites.php",
       "kind": "class",
       "owner": "Reporting",
-      "visibility": "internal",
-      "consumers": []
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Console",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\CheckReport\\Assembly\\ReportAssembler",
+          "carrier_fqcn": "Qualimetrix\\Reporting\\FindingProjection\\Contract\\FindingProjectionResult"
+        }
+      ]
     },
     "Qualimetrix\\Analysis\\Run\\Collection\\MatchedSourceVersion": {
       "path": "src/Analysis/Run/Collection/MatchedSourceVersion.php",

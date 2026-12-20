@@ -165,10 +165,16 @@ a second version probe.
 | -------------------------- | -------------------------------------------- |
 | `git:staged`               | Files staged for commit                      |
 | `git:main..HEAD`           | Files changed between main and HEAD          |
+| `git:HEAD`                 | Tracked working files compared with HEAD     |
 | `git:origin/develop..HEAD` | Files changed between remote branch and HEAD |
 | `git:abc1234..HEAD`        | Files changed since a specific commit        |
 
 ---
+
+`git:HEAD` needs temporary space for one private copy of the Git index
+outside the checkout. This keeps Git from refreshing the main index during
+comparison. Git can still update shared file timestamps in split-index mode.
+If the copy cannot be prepared, the command exits with code 3.
 
 ## Example workflows
 

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Git\Comparison;
 
+use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Infrastructure\Git\ChangeListing\ChangedFile;
 use Qualimetrix\Infrastructure\Git\ChangeListing\ChangeStatus;
 use Qualimetrix\Infrastructure\Git\ChangeListing\NameStatusRecord;
 use Qualimetrix\Infrastructure\Git\Diff\Record\DiffRecord;
@@ -17,7 +19,8 @@ final class ChangedPaths
     /** @var array<string, true> */
     private array $removed = [];
 
-    private bool $ambiguous = false;
+    /** @var array<string, true> */
+    private array $ambiguous = [];
 
     private function __construct() {}
 
@@ -41,7 +44,7 @@ final class ChangedPaths
             return;
         }
         if (ChangeStatus::tryFrom($status) === null || isset($this->present[$new])) {
-            $this->ambiguous = true;
+            $this->ambiguous[$new] = true;
         }
         $this->present[$new] = $status;
     }
@@ -60,7 +63,7 @@ final class ChangedPaths
             $other->record($row->status, $row->left?->path, $row->right?->path);
         }
 
-        return !$this->ambiguous && !$other->ambiguous
+        return $this->ambiguous === [] && $other->ambiguous === []
             && self::sameSet($this->present, $other->present)
             && self::sameSet(array_diff_key($this->removed, $this->present), array_diff_key($other->removed, $other->present));
     }
@@ -74,9 +77,24 @@ final class ChangedPaths
         return \count($left) === \count($right) && array_diff_key($left, $right) === [];
     }
 
-    public function includes(string $path): bool
+    /** @param list<ChangedFile> $files */
+    public function forLines(array $files, AbsolutePath $root, AbsolutePath $projectRoot): self
     {
-        return isset($this->present[$path]);
+        $names = [];
+        foreach ($files as $file) {
+            if ($file->isDeleted() || !$file->isPhp()) {
+                continue;
+            }
+            $name = $file->repositoryName($root, $projectRoot);
+            if ($name !== null) {
+                $names[$name] = !isset($names[$name]);
+            }
+        }
+
+        $lines = new self();
+        $lines->present = array_diff_key(array_intersect_key($this->present, array_filter($names)), $this->ambiguous);
+
+        return $lines;
     }
 
     public function needsPairing(): bool
@@ -84,16 +102,17 @@ final class ChangedPaths
         return array_intersect($this->present, ['A', 'R', 'C']) !== [];
     }
 
-    public function expects(string $path, string $status): bool
+    /** @return array<string, string> Repository destination => original status. */
+    public function destinations(): array
     {
-        return ($this->present[$path] ?? null) === $status;
+        return $this->present;
     }
 
     public function needsVersion(DiffRecord $pair): bool
     {
         $right = $pair->right;
 
-        return $right !== null && $right->id === null && $this->includes($right->path)
+        return $right !== null && $right->id === null && isset($this->present[$right->path])
             && \in_array($right->mode, ['100644', '100755'], true);
     }
 

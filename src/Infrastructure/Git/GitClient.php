@@ -12,7 +12,9 @@ use Qualimetrix\Infrastructure\Git\ChangeListing\ChangedFile;
 use Qualimetrix\Infrastructure\Git\ChangeListing\NameStatusListing;
 use Qualimetrix\Infrastructure\Git\ChangeListing\NameStatusRecord;
 use Qualimetrix\Infrastructure\Git\Comparison\DiffEndpoints;
+use Qualimetrix\Infrastructure\Git\Comparison\DiffObservation;
 use Qualimetrix\Infrastructure\Git\Comparison\GitComparison;
+use Qualimetrix\Infrastructure\Git\Comparison\WorkingIndex;
 use RuntimeException;
 use Symfony\Component\Process\Exception\ProcessFailedException;
 use Symfony\Component\Process\Process;
@@ -59,16 +61,49 @@ final class GitClient
     {
         $endpoints = $this->validateScope($scope);
 
-        return $this->parseNameStatus($this->listing($endpoints));
+        return $this->withIndex($endpoints, fn(array $env): array => $this->parseNameStatus($this->listing($endpoints, $env)));
     }
 
     public function compare(string $scope, GitReportOptions $options = new GitReportOptions()): GitComparison
     {
         $endpoints = $this->validateScope($scope);
-        $listing = $this->listing($endpoints);
+        return $this->withIndex($endpoints, fn(array $env): GitComparison => $this->capture($endpoints, $options, $env));
+    }
+
+    /**
+     * @template T
+     *
+     * @param callable(array<string, string>): T $read
+     *
+     * @return T
+     */
+    private function withIndex(DiffEndpoints $endpoints, callable $read): mixed
+    {
+        if (!$endpoints->workingTree) {
+            return $read([]);
+        }
+        $probe = $this->process(['git', 'rev-parse', '--git-path', 'index']);
+        $probe->run();
+        $path = $probe->getOutput();
+        if (!$probe->isSuccessful() || !str_ends_with($path, "\n") || $path === "\n") {
+            throw GitScopeRefusedException::indexUnavailable('Cannot locate index.');
+        }
+        $name = substr($path, 0, -1);
+        $source = str_starts_with($name, '/') ? $name : $this->projectRoot->value() . '/' . $name;
+
+        return (new WorkingIndex($source, $this->gitToplevel()->value(), $this->logger))
+            ->during(static fn(string $index) => $read(['GIT_INDEX_FILE' => $index]));
+    }
+
+    /** @param array<string, string> $env */
+    private function capture(DiffEndpoints $endpoints, GitReportOptions $options, array $env): GitComparison
+    {
+        $listing = $this->listing($endpoints, $env);
         $files = $this->parseNameStatus($listing);
 
-        return GitComparison::capture($this->gitToplevel(), $endpoints, $files, $listing, $options, $this->logger);
+        $observation = new DiffObservation($this->gitToplevel(), $endpoints, $env);
+
+        return GitComparison::capture($observation, $this->projectRoot, $files, $listing, $options, $this->logger);
     }
 
     /**
@@ -157,10 +192,14 @@ final class GitClient
         throw new NotAGitRepositoryException();
     }
 
-    /** @return list<NameStatusRecord> */
-    private function listing(DiffEndpoints $endpoints): array
+    /**
+     * @param array<string, string> $env
+     *
+     * @return list<NameStatusRecord>
+     */
+    private function listing(DiffEndpoints $endpoints, array $env): array
     {
-        $output = $this->diff(['--name-status', '-z', ...$endpoints->arguments, '--'], $endpoints->scope);
+        $output = $this->diff(['--name-status', '-z', ...$endpoints->arguments, '--'], $endpoints->scope, $env);
 
         return NameStatusRecord::parseStream($output);
     }
@@ -227,15 +266,16 @@ final class GitClient
      * on the failure, not on which caller arrived.
      *
      * @param list<string> $arguments everything after `git diff`
+     * @param array<string, string> $env
      *
      * @throws GitScopeRefusedException if git refuses the command
      */
-    private function diff(array $arguments, string $scope): string
+    private function diff(array $arguments, string $scope, array $env): string
     {
         $process = $this->process(['git', 'diff', '--no-relative', ...$arguments]);
 
         try {
-            $process->mustRun();
+            $process->mustRun(null, $env);
 
             return $process->getOutput();
         } catch (ProcessFailedException) {
@@ -251,10 +291,8 @@ final class GitClient
     /** @param list<string> $command */
     private function process(array $command): Process
     {
-        if (!GitProcessAvailability::isAvailable()) {
-            throw new GitUnavailable();
-        }
+        GitProcessAvailability::requireAvailable();
 
-        return new Process($command, $this->projectRoot->value());
+        return new Process($command, $this->projectRoot->value(), ['GIT_OPTIONAL_LOCKS' => '0']);
     }
 }

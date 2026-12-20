@@ -271,7 +271,7 @@ read-once promise.
 to published paths. Full and declaration collection check the parser input on
 success, including cache hits. With no expectation the processor skips both
 the digest and the line scan. A mismatch leaves collection successful.
-`CollectionPhaseOutput::$versionMatches` and `CollectionResult::$versionMatches`
+`CollectionPhaseOutput::$versionMatches` and `CollectionResult::$sourceOutcomes['matches']`
 retain the matched keys, generated header classification and line compatibility
 from the final attempt only. `GeneratedFileFilter::matchesHeader()` applies the
 same 2 KiB predicate as discovery to the collected bytes.
