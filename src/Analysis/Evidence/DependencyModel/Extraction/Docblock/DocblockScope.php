@@ -38,7 +38,7 @@ final class DocblockScope
             $this->enterOwner($node);
         }
 
-        if ($this->owned && $context !== null && $node->getComments() !== []) {
+        if ($this->owned && $context !== null && !$node instanceof Stmt\Nop && $node->getComments() !== []) {
             $this->record($node, $context);
         }
     }
@@ -80,7 +80,13 @@ final class DocblockScope
             return;
         }
         $this->frames[spl_object_id($node)] ??= [$this->owned, $this->bindings];
-        $this->bindings = $bindings === null ? null : $bindings + $this->bindings;
+        if ($bindings === null) {
+            $this->bindings = null;
+            return;
+        }
+        foreach ($bindings as $name => $bound) {
+            $this->bindings[$name] = $bound;
+        }
     }
 
     /** @param list<array{string, int}> $references */

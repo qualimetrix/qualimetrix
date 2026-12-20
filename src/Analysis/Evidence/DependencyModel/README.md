@@ -129,7 +129,8 @@ the aliases `inheritance`, `static_access`, `type_reference` and
 ### Documented types
 
 The visitor reads attached PHPDoc blocks once by physical offset inside a
-named class-like declaration. `phpstan/phpdoc-parser` supplies the type tree
+named class-like declaration. It skips comments on empty statements and
+trailing comments without a statement. `phpstan/phpdoc-parser` supplies the type tree
 and tag line. The visitor replays namespace and import statements as it
 encounters them. A reference keeps the exact owning declaration, its
 resolved logical target and the physical line of the tag, even when the

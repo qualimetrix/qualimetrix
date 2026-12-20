@@ -32,20 +32,44 @@ use Qualimetrix\Infrastructure\Ast\Docblock\TypeReferences;
 final class PhpDocSyntaxTest extends TestCase
 {
     #[Test]
-    public function itLimitsStructuralTokensBeforeParsingAndRecoversPerBlock(): void
+    public function itLimitsStructuralTokensPerTagAndRecoversPerBlock(): void
     {
         $syntax = new PhpDocSyntax();
         $tags = ['@return'];
         $binders = ['@template'];
         foreach (['Leaf' . str_repeat('[]', 385), str_repeat('Box<', 385) . 'Leaf' . str_repeat('>', 385),
-            str_repeat('T is A ? B : ', 385) . 'Leaf', 'array{key: Leaf' . str_repeat('[]', 384) . '}'] as $type) {
+            '(' . str_repeat('T is A ? B : ', 384) . 'Leaf)', 'array{key: Leaf' . str_repeat('[]', 384) . '}'] as $type) {
             self::assertSame([[], []], $syntax->parse(new Doc("/** @return $type */", 1), $tags, $binders));
             self::assertSame([null, []], $syntax->parse(new Doc("/** @return $type\n * @template T */", 1), $tags, $binders));
         }
         $allowed = 'Leaf' . str_repeat('[]', 384);
+        $conditional = '(' . str_repeat('T is A ? B : ', 383) . 'Leaf)';
+        [, $names] = $syntax->parse(new Doc("/** @return $conditional */", 1), $tags, $binders);
+        self::assertCount(383 * 3 + 1, $names);
         $literal = str_repeat('<?>', 400);
         foreach ([$allowed, "'$literal'|Leaf"] as $type) {
             self::assertSame([[], [['Leaf', 1]]], $syntax->parse(new Doc("/** @return $type */", 1), $tags, $binders));
+        }
+    }
+
+    #[Test]
+    public function itSeparatesIndependentTagsAfterSpeculationAndSkipsProse(): void
+    {
+        $syntax = new PhpDocSyntax();
+        $text = str_repeat('(?) ', 500) . "\n * " . str_repeat("@method Builder<Thing> get(?V \$v)\n * ", 200);
+        $text .= str_repeat("@ORM\\Column()\n * ", 400) . '@return Leaf' . str_repeat('[]', 384);
+        [, $names] = $syntax->parse(new Doc("/** $text */", 1), ['@method', '@return'], []);
+        self::assertCount(601, $names);
+        self::assertSame(['Leaf', 602], $names[600]);
+    }
+
+    #[Test]
+    public function itChargesNestedAnnotationsAndSpeculativeTagsToTheirParent(): void
+    {
+        $syntax = new PhpDocSyntax();
+        foreach ([str_repeat('@unknown ', 390), str_repeat('@ORM\\Item(', 200) . '1' . str_repeat(')', 200)] as $nested) {
+            $doc = new Doc("/** @return Leaf\n * $nested\n */", 1);
+            self::assertSame([[], []], $syntax->parse($doc, ['@return'], []));
         }
     }
 

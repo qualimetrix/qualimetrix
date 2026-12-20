@@ -225,6 +225,23 @@ final class DocblockScopeTest extends TestCase
     }
 
     #[Test]
+    public function itIgnoresTrailingCommentsAndEmptyStatements(): void
+    {
+        $source = <<<'PHP'
+            <?php
+            class Owner {
+                function run() {
+                    /** @var EmptyStatement */ ;
+                    /** @var Attached */ $value = null;
+                    /** @var Trailing */
+                }
+                /** @var Leftover */
+            }
+            PHP;
+        self::assertSame(['Owner docblock Attached:5'], $this->extract($source));
+    }
+
+    #[Test]
     public function itKeepsSignatureAndNodeBindingsLocalAndPreservesRepeatedSites(): void
     {
         $source = <<<'PHP'

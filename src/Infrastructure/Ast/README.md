@@ -15,8 +15,11 @@ type tree in order using `TypeChildren`, `SignatureTypes` and
 `GenericArguments`. Only raw names, tag lines and binding facts leave
 the adapter. The worker payload and the AST cache contain no PHPStan nodes.
 
-`BoundedTokenIterator` allows up to 384 opening delimiters and question
-marks combined per block, excluding quoted tokens. It charges each rollback one unit plus the number
+`BoundedTokenIterator` allows up to 384 opening delimiters, question
+marks and nested tags combined per top-level tag. It counts each token
+once, skipping quoted tokens and prose. PHPStan opens savepoints for
+speculative tags and nested annotations, so only tags outside a savepoint
+reset the count. It charges each rollback one unit plus the number
 of tokens rewound. `DocblockLimitReached` stops speculative parsing
 after 128 units plus 32 per input token. The allowance scales with block
 length so ordinary nested types remain eligible. Only this block loses

@@ -838,10 +838,12 @@ over the pseudo-type `resource`. Without an import, `Resource` is treated
 as a pseudo-type even if your namespace declares that class. Use a fully
 qualified name such as `\App\Resource` to refer to it.
 
-A block contributes no references if a
+Comments on empty statements and trailing comments without a statement
+contribute no references. A block contributes no references if a
 supported tag cannot be parsed, parsing exceeds the repeated-read limit,
-or the block contains more than 384 opening delimiters (`(`, `[`, `{`, `<`)
-and question marks combined outside quoted tokens, including prose. If that block
+or a single top-level tag exceeds 384 opening delimiters (`(`, `[`, `{`, `<`),
+question marks and nested tags combined. Quoted strings and prose skipped
+by the parser do not count. If that block
 could introduce aliases or templates, Qualimetrix also skips ambiguous
 unqualified names in its scope. For a class comment this can affect
 every method in that class. Neither limit produces a separate diagnostic.

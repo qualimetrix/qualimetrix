@@ -148,7 +148,7 @@ src/Core/Graph/StronglyConnectedComponents.php	Qualimetrix\Core\Graph\StronglyCo
 src/Core/Symbol/FileDeclarationIndex.php	Qualimetrix\Core\Symbol\FileDeclarationIndex	Core.Symbol	"request scratch or mutable internal value"	-	positions	register
 src/Core/Symbol/PhpBuiltinClassRegistry.php	Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry	Core.Symbol	"process-wide static"	byFoldedName	-	-
 src/Core/Symbol/TraitComposition/TraitCompositionScope.php	Qualimetrix\Core\Symbol\TraitComposition\TraitCompositionScope	Core.Symbol	"request scratch or mutable internal value"	-	active,cyclic,read,unread	-
-src/Infrastructure/Ast/Docblock/BoundedTokenIterator.php	Qualimetrix\Infrastructure\Ast\Docblock\BoundedTokenIterator	Infrastructure.Ast	"adapter session or cache"	-	remaining	-
+src/Infrastructure/Ast/Docblock/BoundedTokenIterator.php	Qualimetrix\Infrastructure\Ast\Docblock\BoundedTokenIterator	Infrastructure.Ast	"adapter session or cache"	-	lastCharged,remaining,saveDepth,units	-
 src/Infrastructure/Ast/Docblock/LexicalNames.php	Qualimetrix\Infrastructure\Ast\Docblock\LexicalNames	Infrastructure.Ast	"adapter session or cache"	-	aliases,imports	reset
 src/Infrastructure/Ast/Docblock/PhpDocSyntax.php	Qualimetrix\Infrastructure\Ast\Docblock\PhpDocSyntax	Infrastructure.Ast	"adapter session or cache"	-	lexer,parser,seen	reset
 src/Infrastructure/Cache/AstEntryCodec.php	Qualimetrix\Infrastructure\Cache\AstEntryCodec	Infrastructure.Cache	"process-wide static"	classes	-	-
