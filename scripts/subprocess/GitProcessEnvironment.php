@@ -84,6 +84,18 @@ final class GitProcessEnvironment
 
     public static function publishForTestProcess(): void
     {
+        // A hook can redirect fixture writes outside their temporary checkout.
+        foreach ([
+            'GIT_DIR', 'GIT_COMMON_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE',
+            'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+            'GIT_NAMESPACE', 'GIT_QUARANTINE_PATH', 'GIT_CONFIG',
+        ] as $name) {
+            if (getenv($name) !== false && !putenv($name)) {
+                throw new RuntimeException('Cannot clear inherited Git environment: ' . $name);
+            }
+            unset($_ENV[$name], $_SERVER[$name]);
+        }
+
         $environment = getenv();
         if ($environment === false) {
             throw new RuntimeException('Cannot read the PHPUnit process environment.');
