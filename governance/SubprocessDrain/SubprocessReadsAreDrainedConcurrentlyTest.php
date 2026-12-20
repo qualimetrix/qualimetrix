@@ -208,7 +208,7 @@ final class SubprocessReadsAreDrainedConcurrentlyTest extends TestCase
      * @var array<string, string>
      */
     private const ENTRIES = [
-        'src/Infrastructure/Git/GitProcessAvailability.php:13' => 'Capability-name strings passed to function_exists and compared against disable_functions;'
+        'src/Infrastructure/Git/GitProcessAvailability.php:20' => 'Capability-name strings passed to function_exists and compared against disable_functions;'
             . ' neither spelling executes a child.',
         'src/Infrastructure/Git/GitUnavailable.php:14' => 'Diagnostic text naming the unavailable process capability; it is never evaluated as PHP'
             . ' source.',
