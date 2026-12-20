@@ -548,7 +548,11 @@ edge endpoints cannot instantiate template layers. Exact declaration paths
 remain distinct for findings. Its
 `discover()` and `collectWithTraitRetry()` operations return named immutable
 phase results, keeping the successful path short while preserving one retry
-authority. `DiscoveryResult` reconciles later collection and inspection terminal
+authority. Each `collectAttempt()` owns its repository and graph. Before
+recollecting survivors the retry loop records the refusal, releases the
+exception chain and clears the prepared layer policy that holds the rejected
+graph. The configured layers remain available for the next attempt.
+`DiscoveryResult` reconciles later collection and inspection terminal
 states with its captured input roster; `CollectionResult` releases dependency
 inputs while retaining the successful collection observations by name. `PreparedRun`
 retains the resulting observation for analysis and directive audit.

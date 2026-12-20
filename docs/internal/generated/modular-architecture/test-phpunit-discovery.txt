@@ -11436,6 +11436,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.layer-violation"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.unassigned-class"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesCollectionModeAndInlineEvidenceAcrossWorkerRetries
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itReleasesTheRejectedMeasurementBeforeCollectingSurvivors
  - Qualimetrix\Tests\Analysis\Run\Integration\DirectiveAuditPipelineTest::itMergesRefusedSitesOnceWithMeasuredVerdicts
  - Qualimetrix\Tests\Analysis\Run\Integration\DirectiveAuditPipelineTest::itReportsWhatTheRunMeasuredAlongsideTheVerdicts
  - Qualimetrix\Tests\Analysis\Run\Integration\DirectiveAuditPipelineTest::itSeparatesTheLiveDirectiveFromTheDeadOneOnOneAnchor
@@ -12189,6 +12190,13 @@ Available tests:
  - Qualimetrix\Tests\Core\Symbol\Unit\DeclarationPathTest::itAcceptsEveryExistingDeclarationSymbolType"method"
  - Qualimetrix\Tests\Core\Symbol\Unit\DeclarationPathTest::itBuildsAStableCanonicalIdentityAndAddsAnOrdinalOnlyForCollisions
  - Qualimetrix\Tests\Core\Symbol\Unit\DeclarationPathTest::itKeepsFilenameSuffixesDistinctFromDeclarationOrdinals
+ - Qualimetrix\Tests\Core\Symbol\Unit\DeclarationPathTest::itPreservesSharedPathsAndDistinctRanksInWorkerMessages"class"
+ - Qualimetrix\Tests\Core\Symbol\Unit\DeclarationPathTest::itPreservesSharedPathsAndDistinctRanksInWorkerMessages"function"
+ - Qualimetrix\Tests\Core\Symbol\Unit\DeclarationPathTest::itPreservesSharedPathsAndDistinctRanksInWorkerMessages"method"
+ - Qualimetrix\Tests\Core\Symbol\Unit\DeclarationPathTest::itRefusesAggregateSymbolsInWorkerDeclarations"file"
+ - Qualimetrix\Tests\Core\Symbol\Unit\DeclarationPathTest::itRefusesAggregateSymbolsInWorkerDeclarations"namespace"
+ - Qualimetrix\Tests\Core\Symbol\Unit\DeclarationPathTest::itRefusesAggregateSymbolsInWorkerDeclarations"project"
+ - Qualimetrix\Tests\Core\Symbol\Unit\DeclarationPathTest::itRefusesNegativeRanksInWorkerDeclarations
  - Qualimetrix\Tests\Core\Symbol\Unit\DeclarationPathTest::itRejectsANegativeOrdinalRank
  - Qualimetrix\Tests\Core\Symbol\Unit\DeclarationPathTest::itRejectsAnAggregateLogicalSymbol"file"
  - Qualimetrix\Tests\Core\Symbol\Unit\DeclarationPathTest::itRejectsAnAggregateLogicalSymbol"namespace"
@@ -12720,6 +12728,18 @@ Available tests:
  - Qualimetrix\Tests\Core\Symbol\Unit\SymbolPathTest::itNeverTypesANamespaceAsTheProject
  - Qualimetrix\Tests\Core\Symbol\Unit\SymbolPathTest::itPublishesAProjectNamespaceNoPhpNamespaceCanSpell
  - Qualimetrix\Tests\Core\Symbol\Unit\SymbolPathTest::itPublishesReversibleCanonicalComponentsWithoutChangingRawSymbols
+ - Qualimetrix\Tests\Core\Symbol\Unit\SymbolPathTest::itRestoresTheExactSymbolFromWorkerMessages"class with namespace"
+ - Qualimetrix\Tests\Core\Symbol\Unit\SymbolPathTest::itRestoresTheExactSymbolFromWorkerMessages"class without namespace"
+ - Qualimetrix\Tests\Core\Symbol\Unit\SymbolPathTest::itRestoresTheExactSymbolFromWorkerMessages"file"
+ - Qualimetrix\Tests\Core\Symbol\Unit\SymbolPathTest::itRestoresTheExactSymbolFromWorkerMessages"global function"
+ - Qualimetrix\Tests\Core\Symbol\Unit\SymbolPathTest::itRestoresTheExactSymbolFromWorkerMessages"global namespace"
+ - Qualimetrix\Tests\Core\Symbol\Unit\SymbolPathTest::itRestoresTheExactSymbolFromWorkerMessages"method with namespace"
+ - Qualimetrix\Tests\Core\Symbol\Unit\SymbolPathTest::itRestoresTheExactSymbolFromWorkerMessages"method without namespace"
+ - Qualimetrix\Tests\Core\Symbol\Unit\SymbolPathTest::itRestoresTheExactSymbolFromWorkerMessages"namespace"
+ - Qualimetrix\Tests\Core\Symbol\Unit\SymbolPathTest::itRestoresTheExactSymbolFromWorkerMessages"namespaced function"
+ - Qualimetrix\Tests\Core\Symbol\Unit\SymbolPathTest::itRestoresTheExactSymbolFromWorkerMessages"project spelling as namespace"
+ - Qualimetrix\Tests\Core\Symbol\Unit\SymbolPathTest::itRestoresTheExactSymbolFromWorkerMessages"project"
+ - Qualimetrix\Tests\Core\Symbol\Unit\SymbolPathTest::itRestoresTheExactSymbolFromWorkerMessages"raw bytes"
  - Qualimetrix\Tests\Core\Symbol\Unit\SymbolPathTest::itToCanonical"class with namespace"
  - Qualimetrix\Tests\Core\Symbol\Unit\SymbolPathTest::itToCanonical"class without namespace"
  - Qualimetrix\Tests\Core\Symbol\Unit\SymbolPathTest::itToCanonical"file"
@@ -12729,7 +12749,9 @@ Available tests:
  - Qualimetrix\Tests\Core\Symbol\Unit\SymbolPathTest::itToCanonical"method without namespace"
  - Qualimetrix\Tests\Core\Symbol\Unit\SymbolPathTest::itToCanonical"namespace"
  - Qualimetrix\Tests\Core\Symbol\Unit\SymbolPathTest::itToCanonical"namespaced function"
+ - Qualimetrix\Tests\Core\Symbol\Unit\SymbolPathTest::itToCanonical"project spelling as namespace"
  - Qualimetrix\Tests\Core\Symbol\Unit\SymbolPathTest::itToCanonical"project"
+ - Qualimetrix\Tests\Core\Symbol\Unit\SymbolPathTest::itToCanonical"raw bytes"
  - Qualimetrix\Tests\Core\Symbol\Unit\TraitComposition\TraitCompositionTest::itComposesImportedMethods"abstract source and alias remain abstract"
  - Qualimetrix\Tests\Core\Symbol\Unit\TraitComposition\TraitCompositionTest::itComposesImportedMethods"adaptations span separate use statements"
  - Qualimetrix\Tests\Core\Symbol\Unit\TraitComposition\TraitCompositionTest::itComposesImportedMethods"ascii identity and high bytes remain distinct"

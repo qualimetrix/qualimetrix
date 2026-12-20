@@ -68,7 +68,7 @@ final readonly class RuleProducerPreparation
         }
 
         if (!$enabled) {
-            $this->layerPolicyPreparation->reset();
+            $this->discardArchitecture();
 
             return;
         }
@@ -76,6 +76,11 @@ final readonly class RuleProducerPreparation
         $profiler->start('architecture-prepare', 'pipeline');
         $this->layerPolicyPreparation->prepare($graph, self::collectClassPaths($graph));
         $profiler->stop('architecture-prepare');
+    }
+
+    public function discardArchitecture(): void
+    {
+        $this->layerPolicyPreparation->reset();
     }
 
     /**
