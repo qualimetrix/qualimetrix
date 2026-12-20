@@ -45,6 +45,20 @@ final class DeclarationPopulationTest extends TestCase
     #[Test]
     public function itReleasesTheRejectedMeasurementBeforeCollectingSurvivors(): void
     {
+        // Only traces with arguments expose retention through the caught exception.
+        foreach (['0', '1'] as $ignoreArgs) {
+            $previous = ini_set('zend.exception_ignore_args', $ignoreArgs);
+            self::assertNotFalse($previous);
+            try {
+                $this->assertRejectedMeasurementReleased();
+            } finally {
+                ini_set('zend.exception_ignore_args', $previous);
+            }
+        }
+    }
+
+    private function assertRejectedMeasurementReleased(): void
+    {
         $directory = sys_get_temp_dir() . '/qmx-retry-' . bin2hex(random_bytes(8));
         mkdir($directory);
         file_put_contents($directory . '/Broken.php', '<?php trait T {} enum Broken { use T { x as y; } }');
