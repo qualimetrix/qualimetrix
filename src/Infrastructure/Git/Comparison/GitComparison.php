@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Git\Comparison;
 
+use Psr\Log\LoggerInterface;
+use Qualimetrix\Analysis\Run\Contract\Movement\MovementRequest;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Git\ChangeListing\ChangedFile;
 use Qualimetrix\Infrastructure\Git\Diff\Record\DiffRecord;
@@ -27,7 +29,27 @@ final readonly class GitComparison
         private GitReportOptions $options,
     ) {}
 
-    public function request(AbsolutePath $projectRoot): GitScopeRequest
+    /**
+     * @param list<ChangedFile> $files
+     * @param list<DiffRecord>|null $pairs
+     */
+    public static function fromPairs(
+        DiffObservation $observation,
+        AbsolutePath $projectRoot,
+        array $files,
+        ChangedPaths $paths,
+        ?array $pairs,
+        GitReportOptions $options,
+        LoggerInterface $logger,
+    ): self {
+        $sites = $options->lines
+            ? SiteCandidates::read($paths->forLines($files, $observation->root, $projectRoot), $observation, $pairs, $logger)
+            : [];
+
+        return new self($observation->root, $observation->endpoints, $files, $pairs, $sites, $options);
+    }
+
+    public function request(AbsolutePath $projectRoot, ?MovementRequest $movement = null): GitScopeRequest
     {
         $paths = [];
         $candidates = [];
@@ -43,7 +65,14 @@ final readonly class GitComparison
             }
         }
 
-        return new GitScopeRequest($this->endpoints->scope, $projectRoot, $this->options->includeParentNamespaces, array_values($paths), $candidates);
+        return new GitScopeRequest(
+            $this->endpoints->scope,
+            $projectRoot,
+            $this->options->includeParentNamespaces,
+            array_values($paths),
+            $candidates,
+            movement: $movement,
+        );
     }
 
     private function site(ChangedFile $file, AbsolutePath $projectRoot): ?DiffRecord

@@ -139,7 +139,7 @@ final readonly class BaselineRun implements BaselineRunInterface
         foreach (CommandLineSpelling::options($input, 'accept-new') as $code) {
             $channel = new FindingChannel($code);
             $declaration = $findingConfiguration->channels?->declarationFor($channel);
-            if ($declaration === null || $declaration->isConfigurationError() || $code === BaselineAuditChannels::UNUSED_ENTRY) {
+            if ($declaration === null || $declaration->isConfigurationError() || $declaration->isChangeEvent() || $code === BaselineAuditChannels::UNUSED_ENTRY) {
                 throw ConfigurationRefusal::aboutCommandLineInput(
                     '--accept-new',
                     \sprintf('Channel "%s" cannot be accepted: name an exact declared debt channel.', $code),

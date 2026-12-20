@@ -174,7 +174,7 @@ final class DirectiveUsage
             return [];
         }
         foreach ($findings as $finding) {
-            if ($this->declarations->declarationFor($finding->channel())?->isConfigurationError() === true) {
+            if (!$this->allowsSuppression($finding)) {
                 continue;
             }
             foreach (self::placements($finding) as $key) {
@@ -185,6 +185,13 @@ final class DirectiveUsage
         }
 
         return $index;
+    }
+
+    private function allowsSuppression(Finding $finding): bool
+    {
+        $declaration = $this->declarations->declarationFor($finding->channel());
+
+        return $declaration === null || (!$declaration->isConfigurationError() && !$declaration->isChangeEvent());
     }
 
     /** @return list<string> */

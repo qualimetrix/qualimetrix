@@ -70,6 +70,9 @@ final readonly class BaselineEntryTightening
         if ($declaration === null) {
             return [$entry, BaselineEntryUpdateOutcome::refused($entry->identity, BaselineUpdateRefusalReason::UndeclaredChannel)];
         }
+        if ($declaration->isChangeEvent()) {
+            return [$entry, BaselineEntryUpdateOutcome::skipped($entry->identity, 'change-event-channel')];
+        }
 
         // Applicability, before anything about the measured group: a channel
         // that reports a configuration error is never re-recorded, so

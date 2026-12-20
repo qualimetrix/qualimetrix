@@ -24,29 +24,39 @@ final readonly class DiffObservation
 
     /** @param array<string, string> $environment */
     public function __construct(
-        private AbsolutePath $root,
+        public AbsolutePath $root,
         public DiffEndpoints $endpoints,
         private array $environment = [],
     ) {}
 
     /**
-     * @param list<string>|null $paths Literal names for line attribution. Null requests movement only.
+     * @param list<string> $paths Literal names for line attribution.
      *
      * @return list<DiffRecord>|null
      */
-    public function read(?array $paths = null): ?array
+    public function read(array $paths): ?array
     {
-        if ($paths !== null) {
-            return $this->capture([...self::PATCH, self::LINE_FILTER], $paths, new DiffStream(patch: true, collectLines: true, workingTree: $this->endpoints->workingTree));
-        }
+        return $this->capture([...self::PATCH, self::LINE_FILTER], $paths, new DiffStream(patch: true, collectLines: true, workingTree: $this->endpoints->workingTree));
+    }
 
-        $patch = $this->endpoints->workingTree;
-
-        return $this->capture($patch ? self::PATCH : [], [], new DiffStream(patch: $patch, collectLines: false, workingTree: $patch));
+    /**
+     * @param list<string> $paths
+     *
+     * @return list<DiffRecord>|null
+     */
+    public function metadata(array $paths): ?array
+    {
+        return $this->capture(self::PATCH, $paths, new DiffStream(patch: true, collectLines: false, workingTree: $this->endpoints->workingTree));
     }
 
     /** @return list<DiffRecord>|null */
     public function pairing(): ?array
+    {
+        return $this->capture([], [], new DiffStream(false, false));
+    }
+
+    /** @return list<DiffRecord>|null */
+    public function linePairing(): ?array
     {
         return $this->capture([self::LINE_FILTER], [], new DiffStream(false, false));
     }

@@ -163,10 +163,17 @@ only the target namespace leaves the edge visible. `ChannelFileScope` exempts
 project-scoped channels such as `architecture.circular-dependency` from global
 path and namespace filters.
 
-Two kinds of group never become an entry: one on a channel no rule declares, and a
-`magnitude` group where some member reports no finite number. Both are the fail-safe
-direction — an entry that could not be applied would be reported as inert forever while
-suppressing nothing — but the refusal is **returned** in `BaselineCapture::$uncaptured`
+Git change events describe a single comparison. Reporting keeps them out of
+the measured set. Even a matching occurrence in `suppress` mode cannot hide
+an event, promote it or attach an accepted level. An otherwise valid version
+15 entry for such a channel, including one introduced by `rename-channels`,
+is inert (`change-event-channel`). Update and exclusion recapture preserve its
+payload until explicit selector removal. Explain and the unused-entry audit
+name the reason. A baseline command never measures event absence.
+
+Capture refuses undeclared channels, configuration errors, change events,
+baseline audit findings and `magnitude` groups with a missing or nonfinite
+value. The refusal is **returned** in `BaselineCapture::$uncaptured`
 and named in the output. A dropped group is written nowhere, so nothing downstream could
 report it otherwise, and "Baseline with 0 entries written" would read as success.
 
@@ -355,7 +362,7 @@ Absent or incomparable groups are retained rather than converted into zero.
 `--accept-new=channel` is repeatable and additive: only new complete comparable
 measured identities of named selected channels are admitted. Existing caps are
 not tightened by this mode. Exact channel admission follows configuration and
-precedes analysis; undeclared, wildcard, level-qualified, configuration-error
+precedes analysis; undeclared, wildcard, level-qualified, configuration-error, change-event
 and `baseline.unused-entry` names refuse with exit 3.
 
 `--record-exclusions` requires exactly the recorded paths even with `--force`.

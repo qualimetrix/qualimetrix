@@ -37,7 +37,8 @@ final class RuleRemediationMinutesReader
      *                        {@see \Qualimetrix\Analysis\Evidence\CodeSmell\AbstractCodeSmellRule}
      *                        or {@see \Qualimetrix\Analysis\Evidence\Security\DirectSinks\AbstractSecurityPatternRule})
      *                        rather than declared on the class itself, or the
-     *                        declared value is not a positive number of minutes
+     *                        declared value is not positive, except for an explicit
+     *                        zero on a rule declaring only its primary change event
      */
     public static function read(string $ruleClass): int
     {
@@ -52,6 +53,10 @@ final class RuleRemediationMinutesReader
 
         $value = $constant->getValue();
 
+        if ($value === 0 && self::declaresOnlyChangeEvent($constant->getDeclaringClass()->getName())) {
+            return 0;
+        }
+
         if (!\is_int($value) || $value <= 0) {
             throw new LogicException(\sprintf(
                 'Rule class %s must declare a positive int %s constant.',
@@ -61,5 +66,13 @@ final class RuleRemediationMinutesReader
         }
 
         return $value;
+    }
+
+    /** @param class-string $ruleClass */
+    private static function declaresOnlyChangeEvent(string $ruleClass): bool
+    {
+        $channels = ChannelDeclarationReader::read($ruleClass);
+        return \count($channels) === 1
+            && ($channels[RuleNameReader::read($ruleClass)] ?? null)?->isChangeEvent() === true;
     }
 }

@@ -11,7 +11,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Infrastructure\Composer\ComposerAutoloadMap;
-use Qualimetrix\Infrastructure\Composer\DeclaredParentReader;
+use Qualimetrix\Infrastructure\Composer\Declaration\DeclaredParentReader;
 use Qualimetrix\Tests\Analysis\Evidence\Design\Support\UnloadableClassProbe;
 use RuntimeException;
 

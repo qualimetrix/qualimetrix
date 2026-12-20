@@ -58,7 +58,7 @@ final class AnalysisFileDiscoverySkipTest extends TestCase
             static fn(SplFileInfo $file): string => $file->getPathname(),
             $result->eligibleFiles,
         ));
-        self::assertSame(1, $result->discoveredCount);
+        self::assertSame(1, $result->candidates->count);
         self::assertSame([], $result->skippedEntries);
     }
 

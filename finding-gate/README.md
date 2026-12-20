@@ -775,7 +775,9 @@ Each limit needs its own product or delivery check:
 - Correctness of newly declared values or added field values: product tests and
   direct fixture runs must establish it.
 - Git scope and `--report=git:*`: the external corpus is not a Git repository;
-  use Git integration tests.
+  `GitMembershipTest` exercises `architecture.membership-change@class` and
+  `architecture.new-declaration@class` in temporary repositories. Those two
+  cells are excluded from the non-Git observation requirement.
 - Cache correctness: comparisons deliberately use cold caches; use cache tests.
 - FIFO, permissions and file-system races: a contained directory symlink is
   covered, other file-system cases need dedicated discovery tests.

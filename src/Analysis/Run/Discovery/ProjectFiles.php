@@ -10,8 +10,8 @@ use Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles;
 use Qualimetrix\Analysis\Run\Contract\Discovery\GeneratedFileFilterInterface;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface;
 use Qualimetrix\Analysis\Run\Contract\Discovery\SkippedEntry;
+use Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection;
 use Qualimetrix\Core\Path\AbsolutePath;
-use Qualimetrix\Core\Path\PathFactory;
 use Qualimetrix\Core\Path\RelativePath;
 use SplFileInfo;
 
@@ -29,7 +29,7 @@ final readonly class ProjectFiles implements ProjectFilesInterface
         $removedNamespaces ??= $run->hasLiteralNamespaceSuppression ? new RemovedNamespaceSurvey() : RemovedNamespaceSurvey::unfunded();
         $walked = $this->walk->walk(new WalkRequest($run, $removedNamespaces));
         $root = $run->projectScope->universe->projectRoot;
-        $files = self::selectCandidates($walked->candidates, $root);
+        [$files, $candidates] = CandidateSelection::capture($walked->candidates, $root, $walked->selectionRoots);
         [$eligible, $generated, $skipped] = $this->applyGeneratedPolicy($files, $walked->skipped, $run->generatedFilePolicy, $removedNamespaces);
 
         $facts = new ScopeFacts(
@@ -49,61 +49,13 @@ final readonly class ProjectFiles implements ProjectFilesInterface
             $skipped,
             $walked->verdicts,
             $facts,
-            \count($files),
+            $candidates,
         );
     }
 
     public function select(RunConfiguration $run): array
     {
         return $this->walk->walk(new WalkRequest($run, RemovedNamespaceSurvey::unfunded()))->candidates;
-    }
-
-    /**
-     * @param list<SplFileInfo> $candidates
-     *
-     * @return array<string, SplFileInfo>
-     */
-    private static function selectCandidates(array $candidates, AbsolutePath $root): array
-    {
-        $regularTargets = self::regularTargets($candidates);
-        $files = [];
-        $linkTargets = [];
-        foreach ($candidates as $file) {
-            if ($file->isLink()) {
-                $target = realpath($file->getPathname());
-                if ($target !== false) {
-                    if (isset($regularTargets[$target]) || isset($linkTargets[$target])) {
-                        continue;
-                    }
-                    $linkTargets[$target] = true;
-                }
-            }
-            $relative = self::relative($file, $root);
-            $files[$relative->value()] ??= $file;
-        }
-
-        return $files;
-    }
-
-    /**
-     * @param list<SplFileInfo> $candidates
-     *
-     * @return array<string, true>
-     */
-    private static function regularTargets(array $candidates): array
-    {
-        $targets = [];
-        foreach ($candidates as $file) {
-            if ($file->isLink() || !$file->isFile()) {
-                continue;
-            }
-            $target = realpath($file->getPathname());
-            if ($target !== false) {
-                $targets[$target] = true;
-            }
-        }
-
-        return $targets;
     }
 
     /**
@@ -134,10 +86,5 @@ final readonly class ProjectFiles implements ProjectFilesInterface
         }
 
         return [$eligible, $generated, $skipped];
-    }
-
-    private static function relative(SplFileInfo $file, AbsolutePath $root): RelativePath
-    {
-        return PathFactory::published(AbsolutePath::fromString($file->getPathname()), $root);
     }
 }

@@ -188,7 +188,7 @@ three tags reading the same way.
 `annotation.unused-directive` accounting is deliberately narrow, so it never manufactures noise from configuration choices that are working as intended:
 
 - Only directives that address **enabled** rules are counted. Disabling a whole rule family — as the built-in `legacy` preset does — does not make its annotations "unused."
-- Only directives inside the **analysed file set** are counted. Narrowing analysis with `--report=git:staged` or similar does not flag annotations in files outside that run.
+- Only directives inside the **analysed file set** count. `--report=git:staged` preserves that set. [Git events](../usage/baseline.md#git-events) cannot make an ignore effective.
 - `@qmx-threshold` never participates in unused-directive accounting — a threshold override is either valid and silent, or it is a configuration error under one of the first three channels.
 - **One authored directive produces exactly one finding.** A class-level `@qmx-ignore` that also binds to every method inside the class does not print once per method; the finding's subject is always the **file**, because that is where the annotation is physically written.
 

@@ -5,16 +5,14 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\DependencyInjection\Architecture;
 
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface;
-
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryFactoryInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitecturePolicyConfiguratorInterface;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentInspectorInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementPreparationInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\UnassignedClassLayerRequirementInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface;
-use Qualimetrix\Infrastructure\Composer\DeclaredSupertypeReader;
 use Qualimetrix\Infrastructure\Console\Invocation\Configuration\Diagnostics\AnalysisPreflightProfile;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisPreflight;
@@ -49,34 +47,21 @@ final class ArchitectureConfigurator implements ContainerConfiguratorInterface
     {
         $loader = EvidenceRegistration::loader($container, $this->srcDir);
         $rules = EvidenceRegistration::rules();
-        $loader->registerClasses(
-            $rules,
-            'Qualimetrix\\Analysis\\Policy\\Architecture\\LayerViolation\\',
-            $this->srcDir . '/Analysis/Policy/Architecture/LayerViolation/*Rule.php',
-        );
-        $loader->registerClasses(
-            $rules,
-            'Qualimetrix\\Analysis\\Policy\\Architecture\\InternalAccess\\',
-            $this->srcDir . '/Analysis/Policy/Architecture/InternalAccess/*Rule.php',
-        );
-        $loader->registerClasses(
-            $rules,
-            'Qualimetrix\\Analysis\\Policy\\Architecture\\GroupCycle\\',
-            $this->srcDir . '/Analysis/Policy/Architecture/GroupCycle/*Rule.php',
-        );
-
-        $loader->registerClasses(
-            $rules,
-            'Qualimetrix\\Analysis\\Policy\\Architecture\\LayerDeclaration\\',
-            $this->srcDir . '/Analysis/Policy/Architecture/LayerDeclaration/*Rule.php',
-        );
-
+        foreach (['LayerViolation', 'InternalAccess', 'GroupCycle', 'LayerDeclaration', 'Movement'] as $subject) {
+            $loader->registerClasses(
+                $rules,
+                'Qualimetrix\\Analysis\\Policy\\Architecture\\' . $subject . '\\',
+                $this->srcDir . '/Analysis/Policy/Architecture/' . $subject . '/*Rule.php',
+            );
+        }
+        $container->register('Qualimetrix\\Analysis\\Policy\\Architecture\\Movement\\MovementResults');
+        $container->register('Qualimetrix\\Analysis\\Policy\\Architecture\\Movement\\MovementPreparation')
+            ->setArgument('$previousInstall', new Reference('movement.previous_supertypes'))
+            ->setArgument('$results', new Reference('Qualimetrix\\Analysis\\Policy\\Architecture\\Movement\\MovementResults'));
+        $container->setAlias(MovementPreparationInterface::class, 'Qualimetrix\\Analysis\\Policy\\Architecture\\Movement\\MovementPreparation');
         $container->register(self::ARCHITECTURE_POLICY)
+            ->setArgument('$movement', new Reference('Qualimetrix\\Analysis\\Policy\\Architecture\\Movement\\MovementPreparation'))
             ->setAutowired(true);
-        $container->register(DeclaredSupertypeReader::class)
-            ->setAutowired(true);
-        $container->setAlias(ExternalSupertypeSourceInterface::class, DeclaredSupertypeReader::class)
-            ->setPublic(true);
         $container->register(self::ARCHITECTURE_SECTION)
             ->setAutoconfigured(true);
         $container->register(self::UNASSIGNED_CLASS_LAYER_REQUIREMENT);
@@ -95,6 +80,11 @@ final class ArchitectureConfigurator implements ContainerConfiguratorInterface
         $container->setAlias(LayerAssignmentInspectorInterface::class, self::ARCHITECTURE_POLICY)
             ->setPublic(true);
 
+        $this->registerLayerAssignment($container);
+    }
+
+    private function registerLayerAssignment(ContainerBuilder $container): void
+    {
         $container->register(self::LAYER_ASSIGNMENT_RESOLVER)
             ->setArguments([
                 new Reference(CollectionOrchestratorInterface::class),

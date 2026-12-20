@@ -85,6 +85,7 @@ use Qualimetrix\Analysis\Run\Contract\FileSetInspectionFailure;
 use Qualimetrix\Analysis\Run\Contract\FileSetInspectionParticipantInterface;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface;
 use Qualimetrix\Analysis\Run\Discovery\ScopeFacts;
+use Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection;
 use Qualimetrix\Analysis\Run\FileSetInspection\FileSetInspectionComposite;
 use Qualimetrix\Analysis\Run\FileSetInspection\RuleSelectorProducerGate;
 use Qualimetrix\Analysis\Run\Pipeline\AnalysisPipeline;
@@ -223,7 +224,7 @@ final class AnalysisPipelineIntegrationTest extends TestCase
             [],
             [],
             new ScopeFacts([], [], [], false),
-            1,
+            CandidateSelection::unavailable(1),
         ));
         $orchestrator = self::createStub(CollectionOrchestratorInterface::class);
         $orchestrator->method('collect')->willReturnCallback(static function () use ($state, $path, $source): CollectionPhaseOutput {
@@ -290,12 +291,10 @@ final class AnalysisPipelineIntegrationTest extends TestCase
         $scope = self::runConfiguration(AbsolutePath::fromString(__DIR__))->projectScope;
         $coverage = (new DiscoveryResult(
             measuredScope: $scope,
-            files: [],
             eligiblePaths: $paths,
-            generatedExcludedFiles: [],
             publishedByInput: [],
             skippedFailures: [],
-            namedExcluded: [],
+            discoveredFiles: self::discoveredPaths($paths),
         ))->coverage(
             analyzedFiles: [],
             collectionFailures: $failures,
@@ -316,6 +315,38 @@ final class AnalysisPipelineIntegrationTest extends TestCase
     }
 
     #[Test]
+    public function itRequiresATerminalStateForEveryOccurrenceOfAnEligiblePath(): void
+    {
+        $path = RelativePath::fromString('repeated.php');
+        $paths = [$path, $path];
+        $discovery = new DiscoveryResult(
+            measuredScope: self::runConfiguration(AbsolutePath::fromString(__DIR__))->projectScope,
+            eligiblePaths: $paths,
+            publishedByInput: [__DIR__ . '/repeated.php' => $path],
+            skippedFailures: [],
+            discoveredFiles: self::discoveredPaths($paths),
+        );
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Collection terminal states do not match the discovered analysis paths');
+        $discovery->coverage([$path], [], []);
+    }
+
+    /** @param list<RelativePath> $paths */
+    private static function discoveredPaths(array $paths): DiscoveredProjectFiles
+    {
+        return new DiscoveredProjectFiles(
+            array_map(static fn(RelativePath $path): SplFileInfo => new SplFileInfo(__DIR__ . '/' . $path->value()), $paths),
+            [],
+            [],
+            [],
+            [],
+            new ScopeFacts([], [], [], false),
+            CandidateSelection::unavailable(\count($paths)),
+        );
+    }
+
+    #[Test]
     public function itKeepsCollectionFailurePrecedenceAndUnfailedSurvivorsWhenInspectionAlsoFails(): void
     {
         $collectedFailure = RelativePath::fromString('collected.php');
@@ -323,14 +354,13 @@ final class AnalysisPipelineIntegrationTest extends TestCase
         $survivor = RelativePath::fromString('survivor.php');
 
         $scope = self::runConfiguration(AbsolutePath::fromString(__DIR__))->projectScope;
+        $paths = [$collectedFailure, $lateFailure, $survivor];
         $coverage = (new DiscoveryResult(
             measuredScope: $scope,
-            files: [],
-            eligiblePaths: [$collectedFailure, $lateFailure, $survivor],
-            generatedExcludedFiles: [],
+            eligiblePaths: $paths,
             publishedByInput: [],
             skippedFailures: [],
-            namedExcluded: [],
+            discoveredFiles: self::discoveredPaths($paths),
         ))->coverage(
             analyzedFiles: [$lateFailure, $survivor],
             collectionFailures: [FileProcessingResult::failure($collectedFailure, 'collection parse', FileProcessingFailureKind::Parse)],
@@ -377,7 +407,7 @@ final class AnalysisPipelineIntegrationTest extends TestCase
                         : [],
                 [],
                 new ScopeFacts([], [], [], false),
-                $state->removeAfterCollection ? 3 : 2,
+                CandidateSelection::unavailable($state->removeAfterCollection ? 3 : 2),
             ),
         );
         $orchestrator = self::createStub(CollectionOrchestratorInterface::class);
@@ -1190,7 +1220,7 @@ PHP);
             [],
             [],
             new ScopeFacts([], [], [], false),
-            1,
+            CandidateSelection::unavailable(1),
         ));
 
         $orchestrator = self::createStub(CollectionOrchestratorInterface::class);
@@ -1255,7 +1285,7 @@ PHP);
             [],
             [],
             new ScopeFacts([], [], [], false),
-            1,
+            CandidateSelection::unavailable(1),
         ));
 
         $orchestrator = self::createStub(CollectionOrchestratorInterface::class);

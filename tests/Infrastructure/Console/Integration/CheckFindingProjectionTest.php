@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Infrastructure\Console\Integration;
 
+use InvalidArgumentException;
+use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -28,9 +30,9 @@ use Qualimetrix\Analysis\Run\Contract\Configuration\AutoloadDevPolicy;
 use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisCoverage;
+
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MeasuredRunResult;
-
 use Qualimetrix\Analysis\Run\Discovery\EntryInspector;
 use Qualimetrix\Analysis\Run\Discovery\ProjectTree;
 use Qualimetrix\Core\Path\AbsolutePath;
@@ -88,6 +90,40 @@ final class CheckFindingProjectionTest extends TestCase
     }
 
     #[Test]
+    public function itRefusesReprojectionAndMergingEvenForAnEmptyMovementComparison(): void
+    {
+        $request = new \Qualimetrix\Analysis\Run\Contract\Movement\MovementRequest(
+            \Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementSelection::Moves,
+            self::createStub(\Qualimetrix\Analysis\Run\Contract\Movement\BaseSourceInterface::class),
+            [],
+        );
+        $bound = $this->createAnalysisResult(movement: new \Qualimetrix\Analysis\Run\Contract\Movement\MovementOutcome(
+            $request,
+            new \Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementStatus('complete'),
+        ));
+        $other = $this->createAnalysisResult();
+        foreach ([[$bound, $other], [$other, $bound]] as [$left, $right]) {
+            try {
+                $left->merge($right);
+                self::fail('Merged a comparison-bound result.');
+            } catch (InvalidArgumentException $exception) {
+                self::assertStringContainsString('movement comparison', $exception->getMessage());
+            }
+        }
+
+        $scope = $this->createScopeResolution();
+        $foreign = new GitScopeRequest('staged', $scope->projectRoot, true, [], movement: clone $request);
+        foreach ([null, $foreign] as $git) {
+            try {
+                $this->filterAndReport($this->createOrchestrator(), $bound, $this->createInput(), new BufferedOutput(), $scope, $git);
+                self::fail('Projected against a different comparison.');
+            } catch (LogicException $exception) {
+                self::assertStringContainsString('different Git comparison', $exception->getMessage());
+            }
+        }
+    }
+
+    #[Test]
     public function itRetainsLateAuxiliaryCausesAndRootOmissionsOnAWithheldRun(): void
     {
         $root = sys_get_temp_dir() . '/qmx-late-manifest-' . bin2hex(random_bytes(6));
@@ -102,8 +138,16 @@ final class CheckFindingProjectionTest extends TestCase
             $anchor->pointAt($root, ['/qmx-missing-' . bin2hex(random_bytes(6)) . '/src']);
             $measurement = (new \Qualimetrix\Analysis\Run\Configuration\ProjectScopeCoverage($reader))->measure(AbsolutePath::fromString($root), [AbsolutePath::fromString($root . '/dependency')], \Qualimetrix\Analysis\Run\Contract\Configuration\AutoloadDevPolicy::Exclude, \Qualimetrix\Analysis\Run\Contract\Configuration\PathsAuthorship::Authored);
             $reader->read(AbsolutePath::fromString($root . '/dependency'));
-            $measured = $measurement->withDiscoveredFiles(new \Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles([], [], [], [], [], new \Qualimetrix\Analysis\Run\Discovery\ScopeFacts([RelativePath::fromString('src/A.php')], [], [], false), 0));
-            $report = (new \Qualimetrix\Infrastructure\Console\CheckScope\ProjectScopePresenter(self::silentSuppressionAudit(), new \Qualimetrix\Infrastructure\Console\CheckScope\ObservedProjectScopeReasons($reader, $anchor)))->project($this->createAnalysisResult(projectScope: $measured), new FindingProjectionOptions());
+            $measured = $measurement->withDiscoveredFiles(new \Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles(
+                [],
+                [],
+                [],
+                [],
+                [],
+                new \Qualimetrix\Analysis\Run\Discovery\ScopeFacts([RelativePath::fromString('src/A.php')], [], [], false),
+                \Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection::unavailable(0),
+            ));
+            $report = (new \Qualimetrix\Infrastructure\Console\CheckScope\ProjectScopePresenter(self::silentSuppressionAudit(), new \Qualimetrix\Infrastructure\Console\CheckScope\Composer\ObservedProjectScopeReasons($reader, $anchor)))->project($this->createAnalysisResult(projectScope: $measured), new FindingProjectionOptions());
             self::assertSame('narrowed', $report->state);
             self::assertCount(10, $report->unjudgedChannels);
             self::assertSame([
@@ -491,6 +535,7 @@ final class CheckFindingProjectionTest extends TestCase
         ArrayInput $input,
         OutputInterface $output,
         GitScopeResolution $scopeResolution,
+        ?GitScopeRequest $git = null,
     ): FindingProjectionResult {
         $baselinePath = $input->getOption('baseline');
 
@@ -502,6 +547,7 @@ final class CheckFindingProjectionTest extends TestCase
         );
 
         $options = new FindingProjectionOptions(
+            gitScope: $git,
             baselineDocument: \is_string($baselinePath) && $baselinePath !== '' ? (new \Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader())->preflight($baselinePath) : null,
         );
 
@@ -596,19 +642,19 @@ final class CheckFindingProjectionTest extends TestCase
      * @param list<Finding> $findings
      * @param array<string, list<\Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\Suppression>> $suppressions
      */
-    private function createAnalysisResult(array $findings = [], RuleExclusionStats $stats = new RuleExclusionStats(), ?\Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement $projectScope = null, array $suppressions = []): AnalysisResult
+    private function createAnalysisResult(array $findings = [], RuleExclusionStats $stats = new RuleExclusionStats(), ?\Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement $projectScope = null, array $suppressions = [], ?\Qualimetrix\Analysis\Run\Contract\Movement\MovementOutcome $movement = null): AnalysisResult
     {
         $repository = self::createStub(MetricRepositoryInterface::class);
 
         return AnalysisResult::fromRun(
-            measured: new MeasuredRunResult(
+            measured: (new MeasuredRunResult(
                 repository: $repository,
                 coverage: new AnalysisCoverage([RelativePath::fromString('src/Service/UserService.php')], [], []),
                 namespaceTree: null,
                 projectScope: $projectScope ?? new \Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement(new \Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeUniverse(AbsolutePath::fromString($this->tempRoot), true, [], [], [], true, [], (new \Qualimetrix\Infrastructure\Composer\ComposerManifestReader())->read(AbsolutePath::fromString($this->tempRoot))), [AbsolutePath::fromString($this->tempRoot)], \Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeState::Covered, [], new \Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement()),
                 duration: 0.1,
                 subjectCoverage: \Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts::fromMeasured(new \Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement(), [RelativePath::fromString('src/Service/UserService.php')], []),
-            ),
+            ))->withSourceEvidence([], $movement),
             directives: new DirectiveObservations(
                 suppressions: $suppressions,
                 thresholdOverrides: [],

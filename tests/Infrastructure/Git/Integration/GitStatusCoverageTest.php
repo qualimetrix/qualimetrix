@@ -153,8 +153,9 @@ final class GitStatusCoverageTest extends TestCase
         $root = AbsolutePath::fromString($this->repoRoot);
         $client = new GitClient($root);
         $observation = new DiffObservation($root, $client->validateScope('staged'));
-        self::assertNull($observation->read());
-        self::assertSame([], $observation->pairing());
+        self::assertNull($observation->pairing());
+        self::assertNull($observation->metadata([]));
+        self::assertSame([], $observation->linePairing());
         self::assertSame([], $observation->read([]));
 
         file_put_contents($this->repoRoot . '/m.php', "// changed\n", \FILE_APPEND);
@@ -170,7 +171,8 @@ final class GitStatusCoverageTest extends TestCase
         file_put_contents($this->repoRoot . '/a.php', "<?php\nclass Added {}\n");
         $this->exec('git add renamed.php a.php');
         $updated = new DiffObservation($root, $client->validateScope('staged'));
-        self::assertCount(3, $updated->pairing() ?? []);
+        self::assertNull($updated->pairing());
+        self::assertCount(3, $updated->linePairing() ?? []);
         self::assertCount(3, $updated->read([]) ?? []);
         foreach ([false, true] as $movement) {
             $logger = new StatusRecordingLogger();

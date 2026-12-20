@@ -215,10 +215,10 @@ final class BaselineAcceptNewTest extends TestCase
         $pipeline = new class ($delegate) implements AnalysisPipelineInterface {
             public int $calls = 0;
             public function __construct(private readonly AnalysisPipelineInterface $delegate) {}
-            public function analyze(RunConfiguration $configuration, MetricRequirement $requirement = MetricRequirement::Required): AnalysisResult
+            public function analyze(RunConfiguration $configuration, MetricRequirement $requirement = MetricRequirement::Required, ?\Qualimetrix\Analysis\Run\Contract\Movement\MovementRequest $movement = null): AnalysisResult
             {
                 ++$this->calls;
-                return $this->delegate->analyze($configuration, $requirement);
+                return $this->delegate->analyze($configuration, $requirement, $movement);
             }
         };
         $run = new BaselineRun($property($run, 'runtimeConfigurator'), new MeasuredFindingSet($pipeline, $property($measured, 'projector')), $property($run, 'ruleInputValidator'), $property($run, 'configurationInputAdapter'), $property($run, 'runConfigurationPreparation'), $property($run, 'findingExclusionsResolver'), $property($run, 'errorStream'), $property($run, 'projectTree'), $property($run, 'composerReader'));

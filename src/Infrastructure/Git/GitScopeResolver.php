@@ -7,6 +7,7 @@ namespace Qualimetrix\Infrastructure\Git;
 use InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementSelection;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 
 /**
@@ -22,7 +23,7 @@ final class GitScopeResolver
     /**
      * @param ?string $report the `--report` value as a command line spells it; null when not written
      */
-    public function resolve(?string $report, RunConfiguration $configuration, GitReportOptions $options = new GitReportOptions()): GitScopeResolution
+    public function resolve(?string $report, RunConfiguration $configuration, GitReportOptions $options = new GitReportOptions(), ?MovementSelection $selection = null): GitScopeResolution
     {
         // ADR 0015 Phase 2: convert raw CLI `paths` strings into AbsolutePath VOs
         // at the boundary, against the current working directory captured here.
@@ -41,6 +42,7 @@ final class GitScopeResolver
             paths: $paths,
             comparison: $comparison,
             projectRoot: $projectRoot,
+            selection: $selection,
         );
     }
 

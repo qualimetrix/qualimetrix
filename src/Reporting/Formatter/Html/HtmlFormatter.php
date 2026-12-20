@@ -116,6 +116,14 @@ final class HtmlFormatter implements FormatterInterface, FormatOptionKeysInterfa
 
     private function withRunBanners(string $rendered, Report $report): string
     {
+        $movement = $report->coverage?->incompleteMovementNote();
+        if ($movement !== null) {
+            $rendered = str_replace('<body>', '<body>' . \sprintf(
+                '<div role="alert" data-qmx-movement="incomplete" style="padding:12px;background:#7f1d1d;color:#fff">%s</div>',
+                htmlspecialchars($movement, \ENT_QUOTES),
+            ), $rendered);
+        }
+
         if ($report->coverage !== null && !$report->coverage->isComplete()) {
             $banner = \sprintf(
                 '<div role="alert" data-qmx-coverage="incomplete" style="padding:12px;background:#7f1d1d;color:#fff">%s</div>',

@@ -23,6 +23,29 @@ final class ArchitectureInternalTopologyTest extends TestCase
 {
     /** @var list<string> */
     private const array ARCHITECTURE_DECLARATIONS = [
+        'Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementPreparationInterface',
+        'Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementSelection',
+        'Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementStatus',
+        'Qualimetrix\Analysis\Policy\Architecture\Movement\Comparison\Assignments',
+        'Qualimetrix\Analysis\Policy\Architecture\Movement\Comparison\Comparison',
+        'Qualimetrix\Analysis\Policy\Architecture\Movement\Comparison\ComparisonResult',
+        'Qualimetrix\Analysis\Policy\Architecture\Movement\Comparison\MoveObservation',
+        'Qualimetrix\Analysis\Policy\Architecture\Movement\Comparison\NewObservation',
+        'Qualimetrix\Analysis\Policy\Architecture\Movement\MembershipChangeOptions',
+        'Qualimetrix\Analysis\Policy\Architecture\Movement\MembershipChangeRule',
+        'Qualimetrix\Analysis\Policy\Architecture\Movement\MovementPreparation',
+        'Qualimetrix\Analysis\Policy\Architecture\Movement\MovementResults',
+        'Qualimetrix\Analysis\Policy\Architecture\Movement\NewDeclarationOptions',
+        'Qualimetrix\Analysis\Policy\Architecture\Movement\NewDeclarationRule',
+        'Qualimetrix\Analysis\Policy\Architecture\Movement\Publication\EventPopulation',
+        'Qualimetrix\Analysis\Policy\Architecture\Movement\Publication\EventText',
+        'Qualimetrix\Analysis\Policy\Architecture\Movement\Publication\HeadSites',
+        'Qualimetrix\Analysis\Policy\Architecture\Movement\Pairing\DeclarationIndex',
+        'Qualimetrix\Analysis\Policy\Architecture\Movement\Pairing\Pairing',
+        'Qualimetrix\Analysis\Policy\Architecture\Movement\Pairing\PairingBasis',
+        'Qualimetrix\Analysis\Policy\Architecture\Movement\Pairing\PairingEntry',
+        'Qualimetrix\Analysis\Policy\Architecture\Movement\Pairing\PairingOrigin',
+        'Qualimetrix\Analysis\Policy\Architecture\Movement\Pairing\PairingResult',
         'Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignments',
         'Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleRule',
         'Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleOptions',
@@ -51,6 +74,7 @@ final class ArchitectureInternalTopologyTest extends TestCase
         'Qualimetrix\Analysis\Policy\Architecture\Allow\AllowTarget',
         'Qualimetrix\Analysis\Policy\Architecture\Configuration\AllowValidator',
         'Qualimetrix\Analysis\Policy\Architecture\View\NamedView',
+        'Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding',
         'Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition',
         'Qualimetrix\Analysis\Policy\Architecture\View\ViewSet',
         'Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory',
@@ -164,11 +188,15 @@ final class ArchitectureInternalTopologyTest extends TestCase
         'Contract' => [],
         'Allow' => ['Contract'],
         'Layer' => ['Contract', 'Allow'],
-        'View' => ['Contract', 'Allow', 'Layer'],
+        'Layer/Expansion' => ['Contract', 'Allow', 'Layer'],
+        'View' => ['Contract', 'Allow', 'Layer', 'Layer/Expansion'],
         'Configuration' => ['Contract', 'Allow', 'Layer', 'View'],
-        'Layer/Expansion' => ['Contract', 'Allow', 'Configuration', 'Layer'],
         'LayerAssignment' => ['Contract', 'View', 'Layer'],
-        'ArchitecturePolicy' => ['Contract', 'Configuration', 'View', 'Layer', 'Layer/Expansion', 'LayerAssignment'],
+        'ArchitecturePolicy' => ['Contract', 'Configuration', 'View', 'Layer', 'LayerAssignment', 'Movement'],
+        'Movement' => ['Contract', 'View', 'Movement/Pairing', 'Movement/Comparison', 'Movement/Publication'],
+        'Movement/Comparison' => ['Contract', 'Movement/Pairing', 'View'],
+        'Movement/Publication' => ['Movement/Comparison', 'Movement/Pairing'],
+        'Movement/Pairing' => [],
         'GroupCycle/Topology' => [],
         'GroupCycle/Explanation' => ['GroupCycle/Topology'],
         'GroupCycle' => ['Contract', 'LayerEdge'],
@@ -227,6 +255,9 @@ final class ArchitectureInternalTopologyTest extends TestCase
             'Qualimetrix\\Analysis\\Policy\\Architecture\\Configuration\\ArchitectureConfigurationFactory',
         ];
         self::assertSame($configurationOperations, $this->disallowedDependencies('Layer', $configurationOperations));
+        self::assertSame($configurationOperations, $this->disallowedDependencies('Layer/Expansion', $configurationOperations));
+        $binding = ['Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding'];
+        self::assertSame($binding, $this->disallowedDependencies('Layer/Expansion', $binding));
 
         self::assertNotContains('ArchitecturePolicy', self::ALLOWED['Layer']);
         self::assertNotContains('Layer/Expansion', self::ALLOWED['Configuration']);
@@ -245,6 +276,7 @@ final class ArchitectureInternalTopologyTest extends TestCase
             $inlineDependencies,
         );
         self::assertSame($inlineDependencies, $this->disallowedDependencies('Layer', $inlineDependencies));
+        self::assertSame($inlineDependencies, $this->disallowedDependencies('Movement', $inlineDependencies));
 
         $observationReverse = $this->architectureDependencies(
             '<?php use Qualimetrix\\Analysis\\Policy\\Architecture\\LayerViolation\\LayerViolationOptions; function probe(LayerViolationOptions $options): void {}',
@@ -298,6 +330,10 @@ final class ArchitectureInternalTopologyTest extends TestCase
             str_contains($path, '/Observation/') => 'Observation',
             str_contains($path, '/LayerEdge/') => 'LayerEdge',
             str_contains($path, '/LayerViolation/') => 'LayerViolation',
+            str_contains($path, '/Movement/Pairing/') => 'Movement/Pairing',
+            str_contains($path, '/Movement/Comparison/') => 'Movement/Comparison',
+            str_contains($path, '/Movement/Publication/') => 'Movement/Publication',
+            str_contains($path, '/Movement/') => 'Movement',
             str_contains($path, '/GroupCycle/Topology/') => 'GroupCycle/Topology',
             str_contains($path, '/GroupCycle/Explanation/') => 'GroupCycle/Explanation',
             str_contains($path, '/GroupCycle/') => 'GroupCycle',

@@ -1,14 +1,20 @@
 --- candidate
 +++ reference (mapped)
-@@ -1,1 +1,1 @@
--visible 16535
-+visible 16521
-@@ -9,1 +9,1 @@
--    options: direct-as-error, ignore-relations, max-cycle-size, report-edges
-+    options: direct-as-error, ignore-relations, max-cycle-size
-@@ -234,1 +234,1 @@
--invocation-rules 16535
-+invocation-rules 16521
-@@ -242,1 +242,1 @@
--    options: direct-as-error, ignore-relations, max-cycle-size, report-edges
-+    options: direct-as-error, ignore-relations, max-cycle-size
+@@ -1,2 +1,2 @@
+-visible 16830
+-60 rules available
++visible 16535
++58 rules available
+@@ -21,3 +21,0 @@
+-  architecture.membership-change           Reports changes in layer membership per view for paired declarations in a Git comparison.
+-  architecture.new-declaration             Reports each new class-like declaration in a Git comparison with its membership in every view.
+-    options: report-new
+@@ -237,2 +234,2 @@
+-invocation-rules 16830
+-60 rules available
++invocation-rules 16535
++58 rules available
+@@ -257,3 +254,0 @@
+-  architecture.membership-change           Reports changes in layer membership per view for paired declarations in a Git comparison.
+-  architecture.new-declaration             Reports each new class-like declaration in a Git comparison with its membership in every view.
+-    options: report-new

@@ -21,7 +21,6 @@ use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\StrategySelectorInterface;
 use Qualimetrix\Analysis\Run\Contract\Progress\ProgressReporterInterface;
 use Qualimetrix\Core\Path\AbsolutePath;
-use Qualimetrix\Core\Path\PathFactory;
 use Qualimetrix\Core\Profiler\Contract\ProfilerInterface;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use SplFileInfo;
@@ -125,15 +124,12 @@ final class CollectionOrchestrator implements CollectionOrchestratorInterface
     /** @param array<string, SourceVersionInterface> $sourceVersions */
     private function processSafely(SplFileInfo $file, AbsolutePath $projectRoot, array $sourceVersions): FileProcessingResult
     {
-        $expected = $sourceVersions === [] ? null : PathFactory::published(
-            PathFactory::fromCliArgument($file->getPathname(), $projectRoot),
-            $projectRoot,
-        );
+        $expected = $sourceVersions === [] ? null : SourceReader::publishedPath($file, $projectRoot);
         try {
             $result = $this->fileProcessor->process($file, $expected === null ? null : ($sourceVersions[$expected->value()] ?? null));
         } catch (Throwable $exception) {
             return FileProcessingResult::failure(
-                PathFactory::published(PathFactory::fromCliArgument($file->getPathname(), $projectRoot), $projectRoot),
+                SourceReader::publishedPath($file, $projectRoot),
                 $exception->getMessage(),
                 FileProcessingFailureKind::Processing,
             );

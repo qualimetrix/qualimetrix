@@ -1,0 +1,18 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 15399
++visible 14944
+@@ -301,12 +301,0 @@
+-        },
+-        {
+-            "producer": "architecture.membership-change",
+-            "reason": "filtered",
+-            "statement": "only_rules: [complexity.ccn, complexity.cognitive, complexity.npath]",
+-            "layer": "configuration file \"qmx.yaml\""
+-        },
+-        {
+-            "producer": "architecture.new-declaration",
+-            "reason": "disabled",
+-            "statement": "inactive by default",
+-            "layer": "default"

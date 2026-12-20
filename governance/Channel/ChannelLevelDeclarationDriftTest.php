@@ -310,6 +310,10 @@ final class ChannelLevelDeclarationDriftTest extends TestCase
 
             $fields = preg_split('/\s+/', $line);
             self::assertNotFalse($fields, \sprintf('Malformed fixture line: "%s".', $line));
+            // GitMembershipTest observes these two class cells in a real repository.
+            if (($fields[2] ?? null) === 'class' && \in_array($fields[0], ['architecture.membership-change', 'architecture.new-declaration'], true)) {
+                continue;
+            }
             $keys[] = $fields[0];
         }
 

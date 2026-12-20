@@ -110,7 +110,7 @@ final class SarifFormatter implements FormatterInterface
     {
         if ($report->coverage !== null) {
             $run['invocations'] = [[
-                'executionSuccessful' => $report->coverage->isComplete(),
+                'executionSuccessful' => $report->coverage->executionComplete,
                 'toolExecutionNotifications' => array_map(
                     static fn($failure): array => [
                         'level' => 'error',
@@ -120,6 +120,10 @@ final class SarifFormatter implements FormatterInterface
                     $report->coverage->failures,
                 ),
             ]];
+            $movement = $report->coverage->incompleteMovementNote();
+            if ($movement !== null) {
+                $run = self::withNotification($run, 'error', $movement, 'QMX-MOVEMENT-INCOMPLETE', $report->coverage->movementFields());
+            }
         }
 
         foreach ($this->populationNotifications($report->population) as $notification) {

@@ -32,6 +32,7 @@ final class JsonEncodingPopulationTest extends TestCase
         \Qualimetrix\Analysis\Finding\Contract\Population\PopulationIdentity::class => 'Source authority, cycle member and edge endpoint strings are framed; symbol canonicals already escape invalid source bytes.',
         \Qualimetrix\Analysis\Finding\SuppressionBinding\UnboundSuppressionPopulation::class => 'Source selector displays are byte-framed before the inner JSON tuple; rule, option and channel names are validated vocabulary, and native ordinals preserve duplicate positions.',
         \Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule::class => 'Layer names originate in parsed UTF-8 architecture configuration; the pair records native precedence.',
+        \Qualimetrix\Analysis\Policy\Architecture\Movement\Publication\EventPopulation::class => 'DeclarationPath escapes arbitrary source bytes. The view is a parsed UTF-8 configuration name or null.',
         \Qualimetrix\Analysis\Policy\Architecture\Observation\EdgeEvidenceWalk::class => 'Dependency endpoints are byte-safe canonical SymbolPath identities; the dependency type is closed vocabulary.',
         \Qualimetrix\Analysis\Policy\Inline\Directive\Audit\DirectiveUsagePopulation::class => 'Authored file, form and target strings are byte-framed; native line and position are numeric.',
         \Qualimetrix\Analysis\Evidence\Duplication\Matching\DuplicateContentMerger::class => 'Source strings are framed before hashing.',

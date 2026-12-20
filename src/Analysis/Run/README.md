@@ -28,9 +28,10 @@ Run/
 │   ├── DependencyGraph/        # graph-analysis entry point and result
 │   ├── Discovery/              # ProjectFiles and opt-in ProjectTree metadata contracts
 │   ├── DirectiveAudit/         # directive-audit entry point and report
+│   ├── Movement/               # MovementRequest, MovementOutcome, SourceChange, SourceSide, BaseSourceInterface, ComparisonInstallInterface
 │   ├── Pipeline/               # main analysis entry point and measured/final results
 │   └── FileSetInspectionParticipantInterface.php
-├── Collection/                 # per-file processing, MatchedSourceVersion and private SourceReader;
+├── Collection/                 # per-file processing, DeclarationTraversal, MatchedSourceVersion and private SourceReader;
 │                               # CollectionPhaseFold assembles per-file
 │                               # results into the phase output
 ├── Configuration/              # run resolution, PathsSection, PathsNormalizer,
@@ -39,7 +40,9 @@ Run/
 │                               # InstalledConfigurationSources for which file sources
 │                               # Composer installed, and one project scope measurement
 ├── Discovery/                  # ProjectFiles, one walk/inspector and metadata queries
+│   └── Selection/              # CandidateSelection, RootCapture, RootAddresses, FileAliases, SelectionRoots and SelectedSources
 ├── ExcludeBinding/             # per-walk selector facts and audit publication
+│   └── ExcludeAuditResult.php  # findings, population and its exact publication
 ├── FileSetInspection/          # rule-selected composite
 │   ├── FileSetSourceRecheck.php
 ├── Measurement/                # repository creation and completed graph measurement
@@ -135,6 +138,19 @@ header; see
 [ADR 0133](../../../docs/adr/0133-removed-code-namespaces-narrow-the-suppression-namespace-audit.md).
 These types share the same inspector and ledger, without another classifier or walk.
 
+`Movement/MovementComparison` owns the install window. It retains the raw
+collection for an active Git comparison only. A trait retry closes the install
+window and resets the prepared policy before collecting survivors. An exception
+during analysis also resets the policy. Incomplete file inspection prevents
+comparison. `SourceAdmission`
+checks final versions independently of line compatibility, with `SourceFailures`
+collecting reason counts and up to five sample paths. `PreviousSources`
+traverses a verified batch with a private parser and visitor. `PreviousGraph`
+replaces changed facts before canonicalization and returns a `PreviousGraphResult`
+that distinguishes a proved empty delta from unavailable evidence.
+The window closes before rule execution. The measured outcome keeps the
+request identity for projection and cannot be merged with another run.
+
 ## Phase order
 
 ```text
@@ -198,6 +214,25 @@ and the selected judgement. Neither gap changes terminal file coverage.
 the transport, site reach and merge respectively.
 An omitted empty directory need not narrow final paths: observed missing PHP does.
 Git reporting changes publication while preserving analysis paths and universe.
+
+`SelectionRoots` replays the named roots and exclusions for regular files
+that may no longer exist. It consults the walk's selector ledger without
+recording a match. `RootAddresses` rechecks every named route before comparison,
+including the parent of a named file link. Several routes can publish one link
+name; they must agree on its target. `FileAliases` confirms each published link
+before target deduplication. A named link makes admission unknown for its name;
+only selected links also protect their targets.
+
+`DiscoveredProjectFiles::$candidates` holds the count after target deduplication
+and before generated-file filtering. Its nullable `sources` holds `SelectedSources`
+with confirmed roots and the published inputs at that point. Missing evidence
+disables replay while preserving the count. An empty map with confirmed roots
+is a valid observation. `DiscoveryResult` keeps discovery facts and the eligible
+path multiset used to check terminal coverage after filtering. Only a known
+nonempty Git delta retains selection evidence through collection. Graph export
+and other runs use `withoutReplay()` to release the candidate index. An empty
+delta skips the install mask; a nonempty one protects eligible files, generated
+exclusions and both changed PHP paths within the project.
 
 The judgement asks two questions. `judgesNamespaceClaims()` withholds declaration
 absence when paths omit observed PHP, an authored removed run entry hides PHP
@@ -472,14 +507,15 @@ and whole-project verdict remain the authority. Selection does not manufacture
 complete coverage or turn a partial run into a project-wide absence statement.
 DoD preserves reset/prepare ordering, independent either-producer participants
 and zero inspection for an inactive producer. Architecture preparation consults
-`ArchitectureChannels::PRODUCERS` for forbidden edges, internal access,
+`ArchitectureChannels::HEAD_PRODUCERS` for forbidden edges, internal access,
 group cycles, declaration diagnostics and unassigned classes; each producer
-retains its own gate.
+retains its own gate. An active Git comparison also requires preparation,
+even when all head producers are disabled.
 
 ## Population transport
 
-`PreparedRun` captures the invocation's `ChannelPublication` beside its shared
-context and carries Discovery findings beside their population. Inline usage
+`PreparedRun` carries an `ExcludeAuditResult` with the invocation's
+`ChannelPublication`, discovery findings and their population. Inline usage
 audits return findings and population as one result; selection is checked before
 enumerating the native accounting rosters.
 `AnalysisResult` combines execution and late hosted populations while keeping

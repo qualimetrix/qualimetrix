@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Git;
 
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementSelection;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
+use Qualimetrix\Analysis\Run\Contract\Movement\MovementRequest;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Git\Comparison\BlobVersion;
 use Qualimetrix\Infrastructure\Git\Comparison\GitComparison;
+use Qualimetrix\Infrastructure\Git\Comparison\MovementSources;
 use Qualimetrix\Reporting\FindingProjection\Contract\GitScopeRequest;
 
 /**
@@ -23,6 +27,7 @@ use Qualimetrix\Reporting\FindingProjection\Contract\GitScopeRequest;
 final readonly class GitScopeResolution
 {
     public ?GitScopeRequest $request;
+    public ?MovementRequest $movement;
 
     /**
      * @param list<AbsolutePath> $paths
@@ -31,13 +36,26 @@ final readonly class GitScopeResolution
         public array $paths,
         ?GitComparison $comparison,
         public AbsolutePath $projectRoot,
+        ?MovementSelection $selection = null,
     ) {
-        $this->request = $comparison?->request($projectRoot);
+        $this->movement = $comparison !== null && $selection !== null
+            ? MovementSources::request($comparison, $projectRoot, $selection)
+            : null;
+        $this->request = $comparison?->request($projectRoot, movement: $this->movement);
     }
 
-    /** @return array<string, BlobVersion> */
+    /** @return array<string, SourceVersionInterface> */
     public function sourceVersions(): array
     {
-        return array_map(static fn(array $candidate): BlobVersion => new BlobVersion($candidate['version']), $this->request->candidates ?? []);
+        $candidates = $this->request->candidates ?? [];
+        // Even an unknown movement version owns its destination.
+        foreach ($this->movement->changes ?? [] as $change) {
+            if ($change->current !== null) {
+                unset($candidates[$change->current->path->value()]);
+            }
+        }
+
+        return ($this->movement?->versions() ?? [])
+            + array_map(static fn(array $candidate): BlobVersion => new BlobVersion($candidate['version']), $candidates);
     }
 }

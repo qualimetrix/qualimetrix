@@ -674,6 +674,16 @@ Publish findings relative to changed files while retaining declared project-scop
 
 ### `--report`
 
+With declared views, Git reports also run selected [Git events](../getting-started/configuration.md#git-events).
+`architecture.membership-change` is on by default. To request additions alone:
+
+```bash
+bin/qmx check src/ --report=git:staged --only-rule=architecture.new-declaration:class --rule-opt=architecture.new-declaration:report-new=true
+```
+
+An incomplete comparison exits 4 regardless of `--fail-on`. Both event
+rules bypass the changed-file filter even with `--report-strict`.
+
 Limit publication by Git while preserving selected analysis paths. Non-strict mode also retains relevant namespace/project findings; declared project-scoped findings remain visible:
 
 ```bash

@@ -12,11 +12,13 @@ use Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts;
 use Qualimetrix\Analysis\Run\Collection\MatchedSourceVersion;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisCoverage;
+use Qualimetrix\Analysis\Run\Contract\Movement\MovementOutcome;
 
 final class MeasuredRunResult
 {
     /** @var array<string, string> */
     public private(set) array $matchedVersions = [];
+    public private(set) ?MovementOutcome $movement = null;
 
     public function __construct(
         public readonly MetricRepositoryInterface $repository,
@@ -28,10 +30,18 @@ final class MeasuredRunResult
         public readonly ?string $metricsNotCollectedReason = null,
     ) {}
 
-    /** @param array<string, string> $matchedVersions */
-    public function withMatchedVersions(array $matchedVersions): self
+    public function isComplete(): bool
     {
-        if ($matchedVersions === $this->matchedVersions) {
+        return $this->coverage->isComplete() && $this->movement?->status->isComplete() !== false;
+    }
+
+    /** @param array<string, string> $matchedVersions */
+    public function withSourceEvidence(array $matchedVersions, ?MovementOutcome $movement = null): self
+    {
+        if ($this->movement !== null) {
+            throw new InvalidArgumentException('Cannot replace evidence bound to a movement comparison.');
+        }
+        if ($matchedVersions === $this->matchedVersions && $movement === null) {
             return $this;
         }
         if ($matchedVersions !== []) {
@@ -39,12 +49,16 @@ final class MeasuredRunResult
         }
         $copy = clone $this;
         $copy->matchedVersions = $matchedVersions;
+        $copy->movement = $movement;
 
         return $copy;
     }
 
     public function merge(self $other): self
     {
+        if ($this->movement !== null || $other->movement !== null) {
+            throw new InvalidArgumentException('Cannot merge a run bound to a movement comparison.');
+        }
         if ($this->metricsNotCollectedReason !== $other->metricsNotCollectedReason) {
             throw new InvalidArgumentException('Cannot merge runs with different metric collection modes.');
         }

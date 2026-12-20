@@ -153,6 +153,40 @@ final class DirectiveUsageTest extends TestCase
     }
 
     #[Test]
+    public function itIgnoresChangeEventsWhenCreditingHitsAndJudgingMisses(): void
+    {
+        $usage = self::usage();
+        $activity = LevelActivity::empty();
+        $subject = self::declaration('Moved');
+        $ordinary = self::finding($subject, code: 'architecture.group-cycle');
+        foreach (['architecture.membership-change', 'architecture.new-declaration'] as $code) {
+            $event = self::finding($subject, code: $code);
+            $coverage = self::coverage()->withChannelGap($code);
+            self::assertSame([], $usage->verdicts(self::fileDirective($code), [$event], $activity, $coverage));
+            foreach (['architecture.*', 'architecture.*:class', '*'] as $target) {
+                $controls = self::fileDirective($target);
+                self::assertSame(DirectiveEffect::Inert, self::single($usage->verdicts($controls, [$event], $activity, $coverage))->effect);
+                self::assertSame(DirectiveEffect::Effective, self::single($usage->verdicts($controls, [$event, $ordinary], $activity, $coverage))->effect);
+            }
+        }
+    }
+
+    #[Test]
+    public function itCannotProveActivityForAMixedPrefixFromAnEventAlone(): void
+    {
+        $universe = self::productionUniverse();
+        $map = [];
+        foreach ($universe->staticDeclarations() as $code => $declaration) {
+            $producer = $universe->producerOf($code);
+            if ($producer !== null) {
+                $map[$producer]['class'] = $declaration->isChangeEvent();
+            }
+        }
+        $verdicts = self::usage()->verdicts(self::fileDirective('architecture.*:class'), [], LevelActivity::fromMap($map), self::coverage());
+        self::assertSame(DirectiveUnmeasurableReason::ProducerDisabled, self::single($verdicts)->reason);
+    }
+
+    #[Test]
     public function itForgetsAllMatchesBetweenEvaluations(): void
     {
         $usage = self::usage();

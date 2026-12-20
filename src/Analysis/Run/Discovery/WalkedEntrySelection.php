@@ -6,6 +6,8 @@ namespace Qualimetrix\Analysis\Run\Discovery;
 
 use Closure;
 use LogicException;
+use Qualimetrix\Analysis\Run\Discovery\Selection\RootCapture;
+use Qualimetrix\Analysis\Run\Discovery\Selection\SelectionRoots;
 use Qualimetrix\Analysis\Run\ExcludeBinding\ExcludeSelectorLedger;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\PathFactory;
@@ -17,6 +19,8 @@ final class WalkedEntrySelection
     /** @var array<string, true> */
     private array $visited = [];
 
+    private readonly RootCapture $capture;
+
     private readonly RemovedRunPhpEvidence $evidence;
 
     private readonly RemovedNamespaceSurvey $survey;
@@ -27,26 +31,41 @@ final class WalkedEntrySelection
         private readonly ExcludeSelectorLedger $ledger,
         private readonly WalkedEntryOutcome $outcome,
         private readonly Closure $inUniverse,
-        private readonly Closure $builtInFloor,
         private readonly Closure $coveredByRun,
     ) {
+        $this->capture = new RootCapture($request->run->projectScope->universe->projectRoot);
         $this->survey = $request->removedNamespaces;
         $this->evidence = new RemovedRunPhpEvidence($inspector, $this->survey);
     }
 
     public function namedBase(AbsolutePath $path, EntryKind $kind): ?RelativePath
     {
-        $root = $this->request->run->projectScope->universe->projectRoot;
-        if ($this->canonical($path)->equals($this->canonical($root))) {
+        if ($this->capture->isProjectRoot($path)) {
             return null;
         }
 
-        return $this->relative($path, $this->namedAdmission($kind));
+        $base = $this->relative($path, $this->namedAdmission($kind));
+        $this->capture->requireBase($base);
+
+        return $base;
+    }
+
+    /** @param list<array{AbsolutePath, EntryKind, ?RelativePath}> $roots */
+    public function roots(array $roots): ?SelectionRoots
+    {
+        return $this->capture->finish($roots, $this->ledger);
+    }
+
+    public function reservedDirectory(EntryKind $kind, RelativePath $base): bool
+    {
+        return ($kind === EntryKind::Directory || $kind === EntryKind::DirectoryLink)
+            && SelectionRoots::reservedName($base->basename());
     }
 
     public function scanNamedRoot(AbsolutePath $path, EntryKind $kind, ?RelativePath $base): void
     {
         $relative = $this->namedBase($path, $kind);
+        $this->capture->confirmBase($path, $kind, $base, $relative);
         $excluded = $this->scanEntry($path, $kind, $this->namedAdmission($kind), $relative, 'run', $base);
         if ($excluded !== null) {
             $this->outcome->namedExcluded($excluded);
@@ -78,7 +97,7 @@ final class WalkedEntrySelection
         if ($relative !== null) {
             $this->ledger->bind($relative, $matching);
         }
-        if ($relative !== null && ($this->builtInFloor)($relative, $zone, $runBase)) {
+        if ($relative !== null && SelectionRoots::builtInFloor($relative, $runBase)) {
             return null;
         }
         if ($matching !== []) {

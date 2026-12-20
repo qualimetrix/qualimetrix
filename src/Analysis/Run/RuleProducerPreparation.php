@@ -19,6 +19,7 @@ use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailure;
 use Qualimetrix\Analysis\Run\FileSetInspection\FileSetInspectionComposite;
 use Qualimetrix\Analysis\Run\FileSetInspection\FileSetSourceRecheck;
 use Qualimetrix\Analysis\Run\FileSetInspection\RuleSelectorProducerGate;
+use Qualimetrix\Analysis\Run\Movement\MovementComparison;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Profiler\Contract\ProfilerInterface;
@@ -45,13 +46,15 @@ final readonly class RuleProducerPreparation
         private CircularDependencyPreparationInterface $circularDependencyPreparation,
         private FileSetInspectionComposite $fileSetInspection,
         private RuleSelectorProducerGate $producerGate,
+        public ?MovementComparison $movement = null,
     ) {}
 
     public function prepareArchitecture(
         DependencyGraphInterface $graph,
         ProfilerInterface $profiler,
+        ?MovementComparison $comparison = null,
     ): void {
-        $enabled = false;
+        $enabled = $comparison !== null;
 
         // Every producer that reads the prepared policy, not just the first
         // one: `architecture.unassigned-class` used to be a channel of the
@@ -59,7 +62,7 @@ final readonly class RuleProducerPreparation
         // alone. As a producer of its own it is not, and asking about one of
         // two left `--only-rule=architecture.unassigned-class` reaching an
         // unprepared policy. The list is the capability's, not the run's.
-        foreach (ArchitectureChannels::PRODUCERS as $producerRuleName) {
+        foreach (ArchitectureChannels::HEAD_PRODUCERS as $producerRuleName) {
             if ($this->producerGate->isEnabled($producerRuleName)) {
                 $enabled = true;
 

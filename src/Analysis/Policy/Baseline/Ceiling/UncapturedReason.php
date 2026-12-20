@@ -7,9 +7,7 @@ namespace Qualimetrix\Analysis\Policy\Baseline\Ceiling;
 /**
  * Why a group of findings did not become an entry.
  *
- * Both values preserve the fail-safe direction: an entry that could never be
- * applied is worse than none. Neither is something a user should have
- * to infer from a later run's output (ADR 0017).
+ * A refusal must be visible at capture time (ADR 0017).
  */
 enum UncapturedReason: string
 {
@@ -24,6 +22,8 @@ enum UncapturedReason: string
      * there (`coverage: ignore`).
      */
     case ConfigurationErrorChannel = 'configuration-error-channel';
+
+    case ChangeEventChannel = 'change-event-channel';
 
     /**
      * The channel stores magnitudes and some member of the group reported no
@@ -40,6 +40,7 @@ enum UncapturedReason: string
         return match ($this) {
             self::UndeclaredChannel => 'no rule declares the channel',
             self::ConfigurationErrorChannel => 'the channel reports a configuration error, which cannot be accepted as debt',
+            self::ChangeEventChannel => 'a change event belongs to one comparison and cannot be accepted as debt',
             self::MagnitudeUnavailable => 'a finding reported no finite magnitude',
             self::BaselineAuditChannel => 'the baseline audit channel cannot be captured',
         };

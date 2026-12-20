@@ -41,7 +41,10 @@ final readonly class ReportAssembler
         $this->assertDrillDownBinds($context, $analysisResult);
         $fileNamespaces = FileNamespaceIndex::fromRepository($analysisResult->measured->repository);
         $filteredFindings = $this->findingFilter->filterFindings($findings, $context, $fileNamespaces);
-        $coverage = ReportCoverageProjection::of($analysisResult->measured->coverage, AbsolutePath::fromString($context->basePath));
+        $coverage = ReportCoverageProjection::of(
+            $analysisResult->measured,
+            AbsolutePath::fromString($context->basePath),
+        );
         $builder = ReportBuilder::create()
             ->fileNamespaces($fileNamespaces)
             ->addFindings($filteredFindings)

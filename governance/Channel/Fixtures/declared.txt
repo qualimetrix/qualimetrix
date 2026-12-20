@@ -91,6 +91,8 @@ architecture.group-cycle - class
 architecture.internal-access - class
 architecture.layer-overlap - project
 architecture.layer-violation - class
+architecture.membership-change - class no-warning-boundary
+architecture.new-declaration - class no-warning-boundary
 architecture.pending-layer-matched - project config-error filter-exempt
 architecture.potential-shadow - project config-error filter-exempt
 architecture.unassigned-class higher project

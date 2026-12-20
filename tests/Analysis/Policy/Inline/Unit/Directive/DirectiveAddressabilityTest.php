@@ -44,6 +44,29 @@ final class DirectiveAddressabilityTest extends TestCase
     private const string FILE = 'src/Foo.php';
 
     #[Test]
+    public function itRequiresAnOrdinaryChannelAtTheRequestedLevelAndNeverSuggestsChangeEvents(): void
+    {
+        $policy = self::addressability();
+        foreach (['sample.move', 'sample.move:class', 'sample.*:class'] as $name) {
+            $problem = $policy->problemWithSuppression(self::suppression($name));
+            self::assertNotNull($problem);
+            self::assertStringContainsString('Git change events', $problem);
+        }
+        foreach (['sample.*', 'sample.*:file', '*'] as $name) {
+            self::assertNull($policy->problemWithSuppression(self::suppression($name)));
+        }
+        $suggestion = $policy->problemWithSuppression(self::suppression('sample.mov'));
+        self::assertNotNull($suggestion);
+        self::assertStringNotContainsString('sample.move', $suggestion);
+        $parent = $policy->problemWithSuppression(self::suppression('sample.move.*'));
+        self::assertNotNull($parent);
+        self::assertStringNotContainsString('write "sample.move"', $parent);
+        $threshold = $policy->problemWithThreshold(self::threshold('sample.mov'));
+        self::assertNotNull($threshold);
+        self::assertStringNotContainsString('sample.move', $threshold->message);
+    }
+
+    #[Test]
     public function itNamesTheBadHalfWhenTheThresholdLevelDoesNotParse(): void
     {
         $rejection = self::addressability()->problemWithThreshold(self::threshold('coupling.cbo:bogus'));
@@ -334,6 +357,8 @@ final class DirectiveAddressabilityTest extends TestCase
     {
         return new DirectiveAddressability(new ChannelUniverse(
             [
+                'sample.move' => ChannelDeclaration::changeEvent(),
+                'sample.local' => ChannelDeclaration::occurrence(SymbolLevel::File),
                 'complexity.ccn' => ChannelDeclaration::judging(
                     WorseDirection::Higher,
                     JudgedMetrics::of('complexity.ccn', 'complexity.ccn.max'),
@@ -351,12 +376,16 @@ final class DirectiveAddressabilityTest extends TestCase
                 ),
             ],
             [
+                'sample.move' => ['sample.move'],
+                'sample.local' => ['sample.local'],
                 'complexity.ccn' => ['complexity.ccn'],
                 'coupling.cbo' => ['coupling.cbo'],
                 'duplication.clone' => ['duplication.clone'],
                 'code-smell.long-parameter-list' => ['code-smell.long-parameter-list'],
             ],
             [
+                'sample.move' => false,
+                'sample.local' => false,
                 'complexity.ccn' => true,
                 'coupling.cbo' => true,
                 'duplication.clone' => true,

@@ -266,6 +266,10 @@ final class CheckScopeResolverTest extends TestCase
             new \Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisInputPathValidator(),
             new \Qualimetrix\Infrastructure\Console\CheckScope\FindingProjectionOptionsResolver(new \Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader()),
             new \Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream(),
+            new \Qualimetrix\Infrastructure\Console\CheckScope\Movement\MovementDemand(
+                self::createStub(\Qualimetrix\Analysis\Finding\Contract\RulePublicationInterface::class),
+                self::createStub(\Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentInspectorInterface::class),
+            ),
         );
     }
 

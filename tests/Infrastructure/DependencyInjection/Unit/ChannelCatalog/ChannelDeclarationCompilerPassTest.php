@@ -647,6 +647,32 @@ final class ChannelDeclarationCompilerPassTest extends TestCase
         self::assertSame(15, $minutes[FixtureAggregate::NAME]);
     }
 
+    #[Test]
+    public function itPublishesAnExplicitZeroForThePrimaryChangeEvent(): void
+    {
+        $container = new ContainerBuilder();
+        self::registerUniverse($container);
+        $container->register(FixtureRuleWithShapeMismatch::class, FixtureRuleWithShapeMismatch::class)->addTag(RuleRegistryCompilerPass::TAG);
+        $container->register(RemediationTimeRegistry::class)->setArguments(['$declarations' => null, '$minutesByRule' => []]);
+        FixtureRuleWithShapeMismatch::$shape = ChannelShape::Occurrence;
+        try {
+            (new ChannelDeclarationCompilerPass())->process($container);
+        } finally {
+            FixtureRuleWithShapeMismatch::$shape = ChannelShape::Magnitude;
+        }
+
+        $minutes = $container->getDefinition(RemediationTimeRegistry::class)->getArgument('$minutesByRule');
+        self::assertSame([FixtureRuleWithShapeMismatch::NAME => 0], $minutes);
+    }
+
+    #[Test]
+    public function itRefusesChangeEventsWithPositiveRemediationMinutes(): void
+    {
+        self::expectException(LogicException::class);
+        self::expectExceptionMessage('requires zero remediation minutes');
+        self::compileSites([FixtureAggregate::NAME => ChannelDeclaration::changeEvent()], ChannelShape::Occurrence);
+    }
+
     /** @return iterable<string, array{array<string, ChannelDeclaration>, ChannelShape}> */
     public static function invalidSites(): iterable
     {
@@ -847,21 +873,15 @@ final class FixtureRuleWithNoChannelDeclarations implements RuleInterface
     }
 }
 
-/**
- * @internal
- *
- * Declares one `magnitude` channel while claiming `occurrence` — the
- * per-channel half of the shape guarantee
- * {@see ChannelDeclarationCompilerPassTest::itThrowsWhenAProducersDeclaredShapeDisagreesWithItsChannelDirection()}
- * exercises.
- */
+/** @internal A change event whose producer claims magnitude unless the test corrects its shape. */
 final class FixtureRuleWithShapeMismatch implements RuleInterface
 {
     public const string NAME = 'fixture.shape-mismatch';
 
-    public const string DOCS_PAGE = 'rules/code-smell.md';
+    public const string DOCS_PAGE = 'rules/architecture.md';
 
-    public const int REMEDIATION_MINUTES = 5;
+    public const int REMEDIATION_MINUTES = 0;
+    public static ChannelShape $shape = ChannelShape::Magnitude;
 
     public function getName(): string
     {
@@ -870,12 +890,12 @@ final class FixtureRuleWithShapeMismatch implements RuleInterface
 
     public static function getDescription(): string
     {
-        return 'Fixture rule whose declared shape disagrees with its channel.';
+        return 'A change in a declaration.';
     }
 
     public static function shape(): ChannelShape
     {
-        return ChannelShape::Magnitude;
+        return self::$shape;
     }
 
     /**
@@ -905,16 +925,10 @@ final class FixtureRuleWithShapeMismatch implements RuleInterface
         return FixtureOptionsWithNoChannelDeclarations::class;
     }
 
-    /**
-     * Occurrence — no direction — while {@see shape()} above claims
-     * `magnitude`. Registry assembly must refuse this, not silently trust
-     * the constant.
-     *
-     * @return array<string, ChannelDeclaration>
-     */
+    /** @return array<string, ChannelDeclaration> */
     public static function channelDeclarations(): array
     {
-        return [self::NAME => ChannelDeclaration::occurrence(SymbolLevel::Project)];
+        return [self::NAME => ChannelDeclaration::changeEvent()];
     }
 }
 

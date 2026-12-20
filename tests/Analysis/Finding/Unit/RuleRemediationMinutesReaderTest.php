@@ -10,7 +10,9 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\CodeSmell\AbstractCodeSmellRule;
 use Qualimetrix\Analysis\Evidence\Complexity\Cyclomatic\ComplexityRule;
+use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclaration;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleRemediationMinutesReader;
+use Qualimetrix\Core\Symbol\SymbolLevel;
 
 #[CoversClass(RuleRemediationMinutesReader::class)]
 final class RuleRemediationMinutesReaderTest extends TestCase
@@ -49,12 +51,26 @@ final class RuleRemediationMinutesReaderTest extends TestCase
     }
 
     #[Test]
-    public function itRejectsAZeroRemediationMinutesConstant(): void
+    public function itAcceptsZeroOnlyForASolePrimaryChangeEvent(): void
     {
-        self::expectException(LogicException::class);
-        self::expectExceptionMessage('must declare a positive int REMEDIATION_MINUTES constant');
-
-        RuleRemediationMinutesReader::read(FixtureRuleWithZeroRemediationMinutes::class);
+        $primary = FixtureRuleWithZeroRemediationMinutes::NAME;
+        $event = ChannelDeclaration::changeEvent();
+        $ordinary = ChannelDeclaration::occurrence(SymbolLevel::Class_);
+        try {
+            FixtureRuleWithZeroRemediationMinutes::$channels = [$primary => $event];
+            self::assertSame(0, RuleRemediationMinutesReader::read(FixtureRuleWithZeroRemediationMinutes::class));
+            foreach ([[], [$primary => $ordinary], ['fixture.other' => $event], [$primary => $event, 'fixture.other' => $ordinary]] as $channels) {
+                FixtureRuleWithZeroRemediationMinutes::$channels = $channels;
+                try {
+                    RuleRemediationMinutesReader::read(FixtureRuleWithZeroRemediationMinutes::class);
+                    self::fail('An ordinary, secondary or mixed declaration accepted a zero estimate.');
+                } catch (LogicException $exception) {
+                    self::assertStringContainsString('must declare a positive int REMEDIATION_MINUTES constant', $exception->getMessage());
+                }
+            }
+        } finally {
+            FixtureRuleWithZeroRemediationMinutes::$channels = [];
+        }
     }
 
     #[Test]
@@ -99,7 +115,16 @@ final class FixtureRuleWithNonIntRemediationMinutes
  */
 final class FixtureRuleWithZeroRemediationMinutes
 {
+    public const string NAME = 'fixture.zero';
     public const int REMEDIATION_MINUTES = 0;
+    /** @var array<string, ChannelDeclaration> */
+    public static array $channels = [];
+
+    /** @return array<string, ChannelDeclaration> */
+    public static function channelDeclarations(): array
+    {
+        return self::$channels;
+    }
 }
 
 /**

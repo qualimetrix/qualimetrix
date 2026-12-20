@@ -49,7 +49,8 @@ final readonly class DirectiveMeasurability
         $target = $group[0]->target();
         $path = RelativePath::fromString($file);
         foreach ($subjectCoverage->incompleteChannels() as $code) {
-            if ($subjectCoverage->canProveAbsence($code, $path)) {
+            if ($subjectCoverage->canProveAbsence($code, $path)
+                || $this->declarations->declarationFor(new FindingChannel($code))?->isChangeEvent() === true) {
                 continue;
             }
             foreach ($this->identity->levelsOf($code) as $level) {
@@ -178,7 +179,9 @@ final readonly class DirectiveMeasurability
 
         $codes = [];
         foreach ($this->identity->expand($selector->channel()) as $channel) {
-            $codes[] = $channel->code;
+            if ($this->declarations->declarationFor($channel)?->isChangeEvent() !== true) {
+                $codes[] = $channel->code;
+            }
         }
 
         return $codes;

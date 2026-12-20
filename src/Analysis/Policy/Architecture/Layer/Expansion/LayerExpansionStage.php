@@ -142,6 +142,7 @@ final class LayerExpansionStage
     {
         $expandedLayers = [];
         $emptyTemplates = [];
+        $hasProvisionalTuples = false;
         /** @var array<string, array{source: string, origin: string}> */
         $seenNames = [];
 
@@ -153,7 +154,8 @@ final class LayerExpansionStage
                 continue;
             }
 
-            $tuples = $this->tupleExtractor->collect($entry, $classes);
+            ['tuples' => $tuples, 'hasProvisionalTuples' => $provisional] = $this->tupleExtractor->collect($entry, $classes);
+            $hasProvisionalTuples = $hasProvisionalTuples || $provisional;
 
             if ($tuples === []) {
                 $emptyTemplates[] = $entry->nameTemplate();
@@ -177,7 +179,7 @@ final class LayerExpansionStage
             }
         }
 
-        return new LayerExpansionResult($expandedLayers, $emptyTemplates);
+        return new LayerExpansionResult($expandedLayers, $emptyTemplates, $hasProvisionalTuples);
     }
 
     /**
