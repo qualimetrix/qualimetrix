@@ -258,6 +258,37 @@ final class RunInputCollisionTest extends TestCase
         }
     }
 
+    /** @return iterable<string, array{list<string>, string}> */
+    public static function protectedAnswerFiles(): iterable
+    {
+        yield 'descriptor binding' => [['check', '--output=php://fd/3', '--unknown'], 'result'];
+        yield 'descriptor early refusal' => [['check', '--output=/dev/fd/3', 'missing'], 'result'];
+        yield 'directives configuration' => [['directives', 'src'], 'qmx.yaml'];
+        yield 'directives source alias' => [['directives', 'src'], 'Alias.php'];
+        yield 'layer assignment configuration' => [['debug:layer-assignment', 'Demo\Source'], 'qmx.yaml'];
+        yield 'rename binding' => [['baseline:rename-channels', 'result'], 'result'];
+        yield 'rename invalid map' => [['baseline:rename-channels', 'result', 'map'], 'map'];
+    }
+
+    /** @param list<string> $arguments */
+    #[Test]
+    #[DataProvider('protectedAnswerFiles')]
+    public function itProtectsKnownFilesBeforeStandardAnswers(array $arguments, string $file): void
+    {
+        file_put_contents('result', 'KEEP');
+        file_put_contents('map', 'INVALID');
+        link($file, 'redirect');
+        $before = file_get_contents($file);
+        $run = ChildProcess::run([
+            '/bin/sh', '-c', 'exec "$@" 3>>result >>redirect', 'sh',
+            \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', $arguments[0], '--format=json', ...\array_slice($arguments, 1),
+        ], $this->directory);
+
+        self::assertSame($before, file_get_contents($file));
+        self::assertSame(3, $run['exitCode'], $run['stderr']);
+        self::assertNotSame('', $run['stderr']);
+    }
+
     #[Test]
     public function itProtectsTheReportDuringBinding(): void
     {

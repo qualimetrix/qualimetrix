@@ -11,6 +11,7 @@ use Qualimetrix\Analysis\Policy\Baseline\ChannelRename\ChannelRenameMap;
 use Qualimetrix\Analysis\Policy\Baseline\ChannelRename\ChannelRenameRefusal;
 use Qualimetrix\Analysis\Policy\Baseline\ChannelRename\ChannelRenameReport;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\BaselineDocument;
+
 use Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineCommandDefinition;
@@ -96,6 +97,8 @@ final class BaselineRenameChannelsCommand extends BaselineCommand
 
     protected function doExecute(InputInterface $input, OutputInterface $output): int
     {
+        $channels = $this->refusalPresenter->channels();
+        ChannelRenameReporter::prepare($input, $output, $channels);
         // Resolved before the file checks, not after: a caller that asked for
         // a machine format has asked for every outcome in it, and an
         // unreadable path is one of the outcomes.
@@ -107,10 +110,15 @@ final class BaselineRenameChannelsCommand extends BaselineCommand
         self::assertMapReadable($mapPath);
 
         $map = self::loadMap($mapPath);
-        $report = $this->carryBaseline($document, $map);
+        try {
+            $report = $this->carryBaseline($document, $map);
+        } finally {
+            // Replacement can succeed before verification or lock release fails.
+            ChannelRenameReporter::protectInputs($input, $channels);
+        }
 
         if ($format === 'json') {
-            ChannelRenameReporter::reportAsJson($report, $output, $this->refusalPresenter->channels());
+            ChannelRenameReporter::reportAsJson($report, $output, $channels);
         } else {
             ChannelRenameReporter::reportAsText($report, $output);
         }

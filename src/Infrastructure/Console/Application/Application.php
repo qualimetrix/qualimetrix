@@ -248,7 +248,7 @@ final class Application extends BaseApplication
         try {
             return parent::doRunCommand($command, $input, $output);
         } catch (ConsoleExceptionInterface $failure) {
-            ConsoleDiagnostics::protectReport($command, $input, $this->refusalPresenter);
+            ConsoleDiagnostics::protectBoundFiles($command, $input, $this->refusalPresenter);
             throw $failure;
         }
     }

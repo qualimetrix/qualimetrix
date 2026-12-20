@@ -17,7 +17,7 @@ final class InvocationChannels
     private ?AnswerChannel $checking = null;
     private ?Closure $lookup = null;
     /** @var list<FileIdentity> Original names and staged replacements remain protected together. */
-    private array $reports = [];
+    private array $protectedFiles = [];
     private bool $prohibited = false;
     private bool $separate = false;
     private bool $blocked = false;
@@ -45,9 +45,9 @@ final class InvocationChannels
     public function freeze(): void
     {
         $this->lookup = null;
+        // Shutdown may interrupt the source walk before either file was cleared.
+        // An embedder's memory stream is independent of the host's redirected fd.
         if ($this->checking !== null) {
-            // Shutdown may interrupt the source walk before either file was cleared.
-            // An embedder's memory stream is independent of the host's redirected fd.
             if ($this->checking->answer?->isRegularFile() === true) {
                 $this->protectAnswer();
             }
@@ -62,20 +62,20 @@ final class InvocationChannels
         $this->checking = $channels;
     }
 
-    public function protectReport(?FileIdentity $identity): void
+    public function protectFile(?FileIdentity $identity): void
     {
         if ($identity?->isRegularFile() === true) {
-            $this->reports[] = $identity;
+            $this->protectedFiles[] = $identity;
         }
     }
 
     public function verified(AnswerChannel $channels): void
     {
-        foreach ($this->reports as $report) {
-            if ($channels->carriesAnswer($report)) {
+        foreach ($this->protectedFiles as $file) {
+            if ($channels->carriesAnswer($file)) {
                 $this->protectAnswer();
             }
-            if ($channels->carriesDiagnostics($report)) {
+            if ($channels->carriesDiagnostics($file)) {
                 $this->blockDiagnostics();
             }
         }
@@ -129,16 +129,14 @@ final class InvocationChannels
     public function commit(?AnswerChannel $channels = null): void
     {
         $this->started = true;
-        $this->requireSeparateWriter();
         if ($channels === null) {
+            $this->requireSeparateWriter();
             return;
         }
+        $this->reserveEnvelope($channels);
         $this->committed ??= $channels;
         if (!$channels->sameAnswer($this->committed)) {
             throw EnvironmentRefusal::aboutStandardOutput('the report stream changed during publication');
-        }
-        if ($channels->shared) {
-            $this->blockDiagnostics();
         }
     }
 

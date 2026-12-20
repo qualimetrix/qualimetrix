@@ -53,13 +53,13 @@ abstract class BaselineCommand extends Command
     {
         $format = $this->refusalFormat($input);
 
-        if ($format === 'json') {
+        if ($format !== null) {
             $this->refusalPresenter->beginInvocation();
         }
         try {
             return $this->executeWithDiagnostics($input, $output, $format);
         } finally {
-            if ($format === 'json') {
+            if ($format !== null) {
                 $this->refusalPresenter->endInvocation();
             }
         }

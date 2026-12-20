@@ -18,6 +18,7 @@ use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Qualimetrix\Infrastructure\Console\RunTarget\RunTargets;
 use Qualimetrix\Infrastructure\Console\RunTarget\RunTargetSession;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
+use Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper;
 use Qualimetrix\Infrastructure\Logging\Contract\LoggerFactoryInterface;
 use Qualimetrix\Infrastructure\Logging\LoggerFactory;
 use Qualimetrix\Subprocess\ChildProcess;
@@ -32,6 +33,62 @@ require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
 #[CoversClass(RunTargetSession::class)]
 final class RunTargetSessionTest extends TestCase
 {
+    #[Test]
+    public function itFreezesAnInterruptedLookupBeforeThePresenterCanRetryIt(): void
+    {
+        $file = tmpfile();
+        self::assertIsResource($file);
+        $output = new SplitStreamConsoleOutput();
+        $output->setErrorOutput(new StreamOutput($file));
+        $presenter = new RefusalPresenter(new ErrorStream());
+        $channels = $presenter->beginInvocation();
+        try {
+            $protect = OutputHelper::inputProtection($output, $channels);
+            $protect(static fn(): null => null);
+            try {
+                $protect(static fn(): never => throw new LogicException('discovery failed'));
+                self::fail('Expected discovery failure');
+            } catch (LogicException $failure) {
+                $presenter->unhandled($output, 'json', $failure);
+            }
+            self::assertSame(0, ftell($file));
+            self::assertFalse($channels->diagnosticsAllowed());
+            self::assertStringContainsString('discovery failed', $output->standardOutputContent());
+        } finally {
+            $presenter->endInvocation();
+            fclose($file);
+        }
+    }
+
+    #[Test]
+    public function itChecksTheBorrowedJsonStreamAgainstKnownInputs(): void
+    {
+        $file = tmpfile();
+        self::assertIsResource($file);
+        $stat = fstat($file);
+        self::assertIsArray($stat);
+        $identity = FileIdentity::fromStat($stat);
+        $presenter = new RefusalPresenter(new ErrorStream());
+        $channels = $presenter->beginInvocation();
+        try {
+            $protect = OutputHelper::inputProtection(new BufferedOutput(), $channels);
+            $protect(static fn(?FileIdentity $id): ?string => $id?->sameAs($identity) === true ? 'source' : null);
+            try {
+                OutputHelper::writeJson(new StreamOutput($file), '{}', $channels);
+                self::fail('Expected a refusal before the first byte');
+            } catch (EnvironmentRefusal $failure) {
+                self::assertTrue($failure->isAboutStandardOutput());
+            }
+            self::assertSame(0, ftell($file));
+            self::assertFalse($channels->started);
+            self::assertFalse($channels->envelopeAvailable());
+        } finally {
+            $channels->freeze();
+            $presenter->endInvocation();
+            fclose($file);
+        }
+    }
+
     #[Test]
     public function itLeavesNoBindingWhenTheInitialStreamObservationFails(): void
     {

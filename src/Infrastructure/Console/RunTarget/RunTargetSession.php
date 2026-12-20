@@ -87,7 +87,7 @@ final readonly class RunTargetSession
     {
         $channels = $this->refusalPresenter->beginInvocation();
         try {
-            $channels->protectReport(TargetAccess::reportAtBindingFailure($input)?->identity);
+            $channels->protectFile(TargetAccess::reportAtBindingFailure($input)?->physical());
             return $this->refusalPresenter->refusal($output, $format, $refusal);
         } finally {
             $this->refusalPresenter->endInvocation();

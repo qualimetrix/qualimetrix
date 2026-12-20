@@ -452,9 +452,9 @@ checks. `RunTargetClaimLifecycle` coordinates staged publication, signals and
 teardown. `ClaimedTargets` owns the handles and prepared siblings. It supplies
 their identities lazily, in claim-group order. `TargetCollisions` compares
 them with the names and physical evidence in `TargetIdentity`, sampling
-descriptors again at each decision. Check and Graph give `RunInputs` the document lookup
-immediately after configuration resolution. Check also registers the explicit
-baseline. Both install the combined lookup immediately after run resolution,
+descriptors again at each decision. Check, Graph, Directives and Layer Assignment
+give `RunInputs` the document lookup immediately after configuration resolution.
+Check also registers the explicit baseline. All four install the combined lookup immediately after run resolution,
 before path validation, exclusions, output format resolution or rule checks.
 All channels are checked against known documents and explicit inputs before
 lazy source discovery can refuse or exhaust memory. `claim()` checks these inputs again,
@@ -536,12 +536,15 @@ siblings, including the inode of a profile already published by rename.
 Merged diagnostics are reserved until terminal text failure or publication.
 An independent named report leaves safe diagnostics available even if stdout
 and stderr share a terminal. An existing report is protected from fallback
-as soon as the command can observe its explicit name.
+as soon as the command can observe its explicit name or descriptor.
+Channel rename protects the bound baseline and map before validation and
+observes the baseline again after a replacement attempt, including failures.
 Regular files stay private until atomic publication.
 The owner process checks interruption between chunks and before commit. Claims,
 signal ownership and exhaustion cleanup survive until explicit teardown.
 `RefusalEnvelope` encodes before the first write. The presenter commits the
-answer before delivery. `OutputHelper::writeJson` does the same for directives,
+answer before delivery. `OutputHelper::writeJson` checks the borrowed stream
+before committing the answer for directives,
 layer assignment and baseline channel renames. Cleanup freezes the last
 verified pair and drops the live input lookup. A late write requires the same
 resource and equivalent physical identity on its channel. Shutdown uses

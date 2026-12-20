@@ -21,10 +21,13 @@ final readonly class ConsoleDiagnostics
         public OutOfMemoryHint $outOfMemoryHint,
     ) {}
 
-    public static function protectReport(Command $command, InputInterface $input, RefusalPresenter $presenter): void
+    public static function protectBoundFiles(Command $command, InputInterface $input, RefusalPresenter $presenter): void
     {
         if ($command->getDefinition()->hasOption('output')) {
-            $presenter->channels()->protectReport(TargetAccess::reportAtBindingFailure($input)?->identity);
+            $presenter->channels()->protectFile(TargetAccess::reportAtBindingFailure($input)?->physical());
+        }
+        foreach (TargetAccess::boundInputs($input) as $file) {
+            $presenter->channels()->protectFile($file->physical());
         }
     }
 

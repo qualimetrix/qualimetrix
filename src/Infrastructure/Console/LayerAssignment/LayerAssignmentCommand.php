@@ -153,6 +153,7 @@ final class LayerAssignmentCommand extends Command
         try {
             return $this->inspect($input, $output);
         } finally {
+            $this->refusalPresenter->channels()->freeze();
             $this->refusalPresenter->endInvocation();
         }
     }
@@ -215,7 +216,8 @@ final class LayerAssignmentCommand extends Command
     /** @return array{LayerAssignments, array<int, string>} */
     private function resolveAssignment(InputInterface $input, OutputInterface $output, SymbolPath $symbol): array
     {
-        $prepared = $this->preflight->resolve($input, $output, $this->preflightProfile);
+        $protect = OutputHelper::inputProtection($output, $this->refusalPresenter->channels());
+        $prepared = $this->preflight->resolve($input, $output, $this->preflightProfile, $protect);
         $active = self::activeProducers($prepared->findingConfiguration);
 
         $assignment = $this->layerAssignmentResolver->resolve(

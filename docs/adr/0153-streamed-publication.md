@@ -56,6 +56,14 @@ without maintaining another argument grammar. Protect the original report
 and its staged inode together: an embedder can redirect diagnostics to the
 new file as soon as the atomic replacement becomes visible.
 
+An open descriptor has no path identity. Sample its current file when
+registering the report as well as when checking for collisions. Keep that
+observation even if the descriptor is later rebound. Commands without
+file claims still need input checks: use the same live discovery lookup
+for standard answers, and retain both explicit inputs of a channel rename.
+If discovery throws, freeze immediately so presenting the failure cannot
+mistake an interrupted search for a negative result.
+
 ## Consequences
 
 Console owns the `Publication` namespace distance warning. Commands, target

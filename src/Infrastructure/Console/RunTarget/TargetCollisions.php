@@ -48,7 +48,7 @@ final class TargetCollisions
     {
         $previous = [];
         foreach ($judged as $subject => $target) {
-            $identity = self::identityOf($target);
+            $identity = $target->physical();
             foreach ($previous as [$otherSubject, $otherTarget, $otherIdentity]) {
                 if (self::sameBeforeClaim($target, $identity, $otherTarget, $otherIdentity)) {
                     self::refuseCollision($judged, $subject, $otherSubject, $identity);
@@ -67,7 +67,7 @@ final class TargetCollisions
     {
         $previous = [];
         foreach ($claimed as $subject => $identity) {
-            if ($judged[$subject]->descriptor !== null && !self::overlaps($identity, self::identityOf($judged[$subject]))) {
+            if ($judged[$subject]->descriptor !== null && !self::overlaps($identity, $judged[$subject]->physical())) {
                 throw EnvironmentRefusal::aboutContention($judged[$subject]->spelling, 'descriptor identity changed during claim');
             }
             $path = $judged[$subject]->path?->value();
@@ -96,15 +96,6 @@ final class TargetCollisions
     {
         return self::overlaps($identity, $otherIdentity)
             || ($path !== null && $path === $otherPath);
-    }
-
-    public static function identityOf(TargetIdentity $target): ?FileIdentity
-    {
-        if ($target->descriptor !== null) {
-            return ProcessStreams::identity($target->descriptor);
-        }
-
-        return $target->identity;
     }
 
     /** @param array<string, TargetIdentity> $judged */

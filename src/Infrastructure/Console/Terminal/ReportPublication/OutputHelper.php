@@ -4,13 +4,30 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\Terminal\ReportPublication;
 
+use Closure;
 use Qualimetrix\Infrastructure\Console\Publication\AnswerChannel;
 use Qualimetrix\Infrastructure\Console\Publication\InvocationChannels;
+use Qualimetrix\Infrastructure\Console\RunTarget\RunInputs;
 use Qualimetrix\Infrastructure\Console\RunTarget\StandardOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 
 final class OutputHelper
 {
+    /** @return Closure(Closure): void */
+    public static function inputProtection(OutputInterface $output, InvocationChannels $invocation): Closure
+    {
+        return RunInputs::standardAnswer($invocation, $output)->protectStandardAnswer(...);
+    }
+
+    /** @param resource|null $borrowed */
+    public static function requireAnswer(OutputInterface $output, InvocationChannels $invocation, mixed $borrowed = null): AnswerChannel
+    {
+        $channels = AnswerChannel::observe($output, $borrowed);
+        RunInputs::requireStandardAnswer($invocation, $channels);
+
+        return $channels;
+    }
+
     public static function write(OutputInterface $output, string $content): void
     {
         StandardOutput::write($output, $content);
@@ -19,7 +36,7 @@ final class OutputHelper
     public static function writeJson(OutputInterface $output, string $content, InvocationChannels $invocation): void
     {
         StandardOutput::write($output, $content, static function ($borrowed) use ($output, $invocation): void {
-            $invocation->commit(AnswerChannel::observe($output, $borrowed));
+            $invocation->commit(self::requireAnswer($output, $invocation, $borrowed));
         });
     }
 }

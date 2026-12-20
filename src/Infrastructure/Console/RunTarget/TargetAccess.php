@@ -11,12 +11,24 @@ use Qualimetrix\Core\FileTarget\FileTargetFailureKind;
 use Qualimetrix\Core\FileTarget\Resolution\ResolvedTarget;
 use Qualimetrix\Core\FileTarget\Resolution\TargetPath;
 use Qualimetrix\Core\FileTarget\TargetKind;
-use Qualimetrix\Infrastructure\Console\Publication\ProcessStreams;
 use Symfony\Component\Console\Input\InputInterface;
 
 /** The access verdict available before a console run opens its target. */
 final class TargetAccess
 {
+    /** @return iterable<TargetIdentity> */
+    public static function boundInputs(InputInterface $input): iterable
+    {
+        foreach (['baseline', 'map'] as $name) {
+            if ($input->hasArgument($name)) {
+                $target = self::observe($input->getArgument($name));
+                if ($target !== null) {
+                    yield $target;
+                }
+            }
+        }
+    }
+
     public static function reportAtBindingFailure(InputInterface $input): ?TargetIdentity
     {
         // Symfony retains the last parsed value, including grouped short options.
@@ -84,11 +96,11 @@ final class TargetAccess
 
     private static function assertDescriptorAccessible(ResolvedTarget $target): void
     {
-        $fd = $target->descriptor ?? throw new LogicException('Descriptor target has no descriptor');
-        if (ProcessStreams::identity($fd) === null) {
+        $identity = self::identity($target);
+        if ($identity->physical() === null) {
             throw new FileTargetFailure(FileTargetFailureKind::ForeignDescriptor, $target->spelling, 'descriptor is not open in this process');
         }
-        if (ProcessStreams::isWritable($fd) === false) {
+        if ($identity->descriptorWritable() === false) {
             throw new FileTargetFailure(FileTargetFailureKind::Unopenable, $target->spelling, 'descriptor is open only for reading');
         }
     }

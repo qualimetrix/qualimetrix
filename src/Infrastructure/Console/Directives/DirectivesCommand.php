@@ -189,6 +189,7 @@ final class DirectivesCommand extends Command
             // unexpected exceptions while preserving the command's envelope.
             return $this->refusalPresenter->unhandled($output, $format, $failure);
         } finally {
+            $this->refusalPresenter->channels()->freeze();
             $this->refusalPresenter->endInvocation();
         }
     }
@@ -216,7 +217,8 @@ final class DirectivesCommand extends Command
             );
         }
 
-        $prepared = $this->preflight->resolve($input, $output);
+        $protect = OutputHelper::inputProtection($output, $this->refusalPresenter->channels());
+        $prepared = $this->preflight->resolve($input, $output, protectInputs: $protect);
 
         $report = $this->directiveAudit->auditDirectives(
             $prepared->runConfiguration,

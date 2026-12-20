@@ -10,6 +10,7 @@ use Qualimetrix\Infrastructure\Console\Publication\AnswerChannel;
 use Qualimetrix\Infrastructure\Console\Publication\InvocationChannels;
 use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
 use Symfony\Component\Console\Output\OutputInterface;
+use Throwable;
 
 /** Protects known inputs before any fallible source discovery. */
 final class RunInputs
@@ -26,6 +27,29 @@ final class RunInputs
         public readonly InvocationChannels $channels = new InvocationChannels(),
         public readonly ?OutputInterface $output = null,
     ) {}
+
+    public static function standardAnswer(InvocationChannels $channels, OutputInterface $output): self
+    {
+        $inputs = new self($channels, $output);
+        $channels->watch($inputs->snapshot(), $inputs->recheck(...));
+        $inputs->stdout = true;
+
+        return $inputs;
+    }
+
+    public static function requireStandardAnswer(InvocationChannels $invocation, AnswerChannel $channels): void
+    {
+        $invocation->check($channels);
+        if (!$invocation->envelopeAvailable()) {
+            throw EnvironmentRefusal::aboutStandardOutput('standard output is unavailable for this answer');
+        }
+    }
+
+    /** @param Closure(?FileIdentity): ?string $lookup */
+    public function protectStandardAnswer(Closure $lookup): void
+    {
+        $this->assertAnswerAvailable($this->register($lookup));
+    }
 
     /** Protect an existing report before configuration can refuse the invocation. */
     public function observeReport(mixed $spelling): void
@@ -54,14 +78,14 @@ final class RunInputs
     {
         $this->stdout = $target === null;
         $this->report = $target;
-        $this->channels->protectReport($target?->identity);
+        $this->channels->protectFile($target?->physical());
         $this->protectReport($this->snapshot());
     }
 
     private function protectReport(AnswerChannel $channels): void
     {
         if ($this->report !== null) {
-            $identity = TargetCollisions::identityOf($this->report);
+            $identity = $this->report->physical();
             if ($channels->carriesDiagnostics($identity)) {
                 $this->channels->blockDiagnostics();
             }
@@ -92,15 +116,17 @@ final class RunInputs
             return null;
         }
         $this->channels->checking($channels);
-        $read = $this->inspect($channels, fn(?FileIdentity $id): ?string => $this->readAs($id, $document));
-        $resolved = $this->resolved;
-        if ($resolved !== null) {
-            // A newly redirected regular stream can trigger the first source walk.
-            // Never retry a failed walk while presenting its refusal.
-            $this->resolved = null;
-            $source = $this->inspect($channels, $resolved);
-            $this->resolved = $resolved;
-            $read ??= $source;
+        try {
+            $read = $this->inspect($channels, fn(?FileIdentity $id): ?string => $this->readAs($id, $document));
+            $resolved = $this->resolved;
+            if ($resolved !== null) {
+                $source = $this->inspect($channels, $resolved);
+                $read ??= $source;
+            }
+        } catch (Throwable $failure) {
+            // Never retry a failed lookup while presenting its refusal.
+            $this->channels->freeze();
+            throw $failure;
         }
 
         $this->channels->verified($channels);
@@ -141,7 +167,7 @@ final class RunInputs
     private function readAs(?FileIdentity $identity, Closure $lookup): ?string
     {
         foreach ($this->inputs as $subject => $input) {
-            if (TargetCollisions::overlaps($identity, TargetCollisions::identityOf($input))) {
+            if (TargetCollisions::overlaps($identity, $input->physical())) {
                 return $subject;
             }
         }
@@ -156,7 +182,7 @@ final class RunInputs
     public function assertSeparateFromInputs(array $judged, Closure $lookup): void
     {
         foreach ($judged as $outputSubject => $output) {
-            $read = $this->readAs(TargetCollisions::identityOf($output), $lookup);
+            $read = $this->readAs($output->physical(), $lookup);
             foreach ($this->inputs as $subject => $input) {
                 if ($input->path !== null && $output->path?->equals($input->path) === true) {
                     $read = $subject;

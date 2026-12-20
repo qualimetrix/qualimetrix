@@ -97,7 +97,7 @@ final class DocumentPublication
 
         $prepared = $target;
         if ($subject === '--output') {
-            $this->inputs->channels->protectReport($prepared->siblingIdentity());
+            $this->inputs->channels->protectFile($prepared->siblingIdentity());
         }
         $this->writing = true;
         try {

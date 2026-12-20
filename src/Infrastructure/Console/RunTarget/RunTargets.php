@@ -122,7 +122,7 @@ final class RunTargets
     {
         $channels = $this->inputs->snapshot();
         foreach (array_diff_key($this->judged, ['--output' => true]) as $target) {
-            $identity = TargetCollisions::identityOf(TargetAccess::identity($target));
+            $identity = TargetAccess::identity($target)->physical();
             if ($target->descriptor === 1 || ($target->descriptor !== null && $identity === null) || $channels->carriesAnswer($identity)) {
                 $this->inputs->channels->protectAnswer();
             }

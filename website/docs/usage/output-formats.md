@@ -1493,6 +1493,9 @@ A symbolic link **named as a scanned path** is the one exception: `qmx check src
     can truncate a file redirected with `>` before qmx starts. Once qmx
     identifies an input, it suppresses diagnostics or fallback JSON that
     would write to that input. A separate report file can still be written.
+    `directives` and `debug:layer-assignment` check standard output against
+    known configuration and source files. `baseline:rename-channels` checks
+    it against the baseline and rename map before rewriting the baseline.
     If writing to a stream fails, it can contain a partial document. Check
     the exit code: qmx will not append another JSON answer to that stream.
     This also applies to JSON from `directives`, `debug:layer-assignment`
