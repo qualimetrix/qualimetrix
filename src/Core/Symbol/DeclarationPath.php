@@ -27,6 +27,11 @@ final readonly class DeclarationPath
         public RelativePath $file,
         public DeclarationOrdinal $ordinal,
     ) {
+        self::assertDeclaration($logical);
+    }
+
+    private static function assertDeclaration(SymbolPath $logical): void
+    {
         if (!\in_array($logical->getType(), [SymbolType::Class_, SymbolType::Method, SymbolType::Function_], true)) {
             throw new InvalidArgumentException('Declaration logical symbol must identify a class, method, or function');
         }
@@ -35,6 +40,26 @@ final readonly class DeclarationPath
     public static function of(SymbolPath $logical, RelativePath $file, DeclarationOrdinal $ordinal): self
     {
         return new self($logical, $file, $ordinal);
+    }
+
+    /**
+     * Keep shared symbol and file references in the worker message. Only
+     * the rank is needed to reconstruct the ordinal.
+     *
+     * @return array{SymbolPath, RelativePath, int}
+     */
+    public function __serialize(): array
+    {
+        return [$this->logical, $this->file, $this->ordinal->value];
+    }
+
+    /** @param array{SymbolPath, RelativePath, int} $data */
+    public function __unserialize(array $data): void
+    {
+        self::assertDeclaration($data[0]);
+        $this->logical = $data[0];
+        $this->file = $data[1];
+        $this->ordinal = DeclarationOrdinal::fromWire($data[2]);
     }
 
     public function toCanonical(): string

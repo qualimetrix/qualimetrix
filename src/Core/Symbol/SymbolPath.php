@@ -27,6 +27,24 @@ final readonly class SymbolPath
         private bool $project = false,
     ) {}
 
+    /**
+     * A temporary tuple keeps PHP from retaining a property hash table on
+     * every symbol restored from a worker. The project flag is independent
+     * of the namespace spelling.
+     *
+     * @return array{?string, ?string, ?string, ?RelativePath, bool}
+     */
+    public function __serialize(): array
+    {
+        return [$this->namespace, $this->type, $this->member, $this->filePath, $this->project];
+    }
+
+    /** @param array{?string, ?string, ?string, ?RelativePath, bool} $data */
+    public function __unserialize(array $data): void
+    {
+        [$this->namespace, $this->type, $this->member, $this->filePath, $this->project] = $data;
+    }
+
     public static function forMethod(string $namespace, string $class, string $method): self
     {
         return new self(
@@ -159,9 +177,9 @@ final readonly class SymbolPath
         return match ($type) {
             SymbolType::File => $type->canonicalPrefix() . self::canonicalComponent($this->filePath?->value()),
             SymbolType::Project => $type->canonicalPrefix(),
-            SymbolType::Function_ => $this->buildFunctionCanonical(),
-            SymbolType::Method => $type->canonicalPrefix() . $this->buildTypeCanonical() . '::' . self::canonicalComponent($this->member),
-            SymbolType::Class_ => $type->canonicalPrefix() . $this->buildTypeCanonical(),
+            SymbolType::Function_ => $type->canonicalPrefix() . $this->canonicalName($this->member, '::', ':'),
+            SymbolType::Method => $type->canonicalPrefix() . $this->canonicalName($this->type) . '::' . self::canonicalComponent($this->member),
+            SymbolType::Class_ => $type->canonicalPrefix() . $this->canonicalName($this->type),
             SymbolType::Namespace_ => $type->canonicalPrefix() . self::canonicalComponent($this->namespace),
         };
     }
@@ -186,9 +204,9 @@ final readonly class SymbolPath
         return match ($type) {
             SymbolType::File => $this->filePath?->value() ?? '',
             SymbolType::Project => '(project)',
-            SymbolType::Function_ => $this->buildFunctionString(),
-            SymbolType::Method => $this->buildClassString() . '::' . $this->member,
-            SymbolType::Class_ => $this->buildClassString(),
+            SymbolType::Function_ => $this->qualifiedName($this->member),
+            SymbolType::Method => $this->qualifiedName($this->type) . '::' . $this->member,
+            SymbolType::Class_ => $this->qualifiedName($this->type),
             SymbolType::Namespace_ => $this->namespace !== '' ? ($this->namespace ?? '') : '(global)',
         };
     }
@@ -227,50 +245,19 @@ final readonly class SymbolPath
         return SourceBytes::escape($component ?? '');
     }
 
-    private function buildFunctionCanonical(): string
+    private function canonicalName(?string $name, string $separator = '\\', string $globalPrefix = ''): string
     {
-        $member = self::canonicalComponent($this->member);
-        if ($this->hasNamespace()) {
-            return SymbolType::Function_->canonicalPrefix() . self::canonicalComponent($this->namespace) . '::' . $member;
-        }
+        $prefix = $this->hasNamespace() ? self::canonicalComponent($this->namespace) . $separator : $globalPrefix;
 
-        return SymbolType::Function_->canonicalPrefix() . ':' . $member;
+        return $prefix . self::canonicalComponent($name);
     }
 
-    private function buildTypeCanonical(): string
-    {
-        $parts = [];
-
-        if ($this->hasNamespace()) {
-            $parts[] = self::canonicalComponent($this->namespace);
-            $parts[] = '\\';
-        }
-
-        $parts[] = self::canonicalComponent($this->type);
-
-        return implode('', $parts);
-    }
-
-    private function buildFunctionString(): string
+    private function qualifiedName(?string $name): string
     {
         if ($this->hasNamespace()) {
-            return $this->namespace . '\\' . $this->member;
+            return $this->namespace . '\\' . $name;
         }
 
-        return $this->member ?? '';
-    }
-
-    private function buildClassString(): string
-    {
-        $parts = [];
-
-        if ($this->hasNamespace()) {
-            $parts[] = $this->namespace;
-            $parts[] = '\\';
-        }
-
-        $parts[] = $this->type;
-
-        return implode('', $parts);
+        return $name ?? '';
     }
 }
