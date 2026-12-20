@@ -20,6 +20,7 @@
     ],
     "channels": [
         "architecture.circular-dependency@project",
+        "architecture.cycle-edge@class",
         "coupling.cbo@class",
         "design.dit@class",
         "size.class-count@namespace"
