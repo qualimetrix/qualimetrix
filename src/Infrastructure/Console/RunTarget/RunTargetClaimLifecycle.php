@@ -6,19 +6,12 @@ namespace Qualimetrix\Infrastructure\Console\RunTarget;
 
 use Closure;
 use LogicException;
-use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
-use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
 use Qualimetrix\Core\FileTarget\FileTargetFailure;
-use Qualimetrix\Core\FileTarget\Publication\HeldTarget;
-use Qualimetrix\Core\FileTarget\Publication\NewName;
-use Qualimetrix\Core\FileTarget\Publication\PreparedTarget;
 use Qualimetrix\Core\FileTarget\Resolution\ResolvedTarget;
-use Qualimetrix\Core\FileTarget\TargetKind;
-use Qualimetrix\Core\Path\AbsolutePath;
-use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
 use Qualimetrix\Infrastructure\Console\Refusal\FileTargetRefusal;
 use Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint;
 use Qualimetrix\Infrastructure\Logging\Contract\LoggerFactoryInterface;
+use Symfony\Component\Console\Output\OutputInterface;
 use Throwable;
 
 /**
@@ -26,94 +19,93 @@ use Throwable;
  */
 final class RunTargetClaimLifecycle
 {
-    /** @var array<string, HeldTarget> */
-    private array $held = [];
-
-    /** @var array<string, PreparedTarget> */
-    private array $prepared = [];
+    private readonly ClaimedTargets $targets;
 
     private ?StagedSignalGuard $signals = null;
     private ?int $lastSignal = null;
 
     private ?Closure $removeExhaustion = null;
-    /** @var array<string, true> */
-    private array $unwritten = [];
+    private ?Closure $irreversible = null;
+    private ?DocumentPublication $publication = null;
+    private bool $released = false;
 
-    public function __construct(private readonly LoggerFactoryInterface $loggerFactory, private readonly OutOfMemoryHint $memoryHint) {}
-
-    public function beginClaim(): void
+    public function __construct(private readonly LoggerFactoryInterface $loggerFactory, private readonly OutOfMemoryHint $memoryHint)
     {
+        $this->targets = new ClaimedTargets();
+    }
+
+    /** @param Closure(): void $notify */
+    public function onIrreversible(Closure $notify): void
+    {
+        $this->irreversible = $notify;
+        $this->released = false;
         $this->lastSignal = null;
     }
 
     /** @param array<string, ResolvedTarget> $judged */
     public function claim(array $judged, bool $hasStandardOutputReport): void
     {
-        $this->removeExhaustion = $this->memoryHint->onExhaustion($this->abandon(...));
-        $this->signals = StagedSignalGuard::start();
-        $this->claimTargets($judged);
-        TargetCollisions::assertAfterClaim(
-            [...$this->held, ...$this->prepared],
-            $judged,
-            $hasStandardOutputReport ? ProcessStreams::identity(1) : null,
+        $this->released = false;
+        $this->lastSignal = null;
+        $this->removeExhaustion = $this->memoryHint->onExhaustion(
+            $this->abandon(...),
+            fn(): bool => $this->targets->outputAttempted(),
         );
-        $this->attachLogTarget();
+        $this->signals = StagedSignalGuard::start();
+        $this->targets->claim($judged, $hasStandardOutputReport);
     }
 
     /** @param array<string, ResolvedTarget> $judged */
-    private function claimTargets(array $judged): void
+    public function enablePublication(array $judged, bool $hasStandardOutputReport, RunInputs $inputs): void
     {
-        foreach ($judged as $subject => $target) {
-            try {
-                if (self::needsStaging($subject, $target)) {
-                    $this->prepared[$subject] = PreparedTarget::prepare($target);
-                } else {
-                    $this->held[$subject] = HeldTarget::claim($target);
-                }
-                $this->unwritten[$subject] = true;
-            } catch (FileTargetFailure $failure) {
-                throw self::refusalFor($subject, $failure);
-            }
+        $this->attachLogTarget();
+        $subjects = array_fill_keys(array_keys($judged), true);
+        if ($hasStandardOutputReport) {
+            $subjects['stdout'] = true;
         }
-    }
-
-    private static function needsStaging(string $subject, ResolvedTarget $target): bool
-    {
-        return $subject !== '--log-file' && \in_array($target->kind, [TargetKind::Regular, TargetKind::Absent], true);
+        $this->publication = new DocumentPublication(
+            $subjects,
+            $this->signals,
+            $this->irreversible ?? $this->memoryHint->suppressEnvelope(...),
+            $inputs,
+            $this->targets,
+        );
     }
 
     private function attachLogTarget(): void
     {
-        if (!isset($this->held['--log-file'])) {
+        $log = $this->targets->log();
+        if ($log === null) {
             return;
         }
-        $this->loggerFactory->attachFileTarget($this->held['--log-file']);
-        $this->held['--log-file']->markAttached();
-        $this->markWritten('--log-file');
+        $this->loggerFactory->attachFileTarget($log);
+        $log->markAttached();
         $this->settle();
     }
 
-    public function write(string $subject, string $content): void
+    private function active(): DocumentPublication
+    {
+        return $this->publication ?? throw new LogicException('Publication requires a live claim in its owner process.');
+    }
+
+    /** @param iterable<string> $chunks */
+    public function writeStandardOutput(OutputInterface $output, iterable $chunks): void
     {
         try {
-            if (isset($this->prepared[$subject])) {
-                $prepared = $this->prepared[$subject];
-                $prepared->publish(
-                    $content,
-                    null,
-                    $prepared->target()->kind === TargetKind::Absent ? NewName::Exclusive : NewName::LastWriterWins,
-                    $this->signals === null ? null : $this->signals->assertNotInterrupted(...),
-                );
-                unset($this->prepared[$subject]);
-                $this->markWritten($subject);
-
-                return;
-            }
-            $target = $this->held[$subject] ?? throw new LogicException('Target has not been claimed: ' . $subject);
-            $target->write($content);
-            $this->markWritten($subject);
+            $this->active()->writeStandardOutput($output, $chunks);
         } catch (FileTargetFailure $failure) {
-            throw self::refusalFor($subject, $failure);
+            throw FileTargetRefusal::forOption('--output', $failure);
+        }
+    }
+
+    /** @param iterable<string> $chunks */
+    public function writeChunks(string $subject, iterable $chunks): void
+    {
+        $target = $this->targets->document($subject);
+        try {
+            $this->active()->writeChunks($subject, $chunks, $target);
+        } catch (FileTargetFailure $failure) {
+            throw FileTargetRefusal::forOption($subject, $failure);
         }
     }
 
@@ -122,101 +114,61 @@ final class RunTargetClaimLifecycle
         try {
             $this->loggerFactory->settle();
         } catch (FileTargetFailure $failure) {
-            throw self::refusalFor('--log-file', $failure);
+            throw FileTargetRefusal::forOption('--log-file', $failure);
         }
     }
 
-    private function markWritten(string $subject): void
+    public function beginCleanup(): void
     {
-        unset($this->unwritten[$subject]);
-        if ($this->unwritten === []) {
-            $this->removeExhaustion?->__invoke();
-            $this->removeExhaustion = null;
-        }
+        $this->signals?->beginCleanup();
     }
 
     public function abandon(): void
     {
-        $this->removeExhaustion?->__invoke();
-        $this->removeExhaustion = null;
-        $this->unwritten = [];
-        $this->signals?->beginCleanup();
-        $failure = self::releaseAll($this->prepared, static fn(PreparedTarget $target) => $target->discard());
-        $this->prepared = [];
-        $heldFailure = self::releaseAll($this->held, static fn(HeldTarget $target) => $target->release());
-        $failure ??= $heldFailure;
-        $this->held = [];
-        $this->lastSignal = $this->signals?->interruptedSignal();
-        $this->signals?->close();
-        $this->signals = null;
-        $this->loggerFactory->reset();
+        if ($this->released) {
+            return;
+        }
+        $this->released = true;
+        $this->publication?->cancel();
+        $this->beginCleanup();
+        try {
+            $failure = $this->targets->release();
+            try {
+                $this->loggerFactory->reset();
+            } catch (Throwable $reset) {
+                $failure ??= $reset;
+            }
+        } finally {
+            $this->finishClaim();
+        }
         if ($failure !== null) {
             throw $failure;
         }
     }
 
-    /** @template T of HeldTarget|PreparedTarget
-     * @param array<string, T> $targets
-     * @param callable(T): void $release
-     */
-    private static function releaseAll(array $targets, callable $release): ?Throwable
+    private function finishClaim(): void
     {
-        $failure = null;
-        foreach ($targets as $target) {
-            try {
-                $release($target);
-            } catch (Throwable $caught) {
-                $failure ??= $caught;
-            }
+        $guard = $this->signals;
+        try {
+            $guard?->close();
+        } finally {
+            $this->lastSignal = $guard?->interruptedSignal();
+            $this->signals = null;
+            $this->publication = null;
+            $this->irreversible = null;
+            $this->removeExhaustion?->__invoke();
+            $this->removeExhaustion = null;
         }
-
-        return $failure;
     }
 
     /** @param array<string, ResolvedTarget> $judged */
     public function assertCacheClearSafe(array $judged, string $directory): void
     {
-        if (!is_dir($directory)) {
-            return;
-        }
-        $root = AbsolutePath::fromString($directory)->canonicalize()->value();
-        foreach ($judged as $subject => $target) {
-            $sibling = null;
-            if (isset($this->prepared[$subject]) && $this->prepared[$subject]->target() === $target) {
-                $sibling = $this->prepared[$subject]->siblingPath();
-            }
-            if (self::within($target->path?->value(), $root) || self::within($sibling, $root)) {
-                throw EnvironmentRefusal::aboutFile($target->spelling, 'clear cache', 'cache directory contains a claimed output target');
-            }
-        }
-    }
-
-    private static function within(?string $path, string $root): bool
-    {
-        return $path !== null && str_starts_with(rtrim($path, '/') . '/', rtrim($root, '/') . '/');
+        TargetCollisions::assertCacheClearSafe(TargetAccess::identities($judged), $this->targets->siblings($judged), $directory);
     }
 
     public function interruptedSignal(): ?int
     {
         return $this->signals?->interruptedSignal() ?? $this->lastSignal;
-    }
-
-    public static function refusalFor(string $subject, FileTargetFailure $failure): RefusalInterface
-    {
-        $refusal = FileTargetRefusal::from($subject, $failure);
-        if ($refusal instanceof ConfigurationRefusal) {
-            return ConfigurationRefusal::aboutCommandLineInput(
-                $subject,
-                \sprintf('Option %s names "%s": %s', $subject, $failure->spelling, $failure->reason),
-                $failure,
-            );
-        }
-
-        return FileTargetRefusal::from($subject, new FileTargetFailure(
-            $failure->kind,
-            $failure->spelling,
-            $subject . ': ' . $failure->reason,
-            $failure->detail,
-        ));
     }
 }

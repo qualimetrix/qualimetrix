@@ -670,6 +670,77 @@ final class RefusalPresenterTest extends TestCase
         self::assertNotSame($before, $after);
     }
 
+    #[Test]
+    public function itRevokesASavedFallbackBetweenMessages(): void
+    {
+        $stream = new ErrorStream();
+        $output = new \Symfony\Component\Console\Output\BufferedOutput();
+        $saved = $stream->boundWriter($output);
+        $messages = static function () use ($stream): iterable {
+            yield 'first';
+            $stream->requireSeparateWriter();
+            yield 'second';
+        };
+        $saved->write($messages());
+        $stream->reset();
+        $stream->beginInvocation();
+        $saved->write('stale');
+        self::assertSame('first', $output->fetch());
+    }
+
+    #[Test]
+    public function itRevokesSavedWritersAndProgressWithoutErasingTheFrame(): void
+    {
+        $stream = new ErrorStream();
+        $presenter = new RefusalPresenter($stream);
+        $output = new SplitStreamConsoleOutput(stderrDecorated: true, verbosity: OutputInterface::VERBOSITY_VERBOSE);
+        $presenter->beginInvocation();
+        $saved = $stream->writer($output);
+        $frame = $stream->progressSection($output);
+        self::assertNotNull($frame);
+        $frame->overwrite('visible');
+        $before = $output->errorOutputContent();
+        $presenter->suppressDiagnostics();
+        $presenter->suppressEnvelope();
+        $saved->writeln('late');
+        $frame->clear();
+        $frame->overwrite('redraw');
+        $stream->diagnostic('worker');
+        $stream->reset();
+        self::assertNull($stream->progressSection($output));
+        self::assertSame(5, $presenter->unhandled($output, 'json', new LogicException('failure')));
+        self::assertSame($before, $output->errorOutputContent());
+        self::assertSame('', $output->standardOutputContent());
+        $presenter->endInvocation();
+
+        $presenter->beginInvocation();
+        $saved->writeln('stale');
+        $stream->write($output, 'fresh');
+        self::assertStringNotContainsString('stale', $output->errorOutputContent());
+        self::assertStringContainsString('fresh', $output->errorOutputContent());
+        $presenter->endInvocation();
+    }
+
+    #[Test]
+    public function itKeepsOneAnswerThroughNestedFinalizationAndResetsAtTheNextEntry(): void
+    {
+        $presenter = $this->presenter();
+        $output = self::terminalOutput(OutputInterface::VERBOSITY_VERBOSE);
+        $presenter->beginInvocation();
+        $presenter->beginInvocation();
+        $presenter->fallbackRefusal($output, 'json', new RuntimeException('original'));
+        $presenter->endInvocation();
+        self::assertTrue($presenter->envelopeSuppressed());
+        $presenter->unhandled($output, 'json', new LogicException('loader failed'));
+        self::assertSame(3, json_decode($output->standardOutputContent(), true, flags: \JSON_THROW_ON_ERROR)['exit_code']);
+        self::assertStringContainsString('loader failed', $output->errorOutputContent());
+        self::assertStringContainsString('Stack trace', $output->errorOutputContent());
+        $presenter->endInvocation();
+        $presenter->beginInvocation();
+        self::assertFalse($presenter->envelopeSuppressed());
+        $presenter->endInvocation();
+    }
+
     private function presenter(): RefusalPresenter
     {
         return new RefusalPresenter(new ErrorStream());

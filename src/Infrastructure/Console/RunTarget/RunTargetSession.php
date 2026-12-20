@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\RunTarget;
 
+use Closure;
 use InvalidArgumentException;
 use LogicException;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
@@ -12,6 +13,7 @@ use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
 use Qualimetrix\Infrastructure\Console\CacheLifecycle\CacheRunLifecycle;
 use Qualimetrix\Infrastructure\Console\Refusal\ConsoleExitCode;
 use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
+use Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Symfony\Component\Console\Output\OutputInterface;
 use Throwable;
@@ -20,6 +22,7 @@ use Throwable;
 final class RunTargetSession
 {
     private bool $outputPublished = false;
+    private ?Closure $closeAnswer = null;
 
     public function __construct(
         private readonly RunTargets $runTargets,
@@ -36,9 +39,17 @@ final class RunTargetSession
     public function run(OutputInterface $output, ?string $envelopeFormat, callable $action): int
     {
         $this->outputPublished = false;
+        $unbind = $this->runTargets->bindChannels(
+            $output,
+            function (OutOfMemoryHint $hint, Closure $recheck) use ($output, $envelopeFormat): Closure {
+                $this->closeAnswer = $hint->suppressEnvelope(...);
+
+                return $hint->bindSession($this->refusalPresenter, $output, $envelopeFormat, $recheck);
+            },
+            $this->markOutputPublished(...),
+        );
         $result = null;
         $primary = null;
-        $cleanup = null;
 
         try {
             $result = $action();
@@ -47,19 +58,7 @@ final class RunTargetSession
         }
 
         try {
-            $this->cacheLifecycle?->finishRun();
-            $this->runTargets->settle();
-        } catch (Throwable $failure) {
-            $cleanup = $failure;
-        }
-
-        try {
-            $this->runTargets->abandon();
-        } catch (Throwable $failure) {
-            $cleanup ??= $failure;
-        }
-
-        try {
+            $cleanup = $this->cleanup();
             $signal = $this->runTargets->interruptedSignal();
             if ($signal !== null) {
                 if ($cleanup !== null) {
@@ -71,7 +70,30 @@ final class RunTargetSession
             return $this->presentOutcome($output, $envelopeFormat, $result, $primary, $cleanup);
         } finally {
             $this->outputPublished = false;
+            $unbind();
+            $this->closeAnswer = null;
         }
+    }
+
+    private function cleanup(): ?Throwable
+    {
+        $this->runTargets->beginCleanup();
+        $failure = null;
+        foreach ([
+            fn() => $this->cacheLifecycle?->finishRun(),
+            $this->runTargets->settle(...),
+            $this->runTargets->abandon(...),
+        ] as $release) {
+            try {
+                $release();
+            } catch (Throwable $caught) {
+                if ($failure === null || self::cleanupExit($caught) > self::cleanupExit($failure)) {
+                    $failure = $caught;
+                }
+            }
+        }
+
+        return $failure;
     }
 
     public function refuseBeforeExecution(OutputInterface $output, ?string $format, ConfigurationRefusal $refusal): int
@@ -82,6 +104,7 @@ final class RunTargetSession
     public function markOutputPublished(): void
     {
         $this->outputPublished = true;
+        $this->closeAnswer?->__invoke();
     }
 
     private function presentOutcome(
@@ -117,6 +140,7 @@ final class RunTargetSession
         }
 
         if ($this->cleanupDominates($primary, $cleanup)) {
+            $this->refusalPresenter->reserveAnswer($output, $format);
             $this->presentFailure($output, null, $primary);
 
             return $this->presentCleanupFailure($output, $format, $cleanup);

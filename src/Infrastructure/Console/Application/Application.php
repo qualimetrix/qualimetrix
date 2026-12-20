@@ -195,6 +195,7 @@ final class Application extends BaseApplication
     {
         $format = self::requestedFormat($input);
         $this->invocationFormat = $format;
+        $this->refusalPresenter->beginInvocation();
 
         try {
             $this->errorStream->useGlyphMode(OutputEncoding::fromEnvironment(getenv('QMX_ASCII')));
@@ -218,6 +219,7 @@ final class Application extends BaseApplication
             return $this->refusalPresenter->unhandled($output, $this->invocationFormat, $e);
         } finally {
             $this->memoryHint?->unbind();
+            $this->refusalPresenter->endInvocation();
         }
     }
 

@@ -118,6 +118,7 @@ final class BaselineCleanupCommand extends BaselineCommand
 
         return $this->withPreparedTarget(
             $document->target,
+            $output,
             fn(PreparedTarget $prepared, ?StagedSignalGuard $guard): int => $this->cleanupPrepared($input, $output, $written, $document, $prepared, $guard),
         );
     }

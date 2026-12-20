@@ -13,8 +13,11 @@ use Symfony\Component\Console\Output\OutputInterface;
 /** Keeps every diagnostic caller on the owner's publication mode. */
 final readonly class GlyphOutput implements OutputInterface
 {
-    /** @param Closure(): GlyphMode $mode */
-    public function __construct(private OutputInterface $output, private Closure $mode) {}
+    /**
+     * @param Closure(): GlyphMode $mode
+     * @param (Closure(): bool)|null $permitted
+     */
+    public function __construct(private OutputInterface $output, private Closure $mode, private ?Closure $permitted = null) {}
 
     /**
      * @param string|iterable<mixed> $messages
@@ -24,6 +27,9 @@ final readonly class GlyphOutput implements OutputInterface
     public function write(string|iterable $messages, bool $newline = false, int $options = 0): void
     {
         foreach (is_iterable($messages) ? $messages : [$messages] as $message) {
+            if ($this->permitted !== null && !($this->permitted)()) {
+                return;
+            }
             $published = \is_string($message) ? ProseText::publish($message, ($this->mode)())->body : $message;
             $this->output->write([$published], $newline, $options);
         }

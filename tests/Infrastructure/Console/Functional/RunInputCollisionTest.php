@@ -147,6 +147,133 @@ final class RunInputCollisionTest extends TestCase
         yield 'check report appended to a source, with a colliding profile' => [['check', '--format=json', '--profile=composer.json'], 'src/Source.php', 'source file "src/Source.php"'];
     }
 
+    /** @return iterable<string, array{string, string, string}> */
+    public static function explicitDescriptors(): iterable
+    {
+        foreach (['php://stdout', 'php://fd/1', '/dev/fd/1'] as $target) {
+            foreach (['src/Source.php', 'Alias.php', 'composer.json', 'qmx.yaml'] as $file) {
+                yield "{$target} over {$file}" => [$target, $file, '>>'];
+            }
+        }
+        yield 'stderr over source' => ['php://stderr', 'src/Source.php', '2>>'];
+        yield 'third descriptor over source' => ['/dev/fd/3', 'Alias.php', '3>>'];
+    }
+
+    #[Test]
+    #[DataProvider('explicitDescriptors')]
+    public function itKeepsTheRefusalAndVerboseDiagnosticsOffRedirectedInputs(string $target, string $file, string $redirect): void
+    {
+        $run = ChildProcess::run([
+            '/bin/sh', '-c', 'file=$1; shift; exec "$@" ' . $redirect . ' "$file"', 'sh', $file,
+            \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', 'check', '--format=json', '-vv',
+            '--workers=0', '--no-cache', '--output=' . $target,
+        ], $this->directory);
+
+        self::assertSame(3, $run['exitCode'], $run['stdout'] . $run['stderr']);
+        self::assertStringContainsString('same input target', $redirect === '>>' ? $run['stderr'] : $run['stdout']);
+        self::assertSame("paths: [src]\n", file_get_contents('qmx.yaml'));
+        $this->assertInputsIntact();
+    }
+
+    #[Test]
+    public function itKeepsANamedReportAvailableWhenBothStandardStreamsAreAnInput(): void
+    {
+        $run = ChildProcess::run([
+            '/bin/sh', '-c', 'exec "$@" >>Alias.php 2>&1', 'sh',
+            \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', 'check', '--format=json', '-vv',
+            '--workers=0', '--no-cache', '--output=report.json',
+        ], $this->directory);
+
+        $this->assertInputsIntact();
+        self::assertSame(0, $run['exitCode']);
+        self::assertStringContainsString('"summary"', (string) file_get_contents('report.json'));
+    }
+
+    #[Test]
+    public function itKeepsBothChannelsSilentOnMergedInputCollision(): void
+    {
+        $run = ChildProcess::run([
+            '/bin/sh', '-c', 'exec "$@" >>composer.json 2>&1', 'sh',
+            \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', 'check', '--format=json', '-vv',
+            '--workers=0', '--no-cache', '--output=php://stdout',
+        ], $this->directory);
+
+        self::assertSame(3, $run['exitCode']);
+        $this->assertInputsIntact();
+    }
+
+    /** @return iterable<string, array{string, list<string>, string}> */
+    public static function earlyRefusals(): iterable
+    {
+        yield 'Finding before Check runtime' => ['check', ['src', '--format=json', '--output=result'], "rules:\n  architecture.unassigned-class:\n    mode: error\n"];
+        foreach (['check', 'graph:export'] as $command) {
+            yield "{$command} invalid path" => [$command, ['src', 'missing', '--format=json'], ''];
+            yield "{$command} discovery" => [$command, ['vendor', '--output=result'], ''];
+        }
+    }
+
+    /** @param list<string> $arguments */
+    #[Test]
+    #[DataProvider('earlyRefusals')]
+    public function itProtectsBothChannelsBeforeDiscoveryAndValidation(string $command, array $arguments, string $extra): void
+    {
+        mkdir('vendor');
+        $original = "paths: [src]\n" . $extra;
+        file_put_contents('qmx.yaml', $original);
+        foreach (['>>qmx.yaml 2>safe', '>safe 2>>qmx.yaml'] as $redirect) {
+            $run = ChildProcess::run([
+                '/bin/sh', '-c', 'exec "$@" ' . $redirect, 'sh',
+                \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', $command, ...$arguments, '--workers=0', '--no-cache',
+            ], $this->directory);
+            self::assertSame($original, file_get_contents('qmx.yaml'), $redirect);
+            self::assertSame(3, $run['exitCode'], (string) file_get_contents('safe'));
+            self::assertFileDoesNotExist('result');
+            if ($extra !== '' || \in_array('missing', $arguments, true)) {
+                self::assertNotSame('', file_get_contents('safe'));
+            }
+        }
+    }
+
+    #[Test]
+    public function itProtectsAnExistingReportBeforeFindingResolutionAndGraphValidation(): void
+    {
+        file_put_contents('result', 'KEEP');
+        link('result', 'alias');
+        file_put_contents('qmx.yaml', "paths: [src]\nrules:\n  architecture.unassigned-class:\n    mode: error\n");
+        foreach (['check', 'graph:export'] as $command) {
+            $args = $command === 'check' ? ['src'] : ['src', '--direction=invalid'];
+            foreach (['>>alias 2>safe', '>safe 2>>alias'] as $redirect) {
+                $run = ChildProcess::run([
+                    '/bin/sh', '-c', 'exec "$@" ' . $redirect, 'sh',
+                    \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', $command, ...$args, '--format=json', '--output=result',
+                ], $this->directory);
+                self::assertSame(3, $run['exitCode']);
+                self::assertSame('KEEP', file_get_contents('result'));
+                self::assertSame('KEEP', file_get_contents('alias'));
+                self::assertNotSame('', file_get_contents('safe'));
+            }
+        }
+    }
+
+    #[Test]
+    public function itKeepsMergedDiagnosticsAvailableForTextRefusalsAndIndependentReports(): void
+    {
+        $command = [
+            '/bin/sh', '-c', 'exec "$@" >combined 2>&1', 'sh',
+            \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', 'check', 'src', '--no-cache', '--workers=0', '--no-progress',
+        ];
+        $text = ChildProcess::run([...$command, 'missing', '--format=text'], $this->directory);
+        self::assertSame(3, $text['exitCode']);
+        self::assertStringContainsString('missing', (string) file_get_contents('combined'));
+        $json = ChildProcess::run([...$command, 'missing', '--format=json'], $this->directory);
+        self::assertSame(3, $json['exitCode']);
+        self::assertSame(3, json_decode((string) file_get_contents('combined'), true, flags: \JSON_THROW_ON_ERROR)['exit_code']);
+        $success = ChildProcess::run([...$command, '--format=json', '--output=result'], $this->directory);
+        self::assertSame(0, $success['exitCode']);
+        self::assertStringContainsString('Report written to', (string) file_get_contents('combined'));
+        self::assertStringContainsString('"summary"', (string) file_get_contents('result'));
+    }
+
     private function assertInputsIntact(): void
     {
         self::assertSame(self::MANIFEST, file_get_contents($this->directory . '/composer.json'));

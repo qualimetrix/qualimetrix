@@ -106,6 +106,115 @@ final class RunTargetCollisionTest extends TestCase
         self::assertSame($original, file_get_contents($baseline));
     }
 
+    /** @return iterable<string, array{string, string, string}> */
+    public static function baselineAliases(): iterable
+    {
+        yield 'explicit stdout' => ['--output', 'php://stdout', '>>baseline.json'];
+        yield 'stderr profile' => ['--profile', '/dev/fd/2', '2>>alias.json'];
+        yield 'third descriptor log' => ['--log-file', 'php://fd/3', '3>>alias.json'];
+    }
+
+    #[Test]
+    #[DataProvider('baselineAliases')]
+    public function itProtectsBaselineIdentitiesAcrossRuntimeSetupAndClaim(string $option, string $target, string $redirect): void
+    {
+        $original = '{"version":15,"generated":"2026-08-05T12:00:00+03:00","scope":["Source.php"],"exclusions":{"patterns":[],"generated":"excluded"},"entries":{}}';
+        file_put_contents('baseline.json', $original);
+        link('baseline.json', 'alias.json');
+        $run = ChildProcess::run([
+            '/bin/sh', '-c', 'exec "$@" ' . $redirect, 'sh', \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx',
+            'check', 'Source.php', '--format=json', '--workers=0', '--no-cache', '-vv',
+            '--baseline=baseline.json', $option . '=' . $target,
+        ], $this->directory);
+
+        self::assertSame($original, file_get_contents('baseline.json'));
+        self::assertSame(3, $run['exitCode'], $run['stdout'] . $run['stderr']);
+        self::assertStringContainsString('--baseline name the same input target', $run['stdout'] . $run['stderr']);
+    }
+
+    #[Test]
+    public function itAcceptsOnlyTheReportOnAnExplicitErrorDescriptor(): void
+    {
+        $run = ChildProcess::run([
+            \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', 'check', 'Source.php', '--format=json',
+            '--workers=0', '--no-cache', '-vv', '--output=php://stderr',
+        ], $this->directory);
+
+        self::assertSame(0, $run['exitCode'], $run['stdout'] . $run['stderr']);
+        self::assertSame('', $run['stdout']);
+        self::assertArrayHasKey('summary', json_decode($run['stderr'], true, flags: \JSON_THROW_ON_ERROR));
+    }
+
+    /** @return iterable<string, array{int, bool}> */
+    public static function inputDescriptors(): iterable
+    {
+        yield 'stdin' => [0, false];
+        yield 'additional descriptor' => [3, false];
+        yield 'redirected stdout' => [1, true];
+        yield 'redirected stderr' => [2, true];
+        yield 'redirected additional descriptor' => [3, true];
+    }
+
+    #[Test]
+    #[DataProvider('inputDescriptors')]
+    public function itRetainsDescriptorInputsUntilLateLogJudgement(int $descriptor, bool $redirect): void
+    {
+        $script = <<<'PHP'
+require $argv[1];
+$targets = new \Qualimetrix\Infrastructure\Console\RunTarget\RunTargets(
+    new \Qualimetrix\Infrastructure\Logging\LoggerFactory(),
+    \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register(),
+);
+$fd = (int) $argv[2];
+if ($argv[3] === 'redirect') {
+    $previous = match ($fd) {
+        1 => STDOUT,
+        2 => STDERR,
+        3 => fopen('Source.php', 'r'),
+    };
+    if ($fd === 3) {
+        // PHP startup can already own fd 3. Locate the descriptor we can close.
+        $source = \Qualimetrix\Core\FileTarget\FileIdentity::fromStat(fstat($previous));
+        while ($fd < 64 && \Qualimetrix\Infrastructure\Console\RunTarget\ProcessStreams::identity($fd)?->sameAs($source) !== true) {
+            ++$fd;
+        }
+        if ($fd === 64) {
+            exit(7);
+        }
+    }
+}
+$targets->assertSeparateFromInputs(['--baseline' => 'php://fd/' . $fd]);
+$targets->judge('--log-file', 'alias.json');
+if (isset($previous)) {
+    // The next open reuses the lowest available descriptor.
+    fclose($previous);
+    $baseline = fopen('baseline.json', 'r');
+    $actual = \Qualimetrix\Infrastructure\Console\RunTarget\ProcessStreams::identity($fd);
+    if ($actual?->sameAs(\Qualimetrix\Core\FileTarget\FileIdentity::fromStat(fstat($baseline))) !== true) {
+        exit(6);
+    }
+}
+try {
+    $targets->claim(static fn(): null => null);
+} catch (\Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal $failure) {
+    fwrite($fd === 2 ? STDOUT : STDERR, $failure->getMessage());
+    exit(3);
+}
+PHP;
+        file_put_contents('baseline.json', 'keep');
+        link('baseline.json', 'alias.json');
+        $setup = $redirect ? '3<&-' : $descriptor . '<baseline.json';
+        $run = ChildProcess::run([
+            '/bin/sh', '-c', 'exec "$@" ' . $setup, 'sh',
+            \PHP_BINARY, '-r', $script, \dirname(__DIR__, 4) . '/vendor/autoload.php', (string) $descriptor,
+            $redirect ? 'redirect' : 'keep',
+        ], $this->directory);
+
+        self::assertSame(3, $run['exitCode'], $run['stderr']);
+        self::assertStringContainsString('--log-file and --baseline name the same input target', $run['stdout'] . $run['stderr']);
+        self::assertSame('keep', file_get_contents('baseline.json'));
+    }
+
     #[Test]
     public function itAllowsTheSameNullDeviceForTwoExplicitDocuments(): void
     {

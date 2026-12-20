@@ -1,10 +1,10 @@
 metric	count
-declarations	1596
-files	1595
+declarations	1608
+files	1607
 semantic_owners	40
-contract_consumer_entries	4154
-exact_dependency_edges	7396
-cross_owner_imports	3903
+contract_consumer_entries	4160
+exact_dependency_edges	7451
+cross_owner_imports	3909
 semantic_owner_layers	40
 singleton_seams	0
 exact_composition_bindings	141

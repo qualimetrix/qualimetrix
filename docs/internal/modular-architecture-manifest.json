@@ -1323,6 +1323,10 @@
         {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Configuration\\InstalledConfigurationSources"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Refusal\\RefusalEnvelope"
         }
       ]
     },
@@ -1525,10 +1529,6 @@
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\DocumentReading\\CanonicalSubjectReader"
         },
         {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\RunTargetClaimLifecycle"
-        },
-        {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\UnassignedClass\\UnassignedClassLayerRequirement"
         },
@@ -1646,10 +1646,6 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\RunTargetClaimLifecycle"
-        },
-        {
-          "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Application\\CommandLoading\\ProductCommandLoader"
         },
         {
@@ -1719,6 +1715,10 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\UnassignedClass\\UnassignedClassLayerRequirement"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Refusal\\RefusalEnvelope"
         }
       ]
     },
@@ -19824,6 +19824,10 @@
       "consumers": [
         {
           "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\ClaimedTargets"
+        },
+        {
+          "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\ProcessStreams"
         },
         {
@@ -19877,6 +19881,18 @@
         {
           "owner": "Analysis.Configuration",
           "source_fqcn": "Qualimetrix\\Analysis\\Configuration\\Loader\\ImportSelection"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Refusal\\AnswerChannel"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\RunInputs"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\TargetIdentity"
         }
       ]
     },
@@ -19941,6 +19957,10 @@
         {
           "owner": "Analysis.Policy.Baseline",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\DocumentAccess\\BaselineLockFailure"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\ClaimedTargets"
         }
       ]
     },
@@ -20082,6 +20102,13 @@
         }
       ]
     },
+    "Qualimetrix\\Core\\FileTarget\\Publication\\CheckedWrite": {
+      "path": "src/Core/FileTarget/Publication/CheckedWrite.php",
+      "kind": "class",
+      "owner": "Core.FileTarget",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Core\\FileTarget\\Publication\\FileReplacement": {
       "path": "src/Core/FileTarget/Publication/FileReplacement.php",
       "kind": "class",
@@ -20142,11 +20169,15 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Terminal\\ReportPublication\\OutputHelper"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\DocumentPublication"
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\RunTargetClaimLifecycle"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\StandardOutput"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\ClaimedTargets"
         }
       ]
     },
@@ -20169,12 +20200,12 @@
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Hook\\HookBackupTransaction"
         },
         {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\RunTargetClaimLifecycle"
-        },
-        {
           "owner": "Infrastructure.Cache",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\CacheLayout"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\DocumentPublication"
         }
       ]
     },
@@ -20206,13 +20237,20 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\TargetCollisions"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\DocumentPublication"
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\RunTargetClaimLifecycle"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\ClaimedTargets"
         }
       ]
+    },
+    "Qualimetrix\\Core\\FileTarget\\Publication\\StagedReplacement": {
+      "path": "src/Core/FileTarget/Publication/StagedReplacement.php",
+      "kind": "class",
+      "owner": "Core.FileTarget",
+      "visibility": "internal",
+      "consumers": []
     },
     "Qualimetrix\\Core\\FileTarget\\Publication\\TargetClaim": {
       "path": "src/Core/FileTarget/Publication/TargetClaim.php",
@@ -20297,10 +20335,6 @@
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\TargetAccess"
         },
         {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\TargetCollisions"
-        },
-        {
           "owner": "Analysis.Policy.Baseline",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\Contract\\BaselineDocument"
         },
@@ -20319,10 +20353,6 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Hook\\HookBackupTransaction"
-        },
-        {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\RunTargetClaimLifecycle"
         },
         {
           "owner": "Infrastructure.Console",
@@ -20347,10 +20377,6 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\TargetAccess"
-        },
-        {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\TargetCollisions"
         },
         {
           "owner": "Analysis.Policy.Baseline",
@@ -20386,19 +20412,19 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\TargetCollisions"
-        },
-        {
-          "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Hook\\HookFileTransaction"
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\RunTargetClaimLifecycle"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Hook\\HookEntryAccess"
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Hook\\HookEntryAccess"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\DocumentPublication"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\ClaimedTargets"
         }
       ]
     },
@@ -20822,15 +20848,11 @@
         },
         {
           "owner": "Core.FileTarget",
-          "source_fqcn": "Qualimetrix\\Core\\FileTarget\\Publication\\PreparedTarget"
+          "source_fqcn": "Qualimetrix\\Core\\FileTarget\\Publication\\StagedReplacement"
         },
         {
           "owner": "Analysis.Policy.Baseline",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\Ceiling\\RecordedRootPresence"
-        },
-        {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\RunTargetClaimLifecycle"
         },
         {
           "owner": "Infrastructure.Cache",
@@ -20887,6 +20909,22 @@
         {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\RemovedNamespaceSurvey"
+        },
+        {
+          "owner": "Core.FileTarget",
+          "source_fqcn": "Qualimetrix\\Core\\FileTarget\\SiblingIdentity"
+        },
+        {
+          "owner": "Core.FileTarget",
+          "source_fqcn": "Qualimetrix\\Core\\FileTarget\\Publication\\ReplacementDestination"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\TargetCollisions"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\TargetIdentity"
         }
       ]
     },
@@ -29083,11 +29121,11 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Refusal\\RefusalPresenter"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\CheckReport\\FormatBinding\\ReportFormatter"
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\CheckReport\\FormatBinding\\ReportFormatter"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Refusal\\RefusalEnvelope"
         }
       ]
     },
@@ -29526,6 +29564,76 @@
       "path": "src/Analysis/Evidence/CircularDependency/Edge/SiteFinding.php",
       "kind": "class",
       "owner": "Analysis.Evidence.CircularDependency",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Core\\FileTarget\\SiblingIdentity": {
+      "path": "src/Core/FileTarget/SiblingIdentity.php",
+      "kind": "class",
+      "owner": "Core.FileTarget",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Core\\FileTarget\\Publication\\ReplacementDestination": {
+      "path": "src/Core/FileTarget/Publication/ReplacementDestination.php",
+      "kind": "class",
+      "owner": "Core.FileTarget",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Console\\Refusal\\AnswerChannel": {
+      "path": "src/Infrastructure/Console/Refusal/AnswerChannel.php",
+      "owner": "Infrastructure.Console",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Console\\Refusal\\RefusalEnvelope": {
+      "path": "src/Infrastructure/Console/Refusal/RefusalEnvelope.php",
+      "owner": "Infrastructure.Console",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Console\\RunTarget\\DocumentPublication": {
+      "path": "src/Infrastructure/Console/RunTarget/DocumentPublication.php",
+      "owner": "Infrastructure.Console",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Console\\RunTarget\\RunInputs": {
+      "path": "src/Infrastructure/Console/RunTarget/RunInputs.php",
+      "owner": "Infrastructure.Console",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Console\\RunTarget\\StandardOutput": {
+      "path": "src/Infrastructure/Console/RunTarget/StandardOutput.php",
+      "owner": "Infrastructure.Console",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Console\\RunTarget\\ClaimedTargets": {
+      "path": "src/Infrastructure/Console/RunTarget/ClaimedTargets.php",
+      "owner": "Infrastructure.Console",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Console\\RunTarget\\TargetIdentity": {
+      "path": "src/Infrastructure/Console/RunTarget/TargetIdentity.php",
+      "owner": "Infrastructure.Console",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Console\\Refusal\\InvocationChannels": {
+      "path": "src/Infrastructure/Console/Refusal/InvocationChannels.php",
+      "owner": "Infrastructure.Console",
+      "kind": "class",
       "visibility": "internal",
       "consumers": []
     }

@@ -175,15 +175,14 @@ final class CheckCommand extends Command
     private function doExecute(InputInterface $input, OutputInterface $output): int
     {
         $this->runtimeConfigurator->resetRunState();
+        $this->runTargetSession->targets()->observeReport($input->getOption('output'));
 
-        // Resolve configuration through pipeline. It refuses an option written
-        // empty, so it runs before anything below reads `--output` as a path.
+        // The pipeline still judges empty options before delivery checks.
         $document = $this->configurationInputAdapter->resolve($input);
 
-        // Refuse an unwritable `--output` before analysis starts. This fast
-        // precheck is not a guarantee because writability can change later.
+        $this->protectRunInputs($input, $document->fileReadAs(...));
+        $resolved = $this->configurationResolvers->resolve($document, $this->runTargetSession->targets()->protectInputs(...));
         $response = $this->reportDelivery->prepare($input, $output, $this->runTargetSession);
-        $resolved = $this->configurationResolvers->resolve($document);
         $runConfiguration = $resolved->run->runConfiguration;
         $findingConfiguration = $resolved->findingConfiguration;
         $findingExclusions = $resolved->findingExclusions;
@@ -210,7 +209,7 @@ final class CheckCommand extends Command
 
         $resolvedScope = $this->checkScopeResolver->resolve($input, $runConfiguration, $document, $output, $findingExclusions);
         $projectionOptions = $resolvedScope->projectionOptions;
-        $this->claimRunTargets($input, $output, $resolved->run->fileReadAs(...));
+        $this->claimRunTargets($output, $resolved->run->fileReadAs(...));
 
         $this->clearCacheIfRequested($input, $output, $resolved->run->cacheConfiguration->directory?->value());
 
@@ -243,17 +242,26 @@ final class CheckCommand extends Command
 
     }
 
-    private function claimRunTargets(InputInterface $input, OutputInterface $output, Closure $inputFileReadAs): void
+    private function protectRunInputs(InputInterface $input, Closure $inputFileReadAs): void
     {
-        $profile = $input->hasOption('profile') ? $input->getOption('profile') : false;
-        if ($profile !== false && $profile !== null && $profile !== true) {
-            $this->runTargetSession->targets()->judge('--profile', CommandLineSpelling::of($profile, '--profile'));
-        }
+        $targets = $this->runTargetSession->targets();
         if (CommandLineSpelling::option($input, 'output') === null) {
-            $this->runTargetSession->targets()->reportOnStandardOutput();
+            $targets->reportOnStandardOutput();
         }
         $baseline = CommandLineSpelling::option($input, 'baseline');
-        $this->runTargetSession->targets()->assertSeparateFromInputs($baseline === null ? [] : ['--baseline' => $baseline]);
+        if ($baseline !== null && !str_contains($baseline, '://') && is_dir($baseline)) {
+            $targets->protectInputs($inputFileReadAs);
+            throw ConfigurationRefusal::aboutBaselineFileDocument($baseline, "Baseline path is not a regular file: {$baseline}");
+        }
+        $targets->protectInputs($inputFileReadAs, $baseline === null ? [] : ['--baseline' => $baseline]);
+        $profile = $input->hasOption('profile') ? $input->getOption('profile') : false;
+        if ($profile !== null && !\is_bool($profile)) {
+            $targets->judge('--profile', CommandLineSpelling::of($profile, '--profile'));
+        }
+    }
+
+    private function claimRunTargets(OutputInterface $output, Closure $inputFileReadAs): void
+    {
         foreach ($this->runTargetSession->targets()->exposureWarnings() as $warning) {
             $this->writeWarning($output, 'Warning: ' . \Symfony\Component\Console\Formatter\OutputFormatter::escape($warning));
         }

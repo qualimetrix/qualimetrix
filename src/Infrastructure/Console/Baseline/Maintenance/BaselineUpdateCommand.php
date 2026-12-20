@@ -97,6 +97,7 @@ final class BaselineUpdateCommand extends BaselineCommand
 
         return $this->withPreparedTarget(
             $document->target,
+            $output,
             fn(PreparedTarget $prepared, ?StagedSignalGuard $guard): int => $this->updatePrepared($input, $output, $baselinePath, $invocation, $prepared, $guard),
         );
     }
