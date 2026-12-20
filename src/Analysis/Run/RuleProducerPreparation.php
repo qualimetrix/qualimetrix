@@ -13,8 +13,11 @@ use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\UnmatchedTypeWarningInterface;
+use Qualimetrix\Analysis\Run\Collection\MatchedSourceVersion;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailure;
 use Qualimetrix\Analysis\Run\FileSetInspection\FileSetInspectionComposite;
+use Qualimetrix\Analysis\Run\FileSetInspection\FileSetSourceRecheck;
 use Qualimetrix\Analysis\Run\FileSetInspection\RuleSelectorProducerGate;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
@@ -122,15 +125,21 @@ final readonly class RuleProducerPreparation
     /**
      * @param list<SplFileInfo> $eligibleFiles
      * @param array<string, RelativePath> $publishedByInput
+     * @param array<string, SourceVersionInterface> $expected
+     * @param array<string, MatchedSourceVersion> $matches
      *
-     * @return list<AnalysisFailure>
+     * @return array{failures: list<AnalysisFailure>, matchedVersions: array<string, string>}
      */
-    public function inspectFiles(array $eligibleFiles, AbsolutePath $projectRoot, array $publishedByInput): array
+    public function inspectFiles(array $eligibleFiles, AbsolutePath $projectRoot, array $publishedByInput, array $expected, array $matches): array
     {
-        return $this->fileSetInspection->inspect(
+        $recheck = FileSetSourceRecheck::begin($expected, $matches);
+        $failures = $this->fileSetInspection->inspect(
             $eligibleFiles,
             $projectRoot,
             $publishedByInput,
+            $recheck,
         );
+
+        return ['failures' => $failures, 'matchedVersions' => $recheck?->remaining() ?? []];
     }
 }

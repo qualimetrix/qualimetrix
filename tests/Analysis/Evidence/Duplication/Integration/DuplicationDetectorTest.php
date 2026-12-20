@@ -12,6 +12,8 @@ use Psr\Log\NullLogger;
 use Qualimetrix\Analysis\Evidence\Duplication\DuplicationDetector;
 use Qualimetrix\Analysis\Evidence\Duplication\DuplicationResultProvider;
 use Qualimetrix\Analysis\Evidence\Duplication\Index\HashIndexBuilder;
+use Qualimetrix\Analysis\Evidence\Duplication\Index\HashIndexBuildResult;
+use Qualimetrix\Analysis\Evidence\Duplication\Index\PackedPosition;
 use Qualimetrix\Analysis\Evidence\Duplication\Index\SaturatingCandidateFilter;
 use Qualimetrix\Analysis\Evidence\Duplication\Matching\DuplicateBlock;
 use Qualimetrix\Analysis\Evidence\Duplication\Matching\DuplicateLocation;
@@ -830,6 +832,25 @@ PHP;
     }
 
     #[Test]
+    public function itRechecksOnlyTheReadSupplyingDuplicateLinesByPublishedPath(): void
+    {
+        $before = "<?php\nfunction same() { return 1; }";
+        $after = "<?php\nfunction same() { return 2; }";
+        $first = $this->createFile('First.php', $before);
+        $second = $this->createFile('Second.php', $before);
+        $reads = [];
+        $observe = static function (string $path, string $bytes) use (&$reads): void {
+            $reads[$path][] = $bytes;
+        };
+        file_put_contents($first->getPathname(), $after);
+        $detector = $this->createDetector(minTokens: 3, minLines: 1);
+        $detector->inspect([$first, $second], AbsolutePath::fromString($this->tmpDir), $observe);
+        self::assertNotEmpty($this->resultProvider->all());
+        ksort($reads);
+        self::assertSame(['First.php' => [$after], 'Second.php' => [$before]], $reads);
+    }
+
+    #[Test]
     public function itRefusesASelectedFileLostBeforeRetokenization(): void
     {
         $gone = $this->createFile('Gone.php', '<?php echo 1;');
@@ -839,9 +860,9 @@ PHP;
         try {
             (new ReflectionMethod(DuplicationDetector::class, 'retokenizeNeeded'))->invoke(
                 $detector,
-                [$gone->getPathname()],
-                [0 => true],
+                new HashIndexBuildResult(['Gone.php'], [$gone->getPathname()], [[PackedPosition::pack(0, 0)]]),
                 AbsolutePath::fromString($this->tmpDir),
+                null,
             );
             self::fail('The missing retokenization source was accepted.');
         } catch (FileSetInspectionFailure $failure) {

@@ -10,9 +10,7 @@ use PhpParser\Comment;
 
 use PhpParser\Comment\Doc;
 use PhpParser\Node;
-use Qualimetrix\Analysis\Finding\Contract\Control\ControlScope;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DeclarationBinding;
-use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DeclarationReach;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveRefusal;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveRefusalReason;
 use Qualimetrix\Analysis\Policy\Inline\Contract\DocumentationRegions;
@@ -21,7 +19,6 @@ use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\SuppressionTarget;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\SuppressionType;
 use Qualimetrix\Analysis\Policy\Inline\Contract\SuppressionSyntax;
 use Qualimetrix\Analysis\Policy\Inline\Threshold\ThresholdOverrideExtractor;
-use Qualimetrix\Core\Symbol\MetricSubject;
 
 /**
  * Extracts suppression tags from docblock comments and regular PHP comments.
@@ -103,12 +100,10 @@ final readonly class SuppressionExtractor
      */
     public function extract(
         Node $node,
-        MetricSubject $subject,
-        ControlScope $controlScope,
-        DeclarationReach $reach,
+        DeclarationBinding $binding,
         Closure $thresholdRead,
     ): array {
-        return $this->extractNode($node, new DeclarationBinding($subject, $controlScope, $reach), self::MODE_FULL, $thresholdRead);
+        return $this->extractNode($node, $binding, self::MODE_FULL, $thresholdRead);
     }
 
     /**

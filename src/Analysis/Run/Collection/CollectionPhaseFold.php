@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Collection;
 
+use LogicException;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Finding\Contract\Threshold\ThresholdOverride;
@@ -11,6 +12,7 @@ use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\Suppression;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Threshold\ThresholdDiagnostic;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionPhaseOutput;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
 use Qualimetrix\Core\Path\RelativePath;
 
 /**
@@ -41,6 +43,12 @@ final class CollectionPhaseFold
     /** @var array<string, list<ThresholdDiagnostic>> */
     private array $thresholdDiagnostics = [];
 
+    /** @var array<string, MatchedSourceVersion> */
+    private array $versionMatches = [];
+
+    /** @param array<string, SourceVersionInterface> $sourceVersions */
+    public function __construct(private readonly array $sourceVersions = []) {}
+
     public function absorb(FileProcessingResult $result): void
     {
         if (!$result->isSuccessful()) {
@@ -50,6 +58,13 @@ final class CollectionPhaseFold
         }
 
         $filePathKey = $result->filePath->value();
+        if ($result->matchedVersion !== null) {
+            $expected = $this->sourceVersions[$filePathKey] ?? null;
+            if ($expected?->key() !== $result->matchedVersion->key) {
+                throw new LogicException('Unexpected version returned for ' . $filePathKey);
+            }
+            $this->versionMatches[$filePathKey] = $result->matchedVersion;
+        }
         $this->analyzedFiles[] = $result->filePath;
         array_push($this->dependencies, ...$result->dependencies());
         array_push($this->classLikeDeclarations, ...$result->classLikeDeclarations());
@@ -66,7 +81,7 @@ final class CollectionPhaseFold
 
     public function output(): CollectionPhaseOutput
     {
-        return new CollectionPhaseOutput(
+        return (new CollectionPhaseOutput(
             $this->analyzedFiles,
             $this->failures,
             $this->classLikeDeclarations,
@@ -74,6 +89,6 @@ final class CollectionPhaseFold
             $this->thresholdOverrides,
             $this->thresholdDiagnostics,
             $this->dependencies,
-        );
+        ))->withVersionMatches($this->versionMatches);
     }
 }

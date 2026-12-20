@@ -27,8 +27,6 @@ use Qualimetrix\Reporting\Publication\PublishedUtf8;
  *
  * Outputs health scores, worst offenders, and findings in a machine-readable
  * format suitable for AI agents, CI pipelines, and programmatic consumption.
- *
- * @qmx-threshold coupling.cbo warning=21 -- This publication adapter composes health, ranking, finding and invocation projections; separating the format composition transfers the same outward vocabulary dependencies.
  */
 final class JsonFormatter implements FormatterInterface, FormatOptionKeysInterface
 {
@@ -55,13 +53,13 @@ final class JsonFormatter implements FormatterInterface, FormatOptionKeysInterfa
         $data = [
             'meta' => ProductIdentity::meta(gmdate('c')),
             'summary' => $this->buildSummary($report, $filteredFindings),
-            'outOfScope' => $this->buildOutOfScope($report->outOfScope),
+            'outOfScope' => $this->buildOutOfScope($report->selection->outOfScope),
             'coverage' => $report->coverage?->toArray(),
             'projectScope' => $report->projectScope?->toArray(),
             'configurationDiagnostics' => $report->configurationDiagnostics,
             'abstentions' => $this->populationDocument($report),
             ...$this->metricSections($report, $context, $topN),
-            'violations' => $this->findingSection->format($outputFindings, $context, $report->fileNamespaces),
+            'violations' => $this->formatViolations($outputFindings, $context, $report),
             'violationsMeta' => [
                 'total' => \count($filteredFindings),
                 'shown' => \count($outputFindings),
@@ -75,7 +73,7 @@ final class JsonFormatter implements FormatterInterface, FormatOptionKeysInterfa
             $data['violationGroups'] = $this->buildFindingGroups(
                 $outputFindings,
                 $context,
-                $report->fileNamespaces,
+                $report,
             );
         }
 
@@ -186,13 +184,17 @@ final class JsonFormatter implements FormatterInterface, FormatOptionKeysInterfa
         foreach ($issues as $rank => $issue) {
             $finding = $issue->finding;
             $record = $this->findingSection->formatFinding($finding, $context, $report->fileNamespaces);
-            $result[] = [
+            $ranked = [
                 'rank' => $rank + 1,
                 'impactScore' => round($issue->impactScore, 2),
                 'coupling.class-rank-share' => $issue->classRankShare !== null ? round($issue->classRankShare, 4) : null,
                 'debtMinutes' => $issue->debtMinutes,
                 ...$record,
             ];
+            if ($report->selection->changedSites->contains($finding)) {
+                $ranked['changed'] = true;
+            }
+            $result[] = $ranked;
         }
 
         return $result;
@@ -211,7 +213,7 @@ final class JsonFormatter implements FormatterInterface, FormatOptionKeysInterfa
      */
     private function buildSummary(Report $report, array $filteredFindings): array
     {
-        if ($report->outOfScope !== null) {
+        if ($report->selection->outOfScope !== null) {
             $errorCount = 0;
             $warningCount = 0;
             $infoCount = 0;
@@ -268,22 +270,39 @@ final class JsonFormatter implements FormatterInterface, FormatOptionKeysInterfa
     }
 
     /**
+     * @param list<Finding> $findings
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function formatViolations(array $findings, FormatterContext $context, Report $report): array
+    {
+        $records = $this->findingSection->format($findings, $context, $report->fileNamespaces);
+        foreach ($findings as $index => $finding) {
+            if ($report->selection->changedSites->contains($finding)) {
+                $records[$index]['changed'] = true;
+            }
+        }
+
+        return $records;
+    }
+
+    /**
      * Builds grouped finding structure sorted by count descending.
      *
      * @param list<Finding> $findings Already limited findings
      *
      * @return array<string, array{count: int, violations: list<array<string, mixed>>}>
      */
-    private function buildFindingGroups(array $findings, FormatterContext $context, \Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex $fileNamespaces): array
+    private function buildFindingGroups(array $findings, FormatterContext $context, Report $report): array
     {
-        $groups = FindingSorter::group($findings, $context->groupBy, $fileNamespaces);
+        $groups = FindingSorter::group($findings, $context->groupBy, $report->fileNamespaces);
 
         $result = [];
 
         foreach ($groups as $key => $groupFindings) {
             $result[SourceBytes::escape($key)] = [
                 'count' => \count($groupFindings),
-                'violations' => $this->findingSection->format($groupFindings, $context, $fileNamespaces),
+                'violations' => $this->formatViolations($groupFindings, $context, $report),
             ];
         }
 

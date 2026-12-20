@@ -124,10 +124,10 @@ final class HtmlFormatter implements FormatterInterface, FormatOptionKeysInterfa
             $rendered = str_replace('<body>', '<body>' . $banner, $rendered);
         }
 
-        if ($report->outOfScope !== null && $report->outOfScope->total() > 0) {
+        if ($report->selection->outOfScope !== null && $report->selection->outOfScope->total() > 0) {
             $rendered = str_replace('<body>', '<body>' . \sprintf(
                 '<div role="status" data-qmx-drill-down="out-of-scope" style="padding:12px;background:#78350f;color:#fff">%s</div>',
-                htmlspecialchars($report->outOfScope->describe(), \ENT_QUOTES),
+                htmlspecialchars($report->selection->outOfScope->describe(), \ENT_QUOTES),
             ), $rendered);
         }
 

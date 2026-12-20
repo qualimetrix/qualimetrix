@@ -168,6 +168,7 @@ final class SuppressionCompositionBuilderTest extends TestCase
             reference: 'main..HEAD',
             projectRoot: \Qualimetrix\Core\Path\AbsolutePath::fromString(sys_get_temp_dir()),
             includeParentNamespaces: true,
+            paths: [],
         ));
 
         $composition = $this->builder->build(

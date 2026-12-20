@@ -11,9 +11,9 @@ use Psr\Log\AbstractLogger;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Git\ChangeListing\ChangedFile;
 use Qualimetrix\Infrastructure\Git\ChangeListing\ChangeStatus;
+use Qualimetrix\Infrastructure\Git\ChangeListing\NameStatusRecord;
 use Qualimetrix\Infrastructure\Git\GitClient;
 use Qualimetrix\Infrastructure\Git\ReportingGitScopeQuery;
-use Qualimetrix\Reporting\FindingProjection\Contract\GitScopeRequest;
 use ReflectionMethod;
 use RuntimeException;
 use Stringable;
@@ -112,11 +112,9 @@ final class GitStatusCoverageTest extends TestCase
         );
         self::assertSame(ChangeStatus::TypeChanged, $changed[0]->status);
 
-        $result = (new ReportingGitScopeQuery())->resolve(new GitScopeRequest(
-            'staged',
-            AbsolutePath::fromString($this->repoRoot),
-            true,
-        ));
+        $root = AbsolutePath::fromString($this->repoRoot);
+        $comparison = (new GitClient($root))->compare('staged');
+        $result = (new ReportingGitScopeQuery())->resolve($comparison->request($root));
         self::assertSame(['a.php'], $result->paths);
         self::assertSame([], $result->namespaces, 'the link target must not supply namespace scope');
     }
@@ -170,7 +168,7 @@ final class GitStatusCoverageTest extends TestCase
 
         $parse = new ReflectionMethod($client, 'parseNameStatus');
         /** @var list<ChangedFile> $changed */
-        $changed = $parse->invoke($client, "X\0strange.php\0");
+        $changed = $parse->invoke($client, NameStatusRecord::parseStream("X\0strange.php\0"));
 
         self::assertSame([], $changed);
 

@@ -35,9 +35,11 @@ use Qualimetrix\Reporting\Contract\Formatting\GroupBy;
 use Qualimetrix\Reporting\Contract\Formatting\ReportRunFacts;
 use Qualimetrix\Reporting\Contract\Report\Report;
 use Qualimetrix\Reporting\Contract\Report\ReportHealth;
+use Qualimetrix\Reporting\Contract\Report\ReportSelection;
 use Qualimetrix\Reporting\Coverage\ReportCoverage;
 use Qualimetrix\Reporting\DrillDown\FindingFilter;
 use Qualimetrix\Reporting\DrillDown\OutOfScopeFindings;
+use Qualimetrix\Reporting\FindingProjection\Contract\ChangedSites;
 use Qualimetrix\Reporting\Formatter\Json\JsonFindingSection;
 use Qualimetrix\Reporting\Formatter\Json\JsonFormatter;
 use Qualimetrix\Reporting\Formatter\Json\JsonHealthSection;
@@ -285,6 +287,38 @@ final class JsonFormatterTest extends TestCase
         $byOccurrence = array_column($data['violations'], 'view', 'occurrence');
         foreach ($data['topIssues'] as $issue) {
             self::assertSame($issue['view'], $byOccurrence[$issue['occurrence']]);
+        }
+    }
+
+    #[Test]
+    public function itMarksPreciseSitesAfterIndependentViolationAndRankingLimits(): void
+    {
+        $file = RelativePath::fromString('src/Edges.php');
+        $symbol = SymbolPath::forClass('App', 'Edges');
+        $findings = [];
+        $ranked = [];
+        foreach ([9, 10, 11] as $line) {
+            $finding = self::finding(new Location($file, $line, precise: true), $symbol, 'complexity.ccn', 'complexity.ccn', 'Repeated', Severity::Warning);
+            $findings[] = $finding;
+            $ranked[] = new RankedIssue($finding, 20 - $line, null, 5, 3);
+        }
+        $builder = ReportBuilder::create()->addFindings($findings);
+        $health = new ReportHealth(topIssues: $ranked);
+        $report = $builder->build(changedSites: new ChangedSites(['src/Edges.php' => [[10, 11]]]))->withHealth($health);
+        foreach ([[1, 2], [2, 1]] as [$limit, $top]) {
+            $context = new FormatterContext(groupBy: GroupBy::File, detailLimit: $limit, topIssuesLimit: $top);
+            $data = json_decode($this->formatter->format($report, $context)->body, true, flags: \JSON_THROW_ON_ERROR);
+            self::assertSame($data['violations'], $data['violationGroups']['src/Edges.php']['violations']);
+            self::assertSame(3, $data['violationsMeta']['total']);
+            foreach (['violations' => $limit, 'topIssues' => $top] as $section => $count) {
+                self::assertSame(range(9, 8 + $count), array_column($data[$section], 'line'));
+                self::assertArrayNotHasKey('changed', $data[$section][0]);
+                if ($count === 2) {
+                    self::assertTrue($data[$section][1]['changed']);
+                }
+            }
+            $plain = $this->formatter->format($builder->build()->withHealth($health), $context)->body;
+            self::assertStringNotContainsString('"changed"', $plain);
         }
     }
 
@@ -984,7 +1018,7 @@ final class JsonFormatterTest extends TestCase
             filesAnalyzed: 3,
             filesSkipped: 0,
             duration: 0.1,
-            outOfScope: new OutOfScopeFindings(1, 0, 0),
+            selection: new ReportSelection(outOfScope: new OutOfScopeFindings(1, 0, 0)),
             health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(debtPer1kLoc: 5.4),
         );
 

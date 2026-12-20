@@ -7,6 +7,7 @@ namespace Qualimetrix\Infrastructure\Parallel\Strategy;
 use Psr\Log\LoggerInterface;
 
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\ExecutionStrategyInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\StrategySelectorInterface;
 use Qualimetrix\Core\Path\AbsolutePath;
@@ -47,9 +48,12 @@ final class StrategySelector implements StrategySelectorInterface
      * - collection mode (automatic declaration collection stays in-process)
      * - projectRoot (required for parallel processing)
      * - cacheDir (optional, for AST caching in workers)
+     *
+     * @param array<string, SourceVersionInterface> $sourceVersions
      */
-    public function select(AbsolutePath $projectRoot, CollectionMode $mode = CollectionMode::Full): ExecutionStrategyInterface
+    public function select(AbsolutePath $projectRoot, CollectionMode $mode = CollectionMode::Full, array $sourceVersions = []): ExecutionStrategyInterface
     {
+        $this->amphpStrategy->setSourceVersions([]);
         $requestedWorkers = $this->configurationStore->current()->workers;
         $cacheDirectory = $this->cacheOpener->open();
 
@@ -116,6 +120,8 @@ final class StrategySelector implements StrategySelectorInterface
                 'cacheEnabled' => $cacheDirectory !== null,
             ],
         );
+
+        $this->amphpStrategy->setSourceVersions($sourceVersions);
 
         return $this->amphpStrategy;
     }

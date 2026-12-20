@@ -29,6 +29,7 @@ use Qualimetrix\Reporting\Contract\Formatting\GroupBy;
 use Qualimetrix\Reporting\Contract\Formatting\ReportRunFacts;
 use Qualimetrix\Reporting\Contract\Report\Report;
 use Qualimetrix\Reporting\Contract\Report\ReportHealth;
+use Qualimetrix\Reporting\Contract\Report\ReportSelection;
 use Qualimetrix\Reporting\Coverage\ReportCoverage;
 use Qualimetrix\Reporting\DrillDown\FindingFilter;
 use Qualimetrix\Reporting\DrillDown\OutOfScopeFindings;
@@ -1410,7 +1411,7 @@ final class SummaryFormatterTest extends TestCase
             filesAnalyzed: $report->filesAnalyzed,
             filesSkipped: $report->filesSkipped,
             duration: $report->duration,
-            outOfScope: OutOfScopeFindings::between($report->findings, $selected),
+            selection: new ReportSelection(outOfScope: OutOfScopeFindings::between($report->findings, $selected)),
             health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary($report->healthScores, $report->worstNamespaces, $report->worstClasses), techDebtMinutes: $report->techDebtMinutes),
         );
     }

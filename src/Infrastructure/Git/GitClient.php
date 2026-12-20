@@ -10,6 +10,12 @@ use Psr\Log\NullLogger;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Git\ChangeListing\ChangedFile;
 use Qualimetrix\Infrastructure\Git\ChangeListing\NameStatusListing;
+use Qualimetrix\Infrastructure\Git\ChangeListing\NameStatusRecord;
+use Qualimetrix\Infrastructure\Git\Comparison\ChangedPaths;
+use Qualimetrix\Infrastructure\Git\Comparison\DiffEndpoints;
+use Qualimetrix\Infrastructure\Git\Comparison\DiffObservation;
+use Qualimetrix\Infrastructure\Git\Comparison\GitComparison;
+use Qualimetrix\Infrastructure\Git\Comparison\SiteCandidates;
 use RuntimeException;
 use Symfony\Component\Process\Exception\ProcessFailedException;
 use Symfony\Component\Process\Process;
@@ -54,16 +60,31 @@ final class GitClient
      */
     public function getChangedFiles(string $scope): array
     {
-        $this->validateScope($scope);
-        $scope = self::completedRange($scope);
+        $endpoints = $this->validateScope($scope);
 
-        return match (true) {
-            $scope === 'staged' => $this->getStagedFiles(),
-            $scope === 'HEAD' => $this->getUncommittedFiles(),
-            str_contains($scope, '...') => $this->getThreeDotDiff($scope),
-            str_contains($scope, '..') => $this->getTwoDotDiff($scope),
-            default => $this->getDiffFrom($scope),
-        };
+        return $this->parseNameStatus($this->listing($endpoints));
+    }
+
+    public function compare(string $scope, GitReportOptions $options = new GitReportOptions()): GitComparison
+    {
+        $endpoints = $this->validateScope($scope);
+        $listing = $this->listing($endpoints);
+        $files = $this->parseNameStatus($listing);
+        $root = $this->gitToplevel();
+        if (!$options->movement && !$options->lines) {
+            return new GitComparison($root, $endpoints, $files, null, [], $options);
+        }
+
+        $paths = ChangedPaths::listed($listing);
+        $observation = new DiffObservation($root, $endpoints);
+        $pairs = $options->movement ? $observation->read() : null;
+        if ($pairs !== null && !$paths->agreesWith($pairs)) {
+            $pairs = null;
+        }
+
+        $sites = $options->lines ? SiteCandidates::read($paths, $observation, $pairs, $this->logger) : [];
+
+        return new GitComparison($root, $endpoints, $files, $pairs, $sites, $options);
     }
 
     /**
@@ -75,55 +96,20 @@ final class GitClient
      * failed in a repository with no commits, and a range of three or more
      * endpoints, whose parts each resolve while the range as a whole does not.
      *
-     * `staged` is the one scope with nothing to resolve: `git diff --cached`
+     * `staged` permits an unborn branch: `git diff --cached`
      * compares against the empty tree when there is no HEAD, which is a
      * correct answer rather than a failure.
      */
-    public function validateScope(string $scope): void
+    public function validateScope(string $scope): DiffEndpoints
     {
         $this->assertInsideWorkTree();
-        $scope = self::completedRange($scope);
 
-        if ($scope === 'staged') {
-            return;
-        }
-
-        $separator = str_contains($scope, '...') ? '...' : (str_contains($scope, '..') ? '..' : null);
-        $references = $separator === null ? [$scope] : explode($separator, $scope);
-
-        if ($separator === null) {
-            // `<ref>` is shorthand for `<ref>..HEAD`, and `HEAD` is asked for
-            // on its own; either way HEAD is part of what reaches git.
-            $references = array_values(array_unique([...$references, 'HEAD']));
-        } elseif (\count($references) !== 2) {
-            throw GitScopeRefusedException::notATwoEndpointRange($scope, \count($references));
-        }
-
-        foreach ($references as $reference) {
-            $this->assertCommitReference($reference);
-        }
+        return DiffEndpoints::resolve($scope, fn(string $ref): string => $this->commitId($ref, $scope));
     }
 
-    private static function completedRange(string $scope): string
+    private function commitId(string $reference, string $scope): string
     {
-        $separator = str_contains($scope, '...') ? '...' : (str_contains($scope, '..') ? '..' : null);
-        if ($separator === null) {
-            return $scope;
-        }
-
-        $references = explode($separator, $scope);
-        if (\count($references) !== 2) {
-            return $scope;
-        }
-
-        return ($references[0] === '' ? 'HEAD' : $references[0])
-            . $separator
-            . ($references[1] === '' ? 'HEAD' : $references[1]);
-    }
-
-    private function assertCommitReference(string $reference): void
-    {
-        if ($reference === '') {
+        if ($reference === '' || str_starts_with($reference, '-')) {
             throw new UnresolvedGitReferenceException($reference);
         }
 
@@ -143,11 +129,28 @@ final class GitClient
         );
         $process->run();
 
-        if ($process->isSuccessful()) {
-            return;
+        $id = trim($process->getOutput());
+        if ($process->isSuccessful() && preg_match('/\A[0-9a-f]{40}(?:[0-9a-f]{24})?\z/', $id) === 1) {
+            return $id;
+        }
+        if ($scope === 'staged' && !$process->isSuccessful() && $this->unbornBranch()) {
+            // Pin the empty tree even if another process creates HEAD between reads.
+            return trim($this->exec(['git', 'hash-object', '-t', 'tree', '--stdin']));
         }
 
         throw new UnresolvedGitReferenceException($reference, trim($process->getErrorOutput()));
+    }
+
+    private function unbornBranch(): bool
+    {
+        $symbolic = $this->process(['git', 'symbolic-ref', '--quiet', 'HEAD']);
+        $symbolic->run();
+        $branch = trim($symbolic->getOutput());
+        if (!$symbolic->isSuccessful() || !str_starts_with($branch, 'refs/heads/')) {
+            return false;
+        }
+
+        return $this->process(['git', 'show-ref', '--verify', '--quiet', $branch])->run() === 1;
     }
 
     /**
@@ -170,56 +173,12 @@ final class GitClient
         throw new NotAGitRepositoryException();
     }
 
-    /**
-     * Gets staged files (files in the index).
-     *
-     * @return list<ChangedFile>
-     */
-    private function getStagedFiles(): array
+    /** @return list<NameStatusRecord> */
+    private function listing(DiffEndpoints $endpoints): array
     {
-        return $this->parseNameStatus($this->diff(['--cached', '--name-status', '-z'], 'staged'));
-    }
+        $output = $this->diff(['--name-status', '-z', ...$endpoints->arguments, '--'], $endpoints->scope);
 
-    /**
-     * Gets uncommitted files (changes in working tree vs HEAD).
-     *
-     * @return list<ChangedFile>
-     */
-    private function getUncommittedFiles(): array
-    {
-        return $this->parseNameStatus($this->diff(['--name-status', '-z', 'HEAD'], 'HEAD'));
-    }
-
-    /**
-     * Gets files changed in two-dot diff (ref1..ref2).
-     *
-     * @return list<ChangedFile>
-     */
-    private function getTwoDotDiff(string $range): array
-    {
-        return $this->parseNameStatus($this->diff(['--name-status', '-z', $range], $range));
-    }
-
-    /**
-     * Gets files changed in three-dot diff (ref1...ref2 - changes since merge-base).
-     *
-     * @return list<ChangedFile>
-     */
-    private function getThreeDotDiff(string $range): array
-    {
-        return $this->parseNameStatus($this->diff(['--name-status', '-z', $range], $range));
-    }
-
-    /**
-     * Gets files changed from ref to HEAD (shorthand: ref → ref..HEAD).
-     *
-     * @return list<ChangedFile>
-     */
-    private function getDiffFrom(string $ref): array
-    {
-        return $this->parseNameStatus(
-            $this->diff(['--name-status', '-z', \sprintf('%s..HEAD', $ref)], $ref),
-        );
+        return NameStatusRecord::parseStream($output);
     }
 
     /**
@@ -231,11 +190,13 @@ final class GitClient
     }
 
     /**
+     * @param list<NameStatusRecord> $listing
+     *
      * @return list<ChangedFile>
      */
-    private function parseNameStatus(string $output): array
+    private function parseNameStatus(array $listing): array
     {
-        return NameStatusListing::changedFiles($output, $this->projectRoot, $this->gitToplevel(...), $this->logger);
+        return NameStatusListing::changedFiles($listing, $this->projectRoot, $this->gitToplevel(...), $this->logger);
     }
 
     /**

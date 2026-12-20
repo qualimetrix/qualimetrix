@@ -20,6 +20,7 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
 use Qualimetrix\Reporting\Contract\Formatting\GroupBy;
 use Qualimetrix\Reporting\Contract\Report\Report;
+use Qualimetrix\Reporting\Contract\Report\ReportSelection;
 use Qualimetrix\Reporting\Coverage\CoverageFailure;
 use Qualimetrix\Reporting\Coverage\ReportCoverage;
 use Qualimetrix\Reporting\FindingProjection\InertSuppressor;
@@ -207,7 +208,7 @@ final class SuppressedFormatterTest extends TestCase
             filesSkipped: 1,
             duration: 0.0,
             coverage: new ReportCoverage(2, 1, 0, 1, [new CoverageFailure('src/Bad.php', 'parse', 'Syntax error')]),
-            suppressionComposition: new SuppressionComposition([]),
+            selection: new ReportSelection(suppressionComposition: new SuppressionComposition([])),
         );
 
         $coverage = $this->decode((new SuppressedFormatter())->format($report, new FormatterContext())->body)['coverage'];
@@ -225,7 +226,7 @@ final class SuppressedFormatterTest extends TestCase
             filesAnalyzed: 0,
             filesSkipped: 0,
             duration: 0.0,
-            suppressionComposition: $composition,
+            selection: new ReportSelection(suppressionComposition: $composition),
         );
 
         return (new SuppressedFormatter())->format($report, new FormatterContext())->body;

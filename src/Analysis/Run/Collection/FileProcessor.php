@@ -8,7 +8,6 @@ use LogicException;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\CallableMetricsProviderInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\ClassMetricsProviderInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\CollectionOutput;
-
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\FileMeasurementCollectorInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\NamespaceMetricProviderInterface;
@@ -17,11 +16,11 @@ use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingFailureKind;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessorInterface;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\SuccessfulFileProcessing;
 use Qualimetrix\Core\Ast\FileParserInterface;
 use Qualimetrix\Core\Ast\ParseException;
 use Qualimetrix\Core\Path\AbsolutePath;
-use Qualimetrix\Core\Path\PathFactory;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use SplFileInfo;
@@ -66,16 +65,13 @@ final class FileProcessor implements FileProcessorInterface
         $this->projectRoot = $projectRoot;
     }
 
-    public function process(SplFileInfo $file): FileProcessingResult
+    public function process(SplFileInfo $file, ?SourceVersionInterface $version = null): FileProcessingResult
     {
         if ($this->projectRoot === null) {
             throw new LogicException('projectRoot must be set via setProjectRoot() before process()');
         }
 
-        $relativePath = PathFactory::published(
-            PathFactory::fromCliArgument($file->getPathname(), $this->projectRoot),
-            $this->projectRoot,
-        );
+        $relativePath = $this->sourceReader->publishedPath($file, $this->projectRoot);
 
         $source = $this->sourceReader->read($file);
         if ($source instanceof UnreadableSource) {
@@ -85,28 +81,17 @@ final class FileProcessor implements FileProcessorInterface
         try {
             $payload = $this->measure($file, $relativePath, $source);
         } catch (ParseException $e) {
-            return self::parseFailure($relativePath, $e->getMessage());
+            return FileProcessingResult::failure($relativePath, $e->getMessage(), FileProcessingFailureKind::Parse);
         }
 
-        return FileProcessingResult::success(filePath: $relativePath, payload: $payload, mode: $this->mode);
+        return FileProcessingResult::fromMeasurement($relativePath, $payload, $this->mode, $version, $source);
     }
 
-    private static function parseFailure(RelativePath $filePath, string $error): FileProcessingResult
-    {
-        return FileProcessingResult::failure(
-            filePath: $filePath,
-            error: $error,
-            kind: FileProcessingFailureKind::Parse,
-        );
-    }
-
-    /** The AST and source are released before cycle collection. */
+    /** The AST is released before cycle collection; the caller retains the source for version matching. */
     private function measure(SplFileInfo $file, RelativePath $relativePath, string $source): SuccessfulFileProcessing
     {
         $ast = $this->parser->parseContent($file, $source);
-        $this->collector->reset();
-        $this->collector->measureSource($source);
-        $output = $this->collectMeasurements($file, $ast, $relativePath);
+        $output = $this->collectMeasurements($file, $relativePath, $source, $ast);
 
         $callableMetrics = $this->extractCallableMetrics($relativePath);
         $classMetrics = $this->extractClassMetrics($relativePath);
@@ -135,9 +120,12 @@ final class FileProcessor implements FileProcessorInterface
     }
 
     /** @param array<\PhpParser\Node> $ast */
-    private function collectMeasurements(SplFileInfo $file, array $ast, RelativePath $filePath): CollectionOutput
+    private function collectMeasurements(SplFileInfo $file, RelativePath $path, string $source, array $ast): CollectionOutput
     {
-        return $this->collector->collect($file, $ast, $filePath);
+        $this->collector->reset();
+        $this->collector->measureSource($source);
+
+        return $this->collector->collect($file, $ast, $path);
     }
 
     /**

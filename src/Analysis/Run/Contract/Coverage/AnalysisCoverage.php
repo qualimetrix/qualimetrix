@@ -92,6 +92,12 @@ final readonly class AnalysisCoverage
         return \count($this->failures);
     }
 
+    /** @return list<RelativePath> Includes directories whose contents could not be enumerated. */
+    public function failurePaths(): array
+    {
+        return self::pathsOf($this->failures);
+    }
+
     /**
      * The analysed files beside the entries the run could not analyse, those
      * that may be a directory whose contents it never saw kept apart, and the

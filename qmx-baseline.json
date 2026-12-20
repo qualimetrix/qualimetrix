@@ -893,12 +893,6 @@
         "magnitudes": [
           17
         ]
-      },
-      {
-        "channel": "coupling.instability",
-        "magnitudes": [
-          0.9523809523809523
-        ]
       }
     ],
     "ns:Qualimetrix\\Analysis\\Policy\\Inline\\Threshold": [
@@ -1228,14 +1222,6 @@
         "channel": "coupling.cbo",
         "magnitudes": [
           23
-        ]
-      }
-    ],
-    "ns:Qualimetrix\\Infrastructure\\Git\\ChangeListing": [
-      {
-        "channel": "health.cohesion",
-        "magnitudes": [
-          45
         ]
       }
     ],

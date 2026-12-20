@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Run\Integration\Pipeline;
 
+use Closure;
 use LogicException;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -70,6 +71,7 @@ use Qualimetrix\Analysis\Run\Contract\Collection\CollectionPhaseOutput;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingFailureKind;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessorInterface;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
 use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailure;
@@ -108,6 +110,7 @@ use Qualimetrix\Infrastructure\Console\RunSetup\Finding\CheckConfigurationResolv
 use Qualimetrix\Infrastructure\Console\RunSetup\Finding\FindingConfigurationPreparation;
 use Qualimetrix\Infrastructure\Console\RunSetup\RuntimeConfigurator;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
+use Qualimetrix\Infrastructure\Git\Comparison\BlobVersion;
 use Qualimetrix\Infrastructure\Parallel\Contract\ParallelConfiguration;
 use Qualimetrix\Infrastructure\Parallel\FileProcessingTaskFactory;
 use Qualimetrix\Infrastructure\Parallel\Runtime\ParallelConfigurationStore;
@@ -152,6 +155,49 @@ final class AnalysisPipelineIntegrationTest extends TestCase
     protected function setUp(): void
     {
         $this->profiler = new ProfileSession();
+    }
+
+    #[Test]
+    public function itWithdrawsOnlyTheChangedCopyAfterAnEditBetweenCollectionAndInspection(): void
+    {
+        $directory = sys_get_temp_dir() . '/qmx-version-recheck-' . bin2hex(random_bytes(8));
+        mkdir($directory);
+        $root = AbsolutePath::fromString($directory)->canonicalize();
+        $source = "<?php\n\$a = 1;\n\$b = 2;\necho \$a + \$b;\n";
+        $first = $directory . '/First.php';
+        file_put_contents($first, $source);
+        file_put_contents($directory . '/Second.php', $source);
+        try {
+            $fixture = \Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis::start($root, [$root], [
+                'only_rules' => ['duplication.clone'],
+                'rules' => ['duplication.clone' => ['min_tokens' => 5, 'min_lines' => 2]],
+            ]);
+            $pipeline = $fixture->container()->get(AnalysisPipelineInterface::class);
+            self::assertInstanceOf(AnalysisPipelineInterface::class, $pipeline);
+            $stable = new BlobVersion(hash('sha1', 'blob ' . \strlen($source) . "\0" . $source));
+            $edited = $this->createMock(SourceVersionInterface::class);
+            $edited->method('key')->willReturn($stable->key());
+            $edited->expects(self::exactly(2))->method('matches')->willReturnCallback(
+                static function (string $bytes) use ($stable, $first, $source): bool {
+                    if ($bytes === $source) {
+                        file_put_contents($first, str_replace('1;', '3;', $source));
+                    }
+
+                    return $stable->matches($bytes);
+                },
+            );
+            $configuration = $fixture->prepared()->runConfiguration;
+            $result = $pipeline->analyze($configuration->withSourceVersions(['First.php' => $edited, 'Second.php' => $stable]));
+            self::assertSame(['Second.php' => $stable->key()], $result->measured->matchedVersions);
+            self::assertSame(2, $result->measured->coverage->analyzedFilesCount());
+            self::assertNotEmpty($result->findings());
+            self::assertSame([], $pipeline->analyze($configuration)->measured->matchedVersions);
+        } finally {
+            if (isset($fixture)) {
+                $fixture->close();
+            }
+            self::removeFixtureDirectory($directory);
+        }
     }
 
     #[Test]
@@ -365,7 +411,7 @@ final class AnalysisPipelineIntegrationTest extends TestCase
                 ++$this->resets;
             }
 
-            public function inspect(array $eligibleFiles, AbsolutePath $projectRoot): void
+            public function inspect(array $eligibleFiles, AbsolutePath $projectRoot, ?Closure $observeSource = null): void
             {
                 if ($this->fail) {
                     throw new FileSetInspectionFailure([[
@@ -1085,9 +1131,17 @@ PHP);
             );
 
             $fresh = self::processWith(new PhpFileParser(), $root, $fixturePath);
-            $miss = self::processWith($cachedParser, $root, $fixturePath);
-            $hit = self::processWith($cachedParser, $root, $fixturePath);
+            $bytes = file_get_contents($fixturePath);
+            self::assertNotFalse($bytes);
+            $version = $this->createMock(SourceVersionInterface::class);
+            $version->expects(self::exactly(2))->method('matches')->with($bytes)->willReturn(true);
+            $version->method('key')->willReturn('cached');
+            $miss = self::processWith($cachedParser, $root, $fixturePath, $version);
+            $hit = self::processWith($cachedParser, $root, $fixturePath, $version);
 
+            self::assertSame('cached', $miss->matchedVersion?->key);
+            self::assertSame('cached', $hit->matchedVersion?->key);
+            self::assertNull($fresh->matchedVersion);
             self::assertSame(1, $inner->parsed, 'the second cached run must not parse');
             self::assertSame(
                 ['8:bound', '8:bound', '12:refused'],
@@ -1111,6 +1165,7 @@ PHP);
         \Qualimetrix\Core\Ast\FileParserInterface $parser,
         AbsolutePath $root,
         string $path,
+        ?SourceVersionInterface $version = null,
     ): \Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult {
         $processor = new FileProcessor(
             $parser,
@@ -1119,7 +1174,7 @@ PHP);
         );
         $processor->setProjectRoot($root);
 
-        return $processor->process(new SplFileInfo($path));
+        return $processor->process(new SplFileInfo($path), $version);
     }
 
     /**
@@ -1431,11 +1486,11 @@ PHP);
                 $this->delegate->setProjectRoot($projectRoot, $mode);
             }
 
-            public function process(SplFileInfo $file): \Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult
+            public function process(SplFileInfo $file, ?SourceVersionInterface $version = null): \Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult
             {
                 ++$this->processCalls;
 
-                return $this->delegate->process($file);
+                return $this->delegate->process($file, $version);
             }
         };
 

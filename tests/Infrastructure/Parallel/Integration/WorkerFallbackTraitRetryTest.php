@@ -11,6 +11,7 @@ use Psr\Log\NullLogger;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\ExecutionStrategyInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\StrategySelectorInterface;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisCoverage;
@@ -87,7 +88,15 @@ final class WorkerFallbackTraitRetryTest extends TestCase
                 },
             );
             $selector->method('select')->willReturn($strategy);
-            $actual = $this->coverage($fixture, CollectionMode::Declarations);
+            $versions = [];
+            foreach (['A.php' => 1, 'B.php' => 2, 'Caller.php' => 3] as $name => $count) {
+                $version = $this->createMock(SourceVersionInterface::class);
+                $version->method('key')->willReturn($name);
+                $version->expects(self::exactly($count))->method('matches')
+                    ->with(file_get_contents($directory . '/' . $name))->willReturn(true);
+                $versions[$name] = $version;
+            }
+            $actual = $this->coverage($fixture, CollectionMode::Declarations, $versions);
             self::assertEquals($reference->failures, $actual->failures);
             self::assertEquals($reference->analyzedFiles, $actual->analyzedFiles);
             self::assertSame([['B.php', 'A.php', 'Caller.php'], ['B.php', 'Caller.php'], ['Caller.php']], $processed);
@@ -104,12 +113,14 @@ final class WorkerFallbackTraitRetryTest extends TestCase
         }
     }
 
-    private function coverage(PreparedAnalysis $fixture, CollectionMode $mode = CollectionMode::Full): AnalysisCoverage
+    /** @param array<string, SourceVersionInterface> $versions */
+    private function coverage(PreparedAnalysis $fixture, CollectionMode $mode = CollectionMode::Full, array $versions = []): AnalysisCoverage
     {
         try {
             $preparation = $fixture->container()->get(RunPreparation::class);
             self::assertInstanceOf(RunPreparation::class, $preparation);
-            [$run] = $preparation->prepare($fixture->prepared()->runConfiguration, $mode);
+            [$run] = $preparation->prepare($fixture->prepared()->runConfiguration->withSourceVersions($versions), $mode);
+            self::assertSame($versions === [] ? [] : ['Caller.php' => 'Caller.php'], $run->matchedVersions);
             return $run->coverage;
         } finally {
             $fixture->close();

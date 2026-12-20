@@ -65,6 +65,55 @@ final class GitMembershipTest extends TestCase
     }
 
     #[Test]
+    public function itMarksOnlyTheAddedC6bSiteIndependentlyOfBaselinePromotion(): void
+    {
+        $repo = self::base('C6bOld');
+        $run = new ControlCaseRun(report: 'git:staged', path: '.');
+        $baseline = $run->capture($repo, 'qmx.yaml');
+        $file = $repo . '/src/Edges.php';
+        self::assertTrue(copy(self::ROOT . 'C6b/src/Edges.php', $file));
+        self::git($repo, 'add', 'src/Edges.php');
+
+        foreach ([null, $baseline] as $input) {
+            $result = $run->run($repo, 'qmx.yaml', $input);
+            self::assertSame($input === null ? 0 : 2, $result->exitCode, $result->stderr);
+            $sites = array_column($result->diagnostics, null, 'line');
+            self::assertCount(2, $sites);
+            self::assertArrayNotHasKey('changed', $sites[9]);
+            self::assertTrue($sites[10]['changed']);
+            self::assertSame(1, substr_count($run->text($repo, 'qmx.yaml', $input), '[new]'));
+        }
+
+        file_put_contents($file, "\n// unstaged\n", \FILE_APPEND);
+        $mismatch = $run->run($repo, 'qmx.yaml', $baseline);
+        self::assertSame(2, $mismatch->exitCode);
+        self::assertCount(2, $mismatch->diagnostics);
+        self::assertSame([], array_column($mismatch->diagnostics, 'changed'));
+        self::assertStringContainsString('Changed lines could not be verified', $mismatch->stderr);
+        $working = (new ControlCaseRun(report: 'git:HEAD', path: '.'))->run($repo, 'qmx.yaml', $baseline);
+        self::assertSame([true], array_column($working->diagnostics, 'changed'));
+    }
+
+    #[Test]
+    public function itMarksHistoricalLinesOnlyWhileTheAnalyzedBytesMatchTheRightCommit(): void
+    {
+        $repo = self::base('C6bOld');
+        $file = $repo . '/src/Edges.php';
+        self::assertTrue(copy(self::ROOT . 'C6b/src/Edges.php', $file));
+        self::git($repo, 'add', 'src/Edges.php');
+        self::git($repo, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '--no-gpg-sign', '-qm', 'Extra site');
+        $range = new ControlCaseRun(report: 'git:HEAD~1..HEAD', rules: [self::CHANNEL]);
+        $matching = $range->run($repo, 'qmx.yaml');
+        self::assertSame([10], array_column(array_filter($matching->diagnostics, static fn(array $row): bool => $row['changed'] ?? false), 'line'));
+
+        file_put_contents($file, "\n// unrelated working change\n", \FILE_APPEND);
+        $different = $range->run($repo, 'qmx.yaml');
+        self::assertSame($matching->findings, $different->findings);
+        self::assertSame([], array_column($different->diagnostics, 'changed'));
+        self::assertStringContainsString('Changed lines could not be verified', $different->stderr);
+    }
+
+    #[Test]
     public function itReportsC6cAsStaleAndNewWithoutAMoveEvent(): void
     {
         $repo = self::base('C6c');
@@ -125,8 +174,9 @@ final class GitMembershipTest extends TestCase
         self::assertTrue(mkdir($repo . '/src', 0o700, true));
         $fixture = self::ROOT . $case;
         self::assertTrue(copy($fixture . '/qmx.yaml', $repo . '/qmx.yaml'));
-        self::assertTrue(copy($fixture . '/src/Subjects.php', $repo . '/src/Subjects.php'));
-        if ($case !== 'C7b') {
+        $source = $case === 'C6bOld' ? 'Edges.php' : 'Subjects.php';
+        self::assertTrue(copy($fixture . '/src/' . $source, $repo . '/src/' . $source));
+        if ($case === 'C6c' || $case === 'C7a') {
             self::assertTrue(copy($fixture . '/before/BillingTariff.php', $repo . '/src/BillingTariff.php'));
         }
         self::git($repo, 'init', '-q', '--template=');

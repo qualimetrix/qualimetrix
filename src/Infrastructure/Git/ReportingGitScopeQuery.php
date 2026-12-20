@@ -8,7 +8,6 @@ use Psr\Log\LoggerInterface;
 
 use Psr\Log\NullLogger;
 use Qualimetrix\Core\Path\AbsolutePath;
-use Qualimetrix\Infrastructure\Git\ChangeListing\ChangedFile;
 use Qualimetrix\Reporting\FindingProjection\Contract\GitScopeQueryInterface;
 use Qualimetrix\Reporting\FindingProjection\Contract\GitScopeRequest;
 use Qualimetrix\Reporting\FindingProjection\Contract\GitScopeResult;
@@ -33,31 +32,22 @@ final readonly class ReportingGitScopeQuery implements GitScopeQueryInterface
      */
     public function resolve(GitScopeRequest $request): GitScopeResult
     {
-        $changedFiles = (new GitClient($request->projectRoot, $this->logger))->getChangedFiles($request->reference);
         $paths = [];
         $namespaces = [];
 
-        foreach ($changedFiles as $file) {
-            if ($file->isDeleted() || !$file->isPhp()) {
-                continue;
+        foreach ($request->paths as $path) {
+            $paths[$path->value()] = true;
+            if ($request->includeParentNamespaces) {
+                $this->indexFileNamespaces($request->projectRoot->joinRelative($path), $namespaces);
             }
-
-            // Path is already project-relative (translated at the git boundary
-            // in ChangedFile::fromGitOutput).
-            $paths[$file->path->value()] = true;
-
-            // Extract namespace from file. Path is project-relative, so join
-            // against the explicit project root (NOT git top-level — the two
-            // differ when the project sits in a git subdirectory).
-            $fullPath = $request->projectRoot->joinRelative($file->path);
-            if (!$request->includeParentNamespaces) {
-                continue;
-            }
-
-            $this->indexFileNamespaces($fullPath, $namespaces);
         }
 
-        return new GitScopeResult(array_keys($paths), array_keys($namespaces));
+        $candidates = array_intersect_key($request->candidates, $paths);
+        if (\count($candidates) !== \count($request->candidates)) {
+            $this->logger->warning('Ignoring changed lines outside the captured Git paths.');
+        }
+
+        return new GitScopeResult(array_keys($paths), array_keys($namespaces), $candidates);
     }
 
     /** @param array<string, true> $namespaces */

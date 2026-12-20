@@ -130,8 +130,8 @@ final class SarifFormatter implements FormatterInterface
             $run = self::withNotification($run, 'note', implode('; ', $report->inheritanceDepth->lines()), 'QMX-INHERITANCE-DEPTH-INCOMPLETE', ['inheritanceDepthOutcomes' => $report->inheritanceDepth->outcomes]);
         }
 
-        if ($report->outOfScope !== null && $report->outOfScope->total() > 0) {
-            $run = self::withNotification($run, 'note', $report->outOfScope->describe(), 'QMX-DRILL-DOWN-OUT-OF-SCOPE', ['identities' => $report->outOfScope->published()['identities']]);
+        if ($report->selection->outOfScope !== null && $report->selection->outOfScope->total() > 0) {
+            $run = self::withNotification($run, 'note', $report->selection->outOfScope->describe(), 'QMX-DRILL-DOWN-OUT-OF-SCOPE', ['identities' => $report->selection->outOfScope->published()['identities']]);
         }
 
         $projectScope = $report->projectScope?->describe();

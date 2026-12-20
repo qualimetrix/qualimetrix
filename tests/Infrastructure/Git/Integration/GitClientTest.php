@@ -9,10 +9,17 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Git\ChangeListing\ChangedFile;
 use Qualimetrix\Infrastructure\Git\ChangeListing\ChangeStatus;
+use Qualimetrix\Infrastructure\Git\ChangeListing\NameStatusRecord;
+use Qualimetrix\Infrastructure\Git\Comparison\BlobVersion;
+use Qualimetrix\Infrastructure\Git\Comparison\ChangedPaths;
+use Qualimetrix\Infrastructure\Git\Comparison\SiteCandidates;
 use Qualimetrix\Infrastructure\Git\GitClient;
+use Qualimetrix\Infrastructure\Git\GitReportOptions;
+use Qualimetrix\Infrastructure\Git\ReportingGitScopeQuery;
 use Qualimetrix\Infrastructure\Git\UnresolvedGitReferenceException;
 use ReflectionMethod;
 use RuntimeException;
@@ -70,6 +77,126 @@ final class GitClientTest extends TestCase
         self::assertInstanceOf(ChangedFile::class, $files[0]); // @phpstan-ignore staticMethod.alreadyNarrowedType
         self::assertSame('test.php', $files[0]->path->value());
         self::assertSame(ChangeStatus::Added, $files[0]->status);
+    }
+
+    #[Test]
+    public function itRefusesADamagedStagedBaseInsteadOfAssumingAnEmptyTree(): void
+    {
+        $this->initGitRepoWithCommit();
+        $this->corruptHeadCommitObject();
+        $client = new GitClient(AbsolutePath::fromString($this->repoRoot));
+        $this->expectException(UnresolvedGitReferenceException::class);
+        $client->validateScope('staged');
+    }
+
+    #[Test]
+    public function itDropsOnlyConflictingLinesWhenTheIndexChangesBetweenObservations(): void
+    {
+        $this->initGitRepoWithCommit();
+        $client = new GitClient(AbsolutePath::fromString($this->repoRoot));
+        foreach (['First', 'Second'] as $name) {
+            file_put_contents($this->repoRoot . '/' . $name . '.php', "<?php\nclass $name {}\n");
+        }
+        $this->exec('git add First.php Second.php');
+        $movement = $client->compare('staged', new GitReportOptions(movement: true))->movement;
+        self::assertNotNull($movement);
+        file_put_contents($this->repoRoot . '/First.php', "<?php\nclass Different {}\n");
+        $this->exec('git add First.php');
+        $patch = $client->compare('staged', new GitReportOptions(lines: true))->sites;
+        self::assertCount(2, $patch);
+        $paths = ChangedPaths::listed([new NameStatusRecord('A', 'First.php', null), new NameStatusRecord('A', 'Second.php', null)]);
+        $logger = self::createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('warning')->with(self::stringContains('1 file'));
+        self::assertSame(['Second.php' => $patch['Second.php']], SiteCandidates::select($paths, array_values($patch), $movement, $logger));
+    }
+
+    #[Test]
+    public function itProjectsTheCapturedListingAfterTheIndexChanges(): void
+    {
+        $this->initGitRepoWithCommit();
+        $root = AbsolutePath::fromString($this->repoRoot);
+        $client = new GitClient($root);
+        $bytes = "<?php\r\nclass Example {}\r\n";
+        file_put_contents($this->repoRoot . '/test.php', $bytes);
+        $this->exec('git -c core.autocrlf=false add test.php');
+        $request = $client->compare('staged', new GitReportOptions(includeParentNamespaces: false, lines: true))->request($root);
+        $version = new BlobVersion($request->candidates['test.php']['version']);
+        self::assertTrue($version->matches($bytes));
+        self::assertFalse($version->matches(str_replace("\r", '', $bytes)));
+        $this->exec('git reset -q HEAD -- test.php');
+        self::assertSame([], $client->getChangedFiles('staged'));
+        self::assertSame(['test.php'], (new ReportingGitScopeQuery())->resolve($request)->paths);
+    }
+
+    #[Test]
+    public function itCapturesTheBlobAndLinesOfEachSelectedRightSide(): void
+    {
+        $this->initGitRepo();
+        $client = new GitClient(AbsolutePath::fromString($this->repoRoot));
+        $file = $this->repoRoot . '/a.php';
+        file_put_contents($file, "<?php\nclass A {}\n");
+        $this->exec('git add a.php');
+        $initial = $client->compare('staged', new GitReportOptions(movement: true, lines: true));
+        self::assertSame(['--cached', $this->execOutput('git hash-object -t tree --stdin')], $initial->endpoints->arguments);
+        self::assertSame([[1, 2]], $initial->sites['a.php']->addedLines);
+        self::assertNotNull($initial->movement);
+        self::assertCount(1, $initial->movement);
+        self::assertNull($initial->movement[0]->left);
+        $this->exec('git commit -qm base');
+        file_put_contents($file, "<?php\nclass B {}\n");
+        $this->exec('git add a.php');
+        $index = trim($this->execOutput('git rev-parse :a.php'));
+        file_put_contents($file, "<?php\nclass A {}\nclass C {}\n");
+        $working = trim($this->execOutput('git hash-object a.php'));
+        self::assertNotSame($index, $working);
+
+        foreach (['staged' => [$index, 2], 'HEAD' => [$working, 3]] as $scope => [$id, $line]) {
+            $comparison = $client->compare($scope, new GitReportOptions(movement: true, lines: true));
+            self::assertNotNull($comparison->movement);
+            self::assertCount(1, $comparison->movement);
+            self::assertSame($id, $comparison->movement[0]->right?->id);
+            self::assertSame($id, $comparison->sites['a.php']->right?->id);
+            self::assertSame([[$line, $line]], $comparison->sites['a.php']->addedLines);
+            self::assertEquals($comparison->sites, $client->compare($scope, new GitReportOptions(lines: true))->sites);
+            self::assertEquals($comparison->movement, $client->compare($scope, new GitReportOptions(movement: true))->movement);
+        }
+
+        $this->exec('git commit -qm staged');
+        foreach (['HEAD^', 'HEAD^..HEAD', 'HEAD^...HEAD', 'HEAD^..'] as $scope) {
+            $comparison = $client->compare($scope, new GitReportOptions(movement: true, lines: true));
+            self::assertSame($index, $comparison->sites['a.php']->right?->id);
+            self::assertSame([[2, 2]], $comparison->sites['a.php']->addedLines);
+        }
+    }
+
+    #[Test]
+    public function itKeepsTheConfiguredListingWhenMovementForcesRenameDetection(): void
+    {
+        $this->initGitRepo();
+        $this->exec('git config diff.renames false');
+        file_put_contents($this->repoRoot . '/old.php', "<?php\n" . str_repeat("// comment\n", 40) . "class A {}\n");
+        $this->exec('git add old.php');
+        $this->exec('git commit -qm base');
+        $this->exec('git mv old.php new.php');
+        file_put_contents($this->repoRoot . '/new.php', "class B {}\n", \FILE_APPEND);
+        $this->exec('git add new.php');
+        $client = new GitClient(AbsolutePath::fromString($this->repoRoot));
+        $comparison = $client->compare('staged', new GitReportOptions(movement: true, lines: true));
+        self::assertCount(2, $comparison->files);
+        self::assertEquals($client->getChangedFiles('staged'), $comparison->files);
+        self::assertCount(1, $comparison->movement ?? []);
+        self::assertSame('R', $comparison->movement[0]->status);
+        self::assertSame('old.php', $comparison->sites['new.php']->left?->path);
+        self::assertSame([[43, 43]], $comparison->sites['new.php']->addedLines);
+    }
+
+    #[Test]
+    public function itRefusesOptionLikeOperandsBeforeRevisionResolution(): void
+    {
+        $this->initGitRepoWithCommit();
+        $this->expectException(UnresolvedGitReferenceException::class);
+        $this->expectExceptionMessage('Git reference "--all" does not resolve to a commit.');
+        (new GitClient(AbsolutePath::fromString($this->repoRoot)))->getChangedFiles('HEAD..--all');
     }
 
     #[Test]
@@ -186,7 +313,7 @@ final class GitClientTest extends TestCase
         $method = new ReflectionMethod($client, 'parseNameStatus');
 
         $output = "C100\0old.php\0new.php\0";
-        $files = $method->invoke($client, $output);
+        $files = $method->invoke($client, NameStatusRecord::parseStream($output));
 
         self::assertCount(1, $files);
         self::assertSame('new.php', $files[0]->path->value());
@@ -205,7 +332,7 @@ final class GitClientTest extends TestCase
 
         // Copy with partial similarity (e.g., C075)
         $output = "C075\0src/original.php\0src/copy.php\0";
-        $files = $method->invoke($client, $output);
+        $files = $method->invoke($client, NameStatusRecord::parseStream($output));
 
         self::assertCount(1, $files);
         self::assertSame('src/copy.php', $files[0]->path->value());

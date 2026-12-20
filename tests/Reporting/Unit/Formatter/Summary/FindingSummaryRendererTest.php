@@ -15,6 +15,7 @@ use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
 use Qualimetrix\Reporting\Contract\Report\Report;
+use Qualimetrix\Reporting\Contract\Report\ReportSelection;
 use Qualimetrix\Reporting\DrillDown\OutOfScopeFindings;
 use Qualimetrix\Reporting\Formatter\Ansi\AnsiColor;
 use Qualimetrix\Reporting\Formatter\Summary\FindingSummaryRenderer;
@@ -64,7 +65,7 @@ final class FindingSummaryRendererTest extends TestCase
             filesAnalyzed: 10,
             filesSkipped: 0,
             duration: 1.0,
-            outOfScope: new OutOfScopeFindings(1, 0, 0),
+            selection: new ReportSelection(outOfScope: new OutOfScopeFindings(1, 0, 0)),
         );
 
         $context = new FormatterContext(namespace: \Qualimetrix\Tests\Core\Unit\Pattern\NamespacePatternStub::subtree('App\\Service'));
@@ -85,7 +86,7 @@ final class FindingSummaryRendererTest extends TestCase
             filesAnalyzed: 10,
             filesSkipped: 0,
             duration: 1.0,
-            outOfScope: new OutOfScopeFindings(1, 0, 0),
+            selection: new ReportSelection(outOfScope: new OutOfScopeFindings(1, 0, 0)),
         );
 
         $context = new FormatterContext(class: 'App\\Service\\UserService');
@@ -111,7 +112,7 @@ final class FindingSummaryRendererTest extends TestCase
             filesAnalyzed: 10,
             filesSkipped: 0,
             duration: 1.0,
-            outOfScope: new OutOfScopeFindings(5, 4, 0),
+            selection: new ReportSelection(outOfScope: new OutOfScopeFindings(5, 4, 0)),
         );
         $context = new FormatterContext(namespace: \Qualimetrix\Tests\Core\Unit\Pattern\NamespacePatternStub::subtree('App\\Clean'));
 
@@ -134,7 +135,7 @@ final class FindingSummaryRendererTest extends TestCase
             filesAnalyzed: 10,
             filesSkipped: 0,
             duration: 1.0,
-            outOfScope: new OutOfScopeFindings(2, 0, 0),
+            selection: new ReportSelection(outOfScope: new OutOfScopeFindings(2, 0, 0)),
         );
         $context = new FormatterContext(namespace: \Qualimetrix\Tests\Core\Unit\Pattern\NamespacePatternStub::subtree('App\\Service'));
 
@@ -156,7 +157,7 @@ final class FindingSummaryRendererTest extends TestCase
             filesAnalyzed: 10,
             filesSkipped: 0,
             duration: 1.0,
-            outOfScope: new OutOfScopeFindings(0, 0, 0),
+            selection: new ReportSelection(outOfScope: new OutOfScopeFindings(0, 0, 0)),
         );
         $context = new FormatterContext(namespace: \Qualimetrix\Tests\Core\Unit\Pattern\NamespacePatternStub::subtree('App\\Clean'));
 

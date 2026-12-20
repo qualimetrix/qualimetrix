@@ -34,7 +34,7 @@ final class FindingSummaryRenderer
     public function render(Report $report, FormatterContext $context, AnsiColor $color, array &$lines): void
     {
         $findings = $report->findings;
-        $outOfScope = $report->outOfScope;
+        $outOfScope = $report->selection->outOfScope;
         $counts = $this->countSeverities($findings);
         $runCounts = $this->withOutOfScope($counts, $outOfScope);
 

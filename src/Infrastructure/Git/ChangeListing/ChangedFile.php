@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Git\ChangeListing;
 
+use LogicException;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\PathFactory;
 use Qualimetrix\Core\Path\RelativePath;
@@ -14,8 +15,6 @@ use Qualimetrix\Core\Path\RelativePath;
  * Paths are project-relative. The git boundary translation from git-toplevel-relative
  * (raw `git diff` output) to project-relative happens eagerly in {@see fromGitOutput()};
  * see ADR 0015 D5.
- *
- * @qmx-threshold health.cohesion 40.0 -- Independent immutable observations or stateless declaration operations intentionally have no shared instance-field graph; this finite class boundary keeps a further cohesion loss visible.
  */
 final readonly class ChangedFile
 {
@@ -81,5 +80,24 @@ final readonly class ChangedFile
     public function isDeleted(): bool
     {
         return $this->status === ChangeStatus::Deleted;
+    }
+
+    /** A marker needs an exact round trip from the published name to the Git key. */
+    public function repositoryName(AbsolutePath $gitRoot, AbsolutePath $projectRoot): ?string
+    {
+        $file = $projectRoot->joinRelative($this->path);
+        if (is_link($file->value())) {
+            return null;
+        }
+        try {
+            if (PathFactory::published($file, $projectRoot)->value() !== $this->path->value()) {
+                return null;
+            }
+        } catch (LogicException) {
+            // A historical destination can have lost its parent on disk.
+            return null;
+        }
+
+        return $file->tryRelativizeTo($gitRoot)?->value();
     }
 }

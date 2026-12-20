@@ -55,18 +55,11 @@ final class AnalysisPipeline implements AnalysisPipelineInterface, DirectiveAudi
         $startTime = hrtime(true);
         [$prepared, $measuredScope] = $this->preparation->prepare($configuration, $this->demand->mode($requirement));
         $late = $this->latePublishedResult($prepared);
-        $latePublished = $late['findings'];
         $duration = (hrtime(true) - $startTime) / 1e9;
-
-        $this->logger->info('Analysis complete', [
-            'total_duration' => \sprintf('%.2fs', $duration),
-            'violations' => \count($prepared->ruleExecution->published) + \count($latePublished),
-            'files_analyzed' => $prepared->coverage->analyzedFilesCount(),
-            'files_skipped' => $prepared->coverage->skippedFilesCount(),
-        ]);
+        $this->logCompletion($prepared, $duration, \count($late['findings']));
 
         return AnalysisResult::fromRun(
-            measured: new MeasuredRunResult(
+            measured: (new MeasuredRunResult(
                 repository: $prepared->context->metrics,
                 coverage: $prepared->coverage,
                 namespaceTree: $prepared->measurements->namespaceTree,
@@ -74,17 +67,27 @@ final class AnalysisPipeline implements AnalysisPipelineInterface, DirectiveAudi
                 duration: $duration,
                 subjectCoverage: $late['subjectCoverage'],
                 metricsNotCollectedReason: $prepared->measurements->metricsNotCollectedReason(),
-            ),
+            ))->withMatchedVersions($prepared->matchedVersions),
             directives: new DirectiveObservations(
                 suppressions: $prepared->suppressions,
                 thresholdOverrides: $prepared->thresholdOverrides,
             ),
             ruleExecution: $prepared->ruleExecution,
-            latePublished: $latePublished,
+            latePublished: $late['findings'],
             computedMetricEvaluation: $prepared->measurements->computedMetricEvaluation,
             population: $prepared->discoveryPopulation->merge($late['population']),
             populationPublication: $prepared->populationPublication,
         );
+    }
+
+    private function logCompletion(PreparedRun $prepared, float $duration, int $lateCount): void
+    {
+        $this->logger->info('Analysis complete', [
+            'total_duration' => \sprintf('%.2fs', $duration),
+            'violations' => \count($prepared->ruleExecution->published) + $lateCount,
+            'files_analyzed' => $prepared->coverage->analyzedFilesCount(),
+            'files_skipped' => $prepared->coverage->skippedFilesCount(),
+        ]);
     }
 
     /**

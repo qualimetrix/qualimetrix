@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Run\Integration;
 
+use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -16,11 +17,13 @@ use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessorInterface;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
 use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolPath;
+use Qualimetrix\Infrastructure\Git\Comparison\BlobVersion;
 use Qualimetrix\Infrastructure\Parallel\Contract\ParallelConfiguration;
 use Qualimetrix\Infrastructure\Parallel\Contract\ParallelConfigurationStoreInterface;
 use Qualimetrix\Infrastructure\Parallel\Strategy\AmphpParallelStrategy;
@@ -135,10 +138,24 @@ final class DeclarationPopulationTest extends TestCase
             $preparation = $fixture->container()->get(RunPreparation::class);
             self::assertInstanceOf(RunPreparation::class, $preparation);
 
+            $versions = [];
+            foreach (['Broken.php', 'Client.php'] as $name) {
+                $bytes = file_get_contents($directory . '/' . $name);
+                self::assertNotFalse($bytes);
+                $versions[$name] = new BlobVersion(hash('sha256', 'blob ' . \strlen($bytes) . "\0" . $bytes));
+            }
+            $expected = ['Client.php' => $versions['Client.php']->key()];
+            $versions['Target.php'] = $versions['Client.php'];
+            // Serializing the whole coordinator map would send this closure to a worker.
+            $unused = self::createStub(SourceVersionInterface::class);
+            $unused->method('key')->willReturnCallback(static fn(): never => throw new LogicException('Unselected file'));
+            $versions['Absent.php'] = $unused;
             $reference = null;
-            foreach ([CollectionMode::Full, CollectionMode::Declarations, CollectionMode::Full] as $mode) {
+            foreach ([CollectionMode::Full, CollectionMode::Declarations, CollectionMode::Full] as $index => $mode) {
                 $logger->records = [];
-                [$run] = $preparation->prepare($fixture->prepared()->runConfiguration, $mode);
+                $configuration = $fixture->prepared()->runConfiguration->withSourceVersions($index === 2 ? [] : $versions);
+                [$run] = $preparation->prepare($configuration, $mode);
+                self::assertSame($index === 2 ? [] : $expected, $run->matchedVersions);
                 self::assertParallelRetry($logger);
                 self::assertSame($mode, $run->measurements->mode);
                 self::assertMixedFileNamespaces(FileNamespaceIndex::fromRepository($run->context->metrics));

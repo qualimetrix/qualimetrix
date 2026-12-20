@@ -38,6 +38,7 @@ final readonly class PreparedRun
     /**
      * @param array<string, list<Suppression>> $suppressions
      * @param array<string, list<ThresholdOverride>> $thresholdOverrides
+     * @param array<string, string> $matchedVersions
      * @param list<Finding> $unmatchedExcludeFindings What the run's own exclude patterns failed to remove
      *
      * `$unmatchedExcludeFindings` is built beside file discovery, where the
@@ -59,5 +60,6 @@ final readonly class PreparedRun
         public array $unmatchedExcludeFindings,
         public JudgedPopulation $discoveryPopulation,
         public ChannelPublication $populationPublication,
+        public array $matchedVersions = [],
     ) {}
 }

@@ -44,7 +44,7 @@ final class GitScopeResolverTest extends TestCase
             $resolver = new GitScopeResolver();
             $result = $resolver->resolve('git:HEAD', $resolved);
 
-            self::assertNotNull($result->gitClient);
+            self::assertNotNull($result->request);
             self::assertTrue($result->projectRoot->equals($projectRoot));
         } finally {
             (new Filesystem())->remove($root);
@@ -67,7 +67,7 @@ final class GitScopeResolverTest extends TestCase
         $resolver = new GitScopeResolver();
         $result = $resolver->resolve(null, $resolved);
 
-        self::assertNull($result->gitClient);
+        self::assertNull($result->request);
     }
 
     #[Test]
@@ -110,7 +110,7 @@ final class GitScopeResolverTest extends TestCase
 
         self::assertSame($resolved->paths, $result->paths);
         self::assertSame($projectRoot, $result->projectRoot);
-        self::assertNull($result->gitClient);
+        self::assertNull($result->request);
     }
 
     /** @return list<PathPattern> */

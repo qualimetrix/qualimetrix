@@ -24,6 +24,19 @@ final readonly class FindingDiagnostics
     public function report(AnalysisResult $result, FindingProjectionResult $filterResult, InputInterface $input, OutputInterface $output, ResolvedCheckScope $scope): void
     {
         $output = $this->errorStream->writer($output);
+        $candidates = $scope->scope->request->candidates ?? [];
+        if ($candidates !== []) {
+            $missed = 0;
+            foreach ($result->measured->coverage->analyzedFiles as $file) {
+                $path = $file->value();
+                if (isset($candidates[$path]) && ($result->measured->matchedVersions[$path] ?? null) !== $candidates[$path]['version']) {
+                    ++$missed;
+                }
+            }
+            if ($missed > 0) {
+                $output->writeln(\sprintf('<comment>Changed lines could not be verified against the analysed source in %d file(s). Markers omitted for those files.</comment>', $missed));
+            }
+        }
         (new BaselineFilterReporter($output, $input->getOption('show-resolved') === true))->report($filterResult, $scope->scope->paths, $scope->scope->projectRoot);
         $this->reportSuppressedFindings($filterResult, $input, $output);
         $this->reportExclusionCounts($filterResult, $output);
