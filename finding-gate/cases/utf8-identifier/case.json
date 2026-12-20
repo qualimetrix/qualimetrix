@@ -9,6 +9,7 @@
   "channels": [
     "complexity.ccn@callable",
     "architecture.circular-dependency@project",
+    "architecture.cycle-edge@class",
     "architecture.layer-violation@class",
     "duplication.clone@file"
   ],
