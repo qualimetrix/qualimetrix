@@ -52,7 +52,8 @@ final readonly class PhpDocSyntax implements DocumentedTypeSyntaxInterface
     public function parse(Doc $comment, array $admittedTags, array $binderTags): array
     {
         try {
-            $document = $this->parser->parse(new TokenIterator($this->lexer->tokenize($comment->getText())));
+            $tokens = $this->tokens($comment->getText());
+            $document = $this->parser->parse(new TokenIterator($tokens));
         } catch (ParserException|LogicException) {
             // The parser can also reject unconsumed comments during error recovery.
             return [null, []];
@@ -60,8 +61,27 @@ final readonly class PhpDocSyntax implements DocumentedTypeSyntaxInterface
 
         $tags = $document->getTags();
         [$bindings, $valid] = TagBindings::collect($tags, $admittedTags, $binderTags);
+        if (!$valid && $bindings !== null && !TagBindings::complete($tokens, $tags, $binderTags)) {
+            return [null, []];
+        }
 
         return [$bindings, $valid ? self::references($tags, $admittedTags, $comment->getStartLine()) : []];
+    }
+
+    /** @return list<array{string, int, int}> */
+    private function tokens(string $text): array
+    {
+        $tokens = $this->lexer->tokenize($text);
+        // The lexer counts EOL tokens but misses line breaks inside quoted literals.
+        if ($tokens !== [] && $tokens[array_key_last($tokens)][Lexer::LINE_OFFSET] !== 1 + substr_count($text, "\n")) {
+            $line = 1;
+            foreach ($tokens as $index => [$value]) {
+                $tokens[$index][Lexer::LINE_OFFSET] = $line;
+                $line += substr_count($value, "\n");
+            }
+        }
+
+        return $tokens;
     }
 
     /**

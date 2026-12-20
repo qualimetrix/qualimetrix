@@ -71,8 +71,26 @@ final class DocumentedTypesTest extends TestCase
         yield 'literals' => ["@return 'text'|42|int<min, max>|max", ['App\max']];
         yield 'variance' => ['@return Box<covariant TItem, contravariant T, *>', ['App\Box', 'App\TItem', 'App\T']];
         yield 'pseudo' => ['@return non-empty-list<value-of<Dict>>|positive-int|array-key', ['App\Dict']];
+        yield 'new type' => ['@return new<Factory>|Vendor\NewThing', ['App\Factory', 'App\Vendor\NewThing']];
+        yield 'qualified special' => ['@return \self|\STATIC|\parent|namespace\self|\Vendor\SelfReference', ['Vendor\SelfReference']];
         yield 'builtins' => ['@return mixed|never|void|bool|boolean|true|false|null|int|integer|float|double|real|string|array|object|iterable|list|scalar|numeric|resource|callable|self|parent|static|$this', []];
         yield 'unsupported' => ["@see Foo\r\n * @mixin Bar\r\n * @phpstan-return Baz\r\n * @psalm-property X \$x", []];
+    }
+
+    #[Test]
+    public function itUsesPhysicalLinesAfterMultilineLiterals(): void
+    {
+        foreach (["\n", "\r\n"] as $eol) {
+            $text = implode($eol, ['/**', ' * "first', ' * second"', ' * @return Target', ' */']);
+            self::assertSame([[], [['Target', 14]]], DocumentedTypes::parse(DocumentedTypeSyntaxFactory::create(), new Doc($text, 11)));
+        }
+    }
+
+    #[Test]
+    public function itWithholdsBindingsWhenAnAliasSwallowsATemplate(): void
+    {
+        $comment = new Doc("/**\n * @phpstan-type Broken array<\n * @template T\n */", 1);
+        self::assertSame([null, []], DocumentedTypes::parse(DocumentedTypeSyntaxFactory::create(), $comment));
     }
 
     #[Test]

@@ -11,6 +11,25 @@ use PHPStan\PhpDocParser\Lexer\Lexer;
 final class TagBindings
 {
     /**
+     * Recovery inside an unfinished type alias can consume a following tag.
+     *
+     * @param list<array{string, int, int}> $tokens
+     * @param array<PhpDoc\PhpDocTagNode> $tags
+     * @param list<string> $binderTags
+     */
+    public static function complete(array $tokens, array $tags, array $binderTags): bool
+    {
+        $expected = [];
+        foreach ($tokens as [$value, $type]) {
+            if ($type === Lexer::TOKEN_PHPDOC_TAG && \in_array($value, $binderTags, true)) {
+                $expected[] = $value;
+            }
+        }
+
+        return $expected === array_values(array_intersect(array_column($tags, 'name'), $binderTags));
+    }
+
+    /**
      * A malformed sibling invalidates publication but cannot unbind a known name.
      *
      * @param array<PhpDoc\PhpDocTagNode> $tags

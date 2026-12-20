@@ -17,7 +17,11 @@ final class DocumentedClassName
     /** @param array<string, true>|null $bindings */
     public static function resolve(string $name, DocumentedTypeSyntaxInterface $syntax, ?array $bindings): ?string
     {
-        if (!str_contains($name, '\\')
+        $separator = strrpos($name, '\\');
+        if ($separator !== false && \in_array(strtolower(substr($name, $separator + 1)), ['self', 'static', 'parent'], true)) {
+            return null;
+        }
+        if ($separator === false
             && ($bindings === null || isset($bindings[$name]) || \in_array(strtolower($name), self::KEYWORDS, true))
         ) {
             return null;

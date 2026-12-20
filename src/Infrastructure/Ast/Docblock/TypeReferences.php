@@ -44,8 +44,11 @@ final class TypeReferences
         }
 
         if ($type instanceof Type\GenericTypeNode) {
-            yield from self::names($type->type, $local);
-            yield from self::arguments($type->genericTypes, $local, strtolower((string) $type->type));
+            $base = strtolower((string) $type->type);
+            if ($base !== 'new') {
+                yield from self::names($type->type, $local);
+            }
+            yield from self::arguments($type->genericTypes, $local, $base);
         } elseif ($type instanceof Type\CallableTypeNode) {
             yield from self::signature($type, $local);
         } elseif ($type instanceof Type\ArrayShapeNode || $type instanceof Type\ObjectShapeNode) {
