@@ -32,6 +32,118 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 final class DependencyGraphBuilderTest extends TestCase
 {
     #[Test]
+    public function itRetainsEachPhysicalSourceWhenDocumentedEdgesShareOneLogicalRow(): void
+    {
+        $sources = $facts = $docs = [];
+        foreach ([['First.php', 0, 'App\A'], ['First.php', 1, 'app\a'], ['Second.php', 0, 'app\a']] as [$path, $rank, $name]) {
+            $file = RelativePath::fromString($path);
+            $source = DeclarationPath::of(SymbolPath::fromClassFqn($name), $file, DeclarationOrdinal::fromRank($rank));
+            $sources[] = $source;
+            $facts[] = ClassLikeDeclaration::of($source, ClassType::Class_, false, false);
+            $docs[] = Dependency::ofKind($source, self::logical('Vendor\B'), DependencyType::Docblock, new Location($file, 2));
+        }
+        $graph = self::builder()->build($docs, $facts)->graph;
+        $row = $graph->getCycleDependencies(SymbolPath::fromClassFqn('App\A'));
+        self::assertSame($sources, array_column($row, 'source'));
+        self::assertSame($sources, array_column($graph->getClassLikeDeclarations(), 'declaration'));
+        self::assertSame($row, $graph->getAllDependencies());
+        self::assertSame(['class:App\A'], self::canonicalPaths($graph->getAllClasses()));
+    }
+
+    #[Test]
+    public function itFreezesNativePlacementBeforeTryingDocumentationOnlyNames(): void
+    {
+        $native = [
+            self::dependency('App\A', 'vendor\miss', DependencyType::New_),
+            self::dependency('App\A', 'Vendor\Found', DependencyType::New_),
+            self::dependency('App\A', 'vendor\found', DependencyType::TypeHint),
+        ];
+        $docs = [
+            self::dependency('app\a', 'Vendor\Miss', DependencyType::Docblock),
+            self::dependency('App\A', 'VENDOR\FOUND', DependencyType::Docblock),
+            self::dependency('App\A', 'other\thing', DependencyType::Docblock),
+            self::dependency('App\A', 'Other\Thing', DependencyType::Docblock),
+            self::dependency('App\A', 'Other\Thing', DependencyType::Docblock),
+        ];
+        foreach ([true, false] as $first) {
+            $placement = new class implements ExternalClassSpellingInterface {
+                /** @var list<string> */
+                public array $asked = [];
+
+                public function declaredSpelling(string $className): ?string
+                {
+                    $this->asked[] = $className;
+
+                    return match ($className) {
+                        'Vendor\Miss', 'VENDOR\FOUND', 'Vendor\Found' => $className,
+                        'other\thing' => 'Other\THING',
+                        default => null,
+                    };
+                }
+            };
+            $events = $first ? [...$docs, ...$native] : [...$native, ...$docs];
+            $facts = [self::declaration('App\A')];
+            $nativePlacement = clone $placement;
+            $control = self::builder($nativePlacement)->build(
+                array_values(array_filter($events, static fn(Dependency $edge): bool => $edge->type !== DependencyType::Docblock)),
+                $facts,
+            );
+            $build = self::builder($placement)->build($events, $facts);
+            self::assertSame(['vendor\miss', 'Vendor\Found'], $nativePlacement->asked);
+            self::assertEquals($control->mixedSpellings, [$build->mixedSpellings[1]]);
+            $expected = self::couplingViews($control->graph);
+            $actual = self::couplingViews($build->graph);
+            unset($expected['dependencies'], $actual['dependencies']);
+            self::assertSame($expected, $actual);
+            self::assertSame(['Other\THING', 'Vendor\Found'], array_column($build->mixedSpellings, 'canonical'));
+            self::assertSame(['Vendor\Found', 'vendor\found'], $build->mixedSpellings[1]->spellings);
+            $edges = \array_slice($build->graph->getAllDependencies(), $first ? 0 : 3, 5);
+            self::assertSame(['vendor\miss', 'Vendor\Found', 'Other\THING', 'Other\THING', 'Other\THING'], array_map(static fn(Dependency $edge): string => $edge->targetLogical()->toString(), $edges));
+            self::assertSame($docs[0]->source, $edges[0]->source);
+            self::assertSame($docs[0]->location, $edges[0]->location);
+            self::assertSame('App\A', $edges[0]->sourceLogical()->toString());
+            self::assertEquals($build->graph, unserialize(serialize($build->graph)));
+            self::assertSame(['vendor\miss', 'Vendor\Found', 'Other\Thing', 'other\thing'], $placement->asked);
+        }
+    }
+
+    #[Test]
+    public function itSeparatesOrdinaryOrderAndCycleSitesFromEveryNativeView(): void
+    {
+        $source = 'App\Leaf\A';
+        $declarations = [self::declaration('Solo\Isolate'), self::declaration($source)];
+        $doc = self::dependency($source, 'App\Leaf\Deep\Child\B', DependencyType::Docblock);
+        $early = self::dependency($source, 'Vendor\Later', DependencyType::Docblock);
+        $global = self::dependency($source, 'GlobalTarget', DependencyType::New_);
+        $later = self::dependency($source, 'Vendor\Later', DependencyType::TypeHint);
+        $parent = self::dependency($source, 'Exception', DependencyType::Extends);
+        $other = self::dependency('App\Sibling\C', $source, DependencyType::New_);
+        $native = self::builder()->build([$global, $later, $parent, $other], $declarations)->graph;
+        $events = [$early, $global, $doc, $later, $parent, $doc, $other];
+        $graph = self::builder()->build([
+            ...$events,
+            self::dependency($source, 'app\leaf\a', DependencyType::Docblock),
+            self::dependency($source, 'Exception', DependencyType::Docblock),
+        ], $declarations)->graph;
+
+        $expected = self::couplingViews($native);
+        $expected['dependencies'] = self::dependencyFields($events);
+        self::assertSame($expected, self::couplingViews($graph));
+        self::assertSame($declarations, $graph->getClassLikeDeclarations());
+        self::assertSame([$parent], $graph->getDeclarationDependencies());
+        self::assertSame($events, $graph->getAllDependencies());
+        self::assertSame(['class:Solo\Isolate', 'class:App\Leaf\A', 'class:Vendor\Later', 'class:GlobalTarget', 'class:App\Leaf\Deep\Child\B', 'class:Exception', 'class:App\Sibling\C'], self::canonicalPaths($graph->getOrdinaryClasses()));
+        self::assertSame(['ns:Solo', 'ns:App\Leaf', 'ns:Vendor', 'ns:', 'ns:App\Leaf\Deep\Child', 'ns:App\Sibling', 'ns:App', 'ns:App\Leaf\Deep'], self::canonicalPaths($graph->getOrdinaryNamespaces()));
+        self::assertSame([$early, $global, $doc, $later, $doc], $graph->getCycleDependencies($doc->sourceLogical()));
+        self::assertSame([$other], $graph->getCycleDependencies($other->sourceLogical()));
+        self::assertSame([], $graph->getCycleDependencies(SymbolPath::fromClassFqn('Unknown')));
+        self::assertSame([], $graph->getClassDependents($doc->targetLogical()));
+        self::assertSame(0, $graph->getClassCa($doc->targetLogical()));
+        self::assertSame(0, $graph->getNamespaceCa(SymbolPath::forNamespace('App\Leaf\Deep')));
+        self::assertSame(2, $graph->getNamespaceCe(SymbolPath::forNamespace('App\Leaf')));
+    }
+
+    #[Test]
     public function itPreservesOnlyNamedClassSelfExtendsInTheDeclarationView(): void
     {
         foreach (['App\\A', 'app\\a'] as $target) {

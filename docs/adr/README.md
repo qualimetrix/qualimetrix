@@ -205,6 +205,7 @@ What follows from the decision: trade-offs, constraints, and implications.
 - [0153 — Compare layer membership in the working context](0153-git-layer-membership.md) — reconstruct the selected delta and expose uncertainty independently of file coverage.
 - [0154 — Publish Git changes as comparison events](0154-git-change-events.md) — keep direct and indirect assignment changes outside durable debt and changed-file filtering.
 - [0155 — Streamed publication and diagnostic channels](0155-streamed-publication.md) — separate commit state, safe error delivery and temporary file ownership.
+- [0156 — Documented type dependencies](0156-documented-type-dependencies.md) — include PHPDoc type references in architecture while preserving native metric populations.
 
 ## Superseded history
 

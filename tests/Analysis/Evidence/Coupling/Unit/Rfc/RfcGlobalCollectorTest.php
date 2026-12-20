@@ -27,6 +27,17 @@ final class RfcGlobalCollectorTest extends TestCase
     /** @return iterable<string, array{string, string, int, int}> */
     public static function resolvedBodies(): iterable
     {
+        yield 'documented parent and trait supply no methods' => [<<<'PHP'
+            <?php
+            class ParentType { function inherited() {} }
+            trait Extra { function extra() {} }
+            trait Actual { function run() { $this->extra(); $this->inherited(); } }
+            /**
+             * @extends ParentType<int>
+             * @use Extra<int>
+             */
+            class C { use Actual; }
+            PHP, 'C', 1, 2];
         yield 'case and imported class aliases' => ['<?php namespace Lib { class Svc { static function run() {} } } namespace App { use Lib\\Svc as Alias; class C { function m() { Alias::RUN(); \\lib\\svc::run(); } } }', 'App\\C', 1, 1];
         yield 'namespace relative class' => ['<?php namespace App; class Svc { static function run() {} } class C { function m() { namespace\\Svc::run(); Svc::RUN(); \\App\\Svc::run(); } }', 'App\\C', 1, 1];
         yield 'assignment targets retain their direct invocations' => ['<?php class C { function m($a) { $a->make()->p = value(); } }', 'C', 1, 2];

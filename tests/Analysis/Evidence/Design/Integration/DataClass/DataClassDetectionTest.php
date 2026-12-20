@@ -23,6 +23,7 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\FileDeclarationIndex;
 use Qualimetrix\Core\Symbol\SymbolLevel;
+use Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory;
 
 /**
  * Drives the rule from PHP source rather than from a hand-written metric bag.
@@ -297,7 +298,10 @@ final class DataClassDetectionTest extends TestCase
         $index = new FileDeclarationIndex();
         $collector->useDeclarationIndex($index);
 
-        $dependencyVisitor = new \Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyVisitor(new \Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyResolver());
+        $dependencyVisitor = new \Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyVisitor(
+            DocumentedTypeSyntaxFactory::create(),
+            new \Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyResolver(),
+        );
         $ast = (new ParserFactory())->createForHostVersion()->parse($code) ?? [];
         \Qualimetrix\Core\Ast\NameResolution::resolve($ast);
         $traverser = new NodeTraverser();

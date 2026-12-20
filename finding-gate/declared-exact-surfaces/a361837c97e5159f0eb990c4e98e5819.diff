@@ -1,0 +1,242 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 16617
++visible 11043
+@@ -67,1 +67,1 @@
+-                        "text": "Circular dependency (2 classes): Line \u2192 Order \u2192 Line. architecture.cycle-edge: 4 identities, 5 sites."
++                        "text": "Circular dependency (2 classes): Line \u2192 Order \u2192 Line. architecture.cycle-edge: 3 identities, 3 sites."
+@@ -94,56 +94,0 @@
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 11,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ]
+-                },
+-                {
+-                    "ruleId": "architecture.cycle-edge",
+-                    "ruleIndex": 1,
+-                    "level": "error",
+-                    "message": {
+-                        "text": "Dependency inside a class cycle: Corpus\\DocumentedTypes\\Orders\\Order \u2192 Corpus\\DocumentedTypes\\Lines\\Line (references in PHPDoc)"
+-                    },
+-                    "properties": {
+-                        "view": null
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.cycle-edge:declaration:class:Corpus\\DocumentedTypes\\Orders\\Order@src/Orders/Order.php:d683aa59216e574b:docblock:class:Corpus\\DocumentedTypes\\Lines\\Line"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Orders/Order.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 11,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ]
+-                },
+-                {
+-                    "ruleId": "architecture.cycle-edge",
+-                    "ruleIndex": 1,
+-                    "level": "error",
+-                    "message": {
+-                        "text": "Dependency inside a class cycle: Corpus\\DocumentedTypes\\Orders\\Order \u2192 Corpus\\DocumentedTypes\\Lines\\Line (references in PHPDoc)"
+-                    },
+-                    "properties": {
+-                        "view": null
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.cycle-edge:declaration:class:Corpus\\DocumentedTypes\\Orders\\Order@src/Orders/Order.php:d683aa59216e574b:docblock:class:Corpus\\DocumentedTypes\\Lines\\Line"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Orders/Order.php",
+@@ -249,56 +193,0 @@
+-                        "text": "Layer \"orders\" must not depend on layer \"lines\" (Corpus\\DocumentedTypes\\Orders\\Order \u2192 Corpus\\DocumentedTypes\\Lines\\Line, references in PHPDoc)"
+-                    },
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.layer-violation:declaration:class:Corpus\\DocumentedTypes\\Orders\\Order@src/Orders/Order.php:660ce3630698d57f:docblock:class:Corpus\\DocumentedTypes\\Lines\\Line"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Orders/Order.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 11,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ]
+-                },
+-                {
+-                    "ruleId": "architecture.layer-violation",
+-                    "ruleIndex": 2,
+-                    "level": "warning",
+-                    "message": {
+-                        "text": "Layer \"orders\" must not depend on layer \"lines\" (Corpus\\DocumentedTypes\\Orders\\Order \u2192 Corpus\\DocumentedTypes\\Lines\\Line, references in PHPDoc)"
+-                    },
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.layer-violation:declaration:class:Corpus\\DocumentedTypes\\Orders\\Order@src/Orders/Order.php:660ce3630698d57f:docblock:class:Corpus\\DocumentedTypes\\Lines\\Line"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Orders/Order.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 11,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ]
+-                },
+-                {
+-                    "ruleId": "architecture.layer-violation",
+-                    "ruleIndex": 2,
+-                    "level": "warning",
+-                    "message": {
+@@ -343,1 +231,1 @@
+-invocation-format:sarif 16617
++invocation-format:sarif 11043
+@@ -409,1 +297,1 @@
+-                        "text": "Circular dependency (2 classes): Line \u2192 Order \u2192 Line. architecture.cycle-edge: 4 identities, 5 sites."
++                        "text": "Circular dependency (2 classes): Line \u2192 Order \u2192 Line. architecture.cycle-edge: 3 identities, 3 sites."
+@@ -436,56 +324,0 @@
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 11,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ]
+-                },
+-                {
+-                    "ruleId": "architecture.cycle-edge",
+-                    "ruleIndex": 1,
+-                    "level": "error",
+-                    "message": {
+-                        "text": "Dependency inside a class cycle: Corpus\\DocumentedTypes\\Orders\\Order \u2192 Corpus\\DocumentedTypes\\Lines\\Line (references in PHPDoc)"
+-                    },
+-                    "properties": {
+-                        "view": null
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.cycle-edge:declaration:class:Corpus\\DocumentedTypes\\Orders\\Order@src/Orders/Order.php:d683aa59216e574b:docblock:class:Corpus\\DocumentedTypes\\Lines\\Line"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Orders/Order.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 11,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ]
+-                },
+-                {
+-                    "ruleId": "architecture.cycle-edge",
+-                    "ruleIndex": 1,
+-                    "level": "error",
+-                    "message": {
+-                        "text": "Dependency inside a class cycle: Corpus\\DocumentedTypes\\Orders\\Order \u2192 Corpus\\DocumentedTypes\\Lines\\Line (references in PHPDoc)"
+-                    },
+-                    "properties": {
+-                        "view": null
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.cycle-edge:declaration:class:Corpus\\DocumentedTypes\\Orders\\Order@src/Orders/Order.php:d683aa59216e574b:docblock:class:Corpus\\DocumentedTypes\\Lines\\Line"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Orders/Order.php",
+@@ -576,56 +408,0 @@
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 11,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ]
+-                },
+-                {
+-                    "ruleId": "architecture.layer-violation",
+-                    "ruleIndex": 2,
+-                    "level": "warning",
+-                    "message": {
+-                        "text": "Layer \"orders\" must not depend on layer \"lines\" (Corpus\\DocumentedTypes\\Orders\\Order \u2192 Corpus\\DocumentedTypes\\Lines\\Line, references in PHPDoc)"
+-                    },
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.layer-violation:declaration:class:Corpus\\DocumentedTypes\\Orders\\Order@src/Orders/Order.php:660ce3630698d57f:docblock:class:Corpus\\DocumentedTypes\\Lines\\Line"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Orders/Order.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 11,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ]
+-                },
+-                {
+-                    "ruleId": "architecture.layer-violation",
+-                    "ruleIndex": 2,
+-                    "level": "warning",
+-                    "message": {
+-                        "text": "Layer \"orders\" must not depend on layer \"lines\" (Corpus\\DocumentedTypes\\Orders\\Order \u2192 Corpus\\DocumentedTypes\\Lines\\Line, references in PHPDoc)"
+-                    },
+-                    "properties": {
+-                        "view": "default"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.layer-violation:declaration:class:Corpus\\DocumentedTypes\\Orders\\Order@src/Orders/Order.php:660ce3630698d57f:docblock:class:Corpus\\DocumentedTypes\\Lines\\Line"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Orders/Order.php",

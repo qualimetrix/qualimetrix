@@ -37,6 +37,7 @@ use Qualimetrix\Core\Symbol\DeclarationOrdinal;
 use Qualimetrix\Core\Symbol\DeclarationPath;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 use Qualimetrix\Core\Symbol\SymbolPath;
+use Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory;
 use ReflectionMethod;
 use SplFileInfo;
 use stdClass;
@@ -190,7 +191,7 @@ final class CompositeCollectorTest extends TestCase
             '<?php namespace App; use Vendor\\Base; final class Subject extends Base {}',
         ) ?? [];
 
-        $result = (new CompositeCollector([$collector], new DeclarationRegistrarFactory(), [], new DependencyVisitor()))->collect(
+        $result = (new CompositeCollector([$collector], new DeclarationRegistrarFactory(), [], new DependencyVisitor(DocumentedTypeSyntaxFactory::create())))->collect(
             new SplFileInfo(__FILE__),
             $ast,
             RelativePath::fromString('Subject.php'),
@@ -220,7 +221,7 @@ final class CompositeCollectorTest extends TestCase
             '<?php namespace App; use Vendor\\Port; final class Subject implements Port {}',
         ) ?? [];
 
-        $result = (new CompositeCollector([], new DeclarationRegistrarFactory(), [], new DependencyVisitor()))->collect(
+        $result = (new CompositeCollector([], new DeclarationRegistrarFactory(), [], new DependencyVisitor(DocumentedTypeSyntaxFactory::create())))->collect(
             new SplFileInfo(__FILE__),
             $ast,
             RelativePath::fromString('Subject.php'),

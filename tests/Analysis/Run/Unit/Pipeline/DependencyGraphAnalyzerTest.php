@@ -32,6 +32,7 @@ use Qualimetrix\Core\Ast\FileParserInterface;
 use Qualimetrix\Core\Ast\ParseException;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Ast\CachedFileParser;
+use Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory;
 use Qualimetrix\Infrastructure\Ast\PhpFileParser;
 use Qualimetrix\Infrastructure\Cache\CacheConfigurationStore;
 use Qualimetrix\Infrastructure\Cache\CacheInterface;
@@ -201,7 +202,7 @@ PHP);
         $analyzer = new DependencyGraphAnalyzer(
             new ProjectFiles(new ProjectWalk(new EntryInspector()), new GeneratedFileFilter()),
             $this->parser(),
-            new DependencyVisitor(new DependencyResolver()),
+            new DependencyVisitor(DocumentedTypeSyntaxFactory::create(), new DependencyResolver()),
             new DependencyGraphBuilder(new UnplacedExternalClassSpelling()),
             new DeclarationRegistrarFactory(),
         );
@@ -309,7 +310,7 @@ PHP);
         $analyzer = new DependencyGraphAnalyzer(
             $projectFiles,
             $parser,
-            new DependencyVisitor(new DependencyResolver()),
+            new DependencyVisitor(DocumentedTypeSyntaxFactory::create(), new DependencyResolver()),
             AdjacencyGraphBuilder::builder(),
             new DeclarationRegistrarFactory(),
         );
@@ -328,7 +329,7 @@ PHP);
         return new DependencyGraphAnalyzer(
             new ProjectFiles(new ProjectWalk(new EntryInspector()), new GeneratedFileFilter()),
             $parser,
-            new DependencyVisitor(new DependencyResolver()),
+            new DependencyVisitor(DocumentedTypeSyntaxFactory::create(), new DependencyResolver()),
             AdjacencyGraphBuilder::builder(),
             new DeclarationRegistrarFactory(),
         );

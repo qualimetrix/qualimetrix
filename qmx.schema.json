@@ -392,7 +392,7 @@
                             ]
                         },
                         "ignore-relations": {
-                            "$ref": "#/definitions/570ca24ecf9d"
+                            "$ref": "#/definitions/3d39ed9a4201"
                         },
                         "max-cycle-size": {
                             "type": [
@@ -431,7 +431,7 @@
                             ]
                         },
                         "^(?:ignore_relations|ignoreRelations)$": {
-                            "$ref": "#/definitions/570ca24ecf9d"
+                            "$ref": "#/definitions/3d39ed9a4201"
                         },
                         "^(?:max_cycle_size|maxCycleSize)$": {
                             "type": [
@@ -4794,6 +4794,64 @@
             },
             "additionalProperties": false
         },
+        "3d39ed9a4201": {
+            "type": [
+                "array",
+                "object",
+                "null"
+            ],
+            "items": {
+                "type": "string",
+                "enum": [
+                    "attribute",
+                    "attribute_argument",
+                    "catch",
+                    "class_const_fetch",
+                    "constant_type",
+                    "docblock",
+                    "extends",
+                    "implements",
+                    "inheritance",
+                    "instanceof",
+                    "new",
+                    "property_type",
+                    "runtime_check",
+                    "static_access",
+                    "static_call",
+                    "static_property_fetch",
+                    "trait_use",
+                    "type_hint",
+                    "type_reference"
+                ]
+            },
+            "patternProperties": {
+                "^(?:0|-?[1-9][0-9]*)$": {
+                    "type": "string",
+                    "enum": [
+                        "attribute",
+                        "attribute_argument",
+                        "catch",
+                        "class_const_fetch",
+                        "constant_type",
+                        "docblock",
+                        "extends",
+                        "implements",
+                        "inheritance",
+                        "instanceof",
+                        "new",
+                        "property_type",
+                        "runtime_check",
+                        "static_access",
+                        "static_call",
+                        "static_property_fetch",
+                        "trait_use",
+                        "type_hint",
+                        "type_reference"
+                    ]
+                }
+            },
+            "additionalProperties": false
+        },
         "4a49705c4f27": {
             "type": [
                 "object",
@@ -4887,62 +4945,6 @@
                     "description": "The form of this value is judged by its owner."
                 },
                 "^<<$": true
-            },
-            "additionalProperties": false
-        },
-        "570ca24ecf9d": {
-            "type": [
-                "array",
-                "object",
-                "null"
-            ],
-            "items": {
-                "type": "string",
-                "enum": [
-                    "attribute",
-                    "attribute_argument",
-                    "catch",
-                    "class_const_fetch",
-                    "constant_type",
-                    "extends",
-                    "implements",
-                    "inheritance",
-                    "instanceof",
-                    "new",
-                    "property_type",
-                    "runtime_check",
-                    "static_access",
-                    "static_call",
-                    "static_property_fetch",
-                    "trait_use",
-                    "type_hint",
-                    "type_reference"
-                ]
-            },
-            "patternProperties": {
-                "^(?:0|-?[1-9][0-9]*)$": {
-                    "type": "string",
-                    "enum": [
-                        "attribute",
-                        "attribute_argument",
-                        "catch",
-                        "class_const_fetch",
-                        "constant_type",
-                        "extends",
-                        "implements",
-                        "inheritance",
-                        "instanceof",
-                        "new",
-                        "property_type",
-                        "runtime_check",
-                        "static_access",
-                        "static_call",
-                        "static_property_fetch",
-                        "trait_use",
-                        "type_hint",
-                        "type_reference"
-                    ]
-                }
             },
             "additionalProperties": false
         },

@@ -1,0 +1,10 @@
+{
+    "name": "finding-gate-corpus/documented-types",
+    "description": "Corpus case: documented and native references in a class cycle",
+    "type": "project",
+    "autoload": {
+        "psr-4": {
+            "Corpus\\DocumentedTypes\\": "src/"
+        }
+    }
+}

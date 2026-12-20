@@ -7,6 +7,8 @@ namespace Qualimetrix\Infrastructure\Parallel;
 use Amp\Cancellation;
 use Amp\Parallel\Worker\Task;
 use Amp\Sync\Channel;
+use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerBootstrap;
+use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerSettings;
 
 /**
  * @implements Task<bool, mixed, mixed>

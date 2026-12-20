@@ -315,7 +315,7 @@ final class HierarchicalOptionsStub implements HierarchicalRuleOptionsInterface
     public static function acceptedOptionKeys(): RuleOptionKeySet
     {
         return RuleOptionKeySet::of(['threshold' => RuleOptionShape::text()->orNull()])
-            ->withLevelSlots(self::levelOptionsClasses());
+            ->withLevelSlots(array_map(strval(...), array_keys(self::levelOptionsClasses())));
     }
 }
 

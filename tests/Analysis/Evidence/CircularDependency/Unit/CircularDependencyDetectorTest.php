@@ -221,6 +221,7 @@ final class CircularDependencyDetectorTest extends TestCase
         self::assertCount(1, $cycles);
         self::assertCount($length, $cycles[0]->getClasses());
         self::assertCount($length + 1, $cycles[0]->getPath());
+        self::assertGreaterThan(0, $graph->deepestStack);
         self::assertLessThan(64, $graph->deepestStack, 'the call stack grew with the chain');
     }
 

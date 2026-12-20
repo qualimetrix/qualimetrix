@@ -16,6 +16,7 @@ use PhpParser\Node\Stmt\TraitUseAdaptation\Alias;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\AttributeSite;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyContext;
 use Qualimetrix\Core\Symbol\ClassType;
 
 /**

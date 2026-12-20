@@ -14,10 +14,10 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyVisitor;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\OptionForms\RuleOptionDocumentForms;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Git\Comparison\BlobVersion;
+use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerBootstrap;
+use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerComposition;
+use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerSettings;
 use Qualimetrix\Infrastructure\Parallel\FileProcessingTask;
-use Qualimetrix\Infrastructure\Parallel\WorkerBootstrap;
-use Qualimetrix\Infrastructure\Parallel\WorkerComposition;
-use Qualimetrix\Infrastructure\Parallel\WorkerSettings;
 
 #[CoversClass(FileProcessingTask::class)]
 final class FileProcessingTaskTest extends TestCase

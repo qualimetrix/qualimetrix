@@ -45,6 +45,16 @@ final readonly class NodeWording
         );
     }
 
+    /** A hint for a word the vocabulary accepts would never be read. */
+    public function assertEveryLiteralHintCanFire(?SchemaWordSet $words): void
+    {
+        foreach ($this->literalHints as $literalHint) {
+            if (\is_string($literalHint->literal) && $words?->contains($literalHint->literal) === true) {
+                throw new LogicException(\sprintf('A hint for "%s" can never be given: the node accepts that word.', $literalHint->literal));
+            }
+        }
+    }
+
     /**
      * The advice for a refused value: the hint declared for exactly that
      * scalar, otherwise the general hint.

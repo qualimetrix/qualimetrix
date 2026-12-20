@@ -57,11 +57,14 @@ final readonly class InstabilityOptions implements HierarchicalRuleOptionsInterf
      */
     public static function acceptedOptionKeys(): RuleOptionKeySet
     {
-        return RuleOptionKeySet::of([
+        return self::hierarchicalKeys([
             'max-error' => RuleOptionShape::number()->orNull(),
             'max-warning' => RuleOptionShape::number()->orNull(),
             'threshold' => RuleOptionShape::number()->orNull(),
-        ])->withLevelSlots(self::levelOptionsClasses())->spreadingInto('threshold', ['class.threshold', 'namespace.threshold'])->spreadingInto('max-warning', ['class.max-warning', 'namespace.max-warning'])->spreadingInto('max-error', ['class.max-error', 'namespace.max-error']);
+        ])
+            ->spreadingInto('threshold', ['class.threshold', 'namespace.threshold'])
+            ->spreadingInto('max-warning', ['class.max-warning', 'namespace.max-warning'])
+            ->spreadingInto('max-error', ['class.max-error', 'namespace.max-error']);
     }
 
     /**

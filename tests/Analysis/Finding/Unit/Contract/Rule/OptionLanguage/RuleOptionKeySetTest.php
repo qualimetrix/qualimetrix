@@ -208,17 +208,33 @@ final class RuleOptionKeySetTest extends TestCase
         self::expectExceptionMessage('is declared twice');
 
         RuleOptionKeySet::of(['callable' => RuleOptionShape::block()])
-            ->withLevelSlots(['callable' => \Qualimetrix\Analysis\Evidence\Complexity\Cyclomatic\MethodComplexityOptions::class]);
+            ->withLevelSlots(['callable']);
+    }
+
+    /** @return iterable<string, array{list<string>, string}> */
+    public static function provideInvalidSlots(): iterable
+    {
+        yield 'duplicate' => [['class', 'class'], 'is declared twice'];
+        yield 'blank' => [[''], 'blank key'];
+        yield 'wrong case' => [['Class'], 'canonical kebab spelling'];
+    }
+
+    /** @param list<string> $slots */
+    #[Test]
+    #[DataProvider('provideInvalidSlots')]
+    public function itRefusesInvalidLevelSlots(array $slots, string $reason): void
+    {
+        self::expectException(LogicException::class);
+        self::expectExceptionMessage($reason);
+
+        RuleOptionKeySet::of([])->withLevelSlots($slots);
     }
 
     #[Test]
     public function itGivesEveryLevelSlotTheSameFormTheWalkIntoItAccepts(): void
     {
         $set = RuleOptionKeySet::of(['enabled' => RuleOptionShape::boolean()])
-            ->withLevelSlots([
-                'callable' => \Qualimetrix\Analysis\Evidence\Complexity\Cyclomatic\MethodComplexityOptions::class,
-                'class' => \Qualimetrix\Analysis\Evidence\Complexity\Cyclomatic\ClassComplexityOptions::class,
-            ]);
+            ->withLevelSlots(['callable', 'class']);
 
         self::assertSame(['callable', 'class', 'enabled'], $set->acceptedForDisplay());
         self::assertSame('a block of options or null', (new RuleOptionShapeWording())->describe($set->shapeOf('callable') ?? throw new LogicException('Missing callable form.')));

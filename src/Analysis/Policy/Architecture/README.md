@@ -478,6 +478,10 @@ that passes through an unread non-PHP declaration, or any graph-backed
 criterion about a subject the run never analysed (a dependency-edge end outside
 `paths:`) unless PHP itself declares it.
 
+`docblock` is an independent relation for policy checks and group cycles.
+A documented type can add an edge endpoint. Documented `@extends` and
+`@implements` tags do not establish native ancestry for membership.
+
 `ClassContextFactory` reads a class's declared supertypes and attributes from
 the graph's declaration view, `DependencyGraphInterface::getDeclarationDependencies()`,
 not from `getAllDependencies()`. The coupling view leaves out every edge to a

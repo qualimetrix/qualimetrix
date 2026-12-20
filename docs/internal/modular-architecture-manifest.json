@@ -1541,10 +1541,6 @@
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\ComputedMetrics\\Contract\\Definition\\ResolvedComputedMetricDefinitions"
         },
         {
-          "owner": "Analysis.Evidence.ComputedMetrics",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\ComputedMetrics\\Configuration\\HealthDimensionExclusions"
-        },
-        {
           "owner": "Infrastructure.Parallel",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\Strategy\\WorkerCountDetector"
         },
@@ -2732,7 +2728,7 @@
         },
         {
           "owner": "Infrastructure.Parallel",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\WorkerBootstrap"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerBootstrap"
         }
       ]
     },
@@ -2752,11 +2748,11 @@
         },
         {
           "owner": "Infrastructure.Parallel",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\WorkerBootstrap"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerBootstrap"
         },
         {
           "owner": "Infrastructure.Parallel",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\WorkerSettings"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerSettings"
         }
       ]
     },
@@ -3518,7 +3514,7 @@
         },
         {
           "owner": "Infrastructure.Parallel",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\WorkerBootstrap"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerBootstrap"
         }
       ]
     },
@@ -4806,7 +4802,7 @@
         },
         {
           "owner": "Infrastructure.Parallel",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\WorkerComposition"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerComposition"
         },
         {
           "owner": "Infrastructure.DependencyInjection",
@@ -4990,13 +4986,6 @@
     },
     "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Extraction\\Handler\\ClassMemberDeclarationHandler": {
       "path": "src/Analysis/Evidence/DependencyModel/Extraction/Handler/ClassMemberDeclarationHandler.php",
-      "kind": "class",
-      "owner": "Analysis.Evidence.DependencyModel",
-      "visibility": "internal",
-      "consumers": []
-    },
-    "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Extraction\\Handler\\DependencyContext": {
-      "path": "src/Analysis/Evidence/DependencyModel/Extraction/Handler/DependencyContext.php",
       "kind": "class",
       "owner": "Analysis.Evidence.DependencyModel",
       "visibility": "internal",
@@ -6117,7 +6106,7 @@
         },
         {
           "owner": "Infrastructure.Parallel",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\WorkerBootstrap"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerBootstrap"
         },
         {
           "owner": "Infrastructure.DependencyInjection",
@@ -6171,11 +6160,11 @@
         },
         {
           "owner": "Infrastructure.Parallel",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\WorkerBootstrap"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerBootstrap"
         },
         {
           "owner": "Infrastructure.Parallel",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\WorkerComposition"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerComposition"
         }
       ]
     },
@@ -6219,7 +6208,7 @@
         },
         {
           "owner": "Infrastructure.Parallel",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\WorkerBootstrap"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerBootstrap"
         }
       ]
     },
@@ -6587,11 +6576,11 @@
         },
         {
           "owner": "Infrastructure.Parallel",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\WorkerBootstrap"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerBootstrap"
         },
         {
           "owner": "Infrastructure.Parallel",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\WorkerComposition"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerComposition"
         }
       ]
     },
@@ -7371,7 +7360,7 @@
         },
         {
           "owner": "Infrastructure.Parallel",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\WorkerComposition"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerComposition"
         }
       ]
     },
@@ -12407,7 +12396,7 @@
         },
         {
           "owner": "Infrastructure.Parallel",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\WorkerSettings"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerSettings"
         }
       ]
     },
@@ -13274,7 +13263,7 @@
         },
         {
           "owner": "Infrastructure.Parallel",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\WorkerComposition"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerComposition"
         },
         {
           "owner": "Infrastructure.Rule",
@@ -17455,7 +17444,7 @@
         },
         {
           "owner": "Infrastructure.Parallel",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\WorkerBootstrap"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerBootstrap"
         }
       ]
     },
@@ -17735,7 +17724,7 @@
         },
         {
           "owner": "Infrastructure.Parallel",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\WorkerBootstrap"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerBootstrap"
         }
       ]
     },
@@ -17751,7 +17740,7 @@
         },
         {
           "owner": "Infrastructure.Parallel",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\WorkerBootstrap"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerBootstrap"
         },
         {
           "owner": "Infrastructure.DependencyInjection",
@@ -18414,7 +18403,7 @@
         },
         {
           "owner": "Infrastructure.Parallel",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\WorkerBootstrap"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerBootstrap"
         }
       ]
     },
@@ -21104,10 +21093,6 @@
           "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Root\\DefaultCacheDirectory"
         },
         {
-          "owner": "Infrastructure.Parallel",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\WorkerFatalNotes"
-        },
-        {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Configuration\\ProjectScopeMeasurement"
         },
@@ -21142,10 +21127,6 @@
         {
           "owner": "Infrastructure.Git",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Git\\Comparison\\GitComparison"
-        },
-        {
-          "owner": "Infrastructure.Parallel",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\WorkerSettings"
         },
         {
           "owner": "Infrastructure.Git",
@@ -21198,6 +21179,14 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\TargetIdentity"
+        },
+        {
+          "owner": "Infrastructure.Parallel",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerFatalNotes"
+        },
+        {
+          "owner": "Infrastructure.Parallel",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerSettings"
         }
       ]
     },
@@ -24584,6 +24573,10 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Movement\\Comparison\\Assignments"
+        },
+        {
+          "owner": "Analysis.Evidence.DependencyModel",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Projection\\OrdinaryGraph"
         }
       ]
     },
@@ -25023,7 +25016,7 @@
       "consumers": [
         {
           "owner": "Infrastructure.Parallel",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\WorkerBootstrap"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerBootstrap"
         }
       ]
     },
@@ -27909,20 +27902,6 @@
         }
       ]
     },
-    "Qualimetrix\\Infrastructure\\Parallel\\WorkerBootstrap": {
-      "path": "src/Infrastructure/Parallel/WorkerBootstrap.php",
-      "kind": "class",
-      "owner": "Infrastructure.Parallel",
-      "visibility": "internal",
-      "consumers": []
-    },
-    "Qualimetrix\\Infrastructure\\Parallel\\WorkerComposition": {
-      "path": "src/Infrastructure/Parallel/WorkerComposition.php",
-      "kind": "class",
-      "owner": "Infrastructure.Parallel",
-      "visibility": "internal",
-      "consumers": []
-    },
     "Qualimetrix\\Infrastructure\\Parallel\\WorkerContext": {
       "path": "src/Infrastructure/Parallel/WorkerContext.php",
       "kind": "class",
@@ -27932,13 +27911,6 @@
     },
     "Qualimetrix\\Infrastructure\\Parallel\\WorkerContextFactory": {
       "path": "src/Infrastructure/Parallel/WorkerContextFactory.php",
-      "kind": "class",
-      "owner": "Infrastructure.Parallel",
-      "visibility": "internal",
-      "consumers": []
-    },
-    "Qualimetrix\\Infrastructure\\Parallel\\WorkerFatalNotes": {
-      "path": "src/Infrastructure/Parallel/WorkerFatalNotes.php",
       "kind": "class",
       "owner": "Infrastructure.Parallel",
       "visibility": "internal",
@@ -29584,7 +29556,7 @@
         },
         {
           "owner": "Infrastructure.Parallel",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\WorkerComposition"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerComposition"
         },
         {
           "owner": "Infrastructure.Parallel",
@@ -30015,13 +29987,6 @@
       "path": "src/Analysis/Run/FileSetInspection/FileSetSourceRecheck.php",
       "kind": "class",
       "owner": "Analysis.Run",
-      "visibility": "internal",
-      "consumers": []
-    },
-    "Qualimetrix\\Infrastructure\\Parallel\\WorkerSettings": {
-      "path": "src/Infrastructure/Parallel/WorkerSettings.php",
-      "kind": "class",
-      "owner": "Infrastructure.Parallel",
       "visibility": "internal",
       "consumers": []
     },
@@ -30813,6 +30778,175 @@
       "path": "src/Reporting/Formatter/Json/JsonViolation.php",
       "kind": "class",
       "owner": "Reporting",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerBootstrap": {
+      "path": "src/Infrastructure/Parallel/Bootstrap/WorkerBootstrap.php",
+      "kind": "class",
+      "owner": "Infrastructure.Parallel",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerComposition": {
+      "path": "src/Infrastructure/Parallel/Bootstrap/WorkerComposition.php",
+      "kind": "class",
+      "owner": "Infrastructure.Parallel",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerFatalNotes": {
+      "path": "src/Infrastructure/Parallel/Bootstrap/WorkerFatalNotes.php",
+      "kind": "class",
+      "owner": "Infrastructure.Parallel",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerSettings": {
+      "path": "src/Infrastructure/Parallel/Bootstrap/WorkerSettings.php",
+      "kind": "class",
+      "owner": "Infrastructure.Parallel",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Extraction\\DependencyContext": {
+      "path": "src/Analysis/Evidence/DependencyModel/Extraction/DependencyContext.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.DependencyModel",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Extraction\\Docblock\\DocblockScope": {
+      "path": "src/Analysis/Evidence/DependencyModel/Extraction/Docblock/DocblockScope.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.DependencyModel",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Extraction\\Docblock\\DocumentedTypes": {
+      "path": "src/Analysis/Evidence/DependencyModel/Extraction/Docblock/DocumentedTypes.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.DependencyModel",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Extraction\\Docblock\\DocumentedClassName": {
+      "path": "src/Analysis/Evidence/DependencyModel/Extraction/Docblock/DocumentedClassName.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.DependencyModel",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Projection\\OrdinaryGraph": {
+      "path": "src/Analysis/Evidence/DependencyModel/Projection/OrdinaryGraph.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.DependencyModel",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Projection\\NativeGraph": {
+      "path": "src/Analysis/Evidence/DependencyModel/Projection/NativeGraph.php",
+      "owner": "Analysis.Evidence.DependencyModel",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Contract\\DocumentedTypeSyntaxInterface": {
+      "path": "src/Analysis/Evidence/DependencyModel/Contract/DocumentedTypeSyntaxInterface.php",
+      "owner": "Analysis.Evidence.DependencyModel",
+      "kind": "interface",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.DependencyInjection",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\DependencyModel\\DependencyModelConfigurator"
+        },
+        {
+          "owner": "Infrastructure.Ast",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Ast\\DocumentedTypeSyntaxFactory"
+        },
+        {
+          "owner": "Infrastructure.Ast",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Ast\\Docblock\\PhpDocSyntax"
+        }
+      ]
+    },
+    "Qualimetrix\\Infrastructure\\Ast\\DocumentedTypeSyntaxFactory": {
+      "path": "src/Infrastructure/Ast/DocumentedTypeSyntaxFactory.php",
+      "owner": "Infrastructure.Ast",
+      "kind": "class",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.DependencyInjection",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\DependencyModel\\DependencyModelConfigurator"
+        },
+        {
+          "owner": "Infrastructure.Parallel",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerComposition"
+        }
+      ]
+    },
+    "Qualimetrix\\Infrastructure\\Ast\\Docblock\\GenericArguments": {
+      "path": "src/Infrastructure/Ast/Docblock/GenericArguments.php",
+      "owner": "Infrastructure.Ast",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Ast\\Docblock\\LexicalNames": {
+      "path": "src/Infrastructure/Ast/Docblock/LexicalNames.php",
+      "owner": "Infrastructure.Ast",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Ast\\Docblock\\DocblockLimitReached": {
+      "path": "src/Infrastructure/Ast/Docblock/DocblockLimitReached.php",
+      "owner": "Infrastructure.Ast",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Ast\\Docblock\\BoundedTokenIterator": {
+      "path": "src/Infrastructure/Ast/Docblock/BoundedTokenIterator.php",
+      "owner": "Infrastructure.Ast",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Ast\\Docblock\\PhpDocSyntax": {
+      "path": "src/Infrastructure/Ast/Docblock/PhpDocSyntax.php",
+      "owner": "Infrastructure.Ast",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Ast\\Docblock\\SignatureTypes": {
+      "path": "src/Infrastructure/Ast/Docblock/SignatureTypes.php",
+      "owner": "Infrastructure.Ast",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Ast\\Docblock\\TagBindings": {
+      "path": "src/Infrastructure/Ast/Docblock/TagBindings.php",
+      "owner": "Infrastructure.Ast",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Ast\\Docblock\\TypeChildren": {
+      "path": "src/Infrastructure/Ast/Docblock/TypeChildren.php",
+      "owner": "Infrastructure.Ast",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Ast\\Docblock\\TypeReferences": {
+      "path": "src/Infrastructure/Ast/Docblock/TypeReferences.php",
+      "owner": "Infrastructure.Ast",
+      "kind": "class",
       "visibility": "internal",
       "consumers": []
     }

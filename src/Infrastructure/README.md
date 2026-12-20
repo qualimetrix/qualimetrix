@@ -29,6 +29,8 @@ circular dependencies (see
 ```
 Infrastructure/
 ├── Ast/
+│   ├── DocumentedTypeSyntaxFactory.php
+│   └── Docblock/               # PHPDoc syntax and lexical name resolution
 ├── Cache/
 │   ├── Contract/
 │   └── Root/
@@ -80,6 +82,7 @@ Infrastructure/
 ├── Logging/
 │   └── Contract/
 ├── Parallel/
+│   ├── Bootstrap/           # worker assembly and process-local state
 │   ├── Configuration/
 │   ├── Contract/
 │   ├── Runtime/

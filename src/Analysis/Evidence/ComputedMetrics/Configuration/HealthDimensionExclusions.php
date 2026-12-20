@@ -38,7 +38,7 @@ final class HealthDimensionExclusions
         return $excluder->applyExcludeHealth(
             $result,
             array_values(array_unique(array_column($exclusions, 'dimension'))),
-            static fn(string $level, string $summary): ConfigurationRefusal => Provenance::refusalOf(
+            static fn(string $level, string $summary): never => throw Provenance::refusalOf(
                 [
                     ...$authorship->writersOfFormula($definitions[HealthDimension::Overall->value], $level),
                     ...array_column($exclusions, 'writer'),

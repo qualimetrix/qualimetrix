@@ -226,10 +226,11 @@ final class BaselineWorkflowTest extends TestCase
             dependencyType: $type,
         );
         $typed = $edgeFinding(DependencyType::New_);
+        $documented = $edgeFinding(DependencyType::Docblock);
         $untyped = $edgeFinding(null);
         $declarations = StubChannelDeclarationRegistry::withDefaults();
         $baseline = (new BaselineGenerator($declarations, new FixedClock()))
-            ->generate([$typed, $untyped], ['src'], self::fixtureExclusions())
+            ->generate([$typed, $untyped, $documented, $documented], ['src'], self::fixtureExclusions())
             ->baseline;
 
         (new BaselineWriter())->write(
@@ -248,6 +249,11 @@ final class BaselineWorkflowTest extends TestCase
             ],
             [
                 'channel' => 'architecture.layer-violation',
+                'edge' => ['target' => $target->toCanonical(), 'type' => 'docblock'],
+                'count' => 2,
+            ],
+            [
+                'channel' => 'architecture.layer-violation',
                 'edge' => ['target' => $target->toCanonical(), 'type' => DependencyType::New_->value],
                 'count' => 1,
             ],
@@ -257,6 +263,7 @@ final class BaselineWorkflowTest extends TestCase
         $loaded = (new BaselineLoader(new BaselineEntryParser($declarations)))->load((new \Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader())->preflight($this->baselinePath));
         $expectedIdentities = [
             BaselineIdentity::forFinding($untyped),
+            BaselineIdentity::forFinding($documented),
             BaselineIdentity::forFinding($typed),
         ];
         self::assertSame(

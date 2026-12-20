@@ -374,20 +374,24 @@ architecture:
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyRelationTokens'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyTraversalParticipantInterface'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType'
+        - 'Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DocumentedTypeSyntaxInterface'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Contract\TypeShape'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\DeclarationEvidence'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraph'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraphBuilder'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\DependencyIdentityCanonicalizer'
+        - 'Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyContext'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyLocation'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyRecorder'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyResolver'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyVisitor'
+        - 'Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\Docblock\DocblockScope'
+        - 'Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\Docblock\DocumentedClassName'
+        - 'Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\Docblock\DocumentedTypes'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\Handler\CatchInstanceofHandler'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\Handler\ClassLikeHandler'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\Handler\ClassMemberDeclarationHandler'
-        - 'Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\Handler\DependencyContext'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\Handler\DependencyHandlerTable'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\Handler\FunctionLikeHandler'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\Handler\InstantiationHandler'
@@ -399,6 +403,8 @@ architecture:
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\LogicalGraphInventory'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\NamespaceCouplingBuilder'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\NamespaceCouplings'
+        - 'Qualimetrix\Analysis\Evidence\DependencyModel\Projection\NativeGraph'
+        - 'Qualimetrix\Analysis\Evidence\DependencyModel\Projection\OrdinaryGraph'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\StringSet'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\UnplacedExternalClassSpelling'
     - name: analysis-evidence-design
@@ -1332,6 +1338,16 @@ architecture:
     - name: infrastructure-ast
       patterns:
         - 'Qualimetrix\Infrastructure\Ast\CachedFileParser'
+        - 'Qualimetrix\Infrastructure\Ast\Docblock\BoundedTokenIterator'
+        - 'Qualimetrix\Infrastructure\Ast\Docblock\DocblockLimitReached'
+        - 'Qualimetrix\Infrastructure\Ast\Docblock\GenericArguments'
+        - 'Qualimetrix\Infrastructure\Ast\Docblock\LexicalNames'
+        - 'Qualimetrix\Infrastructure\Ast\Docblock\PhpDocSyntax'
+        - 'Qualimetrix\Infrastructure\Ast\Docblock\SignatureTypes'
+        - 'Qualimetrix\Infrastructure\Ast\Docblock\TagBindings'
+        - 'Qualimetrix\Infrastructure\Ast\Docblock\TypeChildren'
+        - 'Qualimetrix\Infrastructure\Ast\Docblock\TypeReferences'
+        - 'Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory'
         - 'Qualimetrix\Infrastructure\Ast\FileParserFactory'
         - 'Qualimetrix\Infrastructure\Ast\PhpFileParser'
         - 'Qualimetrix\Infrastructure\Ast\WorkerParserFactory'
@@ -1632,6 +1648,10 @@ architecture:
         - 'Qualimetrix\Infrastructure\Logging\LoggerHolder'
     - name: infrastructure-parallel
       patterns:
+        - 'Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerBootstrap'
+        - 'Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerComposition'
+        - 'Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerFatalNotes'
+        - 'Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerSettings'
         - 'Qualimetrix\Infrastructure\Parallel\Configuration\ParallelConfigurationResolver'
         - 'Qualimetrix\Infrastructure\Parallel\Contract\ParallelConfiguration'
         - 'Qualimetrix\Infrastructure\Parallel\Contract\ParallelConfigurationResolverInterface'
@@ -1646,17 +1666,13 @@ architecture:
         - 'Qualimetrix\Infrastructure\Parallel\Strategy\SequentialStrategy'
         - 'Qualimetrix\Infrastructure\Parallel\Strategy\StrategySelector'
         - 'Qualimetrix\Infrastructure\Parallel\Strategy\WorkerCountDetector'
-        - 'Qualimetrix\Infrastructure\Parallel\WorkerBootstrap'
-        - 'Qualimetrix\Infrastructure\Parallel\WorkerComposition'
         - 'Qualimetrix\Infrastructure\Parallel\WorkerContext'
         - 'Qualimetrix\Infrastructure\Parallel\WorkerContextFactory'
-        - 'Qualimetrix\Infrastructure\Parallel\WorkerFatalNotes'
         - 'Qualimetrix\Infrastructure\Parallel\WorkerNotes'
         - 'Qualimetrix\Infrastructure\Parallel\WorkerPhpFailure'
         - 'Qualimetrix\Infrastructure\Parallel\WorkerPool'
         - 'Qualimetrix\Infrastructure\Parallel\WorkerProbeTask'
         - 'Qualimetrix\Infrastructure\Parallel\WorkerRequest'
-        - 'Qualimetrix\Infrastructure\Parallel\WorkerSettings'
         - 'Qualimetrix\Infrastructure\Parallel\WorkerStartFailure'
     - name: infrastructure-profiler
       patterns:
@@ -1980,6 +1996,7 @@ architecture:
       - core-path
       - external
     infrastructure-ast:
+      - analysis-evidence-dependencymodel
       - core-neutral
       - core-path
       - infrastructure-cache

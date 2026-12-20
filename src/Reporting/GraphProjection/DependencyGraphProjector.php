@@ -37,12 +37,12 @@ final class DependencyGraphProjector implements DependencyGraphProjectionInterfa
     /** @return list<string> */
     public function unboundIncludeNamespaces(DependencyGraphInterface $graph, GraphProjectionRequest $request): array
     {
-        return NamespaceFilter::fromRequest($request)->unboundIncludeNamespaces($graph->getAllClasses());
+        return NamespaceFilter::fromRequest($request)->unboundIncludeNamespaces($graph->getOrdinaryClasses());
     }
 
     /** @return list<array{selector: string, suggestion: ?string}> */
     public function unboundExcludeNamespaces(DependencyGraphInterface $graph, GraphProjectionRequest $request): array
     {
-        return NamespaceFilter::fromRequest($request)->unboundExcludeNamespaces($graph->getAllClasses());
+        return NamespaceFilter::fromRequest($request)->unboundExcludeNamespaces($graph->getOrdinaryClasses());
     }
 }

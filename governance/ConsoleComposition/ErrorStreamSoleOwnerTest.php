@@ -49,7 +49,7 @@ final class ErrorStreamSoleOwnerTest extends TestCase
             => 'the single constructor shared by the application and its product container',
         'src/Infrastructure/Console/Exhaustion/OutOfMemoryHint.php'
             => 'coordinator fatal-memory emergency diagnostic without a bound ErrorStream',
-        'src/Infrastructure/Parallel/WorkerFatalNotes.php'
+        'src/Infrastructure/Parallel/Bootstrap/WorkerFatalNotes.php'
             => 'worker fatal note: the worker has no ErrorStream, and the coordinator parses the line',
         'src/Infrastructure/Console/Terminal/Diagnostics/ErrorStream.php'
             => 'the sole constructor of the private shared section-list lifecycle',

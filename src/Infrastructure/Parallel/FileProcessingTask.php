@@ -10,6 +10,9 @@ use Amp\Sync\Channel;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
 use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerBootstrap;
+use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerFatalNotes;
+use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerSettings;
 use RuntimeException;
 use SplFileInfo;
 

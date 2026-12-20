@@ -21,6 +21,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFacto
 use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\ClassType;
+use Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory;
 
 #[CoversClass(DependencyVisitor::class)]
 #[CoversClass(DependencyRecorder::class)]
@@ -32,7 +33,7 @@ final class DependencyVisitorTest extends TestCase
     protected function setUp(): void
     {
         $resolver = new DependencyResolver();
-        $this->visitor = new DependencyVisitor($resolver);
+        $this->visitor = new DependencyVisitor(DocumentedTypeSyntaxFactory::create(), $resolver);
         $this->traverser = new NodeTraverser();
         $this->traverser->addVisitor($this->visitor);
     }

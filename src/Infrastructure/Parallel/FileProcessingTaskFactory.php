@@ -15,6 +15,8 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\RuleDefinitionInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
 use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerComposition;
+use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerSettings;
 use RuntimeException;
 
 /** Creates serializable tasks with compile-time metadata and current runtime configuration. */

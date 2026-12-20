@@ -17,6 +17,15 @@ enum MergePolicy: string
     case ByName = 'by-name';
     case PerLayer = 'per-layer';
 
+    public function specialDescription(): ?string
+    {
+        return match ($this) {
+            self::ByName => 'a map of named entries',
+            self::PerLayer => 'a value carried per layer',
+            self::LastWriterWins, self::DeepMerge, self::Replace, self::Accumulate => null,
+        };
+    }
+
     /** What the policy means for an author, one sentence. */
     public function describe(): string
     {

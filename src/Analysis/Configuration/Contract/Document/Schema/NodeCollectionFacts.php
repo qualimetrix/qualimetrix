@@ -6,7 +6,7 @@ namespace Qualimetrix\Analysis\Configuration\Contract\Document\Schema;
 
 final readonly class NodeCollectionFacts
 {
-    public function __construct(public NodeSchema $element, public BareElementPolicy $bareElement = BareElementPolicy::ListOnly) {}
+    public function __construct(public BareElementPolicy $bareElement = BareElementPolicy::ListOnly) {}
 
     public function describe(): string
     {

@@ -52,6 +52,7 @@ Rule groups: `complexity`, `coupling`, `size`, `design`, `maintainability`, `coh
 Declare `architecture.views` in one config for independent policies and baseline identities. Single-view `architecture.layers` means `default`. Use `coverage`, not the retired `coverage-gap` key.
 
 With views, Git reports enable `architecture.membership-change` by default, including indirect moves under `--report-strict`. Opt into `architecture.new-declaration` with `report_new: true`. Check JSON `movementComparison.status` even without findings: partial or unavailable exits 4. The [comparison](https://qualimetrix.dev/usage/git-integration/#movement) uses the working context; baseline and inline controls cannot hide these events.
+Architecture checks and graph exports include PHPDoc types as `docblock`. Name it explicitly in relation lists; `type_reference` covers native types only. Coupling metrics, RFC and ClassRank retain native evidence.
 
 In acyclic views (default), exact allow cycles fail at load time. Check actual allowed group cycles with both `architecture.group-cycle` (public targets) and `architecture.internal-access` (private targets). Use `--format=text --detail` for component advice and observed return paths on `architecture.layer-violation`. Class cycles are independent. `architecture.circular-dependency` reports project summaries and, by default, `architecture.cycle-edge` sites. Review these separately on upgrade; see [Baseline](https://qualimetrix.dev/usage/baseline/#class-cycle-sites).
 

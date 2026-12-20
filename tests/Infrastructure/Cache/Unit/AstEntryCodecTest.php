@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace Qualimetrix\Tests\Infrastructure\Cache\Unit;
 
 use DateTimeImmutable;
+use PhpParser\Comment\Doc;
+use PhpParser\Node;
 use PhpParser\Node\Scalar\Float_;
+use PhpParser\NodeFinder;
 use PhpParser\ParserFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Infrastructure\Cache\AstEntryCodec;
 use ReflectionClass;
 use stdClass;
@@ -17,6 +21,66 @@ use stdClass;
 #[CoversClass(AstEntryCodec::class)]
 final class AstEntryCodecTest extends TestCase
 {
+    #[Test]
+    public function itPreservesPhysicalDocCommentsThroughDecodingAndNameResolution(): void
+    {
+        $source = <<<'PHP'
+            <?php
+            namespace One {
+            /** @property Alias $a */
+            class Early {}
+            use Vendor\Pkg\{Real as Alias, function demo, const Demo};
+            /** @template T of Alias */
+            class Late {
+            /** @var Alias */
+            private $field;
+            /** @return Alias */
+            function run() {}
+            }
+            }
+            namespace One {
+            /** @property Alias $b */
+            class Again {}
+            }
+            namespace {
+            use Other\Thing as Alias;
+            /** @extends Alias */
+            class GlobalName extends Alias {}
+            }
+            PHP;
+        self::assertCommentPositions($source, [3, 6, 8, 10, 15, 20]);
+    }
+
+    #[Test]
+    public function itRetainsMultilineTraitUseDocumentationWithCrLf(): void
+    {
+        self::assertCommentPositions("<?php\r\nclass C {\r\n/**\r\n * @use T<A>\r\n */\r\nuse T;\r\n}", [3]);
+    }
+
+    /** @param list<int> $lines */
+    private static function assertCommentPositions(string $source, array $lines): void
+    {
+        $parsed = (new ParserFactory())->createForNewestSupportedVersion()->parse($source);
+        self::assertNotNull($parsed);
+        $codec = new AstEntryCodec();
+        $bytes = $codec->encode(array_values($parsed));
+        self::assertNotNull($bytes);
+        $decoded = $codec->decode($bytes);
+        self::assertNotNull($decoded);
+        preg_match_all('~/\*\*.*?\*/~s', $source, $matches, \PREG_OFFSET_CAPTURE);
+        foreach ([$parsed, $decoded] as $nodes) {
+            NameResolution::resolve($nodes);
+            $documented = (new NodeFinder())->find($nodes, static fn(Node $node): bool => $node->getComments() !== []);
+            self::assertCount(\count($lines), $documented);
+            foreach ($documented as $i => $node) {
+                $doc = $node->getComments()[0];
+                self::assertInstanceOf(Doc::class, $doc);
+                self::assertSame($lines[$i], $doc->getStartLine());
+                self::assertSame($matches[0][$i], [$doc->getText(), $doc->getStartFilePos()]);
+            }
+        }
+    }
+
     #[Test]
     public function itPreservesAstPrecisionAndRestoresTheProcessSetting(): void
     {

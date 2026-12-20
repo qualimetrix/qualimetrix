@@ -912,6 +912,11 @@ CBO и instability раскрывают верхнюю пару в class и name
 
 ## Позиция и форма dependency type
 
+Архитектурные проверки и экспорт графа учитывают ссылки `docblock`.
+Метрики связанности, ClassRank и RFC используют только данные из кода PHP.
+Например, уточнение `array` до `list<Order>` в PHPDoc может выявить
+нарушение границы слоёв при прежнем CBO класса.
+
 Тип ребра называет позицию ссылки: `type_hint` для параметра/return,
 `property_type` для property и promoted parameter, `constant_type` для typed
 constant. Union/intersection/DNF не создают отдельные relation kinds.

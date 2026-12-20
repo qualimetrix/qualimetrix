@@ -8,6 +8,7 @@ use PhpParser\Node;
 use PhpParser\Node\Expr\Instanceof_;
 use PhpParser\Node\Stmt\Catch_;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyContext;
 
 final readonly class CatchInstanceofHandler implements NodeDependencyHandlerInterface
 {

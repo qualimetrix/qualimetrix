@@ -35,9 +35,9 @@ use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Infrastructure\Git\Comparison\BlobVersion;
+use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerComposition;
+use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerSettings;
 use Qualimetrix\Infrastructure\Parallel\FileProcessingTask;
-use Qualimetrix\Infrastructure\Parallel\WorkerComposition;
-use Qualimetrix\Infrastructure\Parallel\WorkerSettings;
 use ReflectionProperty;
 
 /**
@@ -125,6 +125,12 @@ final class FileProcessingResultWireFormatTest extends TestCase
             false,
             true,
         );
+        $documented = Dependency::ofKind(
+            DeclarationPath::of(SymbolPath::forClass('One', 'Thing'), $path, DeclarationOrdinal::fromRank(1)),
+            new LogicalClassPath(SymbolPath::forClass('Two', 'Port')),
+            DependencyType::Docblock,
+            new Location($path, 37),
+        );
         $suppression = new Suppression(
             'complexity',
             'fixture',
@@ -154,7 +160,7 @@ final class FileProcessingResultWireFormatTest extends TestCase
                         'line' => 2,
                     ],
                 ],
-                dependencies: [$dependency, $interfaceParent],
+                dependencies: [$dependency, $interfaceParent, $documented],
                 suppressions: [$suppression],
                 thresholdOverrides: [$override],
                 thresholdDiagnostics: [$diagnostic],
@@ -184,6 +190,11 @@ final class FileProcessingResultWireFormatTest extends TestCase
         // with --workers=0 for every anonymous-class fixture in this plan.
         self::assertTrue($restored->dependencies()[0]->describesNestedAnonymousClass);
         self::assertTrue($restored->dependencies()[1]->interfaceExtends);
+        $edge = $restored->dependencies()[2];
+        self::assertEquals($documented, $edge);
+        self::assertSame(DependencyType::Docblock, $edge->type);
+        self::assertSame('declaration:class:One\Thing@src/X.php#1', $edge->source->toCanonical());
+        self::assertSame('src/X.php:37', $edge->location->toString());
         $restoredSuppression = $restored->suppressions()[0];
         self::assertEquals($suppression, $restoredSuppression);
         self::assertSame(23, $restoredSuppression->position);

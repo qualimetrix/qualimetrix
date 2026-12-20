@@ -40,14 +40,14 @@ class CircularDependencyDetector
     public function detect(DependencyGraphInterface $graph): array
     {
         $classes = [];
-        foreach ($graph->getAllClasses() as $classPath) {
+        foreach ($graph->getOrdinaryClasses() as $classPath) {
             $classes[$classPath->toCanonical()] = $classPath;
         }
 
         $resolve = static fn(string $key): SymbolPath => $classes[$key];
         $filter = $this->edgeFilter ?? CycleEdgeFilter::none();
         $successors = static function (string $key) use ($graph, $resolve, $filter): iterable {
-            foreach ($graph->getClassDependencies($resolve($key)) as $dependency) {
+            foreach ($graph->getCycleDependencies($resolve($key)) as $dependency) {
                 if ($filter->admits($dependency)) {
                     yield $dependency->targetLogical()->toCanonical();
                 }

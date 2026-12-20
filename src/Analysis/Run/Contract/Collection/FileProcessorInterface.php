@@ -20,7 +20,7 @@ interface FileProcessorInterface
     /**
      * Sets the project root used to relativize result paths. Must be called
      * before {@see process()}; called from {@see CollectionOrchestrator::collect()}
-     * (sequential side) and from {@see \Qualimetrix\Infrastructure\Parallel\WorkerBootstrap}
+     * (sequential side) and from {@see \Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerBootstrap}
      * (parallel side).
      */
     public function setProjectRoot(AbsolutePath $projectRoot, CollectionMode $mode = CollectionMode::Full): void;

@@ -67,7 +67,7 @@ final class CliAliasKeyWalkAgreementTest extends TestCase
             self::assertNotNull($address, \sprintf('--%s addresses an unrecognised key', $alias));
             self::assertFalse($address->level === null && $surface->levelNamed($address->key) !== null, \sprintf('--%s addresses a level slot instead of an option', $alias));
             $schema = (new RuleOptionDocumentForms())->schemaAt($surface, $address);
-            $form = $schema->scalar->forms[0] ?? $schema->collection?->element->scalar->forms[0] ?? null;
+            $form = $schema->scalar->forms[0] ?? $schema->element?->scalar->forms[0] ?? null;
             $text = match ($form) {
                 \Qualimetrix\Analysis\Configuration\Contract\Document\Schema\ScalarForm::Boolean => true,
                 \Qualimetrix\Analysis\Configuration\Contract\Document\Schema\ScalarForm::Integer,

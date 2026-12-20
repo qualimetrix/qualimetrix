@@ -19,8 +19,40 @@ use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
 #[CoversClass(Dependency::class)]
+#[CoversClass(DependencyType::class)]
 final class DependencyTest extends TestCase
 {
+    #[Test]
+    public function itDescribesEveryRelationAndIdentifiesStrongCoupling(): void
+    {
+        $descriptions = $strong = [];
+        foreach (DependencyType::cases() as $type) {
+            $descriptions[$type->value] = $type->description();
+            if ($type->isStrongCoupling()) {
+                $strong[] = $type->value;
+            }
+        }
+
+        self::assertSame([
+            'extends' => 'extends class',
+            'implements' => 'implements interface',
+            'trait_use' => 'uses trait',
+            'new' => 'instantiates',
+            'static_call' => 'calls static method',
+            'static_property_fetch' => 'accesses static property',
+            'class_const_fetch' => 'accesses class constant',
+            'type_hint' => 'uses as type hint',
+            'catch' => 'catches exception',
+            'instanceof' => 'checks instanceof',
+            'attribute' => 'uses attribute',
+            'attribute_argument' => 'uses in attribute argument',
+            'property_type' => 'uses as property type',
+            'constant_type' => 'uses as class constant type',
+            'docblock' => 'references in PHPDoc',
+        ], $descriptions);
+        self::assertSame(['extends', 'implements', 'trait_use'], $strong);
+    }
+
     #[Test]
     public function itConstructorWithAllProperties(): void
     {
@@ -62,6 +94,7 @@ final class DependencyTest extends TestCase
         yield 'type hint is not strong' => [DependencyType::TypeHint, false];
         yield 'attribute is not strong' => [DependencyType::Attribute, false];
         yield 'attribute argument is not strong' => [DependencyType::AttributeArgument, false];
+        yield 'docblock is not strong' => [DependencyType::Docblock, false];
     }
 
     #[DataProvider('toStringDataProvider')]
@@ -83,6 +116,14 @@ final class DependencyTest extends TestCase
      */
     public static function toStringDataProvider(): iterable
     {
+        yield 'documented type' => [
+            'App\OrderList',
+            'App\Order',
+            DependencyType::Docblock,
+            new Location(RelativePath::fromString('src/OrderList.php'), 7),
+            'App\OrderList references in PHPDoc App\Order at src/OrderList.php:7',
+        ];
+
         yield 'new dependency with line' => [
             'App\Service\UserService',
             'App\Repository\UserRepository',

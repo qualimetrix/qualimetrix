@@ -10,6 +10,8 @@ use Qualimetrix\Core\Symbol\FileDeclarationIndex;
 
 interface DependencyTraversalParticipantInterface extends NodeVisitor
 {
+    public function __construct(DocumentedTypeSyntaxInterface $syntax);
+
     /**
      * The index belongs to the traversal that is about to run, so a participant
      * shared between the check and the graph path always numbers against the

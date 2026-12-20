@@ -21,6 +21,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Repository\InMemoryMetricRepositor
 use Qualimetrix\Analysis\Run\Contract\Collection\SuccessfulFileProcessing;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Profiler\Contract\ProfilerInterface;
+use Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory;
 use SplFileInfo;
 
 /** Exercises real traversal/owner registration without native per-case processes. */
@@ -55,7 +56,7 @@ final class RfcMeasurement
     private static function collect(array $files, RfcCollector $rfc, ?CyclomaticComplexityCollector $callables): array
     {
         $global = new RfcGlobalCollector();
-        $dependency = new DependencyVisitor();
+        $dependency = new DependencyVisitor(DocumentedTypeSyntaxFactory::create());
         $composite = new CompositeCollector($callables === null ? [$rfc] : [$rfc, $callables], new DeclarationRegistrarFactory(), dependencyTraversalParticipant: $dependency);
         $profiler = new class implements ProfilerInterface {
             public function start(string $name, ?string $category = null, array $attributes = []): void {}

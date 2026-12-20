@@ -10,6 +10,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuild;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Projection\OrdinaryGraph;
 use Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Traversable;
@@ -54,22 +55,26 @@ final class DependencyGraphBuilder implements DependencyGraphBuilderInterface
         $classLikeDeclarations = $canonical->declarations;
         $declarationDependencies = DependencyGraph::declarationsAmong($dependencies);
         $dependencies = $this->retainGraphDependencies($dependencies);
-        $couplingDependencies = $this->couplingDependencies($dependencies);
-        $indexes = $this->indexGraphInputs($dependencies, $couplingDependencies, $classLikeDeclarations);
-        [$namespaces, $namespaceCouplings] = (new NamespaceCouplingBuilder())->build(
-            $couplingDependencies,
-            $indexes['leafNamespaces'],
-        );
+        $native = self::nativeEdges($dependencies);
+        $eligible = $this->cycleEdges($dependencies);
+        $couplingDependencies = self::nativeEdges($eligible);
+        [$bySource, $byTarget] = $this->indexCouplingEdges($couplingDependencies);
+        [$classes, $leaves] = $this->inventory($native, $classLikeDeclarations);
+        $namespaceBuilder = new NamespaceCouplingBuilder();
+        [$namespaces, $namespaceCouplings] = $namespaceBuilder->build($couplingDependencies, $leaves);
+        [$ordinaryClasses, $ordinaryNamespaces] = \count($native) === \count($dependencies)
+            ? [$classes, $namespaces]
+            : $this->ordinaryInventory($dependencies, $classLikeDeclarations, $namespaceBuilder);
 
         $graph = new DependencyGraph(
-            $dependencies,
-            $indexes['bySource'],
-            $indexes['byTarget'],
-            array_values($indexes['classes']),
+            new OrdinaryGraph($dependencies, $ordinaryClasses, $ordinaryNamespaces, OrdinaryGraph::cycleIndex($eligible, $bySource)),
+            $bySource,
+            $byTarget,
+            $classes,
             $namespaces,
             $namespaceCouplings,
-            self::distinctOtherEnds($indexes['bySource'], static fn(Dependency $dep): SymbolPath => $dep->targetLogical()),
-            self::distinctOtherEnds($indexes['byTarget'], static fn(Dependency $dep): SymbolPath => $dep->sourceLogical()),
+            self::distinctOtherEnds($bySource, static fn(Dependency $dep): SymbolPath => $dep->targetLogical()),
+            self::distinctOtherEnds($byTarget, static fn(Dependency $dep): SymbolPath => $dep->sourceLogical()),
             $declarationDependencies,
             $classLikeDeclarations,
         );
@@ -92,14 +97,21 @@ final class DependencyGraphBuilder implements DependencyGraphBuilderInterface
     }
 
     /**
-     * The retained edges every coupling query counts: all of them but an
-     * `extends` of a PHP class, which is kept only for inheritance readers.
-     *
      * @param list<Dependency> $dependencies
      *
      * @return list<Dependency>
      */
-    private function couplingDependencies(array $dependencies): array
+    private static function nativeEdges(array $dependencies): array
+    {
+        return array_values(array_filter($dependencies, static fn(Dependency $edge): bool => $edge->type !== DependencyType::Docblock));
+    }
+
+    /**
+     * @param list<Dependency> $dependencies
+     *
+     * @return list<Dependency>
+     */
+    private function cycleEdges(array $dependencies): array
     {
         return array_values(array_filter(
             $dependencies,
@@ -108,23 +120,26 @@ final class DependencyGraphBuilder implements DependencyGraphBuilderInterface
     }
 
     /**
-     * Classes and namespaces come from every retained edge; the per-class
-     * lists, which Ce/Ca and CBO are read from, from the coupling edges only.
-     *
      * @param list<Dependency> $dependencies
-     * @param list<Dependency> $couplingDependencies
+     * @param list<ClassLikeDeclaration> $declarations
+     *
+     * @return array{list<SymbolPath>, list<SymbolPath>}
+     */
+    private function ordinaryInventory(array $dependencies, array $declarations, NamespaceCouplingBuilder $builder): array
+    {
+        [$classes, $leaves] = $this->inventory($dependencies, $declarations);
+
+        return [$classes, $builder->namespaces($leaves)];
+    }
+
+    /**
+     * @param list<Dependency> $dependencies
      * @param list<ClassLikeDeclaration> $classLikeDeclarations
      *
-     * @return array{
-     *     bySource: array<string, list<Dependency>>,
-     *     byTarget: array<string, list<Dependency>>,
-     *     classes: array<string, SymbolPath>,
-     *     leafNamespaces: array<string, SymbolPath>
-     * }
+     * @return array{list<SymbolPath>, array<string, SymbolPath>}
      */
-    private function indexGraphInputs(array $dependencies, array $couplingDependencies, array $classLikeDeclarations): array
+    private function inventory(array $dependencies, array $classLikeDeclarations): array
     {
-        [$bySource, $byTarget] = $this->indexCouplingEdges($couplingDependencies);
         /** @var array<string, SymbolPath> $classMap */
         $classMap = [];
         /** @var array<string, SymbolPath> $namespaceMap */
@@ -161,12 +176,7 @@ final class DependencyGraphBuilder implements DependencyGraphBuilderInterface
             }
         }
 
-        return [
-            'bySource' => $bySource,
-            'byTarget' => $byTarget,
-            'classes' => $classMap,
-            'leafNamespaces' => $namespaceMap,
-        ];
+        return [array_values($classMap), $namespaceMap];
     }
 
     /**

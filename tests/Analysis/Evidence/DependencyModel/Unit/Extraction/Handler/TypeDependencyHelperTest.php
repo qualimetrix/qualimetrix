@@ -15,6 +15,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\Handler\TypeDepende
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory;
 use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Core\Path\RelativePath;
+use Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory;
 
 #[CoversClass(TypeDependencyHelper::class)]
 final class TypeDependencyHelperTest extends TestCase
@@ -25,7 +26,7 @@ final class TypeDependencyHelperTest extends TestCase
     protected function setUp(): void
     {
         $resolver = new DependencyResolver();
-        $this->visitor = new DependencyVisitor($resolver);
+        $this->visitor = new DependencyVisitor(DocumentedTypeSyntaxFactory::create(), $resolver);
         $this->traverser = new NodeTraverser();
         $this->traverser->addVisitor($this->visitor);
     }
