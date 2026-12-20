@@ -74,6 +74,13 @@ final class GitMembershipTest extends TestCase
         self::assertTrue(copy(self::ROOT . 'C6b/src/Edges.php', $file));
         self::git($repo, 'add', 'src/Edges.php');
 
+        $strict = (new ControlCaseRun(report: 'git:staged', path: '.', failOn: 'warning'))->run($repo, 'qmx.yaml');
+        self::assertSame(1, $strict->exitCode, $strict->stderr);
+        self::assertSame(['warning', 'warning'], array_column($strict->diagnostics, 'severity'));
+        $warnings = array_column($strict->diagnostics, null, 'line');
+        self::assertArrayNotHasKey('changed', $warnings[9]);
+        self::assertTrue($warnings[10]['changed']);
+
         foreach ([null, $baseline] as $input) {
             $result = $run->run($repo, 'qmx.yaml', $input);
             self::assertSame($input === null ? 0 : 2, $result->exitCode, $result->stderr);
