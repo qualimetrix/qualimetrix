@@ -21,6 +21,7 @@ final readonly class ControlCaseRun
         private string $path = 'src',
         private array $rules = ['architecture.*'],
         private int $workers = 0,
+        private ?string $failOn = null,
     ) {}
 
     /** The case is a project directory; the config path is relative to that directory. */
@@ -118,6 +119,9 @@ final readonly class ControlCaseRun
             '--format' => $format,
             '--only-rule' => [...$this->rules, 'baseline.unused-entry'],
         ];
+        if ($this->failOn !== null) {
+            $input['--fail-on'] = $this->failOn;
+        }
         if ($format === 'json') {
             $input['--format-opt'] = ['limit=0'];
         }
