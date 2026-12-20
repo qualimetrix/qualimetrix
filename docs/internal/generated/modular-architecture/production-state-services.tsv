@@ -164,7 +164,7 @@ src/Infrastructure/Console/RunTarget/StagedSignalGuard.php	Qualimetrix\Infrastru
 src/Infrastructure/Console/Terminal/Diagnostics/ErrorSections.php	Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorSections	Infrastructure.Console	"adapter session or cache"	-	boundTo,diagnostics,progress,sectionable,sections	bind,reset
 src/Infrastructure/Console/Terminal/Diagnostics/ErrorStream.php	Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream	Infrastructure.Console	"adapter session or cache"	-	mode	reset
 src/Infrastructure/Git/ChangeListing/NameStatusListing.php	Qualimetrix\Infrastructure\Git\ChangeListing\NameStatusListing	Infrastructure.Git	"adapter session or cache"	-	skipped	-
-src/Infrastructure/Git/Comparison/ChangedPaths.php	Qualimetrix\Infrastructure\Git\Comparison\ChangedPaths	Infrastructure.Git	"adapter session or cache"	-	ambiguous,needsRenameDetection,present,removed	-
+src/Infrastructure/Git/Comparison/ChangedPaths.php	Qualimetrix\Infrastructure\Git\Comparison\ChangedPaths	Infrastructure.Git	"adapter session or cache"	-	ambiguous,present,removed	-
 src/Infrastructure/Git/Diff/DiffStream.php	Qualimetrix\Infrastructure\Git\Diff\DiffStream	Infrastructure.Git	"adapter session or cache"	-	blocks,failed,partial	-
 src/Infrastructure/Git/Diff/Patch/HunkCursor.php	Qualimetrix\Infrastructure\Git\Diff\Patch\HunkCursor	Infrastructure.Git	"adapter session or cache"	-	closed,position,remaining	-
 src/Infrastructure/Git/Diff/Patch/PatchBlock.php	Qualimetrix\Infrastructure\Git\Diff\Patch\PatchBlock	Infrastructure.Git	"adapter session or cache"	-	fields,hunks,text	-

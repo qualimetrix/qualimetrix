@@ -25,6 +25,12 @@ Wrapper around git commands for obtaining the list of changed files.
 `Comparison/DiffEndpoints` pins revisions. `ChangedPaths` compares repository
 paths before project translation, `DiffObservation` streams optional evidence
 and `SiteCandidates` checks agreement with any movement observation.
+For possible renames without that observation, a full raw `-M` pass
+establishes the pairs before the path-limited patch. Both sides are
+literal paths, including non-PHP sources. The patch can supply an unknown
+right ID only for a separate working-tree line observation. The final
+source read must still match. Above the 64 KiB path budget Git receives
+one unrestricted patch request.
 `BlobVersion` checks a requested Git blob against the exact analysis bytes.
 `ReportingGitScopeQuery` reads namespaces from the working files under the
 explicit project root using the captured path list. It never reruns Git.

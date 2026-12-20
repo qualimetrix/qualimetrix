@@ -22,7 +22,7 @@ final readonly class DiffObservation
 
     public function __construct(
         private AbsolutePath $root,
-        private DiffEndpoints $endpoints,
+        public DiffEndpoints $endpoints,
     ) {}
 
     /**
@@ -34,10 +34,28 @@ final readonly class DiffObservation
     {
         $lines = $paths !== null;
         $patch = $lines || $this->endpoints->workingTree;
+
+        return $this->capture($patch ? self::PATCH : [], $paths);
+    }
+
+    /** @return list<DiffRecord>|null */
+    public function pairing(): ?array
+    {
+        return $this->capture([], null);
+    }
+
+    /**
+     * @param list<string> $options
+     * @param list<string>|null $paths
+     *
+     * @return list<DiffRecord>|null
+     */
+    private function capture(array $options, ?array $paths): ?array
+    {
         $process = new Process([
             'git', '--literal-pathspecs', '-c', 'core.quotePath=true',
             'diff', '--raw', '-z', '--no-abbrev', '-M', '--no-relative', '--no-ext-diff', '--no-textconv',
-            ...($patch ? self::PATCH : []),
+            ...$options,
             ...$this->endpoints->arguments, '--', ...($paths ?? []),
         ], $this->root->value(), [
             'LC_ALL' => 'C',
@@ -47,7 +65,7 @@ final readonly class DiffObservation
             'GIT_NOGLOB_PATHSPECS' => false,
             'GIT_ICASE_PATHSPECS' => false,
         ]);
-        $stream = new DiffStream($patch, $lines);
+        $stream = new DiffStream($options !== [], $paths !== null);
         // A callback alone would still spool the entire patch inside Process.
         $process->disableOutput();
         try {

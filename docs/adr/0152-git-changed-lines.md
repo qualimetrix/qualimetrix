@@ -19,6 +19,17 @@ Request extra patch evidence only for formats that publish changed lines.
 Use raw names and modes alongside full object IDs and zero-context hunks.
 Stream bodies without retaining source lines. Treat line attribution as
 optional when Git cannot supply an unambiguous right side.
+
+A global patch pays for every changed line in unrelated files. Restrict
+the patch to PHP destinations and their paired sources. When an addition,
+copy or rename can participate in rename detection, establish the pairs
+with a repository-wide raw `-M` diff first. A scoped diff alone can turn
+a rename into an addition or select a different source. Reject conflicting
+pairs, including changes in similarity score. A raw working-tree diff can
+omit the right ID: the patch then fixes that version at the later read.
+An independent movement observation must already have its own versions.
+An oversized path list uses one unrestricted patch.
+
 The physical records carry both repository names, modes and versions.
 Keep them independent of project-relative name-status translation: a
 rename crossing the project boundary can lose one side during translation.

@@ -17,6 +17,8 @@ use Qualimetrix\Infrastructure\Git\ChangeListing\NameStatusRecord;
 use Qualimetrix\Infrastructure\Git\Comparison\BlobVersion;
 use Qualimetrix\Infrastructure\Git\Comparison\ChangedPaths;
 use Qualimetrix\Infrastructure\Git\Comparison\SiteCandidates;
+use Qualimetrix\Infrastructure\Git\Diff\Record\DiffRecord;
+use Qualimetrix\Infrastructure\Git\Diff\Record\DiffSide;
 use Qualimetrix\Infrastructure\Git\GitClient;
 use Qualimetrix\Infrastructure\Git\GitReportOptions;
 use Qualimetrix\Infrastructure\Git\ReportingGitScopeQuery;
@@ -188,6 +190,65 @@ final class GitClientTest extends TestCase
         self::assertSame('R', $comparison->movement[0]->status);
         self::assertSame('old.php', $comparison->sites['new.php']->left?->path);
         self::assertSame([[43, 43]], $comparison->sites['new.php']->addedLines);
+    }
+
+    #[Test]
+    public function itLimitsThePatchToBothSidesOfVerifiedPhpPairs(): void
+    {
+        $paths = ChangedPaths::listed([new NameStatusRecord('A', 'new.php', null)]);
+        $left = new DiffSide('123', '100644', str_repeat('1', 40));
+        $right = new DiffSide('new.php', '100644', str_repeat('2', 40));
+        $other = new DiffSide('outside.txt', '100644', str_repeat('3', 40));
+        $rename = new DiffRecord('R', 84, $left, $right);
+        self::assertEqualsCanonicalizing(['123', 'new.php'], $paths->patchPaths([$rename, new DiffRecord('A', null, null, $other)]));
+        $long = new DiffSide(str_repeat('x', 65536), '100644', str_repeat('4', 40));
+        self::assertSame([], $paths->patchPaths([new DiffRecord('R', 84, $long, $right)]));
+        $logger = self::createMock(LoggerInterface::class);
+        $logger->expects(self::exactly(2))->method('warning');
+        foreach ([new DiffRecord('R', 84, $other, $right), new DiffRecord('R', 85, $left, $right)] as $conflict) {
+            $patch = new DiffRecord('R', 84, $left, $right, [[10, 10]]);
+            self::assertSame([], SiteCandidates::select($paths, [$patch], [$conflict], $logger));
+        }
+    }
+
+    #[Test]
+    public function itAllowsOnlyWorkingTreeLineEvidenceToSupplyAnUnknownRightVersion(): void
+    {
+        $paths = ChangedPaths::listed([new NameStatusRecord('A', 'new.php', null)]);
+        $unknown = new DiffRecord('A', null, null, new DiffSide('new.php', '100644', null));
+        $patch = new DiffRecord('A', null, null, new DiffSide('new.php', '100644', str_repeat('1', 40)), [[1, 3]]);
+        $logger = self::createMock(LoggerInterface::class);
+        $logger->expects(self::exactly(2))->method('warning');
+        $this->initGitRepoWithCommit();
+        $client = new GitClient(AbsolutePath::fromString($this->repoRoot));
+        self::assertSame([], SiteCandidates::select($paths, [$patch], [$unknown], $logger));
+        self::assertSame([], SiteCandidates::select($paths, [$patch], [$unknown], $logger, $client->validateScope('staged')));
+        self::assertSame(['new.php' => $patch], SiteCandidates::select($paths, [$patch], [$unknown], $logger, $client->validateScope('HEAD')));
+    }
+
+    #[Test]
+    public function itUsesTheGlobalWinnerEvenWhenTheListingPredatesACompetingDeletion(): void
+    {
+        $this->initGitRepo();
+        $base = "<?php\n" . str_repeat("// comment\n", 40);
+        file_put_contents($this->repoRoot . '/old.txt', $base);
+        file_put_contents($this->repoRoot . '/other.txt', $base . "class B {}\n");
+        $this->exec('git add old.txt other.txt');
+        $this->exec('git commit -qm base');
+        $this->exec('git mv old.txt new.php');
+        file_put_contents($this->repoRoot . '/new.php', "class B {}\n", \FILE_APPEND);
+        $this->exec('git add new.php');
+        $root = AbsolutePath::fromString($this->repoRoot);
+        $client = new GitClient($root);
+        $options = new GitReportOptions(lines: true);
+        self::assertSame([[42, 42]], $client->compare('staged', $options)->sites['new.php']->addedLines);
+        $listing = ChangedPaths::listed([new NameStatusRecord('R', 'new.php', 'old.txt')]);
+        $this->exec('git rm -q other.txt');
+        $observation = new \Qualimetrix\Infrastructure\Git\Comparison\DiffObservation($root, $client->validateScope('staged'));
+        self::assertSame([], SiteCandidates::read($listing, $observation, null, new \Psr\Log\NullLogger()));
+        $current = $client->compare('staged', new GitReportOptions(movement: true, lines: true));
+        self::assertSame([], $current->sites);
+        self::assertContains('other.txt', array_map(static fn(DiffRecord $row): ?string => $row->right === null ? null : $row->left?->path, $current->movement ?? []));
     }
 
     #[Test]

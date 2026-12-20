@@ -3,7 +3,7 @@ declarations	1615
 files	1614
 semantic_owners	40
 contract_consumer_entries	4144
-exact_dependency_edges	7432
+exact_dependency_edges	7433
 cross_owner_imports	3893
 semantic_owner_layers	40
 singleton_seams	0

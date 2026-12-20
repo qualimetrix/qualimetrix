@@ -11,14 +11,13 @@ use Qualimetrix\Infrastructure\Git\Diff\Record\DiffRecord;
 /** Compare repository names before project translation discards outbound renames. */
 final class ChangedPaths
 {
-    /** @var array<string, true> */
+    /** @var array<string, string> */
     private array $present = [];
 
     /** @var array<string, true> */
     private array $removed = [];
 
     private bool $ambiguous = false;
-    private bool $needsRenameDetection = false;
 
     private function __construct() {}
 
@@ -44,10 +43,7 @@ final class ChangedPaths
         if (ChangeStatus::tryFrom($status) === null || isset($this->present[$new])) {
             $this->ambiguous = true;
         }
-        $this->present[$new] = true;
-        if (\in_array($status, ['A', 'R', 'C'], true)) {
-            $this->needsRenameDetection = true;
-        }
+        $this->present[$new] = $status;
     }
 
     /** @phpstan-assert-if-true string $path */
@@ -70,8 +66,8 @@ final class ChangedPaths
     }
 
     /**
-     * @param array<string, true> $left
-     * @param array<string, true> $right
+     * @param array<string, true|string> $left
+     * @param array<string, true|string> $right
      */
     private static function sameSet(array $left, array $right): bool
     {
@@ -83,24 +79,42 @@ final class ChangedPaths
         return isset($this->present[$path]);
     }
 
-    /** @return list<string>|null Null skips the read; empty requests global rename detection. */
-    public function patchPaths(): ?array
+    public function needsPairing(): bool
+    {
+        return array_intersect($this->present, ['A', 'R', 'C']) !== [];
+    }
+
+    public function expects(string $path, string $status): bool
+    {
+        return ($this->present[$path] ?? null) === $status;
+    }
+
+    /**
+     * @param list<DiffRecord> $pairs
+     *
+     * @return list<string>|null Null skips the read; empty requests a global patch.
+     */
+    public function patchPaths(array $pairs): ?array
     {
         if ($this->present === []) {
             return null;
         }
-        if ($this->needsRenameDetection) {
-            return [];
+        $names = array_keys($this->present);
+        foreach ($pairs as $pair) {
+            if ($pair->right !== null && isset($this->present[$pair->right->path]) && $pair->left !== null) {
+                $names[] = $pair->left->path;
+            }
         }
 
+        $names = array_values(array_unique($names));
         $bytes = 0;
-        foreach ($this->present as $path => $_) {
+        foreach ($names as $path) {
             $bytes += \strlen($path) + 1 + \PHP_INT_SIZE;
             if ($bytes > 65536) {
                 return [];
             }
         }
 
-        return array_keys($this->present);
+        return $names;
     }
 }

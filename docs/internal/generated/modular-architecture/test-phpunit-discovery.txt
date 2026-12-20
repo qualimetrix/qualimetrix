@@ -14608,6 +14608,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\DependencyInjection\Unit\RuleCatalog\RuleRegistryCompilerPassTest::itSkipsServicesWithNullClass
  - Qualimetrix\Tests\Infrastructure\DependencyInjection\Unit\RuleCatalog\RuleRegistryCompilerPassTest::itThrowsOnDuplicateNameConstants
  - Qualimetrix\Tests\Infrastructure\DependencyInjection\Unit\RuleCatalog\RuleRegistryCompilerPassTest::itThrowsWhenARegisteredRuleDeclaresNoNameConstant
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itAllowsOnlyWorkingTreeLineEvidenceToSupplyAnUnknownRightVersion
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itCapturesTheBlobAndLinesOfEachSelectedRightSide
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itCompletesAnEmptyRangeEndpointWithHead"three-dot left"
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itCompletesAnEmptyRangeEndpointWithHead"three-dot right"
@@ -14624,6 +14625,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itHandlesEmptyDiff
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itIgnoresNonStandardGitOutput
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itKeepsTheConfiguredListingWhenMovementForcesRenameDetection
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itLimitsThePatchToBothSidesOfVerifiedPhpPairs
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itOmitsTheQuoteWhenGitOfferedNoReason#0
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itOmitsTheQuoteWhenGitOfferedNoReason#1
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itParsesAddedFiles
@@ -14649,6 +14651,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itSkipsUnknownGitStatusesLikeTypeChange
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itThrowsExceptionWhenGitCommandFails
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itUsesHeadForBothEmptyRangeEndpoints
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itUsesTheGlobalWinnerEvenWhenTheListingPredatesACompetingDeletion
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitDiagnosticWiringTest::itTellsTheUserWhichChangedFilesItDropped
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitDiagnosticWiringTest::itTellsTheUserWhichComposerManifestItCouldNotRead
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitPathEncodingTest::itAnswersTheSameWithQuotePathOff

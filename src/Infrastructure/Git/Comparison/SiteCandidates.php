@@ -18,7 +18,15 @@ final class SiteCandidates
      */
     public static function read(ChangedPaths $paths, DiffObservation $observation, ?array $movement, LoggerInterface $logger): array
     {
-        $limit = $paths->patchPaths();
+        $authority = $movement;
+        if ($authority === null && $paths->needsPairing()) {
+            $authority = $observation->pairing();
+            if ($authority === null) {
+                $logger->warning('Git rename evidence is unavailable; changed lines cannot be marked.');
+                return [];
+            }
+        }
+        $limit = $paths->patchPaths($authority ?? []);
         if ($limit === null) {
             return [];
         }
@@ -28,18 +36,18 @@ final class SiteCandidates
             return [];
         }
 
-        return self::select($paths, $patch, $movement, $logger);
+        return self::select($paths, $patch, $authority, $logger, $movement === null ? $observation->endpoints : null);
     }
 
     /**
      * @param list<DiffRecord> $patch
-     * @param list<DiffRecord>|null $movement
+     * @param list<DiffRecord>|null $authority
      *
      * @return array<string, DiffRecord>
      */
-    public static function select(ChangedPaths $paths, array $patch, ?array $movement, LoggerInterface $logger): array
+    public static function select(ChangedPaths $paths, array $patch, ?array $authority, LoggerInterface $logger, ?DiffEndpoints $working = null): array
     {
-        $pairs = self::destinations($movement ?? []);
+        $pairs = self::destinations($authority ?? []);
 
         $sites = [];
         $conflicts = 0;
@@ -48,7 +56,10 @@ final class SiteCandidates
             if ($right === null || !$paths->includes($right->path)) {
                 continue;
             }
-            if ($movement !== null && !self::agrees($row, $pairs[$right->path] ?? null)) {
+            $agrees = $authority === null
+                ? $paths->expects($right->path, $row->status)
+                : self::agrees($row, $pairs[$right->path] ?? null, $working);
+            if (!$agrees) {
                 ++$conflicts;
                 continue;
             }
@@ -89,19 +100,23 @@ final class SiteCandidates
         return \in_array($right->mode, ['100644', '100755'], true) ? $right : null;
     }
 
-    private static function agrees(DiffRecord $row, ?DiffRecord $pair): bool
+    private static function agrees(DiffRecord $row, ?DiffRecord $pair, ?DiffEndpoints $working): bool
     {
         return $pair !== null && $pair->status === $row->status
+            && $pair->score === $row->score
             && self::sameSide($pair->left, $row->left)
-            && self::sameSide($pair->right, $row->right);
+            && self::sameSide($pair->right, $row->right, $working);
     }
 
-    private static function sameSide(?DiffSide $a, ?DiffSide $b): bool
+    private static function sameSide(?DiffSide $a, ?DiffSide $b, ?DiffEndpoints $working = null): bool
     {
         if ($a === null || $b === null) {
             return $a === $b;
         }
 
-        return $a->id !== null && $a->id === $b->id && $a->mode === $b->mode && $a->path === $b->path;
+        // Only a raw working-tree observation may leave a right version for the patch to supply.
+        $matches = $a->id === null ? $working?->workingTree === true : $a->id === $b->id;
+
+        return $matches && $b->id !== null && $a->mode === $b->mode && $a->path === $b->path;
     }
 }
