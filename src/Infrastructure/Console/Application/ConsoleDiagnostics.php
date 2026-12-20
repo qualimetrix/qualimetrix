@@ -7,7 +7,7 @@ namespace Qualimetrix\Infrastructure\Console\Application;
 use Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint;
 
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
-use Qualimetrix\Infrastructure\Console\RunTarget\TargetAccess;
+use Qualimetrix\Infrastructure\Console\RunTarget\ExplicitFiles;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
 use Qualimetrix\Infrastructure\Console\Terminal\Glyphs\OutputEncoding;
 use Symfony\Component\Console\Command\Command;
@@ -21,14 +21,9 @@ final readonly class ConsoleDiagnostics
         public OutOfMemoryHint $outOfMemoryHint,
     ) {}
 
-    public static function protectBoundFiles(Command $command, InputInterface $input, RefusalPresenter $presenter): void
+    public static function protectBoundFiles(InputInterface $input, RefusalPresenter $presenter): void
     {
-        if ($command->getDefinition()->hasOption('output')) {
-            $presenter->channels()->protectFile(TargetAccess::reportAtBindingFailure($input)?->physical());
-        }
-        foreach (TargetAccess::boundInputs($input) as $file) {
-            $presenter->channels()->protectFile($file->physical());
-        }
+        ExplicitFiles::afterBindingFailure($input, $presenter->channels()->protectFile(...));
     }
 
     public static function configureGlyphs(ErrorStream $stream): void

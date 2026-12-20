@@ -25,6 +25,26 @@ final class ErrorStreamPseudoTerminalTest extends TestCase
 
     private string $fixture = '';
 
+    #[Test]
+    public function itKeepsLateDiagnosticsVisibleOnTheSameInteractiveTerminal(): void
+    {
+        $script = <<<'PHP'
+require $argv[1];
+$output = new \Symfony\Component\Console\Output\ConsoleOutput();
+$presenter = new \Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter(new \Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream());
+$channels = $presenter->beginInvocation();
+$channels->commit(\Qualimetrix\Infrastructure\Console\Publication\AnswerChannel::observe($output));
+$presenter->unhandled($output, 'json', new LogicException('late failure'));
+PHP;
+        $run = PseudoTerminalRun::execute([
+            '/bin/sh', '-c', 'exec "$@" >&2', 'sh', \PHP_BINARY, '-r', $script,
+            \dirname(__DIR__, 4) . '/vendor/autoload.php',
+        ], $this->fixture);
+        self::assertSame(0, $run->exitCode, $run->stderr);
+        self::assertStringContainsString('late failure', $run->stderr);
+        self::assertStringNotContainsString('exit_code', $run->stderr);
+    }
+
     protected function setUp(): void
     {
         if (!PseudoTerminalRun::isSupported()) {

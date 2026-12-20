@@ -168,6 +168,7 @@ final class LayerAssignmentCommand extends Command
         // the framing, the stream and the `-q`/`--silent` survival contract
         // are the same one every other command's refusal gets.
         try {
+            OutputHelper::observeInputs($input, $this->refusalPresenter->channels());
             [$format, $rawFqn] = $this->request($input);
         } catch (RefusalInterface $refusal) {
             return $this->refusalPresenter->refusal($output, $format, $refusal);
@@ -177,7 +178,7 @@ final class LayerAssignmentCommand extends Command
 
         $symbol = SymbolPath::fromClassFqn($rawFqn);
         try {
-            [$assignment, $active] = $this->resolveAssignment($input, $output, $symbol);
+            [$assignment, $active] = $this->resolveAssignment($input, $output, $symbol, $format);
         } catch (RefusalInterface $refusal) {
             return $this->refusalPresenter->refusal($output, $format, $refusal);
         } catch (InvalidArgumentException $e) {
@@ -214,9 +215,9 @@ final class LayerAssignmentCommand extends Command
     }
 
     /** @return array{LayerAssignments, array<int, string>} */
-    private function resolveAssignment(InputInterface $input, OutputInterface $output, SymbolPath $symbol): array
+    private function resolveAssignment(InputInterface $input, OutputInterface $output, SymbolPath $symbol, string $format): array
     {
-        $protect = OutputHelper::inputProtection($output, $this->refusalPresenter->channels());
+        $protect = OutputHelper::inputProtection($output, $this->refusalPresenter->channels(), $format);
         $prepared = $this->preflight->resolve($input, $output, $this->preflightProfile, $protect);
         $active = self::activeProducers($prepared->findingConfiguration);
 

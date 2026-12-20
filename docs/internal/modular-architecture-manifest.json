@@ -26400,6 +26400,13 @@
         }
       ]
     },
+    "Qualimetrix\\Infrastructure\\Console\\RunTarget\\ExplicitFiles": {
+      "path": "src/Infrastructure/Console/RunTarget/ExplicitFiles.php",
+      "kind": "class",
+      "owner": "Infrastructure.Console",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Infrastructure\\Console\\RunTarget\\TargetAccess": {
       "path": "src/Infrastructure/Console/RunTarget/TargetAccess.php",
       "kind": "class",

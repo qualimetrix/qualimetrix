@@ -142,6 +142,7 @@ final class DirectivesCommand extends Command
 
         $this->refusalPresenter->beginInvocation();
         try {
+            OutputHelper::observeInputs($input, $this->refusalPresenter->channels());
             $format = CommandLineSpelling::option($input, 'format') ?? '';
             if (!\in_array($format, self::SUPPORTED_FORMATS, true)) {
                 // A refusal like any other in this command's `--sweep`,
@@ -217,7 +218,7 @@ final class DirectivesCommand extends Command
             );
         }
 
-        $protect = OutputHelper::inputProtection($output, $this->refusalPresenter->channels());
+        $protect = OutputHelper::inputProtection($output, $this->refusalPresenter->channels(), $format);
         $prepared = $this->preflight->resolve($input, $output, protectInputs: $protect);
 
         $report = $this->directiveAudit->auditDirectives(

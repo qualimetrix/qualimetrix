@@ -34,13 +34,16 @@ final readonly class RunTargetSession
     }
 
     /** @param callable(): int $action */
-    public function run(OutputInterface $output, ?string $envelopeFormat, callable $action): int
+    public function run(OutputInterface $output, ?string $envelopeFormat, callable $action, ?InputInterface $input = null): int
     {
         $unbind = $this->runTargets->bindChannels($output, $this->refusalPresenter, $envelopeFormat);
         $result = null;
         $primary = null;
 
         try {
+            if ($input !== null) {
+                ExplicitFiles::bound($input, $this->refusalPresenter->channels()->protectFile(...));
+            }
             $result = $action();
         } catch (Throwable $failure) {
             $primary = $failure;
@@ -87,7 +90,7 @@ final readonly class RunTargetSession
     {
         $channels = $this->refusalPresenter->beginInvocation();
         try {
-            $channels->protectFile(TargetAccess::reportAtBindingFailure($input)?->physical());
+            ExplicitFiles::afterBindingFailure($input, $channels->protectFile(...));
             return $this->refusalPresenter->refusal($output, $format, $refusal);
         } finally {
             $this->refusalPresenter->endInvocation();

@@ -178,6 +178,7 @@ Console/
 │   └── RuntimeConfigurator.php
 ├── RunTarget/
 │   ├── DocumentPublication.php
+│   ├── ExplicitFiles.php
 │   ├── RunInputs.php
 │   ├── ClaimedTargets.php
 │   ├── RunTargetClaimLifecycle.php
@@ -454,6 +455,10 @@ their identities lazily, in claim-group order. `TargetCollisions` compares
 them with the names and physical evidence in `TargetIdentity`, sampling
 descriptors again at each decision. Check, Graph, Directives and Layer Assignment
 give `RunInputs` the document lookup immediately after configuration resolution.
+Before validation, `ExplicitFiles` observes bound path arguments and file
+options, including individual preset paths. Only a binding or working-directory
+failure needs Symfony's raw option fallback. It cannot infer unparsed groups,
+indirect paths or the contents of a directory.
 Check also registers the explicit baseline. All four install the combined lookup immediately after run resolution,
 before path validation, exclusions, output format resolution or rule checks.
 All channels are checked against known documents and explicit inputs before
@@ -533,7 +538,9 @@ attempt, even on failure. A successful empty answer closes it too. Check and
 Graph use the same claimed path for one-shot output. Each nonempty write
 checks the exact borrowed stream against inputs, original targets and held
 siblings, including the inode of a profile already published by rename.
-Merged diagnostics are reserved until terminal text failure or publication.
+Check and Graph reserve merged noninteractive diagnostics until terminal
+text failure or publication. Directives and Layer Assignment reserve them
+for JSON only. A shared interactive terminal remains available for diagnostics.
 An independent named report leaves safe diagnostics available even if stdout
 and stderr share a terminal. An existing report is protected from fallback
 as soon as the command can observe its explicit name or descriptor.

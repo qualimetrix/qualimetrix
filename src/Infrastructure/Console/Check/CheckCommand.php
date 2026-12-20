@@ -163,7 +163,7 @@ final class CheckCommand extends Command
     {
         $format = self::formatOption($input);
 
-        return $this->runTargetSession->run($output, $format, fn(): int => $this->doExecute($input, $output));
+        return $this->runTargetSession->run($output, $format, fn(): int => $this->doExecute($input, $output), $input);
     }
 
     /**
@@ -176,7 +176,6 @@ final class CheckCommand extends Command
     private function doExecute(InputInterface $input, OutputInterface $output): int
     {
         $this->runtimeConfigurator->resetRunState();
-        $this->runTargetSession->targets()->observeReport($input->getOption('output'));
 
         // The pipeline still judges empty options before delivery checks.
         $document = $this->configurationInputAdapter->resolve($input);

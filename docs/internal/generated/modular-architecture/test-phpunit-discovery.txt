@@ -13557,6 +13557,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ErrorStreamOwnershipTest::itKeepsAProfileExportLineAboveTheFrame
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ErrorStreamOwnershipTest::itKeepsAnUncaughtThrowableAboveNoFrameAtAll
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ErrorStreamOwnershipTest::itRendersAnUncaughtThrowableIntoAnOutputThatHasNoErrorChannel
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\ErrorStreamPseudoTerminalTest::itKeepsLateDiagnosticsVisibleOnTheSameInteractiveTerminal
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ErrorStreamPseudoTerminalTest::itPassesTheSuiteCacheHomeToTheTerminalProcess
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ErrorStreamPseudoTerminalTest::itPreservesDiagnosticsClearsTheFrameAndKeepsThePayloadClean"-v"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ErrorStreamPseudoTerminalTest::itPreservesDiagnosticsClearsTheFrameAndKeepsThePayloadClean"-vv"
@@ -13793,6 +13794,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itCarriesTheAppliedLimitSourceThroughTheControllerAndClearsItOnReset"configuration file"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itCarriesTheAppliedLimitSourceThroughTheControllerAndClearsItOnReset"next run restores ini source"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itDoesNotRunInheritedReleasesOrPublishTheParentAnswerOnChildExhaustion
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itFreezesAnInterruptedLookupOnAnUnrelatedFatal
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itKeepsAnUnrelatedFatalOffProtectedStderr
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itKeepsTheCompletedShortFormatAnswerThroughLoaderFinalization"failed finalization after interruption"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itKeepsTheCompletedShortFormatAnswerThroughLoaderFinalization"failed finalization after report"
@@ -13901,6 +13903,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itExplainsIncompleteGraphsOnMergedStreams
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsANamedReportAvailableWhenBothStandardStreamsAreAnInput
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsBothChannelsSilentOnMergedInputCollision
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsConfigurationWarningsOnMergedTextOnly
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsMergedDiagnosticsAvailableForTextRefusalsAndIndependentReports
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsTheRefusalAndVerboseDiagnosticsOffRedirectedInputs"/dev/fd/1 over Alias.php"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsTheRefusalAndVerboseDiagnosticsOffRedirectedInputs"/dev/fd/1 over composer.json"
@@ -13922,11 +13925,20 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"check invalid path"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"graph:export discovery"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"graph:export invalid path"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBoundConfigurationFromTextDiagnostics
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"bound baseline"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"bound config"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"descriptor binding"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"descriptor early refusal"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"directives configuration"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"directives source alias"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"early sweep"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"empty working directory"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"explicit source"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"invalid working directory"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"layer assignment configuration"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"missing working directory"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"preset list"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"rename binding"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"rename invalid map"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsTheReportDuringBinding
@@ -13972,6 +13984,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAWriteOverAFileTheRunReads"graph:export --output over the symlink to an analysed source"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAWriteOverAManifestThatDeclaresNoCode
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itScopesRetiredOptionProtectionToOneStandaloneInvocation
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itUsesTheBoundFileInTheEffectiveDirectory
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itWritesANewFileAmongTheAnalysedSources
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itAcceptsOnlyTheReportOnAnExplicitErrorDescriptor
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itAllowsAnExplicitStderrReportWhenShellRedirectsStderrToStdout"--log-file"

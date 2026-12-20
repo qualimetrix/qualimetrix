@@ -315,7 +315,7 @@ final class SubprocessReadsAreDrainedConcurrentlyTest extends TestCase
             . 'discipline closes it. Stderr goes to a file the failure message reads back, leaving stdout the only '
             . 'blocking stream.',
 
-        'tests/Infrastructure/Console/Functional/ErrorStreamPseudoTerminalTest.php:31' => 'A skip message naming '
+        'tests/Infrastructure/Console/Functional/ErrorStreamPseudoTerminalTest.php:51' => 'A skip message naming '
             . 'the descriptor kind this PHP build could not allocate.',
 
         'tests/Infrastructure/Console/Support/PseudoTerminalRun.php:40' => '`isSupported()` asks whether this build '

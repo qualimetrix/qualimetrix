@@ -10,7 +10,7 @@ use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\Generation\BaselineCaptureReporter;
 use Qualimetrix\Infrastructure\Console\Publication\InvocationChannels;
-use Qualimetrix\Infrastructure\Console\RunTarget\TargetAccess;
+use Qualimetrix\Infrastructure\Console\RunTarget\ExplicitFiles;
 use Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -32,9 +32,7 @@ final class ChannelRenameReporter
 {
     public static function protectInputs(InputInterface $input, InvocationChannels $channels): void
     {
-        foreach (TargetAccess::boundInputs($input) as $file) {
-            $channels->protectFile($file->physical());
-        }
+        ExplicitFiles::bound($input, $channels->protectFile(...));
     }
 
     public static function prepare(InputInterface $input, OutputInterface $output, InvocationChannels $channels): void

@@ -11,32 +11,10 @@ use Qualimetrix\Core\FileTarget\FileTargetFailureKind;
 use Qualimetrix\Core\FileTarget\Resolution\ResolvedTarget;
 use Qualimetrix\Core\FileTarget\Resolution\TargetPath;
 use Qualimetrix\Core\FileTarget\TargetKind;
-use Symfony\Component\Console\Input\InputInterface;
 
 /** The access verdict available before a console run opens its target. */
 final class TargetAccess
 {
-    /** @return iterable<TargetIdentity> */
-    public static function boundInputs(InputInterface $input): iterable
-    {
-        foreach (['baseline', 'map'] as $name) {
-            if ($input->hasArgument($name)) {
-                $target = self::observe($input->getArgument($name));
-                if ($target !== null) {
-                    yield $target;
-                }
-            }
-        }
-    }
-
-    public static function reportAtBindingFailure(InputInterface $input): ?TargetIdentity
-    {
-        // Symfony retains the last parsed value, including grouped short options.
-        // If binding stopped earlier, only a standalone spelling is observable.
-        $bound = $input->hasOption('output') ? $input->getOption('output') : null;
-        return self::observe($bound ?? $input->getParameterOption(['--output', '-o'], null, true));
-    }
-
     public static function observe(mixed $spelling): ?TargetIdentity
     {
         if (\is_int($spelling)) {

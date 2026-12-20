@@ -1222,14 +1222,6 @@
         ]
       }
     ],
-    "ns:Qualimetrix\\Infrastructure\\Console\\Terminal\\ReportPublication": [
-      {
-        "channel": "coupling.distance",
-        "magnitudes": [
-          0.6
-        ]
-      }
-    ],
     "ns:Qualimetrix\\Infrastructure\\DependencyInjection\\ChannelCatalog": [
       {
         "channel": "coupling.cbo",

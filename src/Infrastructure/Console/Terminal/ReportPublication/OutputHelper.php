@@ -7,16 +7,23 @@ namespace Qualimetrix\Infrastructure\Console\Terminal\ReportPublication;
 use Closure;
 use Qualimetrix\Infrastructure\Console\Publication\AnswerChannel;
 use Qualimetrix\Infrastructure\Console\Publication\InvocationChannels;
+use Qualimetrix\Infrastructure\Console\RunTarget\ExplicitFiles;
 use Qualimetrix\Infrastructure\Console\RunTarget\RunInputs;
 use Qualimetrix\Infrastructure\Console\RunTarget\StandardOutput;
+use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 final class OutputHelper
 {
     /** @return Closure(Closure): void */
-    public static function inputProtection(OutputInterface $output, InvocationChannels $invocation): Closure
+    public static function inputProtection(OutputInterface $output, InvocationChannels $invocation, string $format = 'json'): Closure
     {
-        return RunInputs::standardAnswer($invocation, $output)->protectStandardAnswer(...);
+        return RunInputs::standardAnswer($invocation, $output, $format)->protectStandardAnswer(...);
+    }
+
+    public static function observeInputs(InputInterface $input, InvocationChannels $invocation): void
+    {
+        ExplicitFiles::bound($input, $invocation->protectFile(...));
     }
 
     /** @param resource|null $borrowed */

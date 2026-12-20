@@ -59,11 +59,6 @@ final class RunTargets
         }
     }
 
-    public function observeReport(mixed $spelling): void
-    {
-        $this->inputs->observeReport($spelling);
-    }
-
     public function judge(string $subject, string $spelling): void
     {
         $this->judged[$subject] = self::judgement($subject, $spelling);

@@ -200,7 +200,12 @@ final class Application extends BaseApplication
         try {
             ConsoleDiagnostics::configureGlyphs($this->errorStream);
             $this->memoryHint?->answerThrough($this->refusalPresenter, $output, $format);
-            self::applyWorkingDirOption($input);
+            try {
+                self::applyWorkingDirOption($input);
+            } catch (ConfigurationRefusal $failure) {
+                ConsoleDiagnostics::protectBoundFiles($input, $this->refusalPresenter);
+                throw $failure;
+            }
 
             $exitCode = null;
             try {
@@ -248,7 +253,7 @@ final class Application extends BaseApplication
         try {
             return parent::doRunCommand($command, $input, $output);
         } catch (ConsoleExceptionInterface $failure) {
-            ConsoleDiagnostics::protectBoundFiles($command, $input, $this->refusalPresenter);
+            ConsoleDiagnostics::protectBoundFiles($input, $this->refusalPresenter);
             throw $failure;
         }
     }

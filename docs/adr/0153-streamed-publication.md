@@ -49,6 +49,18 @@ limit takes effect. While the lookup is pending, neither regular file has
 been cleared for emergency output. Withhold writes to those files on an
 interrupted lookup. An independent pipe remains available.
 
+`Publication` owns `StagedSignalGuard` because cancellation governs both
+baseline replacement and staged run reports. `Exhaustion` owns the memory
+reserve, shutdown hook and emergency releases independently of refusal
+formatting. Both remain inside the Console owner. Any fatal shutdown freezes
+an interrupted input check before deciding whether to report the error.
+
+On a terminal the reader can see a late diagnostic alongside a report.
+In a file or pipe the same bytes can invalidate a machine document. Preserve
+the terminal diagnostic and reserve the combined noninteractive channel for
+Check and Graph reports. Directives and Layer Assignment need that reservation
+only for JSON; their text output can include configuration warnings.
+
 An option binding failure can precede command execution. Use Symfony's
 partially bound output value and fall back to its raw option lookup. This
 preserves repeated and grouped options that Symfony has already parsed

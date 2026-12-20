@@ -31,7 +31,7 @@ final readonly class AnswerChannel
         $this->diagnosticStream = $error === $output ? $this->answerStream : self::stream($error);
         $this->answer = self::identity($this->answerStream);
         $this->diagnostic = self::identity($this->diagnosticStream);
-        $this->shared = $error !== null && (
+        $this->shared = $error !== null && !$this->interactive() && (
             $error === $output
             || ($this->answerStream !== null && $this->diagnosticStream === $this->answerStream)
             || self::matches($this->answer, $this->diagnostic)
@@ -40,8 +40,8 @@ final readonly class AnswerChannel
 
     public function touchesAnswerOf(self $previous): bool
     {
-        return ($previous->answerStream !== null && $this->diagnosticStream === $previous->answerStream)
-            || $this->carriesDiagnostics($previous->answer);
+        return !$previous->interactive() && (($previous->answerStream !== null && $this->diagnosticStream === $previous->answerStream)
+            || $this->carriesDiagnostics($previous->answer));
     }
 
     public function streamIdentity(): ?FileIdentity
@@ -91,7 +91,7 @@ final readonly class AnswerChannel
 
     public function carriesAnswer(?FileIdentity $identity): bool
     {
-        return self::matches($identity, $this->stdout) || self::matches($identity, $this->answer);
+        return self::matches($identity, $this->answerStream === null ? $this->stdout : $this->answer);
     }
 
     public function carriesDiagnostics(?FileIdentity $identity): bool
@@ -104,9 +104,9 @@ final readonly class AnswerChannel
         return $identity !== null && $candidate?->sameAs($identity) === true;
     }
 
-    public function sharedNonInteractive(): bool
+    private function interactive(): bool
     {
-        return $this->shared && !(\defined('STDOUT') && \is_resource(\STDOUT) && stream_isatty(\STDOUT));
+        return \is_resource($this->answerStream) && stream_isatty($this->answerStream);
     }
 
     /** @return resource|null */

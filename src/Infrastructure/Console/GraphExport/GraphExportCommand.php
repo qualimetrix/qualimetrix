@@ -67,12 +67,11 @@ final class GraphExportCommand extends Command
         $rawFormat = $input->getOption('format');
         $envelopeFormat = \is_string($rawFormat) ? $rawFormat : null;
 
-        return $this->runTargetSession->run($output, $envelopeFormat, fn(): int => $this->doExecute($input, $output));
+        return $this->runTargetSession->run($output, $envelopeFormat, fn(): int => $this->doExecute($input, $output), $input);
     }
 
     private function doExecute(InputInterface $input, OutputInterface $output): int
     {
-        $this->runTargetSession->targets()->observeReport($input->getOption('output'));
         $format = GraphExportInput::format($input);
         $direction = GraphExportInput::direction($input);
         $outputFile = CommandLineSpelling::option($input, 'output');

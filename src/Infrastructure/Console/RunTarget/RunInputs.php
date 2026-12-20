@@ -26,11 +26,12 @@ final class RunInputs
     public function __construct(
         public readonly InvocationChannels $channels = new InvocationChannels(),
         public readonly ?OutputInterface $output = null,
+        private readonly bool $reserveDiagnostics = true,
     ) {}
 
-    public static function standardAnswer(InvocationChannels $channels, OutputInterface $output): self
+    public static function standardAnswer(InvocationChannels $channels, OutputInterface $output, string $format): self
     {
-        $inputs = new self($channels, $output);
+        $inputs = new self($channels, $output, $format === 'json');
         $channels->watch($inputs->snapshot(), $inputs->recheck(...));
         $inputs->stdout = true;
 
@@ -49,15 +50,6 @@ final class RunInputs
     public function protectStandardAnswer(Closure $lookup): void
     {
         $this->assertAnswerAvailable($this->register($lookup));
-    }
-
-    /** Protect an existing report before configuration can refuse the invocation. */
-    public function observeReport(mixed $spelling): void
-    {
-        $target = TargetAccess::observe($spelling);
-        if ($target !== null) {
-            $this->reportOn($target);
-        }
     }
 
     /** @param resource $stream */
@@ -90,7 +82,7 @@ final class RunInputs
                 $this->channels->blockDiagnostics();
             }
         }
-        if ($this->stdout && $channels->sharedNonInteractive()) {
+        if ($this->stdout && $this->reserveDiagnostics && $channels->shared) {
             $this->channels->reserveDiagnostics();
         }
     }

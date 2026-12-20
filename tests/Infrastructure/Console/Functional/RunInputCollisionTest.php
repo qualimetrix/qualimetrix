@@ -261,6 +261,14 @@ final class RunInputCollisionTest extends TestCase
     /** @return iterable<string, array{list<string>, string}> */
     public static function protectedAnswerFiles(): iterable
     {
+        yield 'bound config' => [['check', '--config=qmx.yaml', '--unknown'], 'qmx.yaml'];
+        yield 'bound baseline' => [['check', '--baseline=result', '--exclude-path=src'], 'result'];
+        yield 'early sweep' => [['directives', '-cqmx.yaml', '--sweep=bad'], 'qmx.yaml'];
+        yield 'explicit source' => [['directives', 'missing', 'src/Source.php', '--sweep=bad'], 'Alias.php'];
+        yield 'preset list' => [['check', '--preset=ci', '--preset=bogus,,qmx.yaml', '--unknown'], 'qmx.yaml'];
+        yield 'missing working directory' => [['check', '-d', 'missing', '--output=php://fd/3'], 'result'];
+        yield 'invalid working directory' => [['check', '--working-dir=map', '--output=REPORT'], 'result'];
+        yield 'empty working directory' => [['check', '--working-dir=', '--output=REPORT'], 'result'];
         yield 'descriptor binding' => [['check', '--output=php://fd/3', '--unknown'], 'result'];
         yield 'descriptor early refusal' => [['check', '--output=/dev/fd/3', 'missing'], 'result'];
         yield 'directives configuration' => [['directives', 'src'], 'qmx.yaml'];
@@ -277,6 +285,7 @@ final class RunInputCollisionTest extends TestCase
     {
         file_put_contents('result', 'KEEP');
         file_put_contents('map', 'INVALID');
+        $arguments = str_replace('--output=REPORT', '--output=' . $this->directory . '/result', $arguments);
         link($file, 'redirect');
         $before = file_get_contents($file);
         $run = ChildProcess::run([
@@ -287,6 +296,58 @@ final class RunInputCollisionTest extends TestCase
         self::assertSame($before, file_get_contents($file));
         self::assertSame(3, $run['exitCode'], $run['stderr']);
         self::assertNotSame('', $run['stderr']);
+    }
+
+    #[Test]
+    public function itProtectsBoundConfigurationFromTextDiagnostics(): void
+    {
+        link('qmx.yaml', 'redirect');
+        $run = ChildProcess::run([
+            '/bin/sh', '-c', 'exec "$@" 2>>redirect', 'sh',
+            \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', 'check', '--format=text', '--config=qmx.yaml', '--unknown',
+        ], $this->directory);
+        self::assertSame(3, $run['exitCode']);
+        self::assertSame("paths: [src]\n", file_get_contents('qmx.yaml'));
+    }
+
+    #[Test]
+    public function itUsesTheBoundFileInTheEffectiveDirectory(): void
+    {
+        file_put_contents('first', 'KEEP');
+        file_put_contents('src/first', 'OTHER');
+        file_put_contents('src/last', 'LAST');
+        foreach (['first', 'src/first', 'src/last'] as $redirect) {
+            $run = ChildProcess::run([
+                '/bin/sh', '-c', 'file=$1; shift; exec "$@" >> "$file"', 'sh', $redirect,
+                \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', 'check', '-d', 'src', '--format=json',
+                '--config=first', '-vclast', '--unknown',
+            ], $this->directory);
+            self::assertSame(3, $run['exitCode']);
+            self::assertSame('LAST', file_get_contents('src/last'));
+            if ($redirect !== 'src/last') {
+                self::assertStringContainsString('exit_code', (string) file_get_contents($redirect));
+            } else {
+                self::assertNotSame('', $run['stderr']);
+            }
+        }
+    }
+
+    #[Test]
+    public function itKeepsConfigurationWarningsOnMergedTextOnly(): void
+    {
+        rename('qmx.yaml', 'backup-qmx.yml');
+        foreach (['text', 'quiet', 'json'] as $mode) {
+            $run = ChildProcess::run([
+                '/bin/sh', '-c', 'exec "$@" 2>&1', 'sh',
+                \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', 'directives', 'src',
+                '--format=' . ($mode === 'json' ? 'json' : 'text'), ...($mode === 'quiet' ? ['-q'] : []),
+            ], $this->directory);
+            self::assertSame(0, $run['exitCode'], $run['stdout']);
+            self::assertSame($mode === 'text', str_contains($run['stdout'], 'backup-qmx.yml'));
+            if ($mode === 'json') {
+                self::assertTrue(json_validate($run['stdout']));
+            }
+        }
     }
 
     #[Test]

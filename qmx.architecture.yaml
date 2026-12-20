@@ -1442,6 +1442,7 @@ architecture:
         - 'Qualimetrix\Infrastructure\Console\RunSetup\RuntimeConfigurator'
         - 'Qualimetrix\Infrastructure\Console\RunTarget\ClaimedTargets'
         - 'Qualimetrix\Infrastructure\Console\RunTarget\DocumentPublication'
+        - 'Qualimetrix\Infrastructure\Console\RunTarget\ExplicitFiles'
         - 'Qualimetrix\Infrastructure\Console\RunTarget\RunInputs'
         - 'Qualimetrix\Infrastructure\Console\RunTarget\RunTargetClaimLifecycle'
         - 'Qualimetrix\Infrastructure\Console\RunTarget\RunTargetSession'
