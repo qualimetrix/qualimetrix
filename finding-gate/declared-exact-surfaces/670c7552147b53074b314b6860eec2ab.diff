@@ -1,0 +1,22 @@
+--- candidate
++++ reference (mapped)
+@@ -1,4 +1,2 @@
+-visible 1889
+-[project]: error[architecture.circular-dependency]: Circular dependency (2 classes): K%FE → K%FF → K%FE. architecture.cycle-edge: 2 identities, 2 sites.
+-src/First.php:23: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\Utf8\Public\K%FF → Corpus\Utf8\Public\K%FE (instantiates) [cycle 1] Class cycle (2 classes), example path: K%FE → K%FF → K%FE. (K%FF)
+-src/Second.php:23: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\Utf8\Public\K%FE → Corpus\Utf8\Public\K%FF (instantiates) [cycle 1] (K%FE)
++visible 1442
++[project]: error[architecture.circular-dependency]: Circular dependency (2 classes): K%FE → K%FF → K%FE
+@@ -12,1 +10,1 @@
+-Qualimetrix dev-main: 3 error(s), 6 warning(s) in 3 file(s)
++Qualimetrix dev-main: 1 error(s), 6 warning(s) in 3 file(s)
+@@ -17,4 +15,2 @@
+-invocation-format:text 1889
+-[project]: error[architecture.circular-dependency]: Circular dependency (2 classes): K%FE → K%FF → K%FE. architecture.cycle-edge: 2 identities, 2 sites.
+-src/First.php:23: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\Utf8\Public\K%FF → Corpus\Utf8\Public\K%FE (instantiates) [cycle 1] Class cycle (2 classes), example path: K%FE → K%FF → K%FE. (K%FF)
+-src/Second.php:23: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\Utf8\Public\K%FE → Corpus\Utf8\Public\K%FF (instantiates) [cycle 1] (K%FE)
++invocation-format:text 1442
++[project]: error[architecture.circular-dependency]: Circular dependency (2 classes): K%FE → K%FF → K%FE
+@@ -28,1 +24,1 @@
+-Qualimetrix dev-main: 3 error(s), 6 warning(s) in 3 file(s)
++Qualimetrix dev-main: 1 error(s), 6 warning(s) in 3 file(s)

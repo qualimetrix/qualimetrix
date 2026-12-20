@@ -1,18 +1,14 @@
 --- candidate
 +++ reference (mapped)
-@@ -1,2 +1,2 @@
--visible 16513
--58 rules available
-+visible 16367
-+57 rules available
-@@ -12,2 +12,0 @@
--  architecture.group-cycle                 Reports allowed dependencies that form cycles between layers in an acyclic view.
--    options: severity
-@@ -234,2 +232,2 @@
--invocation-rules 16513
--58 rules available
-+invocation-rules 16367
-+57 rules available
-@@ -245,2 +243,0 @@
--  architecture.group-cycle                 Reports allowed dependencies that form cycles between layers in an acyclic view.
--    options: severity
+@@ -1,1 +1,1 @@
+-visible 16527
++visible 16513
+@@ -9,1 +9,1 @@
+-    options: direct-as-error, ignore-relations, max-cycle-size, report-edges
++    options: direct-as-error, ignore-relations, max-cycle-size
+@@ -234,1 +234,1 @@
+-invocation-rules 16527
++invocation-rules 16513
+@@ -242,1 +242,1 @@
+-    options: direct-as-error, ignore-relations, max-cycle-size, report-edges
++    options: direct-as-error, ignore-relations, max-cycle-size

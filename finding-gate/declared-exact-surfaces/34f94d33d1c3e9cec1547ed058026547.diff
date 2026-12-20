@@ -1,0 +1,55 @@
+--- candidate
++++ reference (mapped)
+@@ -1,4 +1,4 @@
+-visible 3538
+-[project] (1 violation)
+-  ERROR
+-    Circular dependency (2 classes): K%FE → K%FF → K%FE. architecture.cycle-edge: 2 identities, 2 sites.  [architecture.circular-dependency]
++visible 2911
++[project] (1 violation)
++  ERROR
++    Circular dependency (2 classes): K%FE → K%FF → K%FE  [architecture.circular-dependency]
+@@ -33,8 +33,0 @@
+-Class cycle (2 classes), example path: K%FE → K%FF → K%FE. (2 violations)
+-  Recommendation: Remove an internal dependency or invert it through an interface owned by the consumer.
+-  ERROR src/First.php:23  K%FF
+-    Dependency inside a class cycle: Corpus\Utf8\Public\K%FF → Corpus\Utf8\Public\K%FE (instantiates)  [architecture.cycle-edge]
+-
+-  ERROR src/Second.php:23  K%FE
+-    Dependency inside a class cycle: Corpus\Utf8\Public\K%FE → Corpus\Utf8\Public\K%FF (instantiates)  [architecture.cycle-edge]
+-
+@@ -46,10 +38,9 @@
+-  architecture.cycle-edge                  ~0min     (2 violations)
+-
+-Qualimetrix dev-main: 3 error(s), 6 warning(s) in 3 file(s)
+-Analysis complete: 3 analyzed, 0 generated file(s) excluded.
+-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+-
+-invocation-format:text-detail 3538
+-[project] (1 violation)
+-  ERROR
+-    Circular dependency (2 classes): K%FE → K%FF → K%FE. architecture.cycle-edge: 2 identities, 2 sites.  [architecture.circular-dependency]
++
++Qualimetrix dev-main: 1 error(s), 6 warning(s) in 3 file(s)
++Analysis complete: 3 analyzed, 0 generated file(s) excluded.
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-format:text-detail 2911
++[project] (1 violation)
++  ERROR
++    Circular dependency (2 classes): K%FE → K%FF → K%FE  [architecture.circular-dependency]
+@@ -84,8 +75,0 @@
+-Class cycle (2 classes), example path: K%FE → K%FF → K%FE. (2 violations)
+-  Recommendation: Remove an internal dependency or invert it through an interface owned by the consumer.
+-  ERROR src/First.php:23  K%FF
+-    Dependency inside a class cycle: Corpus\Utf8\Public\K%FF → Corpus\Utf8\Public\K%FE (instantiates)  [architecture.cycle-edge]
+-
+-  ERROR src/Second.php:23  K%FE
+-    Dependency inside a class cycle: Corpus\Utf8\Public\K%FE → Corpus\Utf8\Public\K%FF (instantiates)  [architecture.cycle-edge]
+-
+@@ -97,3 +80,2 @@
+-  architecture.cycle-edge                  ~0min     (2 violations)
+-
+-Qualimetrix dev-main: 3 error(s), 6 warning(s) in 3 file(s)
++
++Qualimetrix dev-main: 1 error(s), 6 warning(s) in 3 file(s)

@@ -1,0 +1,32 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 3829
++visible 3076
+@@ -11,1 +11,1 @@
+-         architecture.circular-dependency: Circular dependency (2 classes): K%FE → K%FF → K%FE. architecture.cycle-edge: 2 identities, 2 sites.
++         architecture.circular-dependency: Circular dependency (2 classes): K%FE → K%FF → K%FE
+@@ -31,7 +31,1 @@
+-  8. [ERR] 0.00  src/First.php:23  [0min]
+-         architecture.cycle-edge: Dependency inside a class cycle: Corpus\Utf8\Public\K%FF → Corpus\Utf8\Public\K%FE (instantiates)
+-         Recommendation: Class cycle (2 classes), example path: K%FE → K%FF → K%FE. Remove an internal dependency or invert it through an interface owned by the consumer.
+-  9. [ERR] 0.00  src/Second.php:23  [0min]
+-         architecture.cycle-edge: Dependency inside a class cycle: Corpus\Utf8\Public\K%FE → Corpus\Utf8\Public\K%FF (instantiates)
+-         Recommendation: Class cycle (2 classes), example path: K%FE → K%FF → K%FE. Remove an internal dependency or invert it through an interface owned by the consumer.
+-9 violations (3 errors, 6 warnings) | Tech debt: 4h (4363.6 min/kLOC to fix)
++7 violations (1 error, 6 warnings) | Tech debt: 4h (4363.6 min/kLOC to fix)
+@@ -42,1 +36,1 @@
+-invocation-format:summary 3829
++invocation-format:summary 3076
+@@ -52,1 +46,1 @@
+-         architecture.circular-dependency: Circular dependency (2 classes): K%FE → K%FF → K%FE. architecture.cycle-edge: 2 identities, 2 sites.
++         architecture.circular-dependency: Circular dependency (2 classes): K%FE → K%FF → K%FE
+@@ -72,7 +66,1 @@
+-  8. [ERR] 0.00  src/First.php:23  [0min]
+-         architecture.cycle-edge: Dependency inside a class cycle: Corpus\Utf8\Public\K%FF → Corpus\Utf8\Public\K%FE (instantiates)
+-         Recommendation: Class cycle (2 classes), example path: K%FE → K%FF → K%FE. Remove an internal dependency or invert it through an interface owned by the consumer.
+-  9. [ERR] 0.00  src/Second.php:23  [0min]
+-         architecture.cycle-edge: Dependency inside a class cycle: Corpus\Utf8\Public\K%FE → Corpus\Utf8\Public\K%FF (instantiates)
+-         Recommendation: Class cycle (2 classes), example path: K%FE → K%FF → K%FE. Remove an internal dependency or invert it through an interface owned by the consumer.
+-9 violations (3 errors, 6 warnings) | Tech debt: 4h (4363.6 min/kLOC to fix)
++7 violations (1 error, 6 warnings) | Tech debt: 4h (4363.6 min/kLOC to fix)

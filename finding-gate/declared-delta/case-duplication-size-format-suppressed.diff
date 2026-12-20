@@ -1,9 +1,0 @@
---- candidate
-+++ reference (mapped)
-@@ -314,6 +314,0 @@
--            "producer": "architecture.group-cycle",
--            "reason": "filtered",
--            "statement": "only_rules: [duplication.clone]",
--            "layer": "configuration file \"qmx.yaml\""
--        },
--        {
