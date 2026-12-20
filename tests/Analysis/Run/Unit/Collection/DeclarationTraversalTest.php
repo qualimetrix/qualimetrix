@@ -18,6 +18,7 @@ use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\DeclarationKey;
 use Qualimetrix\Core\Symbol\FileDeclarationIndex;
 use Qualimetrix\Core\Symbol\SymbolPath;
+use Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory;
 use Qualimetrix\Infrastructure\Ast\PhpFileParser;
 use RuntimeException;
 use SplFileInfo;
@@ -31,7 +32,7 @@ final class DeclarationTraversalTest extends TestCase
     {
         $file = self::missingFile();
         $path = RelativePath::fromString('old/Types.php');
-        $traversal = new DeclarationTraversal(new PhpFileParser(), new DependencyVisitor(), new DeclarationRegistrarFactory());
+        $traversal = new DeclarationTraversal(new PhpFileParser(), new DependencyVisitor(DocumentedTypeSyntaxFactory::create()), new DeclarationRegistrarFactory());
         $facts = $traversal->traverse($file, <<<'PHP'
             <?php
             namespace App;
@@ -61,7 +62,7 @@ final class DeclarationTraversalTest extends TestCase
     #[Test]
     public function itRegistersBeforeTheParticipantAndRestartsAfterAnInterruptedVisit(): void
     {
-        $visitor = new DependencyVisitor();
+        $visitor = new DependencyVisitor(DocumentedTypeSyntaxFactory::create());
         $participant = self::createStub(DependencyTraversalParticipantInterface::class);
         $indices = [];
         $participant->method('beginFile')->willReturnCallback(
@@ -110,7 +111,7 @@ final class DeclarationTraversalTest extends TestCase
     public function itReleasesTheParserAndParticipantWithTheTraversalEvenWhenFactsSurvive(): void
     {
         $parser = new PhpFileParser();
-        $participant = new DependencyVisitor();
+        $participant = new DependencyVisitor(DocumentedTypeSyntaxFactory::create());
         $parserRef = WeakReference::create($parser);
         $participantRef = WeakReference::create($participant);
         $traversal = new DeclarationTraversal($parser, $participant, new DeclarationRegistrarFactory());
@@ -126,7 +127,7 @@ final class DeclarationTraversalTest extends TestCase
     public function itReleasesThePreviousFileStateAfterAParseFailure(): void
     {
         $parser = new PhpFileParser();
-        $participant = new DependencyVisitor();
+        $participant = new DependencyVisitor(DocumentedTypeSyntaxFactory::create());
         $parserRef = WeakReference::create($parser);
         $participantRef = WeakReference::create($participant);
         $traversal = new DeclarationTraversal($parser, $participant, new DeclarationRegistrarFactory());

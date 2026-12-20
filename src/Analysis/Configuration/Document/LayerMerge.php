@@ -104,8 +104,8 @@ final class LayerMerge
     private static function childSchema(NodeSchema $schema, string $key): ?NodeSchema
     {
         return $schema->policy === MergePolicy::ByName
-            ? $schema->map->entryForName($key)
-            : ($schema->map->keys->fields()[$key] ?? NodeSchema::opaque());
+            ? $schema->entryForName($key)
+            : ($schema->fields[$key] ?? NodeSchema::opaque());
     }
 
     private function replace(NodeSchema $schema, ResolvedList $lower, ResolvedList $upper): ResolvedList

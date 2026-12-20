@@ -7,8 +7,10 @@ namespace Qualimetrix\Infrastructure\DependencyInjection\DependencyModel;
 use Qualimetrix\Analysis\Evidence\Cohesion\Contract\LcomCollectionConfigurationStoreInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyTraversalParticipantInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DocumentedTypeSyntaxInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\StrategySelectorInterface;
+use Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory;
 use Qualimetrix\Infrastructure\Cache\Contract\CacheOpener;
 use Qualimetrix\Infrastructure\DependencyInjection\Composer\InstalledDeclarationsConfigurator;
 use Qualimetrix\Infrastructure\DependencyInjection\Configurator\ContainerConfiguratorInterface;
@@ -36,8 +38,13 @@ final class DependencyModelConfigurator implements ContainerConfiguratorInterfac
 
     private function registerTraversal(ContainerBuilder $container): void
     {
-        $container->register(self::TRAVERSAL_PARTICIPANT_SERVICE_ID, 'Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Extraction\\DependencyVisitor');
+        $container->register(DocumentedTypeSyntaxInterface::class)
+            ->setFactory([DocumentedTypeSyntaxFactory::class, 'create'])
+            ->setShared(false);
+        $container->register(self::TRAVERSAL_PARTICIPANT_SERVICE_ID, 'Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Extraction\\DependencyVisitor')
+            ->setArgument('$syntax', new Reference(DocumentedTypeSyntaxInterface::class));
         $container->register('movement.previous_participant', 'Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Extraction\\DependencyVisitor')
+            ->setArgument('$syntax', new Reference(DocumentedTypeSyntaxInterface::class))
             ->setShared(false);
         $container->setAlias(
             DependencyTraversalParticipantInterface::class,

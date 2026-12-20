@@ -199,9 +199,11 @@ Parallel, Run and Reporting likewise resolve only their declared values; this
 does not turn the document into a cross-owner runtime DTO.
 
 The immutable schema exposes its facts through `scalar`, `map`, `collection`,
-`wording` and `layerJudge`. A list's element belongs to
-`collection->element`; a fixed named map's body belongs to `map->entry`,
-while dynamic entries use `map->entryForName(name)`. Required missing element
+`wording` and `layerJudge`. `NodeSchema` owns child schemas directly:
+`fields` for fixed fields, `element` for list and set elements, `entry`
+for a fixed named map body and `entryForName(name)` for dynamic entries.
+`KeyDictionary` stores nested dictionaries for deep maps and a null
+marker for each declared terminal key. Required missing element
 schemas refuse. Scalar vocabularies use `words(SchemaWordSet::of(...))` or
 `words(SchemaWordSet::foldingCase(...))`; non-empty vocabularies may include a
 blank word, preserving the former document declaration's domain. The separate

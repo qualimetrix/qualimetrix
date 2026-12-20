@@ -17,10 +17,25 @@ final class DepthRecordingGraph implements DependencyGraphInterface
 
     public function __construct(private readonly DependencyGraphInterface $inner) {}
 
-    public function getClassDependencies(SymbolPath $class): array
+    public function getCycleDependencies(SymbolPath $class): array
     {
         $this->deepestStack = max($this->deepestStack, \count(debug_backtrace(\DEBUG_BACKTRACE_IGNORE_ARGS)));
 
+        return $this->inner->getCycleDependencies($class);
+    }
+
+    public function getOrdinaryClasses(): array
+    {
+        return $this->inner->getOrdinaryClasses();
+    }
+
+    public function getOrdinaryNamespaces(): array
+    {
+        return $this->inner->getOrdinaryNamespaces();
+    }
+
+    public function getClassDependencies(SymbolPath $class): array
+    {
         return $this->inner->getClassDependencies($class);
     }
 

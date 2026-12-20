@@ -235,6 +235,25 @@ final class ComputedMetricEvaluatorTest extends TestCase
     }
 
     #[Test]
+    public function itValidatesAcrossSparseDeclarationsAndPublishesToEachExactClass(): void
+    {
+        $repo = $this->repository();
+        $class = SymbolPath::forClass('App', 'Duplicate');
+        $first = MetricSubject::declaration(DeclarationPath::of($class, RelativePath::fromString('a.php'), DeclarationOrdinal::fromRank(0)));
+        $second = MetricSubject::declaration(DeclarationPath::of($class, RelativePath::fromString('b.php'), DeclarationOrdinal::fromRank(0)));
+        $repo->addSubject($first, MetricBag::fromArray(['a' => 3.0]), RelativePath::fromString('a.php'), 1);
+        $repo->addSubject($second, MetricBag::fromArray(['b' => 7.0]), RelativePath::fromString('b.php'), 1);
+
+        $this->evaluate($repo, [
+            new ComputedMetricDefinition('computed.reader', ['class' => 'm["computed.probe"] * 2'], '', [SymbolLevel::Class_]),
+            new ComputedMetricDefinition('computed.probe', ['class' => 'm["a"] ?? m["b"]'], '', [SymbolLevel::Class_]),
+        ]);
+
+        self::assertSame(6.0, $repo->getSubject($first)->get('computed.reader'));
+        self::assertSame(14.0, $repo->getSubject($second)->get('computed.reader'));
+    }
+
+    #[Test]
     public function itCountsDuplicateLogicalClassesAsExactDeclarations(): void
     {
         $repo = $this->repository();

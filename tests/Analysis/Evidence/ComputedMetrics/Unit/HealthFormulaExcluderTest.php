@@ -338,11 +338,11 @@ final class HealthFormulaExcluderTest extends TestCase
      * Refuses in the file's name, carrying the level first so a test can see
      * which level the excluder refused at.
      *
-     * @return Closure(string, string): ConfigurationRefusal
+     * @return Closure(string, string): never
      */
     private static function refuseOverall(): Closure
     {
-        return static fn(string $level, string $summary): ConfigurationRefusal => ConfigurationRefusal::aboutInput(
+        return static fn(string $level, string $summary): never => throw ConfigurationRefusal::aboutInput(
             ConfigurationOrigin::of(ConfigurationSource::ConfigFile, 'qmx.yaml'),
             \sprintf('[%s] %s', $level, $summary),
         );

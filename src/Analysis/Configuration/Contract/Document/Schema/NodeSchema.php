@@ -25,51 +25,77 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
  */
 final readonly class NodeSchema
 {
-    /** @param Closure(ResolvedValueInterface, list<string>): void|IntegerJudgement|null $layerJudge */
+    public NodeScalarFacts $scalar;
+    public NodeMapFacts $map;
+    public ?NodeCollectionFacts $collection;
+    public ?self $entry;
+    /** @var ?Closure(string): ?self */
+    public ?Closure $namedEntrySchema;
+
+    /**
+     * @param (Closure(ResolvedValueInterface, list<string>): void)|IntegerJudgement|null $layerJudge
+     * @param array<string, self> $fields
+     * @param self|(Closure(string): ?self)|null $namedEntry
+     */
     private function __construct(
         public MergePolicy $policy,
-        public NodeScalarFacts $scalar,
-        public NodeMapFacts $map,
-        public ?NodeCollectionFacts $collection,
-        public NodeWording $wording,
-        public Closure|IntegerJudgement|null $layerJudge,
-    ) {}
+        private NodeScalarFacts|NodeMapFacts|NodeCollectionFacts $facts,
+        public NodeWording $wording = new NodeWording(),
+        public Closure|IntegerJudgement|null $layerJudge = null,
+        public array $fields = [],
+        public ?self $element = null,
+        self|Closure|null $namedEntry = null,
+    ) {
+        $this->scalar = $facts instanceof NodeScalarFacts ? $facts : new NodeScalarFacts();
+        $this->map = $facts instanceof NodeMapFacts ? $facts : new NodeMapFacts(KeyDictionary::none());
+        $this->collection = $facts instanceof NodeCollectionFacts ? $facts : null;
+        $this->entry = $namedEntry instanceof self ? $namedEntry : null;
+        $this->namedEntrySchema = $namedEntry instanceof Closure ? $namedEntry : null;
+    }
 
     public static function scalar(ScalarForm ...$forms): self
     {
-        return new self(MergePolicy::LastWriterWins, new NodeScalarFacts(array_values($forms)), new NodeMapFacts(KeyDictionary::none()), null, new NodeWording(), null);
+        return new self(MergePolicy::LastWriterWins, new NodeScalarFacts(array_values($forms)));
     }
 
     /** @param array<string, self> $fields canonical key => schema */
     public static function map(array $fields, Shorthand ...$shorthands): self
     {
-        return new self(MergePolicy::DeepMerge, new NodeScalarFacts(), new NodeMapFacts(KeyDictionary::of($fields, array_values($shorthands))), null, new NodeWording(), null);
+        $children = array_map(static fn(self $field): ?KeyDictionary => $field->policy === MergePolicy::DeepMerge ? $field->map->keys : null, $fields);
+        $keys = KeyDictionary::of($children, array_values($shorthands));
+
+        return new self(MergePolicy::DeepMerge, new NodeMapFacts($keys), fields: $fields);
     }
 
     public static function list(self $element): self
     {
-        return new self(MergePolicy::Replace, new NodeScalarFacts(), new NodeMapFacts(KeyDictionary::none()), new NodeCollectionFacts($element), new NodeWording(), null);
+        return new self(MergePolicy::Replace, new NodeCollectionFacts(), element: $element);
     }
 
     public static function set(self $element): self
     {
-        return new self(MergePolicy::Accumulate, new NodeScalarFacts(), new NodeMapFacts(KeyDictionary::none()), new NodeCollectionFacts($element), new NodeWording(), null);
+        return new self(MergePolicy::Accumulate, new NodeCollectionFacts(), element: $element);
     }
 
     public static function namedMap(self $entry, ?NameVocabulary $names = null): self
     {
-        return new self(MergePolicy::ByName, new NodeScalarFacts(), new NodeMapFacts(KeyDictionary::none(), names: $names, entry: $entry), null, new NodeWording(), null);
+        return new self(MergePolicy::ByName, new NodeMapFacts(KeyDictionary::none(), names: $names), namedEntry: $entry);
     }
 
     /** @param Closure(string): ?self $entryForName */
     public static function namedMapOf(Closure $entryForName, NameVocabulary $names): self
     {
-        return new self(MergePolicy::ByName, new NodeScalarFacts(), new NodeMapFacts(KeyDictionary::none(), names: $names, namedEntrySchema: $entryForName), null, new NodeWording(), null);
+        return new self(MergePolicy::ByName, new NodeMapFacts(KeyDictionary::none(), names: $names), namedEntry: $entryForName);
+    }
+
+    public function entryForName(string $name): ?self
+    {
+        return $this->namedEntrySchema === null ? $this->entry : ($this->namedEntrySchema)($name);
     }
 
     public static function opaque(): self
     {
-        return new self(MergePolicy::PerLayer, new NodeScalarFacts(), new NodeMapFacts(KeyDictionary::none()), null, new NodeWording(), null);
+        return new self(MergePolicy::PerLayer, new NodeScalarFacts());
     }
 
     /**
@@ -83,12 +109,12 @@ final readonly class NodeSchema
             throw new LogicException('Only a replaced list can announce an empty override.');
         }
         $wording = $this->wording->with($hint, $emptyOverrideNotice, $literalHints, $description);
-        self::assertEveryLiteralHintCanFire($wording, $this->scalar);
+        $wording->assertEveryLiteralHintCanFire($this->scalar->words);
 
         return $this->recompose(wording: $wording);
     }
 
-    /** @param Closure(ResolvedValueInterface, list<string>): void|IntegerJudgement $judge */
+    /** @param (Closure(ResolvedValueInterface, list<string>): void)|IntegerJudgement $judge */
     public function judgedInEachLayer(Closure|IntegerJudgement $judge): self
     {
         if ($judge instanceof IntegerJudgement && ($this->policy !== MergePolicy::LastWriterWins || $this->scalar->forms !== [ScalarForm::Integer])) {
@@ -99,10 +125,11 @@ final readonly class NodeSchema
 
     public function bareFor(string $field): self
     {
-        if ($this->policy !== MergePolicy::DeepMerge) {
+        $target = $this->fields[$field] ?? null;
+        if ($this->policy !== MergePolicy::DeepMerge || $target?->scalar->forms !== [ScalarForm::Boolean]) {
             throw new LogicException('A bare map value requires a declared boolean field.');
         }
-        return $this->recompose(map: $this->map->withBareField($field));
+        return $this->recompose($this->map->withBareField($field));
     }
 
     public function admittingBareElement(): self
@@ -110,8 +137,10 @@ final readonly class NodeSchema
         if ($this->policy !== MergePolicy::Replace && $this->policy !== MergePolicy::Accumulate) {
             throw new LogicException('Only a list can admit a bare element.');
         }
-        $collection = $this->collection ?? throw new LogicException('A list needs an element schema.');
-        return $this->recompose(collection: new NodeCollectionFacts($collection->element, BareElementPolicy::SingleAllowed));
+        if ($this->element === null) {
+            throw new LogicException('A list needs an element schema.');
+        }
+        return $this->recompose(new NodeCollectionFacts(BareElementPolicy::SingleAllowed));
     }
 
     /** @param array<string, string> $sentenceByRetiredKey */
@@ -120,7 +149,7 @@ final readonly class NodeSchema
         if ($this->policy !== MergePolicy::DeepMerge) {
             throw new LogicException('Only a map can retire keys.');
         }
-        return $this->recompose(map: $this->map->withRetiredKeys($sentenceByRetiredKey));
+        return $this->recompose($this->map->withRetiredKeys($sentenceByRetiredKey));
     }
 
     public function atLeast(int|float $minimum): self
@@ -128,7 +157,7 @@ final readonly class NodeSchema
         if ($this->policy !== MergePolicy::LastWriterWins) {
             throw new LogicException('A numeric floor requires a numeric scalar.');
         }
-        return $this->recompose(scalar: $this->scalar->atLeast($minimum));
+        return $this->recompose($this->scalar->atLeast($minimum));
     }
 
     public function words(SchemaWordSet $words): self
@@ -137,9 +166,9 @@ final readonly class NodeSchema
             throw new LogicException('A word vocabulary requires a string scalar and at least one word.');
         }
         $scalar = $this->scalar->words($words);
-        self::assertEveryLiteralHintCanFire($this->wording, $scalar);
+        $this->wording->assertEveryLiteralHintCanFire($scalar->words);
 
-        return $this->recompose(scalar: $scalar);
+        return $this->recompose($scalar);
     }
 
     public function nonEmpty(): self
@@ -147,37 +176,28 @@ final readonly class NodeSchema
         if ($this->policy !== MergePolicy::LastWriterWins) {
             throw new LogicException('Non-empty text requires a string scalar.');
         }
-        return $this->recompose(scalar: $this->scalar->nonEmpty());
+        return $this->recompose($this->scalar->nonEmpty());
     }
 
     public function describe(): string
     {
-        return match ($this->policy) {
-            MergePolicy::LastWriterWins => $this->scalar->describe(),
-            MergePolicy::DeepMerge => $this->map->describe(),
-            MergePolicy::Replace, MergePolicy::Accumulate => $this->collection?->describe() ?? 'a list',
-            MergePolicy::ByName => 'a map of named entries',
-            MergePolicy::PerLayer => 'a value carried per layer',
-        };
+        return $this->policy->specialDescription() ?? $this->facts->describe();
     }
 
-    /** A hint for a word the vocabulary accepts would never be read. */
-    private static function assertEveryLiteralHintCanFire(NodeWording $wording, NodeScalarFacts $scalar): void
-    {
-        foreach ($wording->literalHints as $literalHint) {
-            if (\is_string($literalHint->literal) && $scalar->words?->contains($literalHint->literal) === true) {
-                throw new LogicException(\sprintf('A hint for "%s" can never be given: the node accepts that word.', $literalHint->literal));
-            }
-        }
-    }
-
+    /** @param (Closure(ResolvedValueInterface, list<string>): void)|IntegerJudgement|null $layerJudge */
     private function recompose(
-        ?NodeScalarFacts $scalar = null,
-        ?NodeMapFacts $map = null,
-        ?NodeCollectionFacts $collection = null,
+        NodeScalarFacts|NodeMapFacts|NodeCollectionFacts|null $facts = null,
         ?NodeWording $wording = null,
         Closure|IntegerJudgement|null $layerJudge = null,
     ): self {
-        return new self($this->policy, $scalar ?? $this->scalar, $map ?? $this->map, $collection ?? $this->collection, $wording ?? $this->wording, $layerJudge ?? $this->layerJudge);
+        return new self(
+            $this->policy,
+            $facts ?? $this->facts,
+            $wording ?? $this->wording,
+            $layerJudge ?? $this->layerJudge,
+            $this->fields,
+            $this->element,
+            $this->entry ?? $this->namedEntrySchema,
+        );
     }
 }

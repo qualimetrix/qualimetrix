@@ -37,7 +37,7 @@ final class EngineReading
     /** @return list<string> the canonical keys the document root declares */
     public static function rootKeys(): array
     {
-        return array_map(strval(...), array_keys(self::document()->root()->map->keys->fields()));
+        return array_map(strval(...), array_keys(self::document()->root()->fields));
     }
 
     /**

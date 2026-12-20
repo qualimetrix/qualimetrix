@@ -37,6 +37,7 @@ use Qualimetrix\Core\Symbol\DeclarationOrdinal;
 use Qualimetrix\Core\Symbol\DeclarationPath;
 use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
+use Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory;
 
 #[CoversClass(ClassContextFactory::class)]
 #[CoversClass(ClassContext::class)]
@@ -51,13 +52,43 @@ final class ClassContextFactoryTest extends TestCase
     private const bool INTERFACE_EXTENDS = true;
 
     #[Test]
+    public function itSuggestsDocumentedPrefixesWithoutChangingClassSpellingOrAncestry(): void
+    {
+        $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse(<<<'PHP'
+            <?php
+            namespace App;
+            /** @extends \Vendor\Upper\Base<int> */
+            class A {
+                /** @return \Docs\Only */
+                public function item(\vendor\upper\base $base) {}
+            }
+            PHP);
+        self::assertNotNull($ast);
+        NameResolution::resolve($ast);
+        $registrar = (new DeclarationRegistrarFactory())->createForFile();
+        $visitor = new DependencyVisitor(DocumentedTypeSyntaxFactory::create());
+        $visitor->beginFile(RelativePath::fromString('test.php'), $registrar->index());
+        (new NodeTraverser($registrar, $visitor))->traverse($ast);
+        $graph = (new DependencyGraphBuilder(new UnplacedExternalClassSpelling()))->build($visitor->dependencies(), $visitor->classLikeDeclarations())->graph;
+        $source = SymbolPath::fromClassFqn('App\A');
+        $factory = new ClassContextFactory();
+        $factory->bindGraph($graph, [$source]);
+        self::assertSame([DependencyType::Docblock, DependencyType::Docblock, DependencyType::TypeHint], array_column($graph->getAllDependencies(), 'type'));
+        self::assertSame([], $factory->build($source)->parentClasses);
+        self::assertSame('vendor\upper\base', $factory->knownTypes()->observedSpellingOf('Vendor\Upper\Base'));
+        self::assertTrue($factory->knownTypes()->met('Docs\Only'));
+        self::assertSame('Docs\**', $factory->knownTypes()->suggestedPattern('docs\**'));
+        self::assertCount(1, $graph->getClassLikeDeclarations());
+    }
+
+    #[Test]
     public function itReadsDirectSelfInheritanceAsABoundedDeclarationFactWithoutCoupling(): void
     {
         $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse('<?php namespace App; class A extends a implements \\JsonSerializable {}');
         self::assertNotNull($ast);
         NameResolution::resolve($ast);
         $registrar = (new DeclarationRegistrarFactory())->createForFile();
-        $visitor = new DependencyVisitor();
+        $visitor = new DependencyVisitor(DocumentedTypeSyntaxFactory::create());
         $visitor->beginFile(RelativePath::fromString('test.php'), $registrar->index());
         (new NodeTraverser($registrar, $visitor))->traverse($ast);
         $graph = (new DependencyGraphBuilder(new UnplacedExternalClassSpelling()))->build($visitor->dependencies(), $visitor->classLikeDeclarations())->graph;
@@ -357,7 +388,7 @@ PHP);
         self::assertNotNull($ast);
         NameResolution::resolve($ast);
         $registrar = (new DeclarationRegistrarFactory())->createForFile();
-        $visitor = new DependencyVisitor();
+        $visitor = new DependencyVisitor(DocumentedTypeSyntaxFactory::create());
         $visitor->beginFile(RelativePath::fromString('test.php'), $registrar->index());
         (new NodeTraverser($registrar, $visitor))->traverse($ast);
         $graph = (new DependencyGraphBuilder(new UnplacedExternalClassSpelling()))->build(
@@ -790,6 +821,21 @@ PHP);
              * @param list<ClassLikeDeclaration> $declarations
              */
             public function __construct(private array $deps, private array $declarations) {}
+
+            public function getOrdinaryClasses(): array
+            {
+                return $this->getAllClasses();
+            }
+
+            public function getOrdinaryNamespaces(): array
+            {
+                return $this->getAllNamespaces();
+            }
+
+            public function getCycleDependencies(SymbolPath $class): array
+            {
+                return $this->getClassDependencies($class);
+            }
 
             public function getClassDependencies(SymbolPath $class): array
             {

@@ -43,6 +43,7 @@ use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Pattern\PathPattern;
 use Qualimetrix\Core\Pattern\SelectorDefinition;
 use Qualimetrix\Core\Pattern\SelectorKind;
+use Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory;
 use Qualimetrix\Infrastructure\Ast\PhpFileParser;
 use Qualimetrix\Infrastructure\Composer\ComposerManifestReader;
 use RecursiveDirectoryIterator;
@@ -89,6 +90,22 @@ final class PreviousGraphTest extends TestCase
             $entry->isDir() && !$entry->isLink() ? rmdir($entry->getPathname()) : unlink($entry->getPathname());
         }
         rmdir($this->root);
+    }
+
+    #[Test]
+    public function itResolvesEachHistoricalImportInItsOwnTraversal(): void
+    {
+        $files = ['src/A.php' => '<?php use Live\Item as I; /** @return I */ class A {}'];
+        $this->discover($files);
+        foreach (['First', 'Second'] as $namespace) {
+            $old = self::side('src/A.php', "<?php use $namespace\\Item as I; /** @return I */ class A {}");
+            $result = $this->rebuild([new SourceChange($old, self::side('src/A.php', $files['src/A.php']), false)], $files);
+            self::assertNotNull($result->graph);
+            self::assertSame([$namespace . '\Item'], array_map(
+                static fn($edge) => $edge->targetLogical()->toString(),
+                $result->graph->getAllDependencies(),
+            ));
+        }
     }
 
     #[Test]
@@ -401,6 +418,6 @@ final class PreviousGraphTest extends TestCase
 
     private static function traversal(): DeclarationTraversal
     {
-        return new DeclarationTraversal(new PhpFileParser(), new DependencyVisitor(), new DeclarationRegistrarFactory());
+        return new DeclarationTraversal(new PhpFileParser(), new DependencyVisitor(DocumentedTypeSyntaxFactory::create()), new DeclarationRegistrarFactory());
     }
 }

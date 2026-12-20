@@ -1291,6 +1291,7 @@ final class ReportRecordsTest extends TestCase
     {
         yield 'current constant type position' => ['constant_type'];
         yield 'current attribute argument kind' => ['attribute_argument'];
+        yield 'current documented type' => ['docblock'];
         yield 'historical union type position' => ['union_type'];
         yield 'historical intersection type position' => ['intersection_type'];
     }

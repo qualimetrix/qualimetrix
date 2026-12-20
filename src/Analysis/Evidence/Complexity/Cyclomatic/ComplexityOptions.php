@@ -49,9 +49,9 @@ final readonly class ComplexityOptions implements HierarchicalRuleOptionsInterfa
 
     public static function acceptedOptionKeys(): RuleOptionKeySet
     {
-        return RuleOptionKeySet::of([
+        return self::hierarchicalKeys([
             'threshold' => RuleOptionShape::integer()->orNull(),
-        ])->withLevelSlots(self::levelOptionsClasses())->spreadingInto('threshold', ['callable.threshold']);
+        ])->spreadingInto('threshold', ['callable.threshold']);
     }
 
     /**

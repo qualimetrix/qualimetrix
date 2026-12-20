@@ -35,7 +35,7 @@ final class NamedEntryReading
     public static function read(NodeSchema $schema, string $name, string $written, AuthoredNode $child, ReadingContext $at, Closure $read): ResolvedValueInterface
     {
         $childAt = $at->child($written, $written, $child);
-        $entrySchema = $schema->map->entryForName($name);
+        $entrySchema = $schema->entryForName($name);
         $bareWithoutSchema = $child->isUnwritten()
             || (($child->shape === AuthoredShape::Mapping || $child->shape === AuthoredShape::EmptyCollection) && $child->children === []);
         if ($entrySchema === null && !$bareWithoutSchema) {

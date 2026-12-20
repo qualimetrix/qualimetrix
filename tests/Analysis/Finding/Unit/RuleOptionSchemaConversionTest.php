@@ -42,9 +42,9 @@ final class RuleOptionSchemaConversionTest extends TestCase
         $block = (new RuleOptionDocumentForms())->schemaAt($surface, new RuleOptionAddress(null, 'callable'));
 
         self::assertSame(MergePolicy::DeepMerge, $block->policy);
-        self::assertArrayHasKey('warning', $block->map->keys->fields());
-        self::assertArrayHasKey('error', $block->map->keys->fields());
-        self::assertSame(0, $block->map->keys->fields()['warning']->scalar->minimum);
+        self::assertArrayHasKey('warning', $block->fields);
+        self::assertArrayHasKey('error', $block->fields);
+        self::assertSame(0, $block->fields['warning']->scalar->minimum);
     }
 
     #[Test]
@@ -54,13 +54,13 @@ final class RuleOptionSchemaConversionTest extends TestCase
         self::assertSame(FrameworkOptionKeys::all(), $framework->acceptedForDisplay());
         $paths = (new RuleOptionDocumentForms())->schemaAt(RuleOptionSurface::of(ComplexityOptions::class), new RuleOptionAddress(null, FrameworkOptionKeys::PATHS));
         self::assertSame(MergePolicy::Replace, $paths->policy);
-        self::assertSame(MergePolicy::ByName, $paths->collection?->element->policy);
+        self::assertSame(MergePolicy::ByName, $paths->element?->policy);
 
         $distance = RuleOptionSurface::of(DistanceOptions::class);
         $address = $distance->locate('include-namespaces');
         self::assertNotNull($address);
         $target = (new RuleOptionDocumentForms())->schemaAt($distance, $address);
         self::assertSame(MergePolicy::Replace, $target->policy);
-        self::assertSame(MergePolicy::ByName, $target->collection?->element->policy);
+        self::assertSame(MergePolicy::ByName, $target->element?->policy);
     }
 }

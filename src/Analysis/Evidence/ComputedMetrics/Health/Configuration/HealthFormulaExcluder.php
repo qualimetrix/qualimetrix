@@ -6,7 +6,6 @@ namespace Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Configuration;
 
 use Closure;
 use LogicException;
-use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Configuration\HealthFormulaExclusionInterface;
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\ComputedMetricDefinition;
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\HealthDimension;
@@ -26,7 +25,7 @@ final readonly class HealthFormulaExcluder implements HealthFormulaExclusionInte
      *
      * @param list<ComputedMetricDefinition> $definitions
      * @param list<string> $excludedDimensions
-     * @param Closure(string, string): ConfigurationRefusal $refuseOverall
+     * @param Closure(string, string): never $refuseOverall
      *
      * @return list<ComputedMetricDefinition>
      */
@@ -123,7 +122,7 @@ final readonly class HealthFormulaExcluder implements HealthFormulaExclusionInte
     /**
      * @param list<ComputedMetricDefinition> $definitions
      * @param array<string, int> $excludedSet
-     * @param Closure(string, string): ConfigurationRefusal $refuseOverall
+     * @param Closure(string, string): never $refuseOverall
      *
      * @return list<ComputedMetricDefinition>
      */
@@ -144,7 +143,7 @@ final readonly class HealthFormulaExcluder implements HealthFormulaExclusionInte
      * while preserving the remaining order and weights.
      *
      * @param array<string, int> $excludedSet
-     * @param Closure(string, string): ConfigurationRefusal $refuseOverall
+     * @param Closure(string, string): never $refuseOverall
      */
     private function rebuildOverallFormula(ComputedMetricDefinition $overall, array $excludedSet, Closure $refuseOverall): ?ComputedMetricDefinition
     {
@@ -155,7 +154,7 @@ final readonly class HealthFormulaExcluder implements HealthFormulaExclusionInte
             $terms = WeightedHealthFormula::termsOf($this->expression, $formula);
 
             if ($terms === null) {
-                throw $refuseOverall(
+                $refuseOverall(
                     (string) $level,
                     \sprintf(
                         'Cannot auto-renormalize "health.overall" at level "%s" after excluding '

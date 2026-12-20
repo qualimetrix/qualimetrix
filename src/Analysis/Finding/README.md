@@ -368,9 +368,10 @@ both signs for a boundary on a user-written computed-metric formula. The range
 lives on the form, so the key walk and the `threshold` shorthand unfolding ask
 one question, and a value out of range is refused with the value itself
 (`got -1`). A hierarchical rule does not restate its level slots
-here: `RuleOptionKeySet::withLevelSlots()` takes them from
-`levelOptionsClasses()`, which stays the single source of a slot's existence
-and form.
+here: both `RuleOptionKeySet::withLevelSlots()` and
+`RuleOptionDeclarations::withLevelSlots()` take the list of keys from
+`levelOptionsClasses()`. `RuleOptionSurface` retains the full class map
+for interpreting each slot's form.
 
 `RuleOptionShape` holds immutable recursive declaration data and preserves the
 authoring DSL. Private `OptionForms` interpreters own matching, wording and

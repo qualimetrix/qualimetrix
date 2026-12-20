@@ -102,6 +102,7 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Core\Symbol\SymbolType;
 use Qualimetrix\Infrastructure\Ast\CachedFileParser;
+use Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory;
 use Qualimetrix\Infrastructure\Ast\PhpFileParser;
 use Qualimetrix\Infrastructure\Cache\CacheConfigurationStore;
 use Qualimetrix\Infrastructure\Cache\CacheKeyGenerator;
@@ -1486,7 +1487,7 @@ PHP);
             [new LocCollector(), new CyclomaticComplexityCollector()],
             new DeclarationRegistrarFactory(),
             [],
-            new DependencyVisitor(new DependencyResolver()),
+            new DependencyVisitor(DocumentedTypeSyntaxFactory::create(), new DependencyResolver()),
         );
         $productionProcessor = new FileProcessor(
             new PhpFileParser(),

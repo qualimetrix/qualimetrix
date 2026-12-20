@@ -32,7 +32,7 @@ final class JsonGraphExporter
 
     public function export(DependencyGraphInterface $graph): string
     {
-        $classes = (new NamespaceFilter($this->includeNamespaces, $this->excludeNamespaces))->apply($graph->getAllClasses());
+        $classes = (new NamespaceFilter($this->includeNamespaces, $this->excludeNamespaces))->apply($graph->getOrdinaryClasses());
         $nodes = self::nodes($classes);
         $edges = self::edges(self::edgeMap($graph, self::classSet($classes)));
         $identity = ProductIdentity::identity();

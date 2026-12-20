@@ -7,7 +7,6 @@ namespace Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage;
 use LogicException;
 
 use Qualimetrix\Analysis\Configuration\ConfigKeySpelling;
-use Qualimetrix\Analysis\Finding\Contract\Rule\LevelOptionsInterface;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\OptionForms\RuleOptionDeclarations;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\OptionForms\RuleOptionKeyMetadata;
 
@@ -58,10 +57,10 @@ final readonly class RuleOptionKeySet
         return new self($this->declarations->alsoAcceptedAndValidatedByTheClass($key, $ingressShape), $this->metadata);
     }
 
-    /** @param array<string, class-string<LevelOptionsInterface>> $levelOptionsClasses */
-    public function withLevelSlots(array $levelOptionsClasses): self
+    /** @param list<string> $slots */
+    public function withLevelSlots(array $slots): self
     {
-        return new self($this->declarations->withLevelSlots($levelOptionsClasses), $this->metadata);
+        return new self($this->declarations->withLevelSlots($slots), $this->metadata);
     }
 
     public function band(string $shorthand, string $warning, string $error, BandDirection $direction = BandDirection::Rising): self

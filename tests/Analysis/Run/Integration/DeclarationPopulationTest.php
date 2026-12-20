@@ -271,16 +271,33 @@ final class DeclarationPopulationTest extends TestCase
         mkdir($directory);
         try {
             // Keep the retry at the production parallel threshold after dropping Broken.php.
-            for ($i = 0; $i < 97; ++$i) {
+            for ($i = 0; $i < 93; ++$i) {
                 file_put_contents($directory . "/{$i}.php", '<?php');
             }
+            $expectedSites = [['Domain\Client', 'Infra\Documented', 5]];
+            $versioned = ['Client.php'];
+            foreach (['One', 'Two', 'Three', 'Four'] as $name) {
+                $versioned[] = $name . '.php';
+                $expectedSites[] = ['Domain\\' . $name, 'Infra\\' . $name, 4];
+                file_put_contents($directory . "/$name.php", <<<PHP
+                    <?php
+                    namespace Domain;
+                    use Infra\\$name as Item;
+                    /** @return Item */
+                    class $name {}
+                    PHP);
+            }
+            sort($expectedSites);
             file_put_contents($directory . '/Mixed.php', '<?php namespace Z { enum E {} } namespace A { class C {} } namespace B { trait T {} }');
             file_put_contents($directory . '/Broken.php', '<?php trait T {} enum Broken { use T { x as y; } }');
             file_put_contents($directory . '/Target.php', '<?php namespace Infra; class Target {}');
             file_put_contents($directory . '/Client.php', <<<'PHP'
                 <?php
                 namespace Domain;
+                use Infra\Documented as Item;
                 class Client {
+                    /** @var list<Item> */
+                    private array $items;
                     /** @qmx-threshold complexity.ccn warning=5 error=9 */
                     public function run(): void {
                         // @qmx-ignore-next-line architecture.layer-violation -- fixture
@@ -310,12 +327,16 @@ final class DeclarationPopulationTest extends TestCase
             self::assertInstanceOf(RunPreparation::class, $preparation);
 
             $versions = [];
-            foreach (['Broken.php', 'Client.php'] as $name) {
+            foreach ([...$versioned, 'Broken.php'] as $name) {
                 $bytes = file_get_contents($directory . '/' . $name);
                 self::assertNotFalse($bytes);
                 $versions[$name] = new BlobVersion(hash('sha256', 'blob ' . \strlen($bytes) . "\0" . $bytes));
             }
-            $expected = ['Client.php' => $versions['Client.php']->key()];
+            $expected = [];
+            foreach ($versioned as $name) {
+                $expected[$name] = $versions[$name]->key();
+            }
+            ksort($expected);
             $versions['Target.php'] = $versions['Client.php'];
             // Serializing the whole coordinator map would send this closure to a worker.
             $unused = self::createStub(SourceVersionInterface::class);
@@ -328,8 +349,20 @@ final class DeclarationPopulationTest extends TestCase
                 $request = $index === 1 ? null : new MovementRequest(MovementSelection::Both, self::createStub(BaseSourceInterface::class), []);
                 [$run] = $preparation->prepare($configuration, $mode, $request);
                 self::assertSame($index === 1 ? null : ['incomplete-head' => 1], $run->sourceEvidence['movement']?->status->reasons);
-                self::assertSame($index === 2 ? [] : $expected, $run->sourceEvidence['versions']);
+                $observed = $run->sourceEvidence['versions'];
+                ksort($observed);
+                self::assertSame($index === 2 ? [] : $expected, $observed);
                 self::assertParallelRetry($logger);
+                $graph = $run->context->dependencyGraph;
+                self::assertNotNull($graph);
+                $sites = [];
+                foreach ($graph->getAllDependencies() as $edge) {
+                    if ($edge->type->value === 'docblock') {
+                        $sites[] = [$edge->sourceLogical()->toString(), $edge->targetLogical()->toString(), $edge->location->line()];
+                    }
+                }
+                sort($sites);
+                self::assertSame($expectedSites, $sites);
                 self::assertSame($mode, $run->measurements->mode);
                 self::assertMixedFileNamespaces(FileNamespaceIndex::fromRepository($run->context->metrics));
                 self::assertCount($mode === CollectionMode::Full ? 1 : 0, iterator_to_array($run->context->metrics->allCallables()));
@@ -371,10 +404,12 @@ final class DeclarationPopulationTest extends TestCase
     private static function assertParallelRetry(RecordingLogger $logger): void
     {
         $starts = [];
+        $connections = 0;
         $connected = false;
         foreach ($logger->records as $record) {
             self::assertNotSame('warning', $record['level'], $record['message']);
             if ($record['message'] === 'Worker process connected') {
+                ++$connections;
                 self::assertGreaterThan(0, $record['context']['pid']);
                 $connected = true;
             }
@@ -385,6 +420,9 @@ final class DeclarationPopulationTest extends TestCase
             }
         }
         self::assertSame([[101, 2], [100, 2]], $starts);
+        // Five imported aliases on the successful attempt must share a process even
+        // if all four connections across both attempts were available to it.
+        self::assertLessThanOrEqual(4, $connections);
     }
 
     /** @return iterable<string, array{string}> */

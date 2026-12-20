@@ -51,12 +51,16 @@ final readonly class CboOptions implements HierarchicalRuleOptionsInterface
     /** Root warning/error shorthands spread into both declared level bands. */
     public static function acceptedOptionKeys(): RuleOptionKeySet
     {
-        return RuleOptionKeySet::of([
+        return self::hierarchicalKeys([
             'error' => RuleOptionShape::integer()->orNull(),
             'scope' => RuleOptionShape::words(RuleOptionWordSet::of('all', 'application'))->orNull(),
             'threshold' => RuleOptionShape::integer()->orNull(),
             'warning' => RuleOptionShape::integer()->orNull(),
-        ])->withLevelSlots(self::levelOptionsClasses())->spreadingInto('threshold', ['class.threshold', 'namespace.threshold'])->spreadingInto('warning', ['class.warning', 'namespace.warning'])->spreadingInto('error', ['class.error', 'namespace.error'])->spreadingInto('scope', ['class.scope']);
+        ])
+            ->spreadingInto('threshold', ['class.threshold', 'namespace.threshold'])
+            ->spreadingInto('warning', ['class.warning', 'namespace.warning'])
+            ->spreadingInto('error', ['class.error', 'namespace.error'])
+            ->spreadingInto('scope', ['class.scope']);
     }
 
     /**

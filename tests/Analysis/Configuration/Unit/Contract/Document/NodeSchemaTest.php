@@ -15,6 +15,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\IntegerJudgement
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\KeyDictionary;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\LiteralHint;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\MergePolicy;
+use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NameVocabulary;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NodeCollectionFacts;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NodeMapFacts;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NodeScalarFacts;
@@ -27,6 +28,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\TextRequirement;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\WordComparison;
 
 #[CoversClass(NodeSchema::class)]
+#[CoversClass(MergePolicy::class)]
 #[CoversClass(SchemaWordSet::class)]
 #[CoversClass(WordComparison::class)]
 #[CoversClass(TextRequirement::class)]
@@ -50,6 +52,126 @@ final class NodeSchemaTest extends TestCase
         self::assertSame(MergePolicy::Accumulate, NodeSchema::set($scalar)->policy);
         self::assertSame(MergePolicy::ByName, NodeSchema::namedMap($scalar)->policy);
         self::assertSame(MergePolicy::PerLayer, NodeSchema::opaque()->policy);
+    }
+
+    #[Test]
+    public function itKeepsEachPolicyFormAcrossWordingAndJudgeUpdates(): void
+    {
+        $scalar = NodeSchema::scalar(ScalarForm::Integer)->atLeast(1);
+        $opaque = NodeSchema::opaque();
+        foreach ([
+            [$scalar, 'integer at least 1'],
+            [NodeSchema::map(['enabled' => NodeSchema::scalar(ScalarForm::Boolean)])->bareFor('enabled'), 'a map or a boolean for "enabled"'],
+            [NodeSchema::list($scalar), 'a list'],
+            [NodeSchema::set($scalar)->admittingBareElement(), 'a list or one element'],
+            [NodeSchema::namedMap($scalar), 'a map of named entries'],
+            [$opaque, 'a value carried per layer'],
+        ] as [$schema, $expected]) {
+            self::assertSame($expected, $schema->describe());
+            $copy = $schema->withWording(description: 'Updated.')->judgedInEachLayer(static function (): void {});
+            self::assertSame($expected, $copy->describe());
+        }
+        self::assertSame($opaque->scalar, $opaque->withWording(hint: 'Choose.')->scalar);
+    }
+
+    #[Test]
+    public function itKeepsTheElementWhenChangingHowACollectionIsWritten(): void
+    {
+        $element = NodeSchema::opaque();
+        self::assertNull($element->element);
+        foreach ([NodeSchema::list($element), NodeSchema::set($element)] as $schema) {
+            $copy = $schema->admittingBareElement()->withWording(hint: 'Write one or more.');
+            self::assertSame($element, $copy->element);
+            self::assertSame(BareElementPolicy::SingleAllowed, $copy->collection?->bareElement);
+            self::assertSame(BareElementPolicy::ListOnly, $schema->collection?->bareElement);
+        }
+    }
+
+    #[Test]
+    public function itKeepsFixedEntriesAndResolvesDynamicEntriesOnlyOnDemand(): void
+    {
+        $entry = NodeSchema::map([]);
+        $names = NameVocabulary::fixed(['known']);
+        $fixed = NodeSchema::namedMap($entry, $names)->withWording(description: 'Fixed.');
+        self::assertSame($entry, $fixed->entry);
+        self::assertSame($entry, $fixed->entryForName('known'));
+        self::assertNull($fixed->namedEntrySchema);
+
+        $observer = new class {
+            /** @var list<string> */
+            public array $calls = [];
+        };
+        $resolve = static function (string $name) use ($observer, $entry): ?NodeSchema {
+            $observer->calls[] = $name;
+
+            return $name === 'known' ? $entry : null;
+        };
+        $judge = static function (): void {};
+        $dynamic = NodeSchema::namedMapOf($resolve, $names)->judgedInEachLayer($judge)->withWording(description: 'Dynamic.');
+        self::assertSame($names, $dynamic->map->names);
+        self::assertSame($judge, $dynamic->layerJudge);
+        self::assertSame($resolve, $dynamic->namedEntrySchema);
+        self::assertNull($dynamic->entry);
+        self::assertCount(0, $observer->calls);
+        self::assertSame($entry, $dynamic->entryForName('known'));
+        self::assertNull($dynamic->entryForName('unknown'));
+        self::assertSame(['known', 'unknown'], $observer->calls);
+    }
+
+    #[Test]
+    public function itPreservesDeclaredFieldsAndShorthandOrderAcrossMapUpdates(): void
+    {
+        $fields = ['enabled' => NodeSchema::scalar(ScalarForm::Boolean), 'empty' => NodeSchema::map([])];
+        $map = NodeSchema::map($fields, Shorthand::spreading('both', ['enabled', 'empty']));
+        $copy = $map->bareFor('enabled')->retiring(['old' => 'Use enabled.'])->withWording(hint: 'Choose.');
+        self::assertSame($fields, $copy->fields);
+        self::assertSame($map->map->keys, $copy->map->keys);
+        self::assertSame(['enabled', 'empty', 'both'], $copy->map->keys->keys());
+        self::assertSame('enabled', $copy->map->bareField);
+        self::assertSame(['old' => 'Use enabled.'], $copy->map->retiredKeys);
+        self::assertNull($map->map->bareField);
+        self::assertSame([], $map->map->retiredKeys);
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Retired key "both" is still declared.');
+        $copy->retiring(['both' => 'Use enabled.']);
+    }
+
+    #[Test]
+    public function itRequiresAnExclusivelyBooleanBareField(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('A bare map value requires a declared boolean field.');
+        NodeSchema::map(['enabled' => NodeSchema::scalar(ScalarForm::Boolean, ScalarForm::String)])->bareFor('enabled');
+    }
+
+    #[Test]
+    public function itAcceptsANestedShorthandAsTheLastSegmentOnly(): void
+    {
+        $leaf = NodeSchema::map(['limit' => NodeSchema::scalar()], Shorthand::spreading('alias', ['limit']));
+        $fields = ['outer' => NodeSchema::map(['inner' => $leaf])];
+        $schema = NodeSchema::map($fields, Shorthand::spreading('all', ['outer.inner.alias']));
+        self::assertSame(['outer', 'all'], $schema->map->keys->keys());
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Shorthand "all" spreads to "outer.inner.alias.limit", which the map does not declare.');
+        NodeSchema::map($fields, Shorthand::spreading('all', ['outer.inner.alias.limit']));
+    }
+
+    #[Test]
+    public function itStopsAtATerminalButChecksTheNextSegmentInsideAnEmptyMap(): void
+    {
+        $fields = ['terminal' => NodeSchema::opaque(), 'empty' => NodeSchema::map([])];
+        try {
+            NodeSchema::map($fields, Shorthand::spreading('all', ['terminal.badKey']));
+            self::fail('A terminal cannot contain another field.');
+        } catch (LogicException $error) {
+            self::assertSame('Shorthand "all" spreads to "terminal.badKey", which the map does not declare.', $error->getMessage());
+        }
+
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Schema key "badKey" is not canonical');
+        NodeSchema::map($fields, Shorthand::spreading('all', ['empty.badKey']));
     }
 
     #[Test]
@@ -176,12 +298,12 @@ final class NodeSchemaTest extends TestCase
             self::assertSame('Quote it.', $schema->wording->hint);
             self::assertSame($literalHints, $schema->wording->literalHints);
             self::assertSame('Lifted.', $schema->wording->emptyOverrideNotice);
-            self::assertSame($element, $schema->collection?->element);
+            self::assertSame($element, $schema->element);
             self::assertSame(MergePolicy::Replace, $schema->policy);
         }
 
         $map = NodeSchema::map(['dir' => $element], Shorthand::spreading('all', ['dir']))->withWording(hint: 'Name a kind.');
-        self::assertSame(['dir' => $element], $map->map->keys->fields());
+        self::assertSame(['dir' => $element], $map->fields);
         self::assertCount(1, $map->map->keys->shorthands());
         self::assertSame([ScalarForm::String], $element->withWording(hint: 'x')->scalar->forms);
         self::assertNull($element->wording->hint);
