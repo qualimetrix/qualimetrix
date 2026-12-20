@@ -169,7 +169,10 @@ associate docblocks throughout the declaration header, including attribute
 gaps and the keyword/name gap, without modifying the cached AST.
 
 `DeclarationBinding(subject, scope, reach)` requires Inline's
-`DeclarationReach`. `whole(endLine, standsOn)` covers the whole bound
+`DeclarationReach`. `SourceControlExtractor` passes each resolved binding
+intact to `SuppressionExtractor`, which stores the same instance on accepted
+symbol suppressions. Physical controls and refusals carry no binding.
+`whole(endLine, standsOn)` covers the whole bound
 declaration; `lines(start, end, standsOn)` requires a finding location in
 the authored file and inside the inclusive line range. All bindings of one
 authored node describe the same source construct. A method has whole-callable and class-lines reach; a property
@@ -451,10 +454,10 @@ before JSON tuple encoding. Invalid source bytes remain distinct from literal
 percent escapes; valid UTF-8 identities keep their existing representation.
 
 Suppression extraction is implemented in `Extraction/SuppressionExtractor`;
-threshold parsing and validator composition live in `Threshold`. These services
-are composition implementations. Worker bootstrap and container registration
-retain their existing exact construction access; Run consumes the existing
-`Contract/SourceControlExtractorInterface` port.
+threshold parsing and validator composition live in `Threshold`. The main
+container injects the suppression reader explicitly. Worker bootstrap uses
+the default reader on `SourceControlExtractor` and supplies the configured
+threshold reader by name. Run consumes `Contract/SourceControlExtractorInterface`.
 
 Builtin health producers accept one nonnegative class boundary, written as
 `@qmx-threshold health.cohesion 40` or equal explicit axes. Partial and unequal

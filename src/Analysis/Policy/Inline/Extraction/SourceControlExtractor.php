@@ -121,13 +121,7 @@ final readonly class SourceControlExtractor implements SourceControlExtractorInt
 
             $nodeSuppressions = [];
             foreach ($nodeBindings as $binding) {
-                array_push($nodeSuppressions, ...$extractor->extract(
-                    $node,
-                    $binding->subject,
-                    $binding->controlScope,
-                    $binding->reach,
-                    $thresholdRead,
-                ));
+                array_push($nodeSuppressions, ...$extractor->extract($node, $binding, $thresholdRead));
             }
             array_push($suppressions, ...self::refuseUnreachableLevels($nodeSuppressions, $nodeBindings));
         }

@@ -6,11 +6,13 @@ namespace Qualimetrix\Tests\Infrastructure\Parallel\Integration;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\ExecutionStrategyInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\StrategySelectorInterface;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisCoverage;
@@ -39,7 +41,9 @@ final class WorkerFallbackTraitRetryTest extends TestCase
     private array $events = [];
 
     #[Test]
-    public function itPreservesTraitRefusalOrderAndProgressAcrossWorkerFallbackAndRecollection(): void
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itPreservesTraitRefusalOrderAndProgressAcrossWorkerFallbackAndRecollection(bool $editCaller): void
     {
         $directory = sys_get_temp_dir() . '/qmx-trait-retry-' . bin2hex(random_bytes(8));
         mkdir($directory);
@@ -72,10 +76,13 @@ final class WorkerFallbackTraitRetryTest extends TestCase
             $processed = [];
             $strategy = $this->createMock(ExecutionStrategyInterface::class);
             $strategy->expects($this->exactly(3))->method('execute')->willReturnCallback(
-                function (array $files, callable $processor) use ($parallel, $sequential, &$processed): array {
+                function (array $files, callable $processor) use ($parallel, $sequential, &$processed, $editCaller, $directory): array {
                     self::assertIsList($files);
                     self::assertContainsOnlyInstancesOf(SplFileInfo::class, $files);
                     $attempt = \count($processed);
+                    if ($editCaller && $attempt === 2) {
+                        file_put_contents($directory . '/Caller.php', "\n// changed before the final retry\n", \FILE_APPEND);
+                    }
                     $processed[] = [];
                     $record = static function (SplFileInfo $file) use ($processor, &$processed, $attempt): FileProcessingResult {
                         $processed[$attempt][] = $file->getFilename();
@@ -87,7 +94,24 @@ final class WorkerFallbackTraitRetryTest extends TestCase
                 },
             );
             $selector->method('select')->willReturn($strategy);
-            $actual = $this->coverage($fixture, CollectionMode::Declarations);
+            $versions = [];
+            $observed = [];
+            foreach (['A.php' => 1, 'B.php' => 2, 'Caller.php' => 3] as $name => $count) {
+                $version = $this->createMock(SourceVersionInterface::class);
+                $version->method('key')->willReturn($name);
+                $original = file_get_contents($directory . '/' . $name);
+                self::assertNotFalse($original);
+                $version->expects(self::exactly($count))->method('matches')
+                    ->willReturnCallback(static function (string $bytes) use ($original, $name, &$observed): bool {
+                        $observed[$name][] = $bytes === $original;
+                        return $bytes === $original;
+                    });
+                $versions[$name] = $version;
+            }
+            $actual = $this->coverage($fixture, CollectionMode::Declarations, $versions, $editCaller ? [] : ['Caller.php' => 'Caller.php']);
+            self::assertSame([true], $observed['A.php']);
+            self::assertSame([true, true], $observed['B.php']);
+            self::assertSame([true, true, !$editCaller], $observed['Caller.php']);
             self::assertEquals($reference->failures, $actual->failures);
             self::assertEquals($reference->analyzedFiles, $actual->analyzedFiles);
             self::assertSame([['B.php', 'A.php', 'Caller.php'], ['B.php', 'Caller.php'], ['Caller.php']], $processed);
@@ -104,12 +128,17 @@ final class WorkerFallbackTraitRetryTest extends TestCase
         }
     }
 
-    private function coverage(PreparedAnalysis $fixture, CollectionMode $mode = CollectionMode::Full): AnalysisCoverage
+    /**
+     * @param array<string, SourceVersionInterface> $versions
+     * @param array<string, string> $expectedMatches
+     */
+    private function coverage(PreparedAnalysis $fixture, CollectionMode $mode = CollectionMode::Full, array $versions = [], array $expectedMatches = []): AnalysisCoverage
     {
         try {
             $preparation = $fixture->container()->get(RunPreparation::class);
             self::assertInstanceOf(RunPreparation::class, $preparation);
-            [$run] = $preparation->prepare($fixture->prepared()->runConfiguration, $mode);
+            [$run] = $preparation->prepare($fixture->prepared()->runConfiguration->withSourceVersions($versions), $mode);
+            self::assertSame($expectedMatches, $run->matchedVersions);
             return $run->coverage;
         } finally {
             $fixture->close();

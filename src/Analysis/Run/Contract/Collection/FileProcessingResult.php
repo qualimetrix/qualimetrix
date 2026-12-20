@@ -11,6 +11,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCom
 use Qualimetrix\Analysis\Finding\Contract\Threshold\ThresholdOverride;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\Suppression;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Threshold\ThresholdDiagnostic;
+use Qualimetrix\Analysis\Run\Collection\MatchedSourceVersion;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolPath;
@@ -24,17 +25,32 @@ final readonly class FileProcessingResult
         private ?FileProcessingFailureKind $failureKind,
         private ?string $error,
         private CollectionMode $mode = CollectionMode::Full,
+        public ?MatchedSourceVersion $matchedVersion = null,
     ) {
         $completeSuccess = $this->success !== null && $this->failureKind === null && $this->error === null;
-        $completeFailure = $this->success === null && $this->failureKind !== null && $this->error !== null;
+        $completeFailure = $this->success === null && $this->failureKind !== null && $this->error !== null && $this->matchedVersion === null;
         if (!$completeSuccess && !$completeFailure) {
             throw new LogicException('File processing result must contain exactly one terminal state');
         }
     }
 
-    public static function success(RelativePath $filePath, SuccessfulFileProcessing $payload, CollectionMode $mode = CollectionMode::Full): self
-    {
-        return new self($filePath, $payload, null, null, $mode);
+    public static function fromMeasurement(
+        RelativePath $filePath,
+        SuccessfulFileProcessing $payload,
+        CollectionMode $mode,
+        ?SourceVersionInterface $version,
+        string $source,
+    ): self {
+        return self::success($filePath, $payload, $mode, MatchedSourceVersion::fromBytes($version, $source));
+    }
+
+    public static function success(
+        RelativePath $filePath,
+        SuccessfulFileProcessing $payload,
+        CollectionMode $mode = CollectionMode::Full,
+        ?MatchedSourceVersion $matchedVersion = null,
+    ): self {
+        return new self($filePath, $payload, null, null, $mode, $matchedVersion);
     }
 
     public static function failure(

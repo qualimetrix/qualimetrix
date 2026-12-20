@@ -9,10 +9,22 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Git\ChangeListing\ChangedFile;
 use Qualimetrix\Infrastructure\Git\ChangeListing\ChangeStatus;
+use Qualimetrix\Infrastructure\Git\ChangeListing\NameStatusRecord;
+use Qualimetrix\Infrastructure\Git\Comparison\BlobVersion;
+use Qualimetrix\Infrastructure\Git\Comparison\ChangedPaths;
+use Qualimetrix\Infrastructure\Git\Comparison\DiffObservation;
+use Qualimetrix\Infrastructure\Git\Comparison\SiteCandidates;
+use Qualimetrix\Infrastructure\Git\Comparison\WorkingIndex;
+use Qualimetrix\Infrastructure\Git\Diff\Record\DiffRecord;
+use Qualimetrix\Infrastructure\Git\Diff\Record\DiffSide;
 use Qualimetrix\Infrastructure\Git\GitClient;
+use Qualimetrix\Infrastructure\Git\GitReportOptions;
+use Qualimetrix\Infrastructure\Git\GitScopeRefusedException;
+use Qualimetrix\Infrastructure\Git\ReportingGitScopeQuery;
 use Qualimetrix\Infrastructure\Git\UnresolvedGitReferenceException;
 use ReflectionMethod;
 use RuntimeException;
@@ -55,6 +67,17 @@ final class GitClientTest extends TestCase
     }
 
     #[Test]
+    public function itPreservesLineBreaksAtTheEndOfTheCheckoutName(): void
+    {
+        $name = $this->repoRoot . "\r\n";
+        self::assertTrue(rename($this->repoRoot, $name));
+        $this->repoRoot = $name;
+        $this->initGitRepo();
+        $client = new GitClient(AbsolutePath::fromString($name));
+        self::assertSame($name, $client->getRoot()->value());
+    }
+
+    #[Test]
     public function itGetsStagedFiles(): void
     {
         $this->initGitRepo();
@@ -70,6 +93,751 @@ final class GitClientTest extends TestCase
         self::assertInstanceOf(ChangedFile::class, $files[0]); // @phpstan-ignore staticMethod.alreadyNarrowedType
         self::assertSame('test.php', $files[0]->path->value());
         self::assertSame(ChangeStatus::Added, $files[0]->status);
+    }
+
+    #[Test]
+    public function itRefusesADamagedStagedBaseInsteadOfAssumingAnEmptyTree(): void
+    {
+        $this->initGitRepoWithCommit();
+        $this->corruptHeadCommitObject();
+        $client = new GitClient(AbsolutePath::fromString($this->repoRoot));
+        $this->expectException(UnresolvedGitReferenceException::class);
+        $client->validateScope('staged');
+    }
+
+    #[Test]
+    public function itDropsOnlyConflictingLinesWhenTheIndexChangesBetweenObservations(): void
+    {
+        $this->initGitRepoWithCommit();
+        $client = new GitClient(AbsolutePath::fromString($this->repoRoot));
+        foreach (['First', 'Second'] as $name) {
+            file_put_contents($this->repoRoot . '/' . $name . '.php', "<?php\nclass $name {}\n");
+        }
+        $this->exec('git add First.php Second.php');
+        $movement = $client->compare('staged', new GitReportOptions(movement: true))->movement;
+        self::assertNotNull($movement);
+        file_put_contents($this->repoRoot . '/First.php', "<?php\nclass Different {}\n");
+        $this->exec('git add First.php');
+        $patch = $client->compare('staged', new GitReportOptions(lines: true))->sites;
+        self::assertCount(2, $patch);
+        $paths = ChangedPaths::listed([new NameStatusRecord('A', 'First.php', null), new NameStatusRecord('A', 'Second.php', null)]);
+        $logger = self::createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('warning')->with(self::stringContains('1 file'));
+        self::assertSame(['Second.php' => $patch['Second.php']], SiteCandidates::select($paths, array_values($patch), $movement, $logger));
+    }
+
+    #[Test]
+    public function itExcludesAmbiguousRawNamesBeforeProjectTranslationCanHideThem(): void
+    {
+        $this->initGitRepoWithCommit();
+        $root = AbsolutePath::fromString($this->repoRoot);
+        $client = new GitClient($root);
+        $listing = NameStatusRecord::parseStream("U\0a.php\0M\0a.php\0A\0b.php\0A\0b.php\0T\0test.php\0D\0old.php\0A\0other.txt\0");
+        /** @var list<ChangedFile> $files */
+        $files = (new ReflectionMethod($client, 'parseNameStatus'))->invoke($client, $listing);
+        $paths = ChangedPaths::listed($listing);
+        $lines = $paths->forLines($files, $root, $root);
+        self::assertSame(['test.php' => 'T'], $lines->destinations());
+        self::assertFalse($lines->needsPairing());
+        self::assertTrue($paths->needsPairing());
+        $side = new DiffSide('test.php', '100644', str_repeat('1', 40));
+        $logger = self::createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('warning')->with(self::stringContains('disagree for 1 file'));
+        self::assertSame([], SiteCandidates::select($lines, [new DiffRecord('M', null, $side, $side, [])], null, $logger));
+    }
+
+    #[Test]
+    public function itCountsEachMissingOrUnusableDestinationOnceAndKeepsAdjacentProof(): void
+    {
+        $listing = [];
+        $patch = [];
+        $pairs = [];
+        foreach (['gone', 'lostId', 'missingPair', 'duplicate', 'duplicatePair', 'binary', 'empty', 'link', 'ok', 'outside'] as $name) {
+            $path = $name . '.php';
+            $side = new DiffSide($path, $name === 'link' ? '120000' : '100644', str_repeat('1', 40));
+            $pairs[$name] = new DiffRecord('A', null, null, $side);
+            $patch[$name] = new DiffRecord('A', null, null, $side, [[1, 1]]);
+            $listing[$name] = new NameStatusRecord('A', $path, null);
+        }
+        unset($listing['outside'], $patch['outside'], $patch['gone'], $pairs['missingPair']);
+        $patch[] = $patch['duplicate'];
+        $pairs[] = $pairs['duplicatePair'];
+        $patch['lostId'] = new DiffRecord('A', null, null, new DiffSide('lostId.php', '100644', null));
+        $patch['binary'] = $pairs['binary'];
+        $patch['link'] = $pairs['link'];
+        $patch['empty'] = new DiffRecord('A', null, null, $pairs['empty']->right, []);
+        $logger = self::createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('warning')->with(self::stringContains('disagree for 5 file(s). Git line evidence is unavailable for 1 file(s).'));
+        $paths = ChangedPaths::listed(array_values($listing));
+        self::assertSame(['ok.php' => $patch['ok']], SiteCandidates::select($paths, array_values($patch), array_values($pairs), $logger));
+    }
+
+    #[Test]
+    public function itWarnsWhenAWorkingChangeDisappears(): void
+    {
+        $this->initGitRepoWithCommit();
+        $root = AbsolutePath::fromString($this->repoRoot);
+        $logger = self::createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('warning')->with(self::stringContains('disagree for 1 file'));
+        $client = new GitClient($root, $logger);
+        $paths = ChangedPaths::listed([new NameStatusRecord('M', 'test.php', null)]);
+        $observation = new DiffObservation($root, $client->validateScope('HEAD'));
+        self::assertSame([], SiteCandidates::read($paths, $observation, null, $logger));
+    }
+
+    #[Test]
+    #[TestWith(['ordinary'])]
+    #[TestWith(['linked'])]
+    #[TestWith(['split'])]
+    public function itPreservesTheWorkingIndexAcrossStatOnlyAndRealChanges(string $layout): void
+    {
+        $this->initGitRepoWithCommit();
+        $root = $this->repoRoot;
+        $index = $root . '/.git/index';
+        if ($layout === 'linked') {
+            $this->exec('git worktree add --detach linked HEAD');
+            $root .= '/linked';
+            $index = $this->execOutput('git -C linked rev-parse --git-path index');
+            self::assertStringStartsWith('/', $index);
+        } elseif ($layout === 'split') {
+            $this->exec('git update-index --split-index');
+        }
+        $shared = glob($this->repoRoot . '/.git/sharedindex.*');
+        self::assertNotFalse($shared);
+        if ($layout === 'split') {
+            self::assertNotEmpty($shared);
+        }
+        $client = new GitClient(AbsolutePath::fromString($root));
+        $before = $this->indexState($index);
+        touch($root . '/test.php', time() - 600);
+        $options = new GitReportOptions(movement: true, lines: true);
+        self::assertSame([], $client->compare('HEAD', $options)->files);
+        self::assertSame($before, $this->indexState($index));
+        self::assertSame([], $client->getChangedFiles('HEAD'));
+        self::assertSame($before, $this->indexState($index));
+
+        file_put_contents($root . '/test.php', "<?php\n// edit\n");
+        $comparison = $client->compare('HEAD', $options);
+        self::assertSame($before, $this->indexState($index));
+        self::assertCount(1, $comparison->files);
+        self::assertSame(ChangeStatus::Modified, $comparison->files[0]->status);
+        self::assertSame('test.php', $comparison->files[0]->path->value());
+        self::assertCount(1, $comparison->movement ?? []);
+        self::assertSame([[1, 2]], $comparison->sites['test.php']->addedLines);
+        self::assertEquals($comparison->files, $client->getChangedFiles('HEAD'));
+        self::assertSame($before, $this->indexState($index));
+        self::assertSame($shared, glob($this->repoRoot . '/.git/sharedindex.*'));
+    }
+
+    /** @return array{string, int, int} */
+    private function indexState(string $path): array
+    {
+        clearstatcache(true, $path);
+        $stat = stat($path);
+        $bytes = file_get_contents($path);
+        self::assertNotFalse($stat);
+        self::assertNotFalse($bytes);
+        self::assertFileDoesNotExist($path . '.lock');
+
+        return [$bytes, $stat['ino'], $stat['mtime']];
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itTreatsAMissingIndexAsEmptyWithoutCreatingIt(bool $alternate): void
+    {
+        $this->initGitRepoWithCommit();
+        $client = new GitClient(AbsolutePath::fromString($this->repoRoot));
+        $saved = $_ENV;
+        $path = $this->repoRoot . '/.git/index';
+        try {
+            if ($alternate) {
+                $path = $this->repoRoot . '/removed';
+                $_ENV['GIT_INDEX_FILE'] = $path;
+            } else {
+                unlink($path);
+            }
+            $files = $client->getChangedFiles('HEAD');
+            self::assertFileDoesNotExist($path);
+            self::assertCount(1, $files);
+            self::assertSame(ChangeStatus::Deleted, $files[0]->status);
+            self::assertSame('test.php', $files[0]->path->value());
+            $comparison = $client->compare('HEAD', new GitReportOptions(movement: true, lines: true));
+            self::assertEquals($files, $comparison->files);
+            self::assertCount(1, $comparison->movement ?? []);
+            self::assertSame([], $comparison->sites);
+            self::assertFileDoesNotExist($path);
+            self::assertFileDoesNotExist($path . '.lock');
+        } finally {
+            $_ENV = $saved;
+        }
+    }
+
+    #[Test]
+    #[TestWith(['missing parent'])]
+    #[TestWith(['broken link'])]
+    #[TestWith(['directory'])]
+    #[TestWith(['device'])]
+    #[TestWith(['unreadable'])]
+    #[TestWith(['unsearchable'])]
+    #[TestWith(['unlistable'])]
+    #[TestWith(['temporary parent'])]
+    #[TestWith(['temporary checkout'])]
+    public function itRefusesAnUnsafeIndexBeforeDiff(string $kind): void
+    {
+        $this->initGitRepoWithCommit();
+        $client = new GitClient(AbsolutePath::fromString($this->repoRoot));
+        $parent = $this->repoRoot . '/indices';
+        $path = $parent . '/alt';
+        if ($kind !== 'missing parent') {
+            mkdir($parent);
+        }
+        $trace = $this->repoRoot . '/.git/trace';
+        $saved = $_ENV;
+        try {
+            switch ($kind) {
+                case 'broken link':
+                    symlink('absent', $path);
+                    break;
+                case 'directory':
+                    mkdir($path);
+                    break;
+                case 'device':
+                    $path = '/dev/null';
+                    break;
+                case 'unreadable':
+                    copy($this->repoRoot . '/.git/index', $path);
+                    chmod($path, 0000);
+                    if (is_readable($path)) {
+                        self::markTestSkipped('This user can read mode 0000 files.');
+                    }
+                    break;
+                case 'unsearchable':
+                    chmod($parent, 0400);
+                    if (is_executable($parent)) {
+                        self::markTestSkipped('This user can search mode 0400 directories.');
+                    }
+                    break;
+                case 'unlistable':
+                    chmod($parent, 0100);
+                    if (is_readable($parent)) {
+                        self::markTestSkipped('This user can list mode 0100 directories.');
+                    }
+                    break;
+                case 'temporary parent':
+                    $path = sys_get_temp_dir() . '/missing-' . bin2hex(random_bytes(12));
+                    break;
+                case 'temporary checkout':
+                    $_ENV['GIT_DIR'] = $this->repoRoot . '/.git';
+                    $_ENV['GIT_WORK_TREE'] = \dirname($this->repoRoot);
+                    $path = $this->repoRoot . '/.git/index';
+                    break;
+            }
+            $_ENV['GIT_INDEX_FILE'] = $path;
+            $_ENV['GIT_TRACE'] = $trace;
+            foreach ([$client->compare(...), $client->getChangedFiles(...)] as $method) {
+                try {
+                    $method('HEAD');
+                    self::fail('Expected index preparation to fail: ' . $kind);
+                } catch (GitScopeRefusedException $error) {
+                    self::assertStringContainsString('index', strtolower($error->getMessage()));
+                }
+            }
+            $commands = (string) file_get_contents($trace);
+            self::assertSame(2, substr_count($commands, 'rev-parse --git-path index'));
+            self::assertStringNotContainsString('git diff', $commands);
+        } finally {
+            $_ENV = $saved;
+            if ($kind === 'unsearchable' || $kind === 'unlistable') {
+                chmod($parent, 0700);
+            }
+        }
+    }
+
+    #[Test]
+    #[TestWith([false, false])]
+    #[TestWith([true, false])]
+    #[TestWith([false, true])]
+    #[TestWith([true, true])]
+    public function itReleasesOneLockedIndexPerHeadCallEvenWhenGitRefusesIt(bool $corrupt, bool $obstructCleanup): void
+    {
+        $this->initGitRepoWithCommit();
+        $index = $this->repoRoot . '/.git/index';
+        $head = $this->execOutput('git rev-parse HEAD');
+        if ($corrupt) {
+            file_put_contents($index, 'corrupt index');
+        }
+        touch($index, time() - 120);
+        $before = $this->indexState($index);
+        file_put_contents($this->repoRoot . '/test.php', "<?php\n// edit\n");
+        $logger = self::createMock(LoggerInterface::class);
+        $logger->expects(self::exactly($obstructCleanup ? 2 : 0))->method('warning')->with(self::stringContains('cleanup'));
+        $client = new GitClient(AbsolutePath::fromString($this->repoRoot), $logger);
+        $wrapper = $this->repoRoot . '/.git/git';
+        $log = $this->repoRoot . '/.git/commands';
+        file_put_contents($wrapper, <<<'SH'
+            #!/bin/sh
+            PATH=${PATH#*:}
+            printf '%s\t%s\n' "$GIT_INDEX_FILE" "$*" >> .git/commands
+            case " $* " in
+                *" diff "*)
+                    test "$GIT_OPTIONAL_LOCKS" = 0 && test ! -e .git/index.lock || exit 91
+                    test -f "$GIT_INDEX_FILE.lock" && cmp -s .git/index "$GIT_INDEX_FILE" || exit 92
+                    if test .git/index -ef "$GIT_INDEX_FILE"; then exit 93; fi
+                    if test -f .git/obstruct; then
+                        : > "${GIT_INDEX_FILE%/*}/unexpected"
+                    fi
+                    ;;
+            esac
+            exec git "$@"
+            SH);
+        chmod($wrapper, 0755);
+        if ($obstructCleanup) {
+            touch($this->repoRoot . '/.git/obstruct');
+        }
+        $saved = $_ENV;
+        $path = getenv('PATH');
+        self::assertNotFalse($path);
+        $previous = null;
+        try {
+            $_ENV['PATH'] = \dirname($wrapper) . ':' . $path;
+            putenv('PATH=' . $_ENV['PATH']);
+            foreach (['compare', 'getChangedFiles'] as $method) {
+                file_put_contents($log, '');
+                try {
+                    if ($method === 'compare') {
+                        $comparison = $client->compare('HEAD', new GitReportOptions(movement: true, lines: true));
+                        self::assertSame([[1, 2]], $comparison->sites['test.php']->addedLines);
+                        self::assertCount(1, $comparison->movement ?? []);
+                    } else {
+                        self::assertCount(1, $client->getChangedFiles('HEAD'));
+                    }
+                    self::assertFalse($corrupt);
+                } catch (GitScopeRefusedException $error) {
+                    self::assertTrue($corrupt, $error->getMessage());
+                    self::assertStringContainsString('could not be listed. git: ', $error->getMessage());
+                }
+                self::assertSame($before, $this->indexState($index));
+                $commands = file($log, \FILE_IGNORE_NEW_LINES);
+                self::assertNotFalse($commands);
+                $diffs = [];
+                $probes = [];
+                foreach ($commands as $command) {
+                    [$name, $args] = explode("\t", $command, 2);
+                    if (str_contains(' ' . $args . ' ', ' diff ')) {
+                        $diffs[] = [$name, $args];
+                    } else {
+                        self::assertSame('', $name);
+                        $probes[] = $args;
+                    }
+                }
+                self::assertEqualsCanonicalizing([
+                    'rev-parse --is-inside-work-tree', 'rev-parse --verify HEAD^{commit}', 'rev-parse --git-path index',
+                    ...($previous === null ? ['rev-parse --show-toplevel'] : []),
+                ], $probes);
+                self::assertCount(!$corrupt && $method === 'compare' ? 3 : 1, $diffs);
+                [$private, $listing] = $diffs[0];
+                self::assertSame('diff --no-relative --name-status -z ' . $head . ' --', $listing);
+                self::assertSame([$private], array_values(array_unique(array_column($diffs, 0))));
+                self::assertNotSame($previous, $private);
+                $previous = $private;
+                $directory = \dirname($private);
+                self::assertSame(realpath(sys_get_temp_dir()), \dirname($directory));
+                self::assertNotSame($this->repoRoot, $directory);
+                self::assertFileDoesNotExist($private);
+                self::assertFileDoesNotExist($private . '.lock');
+                if ($obstructCleanup) {
+                    self::assertSame(['.', '..', 'unexpected'], scandir($directory));
+                    self::assertSame(0, fileperms($directory) & 0077);
+                    unlink($directory . '/unexpected');
+                    rmdir($directory);
+                }
+                self::assertDirectoryDoesNotExist($directory);
+            }
+        } finally {
+            putenv('PATH=' . $path);
+            $_ENV = $saved;
+        }
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itPreservesTheIndexReadOutcomeWhenCleanupAndLoggingFail(bool $fail): void
+    {
+        $this->initGitRepo();
+        $logger = self::createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('warning')->willThrowException(new RuntimeException('logger failed'));
+        $index = new WorkingIndex($this->repoRoot . '/.git/index', $this->repoRoot, $logger);
+        $extra = null;
+        $primary = new RuntimeException('listing failed');
+        try {
+            $result = $index->during(static function (string $copy) use (&$extra, $fail, $primary): string {
+                $extra = \dirname($copy) . '/extra';
+                self::assertTrue(touch($extra));
+                if ($fail) {
+                    throw $primary;
+                }
+
+                return 'listed';
+            });
+            self::assertFalse($fail);
+            self::assertSame('listed', $result);
+        } catch (RuntimeException $error) {
+            self::assertTrue($fail);
+            self::assertSame($primary, $error);
+        } finally {
+            if ($extra !== null) {
+                unlink($extra);
+                rmdir(\dirname($extra));
+            }
+        }
+    }
+
+    #[Test]
+    public function itResolvesAnUnbornHeadBeforeLookingForAnIndex(): void
+    {
+        $this->initGitRepo();
+        $client = new GitClient(AbsolutePath::fromString($this->repoRoot));
+        $trace = $this->repoRoot . '/.git/trace';
+        $saved = $_ENV;
+        try {
+            $_ENV['GIT_TRACE'] = $trace;
+            foreach ([$client->compare(...), $client->getChangedFiles(...)] as $method) {
+                try {
+                    $method('HEAD');
+                    self::fail('Expected unborn HEAD to be refused.');
+                } catch (UnresolvedGitReferenceException $error) {
+                    self::assertStringContainsString('HEAD', $error->getMessage());
+                }
+            }
+            self::assertSame([], $client->getChangedFiles('staged'));
+            self::assertSame([], $client->compare('staged')->files);
+            self::assertFileDoesNotExist($this->repoRoot . '/.git/index');
+            self::assertStringNotContainsString('--git-path index', (string) file_get_contents($trace));
+        } finally {
+            $_ENV = $saved;
+        }
+    }
+
+    #[Test]
+    public function itReportsUnavailableBinaryLinesButAcceptsAProvedModeOnlyChange(): void
+    {
+        $this->initGitRepoWithCommit();
+        $this->exec('git update-index --chmod=+x test.php');
+        file_put_contents($this->repoRoot . '/binary.php', "binary\0data");
+        $this->exec('git add binary.php');
+        $logger = self::createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('warning')->with('Git line evidence is unavailable for 1 file(s). Changed line markers omitted for those files.');
+        $comparison = (new GitClient(AbsolutePath::fromString($this->repoRoot), $logger))
+            ->compare('staged', new GitReportOptions(movement: true, lines: true));
+        self::assertCount(2, $comparison->movement ?? []);
+        self::assertSame([], $comparison->sites);
+    }
+
+    #[Test]
+    public function itProjectsTheCapturedListingAfterTheIndexChanges(): void
+    {
+        $this->initGitRepoWithCommit();
+        $root = AbsolutePath::fromString($this->repoRoot);
+        $client = new GitClient($root);
+        $bytes = "<?php\r\nclass Example {}\r\n";
+        file_put_contents($this->repoRoot . '/test.php', $bytes);
+        $this->exec('git -c core.autocrlf=false add test.php');
+        $request = $client->compare('staged', new GitReportOptions(includeParentNamespaces: false, lines: true))->request($root);
+        $version = new BlobVersion($request->candidates['test.php']['version']);
+        self::assertTrue($version->matches($bytes));
+        self::assertFalse($version->matches(str_replace("\r", '', $bytes)));
+        $this->exec('git reset -q HEAD -- test.php');
+        self::assertSame([], $client->getChangedFiles('staged'));
+        self::assertSame(['test.php'], (new ReportingGitScopeQuery())->resolve($request)->paths);
+    }
+
+    #[Test]
+    public function itCapturesTheBlobAndLinesOfEachSelectedRightSide(): void
+    {
+        $this->initGitRepo();
+        $client = new GitClient(AbsolutePath::fromString($this->repoRoot));
+        $file = $this->repoRoot . '/a.php';
+        file_put_contents($file, "<?php\nclass A {}\n");
+        $this->exec('git add a.php');
+        $initial = $client->compare('staged', new GitReportOptions(movement: true, lines: true));
+        self::assertSame(['--cached', $this->execOutput('git hash-object -t tree --stdin')], $initial->endpoints->arguments);
+        self::assertSame([[1, 2]], $initial->sites['a.php']->addedLines);
+        self::assertNotNull($initial->movement);
+        self::assertCount(1, $initial->movement);
+        self::assertNull($initial->movement[0]->left);
+        $this->exec('git commit -qm base');
+        file_put_contents($file, "<?php\nclass B {}\n");
+        $this->exec('git add a.php');
+        $index = trim($this->execOutput('git rev-parse :a.php'));
+        file_put_contents($file, "<?php\nclass A {}\nclass C {}\n");
+        $working = trim($this->execOutput('git hash-object a.php'));
+        self::assertNotSame($index, $working);
+
+        foreach (['staged' => [$index, 2], 'HEAD' => [$working, 3]] as $scope => [$id, $line]) {
+            $comparison = $client->compare($scope, new GitReportOptions(movement: true, lines: true));
+            self::assertNotNull($comparison->movement);
+            self::assertCount(1, $comparison->movement);
+            self::assertSame($id, $comparison->movement[0]->right?->id);
+            self::assertSame($id, $comparison->sites['a.php']->right?->id);
+            self::assertSame([[$line, $line]], $comparison->sites['a.php']->addedLines);
+            self::assertEquals($comparison->sites, $client->compare($scope, new GitReportOptions(lines: true))->sites);
+            self::assertEquals($comparison->movement, $client->compare($scope, new GitReportOptions(movement: true))->movement);
+        }
+
+        $this->exec('git commit -qm staged');
+        foreach (['HEAD^', 'HEAD^..HEAD', 'HEAD^...HEAD', 'HEAD^..'] as $scope) {
+            $comparison = $client->compare($scope, new GitReportOptions(movement: true, lines: true));
+            self::assertSame($index, $comparison->sites['a.php']->right?->id);
+            self::assertSame([[2, 2]], $comparison->sites['a.php']->addedLines);
+        }
+    }
+
+    #[Test]
+    public function itKeepsTheConfiguredListingWhenMovementForcesRenameDetection(): void
+    {
+        $this->initGitRepo();
+        $this->exec('git config diff.renames false');
+        file_put_contents($this->repoRoot . '/old.php', "<?php\n" . str_repeat("// comment\n", 40) . "class A {}\n");
+        $this->exec('git add old.php');
+        $this->exec('git commit -qm base');
+        $this->exec('git mv old.php new.php');
+        file_put_contents($this->repoRoot . '/new.php', "class B {}\n", \FILE_APPEND);
+        $this->exec('git add new.php');
+        $client = new GitClient(AbsolutePath::fromString($this->repoRoot));
+        $comparison = $client->compare('staged', new GitReportOptions(movement: true, lines: true));
+        self::assertCount(2, $comparison->files);
+        self::assertEquals($client->getChangedFiles('staged'), $comparison->files);
+        self::assertCount(1, $comparison->movement ?? []);
+        self::assertSame('R', $comparison->movement[0]->status);
+        self::assertSame('old.php', $comparison->sites['new.php']->left?->path);
+        self::assertSame([[43, 43]], $comparison->sites['new.php']->addedLines);
+    }
+
+    #[Test]
+    public function itLimitsThePatchToBothSidesOfVerifiedPhpPairs(): void
+    {
+        $paths = ChangedPaths::listed([new NameStatusRecord('A', 'new.php', null)]);
+        $left = new DiffSide('123', '100644', str_repeat('1', 40));
+        $right = new DiffSide('new.php', '100644', str_repeat('2', 40));
+        $other = new DiffSide('outside.txt', '100644', str_repeat('3', 40));
+        $rename = new DiffRecord('R', 84, $left, $right);
+        self::assertEqualsCanonicalizing(['123', 'new.php'], $paths->patchPaths([$rename, new DiffRecord('A', null, null, $other)]));
+        $long = new DiffSide(str_repeat('x', 65536), '100644', str_repeat('4', 40));
+        self::assertSame([], $paths->patchPaths([new DiffRecord('R', 84, $long, $right)]));
+        $logger = self::createMock(LoggerInterface::class);
+        $logger->expects(self::exactly(2))->method('warning');
+        foreach ([new DiffRecord('R', 84, $other, $right), new DiffRecord('R', 85, $left, $right)] as $conflict) {
+            $patch = new DiffRecord('R', 84, $left, $right, [[10, 10]]);
+            self::assertSame([], SiteCandidates::select($paths, [$patch], [$conflict], $logger));
+        }
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itKeepsBothRenameOperandsWhenEitherIsAnAncestor(bool $reverse): void
+    {
+        $this->initGitRepo();
+        $parent = 'src/tree.php';
+        $child = $parent . '/nested.php';
+        [$from, $to] = $reverse ? [$child, $parent] : [$parent, $child];
+        mkdir(\dirname($this->repoRoot . '/' . $from), 0755, true);
+        file_put_contents($this->repoRoot . '/' . $from, "<?php\nclass Moved {}\n");
+        $this->exec('git add -A');
+        $this->exec('git commit -qm base');
+        unlink($this->repoRoot . '/' . $from);
+        if ($reverse) {
+            rmdir($this->repoRoot . '/' . $parent);
+        } else {
+            mkdir($this->repoRoot . '/' . $parent);
+        }
+        file_put_contents($this->repoRoot . '/' . $to, "<?php\nclass Moved {}\n// added\n");
+        $this->exec('git add -A');
+        $root = AbsolutePath::fromString($this->repoRoot);
+        $client = new GitClient($root);
+        foreach (['staged', 'HEAD'] as $scope) {
+            $comparison = $client->compare($scope, new GitReportOptions(lines: true));
+            self::assertSame($from, $comparison->sites[$to]->left?->path);
+            self::assertSame([[3, 3]], $comparison->sites[$to]->addedLines);
+            $rows = $this->observePatch(new DiffObservation($root, $comparison->endpoints), [$child, $parent, 'src/tree.php-1'], [
+                ':(top,literal)src/tree.php-1', ':(top,exclude,literal)src/tree.php-1/',
+                ':(top,literal)src/tree.php',
+                ':(top,literal)src/tree.php/nested.php', ':(top,exclude,literal)src/tree.php/nested.php/',
+            ]);
+            self::assertCount(1, $rows);
+            self::assertSame('R', $rows[0]->status);
+            self::assertSame($comparison->sites[$to]->score, $rows[0]->score);
+            self::assertSame($from, $rows[0]->left?->path);
+            self::assertSame($to, $rows[0]->right?->path);
+        }
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itOmitsTheSubtreeReplacingEitherRenameOperand(bool $reverse): void
+    {
+        $this->initGitRepo();
+        $destination = ":(glob)*[a]?\t\\\n.php";
+        $moved = "<?php\nclass Moved {}\n";
+        file_put_contents($this->repoRoot . '/123', $moved);
+        if ($reverse) {
+            mkdir($this->repoRoot . '/' . $destination);
+            file_put_contents($this->repoRoot . '/' . $destination . '/other.txt', "unrelated\n");
+        }
+        $this->exec('git add -A');
+        $this->exec('git commit -qm base');
+        if ($reverse) {
+            unlink($this->repoRoot . '/' . $destination . '/other.txt');
+            rmdir($this->repoRoot . '/' . $destination);
+        }
+        rename($this->repoRoot . '/123', $this->repoRoot . '/' . $destination);
+        if (!$reverse) {
+            mkdir($this->repoRoot . '/123');
+            file_put_contents($this->repoRoot . '/123/other.txt', "unrelated\n");
+        }
+        $this->exec('git add -A');
+        $root = AbsolutePath::fromString($this->repoRoot);
+        $client = new GitClient($root);
+        foreach (['staged', 'HEAD'] as $scope) {
+            $observation = new DiffObservation($root, $client->validateScope($scope));
+            self::assertCount(2, $observation->pairing() ?? []);
+            $bytes = "unused/\xff";
+            $rows = $this->observePatch($observation, [$destination, '123', $bytes], [
+                ':(top,literal)123', ':(top,exclude,literal)123/',
+                ':(top,literal)' . $destination, ':(top,exclude,literal)' . $destination . '/',
+                ':(top,literal)' . $bytes, ':(top,exclude,literal)' . $bytes . '/',
+            ]);
+            self::assertCount(1, $rows);
+            self::assertSame('R', $rows[0]->status);
+            self::assertSame(100, $rows[0]->score);
+            self::assertSame('123', $rows[0]->left?->path);
+            self::assertSame($destination, $rows[0]->right?->path);
+        }
+    }
+
+    #[Test]
+    public function itKeepsEightHundredLiteralPathsScopedUntilTheOriginalBudgetOverflows(): void
+    {
+        $this->initGitRepoWithCommit();
+        file_put_contents($this->repoRoot . '/test.php', "<?php\n// changed\n");
+        file_put_contents($this->repoRoot . '/outside.txt', "other\n");
+        $this->exec('git add -A');
+        $root = AbsolutePath::fromString($this->repoRoot);
+        $observation = new DiffObservation($root, (new GitClient($root))->validateScope('staged'));
+        $names = ['test.php'];
+        for ($i = 1; $i < 800; ++$i) {
+            $names[] = str_repeat('x', 40) . $i . '.php';
+        }
+        $listing = array_map(static fn(string $name): NameStatusRecord => new NameStatusRecord('M', $name, null), $names);
+        $paths = ChangedPaths::listed($listing)->patchPaths([]);
+        self::assertSame($names, $paths);
+        $rows = $this->observePatch($observation, $paths, $names, true);
+        self::assertCount(1, $rows);
+        self::assertSame('test.php', $rows[0]->right?->path);
+        $listing[] = new NameStatusRecord('M', str_repeat('y', 30000) . '.php', null);
+        $paths = ChangedPaths::listed($listing)->patchPaths([]);
+        self::assertSame([], $paths);
+        self::assertCount(2, $this->observePatch($observation, $paths, []));
+    }
+
+    /**
+     * @param list<string> $paths
+     * @param list<string> $operands
+     *
+     * @return list<DiffRecord>
+     */
+    private function observePatch(DiffObservation $observation, array $paths, array $operands, bool $literal = false): array
+    {
+        $wrapper = $this->repoRoot . '/.git/git';
+        $log = $this->repoRoot . '/.git/argv';
+        file_put_contents($wrapper, <<<'SH'
+            #!/bin/sh
+            printf '%s\0' "$@" >> .git/argv
+            test -z "${GIT_LITERAL_PATHSPECS+x}${GIT_GLOB_PATHSPECS+x}${GIT_NOGLOB_PATHSPECS+x}${GIT_ICASE_PATHSPECS+x}" || exit 1
+            PATH=${PATH#*:}
+            exec git "$@"
+            SH);
+        chmod($wrapper, 0755);
+        file_put_contents($log, '');
+        $saved = $_ENV;
+        $path = getenv('PATH');
+        self::assertNotFalse($path);
+        try {
+            $_ENV['PATH'] = \dirname($wrapper) . ':' . $path;
+            putenv('PATH=' . $_ENV['PATH']);
+            foreach (['LITERAL', 'GLOB', 'NOGLOB', 'ICASE'] as $mode) {
+                $_ENV['GIT_' . $mode . '_PATHSPECS'] = '1';
+            }
+            $rows = $observation->read($paths);
+        } finally {
+            putenv('PATH=' . $path);
+            $_ENV = $saved;
+        }
+        $expected = [
+            ...($literal ? ['--literal-pathspecs'] : []),
+            '-c', 'core.quotePath=true', 'diff', '--raw', '-z', '--no-abbrev', '-M', '--no-relative', '--no-ext-diff', '--no-textconv',
+            '-p', '--full-index', '-U0', '--inter-hunk-context=0', '--no-color', '--src-prefix=a/', '--dst-prefix=b/', '--submodule=short',
+            '--output-indicator-new=+', '--output-indicator-old=-', '--output-indicator-context= ', '--diff-algorithm=myers', '--no-indent-heuristic',
+            '--diff-filter=ACDMRT',
+            ...$observation->endpoints->arguments, '--', ...$operands,
+        ];
+        self::assertSame(implode("\0", $expected) . "\0", file_get_contents($log));
+        self::assertNotNull($rows);
+
+        return $rows;
+    }
+
+    #[Test]
+    public function itAllowsOnlyWorkingTreeLineEvidenceToSupplyAnUnknownRightVersion(): void
+    {
+        $paths = ChangedPaths::listed([new NameStatusRecord('A', 'new.php', null)]);
+        $unknown = new DiffRecord('A', null, null, new DiffSide('new.php', '100644', null));
+        $patch = new DiffRecord('A', null, null, new DiffSide('new.php', '100644', str_repeat('1', 40)), [[1, 3]]);
+        $logger = self::createMock(LoggerInterface::class);
+        $logger->expects(self::exactly(2))->method('warning');
+        $this->initGitRepoWithCommit();
+        $client = new GitClient(AbsolutePath::fromString($this->repoRoot));
+        self::assertSame([], SiteCandidates::select($paths, [$patch], [$unknown], $logger));
+        self::assertSame([], SiteCandidates::select($paths, [$patch], [$unknown], $logger, $client->validateScope('staged')));
+        self::assertSame(['new.php' => $patch], SiteCandidates::select($paths, [$patch], [$unknown], $logger, $client->validateScope('HEAD')));
+    }
+
+    #[Test]
+    public function itUsesTheGlobalWinnerEvenWhenTheListingPredatesACompetingDeletion(): void
+    {
+        $this->initGitRepo();
+        $base = "<?php\n" . str_repeat("// comment\n", 40);
+        file_put_contents($this->repoRoot . '/old.txt', $base);
+        file_put_contents($this->repoRoot . '/other.txt', $base . "class B {}\n");
+        $this->exec('git add old.txt other.txt');
+        $this->exec('git commit -qm base');
+        $this->exec('git mv old.txt new.php');
+        file_put_contents($this->repoRoot . '/new.php', "class B {}\n", \FILE_APPEND);
+        $this->exec('git add new.php');
+        $root = AbsolutePath::fromString($this->repoRoot);
+        $client = new GitClient($root);
+        $options = new GitReportOptions(lines: true);
+        self::assertSame([[42, 42]], $client->compare('staged', $options)->sites['new.php']->addedLines);
+        $listing = ChangedPaths::listed([new NameStatusRecord('R', 'new.php', 'old.txt')]);
+        $this->exec('git rm -q other.txt');
+        $observation = new DiffObservation($root, $client->validateScope('staged'));
+        self::assertSame([], SiteCandidates::read($listing, $observation, null, new \Psr\Log\NullLogger()));
+        $current = $client->compare('staged', new GitReportOptions(movement: true, lines: true));
+        self::assertSame([], $current->sites);
+        self::assertContains('other.txt', array_map(static fn(DiffRecord $row): ?string => $row->right === null ? null : $row->left?->path, $current->movement ?? []));
+    }
+
+    #[Test]
+    public function itRefusesOptionLikeOperandsBeforeRevisionResolution(): void
+    {
+        $this->initGitRepoWithCommit();
+        $this->expectException(UnresolvedGitReferenceException::class);
+        $this->expectExceptionMessage('Git reference "--all" does not resolve to a commit.');
+        (new GitClient(AbsolutePath::fromString($this->repoRoot)))->getChangedFiles('HEAD..--all');
     }
 
     #[Test]
@@ -186,7 +954,7 @@ final class GitClientTest extends TestCase
         $method = new ReflectionMethod($client, 'parseNameStatus');
 
         $output = "C100\0old.php\0new.php\0";
-        $files = $method->invoke($client, $output);
+        $files = $method->invoke($client, NameStatusRecord::parseStream($output));
 
         self::assertCount(1, $files);
         self::assertSame('new.php', $files[0]->path->value());
@@ -205,7 +973,7 @@ final class GitClientTest extends TestCase
 
         // Copy with partial similarity (e.g., C075)
         $output = "C075\0src/original.php\0src/copy.php\0";
-        $files = $method->invoke($client, $output);
+        $files = $method->invoke($client, NameStatusRecord::parseStream($output));
 
         self::assertCount(1, $files);
         self::assertSame('src/copy.php', $files[0]->path->value());

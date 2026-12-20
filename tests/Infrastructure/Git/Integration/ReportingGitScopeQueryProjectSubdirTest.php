@@ -14,9 +14,10 @@ use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolPath;
+use Qualimetrix\Infrastructure\Git\GitClient;
+use Qualimetrix\Infrastructure\Git\GitReportOptions;
 use Qualimetrix\Infrastructure\Git\ReportingGitScopeQuery;
 use Qualimetrix\Reporting\FindingProjection\Contract\GitScopeQueryInterface;
-use Qualimetrix\Reporting\FindingProjection\Contract\GitScopeRequest;
 use RuntimeException;
 use Symfony\Component\Process\Process;
 
@@ -94,7 +95,8 @@ final class ReportingGitScopeQueryProjectSubdirTest extends TestCase
         $this->exec('git add project/src/Service.php', $this->gitToplevel);
 
         $projectRoot = AbsolutePath::fromString($this->projectRoot);
-        $result = (new ReportingGitScopeQuery())->resolve(new GitScopeRequest('staged', $projectRoot, true));
+        $comparison = (new GitClient($projectRoot))->compare('staged');
+        $result = (new ReportingGitScopeQuery())->resolve($comparison->request($projectRoot));
 
         // The namespace we *expect* to be in the index — extracted from the
         // project file, not the top-level file.
@@ -153,7 +155,8 @@ final class ReportingGitScopeQueryProjectSubdirTest extends TestCase
         $this->exec('git add projectB/src/Service.php', $this->gitToplevel);
 
         $explicitRoot = AbsolutePath::fromString($projectB);
-        $result = (new ReportingGitScopeQuery())->resolve(new GitScopeRequest('staged', $explicitRoot, true));
+        $comparison = (new GitClient($explicitRoot))->compare('staged');
+        $result = (new ReportingGitScopeQuery())->resolve($comparison->request($explicitRoot));
 
         // The request must resolve the staged projectB file and its namespace.
         $explicit = new Finding(
@@ -191,11 +194,9 @@ final class ReportingGitScopeQueryProjectSubdirTest extends TestCase
         $query = new ReportingGitScopeQuery();
         self::assertContains(GitScopeQueryInterface::class, class_implements($query));
 
-        $result = $query->resolve(new GitScopeRequest(
-            'staged',
-            AbsolutePath::fromString($this->projectRoot),
-            false,
-        ));
+        $root = AbsolutePath::fromString($this->projectRoot);
+        $comparison = (new GitClient($root))->compare('staged', new GitReportOptions(includeParentNamespaces: false));
+        $result = $query->resolve($comparison->request($root));
         self::assertSame([], $result->namespaces);
     }
 

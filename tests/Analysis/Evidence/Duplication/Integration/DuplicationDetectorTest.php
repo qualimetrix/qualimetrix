@@ -836,15 +836,20 @@ PHP;
             self::assertSame('Selected file changed during duplication candidate indexing.', $failure->failures[0]['message']);
         }
 
+        $seen = [];
         try {
             (new ReflectionMethod(DuplicationDetector::class, 'retokenizeNeeded'))->invoke(
                 $detector,
                 $index,
                 $root,
+                static function (string $file, string $bytes) use (&$seen): void {
+                    $seen[$file] = $bytes;
+                },
             );
             self::fail('Changed bytes reached matching with stale token offsets.');
         } catch (FileSetInspectionFailure $failure) {
             self::assertSame($path, $failure->failures[0]['input']->value());
+            self::assertSame(['A.php' => $source], $seen);
             self::assertSame('Selected file changed during duplication retokenization.', $failure->failures[0]['message']);
         }
     }
@@ -883,6 +888,25 @@ PHP;
     }
 
     #[Test]
+    public function itRechecksOnlyTheReadSupplyingDuplicateLinesByPublishedPath(): void
+    {
+        $before = "<?php\nfunction same() { return 1; }";
+        $after = "<?php\nfunction same() { return 2; }";
+        $first = $this->createFile('First.php', $before);
+        $second = $this->createFile('Second.php', $before);
+        $reads = [];
+        $observe = static function (string $path, string $bytes) use (&$reads): void {
+            $reads[$path][] = $bytes;
+        };
+        file_put_contents($first->getPathname(), $after);
+        $detector = $this->createDetector(minTokens: 3, minLines: 1);
+        $detector->inspect([$first, $second], AbsolutePath::fromString($this->tmpDir), $observe);
+        self::assertNotEmpty($this->resultProvider->all());
+        ksort($reads);
+        self::assertSame(['First.php' => [$after], 'Second.php' => [$before]], $reads);
+    }
+
+    #[Test]
     public function itRefusesASelectedFileLostBeforeRetokenization(): void
     {
         $gone = $this->createFile('Gone.php', '<?php echo 1;');
@@ -894,6 +918,7 @@ PHP;
                 $detector,
                 new HashIndexBuildResult(['Gone.php'], [new IndexedSource($gone->getPathname(), '<?php echo 1;')], [[PackedPosition::pack(0, 0)]]),
                 AbsolutePath::fromString($this->tmpDir),
+                null,
             );
             self::fail('The missing retokenization source was accepted.');
         } catch (FileSetInspectionFailure $failure) {

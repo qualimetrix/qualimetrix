@@ -199,6 +199,10 @@ Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
 
 ## json
 
+In [Git reports](git-integration.md#changed-lines), `violations`,
+`violationGroups` and `topIssues` records include `changed: true` only
+for verified changed primary lines. Other records omit the field.
+
 Machine-readable JSON output. Summary-oriented format with health scores, worst offenders, and all violations.
 
 **When to use:** Custom scripts, dashboards, programmatic processing.

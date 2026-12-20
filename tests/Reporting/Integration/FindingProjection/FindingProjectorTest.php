@@ -1191,6 +1191,7 @@ final class FindingProjectorTest extends TestCase
             'staged',
             AbsolutePath::fromString('/synthetic'),
             $includeAggregates,
+            [],
         )), self::populationPublication());
     }
 
@@ -1296,6 +1297,7 @@ final class FindingProjectorTest extends TestCase
             reference: 'staged',
             projectRoot: $projectRoot,
             includeParentNamespaces: true,
+            paths: [],
         );
     }
 

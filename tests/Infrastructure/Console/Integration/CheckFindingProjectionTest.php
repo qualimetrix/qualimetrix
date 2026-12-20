@@ -623,8 +623,7 @@ final class CheckFindingProjectionTest extends TestCase
     {
         return new GitScopeResolution(
             paths: [AbsolutePath::fromString($this->tempRoot . '/src/Service/UserService.php')],
-            gitClient: null,
-            reportScope: null,
+            comparison: null,
             projectRoot: AbsolutePath::fromString($this->tempRoot),
         );
     }

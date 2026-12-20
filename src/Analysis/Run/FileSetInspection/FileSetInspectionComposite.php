@@ -35,6 +35,7 @@ final readonly class FileSetInspectionComposite
         array $eligibleFiles,
         AbsolutePath $projectRoot,
         array $publishedByInput,
+        ?FileSetSourceRecheck $recheck = null,
     ): array {
         foreach ($this->participants as $participant) {
             $participant->resetForRun();
@@ -49,29 +50,40 @@ final readonly class FileSetInspectionComposite
             $span = 'file-set-inspection.' . $participant::participantId();
             $this->profiler->start($span, 'pipeline');
             try {
-                $participant->inspect($eligibleFiles, $projectRoot);
+                $participant->inspect($eligibleFiles, $projectRoot, $recheck?->observer());
             } catch (FileSetInspectionFailure $failure) {
-                foreach ($failure->failures as $unreadable) {
-                    $input = $unreadable['input'];
-                    $published = $publishedByInput[$input->value()] ?? null;
-                    if ($published === null) {
-                        throw new LogicException(\sprintf(
-                            'File-set inspection reported input "%s" outside the selected file set.',
-                            $input->value(),
-                        ), previous: $failure);
-                    }
-
-                    $failures[$published->value()] ??= new AnalysisFailure(
-                        $published,
-                        AnalysisFailureKind::UnreadableFile,
-                        $unreadable['message'],
-                    );
-                }
+                $failures += self::unreadableInputs($failure, $publishedByInput, $recheck);
             } finally {
                 $this->profiler->stop($span);
             }
         }
 
         return array_values($failures);
+    }
+
+    /**
+     * @param array<string, RelativePath> $publishedByInput
+     *
+     * @return array<string, AnalysisFailure>
+     */
+    private static function unreadableInputs(FileSetInspectionFailure $failure, array $publishedByInput, ?FileSetSourceRecheck $recheck): array
+    {
+        $failures = [];
+        foreach ($failure->failures as $unreadable) {
+            $input = $unreadable['input']->value();
+            $published = $publishedByInput[$input] ?? throw new LogicException(\sprintf(
+                'File-set inspection reported input "%s" outside the selected file set.',
+                $input,
+            ), previous: $failure);
+
+            $recheck?->discard($published->value());
+            $failures[$published->value()] ??= new AnalysisFailure(
+                $published,
+                AnalysisFailureKind::UnreadableFile,
+                $unreadable['message'],
+            );
+        }
+
+        return $failures;
     }
 }

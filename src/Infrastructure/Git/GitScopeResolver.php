@@ -10,10 +10,8 @@ use Psr\Log\NullLogger;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 
 /**
- * Resolves analysis scope, file discovery strategy and git client from the
- * `--report` value.
- *
- * Stateless service — no DI registration needed, instantiate via `new`.
+ * Captures Git report membership and optional line evidence for `--report`.
+ * CheckConfigurator supplies the logger for skipped paths and evidence gaps.
  */
 final class GitScopeResolver
 {
@@ -24,7 +22,7 @@ final class GitScopeResolver
     /**
      * @param ?string $report the `--report` value as a command line spells it; null when not written
      */
-    public function resolve(?string $report, RunConfiguration $configuration): GitScopeResolution
+    public function resolve(?string $report, RunConfiguration $configuration, GitReportOptions $options = new GitReportOptions()): GitScopeResolution
     {
         // ADR 0015 Phase 2: convert raw CLI `paths` strings into AbsolutePath VOs
         // at the boundary, against the current working directory captured here.
@@ -35,18 +33,13 @@ final class GitScopeResolver
 
         $reportScope = $this->resolveReportScope($report);
 
-        $gitClient = $reportScope !== null
-            ? new GitClient($projectRoot, $this->logger)
+        $comparison = $reportScope !== null
+            ? (new GitClient($projectRoot, $this->logger))->compare($reportScope->ref, $options)
             : null;
-
-        if ($gitClient !== null) {
-            $gitClient->validateScope($reportScope->ref);
-        }
 
         return new GitScopeResolution(
             paths: $paths,
-            gitClient: $gitClient,
-            reportScope: $reportScope,
+            comparison: $comparison,
             projectRoot: $projectRoot,
         );
     }

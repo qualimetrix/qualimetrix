@@ -9,6 +9,7 @@ use Closure;
 use LogicException;
 use Psr\Log\LoggerInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\ExecutionStrategyInterface;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\PathFactory;
@@ -42,6 +43,9 @@ final class AmphpParallelStrategy implements ExecutionStrategyInterface
     private ?AbsolutePath $cacheDir = null;
     private FileProcessingTaskFactory $tasks;
 
+    /** @var array<string, SourceVersionInterface> */
+    private array $sourceVersions = [];
+
     /** @param (Closure(Closure(): void): (Closure(): void))|null $registerExhaustion */
     public function __construct(private readonly FileProcessingTaskFactory $fileProcessingTaskFactory, private readonly SequentialStrategy $sequentialStrategy, private readonly ProfilerInterface $profiler, private readonly WorkerDiagnosticsInterface $errorStream, private readonly LoggerInterface $logger, private readonly ?Closure $registerExhaustion = null)
     {
@@ -53,6 +57,12 @@ final class AmphpParallelStrategy implements ExecutionStrategyInterface
     {
         $this->tasks = $this->fileProcessingTaskFactory->forMode($request->mode);
         $this->request = $request;
+    }
+
+    /** @param array<string, SourceVersionInterface> $sourceVersions */
+    public function setSourceVersions(array $sourceVersions): void
+    {
+        $this->sourceVersions = $sourceVersions;
     }
 
     public function setWorkerCount(int $count): void
@@ -88,6 +98,21 @@ final class AmphpParallelStrategy implements ExecutionStrategyInterface
      * @return list<FileProcessingResult>
      */
     public function execute(array $files, callable $processor): array
+    {
+        try {
+            return $this->executeSelection($files, $processor);
+        } finally {
+            $this->sourceVersions = [];
+        }
+    }
+
+    /**
+     * @param list<SplFileInfo> $files
+     * @param callable(SplFileInfo): FileProcessingResult $processor
+     *
+     * @return list<FileProcessingResult>
+     */
+    private function executeSelection(array $files, callable $processor): array
     {
         if ($files === []) {
             return $this->executeSequential($files, $processor);
@@ -224,7 +249,7 @@ final class AmphpParallelStrategy implements ExecutionStrategyInterface
             try {
                 $path = $this->absolutePath($file, $root);
                 $expected = $path->relativizeTo($root);
-                $task = $this->tasks->create($path, $root, $this->cacheDir);
+                $task = $this->tasks->create($path, $root, $this->cacheDir, $this->sourceVersions[$expected->value()] ?? null);
                 $executions[] = ['path' => $path, 'expected' => $expected, 'await' => $pool->submit($task)];
             } catch (Throwable $thrown) {
                 $failure = $pool->startupFailure($thrown);

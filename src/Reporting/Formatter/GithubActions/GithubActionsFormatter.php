@@ -95,7 +95,7 @@ final class GithubActionsFormatter implements FormatterInterface
      */
     private static function notices(Report $report): array
     {
-        $outOfScope = $report->outOfScope;
+        $outOfScope = $report->selection->outOfScope;
 
         return array_filter([
             OutOfScopeFindings::CHECK => $outOfScope !== null && $outOfScope->total() > 0 ? $outOfScope->describe() : null,

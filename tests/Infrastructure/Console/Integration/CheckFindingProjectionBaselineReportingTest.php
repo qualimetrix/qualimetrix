@@ -128,8 +128,6 @@ final class CheckFindingProjectionBaselineReportingTest extends TestCase
         $result = new FindingProjectionResult(
             [],
             new \Qualimetrix\Analysis\Policy\Inline\Contract\AnnotationSuppressionResult([], [], []),
-            staleEntries: [$stale],
-            inertEntries: [$inert],
             ceilingOutcome: $outcome,
             unusedAuditPublished: false,
         );
@@ -293,8 +291,7 @@ final class CheckFindingProjectionBaselineReportingTest extends TestCase
             self::diagnosticConsole($output),
             new GitScopeResolution(
                 paths: [$projectRoot],
-                gitClient: null,
-                reportScope: null,
+                comparison: null,
                 projectRoot: $projectRoot,
             ),
         );
@@ -505,8 +502,7 @@ final class CheckFindingProjectionBaselineReportingTest extends TestCase
                 static fn(string $path): AbsolutePath => AbsolutePath::fromString($projectRoot->value() . '/' . $path),
                 $paths,
             ),
-            gitClient: null,
-            reportScope: null,
+            comparison: null,
             projectRoot: $projectRoot,
         );
     }

@@ -20,6 +20,7 @@ use Qualimetrix\Reporting\Contract\Formatting\GroupBy;
 use Qualimetrix\Reporting\Formatter\Detail\DebtBreakdownRenderer;
 use Qualimetrix\Reporting\Formatter\Detail\DetailedFindingRenderer;
 use Qualimetrix\Reporting\Formatter\Detail\FindingDetailRenderer;
+use Qualimetrix\Reporting\ReportBuilder;
 use Qualimetrix\Tests\Analysis\Evidence\Prioritization\Support\StubRemediationMinutes;
 use Qualimetrix\Tests\Analysis\Finding\Support\StubChannelDeclarationRegistry;
 
@@ -44,7 +45,7 @@ final class DetailedFindingRendererTest extends TestCase
     public function itKeepsTheNamespaceMessageAndRecommendationAsSeparateLines(): void
     {
         $finding = self::finding(Location::none(), SymbolPath::forNamespace('Shop'), 'computed', 'health.cohesion', 'Measured cohesion is low.', Severity::Warning, recommendation: 'Split the namespace.');
-        $output = $this->renderer->render([$finding], new FormatterContext(useColor: false), \Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex::fromRepository(null));
+        $output = $this->renderer->renderCapped(ReportBuilder::create()->addFindings([$finding])->build(), new FormatterContext(useColor: false));
 
         self::assertStringContainsString('Shop (1 violation)', $output);
         self::assertStringContainsString('Measured cohesion is low.', $output);
@@ -56,7 +57,7 @@ final class DetailedFindingRendererTest extends TestCase
     public function itShowsNoFindingsFoundForEmptyFindings(): void
     {
         $context = new FormatterContext(useColor: false);
-        $output = $this->renderer->render([], $context, \Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex::fromRepository(null));
+        $output = $this->renderer->renderCapped(ReportBuilder::create()->build(), $context);
 
         self::assertStringContainsString('No violations found.', $output);
     }
@@ -65,7 +66,7 @@ final class DetailedFindingRendererTest extends TestCase
     public function itShowsScopedMessageForEmptyFindingsWithNamespaceFilter(): void
     {
         $context = new FormatterContext(useColor: false, namespace: \Qualimetrix\Tests\Core\Unit\Pattern\NamespacePatternStub::subtree('App\\Service'));
-        $output = $this->renderer->render([], $context, \Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex::fromRepository(null));
+        $output = $this->renderer->renderCapped(ReportBuilder::create()->build(), $context);
 
         self::assertStringContainsString('No violations in this scope.', $output);
     }
@@ -74,7 +75,7 @@ final class DetailedFindingRendererTest extends TestCase
     public function itShowsScopedMessageForEmptyFindingsWithClassFilter(): void
     {
         $context = new FormatterContext(useColor: false, class: 'App\\Service\\UserService');
-        $output = $this->renderer->render([], $context, \Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex::fromRepository(null));
+        $output = $this->renderer->renderCapped(ReportBuilder::create()->build(), $context);
 
         self::assertStringContainsString('No violations in this scope.', $output);
     }
@@ -102,7 +103,7 @@ final class DetailedFindingRendererTest extends TestCase
         ];
 
         $context = new FormatterContext(useColor: false);
-        $output = $this->renderer->render($findings, $context, \Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex::fromRepository(null));
+        $output = $this->renderer->renderCapped(ReportBuilder::create()->addFindings($findings)->build(), $context);
 
         // Should group by file (default in detail mode)
         self::assertStringContainsString('src/Foo.php (1 violation)', $output);

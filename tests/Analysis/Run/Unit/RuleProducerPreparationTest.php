@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Run\Unit;
 
+use Closure;
 use LogicException;
 
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -84,7 +85,7 @@ final class RuleProducerPreparationTest extends TestCase
                 ++$this->resetCalls;
             }
 
-            public function inspect(array $eligibleFiles, AbsolutePath $projectRoot): void
+            public function inspect(array $eligibleFiles, AbsolutePath $projectRoot, ?Closure $observeSource = null): void
             {
                 ++$this->inspectCalls;
             }
@@ -99,7 +100,8 @@ final class RuleProducerPreparationTest extends TestCase
             self::createStub(DependencyGraphInterface::class),
             self::createStub(ProfilerInterface::class),
         );
-        $preparation->inspectFiles([], AbsolutePath::fromString('/project'), []);
+        $inspection = $preparation->inspectFiles([], AbsolutePath::fromString('/project'), [], [], []);
+        self::assertSame(['failures' => [], 'matchedVersions' => []], $inspection);
 
         self::assertSame(1, $participant->resetCalls);
         self::assertSame(0, $participant->inspectCalls);
@@ -278,7 +280,7 @@ final class RuleProducerPreparationTest extends TestCase
                 ++$this->resetCalls;
             }
 
-            public function inspect(array $eligibleFiles, AbsolutePath $projectRoot): void
+            public function inspect(array $eligibleFiles, AbsolutePath $projectRoot, ?Closure $observeSource = null): void
             {
                 ++$this->inspectCalls;
             }
@@ -287,7 +289,7 @@ final class RuleProducerPreparationTest extends TestCase
         $this->preparation(
             participants: [$participant],
             ruleOptions: ['duplication.clone' => ['enabled' => false]],
-        )->inspectFiles([], AbsolutePath::fromString('/project'), []);
+        )->inspectFiles([], AbsolutePath::fromString('/project'), [], [], []);
 
         self::assertSame(1, $participant->resetCalls);
         self::assertSame(0, $participant->inspectCalls);

@@ -35,7 +35,7 @@ final class SuppressedFormatter implements FormatterInterface
         // Empty means nothing was suppressed; absent means the run never built
         // the composition, and answering "nothing" for that is the one answer
         // this format must never give by accident.
-        $composition = $report->suppressionComposition ?? throw new LogicException(
+        $composition = $report->selection->suppressionComposition ?? throw new LogicException(
             'The suppressed format needs the run\'s suppression composition, and this report carries none.',
         );
 

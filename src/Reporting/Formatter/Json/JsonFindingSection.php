@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Reporting\Formatter\Json;
 
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex;
 use Qualimetrix\Analysis\Evidence\Prioritization\Debt\RemediationTimeRegistry;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
@@ -28,7 +29,7 @@ final class JsonFindingSection
      *
      * @return list<array<string, mixed>>
      */
-    public function format(array $findings, FormatterContext $context, \Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex $fileNamespaces): array
+    public function format(array $findings, FormatterContext $context, FileNamespaceIndex $fileNamespaces): array
     {
         return array_map(
             fn(Finding $v): array => $this->formatFinding($v, $context, $fileNamespaces),
@@ -74,7 +75,7 @@ final class JsonFindingSection
     /**
      * @return array<string, mixed>
      */
-    public function formatFinding(Finding $finding, FormatterContext $context, \Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex $fileNamespaces): array
+    public function formatFinding(Finding $finding, FormatterContext $context, FileNamespaceIndex $fileNamespaces): array
     {
         return $this->record->of($finding, $context, $fileNamespaces);
     }

@@ -9,6 +9,7 @@ use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisInputPathValidator;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
+use Qualimetrix\Infrastructure\Git\GitReportOptions;
 use Qualimetrix\Infrastructure\Git\GitScopeResolver;
 
 use Qualimetrix\Reporting\FindingProjection\Contract\ConfiguredFindingExclusions;
@@ -26,10 +27,17 @@ final readonly class CheckScopeResolver
         private ErrorStream $errorStream,
     ) {}
 
-    public function resolve(InputInterface $input, RunConfiguration $configuration, ConfigurationDocument $document, OutputInterface $output, ConfiguredFindingExclusions $exclusions): ResolvedCheckScope
+    public function resolve(InputInterface $input, RunConfiguration $configuration, ConfigurationDocument $document, OutputInterface $output, ConfiguredFindingExclusions $exclusions, ?string $format = null): ResolvedCheckScope
     {
-        $scope = $this->gitScopeResolver->resolve(CommandLineSpelling::option($input, 'report'), $configuration);
-        $measurement = $scope->reportScope === null ? $configuration->projectScope : ($configuration->projectScope)->narrowTo($scope->paths);
+        $scope = $this->gitScopeResolver->resolve(
+            CommandLineSpelling::option($input, 'report'),
+            $configuration,
+            new GitReportOptions(
+                includeParentNamespaces: !(bool) $input->getOption('report-strict'),
+                lines: \in_array($format, ['summary', 'text', 'json'], true),
+            ),
+        );
+        $measurement = $scope->request === null ? $configuration->projectScope : ($configuration->projectScope)->narrowTo($scope->paths);
         $warnings = $this->scopeWarningChecker->describe($measurement->uncoveredRoots, $measurement->universe->prunedTargets);
         $this->pathValidator->validate(
             $scope->paths,

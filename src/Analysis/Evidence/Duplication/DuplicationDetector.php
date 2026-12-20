@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\Duplication;
 
+use Closure;
 use LogicException;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -69,11 +70,12 @@ final class DuplicationDetector implements FileSetInspectionParticipantInterface
      * Reads min_tokens and min_lines thresholds from rule configuration.
      *
      * @param list<SplFileInfo> $files
+     * @param (Closure(string, string): void)|null $observeSource Published path and exact bytes supplying line positions, called during inspection.
      */
-    public function inspect(array $files, AbsolutePath $projectRoot): void
+    public function inspect(array $files, AbsolutePath $projectRoot, ?Closure $observeSource = null): void
     {
         $this->resultProvider->reset();
-        $this->detect($files, $projectRoot);
+        $this->detect($files, $projectRoot, $observeSource);
         $this->logger->info('Duplication detection completed');
     }
 
@@ -92,8 +94,11 @@ final class DuplicationDetector implements FileSetInspectionParticipantInterface
         $this->resultProvider->reset();
     }
 
-    /** @param list<SplFileInfo> $files */
-    private function detect(array $files, AbsolutePath $projectRoot): void
+    /**
+     * @param list<SplFileInfo> $files
+     * @param (Closure(string, string): void)|null $observeSource Published path and exact bytes supplying line positions, called during inspection.
+     */
+    private function detect(array $files, AbsolutePath $projectRoot, ?Closure $observeSource): void
     {
         $options = $this->ruleConfiguration->resolvedOptions()->for('duplication.clone');
         if (!$options instanceof CodeDuplicationOptions) {
@@ -107,7 +112,7 @@ final class DuplicationDetector implements FileSetInspectionParticipantInterface
             return;
         }
 
-        $retokenized = $this->retokenizeNeeded($indexResult, $projectRoot);
+        $retokenized = $this->retokenizeNeeded($indexResult, $projectRoot, $observeSource);
 
         $blocks = $this->blockFinder->find(new DuplicateSearchRequest(
             hashIndex: $indexResult->hashIndex,
@@ -126,8 +131,10 @@ final class DuplicationDetector implements FileSetInspectionParticipantInterface
 
     /**
      * Pass 2: re-tokenizes only the files that participate in a hash match.
+     *
+     * @param (Closure(string, string): void)|null $observeSource Published path and exact bytes supplying line positions, called during inspection.
      */
-    private function retokenizeNeeded(HashIndexBuildResult $index, AbsolutePath $projectRoot): RetokenizedFiles
+    private function retokenizeNeeded(HashIndexBuildResult $index, AbsolutePath $projectRoot, ?Closure $observeSource): RetokenizedFiles
     {
         /** @var array<int, TokenStream> $fileTokens fileIdx → tokens */
         $fileTokens = [];
@@ -137,6 +144,7 @@ final class DuplicationDetector implements FileSetInspectionParticipantInterface
         foreach ($index->neededFileIndices() as $fileIdx => $_) {
             $indexed = $index->sources[$fileIdx] ?? throw new LogicException('Duplication retokenization referenced an unknown selected file index.');
             $source = $indexed->reread($projectRoot, 'retokenization');
+            $observeSource?->__invoke($index->filePaths[$fileIdx], $source);
             $fileTokens[$fileIdx] = $this->normalizer->normalize($source);
             $fileSources[$fileIdx] = $source;
         }
