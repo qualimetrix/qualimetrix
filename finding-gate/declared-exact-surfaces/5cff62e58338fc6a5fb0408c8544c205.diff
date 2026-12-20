@@ -1,0 +1,12 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 2021
++visible 1831
+@@ -50,6 +50,0 @@
+-        {
+-            "producer": "architecture.new-declaration",
+-            "reason": "disabled",
+-            "statement": "inactive by default",
+-            "layer": "default"
+-        },
