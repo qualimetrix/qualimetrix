@@ -4,11 +4,19 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Collection;
 
+use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Core\Path\PathFactory;
+use Qualimetrix\Core\Path\RelativePath;
 use SplFileInfo;
 
 /** Reads one eligible source candidate into one immutable run snapshot. */
 final class SourceReader
 {
+    public function publishedPath(SplFileInfo $file, AbsolutePath $root): RelativePath
+    {
+        return PathFactory::published(PathFactory::fromCliArgument($file->getPathname(), $root), $root);
+    }
+
     public function read(SplFileInfo $file): string|UnreadableSource
     {
         if (!$file->isFile()) {

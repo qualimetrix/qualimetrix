@@ -49,7 +49,7 @@ final class NameStatusListing
     private function __construct() {}
 
     /**
-     * Turns the NUL-separated `git diff --name-status -z` stream into files.
+     * Turns parsed `git diff --name-status -z` records into files.
      *
      * The stream is walked by {@see NameStatusRecord::parseStream()}; what
      * happens here is the project's own judgement on each record. Paths
@@ -62,30 +62,32 @@ final class NameStatusListing
      * loop — a status letter the enum does not name is quoted back in its own
      * reason, so a later git letter is reported rather than lost.
      *
+     * @param list<NameStatusRecord> $records
      * @param Closure(): AbsolutePath $gitToplevel asked at most once, and only for a record that needs it
      *
      * @return list<ChangedFile>
      */
-    public static function changedFiles(string $output, AbsolutePath $projectRoot, Closure $gitToplevel, LoggerInterface $logger): array
+    public static function changedFiles(array $records, AbsolutePath $projectRoot, Closure $gitToplevel, LoggerInterface $logger): array
     {
         $listing = new self();
-        $files = $listing->read($output, $projectRoot, $gitToplevel);
+        $files = $listing->read($records, $projectRoot, $gitToplevel);
         $listing->reportSkipped($logger);
 
         return $files;
     }
 
     /**
+     * @param list<NameStatusRecord> $records
      * @param Closure(): AbsolutePath $gitToplevel
      *
      * @return list<ChangedFile>
      */
-    private function read(string $output, AbsolutePath $projectRoot, Closure $gitToplevel): array
+    private function read(array $records, AbsolutePath $projectRoot, Closure $gitToplevel): array
     {
         $toplevel = null;
         $files = [];
 
-        foreach (NameStatusRecord::parseStream($output) as $record) {
+        foreach ($records as $record) {
             $status = ChangeStatus::tryFrom($record->status);
 
             if ($status === null) {

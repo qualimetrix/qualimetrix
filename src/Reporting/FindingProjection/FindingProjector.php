@@ -47,8 +47,9 @@ final readonly class FindingProjector
      *
      * @param list<Finding> $findings
      * @param array<string, list<Suppression>> $suppressions
+     * @param array<string, string> $matchedVersions
      */
-    public function project(array $findings, array $suppressions, FindingProjectionOptions $options, ChannelPublication $publication): FindingProjectionResult
+    public function project(array $findings, array $suppressions, FindingProjectionOptions $options, ChannelPublication $publication, array $matchedVersions = []): FindingProjectionResult
     {
         $unfilterable = $this->configurationErrors($findings);
         $findings = $this->filterableFindings($findings);
@@ -73,8 +74,6 @@ final readonly class FindingProjector
         }
 
         $measured = $findings;
-        $stale = [];
-        $inert = [];
         $baselineScope = null;
         $ceiling = null;
         $unusedAuditPublished = true;
@@ -85,8 +84,6 @@ final readonly class FindingProjector
             $population = $baseline['population'];
             $findings = $ceiling->result->findings;
             $removed[FindingFilterStage::Baseline->value] = $ceiling->result->removed;
-            $stale = $ceiling->staleEntries;
-            $inert = $ceiling->inertEntries;
             $baselineScope = $baseline['scope'];
             $unusedAuditPublished = $baseline['auditPublished'];
             $findings = [...$findings, ...$baseline['audit']];
@@ -96,6 +93,7 @@ final readonly class FindingProjector
             $findings = array_values([...$findings, ...$restored]);
         }
 
+        $git = null;
         if ($options->gitScope !== null) {
             $git = $this->gitScopeQuery->resolve($options->gitScope);
             $pathSet = array_fill_keys($git->paths, true);
@@ -116,12 +114,11 @@ final readonly class FindingProjector
             annotationSuppression: $annotation,
             measuredFindings: array_values($measured),
             removedByStage: array_map(array_values(...), $removed),
-            staleEntries: $stale,
-            inertEntries: $inert,
             baselineScope: $baselineScope,
             ceilingOutcome: $ceiling,
             unusedAuditPublished: $unusedAuditPublished,
             population: $population,
+            changedSites: $git?->changedSites($matchedVersions, array_column($unfilterable, 'code')),
         );
     }
 

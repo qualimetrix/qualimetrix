@@ -22,6 +22,7 @@ Run/
 ├── Contract/
 │   ├── Collection/             # collection inputs and wire-safe outputs
 │   │   ├── CollectionMode.php  # full measurement or declaration evidence
+│   │   └── SourceVersionInterface.php
 │   ├── Configuration/          # mandatory RunConfiguration, captured universe, current measurement and reasons
 │   ├── Coverage/               # terminal file coverage, failures and incomplete-run refusal
 │   ├── DependencyGraph/        # graph-analysis entry point and result
@@ -29,7 +30,7 @@ Run/
 │   ├── DirectiveAudit/         # directive-audit entry point and report
 │   ├── Pipeline/               # main analysis entry point and measured/final results
 │   └── FileSetInspectionParticipantInterface.php
-├── Collection/                 # per-file processing and private SourceReader;
+├── Collection/                 # per-file processing, MatchedSourceVersion and private SourceReader;
 │                               # CollectionPhaseFold assembles per-file
 │                               # results into the phase output
 ├── Configuration/              # run resolution, PathsSection, PathsNormalizer,
@@ -40,6 +41,7 @@ Run/
 ├── Discovery/                  # ProjectFiles, one walk/inspector and metadata queries
 ├── ExcludeBinding/             # per-walk selector facts and audit publication
 ├── FileSetInspection/          # rule-selected composite
+│   ├── FileSetSourceRecheck.php
 ├── Measurement/                # repository creation and completed graph measurement
 │   ├── CollectionDemand.php
 │   ├── CollectionDemandResolver.php
@@ -247,6 +249,23 @@ traversal; only LOC implements Measurement's narrow
 `SourceMeasuringCollectorInterface`. Run owns the read and byte snapshot. Generated-header
 inspection and Duplication retain separate reads, so this is not an all-source
 read-once promise.
+
+`RunConfiguration::withSourceVersions()` binds optional serializable expectations
+to published paths. Full and declaration collection check the parser input on
+success, including cache hits. With no expectation the processor skips both
+the digest and the line scan. A mismatch leaves collection successful.
+`CollectionPhaseOutput::$versionMatches` and `CollectionResult::$sourceOutcomes['matches']`
+retain the matched keys, generated header classification and line compatibility
+from the final attempt only. `GeneratedFileFilter::matchesHeader()` applies the
+same 2 KiB predicate as discovery to the collected bytes.
+
+`FileSetSourceRecheck` starts with matches whose line breaks are LF or CRLF.
+Bare CR can move PHP positions relative to LF-based patches. FileSet participants
+receive only a callback for the published path and bytes. Run revokes a match
+when an independent read supplies different bytes or fails. The
+collection observations remain intact. `MeasuredRunResult::$matchedVersions`
+contains only surviving path-to-key pairs. The measured result rejects matches
+outside final analyzed coverage; merging independent runs clears the map.
 
 `FileProcessingResult` holds the path and
 exactly one terminal state: a `SuccessfulFileProcessing` payload, or a failure

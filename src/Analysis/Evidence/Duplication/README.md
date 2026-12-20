@@ -274,6 +274,12 @@ FileSet participant port implemented by `DuplicationDetector`. Disabling
 `duplication.clone` prevents both inspection and allocation; a second
 analysis run begins with an empty provider.
 
+When Run supplies a source observation callback, `DuplicationDetector` submits the
+exact bytes used for retokenization under the index's published path. Only
+this read supplies copy line numbers. The two candidate scans do no version
+work. An edit withdraws line attribution for that path without changing the
+duplicate search or Run's earlier collection evidence.
+
 
 ## Typed per-inspection configuration
 

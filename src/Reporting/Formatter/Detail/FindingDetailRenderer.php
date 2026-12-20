@@ -9,6 +9,7 @@ use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
 use Qualimetrix\Reporting\Contract\Formatting\GroupBy;
+use Qualimetrix\Reporting\FindingProjection\Contract\ChangedSites;
 use Qualimetrix\Reporting\FindingPublication\PublishedFinding;
 use Qualimetrix\Reporting\Formatter\Ansi\AnsiColor;
 use Qualimetrix\Reporting\Formatter\Ordering\FindingSorter;
@@ -16,6 +17,8 @@ use Qualimetrix\Reporting\Formatter\Ordering\FindingSorter;
 /** Renders sorted and grouped finding details. */
 final class FindingDetailRenderer
 {
+    public function __construct(private readonly ChangedSites $changedSites = new ChangedSites()) {}
+
     /**
      * The order this renderer prints findings in: by the explicit `--group-by`,
      * otherwise by file followed by the allowed cycle components.
@@ -42,7 +45,7 @@ final class FindingDetailRenderer
         [$ordinary, $components] = CycleGroups::split($sorted, $context->isGroupByExplicit);
 
         if ($effectiveGroupBy === GroupBy::None) {
-            $this->renderFlat($ordinary, $color, $context, $lines);
+            $this->renderRows($ordinary, $effectiveGroupBy, $color, $context, $lines);
         } else {
             $this->renderGrouped(
                 FindingSorter::group($ordinary, $effectiveGroupBy, $fileNamespaces),
@@ -73,7 +76,7 @@ final class FindingDetailRenderer
             $this->renderFinding(
                 $finding,
                 $color,
-                $this->formatFullLocation($finding, $context),
+                $this->formatLocation($finding, $context),
                 $lines,
                 $edge->individualAdvice(),
                 $edge->label(),
@@ -90,16 +93,11 @@ final class FindingDetailRenderer
      * @param list<Finding> $findings
      * @param list<string> $lines
      */
-    private function renderFlat(array $findings, AnsiColor $color, FormatterContext $context, array &$lines): void
+    private function renderRows(array $findings, GroupBy $groupBy, AnsiColor $color, FormatterContext $context, array &$lines): void
     {
         foreach ($findings as $finding) {
-            $this->renderFinding(
-                $finding,
-                $color,
-                $this->formatFullLocation($finding, $context),
-                $lines,
-                $finding->explainedRecommendation(),
-            );
+            $location = $this->formatLocation($finding, $context, $groupBy);
+            $this->renderFinding($finding, $color, $location, $lines, $finding->explainedRecommendation());
         }
     }
 
@@ -118,12 +116,7 @@ final class FindingDetailRenderer
             $count = \count($findings);
             $lines[] = $this->formatGroupHeader($key, $count, $groupBy, $color);
 
-            foreach ($findings as $finding) {
-                $location = $groupBy === GroupBy::File
-                    ? $this->formatLineOnly($finding)
-                    : $this->formatFullLocation($finding, $context);
-                $this->renderFinding($finding, $color, $location, $lines, $finding->explainedRecommendation());
-            }
+            $this->renderRows($findings, $groupBy, $color, $context, $lines);
         }
     }
 
@@ -135,7 +128,7 @@ final class FindingDetailRenderer
             GroupBy::Severity => \sprintf('%s (%d)', $this->formatSeverityLabel($key, $color), $count),
             GroupBy::ClassName => $this->formatCountedGroupHeader($key, '<unknown>', $count, $color),
             GroupBy::NamespaceName => $this->formatCountedGroupHeader($key, '(global)', $count, $color),
-            GroupBy::None => throw new LogicException('GroupBy::None is handled by renderFlat()'),
+            GroupBy::None => throw new LogicException('Flat output has no group headers'),
         };
     }
 
@@ -177,7 +170,7 @@ final class FindingDetailRenderer
         if ($symbol !== null && $symbol !== '') {
             $line .= '  ' . $symbol;
         }
-        $lines[] = $line;
+        $lines[] = $line . ($this->changedSites->contains($finding) ? ' [new]' : '');
 
         $message = $label === '' ? $finding->message : $finding->message . ' ' . $label;
         $ruleCode = $color->dim('[' . $finding->code . ']');
@@ -211,22 +204,18 @@ final class FindingDetailRenderer
         };
     }
 
-    private function formatFullLocation(Finding $finding, FormatterContext $context): string
+    private function formatLocation(Finding $finding, FormatterContext $context, GroupBy $groupBy = GroupBy::None): string
     {
+        $line = $finding->location->precise ? $finding->location->line : null;
+        if ($groupBy === GroupBy::File) {
+            return $line === null ? '' : \sprintf('at line %d', $line);
+        }
         if ($finding->location->file === null) {
             return PublishedFinding::place($finding)->name;
         }
 
         $file = $context->relativizePath($finding->location->file);
-        $line = $finding->location->line;
 
-        return $line === null || !$finding->location->precise ? $file : \sprintf('%s:%d', $file, $line);
-    }
-
-    private function formatLineOnly(Finding $finding): string
-    {
-        $line = $finding->location->line;
-
-        return $line !== null && $finding->location->precise ? \sprintf('at line %d', $line) : '';
+        return $line === null ? $file : \sprintf('%s:%d', $file, $line);
     }
 }

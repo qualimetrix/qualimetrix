@@ -118,6 +118,26 @@ See the channel list and measured questions under
 [Project scope](output-formats.md#project-scope-in-every-format).
 Namespace queries do not read source through file links.
 
+## Changed lines
+
+For `--report=git:…`, text and summary append `[new]` to findings on added
+or replaced lines. JSON adds `changed: true` to the corresponding records.
+For example, adding a second forbidden dependency on line 10 can make
+both lines 9 and 10 exceed a baseline limit. Only line 10 gets the marker.
+The marker has no effect on selection, severity, ranking or exit status.
+
+The marker describes the precise primary location. A formatting edit can
+mark an existing problem, and changing another file can introduce a problem
+on an untouched line. Declaration hints, related locations and configuration
+errors never establish a match.
+
+Analysis reads the working files even for `staged` and historical ranges.
+If the analysed bytes differ from the right side of the diff, the file gets
+no markers. This can happen after partial staging or line-ending conversion.
+Binary patches, unavailable Git evidence and files with bare CR line breaks
+can also lack markers. An absent marker gives no information about the age
+of a finding.
+
 ## --report-strict
 
 Strict mode limits file-scoped findings to changed files and removes
@@ -145,10 +165,18 @@ a second version probe.
 | -------------------------- | -------------------------------------------- |
 | `git:staged`               | Files staged for commit                      |
 | `git:main..HEAD`           | Files changed between main and HEAD          |
+| `git:HEAD`                 | Tracked working files compared with HEAD     |
 | `git:origin/develop..HEAD` | Files changed between remote branch and HEAD |
 | `git:abc1234..HEAD`        | Files changed since a specific commit        |
 
 ---
+
+`git:HEAD` needs temporary space for one private copy of the Git index
+outside both the checkout and the directory containing the index. If you
+set `GIT_INDEX_FILE`, put the index in its own subdirectory or set PHP's
+`sys_temp_dir` to a separate directory. This keeps Git from refreshing the main index during
+comparison. Git can still update shared file timestamps in split-index mode.
+If the copy cannot be prepared, the command exits with code 3.
 
 ## Example workflows
 

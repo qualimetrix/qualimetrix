@@ -75,6 +75,11 @@ final class GeneratedFileFilter implements GeneratedFileFilterInterface
             return null;
         }
 
-        return preg_match(self::GENERATED_PATTERN, $header) === 1;
+        return self::matchesHeader($header);
+    }
+
+    public static function matchesHeader(string $bytes): bool
+    {
+        return preg_match(self::GENERATED_PATTERN, substr($bytes, 0, self::HEADER_BYTES)) === 1;
     }
 }

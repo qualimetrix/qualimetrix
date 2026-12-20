@@ -33,6 +33,7 @@ final readonly class FindingProjection
             $result->directives->suppressions,
             $options,
             $publication,
+            $result->measured->matchedVersions,
         );
         $filterResult = $filterResult->withPopulation($filterResult->population->merge($suppression['population']));
 

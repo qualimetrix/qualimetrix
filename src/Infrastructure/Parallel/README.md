@@ -48,13 +48,20 @@ configuration current at task creation, and the memory limit. It also carries
 the registered `RuleOptionDocumentFormsInterface` service instance through PHP
 serialization. Main DI and worker inline validators therefore use the same
 Finding interpretation; workers import only its public interface. The task
-factory, task constructor and `WorkerBootstrap::getFileProcessor()` require
-that service. Bootstrap takes the already serialized `WorkerComposition` as
-its metadata argument, rather than separate collector, derived-collector,
-traversal and rule class arguments. Processor reuse includes its serialized class and state in the
-cache identity, alongside the existing project and collector configuration.
+factory builds `WorkerSettings` for each task and probe. Both pass the settings
+to `WorkerBootstrap::getFileProcessor()`. `WorkerSettings::cacheKey()` uses the
+project root, cache directory, `WorkerComposition`, document forms and LCOM
+configuration. The file path, version and memory limit stay outside the key.
 `WorkerComposition` validates its own collector and traversal class names
 before startup; bootstrap applies the same checks when rebuilding a processor.
+
+`StrategySelector` replaces optional source versions on each selection.
+`AmphpParallelStrategy` looks up the published task path and sends only that
+file's `SourceVersionInterface` value through `FileProcessingTaskFactory`.
+Probes, worker composition and processor cache identity remain independent
+of these values. The coordinator clears the map on return or failure.
+Startup and partial fallback use Run's sequential callback with the same
+expectations. Run verifies returned version keys before registering metrics.
 
 **Worker startup.** `WorkerRequest` keeps the accepted count and whether it was
 explicitly requested. Before collecting files, `WorkerPool` runs a

@@ -6,6 +6,13 @@ namespace Qualimetrix\Infrastructure\Git;
 
 final class GitProcessAvailability
 {
+    public static function requireAvailable(): void
+    {
+        if (!self::isAvailable()) {
+            throw new GitUnavailable();
+        }
+    }
+
     public static function isAvailable(): bool
     {
         $disabled = array_map(static fn(string $name): string => strtolower(trim($name)), explode(',', (string) \ini_get('disable_functions')));

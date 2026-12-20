@@ -18,8 +18,8 @@ use Qualimetrix\Core\Symbol\DeclarationPath;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Infrastructure\Git\GitClient;
+use Qualimetrix\Infrastructure\Git\GitReportOptions;
 use Qualimetrix\Infrastructure\Git\ReportingGitScopeQuery;
-use Qualimetrix\Reporting\FindingProjection\Contract\GitScopeRequest;
 use RuntimeException;
 use Symfony\Component\Process\Process;
 
@@ -546,11 +546,8 @@ PHP;
     /** @return Closure(Finding): bool */
     private function projection(string $reference, bool $includeParentNamespaces = true): Closure
     {
-        $result = (new ReportingGitScopeQuery())->resolve(new GitScopeRequest(
-            $reference,
-            $this->projectRoot,
-            $includeParentNamespaces,
-        ));
+        $comparison = (new GitClient($this->projectRoot))->compare($reference, new GitReportOptions(includeParentNamespaces: $includeParentNamespaces));
+        $result = (new ReportingGitScopeQuery())->resolve($comparison->request($this->projectRoot));
         $paths = array_fill_keys($result->paths, true);
         $namespaces = array_fill_keys($result->namespaces, true);
 

@@ -88,7 +88,8 @@ final class TextFormatter implements FormatterInterface
 
         $components = [];
         foreach (CycleGroups::compact($report, $context) as $finding) {
-            $lines[] = $this->formatFinding($finding, $color, $context, $components);
+            $lines[] = $this->formatFinding($finding, $color, $context, $components)
+                . ($report->selection->changedSites->contains($finding) ? ' [new]' : '');
         }
 
         // Summary line at the end
@@ -193,7 +194,7 @@ final class TextFormatter implements FormatterInterface
      */
     private function formatSummary(Report $report, AnsiColor $color): string
     {
-        $outOfScope = $report->outOfScope;
+        $outOfScope = $report->selection->outOfScope;
         $summary = \sprintf(
             $outOfScope === null ? 'Qualimetrix %s: %s in %d file(s)' : 'Qualimetrix %s: %s in this scope (%d file(s) analyzed)',
             Version::get(),

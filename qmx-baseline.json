@@ -980,12 +980,6 @@
         "magnitudes": [
           17
         ]
-      },
-      {
-        "channel": "coupling.instability",
-        "magnitudes": [
-          0.9523809523809523
-        ]
       }
     ],
     "ns:Qualimetrix\\Analysis\\Policy\\Inline\\Threshold": [
@@ -1318,14 +1312,6 @@
         ]
       }
     ],
-    "ns:Qualimetrix\\Infrastructure\\Git\\ChangeListing": [
-      {
-        "channel": "health.cohesion",
-        "magnitudes": [
-          45
-        ]
-      }
-    ],
     "ns:Qualimetrix\\Infrastructure\\Logging": [
       {
         "channel": "coupling.cbo",
@@ -1353,14 +1339,6 @@
         "channel": "coupling.instability",
         "magnitudes": [
           0.9166666666666666
-        ]
-      }
-    ],
-    "ns:Qualimetrix\\Reporting\\DrillDown": [
-      {
-        "channel": "coupling.cbo",
-        "magnitudes": [
-          17
         ]
       }
     ],

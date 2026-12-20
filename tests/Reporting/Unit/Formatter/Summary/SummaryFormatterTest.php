@@ -40,6 +40,7 @@ use Qualimetrix\Reporting\Formatter\Summary\OffenderListRenderer;
 use Qualimetrix\Reporting\Formatter\Summary\SummaryFormatter;
 use Qualimetrix\Reporting\Formatter\Summary\TopIssuesRenderer;
 use Qualimetrix\Reporting\Health\HealthScoreResolver;
+use Qualimetrix\Reporting\ReportSelection;
 use Qualimetrix\Tests\Analysis\Evidence\Prioritization\Support\StubRemediationMinutes;
 use Qualimetrix\Tests\Analysis\Finding\Support\StubChannelDeclarationRegistry;
 
@@ -1410,7 +1411,7 @@ final class SummaryFormatterTest extends TestCase
             filesAnalyzed: $report->filesAnalyzed,
             filesSkipped: $report->filesSkipped,
             duration: $report->duration,
-            outOfScope: OutOfScopeFindings::between($report->findings, $selected),
+            selection: new ReportSelection(outOfScope: OutOfScopeFindings::between($report->findings, $selected)),
             health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary($report->healthScores, $report->worstNamespaces, $report->worstClasses), techDebtMinutes: $report->techDebtMinutes),
         );
     }

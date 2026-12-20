@@ -101,10 +101,12 @@ final class RunPreparation
             );
 
             // Phase 6: File-set inspection.
-            $inspectionFailures = $this->ruleProducerPreparation->inspectFiles(
-                $collection->files,
+            $inspection = $this->ruleProducerPreparation->inspectFiles(
+                $collection->sourceOutcomes['inputs'],
                 $configuration->projectRoot,
                 $discovery->publishedByInput,
+                $configuration->sourceVersions,
+                $collection->sourceOutcomes['matches'],
             );
 
             // Phase 6.5: hand this run's inline directives to their owning
@@ -133,14 +135,14 @@ final class RunPreparation
         }
 
         $coverage = $discovery->coverage(
-            analyzedFiles: $collection->analyzedFiles,
-            collectionFailures: $collection->failures,
-            inspectionFailures: $inspectionFailures,
+            analyzedFiles: $collection->sourceOutcomes['files'],
+            collectionFailures: $collection->sourceOutcomes['failures'],
+            inspectionFailures: $inspection['failures'],
         );
         $subjectCoverage = SubjectCoverageFacts::fromMeasured(
             $discovery->measuredScope->judgement(),
             $coverage->analyzedFiles,
-            array_map(static fn(AnalysisFailure $failure): RelativePath => $failure->path, $coverage->failures),
+            $coverage->failurePaths(),
         );
         // A missing return edge can affect sites in any file, even in a different group.
         foreach ($ruleExecution->population->abstentions() as $absence) {
@@ -161,6 +163,7 @@ final class RunPreparation
             unmatchedExcludeFindings: $this->unmatchedExcludeAudit->findings($discovery->measuredScope->judgement(), $configuration->projectRoot),
             discoveryPopulation: $discoveryPopulation,
             populationPublication: $populationPublication,
+            matchedVersions: $inspection['matchedVersions'],
         ), $discovery->measuredScope];
     }
 
@@ -253,7 +256,7 @@ final class RunPreparation
 
         $this->profiler->start('collection', 'pipeline');
         try {
-            $collectionResult = $this->collectionOrchestrator->collect($files, $repository, $configuration->projectRoot, $mode);
+            $collectionResult = $this->collectionOrchestrator->collect($files, $repository, $configuration->projectRoot, $mode, $configuration->sourceVersions);
         } finally {
             $this->profiler->stop('collection');
         }
@@ -279,8 +282,7 @@ final class RunPreparation
         $this->ruleProducerPreparation->prepareArchitecture($graph, $this->profiler);
 
         $filesAnalyzed = $collectionResult->filesAnalyzed;
-        $analyzedFiles = $collectionResult->analyzedFiles;
-        $collectionFailures = [...$collectionResult->failures, ...$compositionFailures];
+        $sourceOutcomes = $collectionResult->sourceOutcomes($compositionFailures);
         $suppressions = $collectionResult->suppressions;
         $thresholdOverrides = $collectionResult->thresholdOverrides;
         $thresholdDiagnostics = $collectionResult->thresholdDiagnostics;
@@ -292,12 +294,10 @@ final class RunPreparation
             repository: $repository,
             graph: $graph,
             measurements: $measurements,
-            analyzedFiles: $analyzedFiles,
-            failures: $collectionFailures,
+            sourceOutcomes: ['inputs' => $files, ...$sourceOutcomes],
             suppressions: $suppressions,
             thresholdOverrides: $thresholdOverrides,
             thresholdDiagnostics: $thresholdDiagnostics,
-            files: $files,
         );
     }
 

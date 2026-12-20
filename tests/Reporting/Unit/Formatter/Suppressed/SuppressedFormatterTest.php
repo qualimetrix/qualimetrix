@@ -27,6 +27,7 @@ use Qualimetrix\Reporting\FindingProjection\SuppressedFinding;
 use Qualimetrix\Reporting\FindingProjection\SuppressionComposition;
 use Qualimetrix\Reporting\FindingProjection\SuppressionMechanism;
 use Qualimetrix\Reporting\Formatter\Suppressed\SuppressedFormatter;
+use Qualimetrix\Reporting\ReportSelection;
 
 #[CoversClass(SuppressedFormatter::class)]
 final class SuppressedFormatterTest extends TestCase
@@ -207,7 +208,7 @@ final class SuppressedFormatterTest extends TestCase
             filesSkipped: 1,
             duration: 0.0,
             coverage: new ReportCoverage(2, 1, 0, 1, [new CoverageFailure('src/Bad.php', 'parse', 'Syntax error')]),
-            suppressionComposition: new SuppressionComposition([]),
+            selection: new ReportSelection(suppressionComposition: new SuppressionComposition([])),
         );
 
         $coverage = $this->decode((new SuppressedFormatter())->format($report, new FormatterContext())->body)['coverage'];
@@ -225,7 +226,7 @@ final class SuppressedFormatterTest extends TestCase
             filesAnalyzed: 0,
             filesSkipped: 0,
             duration: 0.0,
-            suppressionComposition: $composition,
+            selection: new ReportSelection(suppressionComposition: $composition),
         );
 
         return (new SuppressedFormatter())->format($report, new FormatterContext())->body;

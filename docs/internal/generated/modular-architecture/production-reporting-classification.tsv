@@ -22,6 +22,7 @@ src/Reporting/DrillDown/OutOfScopeIdentity.php	Qualimetrix\Reporting\DrillDown\O
 src/Reporting/FindingProjection/BaselineFindingProjection.php	Qualimetrix\Reporting\FindingProjection\BaselineFindingProjection	"output projection"	Reporting
 src/Reporting/FindingProjection/Configuration/ConfiguredFindingExclusionsResolver.php	Qualimetrix\Reporting\FindingProjection\Configuration\ConfiguredFindingExclusionsResolver	"output projection"	Reporting
 src/Reporting/FindingProjection/ConfiguredExclusionProjection.php	Qualimetrix\Reporting\FindingProjection\ConfiguredExclusionProjection	"output projection"	Reporting
+src/Reporting/FindingProjection/Contract/ChangedSites.php	Qualimetrix\Reporting\FindingProjection\Contract\ChangedSites	"output projection"	Reporting
 src/Reporting/FindingProjection/Contract/ConfiguredFindingExclusions.php	Qualimetrix\Reporting\FindingProjection\Contract\ConfiguredFindingExclusions	"output projection"	Reporting
 src/Reporting/FindingProjection/Contract/ConfiguredFindingExclusionsResolverInterface.php	Qualimetrix\Reporting\FindingProjection\Contract\ConfiguredFindingExclusionsResolverInterface	"output projection"	Reporting
 src/Reporting/FindingProjection/Contract/FindingProjectionOptions.php	Qualimetrix\Reporting\FindingProjection\Contract\FindingProjectionOptions	"output projection"	Reporting
@@ -101,3 +102,4 @@ src/Reporting/Publication/FormattedReport.php	Qualimetrix\Reporting\Publication\
 src/Reporting/Publication/PublicationKind.php	Qualimetrix\Reporting\Publication\PublicationKind	"output projection"	Reporting
 src/Reporting/Publication/PublishedUtf8.php	Qualimetrix\Reporting\Publication\PublishedUtf8	"output projection"	Reporting
 src/Reporting/ReportBuilder.php	Qualimetrix\Reporting\ReportBuilder	"output projection"	Reporting
+src/Reporting/ReportSelection.php	Qualimetrix\Reporting\ReportSelection	"output projection"	Reporting

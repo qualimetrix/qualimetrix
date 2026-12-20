@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Run\Unit\FileSetInspection;
 
+use Closure;
 use InvalidArgumentException;
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -15,10 +16,13 @@ use Qualimetrix\Analysis\Evidence\Duplication\CodeDuplicationOptions;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
 use Qualimetrix\Analysis\Finding\Contract\RuleMetadata;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\RuleOptionsRegistry;
+use Qualimetrix\Analysis\Run\Collection\MatchedSourceVersion;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailureKind;
 use Qualimetrix\Analysis\Run\Contract\FileSetInspectionFailure;
 use Qualimetrix\Analysis\Run\Contract\FileSetInspectionParticipantInterface;
 use Qualimetrix\Analysis\Run\FileSetInspection\FileSetInspectionComposite;
+use Qualimetrix\Analysis\Run\FileSetInspection\FileSetSourceRecheck;
 use Qualimetrix\Analysis\Run\FileSetInspection\RuleSelectorProducerGate;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\PathFactory;
@@ -147,9 +151,11 @@ final class FileSetInspectionCompositeTest extends TestCase
                 ++$this->resets;
             }
 
-            public function inspect(array $eligibleFiles, AbsolutePath $projectRoot): void
+            public function inspect(array $eligibleFiles, AbsolutePath $projectRoot, ?Closure $observeSource = null): void
             {
                 if ($this->fail) {
+                    $observeSource?->__invoke('Edited.php', 'edited');
+                    $observeSource?->__invoke('Stable.php', 'original');
                     throw new FileSetInspectionFailure([
                         ['input' => $this->input, 'message' => 'first read failed'],
                         ['message' => 'second read failed', 'input' => $this->input],
@@ -160,7 +166,16 @@ final class FileSetInspectionCompositeTest extends TestCase
         $composite = $this->composite([$participant]);
         $roster = [$input->value() => $published];
 
-        $failures = $composite->inspect([new SplFileInfo(__FILE__)], $root, $roster);
+        $version = self::createStub(SourceVersionInterface::class);
+        $version->method('key')->willReturn('v1');
+        $version->method('matches')->willReturnCallback(static fn(string $bytes): bool => $bytes === 'original');
+        $paths = [$published->value(), 'Edited.php', 'Stable.php'];
+        $recheck = new FileSetSourceRecheck(
+            array_fill_keys($paths, $version),
+            array_fill_keys($paths, new MatchedSourceVersion('v1', true, false)),
+        );
+        $failures = $composite->inspect([new SplFileInfo(__FILE__)], $root, $roster, $recheck);
+        self::assertSame(['Stable.php' => 'v1'], $recheck->remaining());
 
         self::assertCount(1, $failures);
         self::assertSame($published->value(), $failures[0]->path->value());
@@ -193,7 +208,7 @@ final class FileSetInspectionCompositeTest extends TestCase
 
             public function resetForRun(): void {}
 
-            public function inspect(array $eligibleFiles, AbsolutePath $projectRoot): void
+            public function inspect(array $eligibleFiles, AbsolutePath $projectRoot, ?Closure $observeSource = null): void
             {
                 throw new FileSetInspectionFailure([['input' => $this->foreign, 'message' => 'read failed']]);
             }
@@ -356,7 +371,7 @@ final class AlphaParticipant implements FileSetInspectionParticipantInterface
         $this->events[] = 'alpha.reset';
     }
 
-    public function inspect(array $eligibleFiles, AbsolutePath $projectRoot): void
+    public function inspect(array $eligibleFiles, AbsolutePath $projectRoot, ?Closure $observeSource = null): void
     {
         $this->hasResult = $eligibleFiles !== [];
         $this->events[] = 'alpha.inspect';
@@ -395,7 +410,7 @@ final class BetaParticipant implements FileSetInspectionParticipantInterface
         $this->events[] = 'beta.reset';
     }
 
-    public function inspect(array $eligibleFiles, AbsolutePath $projectRoot): void
+    public function inspect(array $eligibleFiles, AbsolutePath $projectRoot, ?Closure $observeSource = null): void
     {
         $this->events[] = 'beta.inspect';
     }
@@ -421,7 +436,7 @@ final class ThrowingParticipant implements FileSetInspectionParticipantInterface
 
     public function resetForRun(): void {}
 
-    public function inspect(array $eligibleFiles, AbsolutePath $projectRoot): void
+    public function inspect(array $eligibleFiles, AbsolutePath $projectRoot, ?Closure $observeSource = null): void
     {
         throw new RuntimeException('failure');
     }
