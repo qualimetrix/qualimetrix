@@ -109,6 +109,8 @@ Qualimetrix содержит набор встроенных правил для
 | [Нарушения слоёв](architecture.ru.md)                          | `architecture.layer-violation`     | Зависимости между слоями, не разрешённые архитектурной политикой | --      | Warning         |
 | [Внутренний доступ](architecture.ru.md#internal-access)        | `architecture.internal-access`     | Разрешённые связи вне публичной поверхности цели                 | —       | Warning         |
 | [Циклы групп](architecture.ru.md#group-cycle)                  | `architecture.group-cycle`         | Открытые цели в разрешённых циклах между группами                | —       | Warning         |
+| [Смена слоя](architecture.ru.md#membership-change)             | `architecture.membership-change`   | Git: переходы по объявлениям и представлениям                    | —       | Warning         |
+| [Новое объявление](architecture.ru.md#new-declaration)         | `architecture.new-declaration`     | Git: одно добавление для всех представлений                      | —       | Выкл. (Info)    |
 | [Вложенность](architecture.ru.md#view-refinement)              | `architecture.view-refinement`     | Диагностика вложенности от `architecture.layer-declaration`      | —       | Error           |
 | [Классы без слоя](architecture.ru.md#unassigned-class)         | `architecture.unassigned-class`    | Классы без слоя по представлениям                                | —       | Выкл.           |
 | [Диагностики объявления](architecture.ru.md#layer-declaration) | `architecture.layer-declaration`   | Критерии слоёв, покрытие и установленные эффекты объявления      | —       | По каналу       |
@@ -256,7 +258,7 @@ rules:
 - **Cohesion:** `cohesion.lcom` (правило); `cohesion.tcc`, `cohesion.lcc` (только метрики, не правила — используются как входы `design.god-class`)
 - **Coupling:** `coupling.cbo`, `coupling.instability`, `coupling.distance`, `coupling.class-rank`, `coupling.unmatched-framework-namespace`
 - **Maintainability:** `maintainability.mi`
-- **Architecture:** `architecture.circular-dependency`, `architecture.layer-violation`, `architecture.internal-access`, `architecture.group-cycle`, `architecture.layer-declaration`, `architecture.unassigned-class`
+- **Architecture:** `architecture.circular-dependency`, `architecture.layer-violation`, `architecture.internal-access`, `architecture.group-cycle`, `architecture.layer-declaration`, `architecture.unassigned-class`, `architecture.membership-change`, `architecture.new-declaration`
 - **Duplication:** `duplication.clone`
 - **Code Smell:** `code-smell.boolean-argument`, `code-smell.count-in-loop`, `code-smell.debug-code`, `code-smell.empty-catch`, `code-smell.error-suppression`, `code-smell.eval`, `code-smell.exit`, `code-smell.goto`, `code-smell.superglobals`, `code-smell.long-parameter-list`, `code-smell.unreachable-code`, `code-smell.identical-subexpression`, `code-smell.constructor-overinjection`, `code-smell.unused-private`
 - **Security:** `security.hardcoded-credentials`, `security.sql-injection`, `security.xss`, `security.command-injection`, `security.sensitive-parameter`

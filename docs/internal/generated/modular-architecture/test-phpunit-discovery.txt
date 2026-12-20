@@ -1319,6 +1319,8 @@ Available tests:
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationOptions"
+ - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Policy\Architecture\Movement\MembershipChangeOptions"
+ - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Policy\Architecture\Movement\NewDeclarationOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Policy\Baseline\EntryBinding\UnusedEntryOptions"
  - Qualimetrix\Governance\RuleOptionKeys\DeclaredOptionKeysCoverReadKeysTest::itDeclaresEveryKeyItReadsOutsideABranch"Qualimetrix\Analysis\Policy\Inline\Directive\InlineDirectiveOptions"
@@ -8053,6 +8055,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Channel\ChannelDeclarationTest::itLeavesTheJudgedMetricsUnsetForTheTwoOlderFactories
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Channel\ChannelDeclarationTest::itOrdersDeclaredLevelsCanonicallySoTwoSpellingsOfOneChannelCompareEqual
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Channel\ChannelDeclarationTest::itPreservesBoundaryEligibilityWhenSelectingAChannelRole
+ - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Channel\ChannelDeclarationTest::itPreservesChangeEventsAcrossCopiesAndRefusesValidatorClassification
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Channel\ChannelDeclarationTest::itPreservesExplicitRunEvidenceAndOtherFactsThroughEveryFluentCopy
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Channel\ChannelDeclarationTest::itRefusesABlankDescription
  - Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Channel\ChannelDeclarationTest::itRefusesARepeatedLevel
@@ -8891,12 +8894,12 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Finding\Unit\RulePathExclusionProviderTest::itMatchesGlobPattern
  - Qualimetrix\Tests\Analysis\Finding\Unit\RulePathExclusionProviderTest::itMatchesPathPrefix
  - Qualimetrix\Tests\Analysis\Finding\Unit\RulePathExclusionProviderTest::itReturnsFalseWhenNoExclusions
+ - Qualimetrix\Tests\Analysis\Finding\Unit\RuleRemediationMinutesReaderTest::itAcceptsZeroOnlyForASolePrimaryChangeEvent
  - Qualimetrix\Tests\Analysis\Finding\Unit\RuleRemediationMinutesReaderTest::itReadsTheRemediationMinutesConstantWithoutInstantiation
  - Qualimetrix\Tests\Analysis\Finding\Unit\RuleRemediationMinutesReaderTest::itRejectsAClassThatCannotBeLoaded
  - Qualimetrix\Tests\Analysis\Finding\Unit\RuleRemediationMinutesReaderTest::itRejectsANegativeRemediationMinutesConstant
  - Qualimetrix\Tests\Analysis\Finding\Unit\RuleRemediationMinutesReaderTest::itRejectsANonIntRemediationMinutesConstant
  - Qualimetrix\Tests\Analysis\Finding\Unit\RuleRemediationMinutesReaderTest::itRejectsARemediationMinutesConstantOnlyInheritedFromAnAbstractAncestor
- - Qualimetrix\Tests\Analysis\Finding\Unit\RuleRemediationMinutesReaderTest::itRejectsAZeroRemediationMinutesConstant
  - Qualimetrix\Tests\Analysis\Finding\Unit\RuleRemediationMinutesReaderTest::itRejectsRulesWithoutARemediationMinutesConstant
  - Qualimetrix\Tests\Analysis\Finding\Unit\RuleSelectorTest::itKeepsAProducerActiveWhenOnlyOneOfItsChannelsIsDisabled
  - Qualimetrix\Tests\Analysis\Finding\Unit\RuleSelectorTest::itKeepsAProducerRunningWhenALevelPairInOnlySelectorsTargetsItsChannel
@@ -9049,7 +9052,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AnonymousClassInheritanceIntegrationTest::itDoesNotAssignTheEnclosingClassByItsNestedAnonymousClassesTransitiveExtends
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AnonymousClassInheritanceIntegrationTest::itDoesNotExcludeTheEnclosingClassByItsNestedAnonymousClassesExtends
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ArchitectureConfigurationWarningIntegrationTest::itProducesNoWarningsForACleanLayerConfiguration
- - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ArchitectureConfigurationWarningIntegrationTest::itRejectsAForeignResolvedTokenBeforeChangingInstalledState
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ArchitectureConfigurationWarningIntegrationTest::itRejectsAForeignTokenAndDiscardsPreparedStateWhileKeepingTheInstalledPolicy
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ArchitectureConfigurationWarningIntegrationTest::itWarnsOnAWildcardLayerAllowedToDependOnItself
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\BuiltinNameSpellingIntegrationTest::itAssignsABuiltinSubtypeWhateverCaseEitherSideSpellsTheName"criteria in lower case"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\BuiltinNameSpellingIntegrationTest::itAssignsABuiltinSubtypeWhateverCaseEitherSideSpellsTheName"criteria in the registry spelling"
@@ -9071,11 +9074,13 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\FailClosedModularTopologyIntegrationTest::itFailsCoverageForAnUncoveredDependencyEndpoint
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\FailClosedModularTopologyIntegrationTest::itKeepsAContractAndItsInternalSiblingInOneCoarseOwnerLayer
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\FailClosedModularTopologyIntegrationTest::itLeavesAClassDirectlyUnderTheAnalysisTaxonomyUncovered
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itDistinguishesAnEmptyComparisonFromAnUnverifiableStagedRoster
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itLosesTheC7aViolationWhenThePolicyMovesIntoOrders
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itMarksHistoricalLinesOnlyWhileTheAnalyzedBytesMatchTheRightCommit
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itMarksOnlyTheAddedC6bSiteIndependentlyOfBaselinePromotion
- - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itReportsC6cAsStaleAndNewWithoutAMoveEvent
- - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itReportsNothingForTheNewC7bPolicyInOrders
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itReportsC6cMovementAlongsideBothBaselineConsequences
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itReportsTheNewC7bPolicyOnlyWhenRequested
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itRetainsIndirectMovesWithoutWideningGitScope
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GroupCycleTest::itJudgesC5bMutualPortsOnlyInTheAcyclicView
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GroupCycleTest::itKeepsPrivateSitesWithInternalAccessEvenWhenAcceptedOrIgnored"both"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GroupCycleTest::itKeepsPrivateSitesWithInternalAccessEvenWhenAcceptedOrIgnored"cycle only"
@@ -10006,6 +10011,25 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itRefusesToScopeCriteriaThatAreNotNamespaceSubtrees"suffix criterion"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itRefusesToScopeCriteriaThatAreNotNamespaceSubtrees"trailing backslash"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itRefusesToScopeCriteriaThatAreNotNamespaceSubtrees"unexpanded capture"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Comparison\ComparisonTest::itComparesAnUnchangedClassWhenOnlyADeletedTemplateWitnessChanged
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Comparison\ComparisonTest::itDoesNotAdmitAHeadWithoutDeclaredLayers
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Comparison\ComparisonTest::itKeepsHeadExpansionRefusalsFatalAndIsolatesPreviousRefusals
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Comparison\ComparisonTest::itLimitsAssignmentDoubtToSelectedPopulationsAndCountsAmbiguousOriginsOnce
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Comparison\ComparisonTest::itPairsOriginalNamesButMatchesTheLogicalSpellingOnEachSide
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Comparison\ComparisonTest::itReleasesThePreparedHeadEvenWhenReplacementFails
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Comparison\ComparisonTest::itReportsBothDuplicateCountsIndependentlyOfTheSampleLimit
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Comparison\ComparisonTest::itReusesThePreparedHeadAndReleasesThePreviousGraphBeforePublicationIsRead
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Comparison\ComparisonTest::itSeparatesInactiveEmptyAndFailedInvocations
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Comparison\ComparisonTest::itUsesDifferentInstallReadersForTheSameParentName
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Comparison\ComparisonTest::itWithholdsOnlyTheAffectedViewAndUsesOnlyHeadWitnessesForAdditions
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\MovementOptionsTest::itDeclaresIndependentClassEventsWithoutDebtOrNumericalBoundaries
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\MovementOptionsTest::itKeepsTheActiveSiblingUnderFamilySelectionAndRefusesAnInactiveOnlyRequest
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\MovementOptionsTest::itPreservesAnEarlierFalseThroughNullAndCreditsALaterCliOptIn
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\MovementOptionsTest::itRequiresAnExplicitBooleanOptInApartFromProducerEnablement
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\MovementRulesTest::itCountsUncertainPairsOnceAndUnknownAssignmentsOnlyWhereObserved
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\MovementRulesTest::itDistinguishesUnavailableFromInactiveAndProvenEmptyWithoutReadingSites
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\MovementRulesTest::itIndexesExactHeadSitesOnceAndKeepsMoveHintsDistinctFromNewSites
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\MovementRulesTest::itKeepsIdentityAcrossLineChangesAndUsesTheCurrentContextForLocations
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Pairing\PairingTest::itDoesNotZipTheLastUnmatchedDeclarationsAfterANameMatch
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Pairing\PairingTest::itHasNoHeadUnitsForDeletedDeclarationsOrEmptyFiles
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Pairing\PairingTest::itInfersARenameOnlyForAnUnusedSameKindSingleton
@@ -10133,6 +10157,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableCoverageGapTest::itStillReportsAShadowBetweenMatchesEstablishedBehindAnUnansweredExclude
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableCoverageGapTest::itStillReportsAnExcludeClauseThatAnsweredNoEverywhere
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableCoverageGapTest::itStillReportsTheShadowWhenTheExcludeAnswered
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itAcceptsEitherWitnessOrderButRequiresCertaintyPerTupleAndTemplate
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itAnswersDecisivelyWhenNoAnalysedUniverseWasBound
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itCannotDecideAttributesForASymbolTheRunNeverAnalysed
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itCannotDecideExtendsWhenAMidChainLinkIsOutsideTheAnalysedSet
@@ -10161,6 +10186,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itDecidesExtendsWhenTheParentChainIsKnown"vendor interface, match all"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itDecidesExtendsWhenTheParentChainIsKnown"vendor interface, positive criterion"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itDecidesTheSameChainOnceEveryLinkIsAnalysed
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itDiscardsAnUndecidablePositiveWhenTheBoundExcludeMatches
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itDoesNotNameALayerDeclaredAfterTheAssignedOneAsUndecided
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itDoesNotWithdrawALaterLayersMatchBecauseAnEarlierOneIsUndecidable
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itDoubtsBothKindsWhenTheParentChainLeavesTheAnalysedSet
@@ -10407,6 +10433,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Integration\BaselineChannelRenamerTest::itLeavesTheFileByteIdenticalUnderAnEmptyMap
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Integration\BaselineChannelRenamerTest::itLeavesTheFileTheProductWouldHaveWritten
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Integration\BaselineChannelRenamerTest::itPlacesADeclaredEntryWhereTheWriterWouldWithoutRerenderingIt
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Integration\BaselineChannelRenamerTest::itPreservesAnEntryRenamedToAChangeEventThroughTheNextRewrite
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Integration\BaselineChannelRenamerTest::itRefusesACarryThatWouldGiveTwoEntriesOneIdentity
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Integration\BaselineChannelRenamerTest::itRefusesADefectiveMapWithoutTouchingTheBaseline"a chain"
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Integration\BaselineChannelRenamerTest::itRefusesADefectiveMapWithoutTouchingTheBaseline"a wrong header"
@@ -10487,6 +10514,11 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Integration\CaptureFromMeasuredSetTest::itWritesNoEntryForALayerViolationInsideAnExcludedSourceNamespace
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Integration\CaptureFromMeasuredSetTest::itWritesNoEntryForAnOrdinaryFindingRemovedByNamespaceExclusion
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Integration\CboAggregateBreachTest::itBreachesAClassCboEntryAfterAnotherFileChanges
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Integration\ChangeEventChannelRejectionTest::itCannotAcceptANewEventEvenIfTheCallerSelectsAPublishedClassChannel
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Integration\ChangeEventChannelRejectionTest::itCapturesAndAcceptsOnlyTheOrdinaryGroupOnTheSameSubject
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Integration\ChangeEventChannelRejectionTest::itNeverAppliesAnInjectedCeilingEvenBeforeCoverageFallback
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Integration\ChangeEventChannelRejectionTest::itPreservesInjectedAndParsedEntriesUntilExplicitRemoval
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Integration\ChangeEventChannelRejectionTest::itRetainsBothModesWithTheirSelectorAndKeepsMalformedValueDiagnostics
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Integration\ConfigurationErrorChannelRejectionTest::itDoesNotCaptureAConfigurationErrorFindingIntoAGeneratedBaseline
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Integration\ConfigurationErrorChannelRejectionTest::itListsSuchAnEntryForCleanupOnItsOwnReasonEvenWhileTheFindingIsStillMeasured
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Integration\ConfigurationErrorChannelRejectionTest::itNeverAcceptsAConfigurationErrorGroupAtTheCeilingAndReportsTheEntryAsInert
@@ -10843,6 +10875,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Unit\EntryBinding\UnusedEntryAuditTest::itAdvisesRemovingEveryRetiredClosureEntryInOneCall
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Unit\EntryBinding\UnusedEntryAuditTest::itDeclaresAnEnabledWarningProjectRuleThatEmitsNothingDuringMeasurement
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Unit\EntryBinding\UnusedEntryAuditTest::itHonoursTheCommittedAuditSelection
+ - Qualimetrix\Tests\Analysis\Policy\Baseline\Unit\EntryBinding\UnusedEntryAuditTest::itNamesTheChangeEventRefusalAndItsRemovalSelector
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Unit\EntryBinding\UnusedEntryAuditTest::itReportsOneFindingForAllInertContendersOfADuplicateIdentity
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Unit\EntryBinding\UnusedEntryAuditTest::itReportsOnlyStaleAndInertEntriesWithTheirOwnReasons
  - Qualimetrix\Tests\Analysis\Policy\Baseline\Unit\EntryComparabilityTest::itCanCallADeletedFileSubjectStaleEvenWhenItsProducerReadsTheRun
@@ -10890,11 +10923,13 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\ClasslessProducerThresholdRefusalTest::itRefusesTheLevelPairForEveryProducer"health.typing"
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itCallsASuppressionEffectiveWhenSomethingItCoversWasProduced
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itCallsASuppressionInertWhenNothingItCoversWasProduced
+ - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itCannotProveActivityForAMixedPrefixFromAnEventAlone
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itCarriesTheSiteTheDirectiveWasWrittenAt
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itChecksBothInclusiveEndpointsAndRejectsAdjacentAndProjectedLocationsForBoundedReach
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itDoesNotCallARunWideProducerInertOnAPartialSelection
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itForgetsAllMatchesBetweenEvaluations
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itGroupsAuthoredSitesTheSameWayThePolicyDoes
+ - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itIgnoresChangeEventsWhenCreditingHitsAndJudgingMisses
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itJudgesADirectiveWithoutARuleFilterByWhatItSilenced
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itJudgesOneInertSiteForSixBindingsWhenNothingWasProduced
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\DirectiveUsageTest::itKeepsEveryAffectedSiteFileBeyondTheExampleLimitAndStillReportsKnownInertSites
@@ -10942,6 +10977,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\ThresholdDirectiveAuditTest::itComparesTheCounterfactualAgainstAReferenceTakenByTheSameNarrowing
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\ThresholdDirectiveAuditTest::itControlsTheRunThroughTheSamePathTheCounterfactualsTake
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\ThresholdDirectiveAuditTest::itDoesNotCallAPairMaskedWhereTheRuleNeverReports
+ - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\ThresholdDirectiveAuditTest::itExcludesChangeEventsFromBothSidesOfEachSweep
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\ThresholdDirectiveAuditTest::itJudgesByWhatTheRulesProducedRatherThanWhatTheyPublished
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\ThresholdDirectiveAuditTest::itMarksTheBoundaryUnobservableWhenTheRulePublishedNone
  - Qualimetrix\Tests\Analysis\Policy\Inline\Integration\ThresholdDirectiveAuditTest::itNamesTheNeighbourThatActuallyHidesIt
@@ -11032,6 +11068,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\DirectiveAddressabilityTest::itOffersNoPairForAMetricNoChannelDeclares
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\DirectiveAddressabilityTest::itOnlyRecommendsRuleOptWhenBothHalvesOfTheThresholdPairAreValid
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\DirectiveAddressabilityTest::itRefusesTheRetiredPairSpellingBeforeAskingAboutTheLevel
+ - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\DirectiveAddressabilityTest::itRequiresAnOrdinaryChannelAtTheRequestedLevelAndNeverSuggestsChangeEvents
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\DirectiveMaskingCoalitionTest::itAnswersNoMaskerWhenTheCoalitionChangesNothing
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\DirectiveMaskingCoalitionTest::itFindsAMaskerAtAllWhenTwoNeighboursCoverTheSubject
  - Qualimetrix\Tests\Analysis\Policy\Inline\Unit\Directive\DirectiveMaskingCoalitionTest::itHasNoCoalitionWhenTheNeighboursAddressAnotherRule
@@ -11434,6 +11471,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.internal-access"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.layer-declaration"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.layer-violation"
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.membership-change"
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.new-declaration"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.unassigned-class"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesCollectionModeAndInlineEvidenceAcrossWorkerRetries
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itReleasesTheRejectedMeasurementBeforeCollectingSurvivors
@@ -11458,6 +11497,16 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\ExcludeBinding\UnmatchedDiscoveryExcludeIntegrationTest::itStaysSilentOnARunNarrowedBelowTheAutoloadRoots
  - Qualimetrix\Tests\Analysis\Run\Integration\ExcludeBinding\UnmatchedDiscoveryExcludeIntegrationTest::itStaysSilentWhenEveryAnalysedPathIsAFile
  - Qualimetrix\Tests\Analysis\Run\Integration\ExcludeBinding\UnmatchedDiscoveryExcludeIntegrationTest::itStaysSilentWhenTheCommandLineExcludeMatched
+ - Qualimetrix\Tests\Analysis\Run\Integration\Movement\PreviousGraphTest::itAppliesGeneratedPolicyIndependentlyToEachSide
+ - Qualimetrix\Tests\Analysis\Run\Integration\Movement\PreviousGraphTest::itCountsAllKnownFailuresBeforeReadingAnyBaseEvenWhenTheSampleIsFull
+ - Qualimetrix\Tests\Analysis\Run\Integration\Movement\PreviousGraphTest::itDiscardsPartialBatchesAndReleasesTraversalEvenOnFailure
+ - Qualimetrix\Tests\Analysis\Run\Integration\Movement\PreviousGraphTest::itDistinguishesImportsCopiesAndSwappedPathsWithoutReadingExcludedOrLinkBytes
+ - Qualimetrix\Tests\Analysis\Run\Integration\Movement\PreviousGraphTest::itProvesAnEmptyDeltaAfterReadingOnlyGeneratedPreviousBytes
+ - Qualimetrix\Tests\Analysis\Run\Integration\Movement\PreviousGraphTest::itRefusesBothGeneratedDiscrepanciesAndAChangedBodyUnderTheSameHeader
+ - Qualimetrix\Tests\Analysis\Run\Integration\Movement\PreviousGraphTest::itRejectsShadowedTargetsAndRetargetedDirectoryRoots
+ - Qualimetrix\Tests\Analysis\Run\Integration\Movement\PreviousGraphTest::itReplacesRawSourcesTogetherAndRetainsIncomingAndDeclarationOnlyEdges
+ - Qualimetrix\Tests\Analysis\Run\Integration\Movement\PreviousGraphTest::itRequiresFinalMatchesForEmptyFilesAndIgnoresLineCompatibility
+ - Qualimetrix\Tests\Analysis\Run\Integration\Movement\PreviousGraphTest::itSeparatesEmptySelectionFromMissingOrConflictingEvidence
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\AnalysisPipelineIntegrationTest::itAggregatesGlobalCollectorMetricsToNamespaceLevel
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\AnalysisPipelineIntegrationTest::itBuildsEquivalentOrderedDependencyGraphsSequentiallyAndInParallel
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\AnalysisPipelineIntegrationTest::itKeepsCollectionFailurePrecedenceAndUnfailedSurvivorsWhenInspectionAlsoFails
@@ -12009,11 +12058,11 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPassesTheRequestedSweepScopeThroughToTheThresholdAudit#0
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPassesTheRequestedSweepScopeThroughToTheThresholdAudit#1
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyForDeclarationWhenTheOldProducersAreInactive
- - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyForEachOfItsProducersAlone#0
- - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyForEachOfItsProducersAlone#1
- - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyForEachOfItsProducersAlone#2
- - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyForEachOfItsProducersAlone#3
- - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyForEachOfItsProducersAlone#4
+ - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyForEachHeadProducerAlone#0
+ - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyForEachHeadProducerAlone#1
+ - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyForEachHeadProducerAlone#2
+ - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyForEachHeadProducerAlone#3
+ - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyForEachHeadProducerAlone#4
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyWhenLayerViolationRuleIsEnabled
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesTheArchitectureProducerWhenOnlyADiagnosticChannelIsSelected
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itResetsArchitecturePreparationWithoutDoingWorkWhenEveryLayerPolicyProducerIsDisabled
@@ -12024,6 +12073,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itSkipsCircularDependencyPreparationWhenItsOwnOptionsSwitchTheRuleOff#0
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itSkipsCircularDependencyPreparationWhenItsOwnOptionsSwitchTheRuleOff#1
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itSkipsFileSetInspectionWhenTheParticipantsOwnOptionsSwitchTheProducerOff
+ - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itSkipsPreparationWithoutAGitComparisonWhenHeadProducersAreDisabled
  - Qualimetrix\Tests\Core\FileTarget\Unit\PrivateGroup\NativePrivateGroupMembershipTest::itAcceptsASolePrimaryUserWithNoSupplementaryMembers
  - Qualimetrix\Tests\Core\FileTarget\Unit\PrivateGroup\NativePrivateGroupMembershipTest::itAcceptsTheDocumentedFilesAndSystemdSourcesAfterEnumeratingBoth
  - Qualimetrix\Tests\Core\FileTarget\Unit\PrivateGroup\NativePrivateGroupMembershipTest::itDoesNotTrustACombinedRosterWhenAnUnknownSourceCouldHideUsers
@@ -14006,6 +14056,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\CheckFindingProjectionTest::itPrintsNothingAboutRuleExclusionsWhenStatsAreEmptyAndNotVerbose
  - Qualimetrix\Tests\Infrastructure\Console\Integration\CheckFindingProjectionTest::itPrintsPathExclusionCountWhenVerbose
  - Qualimetrix\Tests\Infrastructure\Console\Integration\CheckFindingProjectionTest::itPrintsResolvedEntriesOnARunThatStaysGreen
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\CheckFindingProjectionTest::itRefusesReprojectionAndMergingEvenForAnEmptyMovementComparison
  - Qualimetrix\Tests\Infrastructure\Console\Integration\CheckFindingProjectionTest::itReportsAStaleEntryWithoutFailingTheRunOrDisablingItsNeighbour
  - Qualimetrix\Tests\Infrastructure\Console\Integration\CheckFindingProjectionTest::itRetainsLateAuxiliaryCausesAndRootOmissionsOnAWithheldRun
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ClasslessProducerOptionOwnerTest::itLetsARuleOptOwnerNameAnyProducerOfTheFamily"computed"
@@ -14645,11 +14696,13 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\DependencyInjection\Unit\ChannelCatalog\ChannelDeclarationCompilerPassTest::itDoesNothingWhenTheRegistryIsNotRegistered
  - Qualimetrix\Tests\Infrastructure\DependencyInjection\Unit\ChannelCatalog\ChannelDeclarationCompilerPassTest::itKeepsTheSixRunEvidenceEmittersExplicitAtTheirOwners
  - Qualimetrix\Tests\Infrastructure\DependencyInjection\Unit\ChannelCatalog\ChannelDeclarationCompilerPassTest::itPairsACodeWithTheDeclaringRulesOwnName
+ - Qualimetrix\Tests\Infrastructure\DependencyInjection\Unit\ChannelCatalog\ChannelDeclarationCompilerPassTest::itPublishesAnExplicitZeroForThePrimaryChangeEvent
  - Qualimetrix\Tests\Infrastructure\DependencyInjection\Unit\ChannelCatalog\ChannelDeclarationCompilerPassTest::itRecordsEveryTaggedRuleNameEvenWhenItDeclaresNoChannel
  - Qualimetrix\Tests\Infrastructure\DependencyInjection\Unit\ChannelCatalog\ChannelDeclarationCompilerPassTest::itRefusesARuleChannelWithBothCatalogJudgesAndExplicitRunEvidence
  - Qualimetrix\Tests\Infrastructure\DependencyInjection\Unit\ChannelCatalog\ChannelDeclarationCompilerPassTest::itRefusesAValidatorChannelWithBothCatalogJudgesAndExplicitRunEvidence
  - Qualimetrix\Tests\Infrastructure\DependencyInjection\Unit\ChannelCatalog\ChannelDeclarationCompilerPassTest::itRefusesAValidatorThatNamesAChannelInsteadOfAProducerInEitherOrder"rule first"
  - Qualimetrix\Tests\Infrastructure\DependencyInjection\Unit\ChannelCatalog\ChannelDeclarationCompilerPassTest::itRefusesAValidatorThatNamesAChannelInsteadOfAProducerInEitherOrder"validator first"
+ - Qualimetrix\Tests\Infrastructure\DependencyInjection\Unit\ChannelCatalog\ChannelDeclarationCompilerPassTest::itRefusesChangeEventsWithPositiveRemediationMinutes
  - Qualimetrix\Tests\Infrastructure\DependencyInjection\Unit\ChannelCatalog\ChannelDeclarationCompilerPassTest::itRefusesSitesWithoutTheirOwnProjectMagnitude"class magnitude"
  - Qualimetrix\Tests\Infrastructure\DependencyInjection\Unit\ChannelCatalog\ChannelDeclarationCompilerPassTest::itRefusesSitesWithoutTheirOwnProjectMagnitude"no primary"
  - Qualimetrix\Tests\Infrastructure\DependencyInjection\Unit\ChannelCatalog\ChannelDeclarationCompilerPassTest::itRefusesSitesWithoutTheirOwnProjectMagnitude"occurrence rule"
@@ -14993,6 +15046,10 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Git\Unit\GitScopeParserTest::itReturnsNullForInvalidScopes"no prefix"
  - Qualimetrix\Tests\Infrastructure\Git\Unit\GitScopeParserTest::itReturnsNullForInvalidScopes"only prefix"
  - Qualimetrix\Tests\Infrastructure\Git\Unit\GitScopeParserTest::itReturnsNullForInvalidScopes"wrong prefix"
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\GitScopeResolutionTest::itAddsOnlyDisjointLineVersionsWithoutFillingAnUnknownMovementId
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\GitScopeResolutionTest::itKeepsInactiveUnavailableAndProvenEmptyDistinct
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\GitScopeResolutionTest::itKeepsTypeChangesAndUnknownVersionsOnTheirOwnSides
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\GitScopeResolutionTest::itProjectsEachRenameSideAndNeverRemovesACopySource
  - Qualimetrix\Tests\Infrastructure\Git\Unit\GitScopeResolverTest::itDoesNotCreateGitClientWithoutGitOptions
  - Qualimetrix\Tests\Infrastructure\Git\Unit\GitScopeResolverTest::itPreservesCapturedPathsAndRootWithoutGitSelection
  - Qualimetrix\Tests\Infrastructure\Git\Unit\GitScopeResolverTest::itReturnsTheCapturedPathsForFullAnalysis
@@ -15564,6 +15621,10 @@ Available tests:
  - Qualimetrix\Tests\Reporting\Integration\InvalidUtf8PublicationTest::itRepairsAnInvalidPathInEveryFormat"sarif"
  - Qualimetrix\Tests\Reporting\Integration\InvalidUtf8PublicationTest::itRepairsAnInvalidPathInEveryFormat"suppressed"
  - Qualimetrix\Tests\Reporting\Integration\InvalidUtf8PublicationTest::itRepairsAnInvalidSarifBaseBeforeEncodingIt
+ - Qualimetrix\Tests\Reporting\Integration\MovementComparisonFormatterTest::itKeepsInactiveAndProcessWideFailuresDistinct
+ - Qualimetrix\Tests\Reporting\Integration\MovementComparisonFormatterTest::itSeparatesExecutionFromFileCoverage"empty delta"
+ - Qualimetrix\Tests\Reporting\Integration\MovementComparisonFormatterTest::itSeparatesExecutionFromFileCoverage"partial"
+ - Qualimetrix\Tests\Reporting\Integration\MovementComparisonFormatterTest::itSeparatesExecutionFromFileCoverage"unavailable"
  - Qualimetrix\Tests\Reporting\Integration\OutOfScopePublicationTest::itAddsNoEntryWhenNothingLiesOutside"github"
  - Qualimetrix\Tests\Reporting\Integration\OutOfScopePublicationTest::itAddsNoEntryWhenNothingLiesOutside"html"
  - Qualimetrix\Tests\Reporting\Integration\OutOfScopePublicationTest::itAddsNoEntryWhenNothingLiesOutside"sarif"

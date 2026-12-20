@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Preparation;
 
-use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelPublication;
-use Qualimetrix\Analysis\Finding\Contract\Finding;
-use Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionResult;
 use Qualimetrix\Analysis\Finding\Contract\Threshold\ThresholdOverride;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\Suppression;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisCoverage;
+use Qualimetrix\Analysis\Run\Contract\Movement\MovementOutcome;
+use Qualimetrix\Analysis\Run\ExcludeBinding\ExcludeAuditResult;
 use Qualimetrix\Analysis\Run\Measurement\CompletedMeasurements;
 
 /**
@@ -38,16 +37,9 @@ final readonly class PreparedRun
     /**
      * @param array<string, list<Suppression>> $suppressions
      * @param array<string, list<ThresholdOverride>> $thresholdOverrides
-     * @param array<string, string> $matchedVersions
-     * @param list<Finding> $unmatchedExcludeFindings What the run's own exclude patterns failed to remove
+     * @param array{versions: array<string, string>, movement: ?MovementOutcome} $sourceEvidence
      *
-     * `$unmatchedExcludeFindings` is built beside file discovery, where the
-     * patterns are still being applied, and read after rule execution, where a
-     * finding can be published. Nothing between the two moments carries it:
-     * the rule execution result is about rules, and the analysis context does
-     * not describe the run.
-     *
-      * @qmx-threshold code-smell.long-parameter-list 12 -- Rule context, measured coverage and authored directives belong to the same prepared run; audit must re-execute rules against that identical observation.
+     * @qmx-threshold code-smell.long-parameter-list 12 -- Rule context, measured coverage and authored directives belong to the same prepared run; audit must re-execute rules against that identical observation.
      */
     public function __construct(
         public CompletedMeasurements $measurements,
@@ -57,9 +49,7 @@ final readonly class PreparedRun
         public RuleExecutionResult $ruleExecution,
         public AnalysisCoverage $coverage,
         public SubjectCoverageFacts $subjectCoverage,
-        public array $unmatchedExcludeFindings,
-        public JudgedPopulation $discoveryPopulation,
-        public ChannelPublication $populationPublication,
-        public array $matchedVersions = [],
+        public ExcludeAuditResult $excludeAudit,
+        public array $sourceEvidence,
     ) {}
 }

@@ -2518,6 +2518,8 @@ function documentationDisposition(string $path): array
         'docs/adr/0150-group-cycles-judged-on-declared-views.md' => 'Analysis.Policy.Architecture',
         'docs/adr/0151-class-cycle-sites.md' => 'Analysis.Evidence.CircularDependency',
         'docs/adr/0152-git-changed-lines.md' => 'Infrastructure.Git',
+        'docs/adr/0153-git-layer-membership.md' => 'Analysis.Policy.Architecture',
+        'docs/adr/0154-git-change-events.md' => 'Analysis.Finding',
         'src/Analysis/README.md' => 'Analysis.Run',
         'src/Analysis/Configuration/README.md' => 'Analysis.Configuration',
         'src/Analysis/ProjectManifest/README.md' => 'Analysis.ProjectManifest',

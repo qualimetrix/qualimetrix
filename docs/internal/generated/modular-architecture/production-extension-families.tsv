@@ -94,6 +94,8 @@ rule	Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleRule	src/Anal
 rule	Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessRule	src/Analysis/Policy/Architecture/InternalAccess/InternalAccessRule.php	qmx.rule	"ArchitectureConfigurator -> rule compiler passes"
 rule	Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule	src/Analysis/Policy/Architecture/LayerDeclaration/LayerDeclarationRule.php	qmx.rule	"ArchitectureConfigurator -> rule compiler passes"
 rule	Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule	src/Analysis/Policy/Architecture/LayerViolation/LayerViolationRule.php	qmx.rule	"ArchitectureConfigurator -> rule compiler passes"
+rule	Qualimetrix\Analysis\Policy\Architecture\Movement\MembershipChangeRule	src/Analysis/Policy/Architecture/Movement/MembershipChangeRule.php	qmx.rule	"ArchitectureConfigurator -> rule compiler passes"
+rule	Qualimetrix\Analysis\Policy\Architecture\Movement\NewDeclarationRule	src/Analysis/Policy/Architecture/Movement/NewDeclarationRule.php	qmx.rule	"ArchitectureConfigurator -> rule compiler passes"
 rule	Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassRule	src/Analysis/Policy/Architecture/UnassignedClass/UnassignedClassRule.php	qmx.rule	"ArchitectureConfigurator -> rule compiler passes"
 rule	Qualimetrix\Analysis\Policy\Baseline\EntryBinding\UnusedEntryRule	src/Analysis/Policy/Baseline/EntryBinding/UnusedEntryRule.php	qmx.rule	"capability configurator -> rule compiler passes"
 rule	Qualimetrix\Analysis\Policy\Inline\Directive\UnusedDirectiveRule	src/Analysis/Policy/Inline/Directive/UnusedDirectiveRule.php	qmx.rule	"capability configurator -> rule compiler passes"

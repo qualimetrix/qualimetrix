@@ -46,7 +46,7 @@ final class ExitCodeResolver
      */
     public function resolve(array $findings, ?ReportCoverage $coverage = null, ?ExitPolicy $policy = null): int
     {
-        if ($coverage !== null && !$coverage->isComplete()) {
+        if ($coverage !== null && !$coverage->executionComplete) {
             return 4;
         }
 

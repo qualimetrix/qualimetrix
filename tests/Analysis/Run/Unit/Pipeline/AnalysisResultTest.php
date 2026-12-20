@@ -58,14 +58,14 @@ final class AnalysisResultTest extends TestCase
         $measured = $this->createResult([], filesAnalyzed: 0, filesSkipped: 1)->measured;
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage('outside successful collection');
-        $measured->withMatchedVersions([$measured->coverage->failures[0]->path->value() => 'v1']);
+        $measured->withSourceEvidence([$measured->coverage->failures[0]->path->value() => 'v1']);
     }
 
     #[Test]
     public function itDropsIndependentSourceMatchesInBothMergeOrders(): void
     {
         $left = $this->createResult([], coveragePrefix: 'left')->measured
-            ->withMatchedVersions(['left/analyzed-0.php' => 'v1']);
+            ->withSourceEvidence(['left/analyzed-0.php' => 'v1']);
         $right = $this->createResult([], coveragePrefix: 'right')->measured;
 
         self::assertSame([], $left->merge($right)->matchedVersions);

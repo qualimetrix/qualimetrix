@@ -71,7 +71,7 @@ final class FileProcessor implements FileProcessorInterface
             throw new LogicException('projectRoot must be set via setProjectRoot() before process()');
         }
 
-        $relativePath = $this->sourceReader->publishedPath($file, $this->projectRoot);
+        $relativePath = SourceReader::publishedPath($file, $this->projectRoot);
 
         $source = $this->sourceReader->read($file);
         if ($source instanceof UnreadableSource) {

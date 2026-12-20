@@ -89,7 +89,8 @@ Console/
 ├── CheckScope/
 │   ├── CheckScopeResolver.php
 │   ├── FindingProjectionOptionsResolver.php
-│   ├── ObservedProjectScopeReasons.php
+│   ├── Composer/ObservedProjectScopeReasons.php
+│   ├── Movement/MovementDemand.php
 │   ├── ProjectScopePresenter.php
 │   ├── ResolvedCheckScope.php
 │   └── ScopeWarningChecker.php

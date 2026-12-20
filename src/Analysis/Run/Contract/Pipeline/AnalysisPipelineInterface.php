@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Run\Contract\Pipeline;
 
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
+use Qualimetrix\Analysis\Run\Contract\Movement\MovementRequest;
 
 /**
  * Main entry point for code analysis.
@@ -24,5 +25,5 @@ interface AnalysisPipelineInterface
      * Optional metrics permit declaration collection only when the selected
      * rules and formulas can run without numeric measurements.
      */
-    public function analyze(RunConfiguration $configuration, MetricRequirement $requirement = MetricRequirement::Required): AnalysisResult;
+    public function analyze(RunConfiguration $configuration, MetricRequirement $requirement = MetricRequirement::Required, ?MovementRequest $movement = null): AnalysisResult;
 }

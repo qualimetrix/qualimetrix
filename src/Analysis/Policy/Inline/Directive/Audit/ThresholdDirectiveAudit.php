@@ -25,7 +25,7 @@ use Qualimetrix\Analysis\Policy\Inline\Directive\RefusedDirectives;
  * observable a `@qmx-threshold` has is the run it changes. Each authored
  * directive is removed on its own and the rules are executed again over the
  * context the run already prepared; what the two executions produced is
- * compared as a whole.
+ * compared after removing Git change events from both sides.
  *
  * The method's own assumption — that re-executing the rules on an unchanged
  * context reproduces the run — is not taken on trust. A sweep begins and ends
@@ -76,7 +76,7 @@ final readonly class ThresholdDirectiveAudit implements ThresholdDirectiveAuditI
     private ThresholdDirectiveEligibility $eligibility;
 
     public function __construct(
-        RuleConfigurationInterface $ruleConfiguration,
+        private RuleConfigurationInterface $ruleConfiguration,
         private RefusedDirectives $refused,
     ) {
         $this->eligibility = new ThresholdDirectiveEligibility($ruleConfiguration);
@@ -107,7 +107,27 @@ final readonly class ThresholdDirectiveAudit implements ThresholdDirectiveAuditI
             $judged[] = new MaskingOutcome($group, DirectiveEffect::Unmeasured, $reason, null);
         }
 
-        return self::report([...$judged, ...$this->sweep($input, $measurable)], $input->baselineResult->produced);
+        if ($judged === [] && $measurable === []) {
+            return [];
+        }
+        $produced = $this->auditable($input->baselineResult->produced);
+
+        return self::report([...$judged, ...$this->sweep($input, $measurable, $produced)], $produced);
+    }
+
+    /**
+     * @param list<Finding> $findings
+     *
+     * @return list<Finding>
+     */
+    private function auditable(array $findings): array
+    {
+        $declarations = $this->ruleConfiguration->channelUniverse()->staticDeclarations();
+
+        return array_values(array_filter(
+            $findings,
+            static fn(Finding $finding): bool => ($declarations[$finding->code] ?? null)?->isChangeEvent() !== true,
+        ));
     }
 
     /**
@@ -115,23 +135,24 @@ final readonly class ThresholdDirectiveAudit implements ThresholdDirectiveAuditI
      * the removals mean anything at all.
      *
      * @param list<AuthoredDirectiveGroup> $measurable
+     * @param list<Finding> $produced
      *
      * @return list<MaskingOutcome>
      */
-    private function sweep(ThresholdDirectiveAuditInput $input, array $measurable): array
+    private function sweep(ThresholdDirectiveAuditInput $input, array $measurable, array $produced): array
     {
         if ($measurable === []) {
             return [];
         }
 
-        $baseline = ExecutionFingerprint::of($input->baselineResult->produced);
+        $baseline = ExecutionFingerprint::of($produced);
         $this->assertReproducible($input, $baseline, 'before');
 
         $references = [];
         $effects = [];
         foreach ($measurable as $group) {
             $rule = $group->rule;
-            $references[$rule] ??= $this->reference($input, $rule, $baseline);
+            $references[$rule] ??= $this->reference($input, $rule, $baseline, $produced);
             $effects[] = $references[$rule]->compareTo(
                 ExecutionFingerprint::of($this->without($input, [$group], self::narrowedTo($input, $rule))),
             );
@@ -189,7 +210,7 @@ final readonly class ThresholdDirectiveAudit implements ThresholdDirectiveAuditI
             ));
         }
 
-        return $input->executor->execute(new AnalysisContext(
+        $result = $input->executor->execute(new AnalysisContext(
             metrics: $input->baseline->metrics,
             dependencyGraph: $input->baseline->dependencyGraph,
             namespaceTree: $input->baseline->namespaceTree,
@@ -198,7 +219,9 @@ final readonly class ThresholdDirectiveAudit implements ThresholdDirectiveAuditI
             // removed. A scope-conditioned channel that spoke in the baseline
             // and fell silent here would read as the directive's doing.
             projectScope: $input->baseline->projectScope,
-        ), $restrictToProducer)->produced;
+        ), $restrictToProducer);
+
+        return $this->auditable($result->produced);
     }
 
     /**
@@ -223,11 +246,14 @@ final readonly class ThresholdDirectiveAudit implements ThresholdDirectiveAuditI
      * Taken once per rule and reused across its directives: it is the same run
      * every time, and the sweep's whole point is to stop paying for executions
      * that answer nothing.
+     *
+     * @param list<Finding> $produced
      */
     private function reference(
         ThresholdDirectiveAuditInput $input,
         string $rule,
         ExecutionFingerprint $baseline,
+        array $produced,
     ): ExecutionFingerprint {
         if ($input->sweep === DirectiveSweepScope::Full) {
             return $baseline;
@@ -237,7 +263,7 @@ final readonly class ThresholdDirectiveAudit implements ThresholdDirectiveAuditI
         // expression that happens to spell it the same way: "both sides are
         // measured alike" has to be one decision, or it is two that can part.
         $narrowed = $this->without($input, [], self::narrowedTo($input, $rule));
-        $this->assertNarrowingChangedNothing($input, $narrowed, $rule);
+        $this->assertNarrowingChangedNothing($produced, $narrowed, $rule);
 
         return ExecutionFingerprint::of($narrowed);
     }
@@ -265,10 +291,11 @@ final readonly class ThresholdDirectiveAudit implements ThresholdDirectiveAuditI
      * while producing findings in the full run is caught rather than filtered
      * out of its own control.
      *
+     * @param list<Finding> $produced
      * @param list<Finding> $narrowed
      */
     private function assertNarrowingChangedNothing(
-        ThresholdDirectiveAuditInput $input,
+        array $produced,
         array $narrowed,
         string $rule,
     ): void {
@@ -278,7 +305,7 @@ final readonly class ThresholdDirectiveAudit implements ThresholdDirectiveAuditI
         }
 
         $expected = array_values(array_filter(
-            $input->baselineResult->produced,
+            $produced,
             static fn(Finding $finding): bool => isset($names[$finding->ruleName]),
         ));
 

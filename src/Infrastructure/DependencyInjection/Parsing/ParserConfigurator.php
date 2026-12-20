@@ -57,11 +57,13 @@ final class ParserConfigurator implements ContainerConfiguratorInterface
 
     private function registerParsers(ContainerBuilder $container): void
     {
-        $container->register(PhpFileParser::class)
+        $parser = $container->register(PhpFileParser::class, PhpFileParser::class)
             ->setArguments([
                 '$parser' => null,
                 '$logger' => new Reference(DelegatingLogger::class),
             ]);
+        // Historical batches must release the parser's last file independently of live collection.
+        $container->setDefinition('movement.previous_parser', (clone $parser)->setShared(false));
 
         $container->register(CachedFileParser::class)
             ->setArguments([

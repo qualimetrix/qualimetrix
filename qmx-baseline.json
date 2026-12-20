@@ -798,7 +798,7 @@
       {
         "channel": "health.coupling",
         "magnitudes": [
-          49.8
+          49.7
         ]
       }
     ],
@@ -918,6 +918,14 @@
         ]
       }
     ],
+    "ns:Qualimetrix\\Analysis\\Policy\\Architecture\\Movement\\Pairing": [
+      {
+        "channel": "coupling.distance",
+        "magnitudes": [
+          0.6666666666666667
+        ]
+      }
+    ],
     "ns:Qualimetrix\\Analysis\\Policy\\Architecture\\View": [
       {
         "channel": "coupling.distance",
@@ -982,6 +990,14 @@
         ]
       }
     ],
+    "ns:Qualimetrix\\Analysis\\Run\\Collection": [
+      {
+        "channel": "coupling.cbo",
+        "magnitudes": [
+          16
+        ]
+      }
+    ],
     "ns:Qualimetrix\\Analysis\\Run\\Configuration": [
       {
         "channel": "coupling.instability",
@@ -990,11 +1006,35 @@
         ]
       }
     ],
+    "ns:Qualimetrix\\Analysis\\Run\\Contract\\Collection": [
+      {
+        "channel": "coupling.cbo",
+        "magnitudes": [
+          17
+        ]
+      }
+    ],
+    "ns:Qualimetrix\\Analysis\\Run\\Discovery\\Selection": [
+      {
+        "channel": "coupling.distance",
+        "magnitudes": [
+          0.5
+        ]
+      }
+    ],
     "ns:Qualimetrix\\Analysis\\Run\\Measurement": [
       {
         "channel": "health.cohesion",
         "magnitudes": [
           40
+        ]
+      }
+    ],
+    "ns:Qualimetrix\\Analysis\\Run\\Movement": [
+      {
+        "channel": "coupling.instability",
+        "magnitudes": [
+          0.92
         ]
       }
     ],
@@ -1279,6 +1319,22 @@
         "channel": "coupling.cbo",
         "magnitudes": [
           23
+        ]
+      }
+    ],
+    "ns:Qualimetrix\\Infrastructure\\Git": [
+      {
+        "channel": "coupling.cbo",
+        "magnitudes": [
+          16
+        ]
+      }
+    ],
+    "ns:Qualimetrix\\Infrastructure\\Git\\ChangeListing": [
+      {
+        "channel": "coupling.distance",
+        "magnitudes": [
+          0.5
         ]
       }
     ],

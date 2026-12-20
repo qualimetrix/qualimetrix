@@ -24,8 +24,6 @@ use Qualimetrix\Infrastructure\Composer\ComposerAutoloadMap;
  *
  * During movement, both readers share exact placement and declaration answers.
  * Ordinary lookups use the current map directly.
- *
- * @qmx-threshold coupling.instability 0.866668 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
  */
 final readonly class DeclaredSupertypeReader implements ExternalSupertypeSourceInterface
 {

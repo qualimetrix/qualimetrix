@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Git\Comparison;
 
 use Psr\Log\LoggerInterface;
+use Qualimetrix\Analysis\Run\Contract\Movement\MovementRequest;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Git\ChangeListing\ChangedFile;
 use Qualimetrix\Infrastructure\Git\ChangeListing\NameStatusRecord;
@@ -12,7 +13,11 @@ use Qualimetrix\Infrastructure\Git\Diff\Record\DiffRecord;
 use Qualimetrix\Infrastructure\Git\GitReportOptions;
 use Qualimetrix\Reporting\FindingProjection\Contract\GitScopeRequest;
 
-/** One report's frozen listing, optional movement observation and proved patch candidates. */
+/**
+ * One report's frozen listing, optional movement observation and proved patch candidates.
+ *
+ * @qmx-threshold coupling.instability 0.800001 -- This snapshot joins the listing, movement pairs and line evidence under one endpoint identity. Separate captures could observe different revisions.
+ */
 final readonly class GitComparison
 {
     /**
@@ -56,7 +61,7 @@ final readonly class GitComparison
         return new self($root, $endpoints, $files, $pairs, $sites, $options);
     }
 
-    public function request(AbsolutePath $projectRoot): GitScopeRequest
+    public function request(AbsolutePath $projectRoot, ?MovementRequest $movement = null): GitScopeRequest
     {
         $paths = [];
         $candidates = [];
@@ -72,7 +77,14 @@ final readonly class GitComparison
             }
         }
 
-        return new GitScopeRequest($this->endpoints->scope, $projectRoot, $this->options->includeParentNamespaces, array_values($paths), $candidates);
+        return new GitScopeRequest(
+            $this->endpoints->scope,
+            $projectRoot,
+            $this->options->includeParentNamespaces,
+            array_values($paths),
+            $candidates,
+            movement: $movement,
+        );
     }
 
     private function site(ChangedFile $file, AbsolutePath $projectRoot): ?DiffRecord

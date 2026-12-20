@@ -18,6 +18,7 @@ use Qualimetrix\Analysis\Policy\Inline\Contract\DirectiveObservations;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\DirectiveAudit\DirectiveAuditInterface;
 use Qualimetrix\Analysis\Run\Contract\DirectiveAudit\DirectiveAuditReport;
+use Qualimetrix\Analysis\Run\Contract\Movement\MovementRequest;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MeasuredRunResult;
@@ -50,10 +51,10 @@ final class AnalysisPipeline implements AnalysisPipelineInterface, DirectiveAudi
         private readonly LoggerInterface $logger = new NullLogger(),
     ) {}
 
-    public function analyze(RunConfiguration $configuration, MetricRequirement $requirement = MetricRequirement::Required): AnalysisResult
+    public function analyze(RunConfiguration $configuration, MetricRequirement $requirement = MetricRequirement::Required, ?MovementRequest $movement = null): AnalysisResult
     {
         $startTime = hrtime(true);
-        [$prepared, $measuredScope] = $this->preparation->prepare($configuration, $this->demand->mode($requirement));
+        [$prepared, $measuredScope] = $this->preparation->prepare($configuration, $this->demand->mode($requirement), $movement);
         $late = $this->latePublishedResult($prepared);
         $duration = (hrtime(true) - $startTime) / 1e9;
         $this->logCompletion($prepared, $duration, \count($late['findings']));
@@ -67,7 +68,7 @@ final class AnalysisPipeline implements AnalysisPipelineInterface, DirectiveAudi
                 duration: $duration,
                 subjectCoverage: $late['subjectCoverage'],
                 metricsNotCollectedReason: $prepared->measurements->metricsNotCollectedReason(),
-            ))->withMatchedVersions($prepared->matchedVersions),
+            ))->withSourceEvidence($prepared->sourceEvidence['versions'], $prepared->sourceEvidence['movement']),
             directives: new DirectiveObservations(
                 suppressions: $prepared->suppressions,
                 thresholdOverrides: $prepared->thresholdOverrides,
@@ -75,8 +76,8 @@ final class AnalysisPipeline implements AnalysisPipelineInterface, DirectiveAudi
             ruleExecution: $prepared->ruleExecution,
             latePublished: $late['findings'],
             computedMetricEvaluation: $prepared->measurements->computedMetricEvaluation,
-            population: $prepared->discoveryPopulation->merge($late['population']),
-            populationPublication: $prepared->populationPublication,
+            population: $prepared->excludeAudit->population->merge($late['population']),
+            populationPublication: $prepared->excludeAudit->publication,
         );
     }
 
@@ -174,10 +175,10 @@ final class AnalysisPipeline implements AnalysisPipelineInterface, DirectiveAudi
             $ruleExecution->produced,
             $ruleExecution->levelActivity,
             $prepared->subjectCoverage,
-            $prepared->populationPublication,
+            $prepared->excludeAudit->publication,
         );
         return [
-            'findings' => $this->rulePublication->publishable([...$inline['findings'], ...$prepared->unmatchedExcludeFindings]),
+            'findings' => $this->rulePublication->publishable([...$inline['findings'], ...$prepared->excludeAudit->findings]),
             'population' => $inline['population'],
             'subjectCoverage' => $inline['subjectCoverage'],
         ];

@@ -35,6 +35,10 @@ final readonly class ReportFormatter
     {
         $formatter = $bound->formatter;
         $formatted = $formatter->format($report, $bound->context);
+        $movement = $report->coverage?->movementNote();
+        if ($movement !== null) {
+            $this->errorStream->writer($output)->writeln($movement, OutputInterface::OUTPUT_RAW | OutputInterface::VERBOSITY_QUIET);
+        }
         if ($formatter->publicationKind() === PublicationKind::Prose) {
             $published = ProseText::publish($formatted->body, $this->errorStream->glyphMode());
             $formatted = new FormattedReport($published->body, $formatted->escapedStrings + $published->escapedStrings);

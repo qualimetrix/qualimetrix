@@ -38,6 +38,8 @@ final class DependencyModelConfigurator implements ContainerConfiguratorInterfac
     private function registerTraversal(ContainerBuilder $container): void
     {
         $container->register(self::TRAVERSAL_PARTICIPANT_SERVICE_ID, self::TRAVERSAL_PARTICIPANT_CLASS);
+        $container->register('movement.previous_participant', self::TRAVERSAL_PARTICIPANT_CLASS)
+            ->setShared(false);
         $container->setAlias(
             DependencyTraversalParticipantInterface::class,
             self::TRAVERSAL_PARTICIPANT_SERVICE_ID,

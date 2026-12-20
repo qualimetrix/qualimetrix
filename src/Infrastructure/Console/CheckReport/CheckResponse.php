@@ -62,7 +62,7 @@ final class CheckResponse
             $projection = $this->projection->project($result, $this->input, $this->output, $scope, $options, $configuration);
             $this->session->targets()->settle();
             $report = $this->renderer->render($result, $this->input, $this->output, $scope, $projection, $options, $configuration, $format, $exitPolicy, $diagnostics, $this->namespace);
-            $this->finishProfile($result->measured->coverage->isComplete() ? 'complete' : 'incomplete');
+            $this->finishProfile($result->measured->isComplete() ? 'complete' : 'incomplete');
             $this->publication->publishReport($report, $this->input, $this->output, $this->session->targets());
             $this->session->markOutputPublished();
             return $report->exitCode;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Infrastructure\Console\CheckScope;
+namespace Qualimetrix\Infrastructure\Console\CheckScope\Composer;
 
 use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestReadState;
 use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestSnapshotControlInterface;

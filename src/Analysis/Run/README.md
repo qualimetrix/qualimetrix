@@ -28,7 +28,7 @@ Run/
 │   ├── DependencyGraph/        # graph-analysis entry point and result
 │   ├── Discovery/              # ProjectFiles and opt-in ProjectTree metadata contracts
 │   ├── DirectiveAudit/         # directive-audit entry point and report
-│   ├── Movement/               # BaseSourceInterface for previous source bytes
+│   ├── Movement/               # MovementRequest, MovementOutcome, SourceChange, SourceSide, BaseSourceInterface, ComparisonInstallInterface
 │   ├── Pipeline/               # main analysis entry point and measured/final results
 │   └── FileSetInspectionParticipantInterface.php
 ├── Collection/                 # per-file processing, DeclarationTraversal, MatchedSourceVersion and private SourceReader;
@@ -42,6 +42,7 @@ Run/
 ├── Discovery/                  # ProjectFiles, one walk/inspector and metadata queries
 │   └── Selection/              # CandidateSelection, RootCapture, RootAddresses, FileAliases, SelectionRoots and SelectedSources
 ├── ExcludeBinding/             # per-walk selector facts and audit publication
+│   └── ExcludeAuditResult.php  # findings, population and its exact publication
 ├── FileSetInspection/          # rule-selected composite
 │   ├── FileSetSourceRecheck.php
 ├── Measurement/                # repository creation and completed graph measurement
@@ -136,6 +137,19 @@ generated filter itself reads a header only). The result is one
 header; see
 [ADR 0133](../../../docs/adr/0133-removed-code-namespaces-narrow-the-suppression-namespace-audit.md).
 These types share the same inspector and ledger, without another classifier or walk.
+
+`Movement/MovementComparison` owns the install window. It retains the raw
+collection for an active Git comparison only. A trait retry closes the install
+window and resets the prepared policy before collecting survivors. An exception
+during analysis also resets the policy. Incomplete file inspection prevents
+comparison. `SourceAdmission`
+checks final versions independently of line compatibility, with `SourceFailures`
+collecting reason counts and up to five sample paths. `PreviousSources`
+traverses a verified batch with a private parser and visitor. `PreviousGraph`
+replaces changed facts before canonicalization and returns a `PreviousGraphResult`
+that distinguishes a proved empty delta from unavailable evidence.
+The window closes before rule execution. The measured outcome keeps the
+request identity for projection and cannot be merged with another run.
 
 ## Phase order
 
@@ -489,14 +503,15 @@ and whole-project verdict remain the authority. Selection does not manufacture
 complete coverage or turn a partial run into a project-wide absence statement.
 DoD preserves reset/prepare ordering, independent either-producer participants
 and zero inspection for an inactive producer. Architecture preparation consults
-`ArchitectureChannels::PRODUCERS` for forbidden edges, internal access,
+`ArchitectureChannels::HEAD_PRODUCERS` for forbidden edges, internal access,
 group cycles, declaration diagnostics and unassigned classes; each producer
-retains its own gate.
+retains its own gate. An active Git comparison also requires preparation,
+even when all head producers are disabled.
 
 ## Population transport
 
-`PreparedRun` captures the invocation's `ChannelPublication` beside its shared
-context and carries Discovery findings beside their population. Inline usage
+`PreparedRun` carries an `ExcludeAuditResult` with the invocation's
+`ChannelPublication`, discovery findings and their population. Inline usage
 audits return findings and population as one result; selection is checked before
 enumerating the native accounting rosters.
 `AnalysisResult` combines execution and late hosted populations while keeping

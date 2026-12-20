@@ -26,6 +26,8 @@ enum InertEntryReason: string
 
     case BaselineAuditChannel = 'baseline-audit-channel';
 
+    case ChangeEventChannel = 'change-event-channel';
+
     /**
      * The entry and its channel disagree about shape — magnitudes stored for
      * an `occurrence` channel, or missing for a `magnitude` one. Both
@@ -70,6 +72,7 @@ enum InertEntryReason: string
         'undeclared-channel' => 'channel is not declared by any rule',
         'level-not-declared' => 'subject level is not declared by this channel in this configuration',
         'baseline-audit-channel' => 'baseline audit findings cannot be accepted as debt',
+        'change-event-channel' => 'change events cannot be accepted as debt',
         'configuration-error-channel' => 'channel reports a configuration error, which cannot be accepted as debt',
         'shape-mismatch' => 'entry does not match the channel\'s declared shape',
         'unrecognized-mode' => 'unrecognized mode',

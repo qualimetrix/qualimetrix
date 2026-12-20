@@ -122,6 +122,7 @@ final class CoverageProjectionFormatterTest extends TestCase
     private static function assertJsonCoverage(string $output, ReportCoverage $coverage): void
     {
         $data = json_decode($output, true, 512, \JSON_THROW_ON_ERROR);
+        self::assertArrayNotHasKey('movementComparison', $data);
         self::assertSame($coverage->isComplete(), $data['coverage']['complete']);
         self::assertSame($coverage->failed, $data['coverage']['failed']);
     }

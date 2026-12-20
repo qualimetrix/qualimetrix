@@ -19,10 +19,13 @@ use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementSelection;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessorInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
+use Qualimetrix\Analysis\Run\Contract\Movement\BaseSourceInterface;
+use Qualimetrix\Analysis\Run\Contract\Movement\MovementRequest;
 use Qualimetrix\Analysis\Run\Contract\Progress\ProgressReporterInterface;
 use Qualimetrix\Analysis\Run\Measurement\RunMeasurement;
 use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
@@ -65,10 +68,12 @@ final class DeclarationPopulationTest extends TestCase
         $directory = sys_get_temp_dir() . '/qmx-retry-' . bin2hex(random_bytes(8));
         mkdir($directory);
         file_put_contents($directory . '/Broken.php', '<?php trait T {} enum Broken { use T { x as y; } }');
-        file_put_contents($directory . '/Valid.php', '<?php class Valid {}');
+        $valid = '<?php class Valid {}';
+        $version = new BlobVersion(hash('sha256', 'blob ' . \strlen($valid) . "\0" . $valid));
         try {
             $root = AbsolutePath::fromString($directory);
             foreach ([CollectionMode::Full, CollectionMode::Declarations] as $mode) {
+                file_put_contents($directory . '/Valid.php', $valid);
                 // A PHPUnit invocation history would itself retain the two arguments.
                 $probe = new class implements MeasurementAggregationInterface {
                     public MeasurementAggregationInterface $real;
@@ -92,8 +97,14 @@ final class DeclarationPopulationTest extends TestCase
                 };
                 $attempts = [];
                 $progress = self::createStub(ProgressReporterInterface::class);
-                $progress->method('start')->willReturnCallback(static function (int $total) use (&$attempts, $probe): void {
+                $progress->method('start')->willReturnCallback(static function (int $total) use (&$attempts, $probe, $directory): void {
                     $attempts[] = [$total, array_map(static fn(WeakReference $ref): bool => $ref->get() !== null, $probe->observed)];
+                    if ($total === 1) {
+                        file_put_contents($directory . '/Valid.php', "\n", \FILE_APPEND);
+                    }
+                    if (\count($attempts) === 4) {
+                        throw new LogicException('Retry interrupted before graph preparation.');
+                    }
                 });
                 $fixture = PreparedAnalysis::start($root, [$root], [
                     'only_rules' => ['architecture.layer-violation'],
@@ -109,9 +120,24 @@ final class DeclarationPopulationTest extends TestCase
                     $probe->real = $real;
                     $preparation = $fixture->container()->get(RunPreparation::class);
                     self::assertInstanceOf(RunPreparation::class, $preparation);
-                    [$run] = $preparation->prepare($fixture->prepared()->runConfiguration, $mode);
+                    $configuration = $fixture->prepared()->runConfiguration->withSourceVersions(['Valid.php' => $version]);
+                    $request = new MovementRequest(MovementSelection::Both, self::createStub(BaseSourceInterface::class), []);
+                    [$run] = $preparation->prepare($configuration, $mode, $request);
                     self::assertSame(['Broken: Unknown trait alias method x'], array_column($run->coverage->failures, 'message'));
-                    self::assertSame([[2, []], [1, [false, false]]], $attempts);
+                    self::assertSame([[2, []], [1, [false, false]]], \array_slice($attempts, 0, 2));
+                    self::assertSame([], $run->sourceEvidence['versions']);
+                    self::assertSame(['incomplete-head' => 1], $run->sourceEvidence['movement']?->status->reasons);
+                    unset($run);
+                    try {
+                        $preparation->prepare($configuration, $mode, $request);
+                        self::fail('The second retry should have been interrupted.');
+                    } catch (LogicException $exception) {
+                        self::assertSame('Retry interrupted before graph preparation.', $exception->getMessage());
+                    }
+                    self::assertSame([1, [false, false]], $attempts[3]);
+                    [$ordinary] = $preparation->prepare($configuration, $mode);
+                    self::assertNull($ordinary->sourceEvidence['movement']);
+                    self::assertSame([1, [false, false]], $attempts[5]);
                 } finally {
                     $fixture->close();
                 }
@@ -241,7 +267,7 @@ final class DeclarationPopulationTest extends TestCase
                 $logger->records = [];
                 $configuration = $fixture->prepared()->runConfiguration->withSourceVersions($index === 2 ? [] : $versions);
                 [$run] = $preparation->prepare($configuration, $mode);
-                self::assertSame($index === 2 ? [] : $expected, $run->matchedVersions);
+                self::assertSame($index === 2 ? [] : $expected, $run->sourceEvidence['versions']);
                 self::assertParallelRetry($logger);
                 self::assertSame($mode, $run->measurements->mode);
                 self::assertMixedFileNamespaces(FileNamespaceIndex::fromRepository($run->context->metrics));
@@ -327,7 +353,10 @@ final class DeclarationPopulationTest extends TestCase
         $fixture = PreparedAnalysis::start($root, $paths, [
             'include_generated' => true,
             'only_rules' => [$selection],
-            'rules' => ['architecture.unassigned-class' => ['mode' => 'warn']],
+            'rules' => [
+                'architecture.unassigned-class' => ['mode' => 'warn'],
+                ArchitectureChannels::NEW_DECLARATION => ['report_new' => true],
+            ],
             'architecture' => ['coverage' => 'error', 'layers' => [
                 ['name' => 'domain', 'patterns' => ['Fixtures\AncestryBorderSample\Domain\**']],
                 ['name' => 'infra', 'patterns' => ['Fixtures\AncestryBorderSample\Infra\**'], 'exposes' => []],
@@ -353,7 +382,13 @@ final class DeclarationPopulationTest extends TestCase
                 'architecture.*' => ArchitectureChannels::PRODUCER_RULE_NAME,
                 default => $selection,
             };
-            self::assertContains($witness, array_column($full->ruleExecution->produced, 'ruleName'));
+            if (\in_array($selection, [ArchitectureChannels::MEMBERSHIP_CHANGE, ArchitectureChannels::NEW_DECLARATION], true)) {
+                // Both producers require a Git comparison, even when explicitly selected.
+                self::assertSame([ArchitectureChannels::COVERAGE_DIAGNOSTIC_NAME], array_values(array_unique(array_column($full->ruleExecution->produced, 'ruleName'))));
+                self::assertNull($full->sourceEvidence['movement']);
+            } else {
+                self::assertContains($witness, array_column($full->ruleExecution->produced, 'ruleName'));
+            }
             self::assertTrue($full->coverage->isComplete());
             self::assertEquals($full->ruleExecution->produced, $again->ruleExecution->produced);
             self::assertNotEmpty(iterator_to_array($again->context->metrics->allCallables()));

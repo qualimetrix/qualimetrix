@@ -93,7 +93,9 @@ final class GitMembershipTest extends TestCase
 
         file_put_contents($file, "\n// unstaged\n", \FILE_APPEND);
         $mismatch = $run->run($repo, 'qmx.yaml', $baseline);
-        self::assertSame(2, $mismatch->exitCode);
+        self::assertSame(4, $mismatch->exitCode, $mismatch->stderr);
+        self::assertSame('unavailable', $mismatch->comparison['status'] ?? null);
+        self::assertSame(['current-version-mismatch' => 1], $mismatch->comparison['reasons']);
         self::assertCount(2, $mismatch->diagnostics);
         self::assertSame([], array_column($mismatch->diagnostics, 'changed'));
         self::assertStringContainsString('Changed lines could not be verified', $mismatch->stderr);
@@ -115,13 +117,14 @@ final class GitMembershipTest extends TestCase
 
         file_put_contents($file, "\n// unrelated working change\n", \FILE_APPEND);
         $different = $range->run($repo, 'qmx.yaml');
+        self::assertNull($different->comparison);
         self::assertSame($matching->findings, $different->findings);
         self::assertSame([], array_column($different->diagnostics, 'changed'));
         self::assertStringContainsString('Changed lines could not be verified', $different->stderr);
     }
 
     #[Test]
-    public function itReportsC6cAsStaleAndNewWithoutAMoveEvent(): void
+    public function itReportsC6cMovementAlongsideBothBaselineConsequences(): void
     {
         $repo = self::base('C6c');
         $run = new ControlCaseRun(report: 'git:staged', path: '.');
@@ -130,8 +133,10 @@ final class GitMembershipTest extends TestCase
 
         $result = $run->run($repo, 'qmx.yaml', $baseline);
         self::assertSame(0, $result->exitCode, $result->stderr);
-        self::assertSame([
+        self::assertSame('complete', $result->comparison['status'] ?? null);
+        self::assertEqualsCanonicalizing([
             [self::CHANNEL, 'default', 'App\Shipping\TariffPolicy', self::TARGET, 'property_type', 11],
+            ['architecture.membership-change', 'default', 'App\Shipping\TariffPolicy', null, null, 9],
         ], $result->findings);
         self::assertCount(1, $result->staleEntries);
         self::assertStringContainsString('App\Billing\TariffPolicy', $result->staleEntries[0]);
@@ -148,20 +153,86 @@ final class GitMembershipTest extends TestCase
         ], $before->findings);
 
         self::stageRename($repo, 'C7a', 'OrdersTariff.php');
-        self::assertCleanStagedReport($repo);
+        self::assertStagedReport($repo, [
+            ['architecture.membership-change', 'default', 'App\Orders\TariffPolicy', null, null, 7],
+        ]);
     }
 
     #[Test]
-    public function itReportsNothingForTheNewC7bPolicyInOrders(): void
+    public function itRetainsIndirectMovesWithoutWideningGitScope(): void
+    {
+        $repo = self::base('C7b');
+        file_put_contents($repo . '/qmx.yaml', <<<'YAML'
+            paths: [src]
+            architecture:
+              layers:
+                - name: special
+                  extends: ['App\Root']
+                - name: other
+                  patterns: ['App']
+            YAML);
+        file_put_contents($repo . '/src/Parent.php', '<?php namespace App; class Root {} class ParentType {}');
+        file_put_contents($repo . '/src/Child.php', '<?php namespace App; class Child extends ParentType { function debug() { var_dump(1); } }');
+        self::git($repo, 'add', 'src', 'qmx.yaml');
+        self::git($repo, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '--no-gpg-sign', '-qm', 'Initial hierarchy');
+        file_put_contents($repo . '/src/Parent.php', '<?php namespace App; class Root {} class ParentType extends Root {}');
+        self::git($repo, 'add', 'src/Parent.php');
+        $rules = ['architecture.membership-change', 'code-smell.debug-code'];
+        $ordinary = (new ControlCaseRun(rules: $rules))->run($repo, 'qmx.yaml');
+        self::assertNull($ordinary->comparison);
+        self::assertContains('code-smell.debug-code', array_column($ordinary->diagnostics, 'channel'));
+        foreach ([false, true] as $strict) {
+            $run = new ControlCaseRun(report: 'git:staged', rules: $rules, strict: $strict);
+            $report = $run->run($repo, 'qmx.yaml');
+            self::assertSame(0, $report->exitCode, $report->stderr);
+            self::assertSame('complete', $report->comparison['status'] ?? null);
+            self::assertEqualsCanonicalizing(['App\Child', 'App\ParentType'], array_column($report->diagnostics, 'symbol'));
+            self::assertSame([], array_column($report->diagnostics, 'changed'));
+            $rows = array_column($report->diagnostics, null, 'symbol');
+            self::assertStringContainsString('indirect change', $rows['App\Child']['message']);
+        }
+    }
+
+    #[Test]
+    public function itDistinguishesAnEmptyComparisonFromAnUnverifiableStagedRoster(): void
+    {
+        $repo = self::base('C7b');
+        $run = new ControlCaseRun(report: 'git:staged', rules: ['architecture.membership-change']);
+        $empty = $run->run($repo, 'qmx.yaml');
+        self::assertSame('complete', $empty->comparison['status'] ?? null);
+        self::assertSame([], $empty->findings);
+        foreach (range(1, 7) as $index) {
+            $path = "src/Changed$index.php";
+            file_put_contents($repo . '/' . $path, "<?php namespace App\\Orders; class Added$index {}");
+            self::git($repo, 'add', $path);
+            file_put_contents($repo . '/' . $path, "\n", \FILE_APPEND);
+        }
+        $unavailable = $run->run($repo, 'qmx.yaml');
+        self::assertSame(4, $unavailable->exitCode, $unavailable->stderr);
+        self::assertSame('unavailable', $unavailable->comparison['status'] ?? null);
+        self::assertSame(['current-version-mismatch' => 7], $unavailable->comparison['reasons']);
+        self::assertCount(5, $unavailable->comparison['samples']);
+        self::assertSame([], $unavailable->findings);
+    }
+
+    #[Test]
+    public function itReportsTheNewC7bPolicyOnlyWhenRequested(): void
     {
         $repo = self::base('C7b');
         self::assertTrue(copy(self::ROOT . 'C7b/src/OrdersTariff.php', $repo . '/src/OrdersTariff.php'));
         self::git($repo, 'add', 'src/OrdersTariff.php');
         self::assertSame("A\tsrc/OrdersTariff.php\n", self::git($repo, 'diff', '--cached', '--name-status'));
-        self::assertCleanStagedReport($repo);
+        self::assertStagedReport($repo, []);
+        file_put_contents($repo . '/qmx.yaml', "\nrules:\n  architecture.new-declaration: { report-new: true }\n", \FILE_APPEND);
+        $result = (new ControlCaseRun(report: 'git:staged', rules: ['architecture.new-declaration']))->run($repo, 'qmx.yaml');
+        self::assertSame(0, $result->exitCode, $result->stderr);
+        self::assertSame('complete', $result->comparison['status'] ?? null);
+        self::assertSame(['architecture.new-declaration'], array_column($result->diagnostics, 'channel'));
+        self::assertSame([true], array_column($result->diagnostics, 'changed'));
     }
 
-    private static function assertCleanStagedReport(string $repo): void
+    /** @param list<array{string, ?string, string, ?string, ?string, ?int}> $expected */
+    private static function assertStagedReport(string $repo, array $expected): void
     {
         $run = new ControlCaseRun(report: 'git:staged');
         $graph = $run->graph($repo, 'qmx.yaml');
@@ -171,7 +242,9 @@ final class GitMembershipTest extends TestCase
         ], array_column($graph['edges'], 'to', 'from'));
         $result = $run->run($repo, 'qmx.yaml');
         self::assertSame(0, $result->exitCode, $result->stderr);
-        self::assertSame([], $result->findings);
+        self::assertSame('complete', $result->comparison['status'] ?? null);
+        self::assertSame($expected, $result->findings);
+        self::assertSame([], array_column($result->diagnostics, 'changed'));
         self::assertSame([], $result->staleEntries);
     }
 

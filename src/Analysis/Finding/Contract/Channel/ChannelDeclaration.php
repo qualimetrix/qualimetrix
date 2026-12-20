@@ -83,7 +83,7 @@ final readonly class ChannelDeclaration
 
     /**
      * The factories require a first level or fix it to class for aggregate
-     * sites. Immutable copies preserve that non-empty list.
+     * sites and change events. Immutable copies preserve that non-empty list.
      *
      * @param array<SymbolLevel> $levels non-empty, in any order
      *
@@ -101,7 +101,22 @@ final readonly class ChannelDeclaration
         /** @var list<PopulationGate> */
         public array $populationGates = [],
     ) {
-        $this->levels = self::canonicalLevels($levels);
+        // Compare declarations in enum order, regardless of the authored order.
+        $canonical = [];
+        foreach (SymbolLevel::cases() as $case) {
+            $occurrences = \count(array_filter($levels, static fn(SymbolLevel $level): bool => $level === $case));
+            if ($occurrences > 1) {
+                throw new InvalidArgumentException(\sprintf('A channel declares the level "%s" more than once.', $case->value));
+            }
+            if ($occurrences === 1) {
+                $canonical[] = $case;
+            }
+        }
+        if ($canonical === []) {
+            throw new InvalidArgumentException('A channel must declare at least one level it reports at.');
+        }
+        $this->levels = $canonical;
+
         $indexed = [];
         foreach ($populationGates as $gate) {
             $indexed[$gate->level->value][] = $gate;
@@ -193,6 +208,24 @@ final readonly class ChannelDeclaration
         return $this->purpose === ChannelPurpose::AggregateSite;
     }
 
+    /** A change observed between two states, with no remediation debt. */
+    public static function changeEvent(): self
+    {
+        return new self(
+            null,
+            ChannelPurpose::ChangeEvent,
+            null,
+            [SymbolLevel::Class_],
+            usesProducerWarningBoundary: false,
+            readsRunEvidence: true,
+        );
+    }
+
+    public function isChangeEvent(): bool
+    {
+        return $this->purpose === ChannelPurpose::ChangeEvent;
+    }
+
     public function isProjectMagnitude(): bool
     {
         return $this->direction !== null && $this->levels === [SymbolLevel::Project];
@@ -218,6 +251,9 @@ final readonly class ChannelDeclaration
     {
         if ($this->isAggregateSite()) {
             throw new LogicException('A configuration validator cannot declare an aggregate site.');
+        }
+        if ($this->isChangeEvent()) {
+            throw new LogicException('A configuration validator cannot declare a change event.');
         }
         return new self($this->direction, ChannelPurpose::ConfigurationError, $this->judges, $this->levels, $this->description, $this->usesProducerWarningBoundary, $this->selectionRole, $this->readsRunEvidence, $this->populationGates);
     }
@@ -300,6 +336,8 @@ final readonly class ChannelDeclaration
     {
         $gates = $this->gatesFor($channel, $level);
         $index = 0;
+        // Ungated populations accept the supplied unit. All gates in a coordinate share one unit.
+        $memberUnit = $identity->unit;
         foreach ($inputs as $input) {
             $gate = $gates[$index] ?? throw new LogicException('Population inputs exceed the declared ordered gates.');
             if (!$input instanceof GateInput) {
@@ -312,68 +350,19 @@ final readonly class ChannelDeclaration
                 }
                 return ['gate' => $gate->id, 'reason' => $reason, 'dataGap' => $gate->isDataGap($input)];
             }
+            $memberUnit = $gate->unit;
             ++$index;
         }
-        $this->assertCompletedPopulation($index, $gates, $identity);
-        return null;
-    }
-
-    /** @param list<PopulationGate> $gates */
-    private function assertCompletedPopulation(int $index, array $gates, PopulationIdentity $identity): void
-    {
         if ($index !== \count($gates)) {
             throw new LogicException('Population inputs ended before the declared ordered gates.');
         }
-        if ($gates !== [] && $identity->unit !== $gates[0]->unit) {
+        if ($identity->unit !== $memberUnit) {
             throw new LogicException('Healthy population identity has the wrong declared member unit.');
         }
+        return null;
     }
 
-    /**
-     * The declared levels in {@see SymbolLevel} case order, so that two
-     * declarations of the same channel compare equal whatever order their
-     * authors wrote them in. A repeated level is refused rather than
-     * collapsed: it says the author believes the channel reports twice at one
-     * level, and that belief is wrong somewhere.
-     *
-     * @param array<SymbolLevel> $levels
-     *
-     * @return non-empty-list<SymbolLevel>
-     */
-    private static function canonicalLevels(array $levels): array
-    {
-        $canonical = [];
-
-        foreach (SymbolLevel::cases() as $case) {
-            $occurrences = \count(array_filter($levels, static fn(SymbolLevel $level): bool => $level === $case));
-
-            if ($occurrences > 1) {
-                throw new InvalidArgumentException(\sprintf(
-                    'A channel declares the level "%s" more than once.',
-                    $case->value,
-                ));
-            }
-
-            if ($occurrences === 1) {
-                $canonical[] = $case;
-            }
-        }
-
-        // Unreachable through either factory — both take a mandatory first
-        // level — but not removable: it is what makes the `non-empty-list`
-        // return type above provable, since the list is built by a loop.
-        if ($canonical === []) {
-            throw new InvalidArgumentException('A channel must declare at least one level it reports at.');
-        }
-
-        return $canonical;
-    }
-
-    /**
-     * Whether findings on this channel report a configuration mistake rather
-     * than code debt — the single question every baseline path asks before
-     * it compares anything.
-     */
+    /** Whether findings on this channel report a configuration mistake. */
     public function isConfigurationError(): bool
     {
         return $this->purpose === ChannelPurpose::ConfigurationError;

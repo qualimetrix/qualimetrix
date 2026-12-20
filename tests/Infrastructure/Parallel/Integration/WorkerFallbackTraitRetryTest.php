@@ -138,7 +138,7 @@ final class WorkerFallbackTraitRetryTest extends TestCase
             $preparation = $fixture->container()->get(RunPreparation::class);
             self::assertInstanceOf(RunPreparation::class, $preparation);
             [$run] = $preparation->prepare($fixture->prepared()->runConfiguration->withSourceVersions($versions), $mode);
-            self::assertSame($expectedMatches, $run->matchedVersions);
+            self::assertSame($expectedMatches, $run->sourceEvidence['versions']);
             return $run->coverage;
         } finally {
             $fixture->close();

@@ -4,6 +4,10 @@ Qualimetrix works with any CI system that can run PHP. This page shows how to se
 
 ## GitLab CI
 
+If you add `--report=git:origin/main..HEAD`, fetch the base and keep stderr
+and the process exit code. An empty Code Quality array can accompany exit 4
+when a [layer comparison](../usage/git-integration.md#movement) is incomplete.
+
 GitLab `cache:paths` inside the checkout cannot represent qmx's supported user-cache location. Do not point `cache.dir` into the project. Restore the external user cache only under a trusted runner uid; foreign or obsolete records are misses.
 
 GitLab has a built-in Code Quality widget that shows issues right in merge requests. Qualimetrix supports the GitLab format natively.

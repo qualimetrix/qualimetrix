@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Preparation;
 
+use LogicException;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface;
@@ -20,9 +21,11 @@ use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailure;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface;
 use Qualimetrix\Analysis\Run\Contract\Discovery\SkippedEntry;
+use Qualimetrix\Analysis\Run\Contract\Movement\MovementRequest;
 use Qualimetrix\Analysis\Run\ExcludeBinding\UnmatchedExcludeAudit;
 use Qualimetrix\Analysis\Run\InlineDirectiveRun;
 use Qualimetrix\Analysis\Run\Measurement\RunMeasurement;
+use Qualimetrix\Analysis\Run\Movement\MovementComparison;
 use Qualimetrix\Analysis\Run\RuleProducerPreparation;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\PathFactory;
@@ -32,6 +35,7 @@ use Qualimetrix\Core\Symbol\ClassNameSpelling;
 use Qualimetrix\Core\Symbol\MixedSpelling;
 use Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitCompositionFailure;
 use SplFileInfo;
+use Throwable;
 
 /**
  * Prepares one measured execution context shared by normal reporting and directive audit.
@@ -74,9 +78,10 @@ final class RunPreparation
      *
      * @return array{PreparedRun, \Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement}
      */
-    public function prepare(RunConfiguration $configuration, CollectionMode $mode = CollectionMode::Full): array
+    public function prepare(RunConfiguration $configuration, CollectionMode $mode = CollectionMode::Full, ?MovementRequest $movement = null): array
     {
         $profiler = $this->profiler;
+        $comparison = $this->requestedComparison($movement);
 
         $profiler->start('analysis', 'pipeline');
         try {
@@ -92,7 +97,7 @@ final class RunPreparation
                 $discovery->measuredScope->judgement(),
                 $populationPublication,
             );
-            $collection = $this->collectWithTraitRetry($discovery->discoveredFiles->eligibleFiles, $discovery->publishedByInput, $configuration, $mode);
+            $collection = $this->collectWithTraitRetry($discovery->discoveredFiles->eligibleFiles, $discovery->publishedByInput, $configuration, $mode, $comparison);
 
             // Phase 5: Circular dependency preparation.
             $this->ruleProducerPreparation->prepareCircularDependencies(
@@ -108,6 +113,13 @@ final class RunPreparation
                 $configuration->sourceVersions,
                 $collection->sourceOutcomes['matches'],
             );
+
+            $coverage = $discovery->coverage(
+                analyzedFiles: $collection->sourceOutcomes['files'],
+                collectionFailures: $collection->sourceOutcomes['failures'],
+                inspectionFailures: $inspection['failures'],
+            );
+            $outcome = $movement === null ? null : $comparison?->finish($movement, $configuration, $discovery, $collection, $coverage);
 
             // Phase 6.5: hand this run's inline directives to their owning
             // capability, so the rule that reports on them reads prepared state
@@ -130,15 +142,15 @@ final class RunPreparation
                 $populationPublication,
             );
             $ruleExecution = $this->executeRules($context, $unmatchedTypeWarning);
+        } catch (Throwable $failure) {
+            $this->ruleProducerPreparation->discardArchitecture();
+
+            throw $failure;
         } finally {
+            $comparison?->discard();
             $profiler->stop('analysis');
         }
 
-        $coverage = $discovery->coverage(
-            analyzedFiles: $collection->sourceOutcomes['files'],
-            collectionFailures: $collection->sourceOutcomes['failures'],
-            inspectionFailures: $inspection['failures'],
-        );
         $subjectCoverage = SubjectCoverageFacts::fromMeasured(
             $discovery->measuredScope->judgement(),
             $coverage->analyzedFiles,
@@ -160,11 +172,24 @@ final class RunPreparation
             ruleExecution: $ruleExecution,
             coverage: $coverage,
             subjectCoverage: $subjectCoverage,
-            unmatchedExcludeFindings: $this->unmatchedExcludeAudit->findings($discovery->measuredScope->judgement(), $configuration->projectRoot),
-            discoveryPopulation: $discoveryPopulation,
-            populationPublication: $populationPublication,
-            matchedVersions: $inspection['matchedVersions'],
+            excludeAudit: $this->unmatchedExcludeAudit->result(
+                $discovery->measuredScope->judgement(),
+                $configuration->projectRoot,
+                $discoveryPopulation,
+                $populationPublication,
+            ),
+            sourceEvidence: ['versions' => $inspection['matchedVersions'], 'movement' => $outcome],
         ), $discovery->measuredScope];
+    }
+
+    private function requestedComparison(?MovementRequest $movement): ?MovementComparison
+    {
+        if ($movement === null) {
+            return null;
+        }
+
+        return $this->ruleProducerPreparation->movement
+            ?? throw new LogicException('Movement comparison is not configured.');
     }
 
     private function discover(RunConfiguration $configuration): DiscoveryResult
@@ -208,13 +233,14 @@ final class RunPreparation
      * @param list<SplFileInfo> $files
      * @param array<string, RelativePath> $publishedByInput
      */
-    private function collectWithTraitRetry(array $files, array $publishedByInput, RunConfiguration $configuration, CollectionMode $mode): CollectionResult
+    private function collectWithTraitRetry(array $files, array $publishedByInput, RunConfiguration $configuration, CollectionMode $mode, ?MovementComparison $comparison): CollectionResult
     {
         $compositionFailures = [];
         while (true) {
             try {
-                return $this->collectAttempt($files, $configuration, $mode, $compositionFailures);
+                return $this->collectAttempt($files, $configuration, $mode, $compositionFailures, $comparison);
             } catch (TraitCompositionFailure $failure) {
+                $comparison?->discard();
                 $declaration = $failure->declaration;
                 if ($declaration === null) {
                     throw $failure;
@@ -246,7 +272,7 @@ final class RunPreparation
      * @param list<SplFileInfo> $files
      * @param list<FileProcessingResult> $compositionFailures
      */
-    private function collectAttempt(array $files, RunConfiguration $configuration, CollectionMode $mode, array $compositionFailures): CollectionResult
+    private function collectAttempt(array $files, RunConfiguration $configuration, CollectionMode $mode, array $compositionFailures, ?MovementComparison $comparison): CollectionResult
     {
         $repository = $this->runMeasurement->startRepository();
         $phaseStartTime = hrtime(true);
@@ -268,6 +294,7 @@ final class RunPreparation
         $this->logger->debug('Building dependency graph', [
             'dependencies' => \count($collectionResult->dependencies),
         ]);
+        $comparison?->begin($collectionResult);
         $this->profiler->start('dependency', 'pipeline');
         $graphBuild = $this->graphBuilder->build(
             $collectionResult->dependencies,
@@ -277,7 +304,7 @@ final class RunPreparation
         $this->profiler->stop('dependency');
         $this->reportMixedSpellings([...$repository->mixedSpellings(), ...$graphBuild->mixedSpellings]);
 
-        $this->ruleProducerPreparation->prepareArchitecture($graph, $this->profiler);
+        $this->ruleProducerPreparation->prepareArchitecture($graph, $this->profiler, $comparison);
 
         $filesAnalyzed = $collectionResult->filesAnalyzed;
         $sourceOutcomes = $collectionResult->sourceOutcomes($compositionFailures);

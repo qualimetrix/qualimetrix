@@ -12,7 +12,7 @@ use SplFileInfo;
 /** Reads one eligible source candidate into one immutable run snapshot. */
 final class SourceReader
 {
-    public function publishedPath(SplFileInfo $file, AbsolutePath $root): RelativePath
+    public static function publishedPath(SplFileInfo $file, AbsolutePath $root): RelativePath
     {
         return PathFactory::published(PathFactory::fromCliArgument($file->getPathname(), $root), $root);
     }

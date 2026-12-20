@@ -29,6 +29,11 @@ Wrapper around git commands for obtaining the list of changed files.
 
 `GitReportOptions` selects namespace widening and supplementary evidence.
 `GitScopeResolution` retains one `GitComparison` before collection.
+`Comparison/MovementSources` translates each local PHP side independently.
+An inbound rename retains its origin even when no old path is visible;
+a copy contributes only its destination. The same parent-only request binds
+analysis and report projection. Movement owns version expectations for all
+its destinations, including those for which it has no usable version.
 After `GitClient` resolves endpoints and translates the listing,
 `GitComparison::capture()` requests movement first, then changed lines.
 With both options off it starts no supplementary process.
