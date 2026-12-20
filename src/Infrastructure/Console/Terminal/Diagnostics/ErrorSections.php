@@ -59,13 +59,13 @@ final class ErrorSections
         $this->invocation = $channels;
     }
 
-    /** @return Closure(): bool */
+    /** @return Closure(?int=): bool */
     private function permission(): Closure
     {
         $generation = $this->generation;
         $epoch = $this->invocation->generation;
 
-        return function () use ($generation, $epoch): bool {
+        return function (?int $writeOptions = null) use ($generation, $epoch): bool {
             if ($generation !== $this->generation || $epoch !== $this->invocation->generation || !$this->invocation->diagnosticsAllowed()) {
                 return false;
             }
@@ -75,9 +75,28 @@ final class ErrorSections
             $current = AnswerChannel::observe($this->output);
             $this->invocation->check($current);
 
-            return $current->sameDiagnostics($this->boundTo) && $this->invocation->diagnosticsAllowed()
-                && ($this->boundTo->error !== null || $this->invocation->fallbackAllowed());
+            return $this->permitCurrent($current, $this->boundTo, $writeOptions);
         };
+    }
+
+    private function permitCurrent(AnswerChannel $current, AnswerChannel $bound, ?int $writeOptions): bool
+    {
+        if (!$current->sameDiagnostics($bound) || !$this->invocation->diagnosticsAllowed()) {
+            return false;
+        }
+        if ($current->shared && $writeOptions !== null && $this->visible($writeOptions)) {
+            // A named report can still succeed, but a JSON refusal would follow prose.
+            $this->invocation->protectAnswer();
+        }
+        return $bound->error !== null || $this->invocation->fallbackAllowed();
+    }
+
+    private function visible(int $options): bool
+    {
+        $mask = OutputInterface::VERBOSITY_QUIET | OutputInterface::VERBOSITY_NORMAL | OutputInterface::VERBOSITY_VERBOSE
+            | OutputInterface::VERBOSITY_VERY_VERBOSE | OutputInterface::VERBOSITY_DEBUG;
+        $verbosity = $options & $mask;
+        return ($verbosity === 0 ? OutputInterface::VERBOSITY_NORMAL : $verbosity) <= $this->diagnostics->getVerbosity();
     }
 
     public function writer(OutputInterface $output): OutputInterface

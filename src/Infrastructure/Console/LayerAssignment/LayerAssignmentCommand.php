@@ -162,6 +162,7 @@ final class LayerAssignmentCommand extends Command
     {
         $rawFormat = $input->getOption('format');
         $format = \is_string($rawFormat) ? $rawFormat : null;
+        $this->refusalPresenter->channels()->format = $format;
 
         // Malformed CLI input is a refusal (exit 3), not `Command::INVALID`.
         // Routed through the shared presenter (not a local `writeln()`) so

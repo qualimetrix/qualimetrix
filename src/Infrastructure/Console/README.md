@@ -518,7 +518,7 @@ also changes an untyped delivery failure to an internal error.
 `AnswerChannel` identifies the fallback and diagnostic streams independently
 of each other. On an option binding error, Symfony's last parsed `--output`
 value takes precedence. If parsing stopped earlier, the raw lookup sees
-the first standalone `--output` or `-o` before `--`; it cannot interpret a
+standalone occurrences of `--output` or `-o` before `--`; it cannot interpret a
 later group of short flags. An invocation protects both the original regular
 file and the replacement inode, including while post-write messages run.
 
@@ -532,6 +532,10 @@ retires unsafe progress sections without clearing the frame. It checks accessibl
 resources; opaque embedder outputs expose only logical channels. Deliberately
 merged streams can still carry prior warnings or requested profile and log
 bytes alongside the report.
+An admitted diagnostic write on a merged noninteractive stream rules out
+a subsequent JSON envelope. Decoration probes and messages filtered by
+verbosity leave the envelope available. Terminal fatals release an unused
+reservation while respecting physical blocks and committed answers.
 
 `DocumentPublication` reserves each subject before entering its producer.
 `RunTargets::writeChunks()` consumes a named document once;

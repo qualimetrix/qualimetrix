@@ -18,7 +18,7 @@ final class GlyphConsoleSection extends ConsoleSectionOutput
      * @param-out array<ConsoleSectionOutput> $sections
      *
      * @param Closure(): GlyphMode $mode
-     * @param Closure(): bool $permitted
+     * @param Closure(?int=): bool $permitted
      *
      * @qmx-ignore code-smell.boolean-argument — Symfony's native section constructor requires the decoration flag.
      */
@@ -65,7 +65,8 @@ final class GlyphConsoleSection extends ConsoleSectionOutput
     /** @qmx-ignore code-smell.boolean-argument — Overrides Symfony's required output signature. */
     protected function doWrite(string $message, bool $newline): void
     {
-        if (($this->permitted)()) {
+        // Symfony has already applied verbosity before calling doWrite.
+        if (($this->permitted)(self::VERBOSITY_QUIET)) {
             parent::doWrite(ProseText::publish($message, ($this->mode)())->body, $newline);
         }
     }

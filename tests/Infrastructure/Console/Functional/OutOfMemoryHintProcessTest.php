@@ -255,6 +255,27 @@ PHP);
     }
 
     #[Test]
+    public function itReleasesAnUnusedMergedReservationForATerminalFatal(): void
+    {
+        $script = <<<'PHP'
+require $argv[1];
+$hint = \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register();
+$diagnostics = \Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostics::around($hint);
+$output = new \Symfony\Component\Console\Output\ConsoleOutput();
+$hint->answerThrough($diagnostics->refusalPresenter, $output, 'json');
+$diagnostics->refusalPresenter->channels()->reserveDiagnostics();
+undefined_function_for_oom_test();
+PHP;
+        $run = ChildProcess::run([
+            '/bin/sh', '-c', 'exec "$@" 2>&1', 'sh',
+            \PHP_BINARY, '-d', 'xdebug.mode=off', '-r', $script, \dirname(__DIR__, 4) . '/vendor/autoload.php',
+        ]);
+        self::assertNotSame(0, $run['exitCode']);
+        self::assertStringContainsString('Fatal error:', $run['stdout']);
+        self::assertStringNotContainsString('exit_code', $run['stdout']);
+    }
+
+    #[Test]
     public function itFreezesAnInterruptedLookupOnAnUnrelatedFatal(): void
     {
         $script = <<<'PHP'

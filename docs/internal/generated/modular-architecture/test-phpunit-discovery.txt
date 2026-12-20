@@ -13902,6 +13902,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itLeavesAnUnrelatedFatalOutsideTheMemoryHint
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itProbesBeforeReleaseAndKeepsTheDecisionAcrossFormatRebinding
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itPublishesAJsonEnvelopeAfterCapturingFatalAndReleasingTargets
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itReleasesAnUnusedMergedReservationForATerminalFatal
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itReportsAControlledMemoryFatalOnStderrWithExitFour
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itRetainsKnownChannelRestrictionsWhenDiscoveryExhaustsMemory
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itUsesTheResolvedSessionFormatOnExhaustion
@@ -14004,6 +14005,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsBothChannelsSilentOnMergedInputCollision
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsConfigurationWarningsOnMergedTextOnly
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsMergedDiagnosticsAvailableForTextRefusalsAndIndependentReports
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsNamedReportRefusalsOffStreamsAlreadyUsedForDiagnostics
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsTheRefusalAndVerboseDiagnosticsOffRedirectedInputs"/dev/fd/1 over Alias.php"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsTheRefusalAndVerboseDiagnosticsOffRedirectedInputs"/dev/fd/1 over composer.json"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsTheRefusalAndVerboseDiagnosticsOffRedirectedInputs"/dev/fd/1 over qmx.yaml"
@@ -14669,6 +14671,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itChecksLatchedCancellationAfterTheLastYieldAndDuringCleanup
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itChecksTheBorrowedJsonStreamAgainstKnownInputs
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itClassifiesAnUnexpectedCleanupArgumentFailureAsInternal
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itClosesTheMergedFallbackOnlyWhenTheSectionWrites
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itClosesTheOuterAnswerBeforeAPartialSessionEnvelope
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itCommitsAnEmptyReportAcrossPresenters
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itDoesNotPublishAfterARealAmpWorkerWasInterrupted"worker SIGINT staged"

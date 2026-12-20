@@ -54,7 +54,7 @@ abstract class BaselineCommand extends Command
         $format = $this->refusalFormat($input);
 
         if ($format !== null) {
-            $this->refusalPresenter->beginInvocation();
+            $this->refusalPresenter->beginInvocation()->format = $format;
         }
         try {
             return $this->executeWithDiagnostics($input, $output, $format);

@@ -305,6 +305,27 @@ final class RunTargetSessionTest extends TestCase
     }
 
     #[Test]
+    public function itClosesTheMergedFallbackOnlyWhenTheSectionWrites(): void
+    {
+        $stream = new ErrorStream();
+        $output = new SplitStreamConsoleOutput();
+        $output->setErrorOutput(new StreamOutput($output->getStream(), decorated: true));
+        $channels = $stream->beginInvocation();
+        try {
+            $section = $stream->progressSection($output);
+            self::assertNotNull($section);
+            self::assertTrue($section->isDecorated());
+            self::assertTrue($channels->envelopeAvailable());
+            $section->writeln('progress');
+            self::assertFalse($channels->envelopeAvailable());
+            self::assertFalse($channels->started);
+            self::assertTrue($channels->diagnosticsAllowed());
+        } finally {
+            $stream->endInvocation();
+        }
+    }
+
+    #[Test]
     public function itReservesMergedOutputForTheDominantFailureUntilPublication(): void
     {
         foreach (['text', 'json'] as $format) {

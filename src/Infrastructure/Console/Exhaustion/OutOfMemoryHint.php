@@ -126,7 +126,7 @@ final class OutOfMemoryHint
     private function mayReportFatal(): bool
     {
         return ($this->originalErrorReporting & \E_ERROR) !== 0
-            && ($this->presenter?->mayReportFatal($this->output) ?? true);
+            && ($this->presenter?->prepareFatalDiagnostic($this->output) ?? true);
     }
 
     private function onShutdown(): void

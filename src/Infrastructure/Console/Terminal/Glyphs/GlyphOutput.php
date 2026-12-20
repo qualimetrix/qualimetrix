@@ -15,7 +15,7 @@ final readonly class GlyphOutput implements OutputInterface
 {
     /**
      * @param Closure(): GlyphMode $mode
-     * @param (Closure(): bool)|null $permitted
+     * @param (Closure(?int=): bool)|null $permitted
      */
     public function __construct(private OutputInterface $output, private Closure $mode, private ?Closure $permitted = null) {}
 
@@ -27,7 +27,7 @@ final readonly class GlyphOutput implements OutputInterface
     public function write(string|iterable $messages, bool $newline = false, int $options = 0): void
     {
         foreach (is_iterable($messages) ? $messages : [$messages] as $message) {
-            if ($this->permitted !== null && !($this->permitted)()) {
+            if ($this->permitted !== null && !($this->permitted)($options)) {
                 return;
             }
             $published = \is_string($message) ? ProseText::publish($message, ($this->mode)())->body : $message;

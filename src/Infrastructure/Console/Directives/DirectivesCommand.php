@@ -140,7 +140,7 @@ final class DirectivesCommand extends Command
         $rawFormat = $input->getOption('format');
         $format = \is_string($rawFormat) ? $rawFormat : null;
 
-        $this->refusalPresenter->beginInvocation();
+        $this->refusalPresenter->beginInvocation()->format = $format;
         try {
             OutputHelper::observeInputs($input, $this->refusalPresenter->channels());
             $format = CommandLineSpelling::option($input, 'format') ?? '';

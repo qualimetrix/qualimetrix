@@ -1534,6 +1534,8 @@ A symbolic link **named as a scanned path** is the one exception: `qmx check src
     errors after publication. `check` allows warnings before text, summary,
     health and GitHub reports once it knows the format.
     A shared interactive terminal still shows diagnostics.
+    With a named report, if diagnostics have already used the merged pipe
+    or file, a later refusal is text. It cannot start a clean JSON document.
     Use `--output=report.json` for a file and keep stderr separate. The shell
     can truncate a file redirected with `>` before qmx starts. Once qmx
     identifies an input, it suppresses diagnostics or fallback JSON that

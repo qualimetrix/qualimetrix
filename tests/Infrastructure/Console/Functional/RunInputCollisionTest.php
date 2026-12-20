@@ -482,6 +482,36 @@ final class RunInputCollisionTest extends TestCase
     }
 
     #[Test]
+    public function itKeepsNamedReportRefusalsOffStreamsAlreadyUsedForDiagnostics(): void
+    {
+        file_put_contents('result', 'KEEP');
+        foreach ([[], ['--format=json']] as $options) {
+            file_put_contents('qmx.yaml', "paths: [src]\n" . ($options === [] ? "format: json\n" : ''));
+            foreach (['merged', 'split', 'quiet', 'clean'] as $mode) {
+                $run = ChildProcess::run([
+                    '/bin/sh', '-c', $mode === 'split' ? 'exec "$@"' : 'exec "$@" 2>&1', 'sh',
+                    \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', 'check', 'src', '--output=result',
+                    '--report=bad', '--no-cache', '--workers=0', ...$options,
+                    ...match ($mode) {
+                        'quiet' => ['-q'],
+                        'clean' => [],
+                        default => ['-v'],
+                    },
+                ], $this->directory);
+                self::assertSame(3, $run['exitCode']);
+                self::assertSame('KEEP', file_get_contents('result'));
+                if ($mode === 'merged') {
+                    self::assertStringContainsString('Configuration loaded', $run['stdout']);
+                    self::assertStringContainsString('Invalid report scope', $run['stdout']);
+                    self::assertStringNotContainsString('exit_code', $run['stdout']);
+                } else {
+                    self::assertSame(3, json_decode($run['stdout'], true, 512, \JSON_THROW_ON_ERROR)['exit_code']);
+                }
+            }
+        }
+    }
+
+    #[Test]
     public function itKeepsMergedDiagnosticsAvailableForTextRefusalsAndIndependentReports(): void
     {
         $command = [
