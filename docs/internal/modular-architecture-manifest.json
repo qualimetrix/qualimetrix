@@ -5316,6 +5316,13 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Analysis\\Evidence\\Duplication\\Index\\IndexedSource": {
+      "path": "src/Analysis/Evidence/Duplication/Index/IndexedSource.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.Duplication",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Analysis\\Evidence\\Duplication\\Index\\PackedPosition": {
       "path": "src/Analysis/Evidence/Duplication/Index/PackedPosition.php",
       "kind": "class",
@@ -18824,11 +18831,11 @@
       "consumers": [
         {
           "owner": "Analysis.Evidence.Duplication",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Duplication\\DuplicationDetector"
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Duplication\\Index\\HashIndexBuilder"
         },
         {
           "owner": "Analysis.Evidence.Duplication",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Duplication\\Index\\HashIndexBuilder"
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Duplication\\Index\\IndexedSource"
         }
       ]
     },
@@ -20551,6 +20558,10 @@
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Duplication\\Index\\HashIndexBuilder"
         },
         {
+          "owner": "Analysis.Evidence.Duplication",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Duplication\\Index\\IndexedSource"
+        },
+        {
           "owner": "Analysis.Policy.Baseline",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\DocumentWriting\\BaselineWriter"
         },
@@ -20975,6 +20986,10 @@
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Duplication\\Index\\HashIndexBuilder"
         },
         {
+          "owner": "Analysis.Evidence.Duplication",
+          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Duplication\\Index\\IndexedSource"
+        },
+        {
           "owner": "Analysis.Policy.Baseline",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\DocumentWriting\\BaselineWriter"
         },
@@ -21029,10 +21044,6 @@
         {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\WalkedEntrySelection"
-        },
-        {
-          "owner": "Analysis.Evidence.Duplication",
-          "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Duplication\\DuplicationDetector"
         },
         {
           "owner": "Analysis.Policy.Baseline",

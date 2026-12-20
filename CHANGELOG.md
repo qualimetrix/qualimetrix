@@ -35,6 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Duplication now reports incomplete analysis (exit 4) if source bytes change between passes, preventing invalid clone locations and baseline writes.
+
 - Limited JSON and detailed reports retain the individual rank of repeated dependency sites.
 - Rule selection errors identify the command-line option that disabled the selected level.
 

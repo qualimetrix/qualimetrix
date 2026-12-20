@@ -20,12 +20,12 @@ final readonly class HashIndexBuildResult
 {
     /**
      * @param list<string> $filePaths maps fileIdx → project-relative path (identifier surface for DuplicateLocation)
-     * @param list<string> $ioPaths maps fileIdx → original path supplied by the file source for both later reads; failure reports its lexical absolute identity
+     * @param list<IndexedSource> $sources maps fileIdx → source version observed by the candidate filter
      * @param array<int, list<int>> $hashIndex candidate hash → all packed positions, pruned to hashes with 2+ occurrences
      */
     public function __construct(
         public array $filePaths,
-        public array $ioPaths,
+        public array $sources,
         public array $hashIndex,
     ) {}
 

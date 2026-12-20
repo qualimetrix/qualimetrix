@@ -25,6 +25,7 @@ Duplication/
 ├── Index/
 │   ├── HashIndexBuildResult.php
 │   ├── HashIndexBuilder.php
+│   ├── IndexedSource.php
 │   ├── PackedPosition.php
 │   └── SaturatingCandidateFilter.php
 ├── Matching/
@@ -288,7 +289,11 @@ defaults when the snapshot is absent. `min_lines`, `min_tokens` and `error` are
 positive integers with defaults 5, 70 and 50; `enabled` defaults to true. Only
 the first two admit blocks. `error` sets the per-copy severity boundary after
 admission. The rule has no local `warning`, `threshold` or `@qmx-threshold`
-override. A false read during inspection clears partial provider output and
+override. `IndexedSource` keeps the supplied path and a binary SHA-256 digest
+for each source reaching the token minimum. Candidate indexing and subsequent
+retokenization check their existing reads against those first bytes, before
+using any offsets. This adds no reads and does not freeze files before or
+after inspection. A failed read or changed source clears partial provider output and
 makes the run incomplete with exit 4; that empty result cannot prove there are
 no copies. An out-of-memory failure in the detector produces a short stderr
 hint and environment exit 4; a complete JSON report is not promised after fatal
