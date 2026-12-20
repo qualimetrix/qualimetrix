@@ -4,6 +4,7 @@ annotation.unresolved-directive#annotation.unresolved-directive	file
 annotation.unsupported-threshold#annotation.unsupported-threshold	file
 annotation.unused-directive#annotation.unused-directive	file
 architecture.circular-dependency#architecture.circular-dependency	project
+architecture.cycle-edge#architecture.cycle-edge	class
 architecture.coverage-gap#architecture.coverage-gap	project
 architecture.doubted-assignment#architecture.doubted-assignment	project
 architecture.empty-template#architecture.empty-template	project

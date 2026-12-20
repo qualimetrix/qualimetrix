@@ -12,7 +12,8 @@
         "--rule-opt=coupling.distance:max_distance_error=2"
     ],
     "channels": [
-        "architecture.circular-dependency@project"
+        "architecture.circular-dependency@project",
+        "architecture.cycle-edge@class"
     ],
     "explainSubjects": [
         "project:"

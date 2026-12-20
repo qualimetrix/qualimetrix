@@ -92,7 +92,8 @@ PHP;
     {
         $json = $this->runChild(['check', 'src', '--format=json'], 2);
         $report = json_decode($json, true, flags: \JSON_THROW_ON_ERROR);
-        self::assertSame(7, $report['summary']['violationCount']);
+        self::assertSame(9, $report['summary']['violationCount']);
+        self::assertSame(2, $report['violationsMeta']['byRule']['architecture.cycle-edge']);
         self::assertSame(2, $report['violationsMeta']['byRule']['duplication.clone']);
         self::assertStringContainsString('K%FF', $json);
         self::assertStringContainsString('K%FE', $json);

@@ -241,7 +241,9 @@ Effective/Inert against the real produced findings, while matching continues
 to exclude those banned channels and configuration errors.
 
 There are five effects: Effective, Overrun, Inert, Unmeasured and Refused.
-Unmeasured is restricted to a disabled producer or a masked threshold.
+Disabled producers, incomplete subject coverage and masked thresholds can
+leave sites unmeasured. An unmeasured suppression prevents a smaller unused
+count from being inferred for its file, including on filtered runs.
 `directives` exit 4 for incomplete analysis dominates exit 2 for a publishable
 refusal or an Inert verdict with an observable boundary; otherwise it returns 0.
 Sites remain visible when annotation publication is disabled; the exit reads
@@ -262,6 +264,11 @@ authored state and severity gate; no separate reset exists.
 produced findings and the recorded `LevelActivity`. Usage judges what rules
 produced, before report exclusions and selection, rather than re-deriving
 producer activity from configuration.
+Each evaluation indexes candidates only for requested subjects, files and
+next-line locations. Whole declarations may have findings presented in
+another file. The filter checks each candidate's selector and reach;
+overlapping directives can all receive credit. Repeated misses within
+one heavily shared key can still scan that key's entire list each time.
 `DirectiveMeasurability` judges addressed producer and subject coverage before
 that accounting. An enabled but uncovered channel takes precedence over a
 disabled producer; unknown coverage cannot establish an inert directive.

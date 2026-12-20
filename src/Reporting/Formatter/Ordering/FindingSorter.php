@@ -74,12 +74,13 @@ final class FindingSorter
     {
         $ranks = [];
         foreach ($ranked as $rank => $issue) {
-            $ranks[$issue->finding->getFingerprint()] = $rank;
+            // Repeated physical sites share a baseline fingerprint but have separate ranks.
+            $ranks[spl_object_id($issue->finding)] ??= $rank;
         }
         usort($findings, static function (Finding $a, Finding $b) use ($ranks): int {
             $comparisons = [
                 self::severityOrder($a->severity) <=> self::severityOrder($b->severity),
-                ($ranks[$a->getFingerprint()] ?? \PHP_INT_MAX) <=> ($ranks[$b->getFingerprint()] ?? \PHP_INT_MAX),
+                ($ranks[spl_object_id($a)] ?? \PHP_INT_MAX) <=> ($ranks[spl_object_id($b)] ?? \PHP_INT_MAX),
                 self::placeKey($a) <=> self::placeKey($b),
                 ($a->location->line ?? 0) <=> ($b->location->line ?? 0),
                 $a->getFingerprint() <=> $b->getFingerprint(),

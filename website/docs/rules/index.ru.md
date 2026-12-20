@@ -102,15 +102,16 @@ Qualimetrix содержит набор встроенных правил для
 
 ### Правила архитектуры
 
-| Правило                                                        | ID                                 | Что проверяет                                                    | Warning | Error     |
-| -------------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------- | ------- | --------- |
-| [Циклические зависимости](architecture.ru.md)                  | `architecture.circular-dependency` | Классы, которые зависят друг от друга по кругу                   | --      | Error     |
-| [Нарушения слоёв](architecture.ru.md)                          | `architecture.layer-violation`     | Зависимости между слоями, не разрешённые архитектурной политикой | --      | Warning   |
-| [Внутренний доступ](architecture.ru.md#internal-access)        | `architecture.internal-access`     | Разрешённые связи вне публичной поверхности цели                 | —       | Warning   |
-| [Циклы групп](architecture.ru.md#group-cycle)                  | `architecture.group-cycle`         | Открытые цели в разрешённых циклах между группами                | —       | Warning   |
-| [Вложенность](architecture.ru.md#view-refinement)              | `architecture.view-refinement`     | Диагностика вложенности от `architecture.layer-declaration`      | —       | Error     |
-| [Классы без слоя](architecture.ru.md#unassigned-class)         | `architecture.unassigned-class`    | Классы без слоя по представлениям                                | —       | Выкл.     |
-| [Диагностики объявления](architecture.ru.md#layer-declaration) | `architecture.layer-declaration`   | Критерии слоёв, покрытие и установленные эффекты объявления      | —       | По каналу |
+| Правило                                                        | ID                                 | Что проверяет                                                    | Warning | Error           |
+| -------------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------- | ------- | --------------- |
+| [Циклические зависимости](architecture.ru.md)                  | `architecture.circular-dependency` | Классы, которые зависят друг от друга по кругу                   | --      | Error / Warning |
+| [Ссылки внутри циклов классов](architecture.ru.md#cycle-edge)  | `architecture.cycle-edge`          | Каждая внутренняя ссылка по правилу циклических зависимостей     | —       | Error / Warning |
+| [Нарушения слоёв](architecture.ru.md)                          | `architecture.layer-violation`     | Зависимости между слоями, не разрешённые архитектурной политикой | --      | Warning         |
+| [Внутренний доступ](architecture.ru.md#internal-access)        | `architecture.internal-access`     | Разрешённые связи вне публичной поверхности цели                 | —       | Warning         |
+| [Циклы групп](architecture.ru.md#group-cycle)                  | `architecture.group-cycle`         | Открытые цели в разрешённых циклах между группами                | —       | Warning         |
+| [Вложенность](architecture.ru.md#view-refinement)              | `architecture.view-refinement`     | Диагностика вложенности от `architecture.layer-declaration`      | —       | Error           |
+| [Классы без слоя](architecture.ru.md#unassigned-class)         | `architecture.unassigned-class`    | Классы без слоя по представлениям                                | —       | Выкл.           |
+| [Диагностики объявления](architecture.ru.md#layer-declaration) | `architecture.layer-declaration`   | Критерии слоёв, покрытие и установленные эффекты объявления      | —       | По каналу       |
 
 [Подробнее о правилах архитектуры --&gt;](architecture.ru.md)
 

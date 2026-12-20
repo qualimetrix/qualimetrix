@@ -102,15 +102,16 @@ These rules measure how tightly your classes depend on each other. Tightly coupl
 
 ### Architecture Rules
 
-| Rule                                                               | ID                                 | What it checks                                                    | Default Warning | Default Error |
-| ------------------------------------------------------------------ | ---------------------------------- | ----------------------------------------------------------------- | --------------- | ------------- |
-| [Circular Dependencies](architecture.md)                           | `architecture.circular-dependency` | Classes that depend on each other in a loop                       | --              | Error         |
-| [Layer Violations](architecture.md)                                | `architecture.layer-violation`     | Inter-layer dependencies that violate the declared policy         | --              | Warning       |
-| [Internal access](architecture.md#internal-access)                 | `architecture.internal-access`     | Allowed dependencies outside the target public surface            | —               | Warning       |
-| [Group cycles](architecture.md#group-cycle)                        | `architecture.group-cycle`         | Public uses in allowed cycles between groups                      | —               | Warning       |
-| [View refinement](architecture.md#view-refinement)                 | `architecture.view-refinement`     | Containment diagnostic of `architecture.layer-declaration`        | —               | Error         |
-| [Unassigned classes](architecture.md#unassigned-class)             | `architecture.unassigned-class`    | Unassigned classes per view                                       | —               | Off           |
-| [Layer declaration diagnostics](architecture.md#layer-declaration) | `architecture.layer-declaration`   | Layer criteria, coverage and the observed effects of declarations | —               | Per channel   |
+| Rule                                                               | ID                                 | What it checks                                                    | Default Warning | Default Error   |
+| ------------------------------------------------------------------ | ---------------------------------- | ----------------------------------------------------------------- | --------------- | --------------- |
+| [Circular Dependencies](architecture.md)                           | `architecture.circular-dependency` | Classes that depend on each other in a loop                       | --              | Error / Warning |
+| [Class-cycle sites](architecture.md#cycle-edge)                    | `architecture.cycle-edge`          | Each internal reference reported by the circular dependency rule  | —               | Error / Warning |
+| [Layer Violations](architecture.md)                                | `architecture.layer-violation`     | Inter-layer dependencies that violate the declared policy         | --              | Warning         |
+| [Internal access](architecture.md#internal-access)                 | `architecture.internal-access`     | Allowed dependencies outside the target public surface            | —               | Warning         |
+| [Group cycles](architecture.md#group-cycle)                        | `architecture.group-cycle`         | Public uses in allowed cycles between groups                      | —               | Warning         |
+| [View refinement](architecture.md#view-refinement)                 | `architecture.view-refinement`     | Containment diagnostic of `architecture.layer-declaration`        | —               | Error           |
+| [Unassigned classes](architecture.md#unassigned-class)             | `architecture.unassigned-class`    | Unassigned classes per view                                       | —               | Off             |
+| [Layer declaration diagnostics](architecture.md#layer-declaration) | `architecture.layer-declaration`   | Layer criteria, coverage and the observed effects of declarations | —               | Per channel     |
 
 [Read more about Architecture rules --&gt;](architecture.md)
 

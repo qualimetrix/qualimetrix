@@ -1,2 +1,4 @@
 change	case	report	view	selector	reason
-introduced	group-cycle	json	format:json	{"channel":"architecture.group-cycle"}	Report each public dependency in the permitted group cycle.
+introduced	cycle	json	format:json	{"channel":"architecture.cycle-edge"}	Identify each dependency site inside a class cycle without charging additional debt.
+introduced	name-case	json	format:json	{"channel":"architecture.cycle-edge"}	Identify each dependency site inside a class cycle without charging additional debt.
+introduced	utf8-identifier	json	format:json	{"channel":"architecture.cycle-edge"}	Identify each dependency site inside a class cycle without charging additional debt.

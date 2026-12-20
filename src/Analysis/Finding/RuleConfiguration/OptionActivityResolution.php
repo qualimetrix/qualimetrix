@@ -11,6 +11,7 @@ use Qualimetrix\Analysis\Finding\Contract\Channel\OptionActivity;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
 use Qualimetrix\Analysis\Finding\Contract\EnablementDecision;
 use Qualimetrix\Analysis\Finding\Contract\Rule\HierarchicalRuleOptionsInterface;
+use Qualimetrix\Analysis\Finding\Contract\Rule\LevelGatedOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\ModeGatedOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface;
 
@@ -19,35 +20,40 @@ final class OptionActivityResolution
 {
     public static function forCell(FindingConfiguration $configuration, EnablementDecision $decision, RuleOptionsInterface $option): OptionActivity
     {
-        $path = self::path($decision, $option);
+        [$active, $path] = self::switchFor($decision, $option);
         $node = $path === [] ? null : $configuration->document->get(...$path);
         $writes = $node instanceof ResolvedWriteHistoryInterface ? $node->writes() : [];
         $last = $writes === [] ? null : $writes[\count($writes) - 1];
         return new OptionActivity(
-            self::active($decision, $option),
+            $active,
             $last === null ? null : self::authoredSwitch($last['provenance'], $last['value']),
             $last['provenance'] ?? null,
         );
     }
 
-    private static function active(EnablementDecision $decision, RuleOptionsInterface $option): bool
+    /** @return array{bool, list<string>} */
+    private static function switchFor(EnablementDecision $decision, RuleOptionsInterface $option): array
     {
-        if ($option instanceof HierarchicalRuleOptionsInterface && $decision->level !== null) {
-            return $option->isLevelEnabled($decision->level);
+        $mechanisms = (int) ($option instanceof HierarchicalRuleOptionsInterface)
+            + (int) ($option instanceof ModeGatedOptionsInterface)
+            + (int) ($option instanceof LevelGatedOptionsInterface);
+        if ($mechanisms > 1) {
+            throw new LogicException(\sprintf('Rule options for "%s" declare conflicting activity mechanisms.', $decision->producer));
         }
-        return !($option instanceof ModeGatedOptionsInterface && $option->isMuted());
-    }
-
-    /** @return list<string> */
-    private static function path(EnablementDecision $decision, RuleOptionsInterface $option): array
-    {
         if ($option instanceof ModeGatedOptionsInterface) {
-            return ['rules', $decision->producer, 'mode'];
+            return [!$option->isMuted(), ['rules', $decision->producer, 'mode']];
         }
-        if ($option instanceof HierarchicalRuleOptionsInterface && $decision->level !== null) {
-            return ['rules', $decision->producer, $decision->level->value, 'enabled'];
+        $level = $decision->level;
+        if ($level !== null && $option instanceof HierarchicalRuleOptionsInterface) {
+            return [$option->isLevelEnabled($level), ['rules', $decision->producer, $level->value, 'enabled']];
         }
-        return [];
+        if ($level !== null && $option instanceof LevelGatedOptionsInterface) {
+            $switch = $option->levelSwitch($level);
+            if ($switch !== null) {
+                return [$switch['enabled'], ['rules', $decision->producer, $switch['key']]];
+            }
+        }
+        return [true, []];
     }
 
     private static function authoredSwitch(Provenance $writer, mixed $value): string

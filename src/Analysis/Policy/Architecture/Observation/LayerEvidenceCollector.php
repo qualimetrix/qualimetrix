@@ -9,6 +9,7 @@ use LogicException;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use WeakMap;
 
@@ -49,14 +50,17 @@ final class LayerEvidenceCollector
     private function walk(AnalysisContext $context): array
     {
         $unassigned = ($this->unassignedClass)();
-        $cycles = ($this->groupCycle)()->isEnabled();
-        $edgesEnabled = $cycles || ($this->layerViolation)()->isEnabled() || ($this->internalAccess)()->isEnabled();
-        if (!$edgesEnabled && !$unassigned->isEnabled() && !($this->layerDeclaration)()->isEnabled()) {
+        $producers = array_keys(array_filter([
+            ArchitectureChannels::PRODUCER_RULE_NAME => ($this->layerViolation)()->isEnabled(),
+            ArchitectureChannels::INTERNAL_ACCESS => ($this->internalAccess)()->isEnabled(),
+            ArchitectureChannels::GROUP_CYCLE => ($this->groupCycle)()->isEnabled(),
+        ]));
+        if ($producers === [] && !$unassigned->isEnabled() && !($this->layerDeclaration)()->isEnabled()) {
             return [];
         }
         $architecture = $this->preparedArchitecture();
         $views = $architecture->all();
-        $edges = (new EdgeEvidenceWalk($architecture, $context, $cycles, $edgesEnabled))->collect();
+        $edges = (new EdgeEvidenceWalk($architecture, $context, $producers))->collect();
         if ($views === []) {
             return [];
         }

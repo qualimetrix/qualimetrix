@@ -188,7 +188,7 @@ final class SuppressionFilter implements FindingFilterInterface, AnnotationSuppr
             && $finding->location->line === $suppression->silencedLine;
     }
 
-    private static function site(string $file, Suppression $suppression): DirectiveSite
+    public static function site(string $file, Suppression $suppression): DirectiveSite
     {
         return new DirectiveSite(
             file: RelativePath::fromString($file),

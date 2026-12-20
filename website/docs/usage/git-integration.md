@@ -7,8 +7,8 @@ Git reporting keeps the selected analysis paths and limits published findings re
 `--report` filters publication after analyzing the selected paths. It does not
 promise faster collection or prove that a finding was introduced by this commit.
 Changed-file findings remain alongside relevant namespace/project results and
-declared project-scoped diagnostics, including class-cycle findings.
-Layer violations, internal access and group cycles belong to their source file.
+declared project-scoped diagnostics, including class-cycle summaries.
+Class-cycle sites (`architecture.cycle-edge`), layer violations, internal access and group cycles belong to their source file.
 
 ---
 
@@ -111,8 +111,8 @@ Non-strict mode also keeps namespace findings in changed PHP namespaces and thei
 ancestors, and location-free project findings when changed PHP files are nonempty.
 Channels declared project-scoped are kept independently of changed files in
 both modes. This currently includes `architecture.circular-dependency` cycle
-findings and project-scoped diagnostics, even in strict mode.
-`architecture.layer-violation`, `architecture.internal-access` and `architecture.group-cycle` remain only when their source file changed, in
+summaries and project-scoped diagnostics, even in strict mode.
+`architecture.cycle-edge`, `architecture.layer-violation`, `architecture.internal-access` and `architecture.group-cycle` remain only when their source file changed, in
 both modes. Changing only the target does not retain an outgoing violation.
 See the channel list and measured questions under
 [Project scope](output-formats.md#project-scope-in-every-format).
@@ -142,7 +142,7 @@ of a finding.
 
 Strict mode limits file-scoped findings to changed files and removes
 namespace/project widening. Declared project-scoped findings, including
-class cycles, remain. Layer violations, internal access and group cycles follow their source file:
+class-cycle summaries, remain. Class-cycle sites, layer violations, internal access and group cycles follow their source file:
 
 ```bash
 bin/qmx check src/ --report=git:main..HEAD --report-strict

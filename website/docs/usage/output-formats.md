@@ -161,6 +161,8 @@ refuse with exit 3 before analysis. `--top` controls the separate impact list.
 !!! note
     `--namespace` and `--class` enable detail automatically. With `--format=text`, detail replaces the compact lines.
 
+**[Class-cycle sites](../rules/architecture.md#cycle-edge).** By default, text and detailed summary group visible `architecture.cycle-edge` references by component, even when the project summary is absent. A heading adds no finding. Explicit `--group-by` overrides this grouping. JSON keeps a separate record per site.
+
 **[Group cycles](../rules/architecture.md#group-cycle) in text and summary.** Compact `text` keeps one line per finding. It gathers allowed cycles at the first visible site of each component, numbers components within the report and lists members on the first row only. Each row gives the view, direction and distinct class-pair count. Use detail for observed return paths.
 
 With `--detail`, ordinary findings (including forbidden edges) appear by file. Allowed components follow, with one heading and shared advice per component. Each site keeps its full location and any internal-access advice. The heading counts visible findings; membership and pair counts describe the whole component even under Git filtering or a cap. Grouping never adds hidden sites or changes top-issue ranking. Explicit `--group-by` (even `none`) takes precedence in both modes; explicit grouping in detail repeats the recommendation per site. JSON keeps individual records with the explanation in `recommendation`.

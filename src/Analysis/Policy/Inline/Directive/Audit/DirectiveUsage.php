@@ -15,7 +15,6 @@ use Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts;
 use Qualimetrix\Analysis\Finding\Contract\RuleConfigurationInterface;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveEffect;
-use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveSite;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveVerdict;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\Suppression;
 use Qualimetrix\Analysis\Policy\Inline\Directive\RefusedDirectives;
@@ -122,7 +121,7 @@ final class DirectiveUsage
         $verdicts = (function () use ($suppressionsByFile, $findings, $activity, $subjectCoverage, $severity, &$stale, &$unmeasured): iterable {
             foreach ($this->evaluate($suppressionsByFile, $findings, $activity, $subjectCoverage) as $pair) {
                 yield $pair['verdict'];
-                if ($pair['evidenceGap']) {
+                if ($pair['verdict']->effect === DirectiveEffect::Unmeasured) {
                     $file = $pair['verdict']->site->file;
                     $unmeasured[$file->value()] = $file;
                 } elseif ($pair['verdict']->effect === DirectiveEffect::Inert) {
@@ -135,7 +134,8 @@ final class DirectiveUsage
     }
 
     /**
-     * The findings a suppression could have silenced at all.
+     * Index only placements requested by this invocation. The filter still
+     * checks reach and selector for every candidate, including overlapping sites.
      *
      * A channel a configuration validator declares is exempt from annotation
      * suppression by the kind of thing it is, not by anyone's configuration:
@@ -159,17 +159,75 @@ final class DirectiveUsage
      * error is the opposite case: those directives are accepted, and this
      * filter is the only thing that keeps them from being called live.
      *
+     * @param array<string, list<Suppression>> $suppressionsByFile
      * @param list<Finding> $findings
      *
-     * @return list<Finding>
+     * @return array<string, list<Finding>>
      */
-    private function suppressible(array $findings): array
+    private function candidates(array $suppressionsByFile, array $findings): array
     {
-        return array_values(array_filter(
-            $findings,
-            fn(Finding $finding): bool
-                => $this->declarations->declarationFor($finding->channel())?->isConfigurationError() !== true,
-        ));
+        if ($findings === []) {
+            return [];
+        }
+        $index = self::requestedPlacements($suppressionsByFile);
+        if ($index === []) {
+            return [];
+        }
+        foreach ($findings as $finding) {
+            if ($this->declarations->declarationFor($finding->channel())?->isConfigurationError() === true) {
+                continue;
+            }
+            foreach (self::placements($finding) as $key) {
+                if (isset($index[$key])) {
+                    $index[$key][] = $finding;
+                }
+            }
+        }
+
+        return $index;
+    }
+
+    /** @return list<string> */
+    private static function placements(Finding $finding): array
+    {
+        $file = $finding->location->pathString();
+        $keys = ['s:' . $finding->subject->toCanonical(), 'f:' . $file];
+        if ($finding->location->line !== null) {
+            $keys[] = 'l:' . $finding->location->line . ':' . $file;
+        }
+
+        return $keys;
+    }
+
+    /**
+     * @param array<string, list<Suppression>> $suppressionsByFile
+     *
+     * @return array<string, list<Finding>>
+     */
+    private static function requestedPlacements(array $suppressionsByFile): array
+    {
+        $index = [];
+        foreach ($suppressionsByFile as $file => $suppressions) {
+            foreach ($suppressions as $suppression) {
+                if ($suppression->refusal === null) {
+                    $index[self::placement($file, $suppression)] = [];
+                }
+            }
+        }
+
+        return $index;
+    }
+
+    private static function placement(string $file, Suppression $suppression): string
+    {
+        // Suppression enforces mutually exclusive declaration and line bindings.
+        if ($suppression->binding !== null) {
+            return 's:' . $suppression->binding->subject->toCanonical();
+        }
+
+        return $suppression->silencedLine === null
+            ? 'f:' . $file
+            : 'l:' . $suppression->silencedLine . ':' . $file;
     }
 
     /**
@@ -182,11 +240,11 @@ final class DirectiveUsage
      * @param array<string, list<Suppression>> $suppressionsByFile
      * @param list<Finding> $findings
      *
-     * @return iterable<array{verdict: DirectiveVerdict, directive: Suppression, evidenceGap: bool}>
+     * @return iterable<array{verdict: DirectiveVerdict, directive: Suppression}>
      */
     private function evaluate(array $suppressionsByFile, array $findings, LevelActivity $activity, SubjectCoverageFacts $subjectCoverage): iterable
     {
-        $findings = $this->suppressible($findings);
+        $candidates = $this->candidates($suppressionsByFile, $findings);
 
         foreach ($suppressionsByFile as $file => $fileSuppressions) {
             foreach (self::groupByAuthoredSite($fileSuppressions) as $group) {
@@ -194,9 +252,8 @@ final class DirectiveUsage
                 if ($this->refused->suppression(RelativePath::fromString($file), $directive) !== null) {
                     continue;
                 }
-                $fired = self::anyOfTheGroupFired($file, $group, $findings);
-                $miss = $fired ? null : $this->measurability->miss($file, $group, $activity, $subjectCoverage);
-                $reason = $miss['reason'] ?? null;
+                $fired = self::anyOfTheGroupFired($file, $group, $candidates);
+                $reason = $fired ? null : $this->measurability->miss($file, $group, $activity, $subjectCoverage);
 
                 $effect = match (true) {
                     $reason !== null => DirectiveEffect::Unmeasured,
@@ -206,18 +263,11 @@ final class DirectiveUsage
 
                 yield [
                     'verdict' => new DirectiveVerdict(
-                        site: new DirectiveSite(
-                            file: RelativePath::fromString($file),
-                            line: $directive->line,
-                            form: $directive->form(),
-                            target: (string) $directive->target(),
-                            position: $directive->position,
-                        ),
+                        site: SuppressionFilter::site($file, $directive),
                         effect: $effect,
                         reason: $reason,
                     ),
                     'directive' => $directive,
-                    'evidenceGap' => $miss['evidenceGap'] ?? false,
                 ];
             }
         }
@@ -254,12 +304,16 @@ final class DirectiveUsage
      * silenced.
      *
      * @param list<Suppression> $group
-     * @param list<Finding> $findings
+     * @param array<string, list<Finding>> $candidates
      */
-    private static function anyOfTheGroupFired(string $file, array $group, array $findings): bool
+    private static function anyOfTheGroupFired(string $file, array $group, array $candidates): bool
     {
+        if ($candidates === []) {
+            return false;
+        }
         foreach ($group as $suppression) {
-            if (SuppressionFilter::suppressesAny($file, $suppression, $findings)) {
+            $matches = $candidates[self::placement($file, $suppression)] ?? [];
+            if (SuppressionFilter::suppressesAny($file, $suppression, $matches)) {
                 return true;
             }
         }

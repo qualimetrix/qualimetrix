@@ -1,0 +1,326 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 9559
++visible 2454
+@@ -29,14 +29,0 @@
+-                        },
+-                        {
+-                            "id": "architecture.cycle-edge",
+-                            "name": "Architecture Cycle Edge",
+-                            "shortDescription": {
+-                                "text": "Dependency site inside a class cycle."
+-                            },
+-                            "fullDescription": {
+-                                "text": "Dependency site inside a class cycle."
+-                            },
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+-                            "defaultConfiguration": {
+-                                "level": "warning"
+-                            }
+@@ -53,1 +39,1 @@
+-                        "text": "Circular dependency (3 classes): A \u2192 B \u2192 C \u2192 A. architecture.cycle-edge: 5 identities, 5 sites."
++                        "text": "Circular dependency (3 classes): A \u2192 B \u2192 C \u2192 A"
+@@ -61,140 +47,0 @@
+-                },
+-                {
+-                    "ruleId": "architecture.cycle-edge",
+-                    "ruleIndex": 1,
+-                    "level": "warning",
+-                    "message": {
+-                        "text": "Dependency inside a class cycle: Corpus\\Cycle\\A \u2192 Corpus\\Cycle\\B (uses as property type)"
+-                    },
+-                    "properties": {
+-                        "view": null
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.cycle-edge:declaration:class:Corpus\\Cycle\\A@src/A.php:39e7bae50b72b01b:property_type:class:Corpus\\Cycle\\B"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/A.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 7,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ]
+-                },
+-                {
+-                    "ruleId": "architecture.cycle-edge",
+-                    "ruleIndex": 1,
+-                    "level": "warning",
+-                    "message": {
+-                        "text": "Dependency inside a class cycle: Corpus\\Cycle\\B \u2192 Corpus\\Cycle\\C (uses as property type)"
+-                    },
+-                    "properties": {
+-                        "view": null
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.cycle-edge:declaration:class:Corpus\\Cycle\\B@src/B.php:5f7e62fee24b7dea:property_type:class:Corpus\\Cycle\\C"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/B.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 7,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ]
+-                },
+-                {
+-                    "ruleId": "architecture.cycle-edge",
+-                    "ruleIndex": 1,
+-                    "level": "warning",
+-                    "message": {
+-                        "text": "Dependency inside a class cycle: Corpus\\Cycle\\C \u2192 Corpus\\Cycle\\A (uses as type hint)"
+-                    },
+-                    "properties": {
+-                        "view": null
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.cycle-edge:declaration:class:Corpus\\Cycle\\C@src/C.php:663fc0cf1ef4a022:type_hint:class:Corpus\\Cycle\\A"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/C.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 12,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ]
+-                },
+-                {
+-                    "ruleId": "architecture.cycle-edge",
+-                    "ruleIndex": 1,
+-                    "level": "warning",
+-                    "message": {
+-                        "text": "Dependency inside a class cycle: Corpus\\Cycle\\C \u2192 Corpus\\Cycle\\A (instantiates)"
+-                    },
+-                    "properties": {
+-                        "view": null
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.cycle-edge:declaration:class:Corpus\\Cycle\\C@src/C.php:51b26a45254cd06b:new:class:Corpus\\Cycle\\A"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/C.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 14,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ]
+-                },
+-                {
+-                    "ruleId": "architecture.cycle-edge",
+-                    "ruleIndex": 1,
+-                    "level": "warning",
+-                    "message": {
+-                        "text": "Dependency inside a class cycle: Corpus\\Cycle\\C \u2192 Corpus\\Cycle\\B (instantiates)"
+-                    },
+-                    "properties": {
+-                        "view": null
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.cycle-edge:declaration:class:Corpus\\Cycle\\C@src/C.php:ce67fec39ab22772:new:class:Corpus\\Cycle\\B"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/C.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 14,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ]
+@@ -217,1 +63,1 @@
+-invocation-format:sarif 9559
++invocation-format:sarif 2454
+@@ -245,14 +91,0 @@
+-                        },
+-                        {
+-                            "id": "architecture.cycle-edge",
+-                            "name": "Architecture Cycle Edge",
+-                            "shortDescription": {
+-                                "text": "Dependency site inside a class cycle."
+-                            },
+-                            "fullDescription": {
+-                                "text": "Dependency site inside a class cycle."
+-                            },
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+-                            "defaultConfiguration": {
+-                                "level": "warning"
+-                            }
+@@ -269,1 +101,1 @@
+-                        "text": "Circular dependency (3 classes): A \u2192 B \u2192 C \u2192 A. architecture.cycle-edge: 5 identities, 5 sites."
++                        "text": "Circular dependency (3 classes): A \u2192 B \u2192 C \u2192 A"
+@@ -277,140 +109,0 @@
+-                },
+-                {
+-                    "ruleId": "architecture.cycle-edge",
+-                    "ruleIndex": 1,
+-                    "level": "warning",
+-                    "message": {
+-                        "text": "Dependency inside a class cycle: Corpus\\Cycle\\A \u2192 Corpus\\Cycle\\B (uses as property type)"
+-                    },
+-                    "properties": {
+-                        "view": null
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.cycle-edge:declaration:class:Corpus\\Cycle\\A@src/A.php:39e7bae50b72b01b:property_type:class:Corpus\\Cycle\\B"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/A.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 7,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ]
+-                },
+-                {
+-                    "ruleId": "architecture.cycle-edge",
+-                    "ruleIndex": 1,
+-                    "level": "warning",
+-                    "message": {
+-                        "text": "Dependency inside a class cycle: Corpus\\Cycle\\B \u2192 Corpus\\Cycle\\C (uses as property type)"
+-                    },
+-                    "properties": {
+-                        "view": null
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.cycle-edge:declaration:class:Corpus\\Cycle\\B@src/B.php:5f7e62fee24b7dea:property_type:class:Corpus\\Cycle\\C"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/B.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 7,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ]
+-                },
+-                {
+-                    "ruleId": "architecture.cycle-edge",
+-                    "ruleIndex": 1,
+-                    "level": "warning",
+-                    "message": {
+-                        "text": "Dependency inside a class cycle: Corpus\\Cycle\\C \u2192 Corpus\\Cycle\\A (uses as type hint)"
+-                    },
+-                    "properties": {
+-                        "view": null
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.cycle-edge:declaration:class:Corpus\\Cycle\\C@src/C.php:663fc0cf1ef4a022:type_hint:class:Corpus\\Cycle\\A"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/C.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 12,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ]
+-                },
+-                {
+-                    "ruleId": "architecture.cycle-edge",
+-                    "ruleIndex": 1,
+-                    "level": "warning",
+-                    "message": {
+-                        "text": "Dependency inside a class cycle: Corpus\\Cycle\\C \u2192 Corpus\\Cycle\\A (instantiates)"
+-                    },
+-                    "properties": {
+-                        "view": null
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.cycle-edge:declaration:class:Corpus\\Cycle\\C@src/C.php:51b26a45254cd06b:new:class:Corpus\\Cycle\\A"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/C.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 14,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ]
+-                },
+-                {
+-                    "ruleId": "architecture.cycle-edge",
+-                    "ruleIndex": 1,
+-                    "level": "warning",
+-                    "message": {
+-                        "text": "Dependency inside a class cycle: Corpus\\Cycle\\C \u2192 Corpus\\Cycle\\B (instantiates)"
+-                    },
+-                    "properties": {
+-                        "view": null
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.cycle-edge:declaration:class:Corpus\\Cycle\\C@src/C.php:ce67fec39ab22772:new:class:Corpus\\Cycle\\B"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/C.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 14,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ]

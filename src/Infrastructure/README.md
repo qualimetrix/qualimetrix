@@ -220,6 +220,9 @@ remain independent because configuration is keyed by producer rule name.
 - Maintains the metadata boundary without exposing executable rule instances
 
 **ChannelDeclarationCompilerPass:**
+- Accepts aggregate sites only beside their producer's primary project
+  magnitude. Their channel names must be distinct from all producers.
+  Remediation is charged once to the aggregate; its sites add zero minutes.
 - Builds Finding's channel-declaration registry in one walk over the container's
   definitions, rules and configuration validators interleaved in registration order
 - Directive-name suggestions order candidates by edit distance, then channel code;

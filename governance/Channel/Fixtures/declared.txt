@@ -84,6 +84,7 @@ annotation.unsupported-threshold - file config-error follows-addressed-rule
 annotation.unused-directive - file
 architecture.circular-dependency higher project
 architecture.coverage-gap - project config-error filter-exempt
+architecture.cycle-edge - class no-warning-boundary
 architecture.doubted-assignment - project
 architecture.empty-template - project config-error filter-exempt
 architecture.group-cycle - class

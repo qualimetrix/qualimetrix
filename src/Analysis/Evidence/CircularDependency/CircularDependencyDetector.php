@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\CircularDependency;
 
 use LogicException;
+use Qualimetrix\Analysis\Evidence\CircularDependency\Edge\InternalSites;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Core\Graph\ShortestCycle;
 use Qualimetrix\Core\Graph\StronglyConnectedComponents;
@@ -59,9 +60,11 @@ class CircularDependencyDetector
                 continue;
             }
 
+            $members = array_map($resolve, $scc);
             $cycles[] = new Cycle(
-                array_map($resolve, $scc),
+                $members,
                 array_map($resolve, $this->findPath($scc, $successors)),
+                InternalSites::collect($members, $graph, $filter),
             );
         }
 

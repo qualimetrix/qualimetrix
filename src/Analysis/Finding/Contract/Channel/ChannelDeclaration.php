@@ -25,8 +25,8 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
  * {@see ConfigurationValidatorInterface::shape()}, not repeated per channel —
  * see {@see ChannelShape}'s own docblock for why (the computed-metric family: one
  * producer, one shape, six per-channel directions). What this class carries
- * instead is `$direction` alone: non-null for every channel of a `magnitude`
- * producer, null for every channel of an `occurrence` one. Registry assembly
+ * instead is a direction for each magnitude. An aggregate's individual
+ * sites are occurrences with no direction or additional repair charge. Registry assembly
  * is what checks the two agree — see
  * {@see \Qualimetrix\Infrastructure\DependencyInjection\ChannelCatalog\ChannelDeclarationCompilerPass}.
  *
@@ -64,9 +64,9 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
  * turns out to be", because the registry is built before any finding exists
  * and could not resolve it.
  *
- * The one invariant this class still owns is {@see $configurationError}, and
- * it is **not authored**. A producer cannot claim it: the constructor is
- * private, the two public factories both yield `false`, and
+ * Registry assembly determines {@see isConfigurationError()}.
+ * A producer cannot claim it: the constructor is
+ * private, the public factories all yield `false`, and
  * {@see asConfigurationError()} is the only expression in the language that
  * yields `true`. Registry assembly calls it for the channels of a
  * {@see ConfigurationValidatorInterface} and for no others, so "these
@@ -82,23 +82,16 @@ final readonly class ChannelDeclaration
     private array $gatesByLevel;
 
     /**
-     * The constructor is private, so the only callers are the three factories
-     * below. That makes the refusal in {@see canonicalLevels()} — an empty
-     * level list — unreachable from outside the file: it is already excluded
-     * by all three factory signatures, which take a mandatory first level. It
-     * is kept as a backstop against an edit to those factories, and
-     * {@see \Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Channel\ChannelDeclarationTest}
-     * pins the signatures that make it unreachable rather than the
-     * unreachable branch itself.
+     * The factories require a first level or fix it to class for aggregate
+     * sites. Immutable copies preserve that non-empty list.
      *
-     * @param array<SymbolLevel> $levels non-empty, in any order; both factories
-     *                                   guarantee non-emptiness by arity
+     * @param array<SymbolLevel> $levels non-empty, in any order
      *
       * @qmx-threshold code-smell.constructor-overinjection 10 -- Population gates, admitted levels and judgement direction declare one channel contract and are validated as one rule-language statement.
      */
     private function __construct(
         public ?WorseDirection $direction,
-        public bool $configurationError,
+        private ChannelPurpose $purpose,
         public ?JudgedMetrics $judges,
         array $levels,
         public ?string $description = null,
@@ -128,7 +121,7 @@ final readonly class ChannelDeclaration
      */
     public static function magnitude(WorseDirection $direction, SymbolLevel $level, SymbolLevel ...$moreLevels): self
     {
-        return new self($direction, false, null, array_merge([$level], $moreLevels));
+        return new self($direction, ChannelPurpose::Independent, null, array_merge([$level], $moreLevels));
     }
 
     /**
@@ -167,7 +160,7 @@ final readonly class ChannelDeclaration
         SymbolLevel $level,
         SymbolLevel ...$moreLevels,
     ): self {
-        return new self($direction, false, $metrics, array_merge([$level], $moreLevels));
+        return new self($direction, ChannelPurpose::Independent, $metrics, array_merge([$level], $moreLevels));
     }
 
     /**
@@ -179,14 +172,37 @@ final readonly class ChannelDeclaration
      */
     public static function occurrence(SymbolLevel $level, SymbolLevel ...$moreLevels): self
     {
-        return new self(null, false, null, array_merge([$level], $moreLevels));
+        return new self(null, ChannelPurpose::Independent, null, array_merge([$level], $moreLevels));
+    }
+
+    /** One class dependency site contributing to a project-wide magnitude. */
+    public static function aggregateSite(): self
+    {
+        return new self(
+            null,
+            ChannelPurpose::AggregateSite,
+            null,
+            [SymbolLevel::Class_],
+            usesProducerWarningBoundary: false,
+            readsRunEvidence: true,
+        );
+    }
+
+    public function isAggregateSite(): bool
+    {
+        return $this->purpose === ChannelPurpose::AggregateSite;
+    }
+
+    public function isProjectMagnitude(): bool
+    {
+        return $this->direction !== null && $this->levels === [SymbolLevel::Project];
     }
 
     /**
      * The same declaration, reclassified as reporting a mistake in the
      * *configuration* rather than debt in the code.
      *
-     * The only expression that yields {@see $configurationError} `true`. A
+     * The only expression that makes {@see isConfigurationError()} true. A
      * topology test pins two things about it: production code contains exactly
      * one literal call, and no production file outside the assembly point and
      * its own documentation so much as names the method — so a call spelled
@@ -200,7 +216,10 @@ final readonly class ChannelDeclaration
      */
     public function asConfigurationError(): self
     {
-        return new self($this->direction, true, $this->judges, $this->levels, $this->description, $this->usesProducerWarningBoundary, $this->selectionRole, $this->readsRunEvidence, $this->populationGates);
+        if ($this->isAggregateSite()) {
+            throw new LogicException('A configuration validator cannot declare an aggregate site.');
+        }
+        return new self($this->direction, ChannelPurpose::ConfigurationError, $this->judges, $this->levels, $this->description, $this->usesProducerWarningBoundary, $this->selectionRole, $this->readsRunEvidence, $this->populationGates);
     }
 
     /**
@@ -220,23 +239,23 @@ final readonly class ChannelDeclaration
             throw new InvalidArgumentException('A channel description must not be blank.');
         }
 
-        return new self($this->direction, $this->configurationError, $this->judges, $this->levels, $description, $this->usesProducerWarningBoundary, $this->selectionRole, $this->readsRunEvidence, $this->populationGates);
+        return new self($this->direction, $this->purpose, $this->judges, $this->levels, $description, $this->usesProducerWarningBoundary, $this->selectionRole, $this->readsRunEvidence, $this->populationGates);
     }
 
     public function withoutConfiguredWarningBoundary(): self
     {
-        return new self($this->direction, $this->configurationError, $this->judges, $this->levels, $this->description, false, $this->selectionRole, $this->readsRunEvidence, $this->populationGates);
+        return new self($this->direction, $this->purpose, $this->judges, $this->levels, $this->description, false, $this->selectionRole, $this->readsRunEvidence, $this->populationGates);
     }
 
     public function selectedAs(ChannelSelectionRole $role): self
     {
-        return new self($this->direction, $this->configurationError, $this->judges, $this->levels, $this->description, $this->usesProducerWarningBoundary, $role, $this->readsRunEvidence, $this->populationGates);
+        return new self($this->direction, $this->purpose, $this->judges, $this->levels, $this->description, $this->usesProducerWarningBoundary, $role, $this->readsRunEvidence, $this->populationGates);
     }
 
     /** A channel without catalog judges may state that its evidence depends on the run. */
     public function readingRunEvidence(): self
     {
-        return new self($this->direction, $this->configurationError, $this->judges, $this->levels, $this->description, $this->usesProducerWarningBoundary, $this->selectionRole, true, $this->populationGates);
+        return new self($this->direction, $this->purpose, $this->judges, $this->levels, $this->description, $this->usesProducerWarningBoundary, $this->selectionRole, true, $this->populationGates);
     }
 
     public function withGates(PopulationGate ...$gates): self
@@ -255,7 +274,7 @@ final readonly class ChannelDeclaration
             $units[$coordinate] = $gate->unit;
             $seen[$key] = true;
         }
-        return new self($this->direction, $this->configurationError, $this->judges, $this->levels, $this->description, $this->usesProducerWarningBoundary, $this->selectionRole, $this->readsRunEvidence, array_values($gates));
+        return new self($this->direction, $this->purpose, $this->judges, $this->levels, $this->description, $this->usesProducerWarningBoundary, $this->selectionRole, $this->readsRunEvidence, array_values($gates));
     }
 
     /** @return list<PopulationGate> */
@@ -357,7 +376,7 @@ final readonly class ChannelDeclaration
      */
     public function isConfigurationError(): bool
     {
-        return $this->configurationError;
+        return $this->purpose === ChannelPurpose::ConfigurationError;
     }
 
     /**

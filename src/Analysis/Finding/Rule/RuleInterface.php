@@ -17,16 +17,15 @@ interface RuleInterface extends RuleDefinitionInterface
     public function getName(): string;
 
     /**
-     * What every channel this rule declares means for baseline purposes
-     * (ADR 0031 / {@see ChannelShape}) — one answer for the whole rule, not
-     * per channel.
+     * Baseline shape of the rule's independent channels. Sites detailing
+     * a project magnitude are always counted as occurrences.
      *
      * Read by {@see \Qualimetrix\Infrastructure\DependencyInjection\ChannelCatalog\ChannelDeclarationCompilerPass}
      * via a plain static call, the same way it already reads
      * {@see RuleDefinitionInterface::getOptionsClass()} — no instantiation, a
      * rule may take constructor dependencies beyond its Options object.
      * Assembly refuses a rule whose declared shape disagrees with whether its
-     * own channels carry a {@see \Qualimetrix\Core\Observation\WorseDirection},
+     * independent channels carry a {@see \Qualimetrix\Core\Observation\WorseDirection},
      * and refuses a validator sharing this rule's name that declares a
      * different shape.
      */

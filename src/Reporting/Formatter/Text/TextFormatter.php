@@ -148,14 +148,16 @@ final class TextFormatter implements FormatterInterface
         }
 
         $message = PublishedFinding::interchangeMessage($finding);
+        $label = $cycle->label();
+        $suffix = $label === '' ? '' : ' ' . $label;
         $key = $cycle->groupingKey();
         if ($key === null) {
-            return $message . ' ' . $cycle->label();
+            return $message . $suffix;
         }
 
         $first = !isset($components[$key]);
         $components[$key] ??= \count($components) + 1;
-        return \sprintf('%s [cycle %d] %s', $message, $components[$key], $cycle->label())
+        return \sprintf('%s [cycle %d]', $message, $components[$key]) . $suffix
             . ($first ? ' ' . $cycle->heading() : '');
     }
 

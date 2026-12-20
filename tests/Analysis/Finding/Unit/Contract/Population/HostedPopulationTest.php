@@ -115,7 +115,7 @@ final class HostedPopulationTest extends TestCase
         self::assertSame(2, $result['population']->judgedCount());
         self::assertSame(1, $result['population']->unjudgedCount());
         self::assertSame('directive-site', $result['population']->abstentions()[0]->unit);
-        self::assertSame([], $result['unmeasuredFiles'], 'Producer disablement is not a channel evidence gap.');
+        self::assertEquals([$file], $result['unmeasuredFiles'], 'A disabled producer leaves the file count incomplete.');
         $disabled = $usage->usageResult([$file->value() => $directives], [$finding], \Qualimetrix\Analysis\Finding\Contract\Severity::Warning, \Qualimetrix\Analysis\Finding\Contract\Channel\LevelActivity::empty(), $coverage, self::publication(\Qualimetrix\Analysis\Policy\Inline\Directive\UnusedDirectiveRule::NAME, $declarations, false));
         self::assertSame([], $disabled['findings']);
         self::assertSame([], $disabled['unmeasuredFiles']);

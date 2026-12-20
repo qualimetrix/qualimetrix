@@ -1,0 +1,4 @@
+kind	key	subject	from	to
+field	message	case:cycle|format:json|record:{"channel":"architecture.circular-dependency","subject":"project:","occurrence":"da1273e2c84b95e4","edge":null}	"Circular dependency (3 classes): A → B → C → A"	"Circular dependency (3 classes): A → B → C → A. architecture.cycle-edge: 5 identities, 5 sites."
+field	message	case:name-case|format:json|record:{"channel":"architecture.circular-dependency","subject":"project:","occurrence":"34ffeefbc4bca8d6","edge":null}	"Circular dependency (2 classes): B → FOO → B"	"Circular dependency (2 classes): B → FOO → B. architecture.cycle-edge: 4 identities, 4 sites."
+field	message	case:utf8-identifier|format:json|record:{"channel":"architecture.circular-dependency","subject":"project:","occurrence":"449e174e1262085b","edge":null}	"Circular dependency (2 classes): K%FE → K%FF → K%FE"	"Circular dependency (2 classes): K%FE → K%FF → K%FE. architecture.cycle-edge: 2 identities, 2 sites."

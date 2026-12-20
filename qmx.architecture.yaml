@@ -129,6 +129,9 @@ architecture:
         - 'Qualimetrix\Analysis\Evidence\CircularDependency\CycleEdgeFilter'
         - 'Qualimetrix\Analysis\Evidence\CircularDependency\CycleFinding'
         - 'Qualimetrix\Analysis\Evidence\CircularDependency\CycleMemberLabels'
+        - 'Qualimetrix\Analysis\Evidence\CircularDependency\Edge\InternalSites'
+        - 'Qualimetrix\Analysis\Evidence\CircularDependency\Edge\SiteExplanation'
+        - 'Qualimetrix\Analysis\Evidence\CircularDependency\Edge\SiteFinding'
     - name: analysis-evidence-codesmell
       patterns:
         - 'Qualimetrix\Analysis\Evidence\CodeSmell\AbstractCodeSmellRule'
@@ -605,6 +608,7 @@ architecture:
         - 'Qualimetrix\Analysis\Finding\Contract\Channel\ChannelPresentation'
         - 'Qualimetrix\Analysis\Finding\Contract\Channel\ChannelPresentationInterface'
         - 'Qualimetrix\Analysis\Finding\Contract\Channel\ChannelPublication'
+        - 'Qualimetrix\Analysis\Finding\Contract\Channel\ChannelPurpose'
         - 'Qualimetrix\Analysis\Finding\Contract\Channel\ChannelSelectionRole'
         - 'Qualimetrix\Analysis\Finding\Contract\Channel\ChannelShape'
         - 'Qualimetrix\Analysis\Finding\Contract\Channel\ChannelUniverseInterface'
@@ -676,6 +680,7 @@ architecture:
         - 'Qualimetrix\Analysis\Finding\Contract\Rule\HierarchicalRuleInterface'
         - 'Qualimetrix\Analysis\Finding\Contract\Rule\HierarchicalRuleOptionsInterface'
         - 'Qualimetrix\Analysis\Finding\Contract\Rule\IntegerThresholdOptionsTrait'
+        - 'Qualimetrix\Analysis\Finding\Contract\Rule\LevelGatedOptionsInterface'
         - 'Qualimetrix\Analysis\Finding\Contract\Rule\LevelOptionsInterface'
         - 'Qualimetrix\Analysis\Finding\Contract\Rule\MaximumThresholdOptionsTrait'
         - 'Qualimetrix\Analysis\Finding\Contract\Rule\ModeGatedOptionsInterface'
