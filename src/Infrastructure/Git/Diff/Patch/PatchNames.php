@@ -24,7 +24,7 @@ final readonly class PatchNames
 
     public static function quote(string $name): string
     {
-        $escaped = addcslashes($name, "\000..\037\"\\\177..\377");
+        $escaped = addcslashes($name, "\000..\037\"\\\177.." . \chr(255));
 
         return $name === $escaped ? $name : '"' . $escaped . '"';
     }

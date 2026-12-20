@@ -184,7 +184,7 @@ final class JsonFormatter implements FormatterInterface, FormatOptionKeysInterfa
         foreach ($issues as $rank => $issue) {
             $finding = $issue->finding;
             $record = $this->findingSection->formatFinding($finding, $context, $report->fileNamespaces);
-            $ranked = [
+            $result[] = [
                 'rank' => $rank + 1,
                 'impactScore' => round($issue->impactScore, 2),
                 'coupling.class-rank-share' => $issue->classRankShare !== null ? round($issue->classRankShare, 4) : null,
@@ -192,9 +192,8 @@ final class JsonFormatter implements FormatterInterface, FormatOptionKeysInterfa
                 ...$record,
             ];
             if ($report->selection->changedSites->contains($finding)) {
-                $ranked['changed'] = true;
+                $result[array_key_last($result)]['changed'] = true;
             }
-            $result[] = $ranked;
         }
 
         return $result;
