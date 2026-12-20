@@ -43,7 +43,13 @@ final class ArchitectureChannels
     /** Producers whose findings need only graph, declaration and source-control evidence. */
     public const array GRAPH_ONLY_PRODUCERS = self::PRODUCERS;
 
-    /** @var list<string> An uncertain transition can hide a return path anywhere in the graph. */
+    /**
+     * An uncertain transition can hide a return path anywhere in the graph.
+     * This list governs evidence completeness. The edge walk and tally still
+     * select the producers and graphs needed by each view.
+     *
+     * @var list<string>
+     */
     public const array RETURN_PATH_CHANNELS = [self::GROUP_CYCLE];
 
     /** @var list<string> Channels exempt from path and namespace suppression. */

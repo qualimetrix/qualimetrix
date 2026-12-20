@@ -40,7 +40,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
  * name => documentation page map and injects it into
  * {@see ChannelPresentationView}, the composing service that joins a
  * channel to its display text and to its producer's declared page, and the
- * rule name => remediation minutes map into
+ * map from rule names and static channel codes to remediation minutes into
  * {@see RemediationTimeRegistry}, which no longer keeps that fact itself.
  *
  * Six facts are read off each rule class, none of which instantiates it: its

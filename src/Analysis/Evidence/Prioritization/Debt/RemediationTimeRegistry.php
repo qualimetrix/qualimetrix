@@ -10,7 +10,7 @@ use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleRemediationMinutesReader;
 
 /**
- * Registry of estimated remediation times (in minutes) per rule.
+ * Estimated remediation times in minutes by rule name and static channel code.
  *
  * Base times represent the average effort for a typical finding. When a finding
  * carries metricValue and threshold, the time is scaled by how far the metric
@@ -81,19 +81,16 @@ final class RemediationTimeRegistry
     }
 
     /**
-     * Returns the estimated remediation time in minutes for a specific finding.
+     * Validates the reported rule name, then uses the compiled channel price
+     * (including zero for aggregate sites). Runtime channels inherit the rule price.
      *
-     * When the finding carries metricValue and threshold, the base time is scaled
-     * by the natural log of the overshoot ratio: base * max(1, ln(value / threshold)).
-     * This means minor overshoots get ~base time, while extreme findings get much more.
-     *
-     * Falls back to the flat base time when metricValue or threshold is missing.
+     * When the channel supplies a direction and the finding has a value and
+     * threshold, scale by max(1, ln(overshoot ratio)). Otherwise use the flat price.
      */
     public function getMinutesForFinding(Finding $finding): int
     {
         $base = $this->getBaseMinutes($finding->ruleName);
         if ($finding->code !== $finding->ruleName) {
-            // A site costs zero even under its aggregate's name. Runtime channels inherit the rule price.
             $base = $this->minutesByRule[$finding->code] ?? $base;
         }
         $ratio = $this->overshootRatio($finding);
