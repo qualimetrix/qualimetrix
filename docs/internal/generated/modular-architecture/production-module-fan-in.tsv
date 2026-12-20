@@ -152,7 +152,7 @@ Qualimetrix\Analysis\Finding\Contract\Filter\FindingNamespace	Analysis.Finding	1
 Qualimetrix\Analysis\Finding\Contract\Filter\NamespaceExclusionFilter	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Filter\PathExclusionFilter	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Filter\PredicateFilterStage	Analysis.Finding	2	1
-Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	89	18
+Qualimetrix\Analysis\Finding\Contract\Finding	Analysis.Finding	88	18
 Qualimetrix\Analysis\Finding\Contract\GlobalValueWriters	Analysis.Finding	2	1
 Qualimetrix\Analysis\Finding\Contract\Location	Analysis.Finding	47	16
 Qualimetrix\Analysis\Finding\Contract\OccurrenceKey	Analysis.Finding	27	9
