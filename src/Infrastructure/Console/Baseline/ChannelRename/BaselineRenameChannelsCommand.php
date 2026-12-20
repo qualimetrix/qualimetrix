@@ -6,8 +6,8 @@ namespace Qualimetrix\Infrastructure\Console\Baseline\ChannelRename;
 
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Policy\Baseline\ChannelRename\BaselineChannelRenamer;
-
 use Qualimetrix\Analysis\Policy\Baseline\ChannelRename\ChannelRenameMap;
+
 use Qualimetrix\Analysis\Policy\Baseline\ChannelRename\ChannelRenameRefusal;
 use Qualimetrix\Analysis\Policy\Baseline\ChannelRename\ChannelRenameReport;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\BaselineDocument;
@@ -16,7 +16,6 @@ use Qualimetrix\Infrastructure\Console\Baseline\BaselineCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineCommandDefinition;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Symfony\Component\Console\Attribute\AsCommand;
-use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -53,14 +52,9 @@ final class BaselineRenameChannelsCommand extends BaselineCommand
 
     protected function configure(): void
     {
-        BaselineCommandDefinition::addBaselineFileArgument($this, 'Path of the baseline file to carry');
+        BaselineCommandDefinition::addChannelRenameInputs($this);
 
         $this
-            ->addArgument(
-                'map',
-                InputArgument::REQUIRED,
-                'Path of the tab-separated rename map (columns: old, new, reason)',
-            )
             ->addOption(
                 'format',
                 null,
@@ -115,7 +109,11 @@ final class BaselineRenameChannelsCommand extends BaselineCommand
         $map = self::loadMap($mapPath);
         $report = $this->carryBaseline($document, $map);
 
-        ChannelRenameReporter::report($report, $format, $output);
+        if ($format === 'json') {
+            ChannelRenameReporter::reportAsJson($report, $output, $this->refusalPresenter->channels());
+        } else {
+            ChannelRenameReporter::reportAsText($report, $output);
+        }
 
         return self::SUCCESS;
     }

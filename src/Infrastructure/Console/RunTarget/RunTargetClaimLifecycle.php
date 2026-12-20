@@ -8,8 +8,10 @@ use Closure;
 use LogicException;
 use Qualimetrix\Core\FileTarget\FileTargetFailure;
 use Qualimetrix\Core\FileTarget\Resolution\ResolvedTarget;
+use Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint;
+use Qualimetrix\Infrastructure\Console\Publication\ProcessStreams;
+use Qualimetrix\Infrastructure\Console\Publication\StagedSignalGuard;
 use Qualimetrix\Infrastructure\Console\Refusal\FileTargetRefusal;
-use Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint;
 use Qualimetrix\Infrastructure\Logging\Contract\LoggerFactoryInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Throwable;
@@ -25,7 +27,6 @@ final class RunTargetClaimLifecycle
     private ?int $lastSignal = null;
 
     private ?Closure $removeExhaustion = null;
-    private ?Closure $irreversible = null;
     private ?DocumentPublication $publication = null;
     private bool $released = false;
 
@@ -34,10 +35,8 @@ final class RunTargetClaimLifecycle
         $this->targets = new ClaimedTargets();
     }
 
-    /** @param Closure(): void $notify */
-    public function onIrreversible(Closure $notify): void
+    public function beginSession(): void
     {
-        $this->irreversible = $notify;
         $this->released = false;
         $this->lastSignal = null;
     }
@@ -52,7 +51,8 @@ final class RunTargetClaimLifecycle
             fn(): bool => $this->targets->outputAttempted(),
         );
         $this->signals = StagedSignalGuard::start();
-        $this->targets->claim($judged, $hasStandardOutputReport);
+        $this->targets->claim($judged);
+        $this->targets->verify(TargetAccess::identities($judged), $hasStandardOutputReport ? ProcessStreams::identity(1) : null);
     }
 
     /** @param array<string, ResolvedTarget> $judged */
@@ -66,7 +66,6 @@ final class RunTargetClaimLifecycle
         $this->publication = new DocumentPublication(
             $subjects,
             $this->signals,
-            $this->irreversible ?? $this->memoryHint->suppressEnvelope(...),
             $inputs,
             $this->targets,
         );
@@ -155,7 +154,6 @@ final class RunTargetClaimLifecycle
             $this->lastSignal = $guard?->interruptedSignal();
             $this->signals = null;
             $this->publication = null;
-            $this->irreversible = null;
             $this->removeExhaustion?->__invoke();
             $this->removeExhaustion = null;
         }

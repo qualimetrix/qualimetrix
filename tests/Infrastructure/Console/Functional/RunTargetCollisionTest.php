@@ -163,7 +163,7 @@ final class RunTargetCollisionTest extends TestCase
 require $argv[1];
 $targets = new \Qualimetrix\Infrastructure\Console\RunTarget\RunTargets(
     new \Qualimetrix\Infrastructure\Logging\LoggerFactory(),
-    \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register(),
+    \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register(),
 );
 $fd = (int) $argv[2];
 if ($argv[3] === 'redirect') {
@@ -175,7 +175,7 @@ if ($argv[3] === 'redirect') {
     if ($fd === 3) {
         // PHP startup can already own fd 3. Locate the descriptor we can close.
         $source = \Qualimetrix\Core\FileTarget\FileIdentity::fromStat(fstat($previous));
-        while ($fd < 64 && \Qualimetrix\Infrastructure\Console\RunTarget\ProcessStreams::identity($fd)?->sameAs($source) !== true) {
+        while ($fd < 64 && \Qualimetrix\Infrastructure\Console\Publication\ProcessStreams::identity($fd)?->sameAs($source) !== true) {
             ++$fd;
         }
         if ($fd === 64) {
@@ -189,7 +189,7 @@ if (isset($previous)) {
     // The next open reuses the lowest available descriptor.
     fclose($previous);
     $baseline = fopen('baseline.json', 'r');
-    $actual = \Qualimetrix\Infrastructure\Console\RunTarget\ProcessStreams::identity($fd);
+    $actual = \Qualimetrix\Infrastructure\Console\Publication\ProcessStreams::identity($fd);
     if ($actual?->sameAs(\Qualimetrix\Core\FileTarget\FileIdentity::fromStat(fstat($baseline))) !== true) {
         exit(6);
     }

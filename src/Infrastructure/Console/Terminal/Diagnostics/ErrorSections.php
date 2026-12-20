@@ -6,8 +6,10 @@ namespace Qualimetrix\Infrastructure\Console\Terminal\Diagnostics;
 
 use Closure;
 use LogicException;
-use Qualimetrix\Infrastructure\Console\Refusal\AnswerChannel;
+use Qualimetrix\Infrastructure\Console\Publication\AnswerChannel;
+use Qualimetrix\Infrastructure\Console\Publication\InvocationChannels;
 use Qualimetrix\Infrastructure\Console\Terminal\Glyphs\GlyphConsoleSection;
+use Qualimetrix\Infrastructure\Console\Terminal\Glyphs\GlyphOutput;
 use Qualimetrix\Reporting\Formatter\Prose\GlyphMode;
 use Symfony\Component\Console\Output\ConsoleSectionOutput;
 use Symfony\Component\Console\Output\NullOutput;
@@ -23,16 +25,15 @@ final class ErrorSections
     private OutputInterface $diagnostics;
     private ?StreamOutput $sectionable = null;
     private ?ConsoleSectionOutput $progress = null;
-    private bool $blocked = false;
-    private bool $reserved = false;
-    private bool $terminal = false;
-    private bool $separateOnly = false;
+    public private(set) InvocationChannels $invocation;
+    private ?OutputInterface $output = null;
+    private int $boundGeneration = 0;
     private int $generation = 0;
-    private ?Closure $recheck = null;
 
     /** @param Closure(): GlyphMode $glyphMode */
     public function __construct(private readonly Closure $glyphMode)
     {
+        $this->invocation = new InvocationChannels();
         $this->diagnostics = new NullOutput();
     }
 
@@ -46,79 +47,62 @@ final class ErrorSections
         }
         $this->sections = [];
         $this->boundTo = null;
+        $this->output = null;
         $this->diagnostics = new NullOutput();
         $this->sectionable = null;
         $this->progress = null;
     }
 
-    public function beginInvocation(?Closure $recheck): void
+    public function bindInvocation(InvocationChannels $channels): void
     {
-        $this->recheck = $recheck;
-        if ($recheck === null) {
-            $this->blocked = false;
-            $this->reserved = false;
-            $this->terminal = false;
-            $this->separateOnly = false;
-        }
-    }
-
-    public function block(): void
-    {
-        $this->blocked = true;
         $this->reset();
-    }
-
-    public function reserveForAnswer(): void
-    {
-        if (!$this->terminal && !$this->reserved) {
-            $this->reserved = true;
-            $this->reset();
-        }
-    }
-
-    public function beginTerminalFailure(): void
-    {
-        $this->terminal = true;
-        $this->reserved = false;
-    }
-
-    public function requireSeparateWriter(): void
-    {
-        $this->separateOnly = true;
+        $this->invocation = $channels;
     }
 
     /** @return Closure(): bool */
-    public function permission(): Closure
+    private function permission(): Closure
     {
         $generation = $this->generation;
-        $independent = $this->hasWriter();
+        $epoch = $this->invocation->generation;
 
-        return fn(): bool => $generation === $this->generation && !$this->blocked && ($independent || !$this->separateOnly);
+        return function () use ($generation, $epoch): bool {
+            if ($generation !== $this->generation || $epoch !== $this->invocation->generation || !$this->invocation->diagnosticsAllowed()) {
+                return false;
+            }
+            if ($this->boundTo === null || $this->output === null) {
+                return $this->invocation->fallbackAllowed();
+            }
+            $current = AnswerChannel::observe($this->output);
+            $this->invocation->check($current);
+
+            return $current->sameDiagnostics($this->boundTo) && $this->invocation->diagnosticsAllowed()
+                && ($this->boundTo->error !== null || $this->invocation->fallbackAllowed());
+        };
     }
 
     public function writer(OutputInterface $output): OutputInterface
     {
         $this->bind($output);
-        return $this->diagnostics;
+        return $this->currentWriter();
     }
 
     public function currentWriter(): OutputInterface
     {
-        return $this->diagnostics;
+        return $this->hasWriter() ? new GlyphOutput($this->diagnostics, $this->glyphMode, $this->permission()) : $this->diagnostics;
     }
 
-    public function hasWriter(): bool
+    private function hasWriter(): bool
     {
         return !$this->diagnostics instanceof NullOutput;
     }
 
     public function boundWriter(OutputInterface $fallback): OutputInterface
     {
-        if ($this->hasWriter() || $this->blocked || $this->reserved || $this->separateOnly) {
-            return $this->diagnostics;
+        if ($this->hasWriter() || !$this->invocation->fallbackAllowed()) {
+            return $this->currentWriter();
         }
 
-        return $fallback;
+        return new GlyphOutput($fallback, $this->glyphMode, $this->permission());
     }
 
     public function progressSection(OutputInterface $output): ?ConsoleSectionOutput
@@ -139,11 +123,17 @@ final class ErrorSections
     private function bind(OutputInterface $output): void
     {
         $channels = AnswerChannel::observe($output);
-        $this->recheck?->__invoke($channels);
-        if ($this->blocked || $this->reserved || ($this->boundTo !== null && $channels->sameDiagnostics($this->boundTo))) {
+        $this->invocation->check($channels);
+        if (!$this->invocation->diagnosticsAllowed()) {
+            $this->reset();
+            return;
+        }
+        if ($this->boundGeneration === $this->invocation->generation && $this->boundTo !== null && $channels->sameDiagnostics($this->boundTo)) {
             return;
         }
         $this->reset();
+        $this->boundGeneration = $this->invocation->generation;
+        $this->output = $output;
         $this->boundTo = $channels;
         $error = $channels->error;
         if ($error === null) {
@@ -167,6 +157,7 @@ final class ErrorSections
             $error->isDecorated(),
             $error->getFormatter(),
             $this->glyphMode,
+            $this->permission(),
         );
     }
 }

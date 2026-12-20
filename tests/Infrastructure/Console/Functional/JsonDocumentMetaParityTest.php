@@ -6,12 +6,14 @@ namespace Qualimetrix\Tests\Infrastructure\Console\Functional;
 
 use DateTimeImmutable;
 use DateTimeInterface;
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineFormatVersion;
 use Qualimetrix\Core\ProductIdentity;
+use Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostics;
 use Qualimetrix\Infrastructure\Console\Baseline\ChannelRename\BaselineRenameChannelsCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\ChannelRename\ChannelRenameReporter;
 use Qualimetrix\Infrastructure\Console\Directives\DirectiveAuditPresenter;
@@ -26,6 +28,8 @@ use RecursiveIteratorIterator;
 use RuntimeException;
 use SplFileInfo;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
@@ -151,20 +155,68 @@ final class JsonDocumentMetaParityTest extends TestCase
         return $document['meta'];
     }
 
+    /** @param 'directives'|'layer-assignment'|'rename-channels' $command */
+    #[Test]
+    #[DataProvider('provideCommands')]
+    public function itNeverAppendsAnEnvelopeAfterAPartialJsonWrite(string $command): void
+    {
+        [$class, $input] = $this->fixture($command);
+        $diagnostics = ConsoleDiagnostics::fresh();
+        $instance = (new ContainerFactory())->create($diagnostics)->get($class);
+        self::assertInstanceOf($class, $instance);
+        $output = new class extends BufferedOutput {
+            public bool $failed = false;
+
+            protected function doWrite(string $message, bool $newline): void
+            {
+                if (!$this->failed && str_contains($message, '"meta"')) {
+                    $this->failed = true;
+                    parent::doWrite(substr($message, 0, 1), false);
+
+                    throw new InvalidArgumentException('Writer failed after the first byte.');
+                }
+                parent::doWrite($message, $newline);
+            }
+        };
+
+        // Layer assignment lets the application handle delivery failures.
+        // The other two commands catch them even when run standalone.
+        if ($command === 'layer-assignment') {
+            $presenter = $diagnostics->refusalPresenter;
+            $presenter->beginInvocation();
+            try {
+                $exit = $instance->run(new ArrayInput($input), $output);
+            } catch (InvalidArgumentException $failure) {
+                $exit = $presenter->fallbackRefusal($output, 'json', $failure);
+            } finally {
+                $presenter->endInvocation();
+            }
+        } else {
+            $exit = $instance->run(new ArrayInput($input), $output);
+        }
+
+        self::assertTrue($output->failed);
+        self::assertSame('{', $output->fetch());
+        self::assertSame(5, $exit);
+        $next = new BufferedOutput();
+        $instance->run(new ArrayInput([...$input, '--format' => 'sarif']), $next);
+        self::assertStringContainsString('"exit_code"', $next->fetch());
+    }
+
     /**
      * @param 'directives'|'layer-assignment'|'rename-channels' $command
      *
-     * @return array<string, mixed>
+     * @return array{class-string<Command>, array<string, mixed>}
      */
-    private function documentOf(string $command): array
+    private function fixture(string $command): array
     {
-        $tester = match ($command) {
-            'directives' => $this->execute(DirectivesCommand::class, [
+        return match ($command) {
+            'directives' => [DirectivesCommand::class, [
                 'paths' => [$this->tempDir . '/src'],
                 '--config' => $this->writeFile('qmx.yaml', "{}\n"),
                 '--format' => 'json',
-            ]),
-            'layer-assignment' => $this->execute(LayerAssignmentCommand::class, [
+            ]],
+            'layer-assignment' => [LayerAssignmentCommand::class, [
                 'fqn' => 'App\\Service\\Thing',
                 '--config' => $this->writeFile('layers.yaml', \sprintf(
                     "paths: ['%s']\narchitecture:\n  layers:\n    - name: service\n      patterns: ['App\\Service\\**']\n"
@@ -172,8 +224,8 @@ final class JsonDocumentMetaParityTest extends TestCase
                     $this->tempDir . '/src',
                 )),
                 '--format' => 'json',
-            ]),
-            'rename-channels' => $this->execute(BaselineRenameChannelsCommand::class, [
+            ]],
+            'rename-channels' => [BaselineRenameChannelsCommand::class, [
                 'baseline' => $this->writeFile('baseline.json', (string) json_encode([
                     'version' => BaselineFormatVersion::CURRENT,
                     'generated' => '2026-01-01T00:00:00+00:00',
@@ -183,8 +235,19 @@ final class JsonDocumentMetaParityTest extends TestCase
                 ], \JSON_THROW_ON_ERROR)),
                 'map' => $this->writeFile('map.tsv', "old\tnew\treason\nalpha.one\talpha.renamed\twhy\n"),
                 '--format' => 'json',
-            ]),
+            ]],
         };
+    }
+
+    /**
+     * @param 'directives'|'layer-assignment'|'rename-channels' $command
+     *
+     * @return array<string, mixed>
+     */
+    private function documentOf(string $command): array
+    {
+        [$class, $input] = $this->fixture($command);
+        $tester = $this->execute($class, $input);
 
         self::assertSame(Command::SUCCESS, $tester->getStatusCode(), $tester->getDisplay() . $tester->getErrorOutput());
 

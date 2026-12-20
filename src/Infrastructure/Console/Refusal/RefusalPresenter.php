@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\Refusal;
 
-use Closure;
-
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
+
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
+
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition;
-use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
-use Qualimetrix\Core\FileTarget\FileTargetFailure;
 use Qualimetrix\Core\ProductIdentity;
+use Qualimetrix\Infrastructure\Console\Publication\AnswerChannel;
+use Qualimetrix\Infrastructure\Console\Publication\InvocationChannels;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -38,78 +38,34 @@ use Throwable;
  * `getMessage()`, never a pre-built `<error>…</error>` string. The terminal
  * message survives `-q`; the progress frame and report may be hidden.
  */
-final class RefusalPresenter
+final readonly class RefusalPresenter
 {
-    private int $depth = 0;
-    private ?int $owner = null;
-    private bool $suppressed = false;
-    private ?Closure $notify = null;
-    private ?Closure $recheck = null;
-
     public function __construct(private readonly ErrorStream $errorStream) {}
 
-    public function beginInvocation(): void
+    public function channels(): InvocationChannels
     {
-        $pid = getmypid();
-        if ($this->depth === 0 || $this->owner !== $pid) {
-            $this->owner = $pid === false ? null : $pid;
-            $this->notify = null;
-            $this->recheck = null;
-            $this->depth = 0;
-            $this->suppressed = false;
-            $this->errorStream->beginInvocation();
-        }
-        ++$this->depth;
+        return $this->errorStream->channels();
     }
 
-    public function bindChannels(Closure $notify, Closure $recheck): void
+    public function beginInvocation(?InvocationChannels $shared = null): InvocationChannels
     {
-        $this->notify = $notify;
-        $this->recheck = $recheck;
-        $this->errorStream->beginInvocation($recheck);
+        return $this->errorStream->beginInvocation($shared);
     }
 
     public function endInvocation(): void
     {
-        if (--$this->depth === 0) {
-            $this->owner = null;
-            $this->notify = null;
-            $this->recheck = null;
-            $this->suppressed = false;
-            $this->errorStream->reset();
-            $this->errorStream->beginInvocation();
+        $this->errorStream->endInvocation();
+    }
+
+    public function secondaryFailure(OutputInterface $output, Throwable $failure): void
+    {
+        try {
+            $this->channels()->requireSeparateWriter();
+            $this->unhandled($output, null, $failure);
+        } catch (Throwable) {
+            // Preserve the interruption even when the embedder cannot render its diagnostic.
+            return;
         }
-    }
-
-    public function suppressDiagnostics(): void
-    {
-        $this->errorStream->block();
-    }
-
-    public function reserveDiagnostics(): void
-    {
-        $this->errorStream->reserveForAnswer();
-    }
-
-    public function reserveAnswer(OutputInterface $output, ?string $format): void
-    {
-        if (MachineReadableFormats::carriesJson($format)) {
-            $this->errorStream->requireSeparateWriter();
-            if (AnswerChannel::merged($output)) {
-                $this->suppressDiagnostics();
-            }
-        }
-    }
-
-    public function suppressEnvelope(): void
-    {
-        $this->suppressed = true;
-        $this->errorStream->requireSeparateWriter();
-    }
-
-    public function envelopeSuppressed(): bool
-    {
-        return $this->suppressed || ($this->depth > 0 && $this->owner !== getmypid());
     }
 
     /** A typed configuration or environment refusal. */
@@ -131,6 +87,9 @@ final class RefusalPresenter
      */
     public function fallbackRefusal(OutputInterface $output, ?string $format, Throwable $failure): int
     {
+        if ($this->channels()->started) {
+            return $this->internalError($output, null, $failure);
+        }
         $this->present($output, $format, \sprintf('Configuration error: %s', $failure->getMessage()), ConsoleExitCode::Refusal, null, null);
 
         return ConsoleExitCode::Refusal->value;
@@ -141,31 +100,12 @@ final class RefusalPresenter
         if ($failure instanceof RefusalInterface) {
             return $this->refusal($output, $format, $failure);
         }
-        if ($failure instanceof FileTargetFailure) {
-            return $this->refusal($output, $format, FileTargetRefusal::from(null, $failure));
-        }
-        if ($failure instanceof EnvironmentFailureInterface) {
-            return $this->refusal($output, $format, EnvironmentRefusal::fromFailure($failure));
+        $refusal = FileTargetRefusal::classify($failure);
+        if ($refusal !== null) {
+            return $this->refusal($output, $format, $refusal);
         }
 
         return $this->internalError($output, $format, $failure);
-    }
-
-    public function unhandledAfterPublishedReport(OutputInterface $output, Throwable $failure): int
-    {
-        $standalone = $this->depth === 0;
-        if ($standalone) {
-            $this->beginInvocation();
-        }
-        try {
-            $this->suppressEnvelope();
-
-            return $this->unhandled($output, null, $failure);
-        } finally {
-            if ($standalone) {
-                $this->endInvocation();
-            }
-        }
     }
 
     public function resourceExhausted(OutputInterface $output, ?string $format, string $message): int
@@ -209,19 +149,15 @@ final class RefusalPresenter
         ?array $sources,
     ): void {
         $channels = AnswerChannel::observe($output);
-        $this->recheck?->__invoke($channels);
+        $this->channels()->check($channels);
         // Erase the progress frame first: printed on top of a live frame, the
         // message is destroyed by the frame's next redraw.
         $this->errorStream->stopProgress();
 
-        if (!$this->envelopeSuppressed() && MachineReadableFormats::carriesJson($format)) {
+        if ($this->channels()->envelopeAvailable() && MachineReadableFormats::carriesJson($format)) {
             $payload = RefusalEnvelope::encode($message, $code->value, $position, $sources);
-            if ($this->depth > 0) {
-                $this->suppressEnvelope();
-                $this->notify?->__invoke($channels);
-                if ($channels->shared) {
-                    $this->suppressDiagnostics();
-                }
+            if ($this->errorStream->inInvocation()) {
+                $this->channels()->commit($channels);
             }
             if (RefusalEnvelope::deliver($output, $payload, $channels)) {
                 return;
@@ -257,20 +193,11 @@ final class RefusalPresenter
     /** A terminal failure may borrow a single channel only while it is still free. */
     private function writeStderr(OutputInterface $output, string $message): void
     {
-        if ($this->depth > 0 && $this->owner !== getmypid()) {
-            return;
-        }
-        $this->errorStream->beginTerminalFailure();
+        $this->channels()->beginTerminalFailure();
         $writer = $this->errorStream->writer($output);
-        if (!$this->envelopeSuppressed()) {
+        if ($this->channels()->envelopeAvailable()) {
             $writer = $this->errorStream->boundWriter($output);
         }
         $writer->writeln($message, OutputInterface::VERBOSITY_QUIET);
-    }
-
-    /** @return array{kind: string, name: ?string, imported_by: ?array<string, mixed>} */
-    public static function sourceDocument(ConfigurationOrigin $origin): array
-    {
-        return RefusalEnvelope::sourceDocument($origin);
     }
 }

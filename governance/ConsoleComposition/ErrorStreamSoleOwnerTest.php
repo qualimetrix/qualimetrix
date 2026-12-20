@@ -47,15 +47,13 @@ final class ErrorStreamSoleOwnerTest extends TestCase
     private const array ALLOWED = [
         'src/Infrastructure/Console/Application/ConsoleDiagnostics.php'
             => 'the single constructor shared by the application and its product container',
-        'src/Infrastructure/Console/Refusal/OutOfMemoryHint.php'
+        'src/Infrastructure/Console/Exhaustion/OutOfMemoryHint.php'
             => 'coordinator fatal-memory emergency diagnostic without a bound ErrorStream',
         'src/Infrastructure/Parallel/WorkerFatalNotes.php'
             => 'worker fatal note: the worker has no ErrorStream, and the coordinator parses the line',
         'src/Infrastructure/Console/Terminal/Diagnostics/ErrorStream.php'
             => 'the sole constructor of the private shared section-list lifecycle',
-        'src/Infrastructure/Console/Terminal/Diagnostics/ErrorSections.php'
-            => 'the owner’s private section-list lifecycle, constructed only by ErrorStream',
-        'src/Infrastructure/Console/Refusal/AnswerChannel.php'
+        'src/Infrastructure/Console/Publication/AnswerChannel.php'
             => 'Reads stream identities to veto writes to input files; never exposes or writes the diagnostic stream',
         'src/Infrastructure/Git/GitClient.php'
             => 'Symfony\\Component\\Process::getErrorOutput() returns a captured string, not a stream',

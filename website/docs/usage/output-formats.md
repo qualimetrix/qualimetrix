@@ -1495,6 +1495,13 @@ A symbolic link **named as a scanned path** is the one exception: `qmx check src
     would write to that input. A separate report file can still be written.
     If writing to a stream fails, it can contain a partial document. Check
     the exit code: qmx will not append another JSON answer to that stream.
+    This also applies to JSON from `directives`, `debug:layer-assignment`
+    and `baseline:rename-channels`. A late error goes to a separate, safe
+    stderr when available, even if cleanup failed after the last byte.
+    Source discovery may run before `--memory-limit` takes effect. If PHP
+    runs out of memory while checking redirected files against the sources,
+    qmx skips writes to any file it could not verify. To raise the startup
+    limit, run `php -d memory_limit=1G bin/qmx check src/`.
 
 ## Selection removals and skipped producers
 

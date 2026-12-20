@@ -7,10 +7,17 @@ namespace Qualimetrix\Tests\Infrastructure\Console\Unit\Progress;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Infrastructure\Console\Progress\ConsoleProgressBar;
+use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
+use Qualimetrix\Subprocess\ChildProcess;
 use RuntimeException;
 use Symfony\Component\Console\Formatter\OutputFormatter;
+use Symfony\Component\Console\Helper\ProgressBar;
+use Symfony\Component\Console\Output\ConsoleOutput;
 use Symfony\Component\Console\Output\ConsoleSectionOutput;
 use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\Output\StreamOutput;
+
+require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
 
 final class ConsoleProgressBarTest extends TestCase
 {
@@ -40,6 +47,72 @@ final class ConsoleProgressBarTest extends TestCase
         $reporter->finish();
 
         self::assertStringContainsString('0/100', self::contentOf($section));
+    }
+
+    #[Test]
+    public function itSilencesRetainedProgressAndRedrawsAfterReset(): void
+    {
+        $stream = fopen('php://memory', 'w+b');
+        self::assertIsResource($stream);
+        $output = new ConsoleOutput();
+        $output->setErrorOutput(new StreamOutput($stream, decorated: true));
+        $errors = new ErrorStream();
+        $section = $errors->progressSection($output);
+        self::assertNotNull($section);
+        $bar = new ProgressBar($section, 10);
+        $bar->start();
+        $before = self::contentOf($section);
+        self::assertNotSame('', $before);
+
+        $errors->reset();
+        $section->setVerbosity(OutputInterface::VERBOSITY_NORMAL);
+        $section->setFormatter(new OutputFormatter(true));
+        self::assertFalse($section->isDecorated());
+        $bar->finish();
+        $bar->clear();
+        $section->setMaxHeight(1);
+        $section->overwrite('stale');
+        $section->clear();
+        $section->writeln('stale');
+
+        self::assertSame($before, self::contentOf($section));
+    }
+
+    #[Test]
+    public function itSilencesInheritedProgressOnlyInTheForkedChild(): void
+    {
+        if (!\function_exists('pcntl_fork')) {
+            self::markTestSkipped('Fork is unavailable on this host.');
+        }
+
+        $script = <<<'PHP'
+require $argv[1];
+$stream = fopen('php://memory', 'w+b');
+$output = new \Symfony\Component\Console\Output\ConsoleOutput();
+$output->setErrorOutput(new \Symfony\Component\Console\Output\StreamOutput($stream, decorated: true));
+$errors = new \Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream();
+$section = $errors->progressSection($output);
+$bar = new \Symfony\Component\Console\Helper\ProgressBar($section, 10);
+$bar->start();
+$before = ftell($stream);
+$pid = pcntl_fork();
+if ($pid === -1) {
+    exit(1);
+}
+if ($pid === 0) {
+    $bar->clear();
+    $bar->finish();
+    $section->setMaxHeight(1);
+    exit(ftell($stream) === $before ? 0 : 2);
+}
+if (pcntl_waitpid($pid, $status) !== $pid || !pcntl_wifexited($status) || pcntl_wexitstatus($status) !== 0) {
+    exit(3);
+}
+$bar->finish();
+exit($before > 0 && ftell($stream) > $before ? 0 : 4);
+PHP;
+        $run = ChildProcess::run([\PHP_BINARY, '-r', $script, \dirname(__DIR__, 5) . '/vendor/autoload.php']);
+        self::assertSame(0, $run['exitCode'], $run['stderr']);
     }
 
     #[Test]

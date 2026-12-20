@@ -1182,6 +1182,14 @@
         ]
       }
     ],
+    "ns:Qualimetrix\\Infrastructure\\Console\\Publication": [
+      {
+        "channel": "coupling.distance",
+        "magnitudes": [
+          0.6799999999999999
+        ]
+      }
+    ],
     "ns:Qualimetrix\\Infrastructure\\Console\\Refusal": [
       {
         "channel": "coupling.cbo",

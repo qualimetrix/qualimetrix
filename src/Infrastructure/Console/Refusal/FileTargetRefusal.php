@@ -6,11 +6,22 @@ namespace Qualimetrix\Infrastructure\Console\Refusal;
 
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
+use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
 use Qualimetrix\Core\FileTarget\FileTargetFailure;
 use Qualimetrix\Core\FileTarget\FileTargetFailureKind;
+use Throwable;
 
 final class FileTargetRefusal
 {
+    public static function classify(Throwable $failure): ?RefusalInterface
+    {
+        if ($failure instanceof FileTargetFailure) {
+            return FileTargetRefusal::from(null, $failure);
+        }
+
+        return $failure instanceof EnvironmentFailureInterface ? EnvironmentRefusal::fromFailure($failure) : null;
+    }
+
     public static function forOption(string $subject, FileTargetFailure $failure): RefusalInterface
     {
         $refusal = self::from($subject, $failure);

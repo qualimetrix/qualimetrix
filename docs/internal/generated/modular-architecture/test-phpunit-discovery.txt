@@ -13658,6 +13658,9 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\JsonDocumentMetaParityTest::itCarriesTheJsonFormatsMetaKeyForKey"baseline:rename-channels"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\JsonDocumentMetaParityTest::itCarriesTheJsonFormatsMetaKeyForKey"debug:layer-assignment"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\JsonDocumentMetaParityTest::itCarriesTheJsonFormatsMetaKeyForKey"directives"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\JsonDocumentMetaParityTest::itNeverAppendsAnEnvelopeAfterAPartialJsonWrite"baseline:rename-channels"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\JsonDocumentMetaParityTest::itNeverAppendsAnEnvelopeAfterAPartialJsonWrite"debug:layer-assignment"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\JsonDocumentMetaParityTest::itNeverAppendsAnEnvelopeAfterAPartialJsonWrite"directives"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\JsonDocumentMetaParityTest::itPublishesTheDocumentationAddressesInTheJsonFormatsMeta
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itAcceptsADeclaredClassWhoseNameContainsHighBytes
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itAcceptsAnAnalysedInterfaceTraitAndEnum
@@ -13744,14 +13747,18 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OffenderSelectionTest::itCarriesConfiguredThresholdsAndOnlyDimensionScoresThroughBothViews
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OffenderSelectionTest::itRefusesCountInBothSpellingsBeforeReadingSources
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OffenderSelectionTest::itSelectsAndRanksEveryMeasuredCandidateBeforeTop
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itCannotPublishIntoAnInputWhileDiscoveryExhaustsMemory
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itCarriesTheAppliedLimitSourceThroughTheControllerAndClearsItOnReset"command line"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itCarriesTheAppliedLimitSourceThroughTheControllerAndClearsItOnReset"configuration file"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itCarriesTheAppliedLimitSourceThroughTheControllerAndClearsItOnReset"next run restores ini source"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itDoesNotRunInheritedReleasesOrPublishTheParentAnswerOnChildExhaustion
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itKeepsAnUnrelatedFatalOffProtectedStderr
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itKeepsTheCompletedShortFormatAnswerThroughLoaderFinalization"failed finalization after interruption"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itKeepsTheCompletedShortFormatAnswerThroughLoaderFinalization"failed finalization after report"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itKeepsTheCompletedShortFormatAnswerThroughLoaderFinalization"failed finalization after session refusal"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itKeepsTheCompletedShortFormatAnswerThroughLoaderFinalization"healthy loader"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itKeepsTheCompletedShortFormatAnswerThroughLoaderFinalization"interruption with failing diagnostics"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itKeepsTheCompletedShortFormatAnswerThroughLoaderFinalization"interruption without independent diagnostics"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itLeavesAnUnrelatedFatalOutsideTheMemoryHint
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itProbesBeforeReleaseAndKeepsTheDecisionAcrossFormatRebinding
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itPublishesAJsonEnvelopeAfterCapturingFatalAndReleasingTargets
@@ -14398,6 +14405,8 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Progress\ConsoleProgressBarTest::itCanBeFinishedMultipleTimes
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Progress\ConsoleProgressBarTest::itDrawsInTheSectionItWasGiven
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Progress\ConsoleProgressBarTest::itHandlesAdvanceBeforeStart
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Progress\ConsoleProgressBarTest::itSilencesInheritedProgressOnlyInTheForkedChild
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Progress\ConsoleProgressBarTest::itSilencesRetainedProgressAndRedrawsAfterReset
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Progress\ConsoleProgressBarTest::itSkipsProgressBarForFewFiles
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Progress\SwitchableProgressReporterTest::itDelegatesToTheEnabledReporter
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Progress\SwitchableProgressReporterTest::itIsANoOpByDefaultAndAfterReset
@@ -14484,17 +14493,20 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunSetup\Input\AnalysisInputPathValidatorTest::itLeavesDirectoriesAndLowercasePhpFilesForDiscovery
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunSetup\Input\AnalysisInputPathValidatorTest::itRefusesMissingAndExplicitNonPhpPathsInOneAnswer
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunSetup\Input\AnalysisInputPathValidatorTest::itUsesTheFinderCaseSensitivePhpGrammar
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itCannotSplitOneDocumentAcrossTwoWritableStreams
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itChecksAChangedErrorResourceBeforeIssuingProgressAndRetiresTheOldFrame
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itChecksLatchedCancellationAfterTheLastYieldAndDuringCleanup
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itClassifiesAnUnexpectedCleanupArgumentFailureAsInternal
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itClosesTheOuterAnswerBeforeAPartialSessionEnvelope
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itCommitsAnEmptyReportAcrossPresenters
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itDoesNotPublishAfterARealAmpWorkerWasInterrupted"worker SIGINT staged"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itDoesNotPublishAfterARealAmpWorkerWasInterrupted"worker SIGINT stdout"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itDoesNotPublishAfterARealAmpWorkerWasInterrupted"worker SIGTERM staged"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itDoesNotPublishAfterARealAmpWorkerWasInterrupted"worker SIGTERM stdout"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itKeepsEquivalentFileBackedDiagnosticsAfterReleasingTheSourceLookup
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itLeavesNoBindingWhenTheInitialStreamObservationFails
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itNeverRetriesABrokenFirstWriteAndReopensTheNextInvocation
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itPreservesTheOldReportUntilCommitAndNeverAppendsAFailureAfterCommit
- - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itPropagatesAnExplicitPublicationMarkerAcrossPresenters
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itProtectsAnAnswerWhenDiagnosticsMoveOntoItDuringFinalization
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRechecksTheAnswerWhenTheProducerChangesItsStream
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRemovesAnUnpublishedReportOnSignal"Amp SIGINT"
@@ -14604,6 +14616,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Terminal\Glyphs\OutputEncodingTest::itNamesTheEnvironmentSourceOfAnInvalidMode
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Terminal\Glyphs\OutputEncodingTest::itPublishesBufferedDiagnosticsWithoutAProgressSection
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Terminal\Glyphs\OutputEncodingTest::itRefusesADifferentModeAfterBindingOne
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Terminal\ReportPublication\OutputHelperTest::itCommitsJsonOnlyWhenWritingAndBorrowsTheAnswerStreamOnce
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Terminal\ReportPublication\OutputHelperTest::itDoesNotWriteToASuppressedStream"silent"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Terminal\ReportPublication\OutputHelperTest::itKeepsDirectSilentOutputSuppressedAndPublishesQuietAnswers
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Terminal\ReportPublication\OutputHelperTest::itRefusesAReadOnlyBorrowedStreamWithoutChangingOrClosingIt

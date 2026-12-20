@@ -1310,7 +1310,7 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Refusal\\OutOfMemoryHint"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Exhaustion\\OutOfMemoryHint"
         },
         {
           "owner": "Infrastructure.Parallel",
@@ -19776,10 +19776,6 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Refusal\\RefusalPresenter"
-        },
-        {
-          "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\RunTargetSession"
         },
         {
@@ -19813,6 +19809,10 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\CheckReport\\CheckResponse"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Refusal\\FileTargetRefusal"
         }
       ]
     },
@@ -19828,7 +19828,7 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\ProcessStreams"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Publication\\ProcessStreams"
         },
         {
           "owner": "Infrastructure.Console",
@@ -19884,7 +19884,7 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Refusal\\AnswerChannel"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Publication\\AnswerChannel"
         },
         {
           "owner": "Infrastructure.Console",
@@ -19905,10 +19905,6 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Refusal\\FileTargetRefusal"
-        },
-        {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Refusal\\RefusalPresenter"
         },
         {
           "owner": "Analysis.Policy.Baseline",
@@ -26099,8 +26095,8 @@
       "visibility": "internal",
       "consumers": []
     },
-    "Qualimetrix\\Infrastructure\\Console\\Refusal\\OutOfMemoryHint": {
-      "path": "src/Infrastructure/Console/Refusal/OutOfMemoryHint.php",
+    "Qualimetrix\\Infrastructure\\Console\\Exhaustion\\OutOfMemoryHint": {
+      "path": "src/Infrastructure/Console/Exhaustion/OutOfMemoryHint.php",
       "kind": "class",
       "owner": "Infrastructure.Console",
       "visibility": "internal",
@@ -26400,8 +26396,8 @@
         }
       ]
     },
-    "Qualimetrix\\Infrastructure\\Console\\RunTarget\\ProcessStreams": {
-      "path": "src/Infrastructure/Console/RunTarget/ProcessStreams.php",
+    "Qualimetrix\\Infrastructure\\Console\\Publication\\ProcessStreams": {
+      "path": "src/Infrastructure/Console/Publication/ProcessStreams.php",
       "kind": "class",
       "owner": "Infrastructure.Console",
       "visibility": "internal",
@@ -26462,8 +26458,8 @@
         }
       ]
     },
-    "Qualimetrix\\Infrastructure\\Console\\RunTarget\\StagedSignalGuard": {
-      "path": "src/Infrastructure/Console/RunTarget/StagedSignalGuard.php",
+    "Qualimetrix\\Infrastructure\\Console\\Publication\\StagedSignalGuard": {
+      "path": "src/Infrastructure/Console/Publication/StagedSignalGuard.php",
       "kind": "class",
       "owner": "Infrastructure.Console",
       "visibility": "internal",
@@ -29581,8 +29577,8 @@
       "visibility": "internal",
       "consumers": []
     },
-    "Qualimetrix\\Infrastructure\\Console\\Refusal\\AnswerChannel": {
-      "path": "src/Infrastructure/Console/Refusal/AnswerChannel.php",
+    "Qualimetrix\\Infrastructure\\Console\\Publication\\AnswerChannel": {
+      "path": "src/Infrastructure/Console/Publication/AnswerChannel.php",
       "owner": "Infrastructure.Console",
       "kind": "class",
       "visibility": "internal",
@@ -29630,8 +29626,8 @@
       "visibility": "internal",
       "consumers": []
     },
-    "Qualimetrix\\Infrastructure\\Console\\Refusal\\InvocationChannels": {
-      "path": "src/Infrastructure/Console/Refusal/InvocationChannels.php",
+    "Qualimetrix\\Infrastructure\\Console\\Publication\\InvocationChannels": {
+      "path": "src/Infrastructure/Console/Publication/InvocationChannels.php",
       "owner": "Infrastructure.Console",
       "kind": "class",
       "visibility": "internal",

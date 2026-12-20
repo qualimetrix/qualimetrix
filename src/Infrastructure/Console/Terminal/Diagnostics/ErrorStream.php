@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\Terminal\Diagnostics;
 
-use Closure;
 use LogicException;
-
 use Qualimetrix\Infrastructure\Console\Application\Application;
-use Qualimetrix\Infrastructure\Console\Terminal\Glyphs\GlyphOutput;
+
+use Qualimetrix\Infrastructure\Console\Publication\InvocationChannels;
 use Qualimetrix\Infrastructure\Parallel\Contract\WorkerDiagnosticsInterface;
 use Qualimetrix\Reporting\Formatter\Prose\GlyphMode;
 use Symfony\Component\Console\Output\ConsoleSectionOutput;
@@ -47,6 +46,7 @@ final class ErrorStream implements WorkerDiagnosticsInterface
     private ?GlyphMode $mode = null;
 
     private readonly ErrorSections $sections;
+    private int $depth = 0;
 
     public function __construct()
     {
@@ -72,37 +72,42 @@ final class ErrorStream implements WorkerDiagnosticsInterface
         $this->sections->reset();
     }
 
-    public function beginInvocation(?Closure $recheck = null): void
+    public function beginInvocation(?InvocationChannels $shared = null): InvocationChannels
     {
-        $this->sections->beginInvocation($recheck);
+        if ($this->depth === 0 || !$this->channels()->local()) {
+            $this->sections->stopProgress();
+            $this->depth = 0;
+            $this->sections->bindInvocation($shared ?? new InvocationChannels());
+        }
+        if ($shared !== null && $this->channels() !== $shared) {
+            throw new LogicException('A diagnostic stream cannot join two active invocations.');
+        }
+        ++$this->depth;
+
+        return $this->channels();
     }
 
-    public function block(): void
+    public function endInvocation(): void
     {
-        $this->sections->block();
+        if (--$this->depth === 0) {
+            $this->sections->bindInvocation(new InvocationChannels());
+        }
     }
 
-    public function reserveForAnswer(): void
+    public function inInvocation(): bool
     {
-        $this->sections->reserveForAnswer();
+        return $this->depth > 0;
     }
 
-    public function beginTerminalFailure(): void
+    public function channels(): InvocationChannels
     {
-        $this->sections->beginTerminalFailure();
-    }
-
-    public function requireSeparateWriter(): void
-    {
-        $this->sections->requireSeparateWriter();
+        return $this->sections->invocation;
     }
 
     /** The writer every diagnostic must go through. */
     public function writer(OutputInterface $output): OutputInterface
     {
-        $writer = $this->sections->writer($output);
-
-        return $this->sections->hasWriter() ? new GlyphOutput($writer, $this->glyphMode(...), $this->sections->permission()) : $writer;
+        return $this->sections->writer($output);
     }
 
     /**
@@ -123,7 +128,7 @@ final class ErrorStream implements WorkerDiagnosticsInterface
      */
     public function boundWriter(OutputInterface $fallback): OutputInterface
     {
-        return new GlyphOutput($this->sections->boundWriter($fallback), $this->glyphMode(...), $this->sections->permission());
+        return $this->sections->boundWriter($fallback);
     }
 
     /** Writes one diagnostic line through this run's writer. */
@@ -134,7 +139,7 @@ final class ErrorStream implements WorkerDiagnosticsInterface
 
     public function diagnostic(string $message): void
     {
-        (new GlyphOutput($this->sections->currentWriter(), $this->glyphMode(...)))->writeln($message, OutputInterface::OUTPUT_RAW | OutputInterface::VERBOSITY_QUIET);
+        $this->sections->currentWriter()->writeln($message, OutputInterface::OUTPUT_RAW | OutputInterface::VERBOSITY_QUIET);
     }
 
     /**

@@ -100,8 +100,11 @@ final class RefusalPresenterTest extends TestCase
     public function itKeepsAnEnvironmentFailureAfterPublishedReportOnStderr(): void
     {
         $output = self::terminalOutput();
-        $exit = $this->presenter()->unhandledAfterPublishedReport(
+        $presenter = $this->presenter();
+        $presenter->beginInvocation()->commit();
+        $exit = $presenter->unhandled(
             $output,
+            'json',
             new FileTargetFailure(FileTargetFailureKind::PartialWrite, '/tmp/profile.json', 'wrote 4 of 8 bytes'),
         );
 
@@ -572,11 +575,14 @@ final class RefusalPresenterTest extends TestCase
         $refused = self::terminalOutput();
         $failed = self::terminalOutput();
 
-        $refusalExit = $this->presenter()->unhandledAfterPublishedReport(
+        $presenter = $this->presenter();
+        $presenter->beginInvocation()->commit();
+        $refusalExit = $presenter->unhandled(
             $refused,
+            'json',
             ConfigurationRefusal::aboutCommandLineInput('--profile', 'Failed to write the export'),
         );
-        $failureExit = $this->presenter()->unhandledAfterPublishedReport($failed, new RuntimeException('boom'));
+        $failureExit = $presenter->unhandled($failed, 'json', new RuntimeException('boom'));
 
         self::assertSame(3, $refusalExit);
         self::assertSame('', $refused->standardOutputContent());
@@ -678,12 +684,11 @@ final class RefusalPresenterTest extends TestCase
         $saved = $stream->boundWriter($output);
         $messages = static function () use ($stream): iterable {
             yield 'first';
-            $stream->requireSeparateWriter();
+            $stream->channels()->requireSeparateWriter();
             yield 'second';
         };
         $saved->write($messages());
         $stream->reset();
-        $stream->beginInvocation();
         $saved->write('stale');
         self::assertSame('first', $output->fetch());
     }
@@ -700,8 +705,8 @@ final class RefusalPresenterTest extends TestCase
         self::assertNotNull($frame);
         $frame->overwrite('visible');
         $before = $output->errorOutputContent();
-        $presenter->suppressDiagnostics();
-        $presenter->suppressEnvelope();
+        $presenter->channels()->blockDiagnostics();
+        $presenter->channels()->protectAnswer();
         $saved->writeln('late');
         $frame->clear();
         $frame->overwrite('redraw');
@@ -730,14 +735,14 @@ final class RefusalPresenterTest extends TestCase
         $presenter->beginInvocation();
         $presenter->fallbackRefusal($output, 'json', new RuntimeException('original'));
         $presenter->endInvocation();
-        self::assertTrue($presenter->envelopeSuppressed());
+        self::assertFalse($presenter->channels()->envelopeAvailable());
         $presenter->unhandled($output, 'json', new LogicException('loader failed'));
         self::assertSame(3, json_decode($output->standardOutputContent(), true, flags: \JSON_THROW_ON_ERROR)['exit_code']);
         self::assertStringContainsString('loader failed', $output->errorOutputContent());
         self::assertStringContainsString('Stack trace', $output->errorOutputContent());
         $presenter->endInvocation();
         $presenter->beginInvocation();
-        self::assertFalse($presenter->envelopeSuppressed());
+        self::assertTrue($presenter->channels()->envelopeAvailable());
         $presenter->endInvocation();
     }
 

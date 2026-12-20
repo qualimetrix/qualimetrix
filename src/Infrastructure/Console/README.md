@@ -98,6 +98,8 @@ Console/
 │   ├── DirectiveAuditTextPresenter.php
 │   ├── DirectiveVerdictTally.php
 │   └── DirectivesCommand.php
+├── Exhaustion/
+│   └── OutOfMemoryHint.php
 ├── GraphExport/
 │   ├── GraphExportCommand.php
 │   └── GraphExportInput.php
@@ -142,13 +144,16 @@ Console/
 │   ├── ConsoleProgressBar.php
 │   ├── ProgressConfigurator.php
 │   └── SwitchableProgressReporter.php
-├── Refusal/
+├── Publication/
 │   ├── AnswerChannel.php
+│   ├── InvocationChannels.php
+│   ├── ProcessStreams.php
+│   └── StagedSignalGuard.php
+├── Refusal/
 │   ├── ConsoleExitCode.php
 │   ├── EnvironmentRefusal.php
 │   ├── FileTargetRefusal.php
 │   ├── MachineReadableFormats.php
-│   ├── OutOfMemoryHint.php
 │   ├── RefusalEnvelope.php
 │   └── RefusalPresenter.php
 ├── RuleListing/
@@ -173,13 +178,11 @@ Console/
 │   └── RuntimeConfigurator.php
 ├── RunTarget/
 │   ├── DocumentPublication.php
-│   ├── ProcessStreams.php
 │   ├── RunInputs.php
 │   ├── ClaimedTargets.php
 │   ├── RunTargetClaimLifecycle.php
 │   ├── RunTargetSession.php
 │   ├── RunTargets.php
-│   ├── StagedSignalGuard.php
 │   ├── StandardOutput.php
 │   ├── TargetAccess.php
 │   ├── TargetIdentity.php
@@ -496,6 +499,14 @@ and baseline inputs. A shell-inherited `2>&1` is not a second authored target.
 Character devices may coincide. `--clear-cache` refuses a destination or its
 sibling inside the physical cache root before clearing or analysis.
 
+`Publication/InvocationChannels` owns one invocation's answer and diagnostic
+permissions. The application opens the scope before loading commands and closes
+it after loader teardown. A standalone command opens its own scope. Session and
+application presenters share the same object, including when their section
+lists differ. Only the outermost exit replaces it. A prohibited fallback
+leaves the pre-publication exception classification intact. A started answer
+also changes an untyped delivery failure to an internal error.
+
 `AnswerChannel` identifies the fallback and diagnostic streams independently
 of the requested targets. A redirected stdout on an input disables the JSON
 fallback even with a named report. It refuses an actual report on that input.
@@ -522,9 +533,11 @@ as soon as the command can observe its explicit name.
 Regular files stay private until atomic publication.
 The owner process checks interruption between chunks and before commit. Claims,
 signal ownership and exhaustion cleanup survive until explicit teardown.
-`RefusalEnvelope` encodes before the first write. The session closes the
-application's fallback before attempting delivery, including when the two
-presenters differ. The decision survives loader finalization. Shutdown uses
+`RefusalEnvelope` encodes before the first write. The presenter commits the
+answer before delivery. `OutputHelper::writeJson` does the same for directives,
+layer assignment and baseline channel renames. Cleanup freezes the last
+verified pair and drops the live input lookup. A late write requires the same
+resource and equivalent physical identity on its channel. Shutdown uses
 the recorded channel restrictions even for unrelated fatal errors and never
 restarts discovery.
 

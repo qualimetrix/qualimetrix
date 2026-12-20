@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\RunTarget;
 
-use Closure;
 use LogicException;
 use Qualimetrix\Core\FileTarget\Publication\HeldTarget;
 use Qualimetrix\Core\FileTarget\Publication\NewName;
 use Qualimetrix\Core\FileTarget\Publication\PreparedTarget;
 use Qualimetrix\Core\FileTarget\TargetKind;
+use Qualimetrix\Infrastructure\Console\Publication\StagedSignalGuard;
 use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
 use Symfony\Component\Console\Output\OutputInterface;
 
@@ -22,12 +22,10 @@ final class DocumentPublication
 
     /**
      * @param array<string, true> $unwritten
-     * @param Closure(): void $irreversible
      */
     public function __construct(
         private array $unwritten,
         private readonly ?StagedSignalGuard $signals,
-        private ?Closure $irreversible,
         private readonly RunInputs $inputs,
         private readonly ClaimedTargets $targets,
     ) {
@@ -60,12 +58,6 @@ final class DocumentPublication
         $this->signals?->assertNotInterrupted();
     }
 
-    private function markAnswer(): void
-    {
-        $this->irreversible?->__invoke();
-        $this->irreversible = null;
-    }
-
     /** @param resource|null $stream */
     private function beforeStandardWrite(mixed $stream): void
     {
@@ -74,14 +66,13 @@ final class DocumentPublication
             $this->inputs->assertAnswerAvailable($this->inputs->recheck($channels));
         } else {
             $channels = $this->inputs->checkStream($stream);
-            $subject = $this->targets->collidingSubject($channels->streamIdentity());
+            $subject = $this->targets->collidingSubject($channels->streamIdentity() ?? throw EnvironmentRefusal::aboutStandardOutput('cannot inspect the report stream'));
             if ($subject !== null) {
                 throw EnvironmentRefusal::aboutStandardOutput($subject . ' and standard output name the same output target');
             }
         }
         $this->checkActive();
-        $this->inputs->commitStandardOutput($channels);
-        $this->markAnswer();
+        $this->inputs->channels->commit($channels);
     }
 
     /** @param iterable<string> $chunks */
@@ -116,7 +107,7 @@ final class DocumentPublication
         } finally {
             $this->writing = false;
             if ($subject === '--output' && $prepared->publicationState() !== 'pending') {
-                $this->markAnswer();
+                $this->inputs->channels->commit();
             }
         }
     }
@@ -133,14 +124,14 @@ final class DocumentPublication
                     continue;
                 }
                 if ($subject === '--output') {
-                    $this->markAnswer();
+                    $this->inputs->channels->commit();
                 }
                 $target->write($chunk);
             }
-            if ($subject === 'stdout' && $this->irreversible !== null) {
+            if ($subject === 'stdout' && !$this->inputs->channels->started) {
                 $this->beforeStandardWrite(null);
             } elseif ($subject === '--output') {
-                $this->markAnswer();
+                $this->inputs->channels->commit();
             }
         } finally {
             $this->writing = false;

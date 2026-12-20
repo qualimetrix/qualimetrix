@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\RunTarget;
 
 use Qualimetrix\Core\FileTarget\FileIdentity;
+
 use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Infrastructure\Console\Publication\ProcessStreams;
 use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
 
 /** Identity and name collisions among the targets of one console run. */
@@ -92,7 +94,7 @@ final class TargetCollisions
 
     private static function sameTarget(?FileIdentity $identity, ?string $path, ?FileIdentity $otherIdentity, ?string $otherPath): bool
     {
-        return ($identity !== null && $otherIdentity !== null && $identity->sameAs($otherIdentity))
+        return self::overlaps($identity, $otherIdentity)
             || ($path !== null && $path === $otherPath);
     }
 
@@ -115,7 +117,7 @@ final class TargetCollisions
         if ($judged[$subject]->descriptor !== null && $judged[$subject]->descriptor !== 1) {
             return;
         }
-        if ($identity !== null && $standardOutput !== null && $identity->sameAs($standardOutput)) {
+        if (self::overlaps($identity, $standardOutput)) {
             self::refuseCollision($judged, $subject, 'standard output', $identity);
         }
     }
@@ -143,7 +145,7 @@ final class TargetCollisions
 
         foreach ([1, 2] as $fd) {
             $standard = ProcessStreams::identity($fd);
-            if ($standard !== null && $identity->sameAs($standard)) {
+            if (self::overlaps($identity, $standard)) {
                 $handle = $fd === 1 ? \STDOUT : \STDERR;
                 if (stream_isatty($handle)) {
                     return true;

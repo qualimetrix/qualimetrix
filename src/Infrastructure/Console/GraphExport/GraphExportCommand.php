@@ -121,7 +121,6 @@ final class GraphExportCommand extends Command
         $this->graphInput->assertFiltersBind($this->projection, $result, $request);
         $content = $this->projection->project($result->graph, $request);
         $this->publishGraph($output, $outputFile, $content, $format);
-        $this->runTargetSession->markOutputPublished();
 
         return self::SUCCESS;
     }

@@ -6,11 +6,15 @@ namespace Qualimetrix\Infrastructure\Console\RunTarget;
 
 use Closure;
 use LogicException;
+
 use Qualimetrix\Core\FileTarget\FileIdentity;
 use Qualimetrix\Core\FileTarget\FileTargetFailure;
 use Qualimetrix\Core\FileTarget\Resolution\ResolvedTarget;
+use Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint;
+use Qualimetrix\Infrastructure\Console\Publication\AnswerChannel;
+use Qualimetrix\Infrastructure\Console\Publication\ProcessStreams;
 use Qualimetrix\Infrastructure\Console\Refusal\FileTargetRefusal;
-use Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint;
+use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Qualimetrix\Infrastructure\Logging\Contract\LoggerFactoryInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Throwable;
@@ -30,22 +34,20 @@ final class RunTargets
     public function __construct(LoggerFactoryInterface $loggerFactory, private readonly OutOfMemoryHint $memoryHint)
     {
         $this->claims = new RunTargetClaimLifecycle($loggerFactory, $memoryHint);
-        $this->inputs = new RunInputs($memoryHint);
+        $this->inputs = new RunInputs();
     }
 
-    /**
-     * @param Closure(OutOfMemoryHint, Closure): Closure $bind
-     * @param Closure(): void $notify
-     *
-     * @return Closure(): void
-     */
-    public function bindChannels(OutputInterface $output, Closure $bind, Closure $notify): Closure
+    /** @return Closure(): void */
+    public function bindChannels(OutputInterface $output, RefusalPresenter $presenter, ?string $format): Closure
     {
-        $this->inputs = new RunInputs($this->memoryHint, $output);
+        $initial = AnswerChannel::observe($output);
+        $unbind = $this->memoryHint->bindSession($presenter, $output, $format);
+        $this->inputs = new RunInputs($presenter->channels(), $output);
+        $presenter->channels()->watch($initial, $this->inputs->recheck(...));
         $this->inSession = true;
-        $this->claims->onIrreversible($notify);
+        $this->claims->beginSession();
 
-        return $bind($this->memoryHint, $this->inputs->recheck(...));
+        return $unbind;
     }
 
     public static function judgement(string $subject, string $spelling): ResolvedTarget
@@ -122,7 +124,7 @@ final class RunTargets
         foreach (array_diff_key($this->judged, ['--output' => true]) as $target) {
             $identity = TargetCollisions::identityOf(TargetAccess::identity($target));
             if ($target->descriptor === 1 || ($target->descriptor !== null && $identity === null) || $channels->carriesAnswer($identity)) {
-                $this->memoryHint->suppressEnvelope();
+                $this->inputs->channels->protectAnswer();
             }
         }
     }
@@ -187,7 +189,7 @@ final class RunTargets
     public function beginCleanup(): void
     {
         $this->claims->beginCleanup();
-        $this->memoryHint->channels()?->freeze();
+        $this->inputs->channels->freeze();
     }
 
     public function settle(): void
@@ -201,7 +203,7 @@ final class RunTargets
             $this->claims->abandon();
         } finally {
             $this->judged = [];
-            $this->inputs = new RunInputs($this->memoryHint);
+            $this->inputs = new RunInputs();
             $this->inSession = false;
             $this->claimed = false;
             $this->reportOnStandardOutput = false;

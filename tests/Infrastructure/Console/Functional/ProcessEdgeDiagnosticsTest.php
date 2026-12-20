@@ -40,7 +40,7 @@ final class ProcessEdgeDiagnosticsTest extends TestCase
         $script = <<<'PHP'
 require $argv[1];
 register_shutdown_function(static function (): void { trigger_error('shutdown diagnostic', E_USER_WARNING); });
-$hint = \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register();
+$hint = \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register();
 $app = \Qualimetrix\Infrastructure\Console\Application\Application::forProduct(static function (): never { throw new LogicException('bad product tag'); }, $hint);
 exit($app->run(new \Symfony\Component\Console\Input\ArgvInput(['qmx', 'check', '--format=json'])));
 PHP;
@@ -59,7 +59,7 @@ PHP;
     {
         $script = <<<'PHP'
 require $argv[1];
-$hint = \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register();
+$hint = \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register();
 $app = \Qualimetrix\Infrastructure\Console\Application\Application::forProduct(static function (): never { throw new LogicException('bad product tag'); }, $hint);
 exit($app->run(new \Symfony\Component\Console\Input\ArgvInput(array_merge(['qmx'], array_slice($argv, 2)))));
 PHP;

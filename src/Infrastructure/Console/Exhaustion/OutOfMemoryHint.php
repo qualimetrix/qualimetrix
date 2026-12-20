@@ -2,10 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Infrastructure\Console\Refusal;
+namespace Qualimetrix\Infrastructure\Console\Exhaustion;
 
 use Closure;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
+use Qualimetrix\Infrastructure\Console\Refusal\ConsoleExitCode;
+use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Symfony\Component\Console\Output\OutputInterface;
 use Throwable;
 
@@ -14,8 +16,6 @@ final class OutOfMemoryHint
     private static ?self $registered = null;
     private ?string $reserve;
     private ?RefusalPresenter $presenter = null;
-    private ?InvocationChannels $channels = null;
-    private bool $diagnosticsBlocked = false;
     private ?OutputInterface $output = null;
     private ?string $format = null;
     private ?ConfigurationOrigin $limitSource = null;
@@ -60,29 +60,16 @@ final class OutOfMemoryHint
     }
 
     /** @return Closure(): void Releases only the session's own binding. */
-    public function bindSession(RefusalPresenter $presenter, OutputInterface $output, ?string $format, Closure $recheck): Closure
+    public function bindSession(RefusalPresenter $presenter, OutputInterface $output, ?string $format): Closure
     {
         $this->enterProcess();
         $standalone = $this->presenter === null;
         if ($standalone) {
             $this->answerThrough($presenter, $output, $format);
         }
-        $presenter->beginInvocation();
-        $outer = $this->presenter ?? $presenter;
-        $this->channels = new InvocationChannels(
-            $outer,
-            $outer === $presenter ? null : $presenter,
-            $recheck,
-            function (): void {
-                $this->diagnosticsBlocked = true;
-            },
-        );
-        $this->channels->verified(AnswerChannel::observe($output));
-        $remove = $this->onExhaustion(static function (): void {}, $presenter->envelopeSuppressed(...));
+        $presenter->beginInvocation($this->presenter?->channels());
 
-        return function () use ($presenter, $standalone, $remove): void {
-            $remove();
-            $this->channels?->endSession();
+        return function () use ($presenter, $standalone): void {
             $presenter->endInvocation();
             if ($standalone) {
                 $this->unbind();
@@ -95,26 +82,6 @@ final class OutOfMemoryHint
         if ($this->owner !== getmypid()) {
             $this->unbind();
             $this->owner = getmypid();
-        }
-    }
-
-    public function suppressEnvelope(): void
-    {
-        $this->channels?->suppressEnvelope();
-    }
-
-    public function channels(): ?InvocationChannels
-    {
-        return $this->channels;
-    }
-
-    public function suppressDiagnostics(): void
-    {
-        $this->diagnosticsBlocked = true;
-        if ($this->channels !== null) {
-            $this->channels->suppressDiagnostics();
-        } else {
-            $this->presenter?->suppressDiagnostics();
         }
     }
 
@@ -147,17 +114,21 @@ final class OutOfMemoryHint
             $this->presenter?->endInvocation();
         }
         $this->detach();
-        $this->diagnosticsBlocked = false;
     }
 
     private function detach(): void
     {
         $this->presenter = null;
-        $this->channels = null;
         $this->output = null;
         $this->format = null;
         $this->limitSource = null;
         $this->releases = [];
+    }
+
+    private function mayReportFatal(): bool
+    {
+        return ($this->originalErrorReporting & \E_ERROR) !== 0
+            && ($this->presenter?->channels()->diagnosticsAllowed() ?? true);
     }
 
     private function onShutdown(): void
@@ -167,7 +138,7 @@ final class OutOfMemoryHint
             return;
         }
         if (!str_starts_with($error['message'], 'Allowed memory size of ')) {
-            if (!$this->diagnosticsBlocked && ($this->originalErrorReporting & \E_ERROR) !== 0) {
+            if ($this->mayReportFatal()) {
                 fwrite(\STDERR, \sprintf("Fatal error: %s in %s on line %d\n", $error['message'], $error['file'], $error['line']));
             }
 
@@ -193,9 +164,9 @@ final class OutOfMemoryHint
         $format = $this->format;
         $source = $this->limitSource?->describe() ?? 'php.ini';
         $releases = $this->releases;
-        $this->channels?->freeze();
+        $presenter?->channels()->freeze();
         if (self::mayHavePublished($releases)) {
-            $presenter?->suppressEnvelope();
+            $presenter?->channels()->commit();
         }
         $this->detach();
         self::releaseTargets($releases);
@@ -209,7 +180,7 @@ final class OutOfMemoryHint
         );
         if ($presenter !== null && $output !== null) {
             $presenter->resourceExhausted($output, $format, $message);
-        } elseif (!$this->diagnosticsBlocked) {
+        } else {
             fwrite(\STDERR, $message . "\n");
         }
     }

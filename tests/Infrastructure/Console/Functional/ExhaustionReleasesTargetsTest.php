@@ -43,7 +43,7 @@ final class ExhaustionReleasesTargetsTest extends TestCase
         $script = <<<'PHP'
 require $argv[1];
 $case = $argv[2];
-$hint = \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register();
+$hint = \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register();
 $output = new \Symfony\Component\Console\Output\ConsoleOutput();
 $hint->answerThrough(new \Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter(new \Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream()), $output, 'json');
 $logger = new \Qualimetrix\Infrastructure\Logging\LoggerFactory();
@@ -195,7 +195,7 @@ PHP;
             <<<'PHP'
 require __AUTOLOAD__;
 
-$hint = \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register();
+$hint = \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register();
 exit(\Qualimetrix\Infrastructure\Console\Application\Application::forProduct(
     static function (\Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostics $diagnostics): \Symfony\Component\DependencyInjection\ContainerBuilder {
         $container = (new \Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory())->configure($diagnostics);

@@ -64,7 +64,6 @@ final class CheckResponse
             $report = $this->renderer->render($result, $this->input, $this->output, $scope, $projection, $options, $configuration, $format, $exitPolicy, $diagnostics, $this->namespace);
             $this->finishProfile($result->measured->coverage->isComplete() ? 'complete' : 'incomplete');
             $this->publication->publishReport($report, $this->input, $this->output, $this->session->targets());
-            $this->session->markOutputPublished();
             return $report->exitCode;
         } catch (Throwable $failure) {
             $this->finishProfile(self::profileOutcome($failure));

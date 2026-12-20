@@ -10,6 +10,8 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineCommand;
 use Qualimetrix\Subprocess\ChildProcess;
 
+require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
+
 #[CoversClass(BaselineCommand::class)]
 final class BaselineCommandTest extends TestCase
 {

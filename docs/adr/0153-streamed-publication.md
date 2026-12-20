@@ -36,7 +36,26 @@ again at claim. A diagnostic writer retained by a logger must honor
 revocation, including during shutdown. Keep independent file output
 available when a standard descriptor aliases an input.
 
+Give each invocation one publication authority. A callback broadcasting
+suppression to two presenters could diverge as soon as the inner presenter
+detached. The outer application still needs the decision during loader
+teardown. Keep the decision alive there and discard the discovery callback
+before cleanup. Compare resource handles exactly and physical identities
+by value. A changed diagnostic destination does not invalidate a safe
+answer on an unchanged stream. The emergency handler can consult this
+same decision after releasing its reserve, without rebuilding a source index.
+Source discovery can run under the startup memory limit before the requested
+limit takes effect. While the lookup is pending, neither regular file has
+been cleared for emergency output. Withhold writes to those files on an
+interrupted lookup. An independent pipe remains available.
+
 ## Consequences
+
+Console owns the `Publication` namespace distance warning. Commands, target
+claims and terminal writers share concrete process observations and one
+decision object. Adding an interface for each would obscure the requirement
+that these consumers share the same instance. Keep the measured ceiling in
+the ratchet; remove the entry when distance is at most 0.50.
 
 Producers must bound their own allocations. A stream may contain a
 prefix after an I/O failure. Check the process exit before parsing.

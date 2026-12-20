@@ -4,26 +4,23 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\RunTarget;
 
-use Closure;
 use InvalidArgumentException;
 use LogicException;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
 use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
 use Qualimetrix\Infrastructure\Console\CacheLifecycle\CacheRunLifecycle;
+use Qualimetrix\Infrastructure\Console\Publication\AnswerChannel;
 use Qualimetrix\Infrastructure\Console\Refusal\ConsoleExitCode;
 use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
-use Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint;
+use Qualimetrix\Infrastructure\Console\Refusal\MachineReadableFormats;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Symfony\Component\Console\Output\OutputInterface;
 use Throwable;
 
 /** Owns a console run's target lifetime and terminal refusal channel. */
-final class RunTargetSession
+final readonly class RunTargetSession
 {
-    private bool $outputPublished = false;
-    private ?Closure $closeAnswer = null;
-
     public function __construct(
         private readonly RunTargets $runTargets,
         private readonly RefusalPresenter $refusalPresenter,
@@ -38,16 +35,7 @@ final class RunTargetSession
     /** @param callable(): int $action */
     public function run(OutputInterface $output, ?string $envelopeFormat, callable $action): int
     {
-        $this->outputPublished = false;
-        $unbind = $this->runTargets->bindChannels(
-            $output,
-            function (OutOfMemoryHint $hint, Closure $recheck) use ($output, $envelopeFormat): Closure {
-                $this->closeAnswer = $hint->suppressEnvelope(...);
-
-                return $hint->bindSession($this->refusalPresenter, $output, $envelopeFormat, $recheck);
-            },
-            $this->markOutputPublished(...),
-        );
+        $unbind = $this->runTargets->bindChannels($output, $this->refusalPresenter, $envelopeFormat);
         $result = null;
         $primary = null;
 
@@ -62,16 +50,14 @@ final class RunTargetSession
             $signal = $this->runTargets->interruptedSignal();
             if ($signal !== null) {
                 if ($cleanup !== null) {
-                    $this->presentCleanupFailure($output, null, $cleanup);
+                    $this->refusalPresenter->secondaryFailure($output, $cleanup);
                 }
 
                 return 128 + $signal;
             }
             return $this->presentOutcome($output, $envelopeFormat, $result, $primary, $cleanup);
         } finally {
-            $this->outputPublished = false;
             $unbind();
-            $this->closeAnswer = null;
         }
     }
 
@@ -101,12 +87,6 @@ final class RunTargetSession
         return $this->refusalPresenter->refusal($output, $format, $refusal);
     }
 
-    public function markOutputPublished(): void
-    {
-        $this->outputPublished = true;
-        $this->closeAnswer?->__invoke();
-    }
-
     private function presentOutcome(
         OutputInterface $output,
         ?string $format,
@@ -121,7 +101,7 @@ final class RunTargetSession
             $format = null;
         }
         if ($primary === null) {
-            return $this->presentCleanupFailure($output, $format, $cleanup ?? throw new LogicException('Cleanup failure is missing'));
+            return $this->refusalPresenter->unhandled($output, $format, $cleanup ?? throw new LogicException('Cleanup failure is missing'));
         }
         if ($cleanup === null) {
             return $this->presentFailure($output, $format, $primary);
@@ -132,22 +112,24 @@ final class RunTargetSession
 
     private function presentBoth(OutputInterface $output, ?string $format, Throwable $primary, Throwable $cleanup): int
     {
-        if ($this->outputPublished) {
+        if ($this->refusalPresenter->channels()->started) {
             $primaryExit = $this->presentFailure($output, null, $primary);
-            $cleanupExit = $this->presentCleanupFailure($output, null, $cleanup);
+            $cleanupExit = $this->refusalPresenter->unhandled($output, null, $cleanup);
 
             return $this->cleanupDominates($primary, $cleanup) ? $cleanupExit : $primaryExit;
         }
 
         if ($this->cleanupDominates($primary, $cleanup)) {
-            $this->refusalPresenter->reserveAnswer($output, $format);
+            if (MachineReadableFormats::carriesJson($format)) {
+                $this->refusalPresenter->channels()->reserveEnvelope(AnswerChannel::observe($output));
+            }
             $this->presentFailure($output, null, $primary);
 
-            return $this->presentCleanupFailure($output, $format, $cleanup);
+            return $this->refusalPresenter->unhandled($output, $format, $cleanup);
         }
 
         $primaryExit = $this->presentFailure($output, $format, $primary);
-        $this->presentCleanupFailure($output, null, $cleanup);
+        $this->refusalPresenter->unhandled($output, null, $cleanup);
 
         return $primaryExit;
     }
@@ -161,7 +143,7 @@ final class RunTargetSession
     private function failureExit(Throwable $failure): int
     {
         if (self::isRefusalFailure($failure)
-            || (!$this->outputPublished && $failure instanceof InvalidArgumentException)) {
+            || (!$this->refusalPresenter->channels()->started && $failure instanceof InvalidArgumentException)) {
             return ConsoleExitCode::Refusal->value;
         }
 
@@ -183,9 +165,6 @@ final class RunTargetSession
 
     private function presentFailure(OutputInterface $output, ?string $format, Throwable $failure): int
     {
-        if ($this->outputPublished) {
-            return $this->refusalPresenter->unhandledAfterPublishedReport($output, $failure);
-        }
         if ($failure instanceof ConfigurationRefusal) {
             return $this->refusalPresenter->refusal($output, $format, $failure);
         }
@@ -196,10 +175,4 @@ final class RunTargetSession
         return $this->refusalPresenter->unhandled($output, $format, $failure);
     }
 
-    private function presentCleanupFailure(OutputInterface $output, ?string $format, Throwable $failure): int
-    {
-        return $this->outputPublished
-            ? $this->refusalPresenter->unhandledAfterPublishedReport($output, $failure)
-            : $this->refusalPresenter->unhandled($output, $format, $failure);
-    }
 }

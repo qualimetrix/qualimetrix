@@ -15,9 +15,9 @@ use Qualimetrix\Analysis\Run\Contract\Coverage\IncompleteAnalysisException;
 use Qualimetrix\Core\FileTarget\Publication\PreparedTarget;
 use Qualimetrix\Core\FileTarget\Resolution\ResolvedTarget;
 use Qualimetrix\Core\ProductIdentity;
+use Qualimetrix\Infrastructure\Console\Publication\StagedSignalGuard;
 use Qualimetrix\Infrastructure\Console\Refusal\ConsoleExitCode;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
-use Qualimetrix\Infrastructure\Console\RunTarget\StagedSignalGuard;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -42,7 +42,7 @@ abstract class BaselineCommand extends Command
      * and a constructor parameter here would mean editing all five instead
      * of the one shared ladder.
      */
-    private RefusalPresenter $refusalPresenter;
+    protected private(set) RefusalPresenter $refusalPresenter;
 
     public function setRefusalPresenter(RefusalPresenter $refusalPresenter): void
     {
@@ -53,14 +53,24 @@ abstract class BaselineCommand extends Command
     {
         $format = $this->refusalFormat($input);
 
+        if ($format === 'json') {
+            $this->refusalPresenter->beginInvocation();
+        }
+        try {
+            return $this->executeWithDiagnostics($input, $output, $format);
+        } finally {
+            if ($format === 'json') {
+                $this->refusalPresenter->endInvocation();
+            }
+        }
+    }
+
+    private function executeWithDiagnostics(InputInterface $input, OutputInterface $output, ?string $format): int
+    {
         try {
             $exitCode = $this->doExecute($input, $output);
 
-            // Only `baseline:rename-channels` ever answers `json` here (the other
-            // four declare no `--format` and this stays `null` for them), which
-            // is exactly the guard that keeps its machine-readable branch a
-            // document a script can still parse.
-            if ($format !== 'json' && !$this->publishesAnswer() && !StagedSignalGuard::isInterruptionExitCode($exitCode)) {
+            if ($this->shouldAppendPointer($format, $exitCode)) {
                 $output->writeln(\sprintf('<comment>%s</comment>', ProductIdentity::pointerText()));
             }
 
@@ -68,6 +78,10 @@ abstract class BaselineCommand extends Command
         } catch (RefusalInterface $refusal) {
             return $this->refusalPresenter->refusal($output, $format, $refusal);
         } catch (IncompleteAnalysisException $e) {
+            if ($format === 'json' && $this->refusalPresenter->channels()->started) {
+                return $this->refusalPresenter->unhandled($output, $format, $e);
+            }
+
             return $this->fail($output, $e->getMessage(), $e, ConsoleExitCode::AnalysisIncomplete->value);
         } catch (InvalidArgumentException $e) {
             // The named secondary signal for code 3: an `InvalidArgumentException`
@@ -77,6 +91,11 @@ abstract class BaselineCommand extends Command
         } catch (Throwable $e) {
             return $this->refusalPresenter->unhandled($output, $format, $e);
         }
+    }
+
+    private function shouldAppendPointer(?string $format, int $exitCode): bool
+    {
+        return $format !== 'json' && !$this->publishesAnswer() && !StagedSignalGuard::isInterruptionExitCode($exitCode);
     }
 
     protected function publishesAnswer(): bool

@@ -19,6 +19,7 @@ use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Qualimetrix\Infrastructure\Console\Invocation\Configuration\Diagnostics\AnalysisPreflightProfile;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisPreflight;
+use Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -61,10 +62,8 @@ use Symfony\Component\Console\Output\OutputInterface;
  * `--format=json` renders the same {@see LayerAssignmentResolver::resolve()}
  * result as a machine-readable document instead of the human-readable
  * report; both projections read one resolution, so they cannot drift. On a
- * JSON-format error (validation failure or configuration error), the error
- * envelope replaces the report on stdout rather than the human `<error>`
- * line — an agent parsing `--format=json` output must always find valid
- * JSON there.
+ * validation or configuration error, stdout carries the error envelope.
+ * Once publication starts, a failed write cannot append another document.
  */
 #[AsCommand(
     name: 'debug:layer-assignment',
@@ -150,6 +149,16 @@ final class LayerAssignmentCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        $this->refusalPresenter->beginInvocation();
+        try {
+            return $this->inspect($input, $output);
+        } finally {
+            $this->refusalPresenter->endInvocation();
+        }
+    }
+
+    private function inspect(InputInterface $input, OutputInterface $output): int
+    {
         $rawFormat = $input->getOption('format');
         $format = \is_string($rawFormat) ? $rawFormat : null;
 
@@ -196,7 +205,8 @@ final class LayerAssignmentCommand extends Command
         $declaredSpelling = $assignment->declaredSpelling
             ?? throw new LogicException('A resolved layer assignment requires an observed declaration spelling.');
         if ($format === 'json') {
-            (new LayerAssignmentJsonPresenter($output, $declarationRuns))->render($assignment);
+            $json = (new LayerAssignmentJsonPresenter($declarationRuns))->render($assignment);
+            OutputHelper::writeJson($output, $json, $this->refusalPresenter->channels());
         } else {
             (new LayerAssignmentTextPresenter($output, $declarationRuns))->render($declaredSpelling, $assignment);
         }

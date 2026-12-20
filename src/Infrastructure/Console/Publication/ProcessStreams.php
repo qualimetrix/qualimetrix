@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Infrastructure\Console\RunTarget;
+namespace Qualimetrix\Infrastructure\Console\Publication;
 
 use Qualimetrix\Core\FileTarget\FileIdentity;
 

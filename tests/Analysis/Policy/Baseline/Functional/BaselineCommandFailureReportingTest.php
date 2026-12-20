@@ -312,7 +312,7 @@ final class BaselineCommandFailureReportingTest extends TestCase
                 new \Qualimetrix\Analysis\Evidence\Measurement\Namespace_\ProjectNamespaceResolver(),
                 new ComposerAutoloadMap(new \Qualimetrix\Infrastructure\Composer\ComposerManifestReader()),
             ),
-            new \Qualimetrix\Infrastructure\Console\RuntimePolicy\RuntimeEffects(new RuntimeLoggerConfigurator($loggerFactory, new LoggerHolder(), $errorStream, new RunTargets($loggerFactory, \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register())), new ProgressConfigurator(new SwitchableProgressReporter(), $errorStream), new ProfileSession(), new RuntimeLimitsController(\Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register()), $cacheFactory),
+            new \Qualimetrix\Infrastructure\Console\RuntimePolicy\RuntimeEffects(new RuntimeLoggerConfigurator($loggerFactory, new LoggerHolder(), $errorStream, new RunTargets($loggerFactory, \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register())), new ProgressConfigurator(new SwitchableProgressReporter(), $errorStream), new ProfileSession(), new RuntimeLimitsController(\Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register()), $cacheFactory),
             new \Qualimetrix\Infrastructure\Console\CacheLifecycle\CacheRunLifecycle($cacheFactory),
         );
     }

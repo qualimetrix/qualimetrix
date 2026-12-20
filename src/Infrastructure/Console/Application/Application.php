@@ -15,11 +15,11 @@ use Qualimetrix\Core\ProductIdentity;
 
 use Qualimetrix\Core\Version;
 use Qualimetrix\Infrastructure\Console\Application\CommandLoading\ProductCommandLoader;
+use Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint;
+use Qualimetrix\Infrastructure\Console\Publication\StagedSignalGuard;
 use Qualimetrix\Infrastructure\Console\Refusal\ConsoleExitCode;
-use Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
-use Qualimetrix\Infrastructure\Console\Terminal\Glyphs\OutputEncoding;
 use Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper;
 use Symfony\Component\Console\Application as BaseApplication;
 use Symfony\Component\Console\Command\Command;
@@ -198,22 +198,23 @@ final class Application extends BaseApplication
         $this->refusalPresenter->beginInvocation();
 
         try {
-            $this->errorStream->useGlyphMode(OutputEncoding::fromEnvironment(getenv('QMX_ASCII')));
+            ConsoleDiagnostics::configureGlyphs($this->errorStream);
             $this->memoryHint?->answerThrough($this->refusalPresenter, $output, $format);
             self::applyWorkingDirOption($input);
 
+            $exitCode = null;
             try {
-                return parent::doRun($input, $output);
+                $exitCode = parent::doRun($input, $output);
             } finally {
-                $this->productLoader?->finishInvocation();
+                $this->finishInvocation($output, $exitCode);
             }
+
+            return $exitCode;
         } catch (RefusalInterface $refusal) {
             return $this->refusalPresenter->refusal($output, $this->invocationFormat, $refusal);
         } catch (ConsoleLogicException $e) {
             return $this->refusalPresenter->unhandled($output, $this->invocationFormat, $e);
-        } catch (ConsoleExceptionInterface $e) {
-            return $this->refusalPresenter->fallbackRefusal($output, $this->invocationFormat, $e);
-        } catch (InvalidArgumentException $e) {
+        } catch (ConsoleExceptionInterface|InvalidArgumentException $e) {
             return $this->refusalPresenter->fallbackRefusal($output, $this->invocationFormat, $e);
         } catch (Throwable $e) {
             return $this->refusalPresenter->unhandled($output, $this->invocationFormat, $e);
@@ -223,31 +224,28 @@ final class Application extends BaseApplication
         }
     }
 
+    private function finishInvocation(OutputInterface $output, ?int $exitCode): void
+    {
+        try {
+            $this->productLoader?->finishInvocation();
+        } catch (Throwable $failure) {
+            if (!StagedSignalGuard::isInterruptionExitCode($exitCode ?? 0)) {
+                throw $failure;
+            }
+
+            $this->refusalPresenter->secondaryFailure($output, $failure);
+        }
+    }
+
     protected function doRunCommand(Command $command, InputInterface $input, OutputInterface $output): int
     {
-        $this->bindInvocationFormat($command, $input);
+        $this->invocationFormat = ConsoleDiagnostics::commandFormat($command, $input, $this->invocationFormat);
         $this->memoryHint?->answerThrough($this->refusalPresenter, $output, $this->invocationFormat);
         if ($this->productLoader === null || $this->productLoader->has($command->getName() ?? '')) {
             ($this->manifestSnapshot)()->beginInvocation();
         }
 
         return parent::doRunCommand($command, $input, $output);
-    }
-
-    private function bindInvocationFormat(Command $command, InputInterface $input): void
-    {
-        $definition = $command->getDefinition();
-        if ($definition->hasOption('format')) {
-            $option = $definition->getOption('format');
-            $names = ['--format'];
-            foreach (explode('|', $option->getShortcut() ?? '') as $shortcut) {
-                if ($shortcut !== '') {
-                    $names[] = '-' . $shortcut;
-                }
-            }
-            $format = $input->getParameterOption($names, null);
-            $this->invocationFormat = \is_string($format) ? $format : null;
-        }
     }
 
     protected function getCommandName(InputInterface $input): ?string

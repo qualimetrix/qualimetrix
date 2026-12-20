@@ -26,7 +26,7 @@ final class ClaimedTargets
     private ?FileIdentity $checkedStandardOutput = null;
 
     /** @param array<string, ResolvedTarget> $judged */
-    public function claim(array $judged, bool $hasStandardOutputReport = false): void
+    public function claim(array $judged): void
     {
         foreach ($judged as $subject => $target) {
             try {
@@ -39,8 +39,13 @@ final class ClaimedTargets
                 throw FileTargetRefusal::forOption($subject, $failure);
             }
         }
-        $this->checkedStandardOutput = $hasStandardOutputReport ? ProcessStreams::identity(1) : null;
-        TargetCollisions::assertAfterClaim($this->identities(), TargetAccess::identities($judged), $this->checkedStandardOutput);
+    }
+
+    /** @param array<string, TargetIdentity> $judged */
+    public function verify(array $judged, ?FileIdentity $stdout): void
+    {
+        TargetCollisions::assertAfterClaim($this->identities(), $judged, $stdout);
+        $this->checkedStandardOutput = $stdout;
     }
 
     public function document(string $subject): PreparedTarget|HeldTarget

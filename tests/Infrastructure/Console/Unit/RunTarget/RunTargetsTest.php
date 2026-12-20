@@ -13,8 +13,8 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
 use Qualimetrix\Core\FileTarget\FileIdentity;
 use Qualimetrix\Core\FileTarget\FileTargetFailure;
+use Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint;
 use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
-use Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Qualimetrix\Infrastructure\Console\RunTarget\ClaimedTargets;
 use Qualimetrix\Infrastructure\Console\RunTarget\RunTargets;
@@ -323,7 +323,7 @@ final class RunTargetsTest extends TestCase
         $path = $this->directory . '/empty.log';
         $factory = new LoggerFactory();
         $factory->create(new \Symfony\Component\Console\Output\BufferedOutput(), $path, null);
-        $targets = new RunTargets($factory, \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register());
+        $targets = new RunTargets($factory, \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register());
         $targets->judge('--log-file', $path);
         $targets->claim(static fn(): null => null);
         $targets->abandon();
@@ -344,7 +344,7 @@ require $argv[1];
 $directory = $argv[2];
 $targets = new \Qualimetrix\Infrastructure\Console\RunTarget\RunTargets(
     new \Qualimetrix\Infrastructure\Logging\LoggerFactory(),
-    \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register(),
+    \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register(),
 );
 $targets->judge('--output', $directory . '/report.json');
 $targets->claim(static fn(): null => null);
@@ -647,7 +647,7 @@ PHP;
         $script = <<<'PHP'
 require $argv[1];
 $directory = $argv[2];
-$targets = new \Qualimetrix\Infrastructure\Console\RunTarget\RunTargets(new \Qualimetrix\Infrastructure\Logging\LoggerFactory(), \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register());
+$targets = new \Qualimetrix\Infrastructure\Console\RunTarget\RunTargets(new \Qualimetrix\Infrastructure\Logging\LoggerFactory(), \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register());
 $targets->judge('--output', $directory . '/report.json');
 $targets->judge('--profile', $directory . '/profile.json');
 $targets->claim(static fn(): null => null);
@@ -671,7 +671,7 @@ PHP;
     {
         $factory = self::createMock(LoggerFactoryInterface::class);
         $factory->expects(self::once())->method('reset');
-        $targets = new RunTargets($factory, \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register());
+        $targets = new RunTargets($factory, \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register());
         $targets->judge('--output', $this->directory . '/report.json');
         $targets->claim(static fn(): null => null);
 
@@ -991,7 +991,7 @@ PHP;
             $before,
             RunTargets::class,
             LoggerFactory::class,
-            \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::class,
+            \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::class,
             var_export($spelling, true),
             $content,
         );
@@ -999,7 +999,7 @@ PHP;
 
     private static function targets(): RunTargets
     {
-        return new RunTargets(new LoggerFactory(), \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register());
+        return new RunTargets(new LoggerFactory(), \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register());
     }
 
     /** @return list<string> */

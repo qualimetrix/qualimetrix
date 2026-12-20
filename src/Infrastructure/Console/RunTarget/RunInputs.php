@@ -6,9 +6,9 @@ namespace Qualimetrix\Infrastructure\Console\RunTarget;
 
 use Closure;
 use Qualimetrix\Core\FileTarget\FileIdentity;
-use Qualimetrix\Infrastructure\Console\Refusal\AnswerChannel;
+use Qualimetrix\Infrastructure\Console\Publication\AnswerChannel;
+use Qualimetrix\Infrastructure\Console\Publication\InvocationChannels;
 use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
-use Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /** Protects known inputs before any fallible source discovery. */
@@ -23,7 +23,7 @@ final class RunInputs
     private bool $stdout = false;
 
     public function __construct(
-        private readonly OutOfMemoryHint $channels,
+        public readonly InvocationChannels $channels = new InvocationChannels(),
         public readonly ?OutputInterface $output = null,
     ) {}
 
@@ -45,11 +45,6 @@ final class RunInputs
         return $channels;
     }
 
-    public function commitStandardOutput(AnswerChannel $channels): void
-    {
-        $this->channels->channels()?->commit($channels);
-    }
-
     public function snapshot(): AnswerChannel
     {
         return AnswerChannel::observe($this->output);
@@ -67,14 +62,14 @@ final class RunInputs
         if ($this->report !== null) {
             $identity = TargetCollisions::identityOf($this->report);
             if ($channels->carriesDiagnostics($identity)) {
-                $this->channels->suppressDiagnostics();
+                $this->channels->blockDiagnostics();
             }
             if ($this->report->descriptor === null && $identity?->isRegularFile() === true && $channels->carriesAnswer($identity)) {
-                $this->channels->suppressEnvelope();
+                $this->channels->protectAnswer();
             }
         }
         if ($this->stdout && $channels->sharedNonInteractive()) {
-            $this->channels->channels()?->reserveDiagnostics();
+            $this->channels->reserveDiagnostics();
         }
     }
 
@@ -95,9 +90,10 @@ final class RunInputs
         $this->protectReport($channels);
         $document = $this->document;
         if ($document === null) {
-            $this->channels->channels()?->verified($channels);
+            $this->channels->verified($channels);
             return null;
         }
+        $this->channels->checking($channels);
         $read = $this->inspect($channels, fn(?FileIdentity $id): ?string => $this->readAs($id, $document));
         $resolved = $this->resolved;
         if ($resolved !== null) {
@@ -109,7 +105,7 @@ final class RunInputs
             $read ??= $source;
         }
 
-        $this->channels->channels()?->verified($channels);
+        $this->channels->verified($channels);
 
         return $read;
     }
@@ -126,10 +122,10 @@ final class RunInputs
     {
         $read = $channels->answerInput($lookup);
         if ($read !== null || $channels->stdout === null) {
-            $this->channels->suppressEnvelope();
+            $this->channels->protectAnswer();
         }
         if ($channels->diagnosticIsInput($lookup)) {
-            $this->channels->suppressDiagnostics();
+            $this->channels->blockDiagnostics();
         }
 
         return $read;

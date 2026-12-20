@@ -9,6 +9,7 @@ use Qualimetrix\Core\ProductIdentity;
 
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\Generation\BaselineCaptureReporter;
+use Qualimetrix\Infrastructure\Console\Publication\InvocationChannels;
 use Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper;
 use Symfony\Component\Console\Output\OutputInterface;
 
@@ -27,16 +28,12 @@ use Symfony\Component\Console\Output\OutputInterface;
  */
 final class ChannelRenameReporter
 {
-    public static function report(ChannelRenameReport $report, string $format, OutputInterface $output): void
+    public static function reportAsJson(ChannelRenameReport $report, OutputInterface $output, InvocationChannels $channels): void
     {
-        if ($format === 'json') {
-            self::reportAsJson($report, $output);
-        } else {
-            self::reportAsText($report, $output);
-        }
+        OutputHelper::writeJson($output, self::json($report), $channels);
     }
 
-    private static function reportAsText(ChannelRenameReport $report, OutputInterface $output): void
+    public static function reportAsText(ChannelRenameReport $report, OutputInterface $output): void
     {
         $output->writeln(match (true) {
             $report->written => \sprintf(
@@ -74,9 +71,9 @@ final class ChannelRenameReporter
         }
     }
 
-    private static function reportAsJson(ChannelRenameReport $report, OutputInterface $output): void
+    public static function json(ChannelRenameReport $report): string
     {
-        OutputHelper::write($output, json_encode([
+        return json_encode([
             'meta' => ProductIdentity::meta(gmdate('c')),
             'written' => $report->written,
             'entries' => $report->totalEntries,
@@ -86,6 +83,6 @@ final class ChannelRenameReporter
             'rows' => (object) $report->rowHits,
             'idle_rows' => $report->idleRows(),
             'unreadable' => (object) $report->unreadable,
-        ], \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES | \JSON_PRETTY_PRINT) . "\n");
+        ], \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES | \JSON_PRETTY_PRINT) . "\n";
     }
 }

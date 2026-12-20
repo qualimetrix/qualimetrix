@@ -549,7 +549,7 @@ final class ReportAssemblerTest extends TestCase
 
     private function targets(): RunTargets
     {
-        return new RunTargets(new LoggerFactory(), \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register());
+        return new RunTargets(new LoggerFactory(), \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register());
     }
 
     #[Test]

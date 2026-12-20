@@ -2,11 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Infrastructure\Console\Refusal;
+namespace Qualimetrix\Infrastructure\Console\Publication;
 
 use Closure;
 use Qualimetrix\Core\FileTarget\FileIdentity;
-use Qualimetrix\Infrastructure\Console\RunTarget\ProcessStreams;
 use Symfony\Component\Console\Output\ConsoleOutputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Output\StreamOutput;
@@ -14,8 +13,8 @@ use Symfony\Component\Console\Output\StreamOutput;
 /** A fresh physical snapshot of the process and embedder channels. */
 final readonly class AnswerChannel
 {
-    private ?FileIdentity $answer;
-    private ?FileIdentity $diagnostic;
+    public ?FileIdentity $answer;
+    public ?FileIdentity $diagnostic;
     public bool $shared;
     public ?OutputInterface $error;
     /** @var resource|null */
@@ -35,7 +34,7 @@ final readonly class AnswerChannel
         $this->shared = $error !== null && (
             $error === $output
             || ($this->answerStream !== null && $this->diagnosticStream === $this->answerStream)
-            || ($this->answer !== null && $this->diagnostic !== null && $this->diagnostic->sameAs($this->answer))
+            || self::matches($this->answer, $this->diagnostic)
         );
     }
 
@@ -45,17 +44,13 @@ final readonly class AnswerChannel
             || $this->carriesDiagnostics($previous->answer);
     }
 
-    public function streamIdentity(): FileIdentity
+    public function streamIdentity(): ?FileIdentity
     {
         if ($this->answer !== null) {
             return $this->answer;
         }
         $stat = \is_resource($this->answerStream) ? fstat($this->answerStream) : false;
-        if ($stat === false) {
-            throw EnvironmentRefusal::aboutStandardOutput('cannot inspect the report stream');
-        }
-
-        return FileIdentity::fromStat($stat);
+        return $stat === false ? null : FileIdentity::fromStat($stat);
     }
 
     /** @param resource|null $borrowed */
@@ -66,7 +61,8 @@ final readonly class AnswerChannel
 
     public function sameAnswer(self $previous): bool
     {
-        return $previous->answerStream === $this->answerStream && self::sameIdentity($previous->answer, $this->answer);
+        return $previous->answerStream === $this->answerStream && self::sameIdentity($previous->answer, $this->answer)
+            && self::sameIdentity($previous->stdout, $this->stdout);
     }
 
     public function sameDiagnostics(self $previous): bool
@@ -95,12 +91,17 @@ final readonly class AnswerChannel
 
     public function carriesAnswer(?FileIdentity $identity): bool
     {
-        return $identity !== null && ($this->stdout?->sameAs($identity) === true || $this->answer?->sameAs($identity) === true);
+        return self::matches($identity, $this->stdout) || self::matches($identity, $this->answer);
     }
 
     public function carriesDiagnostics(?FileIdentity $identity): bool
     {
-        return $identity !== null && ($this->stderr?->sameAs($identity) === true || $this->diagnostic?->sameAs($identity) === true);
+        return self::matches($identity, $this->stderr) || self::matches($identity, $this->diagnostic);
+    }
+
+    private static function matches(?FileIdentity $identity, ?FileIdentity $candidate): bool
+    {
+        return $identity !== null && $candidate?->sameAs($identity) === true;
     }
 
     public function sharedNonInteractive(): bool
@@ -127,8 +128,4 @@ final readonly class AnswerChannel
         return $stat === false ? null : FileIdentity::fromStat($stat);
     }
 
-    public static function merged(?OutputInterface $output): bool
-    {
-        return $output instanceof ConsoleOutputInterface && (new self($output, null, null))->shared;
-    }
 }
