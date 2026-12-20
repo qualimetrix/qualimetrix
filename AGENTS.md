@@ -669,7 +669,7 @@ bin/qmx check --help
 **Before implementation:** read README.md in the corresponding `src/` directory
 
 **Project-specific steps** (in addition to the global workflow):
-- **Validation**: `composer check` (cs-check + strict docs build + tests + phpstan + exact manifest/freshness check + coarse qmx selfcheck). A direct `bin/qmx check` is product analysis only and does not run the repository's exact manifest policy. When modifying `html-report/`, also run `composer build:js` (`test:js` is part of `check:code` since X9)
+- **Validation**: use focused checks before review and require `composer check` before merge (see below). A direct `bin/qmx check` does not run the exact manifest policy. When modifying `html-report/`, also run `composer build:js`.
 - **Gate captures**: `composer check:gate` is required when changing `scripts/finding-gate*` or `finding-gate/`. It runs separately from `composer check`, on every pull request and on pushes to `main`.
 - **Documentation**: Update `README.md` in the affected `src/` directory (add new files, fix outdated info). Update website documentation (see [Website Documentation](#website-documentation) section below)
 
@@ -709,20 +709,27 @@ and `$_SERVER`, and use the same cleanup. The window judges only `<root>/cwd`.
 
 ### Efficient validation order
 
-For multi-package changes, fail fast before paying for the full test suite:
-
-1. Run lint/style, focused tests, and scoped static analysis for each package.
-   An aggregate PHPStan run that reports errors in files the change never
-   touched: delete `.phpstan.cache` and run it again before acting on them. A
-   run of this shape has been seen to go green on the second, cold pass, and
-   the cause is not known — so treat the cold result as the verdict rather than
-   hunting a regression the tree may not carry.
-2. Before the root aggregate, run full PHPStan, `composer architecture:check`,
-   and dogfood with machine-readable output, `--workers=0`, and
-   `--fail-on=warning`.
-3. Run `composer check` once before review and once after confirmed review
-   fixes. Repeat it earlier only when a change invalidates prior aggregate
-   evidence.
+1. Before review, inspect the diff and run applicable lint, style, regression
+   and integration tests plus static analysis across affected consumers.
+   Run full PHPStan if you cannot bound the consumers. Confirm unexpected
+   errors in untouched files with `vendor/bin/phpstan analyse --debug --memory-limit=1G`
+   (no result cache); use the cold result.
+2. Check affected generated artifacts and test ownership early. For production
+   PHP, manifest or self-analysis configuration changes run `composer selfcheck`
+   (ownership and imports, then the warning ratchet).
+   Keep the separate reference comparison below when required. Neither Gate
+   captures nor PHAR parity against HEAD compares product revisions.
+3. Start review after focused checks pass. Report scope and gaps. After fixes
+   rerun invalidated checks and affected integration tests. Run `composer check`
+   locally if impact is unclear, the harness changes, a failure needs the
+   aggregate, or the final PR cannot provide it. Time it for changes likely
+   to affect the eight-minute budget. Check platform-specific behavior on
+   the affected platform and run the local private-term scan when configured.
+4. Before merging into a protected base verify successful CI for the final PR head and current base,
+   including the tested merge revision, full PHP matrix, Gate captures and
+   required jobs. Check workflow triggers: a task branch push or stacked PR
+   may lack the matrix. Track deferred checks through the final integration PR;
+   local success never replaces required CI.
 
 `composer check` is four groups plus the leak scan, and each group is named by
 what invalidates it, so a change that touched one thing pays for one group:
@@ -736,8 +743,7 @@ deadline is 30 minutes.
 `architecture:check`
 deliberately runs in both `check:artifacts` and — as its first half —
 `selfcheck`: the ratchet may not judge a tree whose generated artifacts are
-stale. Only the aggregate is evidence for review; a green group is evidence
-about that group.
+stale. A green group is evidence only about that group.
 
 Subagents own focused package gates; the root orchestrator owns full aggregate
 gates. For every long-running or redirected command, persist its output under
