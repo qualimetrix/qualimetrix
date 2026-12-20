@@ -69,15 +69,15 @@ Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSumm
 Qualimetrix\Analysis\Evidence\Coupling\Contract\Configuration\CouplingConfiguratorInterface	Analysis.Evidence.Coupling	2	2
 Qualimetrix\Analysis\Evidence\Coupling\Contract\Configuration\FrameworkNamespaces	Analysis.Evidence.Coupling	2	1
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\AttributeSite	Analysis.Evidence.DependencyModel	1	1
-Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration	Analysis.Evidence.DependencyModel	3	2
+Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration	Analysis.Evidence.DependencyModel	6	2
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency	Analysis.Evidence.DependencyModel	8	2
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface	Analysis.Evidence.DependencyModel	7	3
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface	Analysis.Evidence.DependencyModel	38	9
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyLocationInterface	Analysis.Evidence.DependencyModel	1	1
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyRelationTokens	Analysis.Evidence.DependencyModel	2	2
-Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyTraversalParticipantInterface	Analysis.Evidence.DependencyModel	7	4
+Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyTraversalParticipantInterface	Analysis.Evidence.DependencyModel	8	4
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType	Analysis.Evidence.DependencyModel	8	5
-Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface	Analysis.Evidence.DependencyModel	2	2
+Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface	Analysis.Evidence.DependencyModel	3	2
 Qualimetrix\Analysis\Evidence\Design\Inheritance\Contract\ExternalParentSourceInterface	Analysis.Evidence.Design	2	2
 Qualimetrix\Analysis\Evidence\Design\Inheritance\Contract\ParentLookup	Analysis.Evidence.Design	1	1
 Qualimetrix\Analysis\Evidence\Measurement\Contract\AbstractCollector	Analysis.Evidence.Measurement	20	8
@@ -90,8 +90,7 @@ Qualimetrix\Analysis\Evidence\Measurement\Contract\ClassWithMetrics	Analysis.Evi
 Qualimetrix\Analysis\Evidence\Measurement\Contract\CollectionOutput	Analysis.Evidence.Measurement	1	1
 Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationIndexAwareInterface	Analysis.Evidence.Measurement	20	8
 Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationIndexAwareTrait	Analysis.Evidence.Measurement	8	6
-Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory	Analysis.Evidence.Measurement	4	3
-Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarInterface	Analysis.Evidence.Measurement	1	1
+Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory	Analysis.Evidence.Measurement	5	3
 Qualimetrix\Analysis\Evidence\Measurement\Contract\DerivedCollectorInterface	Analysis.Evidence.Measurement	3	3
 Qualimetrix\Analysis\Evidence\Measurement\Contract\DerivedMetricExtractorInterface	Analysis.Evidence.Measurement	3	2
 Qualimetrix\Analysis\Evidence\Measurement\Contract\FileMeasurementCollectorInterface	Analysis.Evidence.Measurement	4	3
@@ -250,8 +249,8 @@ Qualimetrix\Analysis\Finding\SuppressionBinding\UnboundSuppressionAudit	Analysis
 Qualimetrix\Analysis\Finding\SuppressionBinding\ValueScopeJudgement	Analysis.Finding	2	2
 Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels	Analysis.Policy.Architecture	5	3
 Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitecturePolicyConfiguratorInterface	Analysis.Policy.Architecture	2	2
-Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface	Analysis.Policy.Architecture	2	2
-Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes	Analysis.Policy.Architecture	2	1
+Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface	Analysis.Policy.Architecture	5	2
+Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes	Analysis.Policy.Architecture	4	1
 Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignment	Analysis.Policy.Architecture	2	1
 Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentInspectorInterface	Analysis.Policy.Architecture	3	2
 Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentMatch	Analysis.Policy.Architecture	2	1
@@ -327,7 +326,7 @@ Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface	Ana
 Qualimetrix\Analysis\Run\Contract\Collection\CollectionPhaseOutput	Analysis.Run	1	1
 Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult	Analysis.Run	3	1
 Qualimetrix\Analysis\Run\Contract\Collection\FileProcessorInterface	Analysis.Run	2	2
-Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface	Analysis.Run	3	2
+Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface	Analysis.Run	4	2
 Qualimetrix\Analysis\Run\Contract\Collection\Strategy\ExecutionStrategyInterface	Analysis.Run	3	1
 Qualimetrix\Analysis\Run\Contract\Collection\Strategy\StrategySelectorInterface	Analysis.Run	3	2
 Qualimetrix\Analysis\Run\Contract\Configuration\AuthoredExclude	Analysis.Run	1	1
@@ -353,6 +352,8 @@ Qualimetrix\Analysis\Run\Contract\Discovery\ProjectTreeQueryInterface	Analysis.R
 Qualimetrix\Analysis\Run\Contract\Discovery\ProjectTreeSnapshot	Analysis.Run	1	1
 Qualimetrix\Analysis\Run\Contract\FileSetInspectionFailure	Analysis.Run	2	1
 Qualimetrix\Analysis\Run\Contract\FileSetInspectionParticipantInterface	Analysis.Run	3	2
+Qualimetrix\Analysis\Run\Contract\Movement\BaseSourceInterface	Analysis.Run	1	1
+Qualimetrix\Analysis\Run\Contract\Movement\ComparisonInstallInterface	Analysis.Run	2	2
 Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface	Analysis.Run	3	2
 Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult	Analysis.Run	9	1
 Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement	Analysis.Run	1	1
@@ -361,7 +362,7 @@ Qualimetrix\Core\Ast\CallTargetName	Core.Neutral	12	6
 Qualimetrix\Core\Ast\CaptureInvocation	Core.Neutral	11	6
 Qualimetrix\Core\Ast\CaptureMarking	Core.Neutral	4	3
 Qualimetrix\Core\Ast\ConditionalValue	Core.Neutral	2	1
-Qualimetrix\Core\Ast\FileParserInterface	Core.Neutral	9	3
+Qualimetrix\Core\Ast\FileParserInterface	Core.Neutral	10	3
 Qualimetrix\Core\Ast\NameResolution	Core.Neutral	4	3
 Qualimetrix\Core\Ast\OwnCallable	Core.Neutral	3	2
 Qualimetrix\Core\Ast\OwnClass	Core.Neutral	3	2
@@ -373,7 +374,7 @@ Qualimetrix\Core\Environment\EnvironmentFailureInterface	Core.Environment	12	6
 Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	14	3
 Qualimetrix\Core\FileTarget\FileTargetFailure	Core.FileTarget	14	4
 Qualimetrix\Core\FileTarget\FileTargetFailureKind	Core.FileTarget	7	3
-Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	10	6
+Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	11	7
 Qualimetrix\Core\FileTarget\PrivateGroup\ProcessOwner	Core.FileTarget	1	1
 Qualimetrix\Core\FileTarget\Publication\FileReplacement	Core.FileTarget	4	3
 Qualimetrix\Core\FileTarget\Publication\HeldLock	Core.FileTarget	1	1
@@ -387,9 +388,9 @@ Qualimetrix\Core\FileTarget\TemporarySibling	Core.FileTarget	2	1
 Qualimetrix\Core\Graph\ShortestCycle	Core.Neutral	1	1
 Qualimetrix\Core\Graph\StronglyConnectedComponents	Core.Neutral	2	2
 Qualimetrix\Core\Observation\WorseDirection	Core.Neutral	10	8
-Qualimetrix\Core\Path\AbsolutePath	Core.Path	99	14
+Qualimetrix\Core\Path\AbsolutePath	Core.Path	106	14
 Qualimetrix\Core\Path\PathFactory	Core.Path	19	7
-Qualimetrix\Core\Path\RelativePath	Core.Path	107	23
+Qualimetrix\Core\Path\RelativePath	Core.Path	112	24
 Qualimetrix\Core\Pattern\NamespaceMatcher	Core.Neutral	9	4
 Qualimetrix\Core\Pattern\NamespacePattern	Core.Neutral	22	7
 Qualimetrix\Core\Pattern\PathMatcher	Core.Neutral	4	2
@@ -400,7 +401,7 @@ Qualimetrix\Core\ProductIdentity	Core.Neutral	26	4
 Qualimetrix\Core\Profiler\Contract\ProfilerInterface	Core.Profiler	23	8
 Qualimetrix\Core\SourceText\SourceBytes	Core.Neutral	13	7
 Qualimetrix\Core\Symbol\CallableKind	Core.Symbol	10	4
-Qualimetrix\Core\Symbol\ClassNameSpelling	Core.Symbol	20	10
+Qualimetrix\Core\Symbol\ClassNameSpelling	Core.Symbol	21	10
 Qualimetrix\Core\Symbol\ClassType	Core.Symbol	19	8
 Qualimetrix\Core\Symbol\DeclarationKey	Core.Symbol	3	2
 Qualimetrix\Core\Symbol\DeclarationOrdinal	Core.Symbol	4	1

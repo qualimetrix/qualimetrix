@@ -56,7 +56,7 @@ final class AnalysisFileDiscoveryTest extends TestCase
         $result = $this->discover([$this->root . '/src'], GeneratedFilePolicy::Include);
 
         self::assertSame(['A.php'], $this->names($result));
-        self::assertSame(1, $result->discoveredCount);
+        self::assertSame(1, $result->candidates->count);
     }
 
     #[Test]
@@ -66,7 +66,7 @@ final class AnalysisFileDiscoveryTest extends TestCase
         $result = $this->discover([$this->root, $this->root . '/src'], GeneratedFilePolicy::Include);
 
         self::assertSame(['A.php'], $this->names($result));
-        self::assertSame(1, $result->discoveredCount);
+        self::assertSame(1, $result->candidates->count);
     }
 
     #[Test]
@@ -80,7 +80,7 @@ final class AnalysisFileDiscoveryTest extends TestCase
 
         $result = $this->discover([$this->root . '/src'], GeneratedFilePolicy::Include);
         self::assertSame(['Hard.php', 'Target.php'], $this->names($result));
-        self::assertSame(2, $result->discoveredCount);
+        self::assertSame(2, $result->candidates->count);
     }
 
     #[Test]
@@ -92,7 +92,23 @@ final class AnalysisFileDiscoveryTest extends TestCase
 
         self::assertSame(['A.php'], $this->names($result));
         self::assertSame(['src/Generated.php'], array_map(static fn($path): string => $path->value(), $result->generatedExcludedFiles));
-        self::assertSame(2, $result->discoveredCount);
+        self::assertSame(2, $result->candidates->count);
+    }
+
+    #[Test]
+    public function itKeepsTheCandidateWhenTheGeneratedHeaderCannotBeRead(): void
+    {
+        file_put_contents($this->root . '/src/A.php', '<?php');
+        $filter = self::createStub(GeneratedFileFilterInterface::class);
+        $filter->method('isGenerated')->willReturn(null);
+        $result = $this->discover([$this->root . '/src'], GeneratedFilePolicy::Exclude, $filter);
+
+        self::assertSame(1, $result->candidates->count);
+        self::assertNotNull($result->candidates->sources);
+        self::assertSame(['src/A.php'], array_keys($result->candidates->sources->files));
+        self::assertSame([], $result->eligibleFiles);
+        self::assertSame([], $result->generatedExcludedFiles);
+        self::assertCount(1, $result->skippedEntries);
     }
 
     #[Test]
@@ -114,7 +130,7 @@ final class AnalysisFileDiscoveryTest extends TestCase
         $result = $this->discover([$this->root . '/src'], GeneratedFilePolicy::Exclude);
 
         self::assertSame(['A.php'], $this->names($result));
-        self::assertSame(1, $result->discoveredCount);
+        self::assertSame(1, $result->candidates->count);
         self::assertSame([], $result->selectorVerdicts);
     }
 

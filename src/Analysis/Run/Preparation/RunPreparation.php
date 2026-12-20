@@ -92,7 +92,7 @@ final class RunPreparation
                 $discovery->measuredScope->judgement(),
                 $populationPublication,
             );
-            $collection = $this->collectWithTraitRetry($discovery->files, $discovery->publishedByInput, $configuration, $mode);
+            $collection = $this->collectWithTraitRetry($discovery->discoveredFiles->eligibleFiles, $discovery->publishedByInput, $configuration, $mode);
 
             // Phase 5: Circular dependency preparation.
             $this->ruleProducerPreparation->prepareCircularDependencies(
@@ -190,19 +190,17 @@ final class RunPreparation
         );
 
         $this->profiler->stop('discovery');
-        $this->logger->info('Discovered files', ['count' => $discoveredFiles->discoveredCount]);
+        $this->logger->info('Discovered files', ['count' => $discoveredFiles->candidates->count]);
         if ($discoveredFiles->generatedExcludedFiles !== []) {
             $this->logger->info('Skipped @generated files', ['count' => \count($discoveredFiles->generatedExcludedFiles)]);
         }
 
         return new DiscoveryResult(
             measuredScope: $measuredScope,
-            files: $discoveredFiles->eligibleFiles,
             eligiblePaths: $eligiblePaths,
-            generatedExcludedFiles: $discoveredFiles->generatedExcludedFiles,
             publishedByInput: $publishedByInput,
             skippedFailures: $skippedFailures,
-            namedExcluded: $discoveredFiles->namedExcluded,
+            discoveredFiles: $discoveredFiles,
         );
     }
 

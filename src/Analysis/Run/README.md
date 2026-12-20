@@ -28,9 +28,10 @@ Run/
 │   ├── DependencyGraph/        # graph-analysis entry point and result
 │   ├── Discovery/              # ProjectFiles and opt-in ProjectTree metadata contracts
 │   ├── DirectiveAudit/         # directive-audit entry point and report
+│   ├── Movement/               # BaseSourceInterface for previous source bytes
 │   ├── Pipeline/               # main analysis entry point and measured/final results
 │   └── FileSetInspectionParticipantInterface.php
-├── Collection/                 # per-file processing, MatchedSourceVersion and private SourceReader;
+├── Collection/                 # per-file processing, DeclarationTraversal, MatchedSourceVersion and private SourceReader;
 │                               # CollectionPhaseFold assembles per-file
 │                               # results into the phase output
 ├── Configuration/              # run resolution, PathsSection, PathsNormalizer,
@@ -39,6 +40,7 @@ Run/
 │                               # InstalledConfigurationSources for which file sources
 │                               # Composer installed, and one project scope measurement
 ├── Discovery/                  # ProjectFiles, one walk/inspector and metadata queries
+│   └── Selection/              # CandidateSelection, RootCapture, RootAddresses, FileAliases, SelectionRoots and SelectedSources
 ├── ExcludeBinding/             # per-walk selector facts and audit publication
 ├── FileSetInspection/          # rule-selected composite
 │   ├── FileSetSourceRecheck.php
@@ -198,6 +200,21 @@ and the selected judgement. Neither gap changes terminal file coverage.
 the transport, site reach and merge respectively.
 An omitted empty directory need not narrow final paths: observed missing PHP does.
 Git reporting changes publication while preserving analysis paths and universe.
+
+`SelectionRoots` replays the named roots and exclusions for regular files
+that may no longer exist. It consults the walk's selector ledger without
+recording a match. `RootAddresses` rechecks every named route before comparison,
+including the parent of a named file link. Several routes can publish one link
+name; they must agree on its target. `FileAliases` confirms each published link
+before target deduplication. A named link makes admission unknown for its name;
+only selected links also protect their targets.
+
+`DiscoveredProjectFiles::$candidates` holds the count after target deduplication
+and before generated-file filtering. Its nullable `sources` holds `SelectedSources`
+with confirmed roots and the published inputs at that point. Missing evidence
+disables replay while preserving the count. An empty map with confirmed roots
+is a valid observation. `DiscoveryResult` keeps the original discovery object
+and the eligible path multiset used to check terminal coverage after filtering.
 
 The judgement asks two questions. `judgesNamespaceClaims()` withholds declaration
 absence when paths omit observed PHP, an authored removed run entry hides PHP

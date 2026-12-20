@@ -8,13 +8,11 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilde
 
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryFactoryInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitecturePolicyConfiguratorInterface;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentInspectorInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\UnassignedClassLayerRequirementInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface;
-use Qualimetrix\Infrastructure\Composer\DeclaredSupertypeReader;
 use Qualimetrix\Infrastructure\Console\Invocation\Configuration\Diagnostics\AnalysisPreflightProfile;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisPreflight;
@@ -73,10 +71,6 @@ final class ArchitectureConfigurator implements ContainerConfiguratorInterface
 
         $container->register(self::ARCHITECTURE_POLICY)
             ->setAutowired(true);
-        $container->register(DeclaredSupertypeReader::class)
-            ->setAutowired(true);
-        $container->setAlias(ExternalSupertypeSourceInterface::class, DeclaredSupertypeReader::class)
-            ->setPublic(true);
         $container->register(self::ARCHITECTURE_SECTION)
             ->setAutoconfigured(true);
         $container->register(self::UNASSIGNED_CLASS_LAYER_REQUIREMENT);

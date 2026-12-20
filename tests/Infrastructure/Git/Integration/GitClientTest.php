@@ -17,6 +17,7 @@ use Qualimetrix\Infrastructure\Git\ChangeListing\NameStatusRecord;
 use Qualimetrix\Infrastructure\Git\Comparison\BlobVersion;
 use Qualimetrix\Infrastructure\Git\Comparison\ChangedPaths;
 use Qualimetrix\Infrastructure\Git\Comparison\DiffObservation;
+use Qualimetrix\Infrastructure\Git\Comparison\GitComparison;
 use Qualimetrix\Infrastructure\Git\Comparison\SiteCandidates;
 use Qualimetrix\Infrastructure\Git\Diff\Record\DiffRecord;
 use Qualimetrix\Infrastructure\Git\Diff\Record\DiffSide;
@@ -191,6 +192,164 @@ final class GitClientTest extends TestCase
         self::assertSame('R', $comparison->movement[0]->status);
         self::assertSame('old.php', $comparison->sites['new.php']->left?->path);
         self::assertSame([[43, 43]], $comparison->sites['new.php']->addedLines);
+    }
+
+    #[Test]
+    public function itFreezesTheWorkingVersionBeforeOptionalLineCollection(): void
+    {
+        $this->initGitRepoWithCommit();
+        $this->exec('git config diff.renames copies');
+        $this->exec('git config core.filemode true');
+        file_put_contents($this->repoRoot . '/new.php', "<?php\n// committed\n");
+        $this->exec('git add new.php');
+        $this->exec('git commit -qm neighbor');
+        $this->exec('git mv test.php moved.php');
+        chmod($this->repoRoot . '/moved.php', 0755);
+        $this->exec('git add moved.php');
+        $known = $this->observedHead('success', false, 'R');
+        self::assertSame(100, $known->movement[0]->score ?? null);
+        $first = "<?php\n// first working version\n";
+        $second = "<?php\n// metadata\n";
+        $file = $this->repoRoot . '/new.php';
+        file_put_contents($file, $first);
+        $only = $this->observedHead('change', false, 'RP');
+        self::assertNotNull($only->movement);
+        self::assertCount(2, $only->movement);
+        $pairs = [];
+        foreach ($only->movement as $row) {
+            self::assertNotNull($row->right);
+            self::assertNull($row->addedLines);
+            $pairs[$row->right->path] = $row;
+        }
+        self::assertSame(100, $pairs['moved.php']->score);
+        self::assertSame('100755', $pairs['moved.php']->right?->mode);
+        self::assertSame($this->execOutput('git rev-parse HEAD:test.php'), $pairs['moved.php']->right->id);
+        $id = $pairs['new.php']->right?->id;
+        self::assertNotNull($id);
+        self::assertTrue((new BlobVersion($id))->matches($second));
+        self::assertFalse((new BlobVersion($id))->matches($first));
+        foreach (['success', 'change', 'failure', 'malformed'] as $action) {
+            file_put_contents($file, $first);
+            $both = $this->observedHead($action, true, 'RPP');
+            self::assertEquals($only->movement, $both->movement);
+            if ($action === 'success') {
+                self::assertSame($id, $both->sites['new.php']->right?->id);
+            } else {
+                self::assertSame([], $both->sites);
+            }
+        }
+    }
+
+    #[Test]
+    public function itSeparatesAnUnavailableRosterFromMissingVersionsAndEmptyChanges(): void
+    {
+        $this->initGitRepoWithCommit();
+        self::assertSame([], $this->observedHead('success', true, 'R')->movement);
+        $file = $this->repoRoot . '/test.php';
+        file_put_contents($file, "<?php\n// working bytes\n");
+        foreach (['raw-failure', 'empty-raw'] as $action) {
+            $comparison = $this->observedHead($action, true, 'RP');
+            self::assertNull($comparison->movement);
+            self::assertArrayHasKey('test.php', $comparison->sites);
+        }
+        $missing = $this->observedHead('missing', true, 'RPP');
+        self::assertNotNull($missing->movement);
+        self::assertCount(1, $missing->movement);
+        self::assertNull($missing->movement[0]->right?->id);
+        self::assertSame([], $missing->sites);
+
+        unlink($file);
+        $deleted = $this->observedHead('success', true, 'R');
+        self::assertSame('D', $deleted->movement[0]->status ?? null);
+
+        file_put_contents($this->repoRoot . '/added.php', "<?php\nclass Added {}\n");
+        $this->exec('git add added.php');
+        $fallback = $this->observedHead('raw-failure', true, 'RRP');
+        self::assertNull($fallback->movement);
+        self::assertArrayHasKey('added.php', $fallback->sites);
+    }
+
+    #[Test]
+    public function itRecognizesAWorkingModeOnlyChangeWithoutAttributingLines(): void
+    {
+        $this->initGitRepoWithCommit();
+        $this->exec('git config core.filemode true');
+        chmod($this->repoRoot . '/test.php', 0755);
+        $comparison = $this->observedHead('success', true, 'RPP');
+        self::assertNotNull($comparison->movement);
+        $row = $comparison->movement[0];
+        self::assertSame('M', $row->status);
+        self::assertSame('100644', $row->left?->mode);
+        self::assertSame('100755', $row->right?->mode);
+        self::assertSame($this->execOutput('git rev-parse HEAD:test.php'), $row->right->id);
+        self::assertNull($row->addedLines);
+        self::assertSame([], $comparison->sites);
+    }
+
+    private function observedHead(string $action, bool $lines, string $expected): GitComparison
+    {
+        $wrapper = $this->repoRoot . '/.git/git';
+        $log = $this->repoRoot . '/.git/reads';
+        file_put_contents($log, '');
+        file_put_contents($this->repoRoot . '/.git/action', $action);
+        file_put_contents($wrapper, <<<'SH'
+            #!/bin/sh
+            PATH=${PATH#*:}
+            case " $* " in
+                *" --raw "*) ;;
+                *) exec git "$@" ;;
+            esac
+            action=$(cat .git/action)
+            case " $* " in
+                *" -p "*)
+                    printf P >> .git/reads
+                    case "$(cat .git/reads):$action" in
+                        RP:missing) exit 1 ;;
+                        RPP:failure) exit 1 ;;
+                        RPP:malformed) printf broken; exit 0 ;;
+                        RPP:change) printf '<?php\n// later line observation\n' > new.php ;;
+                    esac
+                    if test -f new.php && test "$(cat .git/reads)" = RP; then
+                        printf '%s\0' "$@" > .git/metadata-argv
+                        printf '<?php\n// metadata\n' > new.php
+                    fi ;;
+                *)
+                    printf R >> .git/reads
+                    case "$(cat .git/reads):$action" in
+                        R:raw-failure) exit 1 ;;
+                        R:empty-raw) exit 0 ;;
+                    esac ;;
+            esac
+            exec git "$@"
+            SH);
+        chmod($wrapper, 0755);
+        $saved = $_ENV;
+        $path = getenv('PATH');
+        self::assertNotFalse($path);
+        try {
+            $_ENV['PATH'] = \dirname($wrapper) . ':' . $path;
+            putenv('PATH=' . $_ENV['PATH']);
+            $client = new GitClient(AbsolutePath::fromString($this->repoRoot));
+            $result = $client->compare('HEAD', new GitReportOptions(movement: true, lines: $lines));
+        } finally {
+            putenv('PATH=' . $path);
+            $_ENV = $saved;
+        }
+        self::assertSame($expected, file_get_contents($log));
+        if (is_file($this->repoRoot . '/new.php') && str_starts_with($expected, 'RP')) {
+            $argv = $this->repoRoot . '/.git/metadata-argv';
+            $arguments = file_get_contents($argv);
+            self::assertNotFalse($arguments);
+            unlink($argv);
+            self::assertSame([
+                '--',
+                ':(top,literal)moved.php', ':(top,exclude,literal)moved.php/',
+                ':(top,literal)new.php', ':(top,exclude,literal)new.php/',
+                ':(top,literal)test.php', ':(top,exclude,literal)test.php/',
+            ], \array_slice(explode("\0", rtrim($arguments, "\0")), -7));
+        }
+
+        return $result;
     }
 
     #[Test]

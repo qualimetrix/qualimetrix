@@ -698,14 +698,6 @@
         ]
       }
     ],
-    "declaration:class:Qualimetrix\\Infrastructure\\DependencyInjection\\Architecture\\ArchitectureConfigurator@src/Infrastructure/DependencyInjection/Architecture/ArchitectureConfigurator.php": [
-      {
-        "channel": "coupling.cbo",
-        "magnitudes": [
-          21
-        ]
-      }
-    ],
     "declaration:class:Qualimetrix\\Infrastructure\\DependencyInjection\\ChannelCatalog\\ChannelDeclarationCompilerPass@src/Infrastructure/DependencyInjection/ChannelCatalog/ChannelDeclarationCompilerPass.php": [
       {
         "channel": "coupling.cbo",
@@ -1044,20 +1036,6 @@
         ]
       }
     ],
-    "ns:Qualimetrix\\Infrastructure\\Composer": [
-      {
-        "channel": "coupling.cbo",
-        "magnitudes": [
-          19
-        ]
-      },
-      {
-        "channel": "coupling.instability",
-        "magnitudes": [
-          0.9302325581395349
-        ]
-      }
-    ],
     "ns:Qualimetrix\\Infrastructure\\Console\\Baseline": [
       {
         "channel": "coupling.cbo",
@@ -1277,14 +1255,6 @@
         "channel": "health.maintainability",
         "magnitudes": [
           25.1
-        ]
-      }
-    ],
-    "ns:Qualimetrix\\Infrastructure\\DependencyInjection\\DependencyModel": [
-      {
-        "channel": "health.maintainability",
-        "magnitudes": [
-          26.4
         ]
       }
     ],

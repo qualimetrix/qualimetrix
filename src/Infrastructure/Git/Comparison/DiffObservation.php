@@ -26,22 +26,29 @@ final readonly class DiffObservation
     ) {}
 
     /**
-     * @param list<string>|null $paths Literal names for line attribution. Null requests movement only.
+     * @param list<string> $paths Literal names for line attribution.
      *
      * @return list<DiffRecord>|null
      */
-    public function read(?array $paths = null): ?array
+    public function read(array $paths): ?array
     {
-        $lines = $paths !== null;
-        $patch = $lines || $this->endpoints->workingTree;
+        return $this->capture(self::PATCH, $paths, new DiffStream(true, true));
+    }
 
-        return $this->capture($patch ? self::PATCH : [], $paths);
+    /**
+     * @param list<string> $paths
+     *
+     * @return list<DiffRecord>|null
+     */
+    public function metadata(array $paths): ?array
+    {
+        return $this->capture(self::PATCH, $paths, new DiffStream(true, false));
     }
 
     /** @return list<DiffRecord>|null */
     public function pairing(): ?array
     {
-        return $this->capture([], null);
+        return $this->capture([], [], new DiffStream(false, false));
     }
 
     /**
@@ -98,13 +105,13 @@ final readonly class DiffObservation
 
     /**
      * @param list<string> $options
-     * @param list<string>|null $paths
+     * @param list<string> $paths
      *
      * @return list<DiffRecord>|null
      */
-    private function capture(array $options, ?array $paths): ?array
+    private function capture(array $options, array $paths, DiffStream $stream): ?array
     {
-        $process = new Process($this->command($options, $paths ?? []), $this->root->value(), [
+        $process = new Process($this->command($options, $paths), $this->root->value(), [
             'LC_ALL' => 'C',
             'GIT_OPTIONAL_LOCKS' => '0',
             'GIT_DIFF_OPTS' => false,
@@ -113,7 +120,6 @@ final readonly class DiffObservation
             'GIT_NOGLOB_PATHSPECS' => false,
             'GIT_ICASE_PATHSPECS' => false,
         ]);
-        $stream = new DiffStream($options !== [], $paths !== null);
         // A callback alone would still spool the entire patch inside Process.
         $process->disableOutput();
         try {

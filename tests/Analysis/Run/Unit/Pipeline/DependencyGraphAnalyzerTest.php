@@ -26,10 +26,16 @@ use Qualimetrix\Analysis\Run\Discovery\GeneratedFileFilter;
 use Qualimetrix\Analysis\Run\Discovery\ProjectFiles;
 use Qualimetrix\Analysis\Run\Discovery\ProjectWalk;
 use Qualimetrix\Analysis\Run\Discovery\ScopeFacts;
+use Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection;
 use Qualimetrix\Analysis\Run\Pipeline\DependencyGraphAnalyzer;
 use Qualimetrix\Core\Ast\FileParserInterface;
 use Qualimetrix\Core\Ast\ParseException;
 use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Infrastructure\Ast\CachedFileParser;
+use Qualimetrix\Infrastructure\Ast\PhpFileParser;
+use Qualimetrix\Infrastructure\Cache\CacheConfigurationStore;
+use Qualimetrix\Infrastructure\Cache\CacheInterface;
+use Qualimetrix\Infrastructure\Cache\CacheKeyGenerator;
 use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGraphBuilder;
 use ReflectionClass;
 use RuntimeException;
@@ -79,6 +85,32 @@ final class DependencyGraphAnalyzerTest extends TestCase
         self::assertCount(1, $result->graph->getAllDependencies());
         self::assertSame('declaration:class:App\\Service@Service.php', $result->graph->getAllDependencies()[0]->source->toCanonical());
         self::assertSame('class:Domain\\Model', $result->graph->getAllDependencies()[0]->targetLogical()->toCanonical());
+    }
+
+    #[Test]
+    public function itBuildsTheSameGraphAndCoverageFromCachedAndUncachedSyntax(): void
+    {
+        $source = '<?php namespace App; use Vendor\Base; class A extends Base {} class Alone {}';
+        $file = new SplFileInfo($this->tempDir . '/Types.php');
+        file_put_contents($file->getPathname(), $source);
+        $parser = new PhpFileParser();
+        $expected = $this->createAnalyzer($parser)->analyze($this->configuration());
+
+        $keys = new CacheKeyGenerator();
+        $cache = $this->createMock(CacheInterface::class);
+        $cache->expects(self::once())->method('get')->with($keys->generateForContent($source))
+            ->willReturn($parser->parseContent($file, $source));
+        $cache->expects(self::never())->method('set');
+        $cached = new CachedFileParser($parser, $cache, $keys, new CacheConfigurationStore());
+        $actual = $this->createAnalyzer($cached)->analyze($this->configuration());
+
+        self::assertTrue($actual->coverage->isComplete());
+        self::assertSame(1, $actual->coverage->analyzedFilesCount());
+        self::assertCount(2, $actual->graph->getClassLikeDeclarations());
+        self::assertCount(1, $actual->graph->getAllDependencies());
+        self::assertEquals($expected->coverage, $actual->coverage);
+        self::assertEquals($expected->graph->getClassLikeDeclarations(), $actual->graph->getClassLikeDeclarations());
+        self::assertEquals($expected->graph->getAllDependencies(), $actual->graph->getAllDependencies());
     }
 
     #[Test]
@@ -225,7 +257,12 @@ PHP);
         self::assertSame(1, $result->coverage->analyzedFilesCount());
         self::assertSame(2, $result->coverage->failedFilesCount());
         self::assertSame(AnalysisFailureKind::Parse, $result->coverage->failures[0]->kind);
+        self::assertSame('ParseFailure.php', $result->coverage->failures[0]->path->value());
         self::assertSame(AnalysisFailureKind::Processing, $result->coverage->failures[1]->kind);
+        self::assertSame('ProcessingFailure.php', $result->coverage->failures[1]->path->value());
+        self::assertSame('Synthetic processing failure', $result->coverage->failures[1]->message);
+        self::assertCount(1, $result->graph->getClassLikeDeclarations());
+        self::assertSame('Good.php', $result->graph->getClassLikeDeclarations()[0]->declaration->file->value());
     }
 
     #[Test]
@@ -265,7 +302,7 @@ PHP);
             [],
             [],
             new ScopeFacts([], [], [], false),
-            1,
+            CandidateSelection::unavailable(1),
         ));
         $parser = $this->createMock(FileParserInterface::class);
         $parser->expects(self::never())->method('parseContent');

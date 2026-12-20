@@ -20,7 +20,7 @@ final class DesignConfigurator implements ContainerConfiguratorInterface
 
     private const string AUTOLOAD_MAP = 'Qualimetrix\\Infrastructure\\Composer\\ComposerAutoloadMap';
 
-    private const string PARENT_READER = 'Qualimetrix\\Infrastructure\\Composer\\DeclaredParentReader';
+    private const string PARENT_READER = 'Qualimetrix\\Infrastructure\\Composer\\Declaration\\DeclaredParentReader';
 
     /**
      * @var list<string>
@@ -46,9 +46,7 @@ final class DesignConfigurator implements ContainerConfiguratorInterface
             $this->srcDir . '/Analysis/Evidence/Design/**/*Collector.php',
         );
 
-        // Neither of these ends in `Collector`, so the glob above does not see
-        // them. They are registered here rather than anywhere else because they
-        // exist for one consumer: DIT's walk out of the analysed path.
+        // DIT's parent reader anchors the map shared with installed declarations.
         $this->registerExternalAncestry($container);
 
         foreach (self::RULES as $rule) {

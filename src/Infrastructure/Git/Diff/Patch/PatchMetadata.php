@@ -24,7 +24,7 @@ final readonly class PatchMetadata
             return $isText ? null : $this->unchanged();
         }
 
-        $indexed = $this->index(array_shift($fields));
+        $indexed = (new PatchIndex($this->row, $this->width))->resolve(array_shift($fields));
         if ($indexed === null) {
             return null;
         }
@@ -76,50 +76,28 @@ final readonly class PatchMetadata
     {
         $left = $this->row->left;
         $right = $this->row->right;
-        if ($left === null || $right === null || $left->id !== $right->id) {
+        if ($left?->id === null || $right === null) {
             return null;
+        }
+
+        if ($right->id === null) {
+            return $this->modeOnly($left, $right);
         }
 
         $valid = $this->row->score === null ? $left->mode !== $right->mode : $this->row->score === 100;
 
-        return $valid ? $this->row : null;
+        return $valid && $left->id === $right->id ? $this->row : null;
     }
 
-    private function index(string $line): ?DiffRecord
+    private function modeOnly(DiffSide $left, DiffSide $right): ?DiffRecord
     {
-        $left = $this->row->left;
-        $right = $this->row->right;
-        $id = '([a-f0-9]{' . $this->width . '})';
-        $pattern = '/^index ' . $id . '\.\.' . $id . '(?: ([0-9]{6}))?$/D';
-        if (!\in_array($this->width, [40, 64], true) || preg_match($pattern, $line, $parts) !== 1) {
+        // description() has consumed exactly the two mode lines; collection must verify the bytes.
+        $modes = [$left->mode, $right->mode];
+        if ($this->row->status !== 'M' || $this->row->score !== null || !\in_array($modes, [['100644', '100755'], ['100755', '100644']], true)) {
             return null;
         }
 
-        $zero = str_repeat('0', $this->width);
-        if (($parts[3] ?? null) !== $this->row->unchangedMode() || $parts[1] !== ($left->id ?? $zero)) {
-            return null;
-        }
-
-        if ($right === null) {
-            return $parts[2] === $zero ? $this->row : null;
-        }
-
-        return $this->withRight($right, $parts[2], $zero);
-    }
-
-    private function withRight(DiffSide $side, string $id, string $zero): ?DiffRecord
-    {
-        if (\in_array($id, [$zero, $this->row->left?->id], true)) {
-            return null;
-        }
-
-        if ($this->row->score === 100 || ($side->id !== null && $side->id !== $id)) {
-            return null;
-        }
-
-        $right = new DiffSide($side->path, $side->mode, $id);
-
-        return new DiffRecord($this->row->status, $this->row->score, $this->row->left, $right);
+        return new DiffRecord('M', null, $left, new DiffSide($right->path, $right->mode, $left->id));
     }
 
     private static function emptyFile(DiffRecord $row): bool

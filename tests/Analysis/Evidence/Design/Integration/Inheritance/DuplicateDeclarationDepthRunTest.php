@@ -25,7 +25,7 @@ use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\DeclarationPath;
 use Qualimetrix\Infrastructure\Composer\ComposerAutoloadMap;
 use Qualimetrix\Infrastructure\Composer\ComposerManifestReader;
-use Qualimetrix\Infrastructure\Composer\DeclaredParentReader;
+use Qualimetrix\Infrastructure\Composer\Declaration\DeclaredParentReader;
 use RuntimeException;
 use Symfony\Component\Process\Process;
 

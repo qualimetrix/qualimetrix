@@ -23,6 +23,12 @@ final class ArchitectureInternalTopologyTest extends TestCase
 {
     /** @var list<string> */
     private const array ARCHITECTURE_DECLARATIONS = [
+        'Qualimetrix\Analysis\Policy\Architecture\Movement\Pairing\DeclarationIndex',
+        'Qualimetrix\Analysis\Policy\Architecture\Movement\Pairing\Pairing',
+        'Qualimetrix\Analysis\Policy\Architecture\Movement\Pairing\PairingBasis',
+        'Qualimetrix\Analysis\Policy\Architecture\Movement\Pairing\PairingEntry',
+        'Qualimetrix\Analysis\Policy\Architecture\Movement\Pairing\PairingOrigin',
+        'Qualimetrix\Analysis\Policy\Architecture\Movement\Pairing\PairingResult',
         'Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignments',
         'Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleRule',
         'Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleOptions',
@@ -169,6 +175,7 @@ final class ArchitectureInternalTopologyTest extends TestCase
         'Layer/Expansion' => ['Contract', 'Allow', 'Configuration', 'Layer'],
         'LayerAssignment' => ['Contract', 'View', 'Layer'],
         'ArchitecturePolicy' => ['Contract', 'Configuration', 'View', 'Layer', 'Layer/Expansion', 'LayerAssignment'],
+        'Movement/Pairing' => [],
         'GroupCycle/Topology' => [],
         'GroupCycle/Explanation' => ['GroupCycle/Topology'],
         'GroupCycle' => ['Contract', 'LayerEdge'],
@@ -298,6 +305,7 @@ final class ArchitectureInternalTopologyTest extends TestCase
             str_contains($path, '/Observation/') => 'Observation',
             str_contains($path, '/LayerEdge/') => 'LayerEdge',
             str_contains($path, '/LayerViolation/') => 'LayerViolation',
+            str_contains($path, '/Movement/Pairing/') => 'Movement/Pairing',
             str_contains($path, '/GroupCycle/Topology/') => 'GroupCycle/Topology',
             str_contains($path, '/GroupCycle/Explanation/') => 'GroupCycle/Explanation',
             str_contains($path, '/GroupCycle/') => 'GroupCycle',

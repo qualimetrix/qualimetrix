@@ -47,7 +47,7 @@ final class SiteCandidates
      */
     public static function select(ChangedPaths $paths, array $patch, ?array $authority, LoggerInterface $logger, ?DiffEndpoints $working = null): array
     {
-        $pairs = self::destinations($authority ?? []);
+        $pairs = MovementPairs::destinations($authority ?? []);
 
         $sites = [];
         $conflicts = 0;
@@ -58,7 +58,7 @@ final class SiteCandidates
             }
             $agrees = $authority === null
                 ? $paths->expects($right->path, $row->status)
-                : self::agrees($row, $pairs[$right->path] ?? null, $working);
+                : MovementPairs::agrees($row, $pairs[$right->path] ?? null, $working);
             if (!$agrees) {
                 ++$conflicts;
                 continue;
@@ -73,23 +73,6 @@ final class SiteCandidates
         return $sites;
     }
 
-    /**
-     * @param list<DiffRecord> $rows
-     *
-     * @return array<string, DiffRecord>
-     */
-    private static function destinations(array $rows): array
-    {
-        $pairs = [];
-        foreach ($rows as $row) {
-            if ($row->right !== null) {
-                $pairs[$row->right->path] = $row;
-            }
-        }
-
-        return $pairs;
-    }
-
     private static function eligible(DiffRecord $row): ?DiffSide
     {
         $right = $row->right;
@@ -98,25 +81,5 @@ final class SiteCandidates
         }
 
         return \in_array($right->mode, ['100644', '100755'], true) ? $right : null;
-    }
-
-    private static function agrees(DiffRecord $row, ?DiffRecord $pair, ?DiffEndpoints $working): bool
-    {
-        return $pair !== null && $pair->status === $row->status
-            && $pair->score === $row->score
-            && self::sameSide($pair->left, $row->left)
-            && self::sameSide($pair->right, $row->right, $working);
-    }
-
-    private static function sameSide(?DiffSide $a, ?DiffSide $b, ?DiffEndpoints $working = null): bool
-    {
-        if ($a === null || $b === null) {
-            return $a === $b;
-        }
-
-        // Only a raw working-tree observation may leave a right version for the patch to supply.
-        $matches = $a->id === null ? $working?->workingTree === true : $a->id === $b->id;
-
-        return $matches && $b->id !== null && $a->mode === $b->mode && $a->path === $b->path;
     }
 }

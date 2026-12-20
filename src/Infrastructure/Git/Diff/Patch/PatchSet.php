@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Git\Diff\Patch;
 
 use Qualimetrix\Infrastructure\Git\Diff\Record\DiffRecord;
+use Qualimetrix\Infrastructure\Git\Diff\Record\DiffSide;
 
 /** Match complete header bytes; a type change owns two claims at one name. */
 final class PatchSet
@@ -64,7 +65,8 @@ final class PatchSet
                 return null;
             }
 
-            $result[] = $row->status === 'T' ? self::combine($row, $claims) : ($claims['whole'] ?? $row);
+            $resolved = $row->status === 'T' ? self::combine($row, $claims) : ($claims['whole'] ?? null);
+            $result[] = $resolved ?? $this->unproved($row);
         }
 
         return $result;
@@ -95,11 +97,22 @@ final class PatchSet
         return true;
     }
 
+    private function unproved(DiffRecord $row): DiffRecord
+    {
+        $right = $row->right;
+        if ($this->collectLines || $right?->id === null) {
+            return $row;
+        }
+
+        // A newly known raw ID in the second read cannot bypass a contradictory patch.
+        return new DiffRecord($row->status, $row->score, $row->left, new DiffSide($right->path, $right->mode, null));
+    }
+
     /** @param array<string, DiffRecord|null> $claims */
-    private static function combine(DiffRecord $row, array $claims): DiffRecord
+    private static function combine(DiffRecord $row, array $claims): ?DiffRecord
     {
         if (!isset($claims['A'], $claims['D'])) {
-            return $row;
+            return null;
         }
 
         $creation = $claims['A'];

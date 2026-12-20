@@ -20,8 +20,8 @@ use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Infrastructure\Composer\ComposerAutoloadMap;
 use Qualimetrix\Infrastructure\Composer\ComposerManifestReader;
-use Qualimetrix\Infrastructure\Composer\DeclaredSupertypeReader;
-use Qualimetrix\Infrastructure\Composer\InstalledExternalClassSpelling;
+use Qualimetrix\Infrastructure\Composer\Declaration\DeclaredSupertypeReader;
+use Qualimetrix\Infrastructure\Composer\Declaration\InstalledExternalClassSpelling;
 use RuntimeException;
 
 #[CoversClass(InstalledExternalClassSpelling::class)]

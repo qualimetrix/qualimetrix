@@ -130,6 +130,8 @@ Architecture/
 │   ├── ShadowExemption.php
 │   ├── UnassignedClassLayerRequirementInterface.php
 │   └── UnmatchedTypeWarningInterface.php
+├── Movement/
+│   └── Pairing/                # DeclarationIndex, Pairing, PairingBasis, PairingEntry, PairingOrigin, PairingResult
 ├── GroupCycle/
 │   ├── GroupCycleFinding.php
 │   ├── GroupCycleOptions.php
@@ -246,6 +248,11 @@ Architecture/
 `LayerViolation/`, `LayerDeclaration/`, `UnassignedClass/`, and the policy coordinator are internal zones of one leaf. The
 manifest-backed Architecture topology test enforces their exact DAG; sibling
 internals are not a public API. The generated qmx projection enforces the leaf owner boundary.
+
+`Movement/Pairing` reserves unique folded names across the whole comparison
+before considering a rename. A rename can pair different names only when
+both files have one declaration of the same kind and neither is already
+paired. Duplicate folded identities invalidate the whole comparison.
 
 ## Configuration and lifecycle
 

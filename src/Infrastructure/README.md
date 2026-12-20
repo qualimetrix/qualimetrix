@@ -33,6 +33,7 @@ Infrastructure/
 │   ├── Contract/
 │   └── Root/
 ├── Composer/
+│   ├── Comparison/            # ComparedInstall, PreviousSupertypes, SourceMask
 │   └── Contract/
 ├── Console/
 │   ├── Application/

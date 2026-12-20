@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Infrastructure\Composer;
+namespace Qualimetrix\Infrastructure\Composer\Declaration;
 
 use LogicException;
 use PhpParser\Error as ParserError;
@@ -16,16 +16,16 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Core\Symbol\ClassNameSpelling;
+use Qualimetrix\Infrastructure\Composer\Comparison\ComparedInstall;
+use Qualimetrix\Infrastructure\Composer\ComposerAutoloadMap;
 
 /**
  * Reads class-like facts from source files placed by the analysed Composer install.
  *
- * The reader is stateless. Per-run memoization belongs to Architecture's
- * {@see \Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory},
- * while ComposerAutoloadMap owns and resets the placement snapshot when the
- * analysed project changes.
+ * During movement, both readers share exact placement and declaration answers.
+ * Ordinary lookups use the current map directly.
  *
-  * @qmx-threshold coupling.instability 0.866668 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
+ * @qmx-threshold coupling.instability 0.866668 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
  */
 final readonly class DeclaredSupertypeReader implements ExternalSupertypeSourceInterface
 {
@@ -35,6 +35,7 @@ final readonly class DeclaredSupertypeReader implements ExternalSupertypeSourceI
     public function __construct(
         private ComposerAutoloadMap $map,
         ?Parser $parser = null,
+        private ?ComparedInstall $comparison = null,
     ) {
         $this->parser = $parser ?? (new ParserFactory())->createForHostVersion();
         $this->factExtractor = new DeclaredClassLikeFactExtractor();
@@ -47,11 +48,17 @@ final readonly class DeclaredSupertypeReader implements ExternalSupertypeSourceI
 
     public function supertypesOf(string $fqcn): ExternalSupertypes
     {
-        $file = $this->map->fileFor($fqcn);
-        if ($file === null) {
-            return ExternalSupertypes::notPlaced();
+        if ($this->comparison?->active() === true) {
+            return $this->comparison->lookup($this, $fqcn, $this->read(...));
         }
 
+        $file = $this->map->fileFor($fqcn);
+
+        return $file === null ? ExternalSupertypes::notPlaced() : $this->read($file, $fqcn);
+    }
+
+    private function read(string $file, string $fqcn): ExternalSupertypes
+    {
         $source = @file_get_contents($file);
         if ($source === false) {
             return ExternalSupertypes::unreadable('the mapped source file could not be read');
@@ -124,5 +131,4 @@ final readonly class DeclaredSupertypeReader implements ExternalSupertypeSourceI
         return $spelling !== null
             && ClassNameSpelling::fold($spelling) === ClassNameSpelling::fold(ltrim($fqcn, '\\'));
     }
-
 }

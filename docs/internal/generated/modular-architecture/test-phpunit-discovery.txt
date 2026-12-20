@@ -10002,6 +10002,18 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itRefusesToScopeCriteriaThatAreNotNamespaceSubtrees"suffix criterion"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itRefusesToScopeCriteriaThatAreNotNamespaceSubtrees"trailing backslash"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itRefusesToScopeCriteriaThatAreNotNamespaceSubtrees"unexpanded capture"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Pairing\PairingTest::itDoesNotZipTheLastUnmatchedDeclarationsAfterANameMatch
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Pairing\PairingTest::itHasNoHeadUnitsForDeletedDeclarationsOrEmptyFiles
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Pairing\PairingTest::itInfersARenameOnlyForAnUnusedSameKindSingleton
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Pairing\PairingTest::itNeverReusesOneRenameSource
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Pairing\PairingTest::itRefusesCaseOnlyCollisionsAndSeparateOrdinalsIndependently
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Pairing\PairingTest::itRefusesTheWholeComparisonWithBoundedStableSamples"base only"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Pairing\PairingTest::itRefusesTheWholeComparisonWithBoundedStableSamples"both sides"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Pairing\PairingTest::itRefusesTheWholeComparisonWithBoundedStableSamples"head only"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Pairing\PairingTest::itReservesANameEvenWhenTheRenameDestinationIsVisitedFirst
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Pairing\PairingTest::itSeparatesUncertaintyFromNewDeclarationsAndIndirectPairs
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Pairing\PairingTest::itTreatsSplitsAndRewritesWithoutRenameAsOrdinaryChanges
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Pairing\PairingTest::itUsesDeclaredNamesAcrossSwappedFilesBeforeRenameHintsAndRetainsBothKinds
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\PendingLayerDiagnosticsTest::itCountsEachMatchedSymbolOnceAcrossEveryEdgeItTouches
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\PendingLayerDiagnosticsTest::itDeclaresTheChannelAsAConfigurationError
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\PendingLayerDiagnosticsTest::itDoesNotReportAPendingLayerAsUnreachable
@@ -11452,6 +11464,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\AnalysisPipelineIntegrationTest::itReadsTheSameInlineControlsFromACachedAstAsFromAFreshParse
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\AnalysisPipelineIntegrationTest::itReleasesCollectionOutputBeforeMeasurementAggregation#0
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\AnalysisPipelineIntegrationTest::itReleasesCollectionOutputBeforeMeasurementAggregation#1
+ - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\AnalysisPipelineIntegrationTest::itRequiresATerminalStateForEveryOccurrenceOfAnEligiblePath
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\AnalysisPipelineIntegrationTest::itResetsArchitectureAndCircularStateIndependentlyAcrossCompiledContainerRuns
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\AnalysisPipelineIntegrationTest::itRetainsPublishedSelectedAndSkippedPathsAfterCollectionRemovesTheirParent#0
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\AnalysisPipelineIntegrationTest::itRetainsPublishedSelectedAndSkippedPathsAfterCollectionRemovesTheirParent#1
@@ -11522,6 +11535,10 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionPhaseFoldTest::itRetainsCollectionProofWhenIndependentLineEvidenceIsLost
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\DeclarationNumberCollisionTest::itRejectsTwoCallableDeclarationsSharingOneKey
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\DeclarationNumberCollisionTest::itRejectsTwoClassDeclarationsSharingOneKey
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\DeclarationTraversalTest::itNumbersDuplicateSitesAndKeepsIsolatedDeclarationsFromAbsentSources
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\DeclarationTraversalTest::itRegistersBeforeTheParticipantAndRestartsAfterAnInterruptedVisit
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\DeclarationTraversalTest::itReleasesTheParserAndParticipantWithTheTraversalEvenWhenFactsSurvive
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\DeclarationTraversalTest::itReleasesThePreviousFileStateAfterAParseFailure
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\FileProcessingResultTest::itCarriesClassLikeDeclarationsFromTheSuccessfulPayload
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\FileProcessingResultTest::itCreatesFailureResult
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\FileProcessingResultTest::itCreatesSuccessResult
@@ -11720,6 +11737,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\AnalysisFileDiscoveryTest::itDeduplicatesOverlappingRootsByProjectRelativePath
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\AnalysisFileDiscoveryTest::itIncludesGeneratedFilesWithoutAllocatingExcludedStates
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\AnalysisFileDiscoveryTest::itKeepsGeneratedFilesAsExplicitExcludedTerminalStates
+ - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\AnalysisFileDiscoveryTest::itKeepsTheCandidateWhenTheGeneratedHeaderCannotBeRead
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\AnalysisFileDiscoveryTest::itPrefersTheSelectedRegularTargetToNamedLinksAndKeepsAHardlink
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\AnalysisFileDiscoveryTest::itSelectsEligibleFilesWithoutReadingFindingOptions
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\AnalysisFileDiscoveryTest::itUsesCapturedRunPathsForSelection
@@ -11792,11 +11810,14 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectTreeTest::itListsPhpBelowAuthoredExcludedDirectoriesOnDemand
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectTreeTest::itReportsInaccessibleMetadataAsIncompleteAndUnknown
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itBindsAllSelectorsAtTheSameDirectoryBeforePruning
+ - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itCapturesTheAliasTargetBeforeGeneratedPolicyRuns
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itCollectsEveryNamespaceOfARemovedDirectory
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itCollectsNamespacesOfEveryEntryASingleSelectorRemoves
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itCollectsTheNamespacesOfAnExcludedEntryOutsideTheMeasuredUniverse
+ - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itConfirmsOnePublishedLinkAndRechecksBothOriginalRoutesInEitherOrder
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itCoversHiddenLiteralFromSameSource
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itCoversHiddenRegexFromSameSource
+ - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itDistinguishesAnEmptySelectionFromUnavailableReplay
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itDistinguishesObservedOutsidePhpFromAnOutsideAsset
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itDoesNotBindAnOutsideProjectPathWithTheSameSuffix
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itFindsPhpInTheSecondRemovedRunSubtree
@@ -11830,6 +11851,9 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itPublishesWalkedDirectoryLinksToTheRootAndOutsideByTheirWrittenNames
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itReadsNoRemovedFileWhenNoLiteralNamespaceSuppressionIsConfigured
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itReadsTheNamespaceOfAGeneratedFileBeyondTheHeaderWindow
+ - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itRechecksEveryNamedSpellingEvenWhenAnotherRootSelectsTheSameFile"intermediate link to a directory"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itRechecksEveryNamedSpellingEvenWhenAnotherRootSelectsTheSameFile"intermediate link to a regular file"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itRechecksEveryNamedSpellingEvenWhenAnotherRootSelectsTheSameFile"named directory link"
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itRecordsAChildStatFailureAndKeepsItsSiblingsAndBlockedSelector
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itRecordsANamedDirectoryAliasRemovedByAnExcludeAsHidden
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itRefusesANamedFileLinkToANamedPipeBeforeOpeningIt
@@ -11843,9 +11867,11 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itRemovesARegularFileMatchingAFileShapedRegexBeforeHeaderClassification
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itRemovesAnAuthoredExcludedFifoBeforeHeaderClassification
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itRemovesNothingFromTheNamespacesWhenNoEntryIsExcluded
+ - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itReplaysTheWalkForMissingFilesFromEachNamedBase
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itReportsAWalkedFileLinkAsFailureWhileKeepingTheRegularTarget
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itReportsAWalkedPhpNamedPipeWithoutPhpEvidence
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itReportsUnreadableHeaderAsFailureInsteadOfTreatingItAsOrdinary
+ - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itShadowsOnlyTheNameOfAnExcludedFileLink
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itSkipsTheNamespacesOfARemovalOutsideTheUniverseOnceTheSurveyIsClosed
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itSpendsOneBudgetOnRemovedAndGeneratedFiles
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\ProjectWalkTest::itStopsDescendingAnEvidencedSelectorsLaterEntriesOnceTheBudgetIsSpent
@@ -11964,6 +11990,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\Pipeline\AnalysisResultTest::itSortsFindingsWithNullLines
  - Qualimetrix\Tests\Analysis\Run\Unit\Pipeline\AnalysisResultTest::itUnionsChannelAndFileEvidenceGapsInEitherMergeOrder
  - Qualimetrix\Tests\Analysis\Run\Unit\Pipeline\DependencyGraphAnalyzerTest::itBuildsTheCanonicalUniverseForEveryNamedClassLikeAndExternalTarget
+ - Qualimetrix\Tests\Analysis\Run\Unit\Pipeline\DependencyGraphAnalyzerTest::itBuildsTheSameGraphAndCoverageFromCachedAndUncachedSyntax
  - Qualimetrix\Tests\Analysis\Run\Unit\Pipeline\DependencyGraphAnalyzerTest::itCarriesMixedSpellingEvidenceFromTheGraphBuild
  - Qualimetrix\Tests\Analysis\Run\Unit\Pipeline\DependencyGraphAnalyzerTest::itClassifiesParseAndProcessingFailuresWithoutDiscardingSuccessfulFiles
  - Qualimetrix\Tests\Analysis\Run\Unit\Pipeline\DependencyGraphAnalyzerTest::itKeepsRealDirectoryLinkRefusalsBeforeParsing
@@ -13098,7 +13125,14 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredParentReaderTest::itResolvesAParentImportedUnderAnAlias
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredParentReaderTest::itResolvesAParentWrittenWithoutItsNamespace
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itDistinguishesNotPlacedUnreadableAndConditionalDeclarations
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itEnumeratesEachSurvivingParentOnce"1 deletions"
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itEnumeratesEachSurvivingParentOnce"1000 deletions"
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itEnumeratesEachSurvivingParentOnce"10000 deletions"
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itKeepsInterfaceKindForImplicitStringableSemantics
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itMasksOnlyTheReplacementDirectoryAndProvesAbsenceBelowARegularFile
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itMasksTheFirstPlacementWithoutTryingAnotherRoot"head first"
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itMasksTheFirstPlacementWithoutTryingAnotherRoot"previous first"
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itProtectsPhysicalAliasesInTheClassmapButKeepsTheInstalledParent
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itReadsImplicitEnumInterfacesAlongsideAuthoredInterfaces"int backed with authored interfaces"
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itReadsImplicitEnumInterfacesAlongsideAuthoredInterfaces"int backed"
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itReadsImplicitEnumInterfacesAlongsideAuthoredInterfaces"string backed with authored interfaces"
@@ -13107,6 +13141,14 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itReadsImplicitEnumInterfacesAlongsideAuthoredInterfaces"unit"
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itReadsResolvedClassFactsWithoutLoadingTheDeclaration
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itReadsTheCurrentTreeAfterTheMapIsReanchored
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itRefusesAnInaccessibleParent
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itRefusesAnUnreadableListingOrAnUnresolvedNameStillInTheListing
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itRefusesAnUnresolvedAliasAndResetsConflictsBetweenComparisons
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itRefusesMissingDescendantsOfBrokenLinks
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itRefusesPreviousReadsUntilTheMaskIsKnown
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itReleasesThePreviousReaderAndParserEvenAfterAnException
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itSharesExactAnswersIncludingMissesAndParserFailures"head first"
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itSharesExactAnswersIncludingMissesAndParserFailures"previous first"
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstalledExternalClassSpellingTest::itCanonicalizesMixedExternalNamesAndKeepsTheOnlyUnplacedSpelling
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstalledExternalClassSpellingTest::itReadsTheCurrentInstallAfterTheMapIsReanchored
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstalledExternalClassSpellingTest::itReturnsTheInstalledDeclarationSpellingOnlyForExactComposerPlacement
@@ -14545,6 +14587,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\DependencyInjection\Integration\ContainerFactoryTest::itRegistersDerivedCollectors
  - Qualimetrix\Tests\Infrastructure\DependencyInjection\Integration\ContainerFactoryTest::itRegistersFormattersViaCompilerPass
  - Qualimetrix\Tests\Infrastructure\DependencyInjection\Integration\ContainerFactoryTest::itSharesTheManifestReaderWithTheInvocationControl
+ - Qualimetrix\Tests\Infrastructure\DependencyInjection\Integration\ContainerFactoryTest::itUsesTheSameInstallAndDistinctSpellingSourcesInBothCompiledBuilders
  - Qualimetrix\Tests\Infrastructure\DependencyInjection\Integration\ContainerFactoryTest::itWiresDependencyModelAndGraphProjectionThroughPublicContracts
  - Qualimetrix\Tests\Infrastructure\DependencyInjection\Integration\ContainerFactoryTest::itWiresFileSetInspectionAndTraversalContractsWithoutLegacyCapabilityImports
  - Qualimetrix\Tests\Infrastructure\DependencyInjection\Integration\ContainerFactoryTest::itWiresGlobalContextCollectors
@@ -14651,6 +14694,16 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\DependencyInjection\Unit\RuleCatalog\RuleRegistryCompilerPassTest::itSkipsServicesWithNullClass
  - Qualimetrix\Tests\Infrastructure\DependencyInjection\Unit\RuleCatalog\RuleRegistryCompilerPassTest::itThrowsOnDuplicateNameConstants
  - Qualimetrix\Tests\Infrastructure\DependencyInjection\Unit\RuleCatalog\RuleRegistryCompilerPassTest::itThrowsWhenARegisteredRuleDeclaresNoNameConstant
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitBaseSourceTest::itChargesTheLastConsumerToTheSameDeadlineEvenAfterProducerExit
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitBaseSourceTest::itFailsTheWholeReadWhenALaterObjectIsMissingAndCanBeReused
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitBaseSourceTest::itIgnoresStderrAndWaitsForSuccessfulExit
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitBaseSourceTest::itNeedsNoProcessForAnEmptyRequest
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitBaseSourceTest::itReadsOriginalObjectsWithoutLookingUpPathsOrApplyingReplacements
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitBaseSourceTest::itRefusesACompleteResponseWithAnUnsuccessfulExitWithoutReportingStderr
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitBaseSourceTest::itStopsAProducerOnMalformedOutputWithoutEchoingTheHeader
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitBaseSourceTest::itStopsAStillRunningProducerAndPreservesTheConsumerException
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitBaseSourceTest::itStreamsAGeneratedSourceExactlyAtThePayloadLimit
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitBaseSourceTest::itTimesOutAndReapsAProducerThatNeverExits
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itAllowsOnlyWorkingTreeLineEvidenceToSupplyAnUnknownRightVersion
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itCapturesTheBlobAndLinesOfEachSelectedRightSide
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itCompletesAnEmptyRangeEndpointWithHead"three-dot left"
@@ -14659,6 +14712,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itCompletesAnEmptyRangeEndpointWithHead"two-dot right"
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itDeduplicatesFiles
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itDropsOnlyConflictingLinesWhenTheIndexChangesBetweenObservations
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itFreezesTheWorkingVersionBeforeOptionalLineCollection
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itGetsDiffFromRef
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itGetsRepositoryRoot
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itGetsStagedFiles
@@ -14687,6 +14741,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itPassesAShellSignificantRangeToGitLiterally"command substitution"
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itPassesAShellSignificantRangeToGitLiterally"pipe"
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itProjectsTheCapturedListingAfterTheIndexChanges
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itRecognizesAWorkingModeOnlyChangeWithoutAttributingLines
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itRefusesADamagedStagedBaseInsteadOfAssumingAnEmptyTree
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itRefusesARevisionAndQuotesGitsReason"ancestor past the root commit"
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itRefusesARevisionAndQuotesGitsReason"branch without an upstream"
@@ -14696,6 +14751,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itRefusesARevisionAndQuotesGitsReason"unknown name"
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itRefusesARevisionTheRepositoryIsTooDamagedToRead
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itRefusesOptionLikeOperandsBeforeRevisionResolution
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itSeparatesAnUnavailableRosterFromMissingVersionsAndEmptyChanges
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itSkipsUnknownGitStatusesLikeTypeChange
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itThrowsExceptionWhenGitCommandFails
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itUsesHeadForBothEmptyRangeEndpoints
@@ -14765,6 +14821,33 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Git\Integration\ReportingGitScopeQueryTest::itSkipsDeletedFiles
  - Qualimetrix\Tests\Infrastructure\Git\Integration\ReportingGitScopeQueryTest::itSkipsNonPhpFiles
  - Qualimetrix\Tests\Infrastructure\Git\Integration\ReportingGitScopeQueryTest::itUsesSpecifiedGitScope
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Base\BlobBatchTest::itBoundsAnUnterminatedHeaderIncludingSpaceForLf
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Base\BlobBatchTest::itDeliversBinaryAndEmptyBlobsInOrderAcrossEverySplit
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Base\BlobBatchTest::itRefusesAnOversizeDeclarationBeforeTheFirstPayloadByte
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Base\BlobBatchTest::itRefusesDamagedFramesBeforeDelivery"bad terminator"
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Base\BlobBatchTest::itRefusesDamagedFramesBeforeDelivery"digest mismatch"
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Base\BlobBatchTest::itRefusesDamagedFramesBeforeDelivery"extra field"
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Base\BlobBatchTest::itRefusesDamagedFramesBeforeDelivery"missing object"
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Base\BlobBatchTest::itRefusesDamagedFramesBeforeDelivery"missing response"
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Base\BlobBatchTest::itRefusesDamagedFramesBeforeDelivery"missing terminator"
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Base\BlobBatchTest::itRefusesDamagedFramesBeforeDelivery"partial header"
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Base\BlobBatchTest::itRefusesDamagedFramesBeforeDelivery"short payload"
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Base\BlobBatchTest::itRefusesDamagedFramesBeforeDelivery"size  1"
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Base\BlobBatchTest::itRefusesDamagedFramesBeforeDelivery"size "
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Base\BlobBatchTest::itRefusesDamagedFramesBeforeDelivery"size +1"
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Base\BlobBatchTest::itRefusesDamagedFramesBeforeDelivery"size -1"
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Base\BlobBatchTest::itRefusesDamagedFramesBeforeDelivery"size 01"
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Base\BlobBatchTest::itRefusesDamagedFramesBeforeDelivery"size 1 "
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Base\BlobBatchTest::itRefusesDamagedFramesBeforeDelivery"size 1.0"
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Base\BlobBatchTest::itRefusesDamagedFramesBeforeDelivery"size 16777217"
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Base\BlobBatchTest::itRefusesDamagedFramesBeforeDelivery"size 1\u{000D}"
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Base\BlobBatchTest::itRefusesDamagedFramesBeforeDelivery"size 1e0"
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Base\BlobBatchTest::itRefusesDamagedFramesBeforeDelivery"size 999999999999999999999999999999999999999999999999999999999999"
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Base\BlobBatchTest::itRefusesDamagedFramesBeforeDelivery"wrong object"
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Base\BlobBatchTest::itRefusesDamagedFramesBeforeDelivery"wrong type"
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Base\BlobBatchTest::itRejectsEvenOneExtraByteAfterACompleteBatch
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Base\BlobBatchTest::itRequiresBothTheGitDigestAndTheSuppliedExpectation
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Base\BlobBatchTest::itValidatesEvenAnExternalVersionKeyBeforeSubmittingTheBatch
  - Qualimetrix\Tests\Infrastructure\Git\Unit\ChangedFileTest::itHasNullOldPathByDefault
  - Qualimetrix\Tests\Infrastructure\Git\Unit\ChangedFileTest::itReturnsIsDeletedFalseForNonDeletedFiles
  - Qualimetrix\Tests\Infrastructure\Git\Unit\ChangedFileTest::itReturnsIsDeletedTrueForDeletedFiles
@@ -14816,9 +14899,12 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Git\Unit\Diff\DiffStreamTest::itRefusesMalformedRawWithoutPublishingEarlierRows"width"
  - Qualimetrix\Tests\Infrastructure\Git\Unit\Diff\DiffStreamTest::itRefusesMalformedRawWithoutPublishingEarlierRows"zero source"
  - Qualimetrix\Tests\Infrastructure\Git\Unit\Diff\DiffStreamTest::itRefusesTwoRenamesWithTheSameRenderedHeader
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Diff\DiffStreamTest::itRequiresAnExactModeOnlyModificationBeforeReusingTheLeftId
  - Qualimetrix\Tests\Infrastructure\Git\Unit\Diff\DiffStreamTest::itRequiresBothTypeHalvesAndKeepsFollowingRowsIndependent
  - Qualimetrix\Tests\Infrastructure\Git\Unit\Diff\DiffStreamTest::itSeparatesEmptyFromIncompleteObservations
  - Qualimetrix\Tests\Infrastructure\Git\Unit\Diff\DiffStreamTest::itSeparatesMetadataOnlyChangesBinaryAndEmptiedFiles
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Diff\DiffStreamTest::itWithholdsNewlyKnownRawIdsWhenTheMetadataCannotProveThem
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Diff\DiffStreamTest::itWithholdsTypeChangeMetadataForEitherBinaryHalfAndKeepsNeighbourEvidence
  - Qualimetrix\Tests\Infrastructure\Git\Unit\GitScopeParserTest::itIsValidReturnsFalseForInvalidScopes"empty"
  - Qualimetrix\Tests\Infrastructure\Git\Unit\GitScopeParserTest::itIsValidReturnsFalseForInvalidScopes"no prefix"
  - Qualimetrix\Tests\Infrastructure\Git\Unit\GitScopeParserTest::itIsValidReturnsFalseForInvalidScopes"only prefix"
@@ -14851,6 +14937,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Git\Unit\GitScopeResolverTest::itPreservesCapturedPathsAndRootWithoutGitSelection
  - Qualimetrix\Tests\Infrastructure\Git\Unit\GitScopeResolverTest::itReturnsTheCapturedPathsForFullAnalysis
  - Qualimetrix\Tests\Infrastructure\Git\Unit\GitScopeResolverTest::itUsesProjectRootForGitClient
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\MovementPairsTest::itEnrichesOnlyMatchingUnknownDestinationsInOriginalOrder
  - Qualimetrix\Tests\Infrastructure\Git\Unit\NameStatusRecordTest::itCarriesEveryNameByteVerbatim"backslash"
  - Qualimetrix\Tests\Infrastructure\Git\Unit\NameStatusRecordTest::itCarriesEveryNameByteVerbatim"double quote"
  - Qualimetrix\Tests\Infrastructure\Git\Unit\NameStatusRecordTest::itCarriesEveryNameByteVerbatim"leading dash"
