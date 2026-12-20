@@ -12,6 +12,7 @@ use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
 use Qualimetrix\Infrastructure\Console\Terminal\Glyphs\OutputEncoding;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
+use Throwable;
 
 final readonly class ConsoleDiagnostics
 {
@@ -23,7 +24,14 @@ final readonly class ConsoleDiagnostics
 
     public static function protectBoundFiles(InputInterface $input, RefusalPresenter $presenter): void
     {
-        ExplicitFiles::afterBindingFailure($input, $presenter->channels()->protectFile(...));
+        $channels = $presenter->channels();
+        try {
+            ExplicitFiles::afterBindingFailure($input, $channels->protectFile(...));
+        } catch (Throwable) {
+            // An uninspectable embedder input must not replace the original failure.
+            $channels->protectAnswer();
+            $channels->blockDiagnostics();
+        }
     }
 
     public static function configureGlyphs(ErrorStream $stream): void

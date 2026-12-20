@@ -28,6 +28,13 @@ final readonly class RunTargetSession
         private readonly ?CacheRunLifecycle $cacheLifecycle = null,
     ) {}
 
+    public function bindReportFormat(string $format): void
+    {
+        if (\in_array($format, ['summary', 'text', 'health', 'github'], true)) {
+            $this->refusalPresenter->channels()->allowTextDiagnostics();
+        }
+    }
+
     public function targets(): RunTargets
     {
         return $this->runTargets;

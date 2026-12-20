@@ -129,10 +129,14 @@ PHP);
     #[DataProvider('loaderCases')]
     public function itKeepsTheCompletedShortFormatAnswerThroughLoaderFinalization(string $case, int $exit): void
     {
-        if ($exit === 130 && !StagedSignalGuard::isInterruptionExitCode($exit)) {
+        if ($exit === 130 && array_diff(['pcntl_signal', 'pcntl_signal_get_handler', 'pcntl_async_signals'], get_defined_functions()['internal']) !== []) {
             self::markTestSkipped('Requires staged signal support.');
         }
 
+        if ($exit === 130) {
+            self::assertTrue(StagedSignalGuard::isInterruptionExitCode(130));
+            self::assertTrue(StagedSignalGuard::isInterruptionExitCode(143));
+        }
         $script = <<<'PHP'
 require $argv[1];
 $hint = \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register();
@@ -237,18 +241,25 @@ $hint = \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register
 $diagnostics = \Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostics::around($hint);
 $output = new \Symfony\Component\Console\Output\ConsoleOutput();
 $hint->answerThrough($diagnostics->refusalPresenter, $output, 'json');
-$diagnostics->refusalPresenter->channels()->checking(\Qualimetrix\Infrastructure\Console\Publication\AnswerChannel::observe($output));
+$channels = $diagnostics->refusalPresenter->channels();
+if ($argv[2] === 'checking') {
+    $channels->checking(\Qualimetrix\Infrastructure\Console\Publication\AnswerChannel::observe($output));
+} else {
+    $channels->protectFile(\Qualimetrix\Core\FileTarget\FileIdentity::ofRegularFile(fstat(STDERR)));
+}
 undefined_function_for_oom_test();
 PHP;
         $path = tempnam(sys_get_temp_dir(), 'qmx-fatal-');
         self::assertIsString($path);
         try {
-            $run = ChildProcess::run([
-                '/bin/sh', '-c', 'file=$1; shift; exec "$@" 2>> "$file"', 'sh', $path,
-                \PHP_BINARY, '-d', 'xdebug.mode=off', '-r', $script, \dirname(__DIR__, 4) . '/vendor/autoload.php',
-            ]);
-            self::assertNotSame(0, $run['exitCode']);
-            self::assertSame('', file_get_contents($path));
+            foreach (['checking', 'protected'] as $phase) {
+                $run = ChildProcess::run([
+                    '/bin/sh', '-c', 'file=$1; shift; exec "$@" 2>> "$file"', 'sh', $path,
+                    \PHP_BINARY, '-d', 'xdebug.mode=off', '-r', $script, \dirname(__DIR__, 4) . '/vendor/autoload.php', $phase,
+                ]);
+                self::assertNotSame(0, $run['exitCode']);
+                self::assertSame('', file_get_contents($path), $phase);
+            }
         } finally {
             unlink($path);
         }

@@ -58,8 +58,16 @@ an interrupted input check before deciding whether to report the error.
 On a terminal the reader can see a late diagnostic alongside a report.
 In a file or pipe the same bytes can invalidate a machine document. Preserve
 the terminal diagnostic and reserve the combined noninteractive channel for
-Check and Graph reports. Directives and Layer Assignment need that reservation
+structured documents, including DOT, XML and HTML. Check releases the reservation
+for line-oriented output once the effective format is known, including one
+selected by configuration. Directives and Layer Assignment need that reservation
 only for JSON; their text output can include configuration warnings.
+
+The invocation indexes regular files by device and inode. Repeated diagnostics
+look up only the live destinations, so a separate error for each named source
+does not traverse the whole input list for each message. Emergency sibling
+cleanup streams directory entries because a full listing can exceed the
+coordinator's released memory reserve.
 
 An option binding failure can precede command execution. Use Symfony's
 partially bound output value and fall back to its raw option lookup. This

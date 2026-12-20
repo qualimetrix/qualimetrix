@@ -16,19 +16,19 @@ final class InvocationChannels
     private ?AnswerChannel $verified = null;
     private ?AnswerChannel $checking = null;
     private ?Closure $lookup = null;
-    /** @var list<FileIdentity> Original names and staged replacements remain protected together. */
-    private array $protectedFiles = [];
+    private readonly ProtectedFiles $protectedFiles;
     private bool $prohibited = false;
     private bool $separate = false;
     private bool $blocked = false;
     private bool $reserved = false;
-    private bool $terminal = false;
+    private bool $reservationClosed = false;
     public private(set) bool $started = false;
     public private(set) int $generation = 0;
 
     public function __construct()
     {
         $this->owner = getmypid();
+        $this->protectedFiles = new ProtectedFiles();
     }
 
     public function local(): bool
@@ -64,20 +64,16 @@ final class InvocationChannels
 
     public function protectFile(?FileIdentity $identity): void
     {
-        if ($identity?->isRegularFile() === true) {
-            $this->protectedFiles[] = $identity;
-        }
+        $this->protectedFiles->add($identity);
     }
 
     public function verified(AnswerChannel $channels): void
     {
-        foreach ($this->protectedFiles as $file) {
-            if ($channels->carriesAnswer($file)) {
-                $this->protectAnswer();
-            }
-            if ($channels->carriesDiagnostics($file)) {
-                $this->blockDiagnostics();
-            }
+        if ($this->protectedFiles->carriesAnswer($channels)) {
+            $this->protectAnswer();
+        }
+        if ($this->protectedFiles->carriesDiagnostics($channels)) {
+            $this->blockDiagnostics();
         }
         if ($this->lookup !== null) {
             $this->verified = $channels;
@@ -147,10 +143,16 @@ final class InvocationChannels
 
     public function reserveDiagnostics(): void
     {
-        if (!$this->terminal && !$this->reserved) {
+        if (!$this->reservationClosed && !$this->reserved) {
             $this->reserved = true;
             ++$this->generation;
         }
+    }
+
+    public function allowTextDiagnostics(): void
+    {
+        $this->reservationClosed = true;
+        $this->reserved = false;
     }
 
     public function beginTerminalFailure(): void
@@ -159,8 +161,7 @@ final class InvocationChannels
         if ($this->reserved && !$this->blocked) {
             $this->protectAnswer();
         }
-        $this->terminal = true;
-        $this->reserved = false;
+        $this->allowTextDiagnostics();
     }
 
     public function requireSeparateWriter(): void

@@ -128,7 +128,7 @@ final class OutOfMemoryHint
     private function mayReportFatal(): bool
     {
         return ($this->originalErrorReporting & \E_ERROR) !== 0
-            && ($this->presenter?->channels()->diagnosticsAllowed() ?? true);
+            && ($this->presenter?->mayReportFatal($this->output) ?? true);
     }
 
     private function onShutdown(): void
@@ -138,7 +138,6 @@ final class OutOfMemoryHint
             return;
         }
         if (!str_starts_with($error['message'], 'Allowed memory size of ')) {
-            $this->presenter?->channels()->freeze();
             if ($this->mayReportFatal()) {
                 fwrite(\STDERR, \sprintf("Fatal error: %s in %s on line %d\n", $error['message'], $error['file'], $error['line']));
             }

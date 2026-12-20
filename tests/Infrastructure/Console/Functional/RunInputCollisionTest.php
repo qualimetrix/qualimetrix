@@ -261,6 +261,10 @@ final class RunInputCollisionTest extends TestCase
     /** @return iterable<string, array{list<string>, string}> */
     public static function protectedAnswerFiles(): iterable
     {
+        yield 'unknown command' => [['chek', '--output=REPORT'], 'result'];
+        yield 'unknown command descriptor' => [['chek', '--output=php://fd/3'], 'result'];
+        yield 'early preset' => [['check', '-dmissing', '--preset=ci', '--preset', 'qmx.yaml'], 'qmx.yaml'];
+        yield 'partial preset' => [['check', '--preset=ci', '--unknown', '--preset=qmx.yaml'], 'qmx.yaml'];
         yield 'bound config' => [['check', '--config=qmx.yaml', '--unknown'], 'qmx.yaml'];
         yield 'bound baseline' => [['check', '--baseline=result', '--exclude-path=src'], 'result'];
         yield 'early sweep' => [['directives', '-cqmx.yaml', '--sweep=bad'], 'qmx.yaml'];
@@ -299,6 +303,18 @@ final class RunInputCollisionTest extends TestCase
     }
 
     #[Test]
+    public function itProtectsFilesBeforeGlyphConfiguration(): void
+    {
+        $run = ChildProcess::run([
+            '/bin/sh', '-c', 'QMX_ASCII=bad exec "$@" >>qmx.yaml', 'sh',
+            \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', 'check', '--format=json', '--config=qmx.yaml',
+        ], $this->directory);
+        self::assertSame(3, $run['exitCode']);
+        self::assertSame("paths: [src]\n", file_get_contents('qmx.yaml'));
+        self::assertNotSame('', $run['stderr']);
+    }
+
+    #[Test]
     public function itProtectsBoundConfigurationFromTextDiagnostics(): void
     {
         link('qmx.yaml', 'redirect');
@@ -328,6 +344,24 @@ final class RunInputCollisionTest extends TestCase
                 self::assertStringContainsString('exit_code', (string) file_get_contents($redirect));
             } else {
                 self::assertNotSame('', $run['stderr']);
+            }
+        }
+    }
+
+    #[Test]
+    public function itAllowsWarningsOnlyAlongsideLineOrientedCheckReports(): void
+    {
+        rename('qmx.yaml', 'backup-qmx.yml');
+        foreach (['text', 'summary', 'github', 'json', 'checkstyle'] as $format) {
+            $run = ChildProcess::run([
+                '/bin/sh', '-c', 'exec "$@" 2>&1', 'sh',
+                \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', 'check', 'src',
+                '--format=' . $format, '--workers=0', '--no-cache', '--no-progress',
+            ], $this->directory);
+            self::assertSame(0, $run['exitCode'], $run['stdout']);
+            self::assertSame(\in_array($format, ['text', 'summary', 'github'], true), str_contains($run['stdout'], 'Warning: Ignored'), $format);
+            if ($format === 'json') {
+                self::assertTrue(json_validate($run['stdout']), $run['stdout']);
             }
         }
     }

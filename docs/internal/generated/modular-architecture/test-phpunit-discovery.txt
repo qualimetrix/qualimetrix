@@ -12048,6 +12048,7 @@ Available tests:
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldTargetTest::itRemovesAnUnwrittenExclusiveNameOnRelease
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldTargetTest::itReportsPartialWriteWhenFlushFails
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldTargetTest::itReportsPartialWriteWhenTheWriterStopsAfterTwoBytes
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldTargetTest::itStopsAnInheritedShortWriteBeforeRetrying
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldTargetTest::itWritesThroughADuplicatedDescriptorWithoutTruncatingItsFile
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\StagedReplacementTest::itCannotReuseASealAfterProducerFailureOrDiscard
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\StagedReplacementTest::itChecksLatchedCancellationEvenAfterTheProducerCaughtIt
@@ -13900,6 +13901,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RuleSelectorHelpGrammarTest::itRefusesABareGroupNameAndNamesTheStarSpelling"security"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RuleSelectorHelpGrammarTest::itRefusesABareGroupNameAndNamesTheStarSpelling"size"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RuleSelectorHelpGrammarTest::itRefusesABareGroupNameAndNamesTheStarSpelling"suppression"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itAllowsWarningsOnlyAlongsideLineOrientedCheckReports
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itExplainsIncompleteGraphsOnMergedStreams
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsANamedReportAvailableWhenBothStandardStreamsAreAnInput
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsBothChannelsSilentOnMergedInputCollision
@@ -13926,21 +13928,26 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"graph:export discovery"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"graph:export invalid path"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBoundConfigurationFromTextDiagnostics
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsFilesBeforeGlyphConfiguration
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"bound baseline"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"bound config"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"descriptor binding"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"descriptor early refusal"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"directives configuration"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"directives source alias"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"early preset"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"early sweep"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"empty working directory"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"explicit source"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"invalid working directory"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"layer assignment configuration"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"missing working directory"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"partial preset"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"preset list"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"rename binding"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"rename invalid map"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"unknown command descriptor"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"unknown command"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsTheReportDuringBinding
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAReportOnStandardOutputOpenedOnAFileTheRunReads"check report appended to a source, with a colliding profile"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAReportOnStandardOutputOpenedOnAFileTheRunReads"check report appended to an analysed source"

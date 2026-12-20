@@ -54,7 +54,7 @@ final class ErrorStreamSoleOwnerTest extends TestCase
         'src/Infrastructure/Console/Terminal/Diagnostics/ErrorStream.php'
             => 'the sole constructor of the private shared section-list lifecycle',
         'src/Infrastructure/Console/Publication/AnswerChannel.php'
-            => 'Reads stream identities to veto writes to input files; never exposes or writes the diagnostic stream',
+            => 'Supplies stream handles and identities to the diagnostic owner without writing to them',
         'src/Infrastructure/Git/GitClient.php'
             => 'Symfony\\Component\\Process::getErrorOutput() returns a captured string, not a stream',
         'bin/qmx'

@@ -23,7 +23,7 @@ final readonly class AnswerChannel
     public mixed $diagnosticStream;
 
     /** @param resource|null $borrowed */
-    public function __construct(?OutputInterface $output, public ?FileIdentity $stdout, private ?FileIdentity $stderr, mixed $borrowed = null)
+    public function __construct(?OutputInterface $output, public ?FileIdentity $stdout, public ?FileIdentity $stderr, mixed $borrowed = null)
     {
         $error = $output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : null;
         $this->error = $error;
@@ -91,7 +91,12 @@ final readonly class AnswerChannel
 
     public function carriesAnswer(?FileIdentity $identity): bool
     {
-        return self::matches($identity, $this->answerStream === null ? $this->stdout : $this->answer);
+        return self::matches($identity, $this->destination());
+    }
+
+    public function destination(): ?FileIdentity
+    {
+        return $this->answerStream === null ? $this->stdout : $this->answer;
     }
 
     public function carriesDiagnostics(?FileIdentity $identity): bool

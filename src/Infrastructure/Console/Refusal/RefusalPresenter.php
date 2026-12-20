@@ -42,6 +42,14 @@ final readonly class RefusalPresenter
 {
     public function __construct(private readonly ErrorStream $errorStream) {}
 
+    public function mayReportFatal(?OutputInterface $output): bool
+    {
+        $channels = $this->channels();
+        $channels->freeze();
+        $channels->check(AnswerChannel::observe($output));
+        return $channels->diagnosticsAllowed();
+    }
+
     public function channels(): InvocationChannels
     {
         return $this->errorStream->channels();

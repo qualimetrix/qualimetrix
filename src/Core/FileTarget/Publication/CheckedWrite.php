@@ -34,7 +34,7 @@ final class CheckedWrite
             if (!\is_string($chunk)) {
                 throw new TypeError('A file chunk must be a byte string');
             }
-            $total += self::writeChunk($handle, $chunk, $total, $spelling);
+            $total += self::writeChunk($handle, $chunk, $total, $spelling, $pid);
         }
         self::checkOwner($pid, $handle, $spelling);
         [$flushed, $warning] = NativeCall::attempt(static fn() => fflush($handle));
@@ -46,11 +46,12 @@ final class CheckedWrite
     }
 
     /** @param resource $handle */
-    private static function writeChunk(mixed $handle, string $chunk, int $total, string $spelling): int
+    private static function writeChunk(mixed $handle, string $chunk, int $total, string $spelling, int|false $pid): int
     {
         $length = \strlen($chunk);
         $offset = 0;
         while ($offset < $length) {
+            self::checkOwner($pid, $handle, $spelling);
             $slice = substr($chunk, $offset, 65536);
             [$written, $warning] = NativeCall::attempt(static fn() => fwrite($handle, $slice));
             if (!\is_int($written) || $written <= 0 || $written > \strlen($slice)) {

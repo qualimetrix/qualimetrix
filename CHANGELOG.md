@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking
 
+- When `2>&1` combines a report and diagnostics in a pipe or file, `check` and `graph:export` can suppress warnings for structured documents and errors after publication. Keep stderr separate to retain them.
+
 - `--report=git:HEAD` now exits with code 3 if it cannot prepare a private index copy. Set PHP's `sys_temp_dir` to a writable directory outside both the checkout and the directory containing the Git index. If you use `GIT_INDEX_FILE`, keep it in a separate subdirectory.
 
 - `architecture.circular-dependency` now also reports `architecture.cycle-edge` at each internal dependency site by default. Existing v15 component entries still apply, but every unaccepted site can affect CI. On the verified pre-upgrade revision, review a full run with the new binary, run `bin/qmx baseline:update baseline.json src/ --accept-new=architecture.cycle-edge` with your full inputs and inspect the diff. For summaries alone, set `rules.architecture.circular-dependency.report-edges: false`.
@@ -39,7 +41,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `check` and `graph:export` protect known inputs from redirected diagnostics, including when memory runs out during source discovery.
 - `directives`, `debug:layer-assignment` and `baseline:rename-channels` refuse JSON output redirected to a known input. Option errors also protect reports addressed by descriptor.
-- `check` and `graph:export` can suppress diagnostics when `2>&1` combines them with a report in a pipe or file. Keep stderr separate to retain warnings.
 - CLI delivery and cleanup failures no longer append a second JSON response. A failed cleanup diagnostic preserves the exit status of an interrupted run.
 - Lower peak memory use during parallel analysis and when retrying after an invalid trait adaptation.
 

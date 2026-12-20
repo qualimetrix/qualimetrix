@@ -77,9 +77,25 @@ final readonly class SiblingIdentity
 
     private function missingName(string $name, ?string $warning): false|string
     {
-        [$entries, $failure] = NativeCall::attempt(static fn() => scandir(\dirname($name), \SCANDIR_SORT_NONE));
+        [$absent, $failure] = NativeCall::attempt(static function () use ($name): bool {
+            $directory = opendir(\dirname($name));
+            if ($directory === false) {
+                return false;
+            }
+            try {
+                $leaf = basename($name);
+                while (($entry = readdir($directory)) !== false) {
+                    if ($entry === $leaf) {
+                        return false;
+                    }
+                }
+                return true;
+            } finally {
+                closedir($directory);
+            }
+        });
         $parent = $this->sameParent($name);
-        if ($entries !== false && $failure === null && !\in_array(basename($name), $entries, true) && $parent === true) {
+        if ($absent && $failure === null && $parent === true) {
             return false;
         }
 

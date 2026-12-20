@@ -1419,6 +1419,7 @@ architecture:
         - 'Qualimetrix\Infrastructure\Console\Publication\AnswerChannel'
         - 'Qualimetrix\Infrastructure\Console\Publication\InvocationChannels'
         - 'Qualimetrix\Infrastructure\Console\Publication\ProcessStreams'
+        - 'Qualimetrix\Infrastructure\Console\Publication\ProtectedFiles'
         - 'Qualimetrix\Infrastructure\Console\Publication\StagedSignalGuard'
         - 'Qualimetrix\Infrastructure\Console\Refusal\ConsoleExitCode'
         - 'Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal'

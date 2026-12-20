@@ -1494,7 +1494,9 @@ A symbolic link **named as a scanned path** is the one exception: `qmx check src
 
 !!! warning "Keep report and diagnostic streams separate"
     When `2>&1` merges a report and diagnostics in a file or pipe, `check`
-    and `graph:export` can suppress warnings and late errors, even for text.
+    and `graph:export` can suppress warnings for structured documents and
+    errors after publication. `check` allows warnings before text, summary,
+    health and GitHub reports once it knows the format.
     A shared interactive terminal still shows diagnostics.
     Use `--output=report.json` for a file and keep stderr separate. The shell
     can truncate a file redirected with `>` before qmx starts. Once qmx

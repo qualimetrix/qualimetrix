@@ -79,13 +79,21 @@ namespace Qualimetrix\Core\FileTarget {
         }
         return $stat;
     }
-    function scandir($path, $order) {
+    function opendir($path) {
         ++$GLOBALS['scans'];
+        $GLOBALS['firstEntry'] = true;
+        return \opendir($path);
+    }
+    function readdir($directory) {
+        if ($GLOBALS['firstEntry']) {
+            $GLOBALS['firstEntry'] = false;
+            return '0';
+        }
         if ($GLOBALS['fault'] === 'scan') {
             trigger_error('listing refused', E_USER_WARNING);
             return false;
         }
-        return \scandir($path, $order);
+        return \readdir($directory);
     }
     function unlink($path) {
         ++$GLOBALS['removals'];

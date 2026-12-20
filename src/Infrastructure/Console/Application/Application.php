@@ -198,20 +198,21 @@ final class Application extends BaseApplication
         $this->refusalPresenter->beginInvocation();
 
         try {
-            ConsoleDiagnostics::configureGlyphs($this->errorStream);
-            $this->memoryHint?->answerThrough($this->refusalPresenter, $output, $format);
+            $exitCode = null;
+            $dispatching = false;
             try {
+                ConsoleDiagnostics::configureGlyphs($this->errorStream);
+                $this->memoryHint?->answerThrough($this->refusalPresenter, $output, $format);
                 self::applyWorkingDirOption($input);
-            } catch (ConfigurationRefusal $failure) {
+                $dispatching = true;
+                $exitCode = parent::doRun($input, $output);
+            } catch (Throwable $failure) {
                 ConsoleDiagnostics::protectBoundFiles($input, $this->refusalPresenter);
                 throw $failure;
-            }
-
-            $exitCode = null;
-            try {
-                $exitCode = parent::doRun($input, $output);
             } finally {
-                $this->finishInvocation($output, $exitCode);
+                if ($dispatching) {
+                    $this->finishInvocation($output, $exitCode);
+                }
             }
 
             return $exitCode;
@@ -250,12 +251,7 @@ final class Application extends BaseApplication
             ($this->manifestSnapshot)()->beginInvocation();
         }
 
-        try {
-            return parent::doRunCommand($command, $input, $output);
-        } catch (ConsoleExceptionInterface $failure) {
-            ConsoleDiagnostics::protectBoundFiles($input, $this->refusalPresenter);
-            throw $failure;
-        }
+        return parent::doRunCommand($command, $input, $output);
     }
 
     protected function getCommandName(InputInterface $input): ?string
