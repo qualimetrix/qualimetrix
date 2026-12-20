@@ -49,7 +49,7 @@ final readonly class DependencyGraphAnalyzer implements DependencyGraphAnalyzerI
     public function analyze(RunConfiguration $configuration): DependencyGraphAnalysisResult
     {
         $projectRoot = $configuration->projectRoot->canonicalize();
-        $discovery = $this->projectFiles->discover($configuration);
+        $discovery = $this->projectFiles->discover($configuration)->withoutReplay();
         $files = $discovery->eligibleFiles;
         $analyzedFiles = [];
         $failures = [];

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\DependencyInjection\Design;
 
 use Qualimetrix\Analysis\Evidence\Design\Inheritance\Contract\ExternalParentSourceInterface;
-
 use Qualimetrix\Infrastructure\Composer\Contract\AnalysedInstallAnchorInterface;
 use Qualimetrix\Infrastructure\DependencyInjection\Configurator\ContainerConfiguratorInterface;
 use Symfony\Component\Config\FileLocator;
@@ -19,8 +18,6 @@ final class DesignConfigurator implements ContainerConfiguratorInterface
     private const string ROOT_NAMESPACE = 'Qualimetrix\\Analysis\\Evidence\\Design\\';
 
     private const string AUTOLOAD_MAP = 'Qualimetrix\\Infrastructure\\Composer\\ComposerAutoloadMap';
-
-    private const string PARENT_READER = 'Qualimetrix\\Infrastructure\\Composer\\Declaration\\DeclaredParentReader';
 
     /**
      * @var list<string>
@@ -67,10 +64,10 @@ final class DesignConfigurator implements ContainerConfiguratorInterface
     private function registerExternalAncestry(ContainerBuilder $container): void
     {
         $container->register(self::AUTOLOAD_MAP)->setAutowired(true);
-        $container->register(self::PARENT_READER)->setAutowired(true);
+        $container->register('Qualimetrix\\Infrastructure\\Composer\\Declaration\\DeclaredParentReader')->setAutowired(true);
         $container->register(self::ROOT_NAMESPACE . 'Inheritance\\ExternalAncestry')->setAutowired(true);
 
-        $container->setAlias(ExternalParentSourceInterface::class, self::PARENT_READER);
-        $container->setAlias(AnalysedInstallAnchorInterface::class, self::PARENT_READER);
+        $container->setAlias(ExternalParentSourceInterface::class, 'Qualimetrix\\Infrastructure\\Composer\\Declaration\\DeclaredParentReader');
+        $container->setAlias(AnalysedInstallAnchorInterface::class, 'Qualimetrix\\Infrastructure\\Composer\\Declaration\\DeclaredParentReader');
     }
 }

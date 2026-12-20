@@ -25,7 +25,10 @@ use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessorInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
 use Qualimetrix\Analysis\Run\Contract\Movement\BaseSourceInterface;
+use Qualimetrix\Analysis\Run\Contract\Movement\ComparisonInstallInterface;
 use Qualimetrix\Analysis\Run\Contract\Movement\MovementRequest;
+use Qualimetrix\Analysis\Run\Contract\Movement\SourceChange;
+use Qualimetrix\Analysis\Run\Contract\Movement\SourceSide;
 use Qualimetrix\Analysis\Run\Contract\Progress\ProgressReporterInterface;
 use Qualimetrix\Analysis\Run\Measurement\RunMeasurement;
 use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
@@ -48,6 +51,62 @@ use WeakReference;
 #[CoversClass(RunPreparation::class)]
 final class DeclarationPopulationTest extends TestCase
 {
+    #[Test]
+    public function itClosesTheInstallAfterMaskFailureAndSkipsTheMaskForAnEmptyDelta(): void
+    {
+        $directory = sys_get_temp_dir() . '/qmx-install-' . bin2hex(random_bytes(8));
+        mkdir($directory);
+        try {
+            file_put_contents($directory . '/Live.php', '<?php class Live {}');
+            file_put_contents($directory . '/Generated.php', "<?php\n// @generated\nclass Generated {}");
+            $root = AbsolutePath::fromString($directory)->canonicalize();
+            $install = $this->createMock(ComparisonInstallInterface::class);
+            $install->expects(self::exactly(3))->method('begin');
+            $install->expects(self::exactly(3))->method('end');
+            $install->expects(self::once())->method('mask')->willReturnCallback(
+                static function (AbsolutePath $project, array $paths): never {
+                    self::assertEqualsCanonicalizing(
+                        ['Live.php', 'Generated.php', 'Deleted.php'],
+                        array_map(static fn(RelativePath $path): string => $path->value(), $paths),
+                    );
+                    throw new LogicException('Mask interrupted.');
+                },
+            );
+            $fixture = PreparedAnalysis::start($root, [$root], [
+                'only_rules' => ['architecture.layer-violation'],
+                'architecture' => ['layers' => [['name' => 'all', 'patterns' => ['**']]]],
+            ], static function (ContainerBuilder $container) use ($install): void {
+                $container->getDefinition('movement.comparison')->setArgument(0, $install);
+            });
+            $preparation = $fixture->container()->get(RunPreparation::class);
+            self::assertInstanceOf(RunPreparation::class, $preparation);
+            $configuration = $fixture->prepared()->runConfiguration;
+            $source = self::createStub(BaseSourceInterface::class);
+            $deleted = new SourceSide(RelativePath::fromString('Deleted.php'), null, true);
+            $request = new MovementRequest(MovementSelection::Both, $source, [new SourceChange($deleted, null, false)]);
+            try {
+                $preparation->prepare($configuration, movement: $request);
+                self::fail('Mask failure was lost.');
+            } catch (LogicException $exception) {
+                self::assertSame('Mask interrupted.', $exception->getMessage());
+            }
+            [$ordinary] = $preparation->prepare($configuration);
+            self::assertNull($ordinary->sourceEvidence['movement']);
+            foreach ([null, []] as $changes) {
+                $next = new MovementRequest(MovementSelection::Both, $source, $changes);
+                [$run] = $preparation->prepare($configuration, movement: $next);
+                self::assertSame($changes === null ? ['git-observation' => 1] : [], $run->sourceEvidence['movement']?->status->reasons);
+            }
+        } finally {
+            if (isset($fixture)) {
+                $fixture->close();
+            }
+            unlink($directory . '/Generated.php');
+            unlink($directory . '/Live.php');
+            rmdir($directory);
+        }
+    }
+
     #[Test]
     public function itReleasesTheRejectedMeasurementBeforeCollectingSurvivors(): void
     {
@@ -266,7 +325,9 @@ final class DeclarationPopulationTest extends TestCase
             foreach ([CollectionMode::Full, CollectionMode::Declarations, CollectionMode::Full] as $index => $mode) {
                 $logger->records = [];
                 $configuration = $fixture->prepared()->runConfiguration->withSourceVersions($index === 2 ? [] : $versions);
-                [$run] = $preparation->prepare($configuration, $mode);
+                $request = $index === 1 ? null : new MovementRequest(MovementSelection::Both, self::createStub(BaseSourceInterface::class), []);
+                [$run] = $preparation->prepare($configuration, $mode, $request);
+                self::assertSame($index === 1 ? null : ['incomplete-head' => 1], $run->sourceEvidence['movement']?->status->reasons);
                 self::assertSame($index === 2 ? [] : $expected, $run->sourceEvidence['versions']);
                 self::assertParallelRetry($logger);
                 self::assertSame($mode, $run->measurements->mode);

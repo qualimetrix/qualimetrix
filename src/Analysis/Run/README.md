@@ -227,8 +227,12 @@ only selected links also protect their targets.
 and before generated-file filtering. Its nullable `sources` holds `SelectedSources`
 with confirmed roots and the published inputs at that point. Missing evidence
 disables replay while preserving the count. An empty map with confirmed roots
-is a valid observation. `DiscoveryResult` keeps the original discovery object
-and the eligible path multiset used to check terminal coverage after filtering.
+is a valid observation. `DiscoveryResult` keeps discovery facts and the eligible
+path multiset used to check terminal coverage after filtering. Only a known
+nonempty Git delta retains selection evidence through collection. Graph export
+and other runs use `withoutReplay()` to release the candidate index. An empty
+delta skips the install mask; a nonempty one protects eligible files, generated
+exclusions and both changed PHP paths within the project.
 
 The judgement asks two questions. `judgesNamespaceClaims()` withholds declaration
 absence when paths omit observed PHP, an authored removed run entry hides PHP

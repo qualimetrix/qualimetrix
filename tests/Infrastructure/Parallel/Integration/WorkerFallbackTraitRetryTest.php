@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementSelection;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
@@ -16,6 +17,8 @@ use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\ExecutionStrategyInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\StrategySelectorInterface;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisCoverage;
+use Qualimetrix\Analysis\Run\Contract\Movement\BaseSourceInterface;
+use Qualimetrix\Analysis\Run\Contract\Movement\MovementRequest;
 use Qualimetrix\Analysis\Run\Contract\Progress\ProgressReporterInterface;
 use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
 use Qualimetrix\Core\Path\AbsolutePath;
@@ -137,7 +140,9 @@ final class WorkerFallbackTraitRetryTest extends TestCase
         try {
             $preparation = $fixture->container()->get(RunPreparation::class);
             self::assertInstanceOf(RunPreparation::class, $preparation);
-            [$run] = $preparation->prepare($fixture->prepared()->runConfiguration->withSourceVersions($versions), $mode);
+            $request = $versions === [] ? null : new MovementRequest(MovementSelection::Both, self::createStub(BaseSourceInterface::class), []);
+            [$run] = $preparation->prepare($fixture->prepared()->runConfiguration->withSourceVersions($versions), $mode, $request);
+            self::assertSame($request === null ? null : ['incomplete-head' => 2], $run->sourceEvidence['movement']?->status->reasons);
             self::assertSame($expectedMatches, $run->sourceEvidence['versions']);
             return $run->coverage;
         } finally {

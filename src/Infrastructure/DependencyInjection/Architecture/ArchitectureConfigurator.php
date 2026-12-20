@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\DependencyInjection\Architecture;
 
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface;
-
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryFactoryInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitecturePolicyConfiguratorInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentInspectorInterface;
@@ -55,15 +54,13 @@ final class ArchitectureConfigurator implements ContainerConfiguratorInterface
                 $this->srcDir . '/Analysis/Policy/Architecture/' . $subject . '/*Rule.php',
             );
         }
-        $results = 'Qualimetrix\\Analysis\\Policy\\Architecture\\Movement\\MovementResults';
-        $container->register($results);
-        $preparation = 'Qualimetrix\\Analysis\\Policy\\Architecture\\Movement\\MovementPreparation';
-        $container->register($preparation)
+        $container->register('Qualimetrix\\Analysis\\Policy\\Architecture\\Movement\\MovementResults');
+        $container->register('Qualimetrix\\Analysis\\Policy\\Architecture\\Movement\\MovementPreparation')
             ->setArgument('$previousInstall', new Reference('movement.previous_supertypes'))
-            ->setArgument('$results', new Reference($results));
-        $container->setAlias(MovementPreparationInterface::class, $preparation);
+            ->setArgument('$results', new Reference('Qualimetrix\\Analysis\\Policy\\Architecture\\Movement\\MovementResults'));
+        $container->setAlias(MovementPreparationInterface::class, 'Qualimetrix\\Analysis\\Policy\\Architecture\\Movement\\MovementPreparation');
         $container->register(self::ARCHITECTURE_POLICY)
-            ->setArgument('$movement', new Reference($preparation))
+            ->setArgument('$movement', new Reference('Qualimetrix\\Analysis\\Policy\\Architecture\\Movement\\MovementPreparation'))
             ->setAutowired(true);
         $container->register(self::ARCHITECTURE_SECTION)
             ->setAutoconfigured(true);

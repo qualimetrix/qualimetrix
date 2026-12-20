@@ -4915,7 +4915,24 @@
       "kind": "class",
       "owner": "Analysis.Evidence.DependencyModel",
       "visibility": "internal",
-      "consumers": []
+      "consumers": [
+        {
+          "owner": "Infrastructure.DependencyInjection",
+          "relation": "composition_binding",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Composer\\InstalledDeclarationsConfigurator",
+          "operations": [
+            "service_registration"
+          ]
+        },
+        {
+          "owner": "Infrastructure.DependencyInjection",
+          "relation": "composition_binding",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\DependencyModel\\DependencyModelConfigurator",
+          "operations": [
+            "service_registration"
+          ]
+        }
+      ]
     },
     "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\DependencyIdentityCanonicalizer": {
       "path": "src/Analysis/Evidence/DependencyModel/DependencyIdentityCanonicalizer.php",
@@ -4950,7 +4967,16 @@
       "kind": "class",
       "owner": "Analysis.Evidence.DependencyModel",
       "visibility": "internal",
-      "consumers": []
+      "consumers": [
+        {
+          "owner": "Infrastructure.DependencyInjection",
+          "relation": "composition_binding",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\DependencyModel\\DependencyModelConfigurator",
+          "operations": [
+            "service_registration"
+          ]
+        }
+      ]
     },
     "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Extraction\\Handler\\CatchInstanceofHandler": {
       "path": "src/Analysis/Evidence/DependencyModel/Extraction/Handler/CatchInstanceofHandler.php",
@@ -25363,7 +25389,17 @@
       "kind": "class",
       "owner": "Infrastructure.Composer",
       "visibility": "internal",
-      "consumers": []
+      "consumers": [
+        {
+          "owner": "Infrastructure.DependencyInjection",
+          "relation": "composition_binding",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Design\\DesignConfigurator",
+          "operations": [
+            "service_alias",
+            "service_registration"
+          ]
+        }
+      ]
     },
     "Qualimetrix\\Infrastructure\\Composer\\Declaration\\DeclaredSupertypeReader": {
       "path": "src/Infrastructure/Composer/Declaration/DeclaredSupertypeReader.php",
@@ -30064,7 +30100,16 @@
       "kind": "class",
       "owner": "Analysis.Run",
       "visibility": "internal",
-      "consumers": []
+      "consumers": [
+        {
+          "owner": "Infrastructure.DependencyInjection",
+          "relation": "composition_binding",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Run\\Movement\\MovementConfigurator",
+          "operations": [
+            "service_registration"
+          ]
+        }
+      ]
     },
     "Qualimetrix\\Analysis\\Run\\Contract\\Movement\\BaseSourceInterface": {
       "path": "src/Analysis/Run/Contract/Movement/BaseSourceInterface.php",
@@ -30393,7 +30438,8 @@
           "relation": "composition_binding",
           "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Architecture\\ArchitectureConfigurator",
           "operations": [
-            "service_reference"
+            "service_reference",
+            "service_registration"
           ]
         }
       ]
@@ -30506,14 +30552,32 @@
       "kind": "class",
       "owner": "Analysis.Run",
       "visibility": "internal",
-      "consumers": []
+      "consumers": [
+        {
+          "owner": "Infrastructure.DependencyInjection",
+          "relation": "composition_binding",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Run\\Movement\\MovementConfigurator",
+          "operations": [
+            "service_registration"
+          ]
+        }
+      ]
     },
     "Qualimetrix\\Analysis\\Run\\Movement\\PreviousGraph": {
       "path": "src/Analysis/Run/Movement/PreviousGraph.php",
       "kind": "class",
       "owner": "Analysis.Run",
       "visibility": "internal",
-      "consumers": []
+      "consumers": [
+        {
+          "owner": "Infrastructure.DependencyInjection",
+          "relation": "composition_binding",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Run\\Movement\\MovementConfigurator",
+          "operations": [
+            "service_registration"
+          ]
+        }
+      ]
     },
     "Qualimetrix\\Analysis\\Run\\Movement\\PreviousGraphResult": {
       "path": "src/Analysis/Run/Movement/PreviousGraphResult.php",
@@ -30569,7 +30633,16 @@
       "kind": "class",
       "owner": "Infrastructure.Console",
       "visibility": "internal",
-      "consumers": []
+      "consumers": [
+        {
+          "owner": "Infrastructure.DependencyInjection",
+          "relation": "composition_binding",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Console\\Check\\CheckConfigurator",
+          "operations": [
+            "service_registration"
+          ]
+        }
+      ]
     },
     "Qualimetrix\\Analysis\\Run\\ExcludeBinding\\ExcludeAuditResult": {
       "path": "src/Analysis/Run/ExcludeBinding/ExcludeAuditResult.php",
@@ -30589,7 +30662,9 @@
           "relation": "composition_binding",
           "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Architecture\\ArchitectureConfigurator",
           "operations": [
-            "service_reference"
+            "service_alias",
+            "service_reference",
+            "service_registration"
           ]
         }
       ]

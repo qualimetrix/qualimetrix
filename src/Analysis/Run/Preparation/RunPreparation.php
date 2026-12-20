@@ -92,7 +92,7 @@ final class RunPreparation
             ]);
 
             $populationPublication = $this->rulePublication->publication();
-            $discovery = $this->discover($configuration);
+            $discovery = $this->discover($configuration, $movement);
             $discoveryPopulation = $this->unmatchedExcludeAudit->population(
                 $discovery->measuredScope->judgement(),
                 $populationPublication,
@@ -192,10 +192,13 @@ final class RunPreparation
             ?? throw new LogicException('Movement comparison is not configured.');
     }
 
-    private function discover(RunConfiguration $configuration): DiscoveryResult
+    private function discover(RunConfiguration $configuration, ?MovementRequest $movement): DiscoveryResult
     {
         $this->profiler->start('discovery', 'pipeline');
         $discoveredFiles = $this->projectFiles->discover($configuration);
+        if (($movement->changes ?? []) === []) {
+            $discoveredFiles = $discoveredFiles->withoutReplay();
+        }
         $measuredScope = $configuration->projectScope->withDiscoveredFiles($discoveredFiles);
         $eligiblePaths = [];
         $publishedByInput = [];

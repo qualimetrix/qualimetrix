@@ -1803,6 +1803,7 @@ Available tests:
  - Qualimetrix\Subprocess\Tests\ChildProcessFailurePrefixTest::itReportsAFailureWithThePrefixOfTheOperationThatFailed"the stdout pipe cannot be read"
  - Qualimetrix\Subprocess\Tests\ChildProcessFailurePrefixTest::itReportsAFailureWithThePrefixOfTheOperationThatFailed"the write to stdin fails for a reason other than EPIPE"
  - Qualimetrix\Subprocess\Tests\GitProcessEnvironmentTest::itAppendsAutomaticMaintenanceOverridesAfterForeignConfiguration
+ - Qualimetrix\Subprocess\Tests\GitProcessEnvironmentTest::itClearsHookDestinationsBeforeFixturesWriteToGit
  - Qualimetrix\Subprocess\Tests\GitProcessEnvironmentTest::itDoesNotDuplicateEffectiveAutomaticMaintenanceOverrides
  - Qualimetrix\Subprocess\Tests\GitProcessEnvironmentTest::itRefusesMalformedConfigurationForTheTestProcess
  - Qualimetrix\Subprocess\Tests\GitProcessEnvironmentTest::itTransportsMalformedConfigurationWithoutRepairingItForAChild
@@ -9078,6 +9079,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itLosesTheC7aViolationWhenThePolicyMovesIntoOrders
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itMarksHistoricalLinesOnlyWhileTheAnalyzedBytesMatchTheRightCommit
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itMarksOnlyTheAddedC6bSiteIndependentlyOfBaselinePromotion
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itRefusesAHeadLookupThroughAnUnchangedGeneratedParent
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itReportsC6cMovementAlongsideBothBaselineConsequences
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itReportsTheNewC7bPolicyOnlyWhenRequested
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itRetainsIndirectMovesWithoutWideningGitScope
@@ -11462,6 +11464,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itMarksAnUnansweredSelectorOnlyAnInstalledFileWroteAndNamesTheFileOnce
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itUsesObservedOutsidePhpToClosePathsEvenWhenInitialTargetsLookCovered
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itWithholdsNamespaceClaimsForUnlistableRemovedCodeWithoutClosingSelectors
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itClosesTheInstallAfterMaskFailureAndSkipsTheMaskForAnEmptyDelta
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itDoesNotRetainMethodBodyFactsInArchitectureClassBags
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itObservesTheFullMetricPopulationInGraphDeclarations"cycles"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itObservesTheFullMetricPopulationInGraphDeclarations"layer policies"

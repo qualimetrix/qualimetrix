@@ -93,6 +93,13 @@ final class AnalysisFileDiscoveryTest extends TestCase
         self::assertSame(['A.php'], $this->names($result));
         self::assertSame(['src/Generated.php'], array_map(static fn($path): string => $path->value(), $result->generatedExcludedFiles));
         self::assertSame(2, $result->candidates->count);
+        $compact = $result->withoutReplay();
+        self::assertNotNull($result->candidates->sources);
+        self::assertNull($compact->candidates->sources);
+        self::assertSame(2, $compact->candidates->count);
+        self::assertSame($result->eligibleFiles, $compact->eligibleFiles);
+        self::assertSame($result->generatedExcludedFiles, $compact->generatedExcludedFiles);
+        self::assertSame($compact, $compact->withoutReplay());
     }
 
     #[Test]

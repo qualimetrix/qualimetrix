@@ -85,6 +85,9 @@ final class MovementComparison
         if ($request->changes === null) {
             return $this->policy->unavailableComparison(MovementStatus::unavailable('git-observation'));
         }
+        if ($request->changes === []) {
+            return $this->policy->emptyComparison();
+        }
         $this->maskProjectSources($request, $configuration, $discovery);
         $result = $this->previous->rebuild(
             $request,
@@ -108,7 +111,7 @@ final class MovementComparison
 
     private function maskProjectSources(MovementRequest $request, RunConfiguration $configuration, DiscoveryResult $discovery): void
     {
-        $paths = $discovery->publishedByInput;
+        $paths = [...$discovery->publishedByInput, ...$discovery->discoveredFiles->generatedExcludedFiles];
         foreach ($request->changes ?? [] as $change) {
             foreach ([$change->previous, $change->current] as $side) {
                 if ($side !== null) {

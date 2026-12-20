@@ -26,7 +26,6 @@ final class DependencyModelConfigurator implements ContainerConfiguratorInterfac
     private const string WORKER_COUNT_DETECTOR_SERVICE_ID = 'Qualimetrix\\Infrastructure\\Parallel\\Strategy\\WorkerCountDetector';
     private const string FILE_PROCESSING_TASK_FACTORY_SERVICE_ID = 'Qualimetrix\\Infrastructure\\Parallel\\FileProcessingTaskFactory';
     private const string TRAVERSAL_PARTICIPANT_SERVICE_ID = 'qmx.dependency_model.traversal_participant';
-    private const string TRAVERSAL_PARTICIPANT_CLASS = 'Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Extraction\\DependencyVisitor';
 
     public function configure(ContainerBuilder $container): void
     {
@@ -37,8 +36,8 @@ final class DependencyModelConfigurator implements ContainerConfiguratorInterfac
 
     private function registerTraversal(ContainerBuilder $container): void
     {
-        $container->register(self::TRAVERSAL_PARTICIPANT_SERVICE_ID, self::TRAVERSAL_PARTICIPANT_CLASS);
-        $container->register('movement.previous_participant', self::TRAVERSAL_PARTICIPANT_CLASS)
+        $container->register(self::TRAVERSAL_PARTICIPANT_SERVICE_ID, 'Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Extraction\\DependencyVisitor');
+        $container->register('movement.previous_participant', 'Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Extraction\\DependencyVisitor')
             ->setShared(false);
         $container->setAlias(
             DependencyTraversalParticipantInterface::class,
@@ -50,7 +49,7 @@ final class DependencyModelConfigurator implements ContainerConfiguratorInterfac
                 '$lcomConfigurationStore',
                 new Reference(LcomCollectionConfigurationStoreInterface::class),
             )
-            ->setArgument('$dependencyTraversalParticipantClass', self::TRAVERSAL_PARTICIPANT_CLASS);
+            ->setArgument('$dependencyTraversalParticipantClass', 'Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Extraction\\DependencyVisitor');
     }
 
     private function registerStrategies(ContainerBuilder $container): void

@@ -29,4 +29,21 @@ final readonly class DiscoveredProjectFiles
         public ScopeFacts $scopeFacts,
         public CandidateSelection $candidates,
     ) {}
+
+    public function withoutReplay(): self
+    {
+        if ($this->candidates->sources === null) {
+            return $this;
+        }
+
+        return new self(
+            $this->eligibleFiles,
+            $this->generatedExcludedFiles,
+            $this->namedExcluded,
+            $this->skippedEntries,
+            $this->selectorVerdicts,
+            $this->scopeFacts,
+            CandidateSelection::unavailable($this->candidates->count),
+        );
+    }
 }

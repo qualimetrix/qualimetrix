@@ -165,6 +165,11 @@ Unchanged files also affect completeness. For example, two declarations
 with the same qualified name in untouched files can make the comparison
 `unavailable`. A template instance supported only by uncertain matches
 can leave every pair in its view undecided, even for an unrelated edit.
+An unresolved parent can also make an untouched class's layer uncertain.
+If Composer resolves a current class through a protected project file,
+the comparison reports `install-conflict`. This includes excluded generated
+files and changed PHP paths under the project root, even a tracked vendor
+file outside the selected source directories.
 
 **CI migration:** `partial` and `unavailable` exit **4** in every format,
 even with `--quiet` or `--fail-on=none`. Ordinary findings remain useful;
@@ -174,6 +179,9 @@ comparison, disable both producers (disabling just moves suffices by default):
 ```bash
 bin/qmx check src/ --report=git:staged --disable-rule=architecture.membership-change --disable-rule=architecture.new-declaration
 ```
+
+When rolling back the CLI, remove these selectors and any configuration for
+the two rules at the same time. Earlier versions reject unknown rules.
 
 ## Changed lines
 
