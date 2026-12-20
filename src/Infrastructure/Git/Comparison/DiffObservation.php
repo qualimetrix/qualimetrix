@@ -13,6 +13,8 @@ use Symfony\Component\Process\Process;
 /** Supplementary evidence. A failed read cannot invalidate the ordinary listing. */
 final readonly class DiffObservation
 {
+    private const string LINE_FILTER = '--diff-filter=ACDMRT';
+
     private const array PATCH = [
         '-p', '--full-index', '-U0', '--inter-hunk-context=0', '--no-color',
         '--src-prefix=a/', '--dst-prefix=b/', '--submodule=short',
@@ -20,9 +22,11 @@ final readonly class DiffObservation
         '--diff-algorithm=myers', '--no-indent-heuristic',
     ];
 
+    /** @param array<string, string> $environment */
     public function __construct(
         private AbsolutePath $root,
         public DiffEndpoints $endpoints,
+        private array $environment = [],
     ) {}
 
     /**
@@ -32,16 +36,19 @@ final readonly class DiffObservation
      */
     public function read(?array $paths = null): ?array
     {
-        $lines = $paths !== null;
-        $patch = $lines || $this->endpoints->workingTree;
+        if ($paths !== null) {
+            return $this->capture([...self::PATCH, self::LINE_FILTER], $paths, new DiffStream(true, true));
+        }
 
-        return $this->capture($patch ? self::PATCH : [], $paths);
+        $patch = $this->endpoints->workingTree;
+
+        return $this->capture($patch ? self::PATCH : [], [], new DiffStream($patch, false));
     }
 
     /** @return list<DiffRecord>|null */
     public function pairing(): ?array
     {
-        return $this->capture([], null);
+        return $this->capture([self::LINE_FILTER], [], new DiffStream(false, false));
     }
 
     /**
@@ -98,13 +105,14 @@ final readonly class DiffObservation
 
     /**
      * @param list<string> $options
-     * @param list<string>|null $paths
+     * @param list<string> $paths
      *
      * @return list<DiffRecord>|null
      */
-    private function capture(array $options, ?array $paths): ?array
+    private function capture(array $options, array $paths, DiffStream $stream): ?array
     {
-        $process = new Process($this->command($options, $paths ?? []), $this->root->value(), [
+        $process = new Process($this->command($options, $paths), $this->root->value(), [
+            ...$this->environment,
             'LC_ALL' => 'C',
             'GIT_OPTIONAL_LOCKS' => '0',
             'GIT_DIFF_OPTS' => false,
@@ -113,7 +121,6 @@ final readonly class DiffObservation
             'GIT_NOGLOB_PATHSPECS' => false,
             'GIT_ICASE_PATHSPECS' => false,
         ]);
-        $stream = new DiffStream($options !== [], $paths !== null);
         // A callback alone would still spool the entire patch inside Process.
         $process->disableOutput();
         try {

@@ -113,7 +113,8 @@ final readonly class PatchMetadata
             return null;
         }
 
-        if ($this->row->score === 100 || ($side->id !== null && $side->id !== $id)) {
+        // Reordering lines can preserve 100% similarity while changing the blob ID.
+        if ($side->id !== null && $side->id !== $id) {
             return null;
         }
 

@@ -22,6 +22,10 @@ Wrapper around git commands for obtaining the list of changed files.
 
 `GitReportOptions` selects namespace widening and supplementary evidence.
 `GitScopeResolution` captures one `GitComparison` before collection.
+For literal `HEAD`, `Comparison/WorkingIndex` supplies one private index
+to the listing and its supplementary reads. The copy expires before
+`GitClient` returns. Direct low-level observations require their caller to
+supply the same environment. See ADR 0152 for the split-index limitation.
 `Comparison/DiffEndpoints` pins revisions. `ChangedPaths` compares repository
 paths before project translation, `DiffObservation` streams optional evidence
 and `SiteCandidates` checks agreement with any movement observation.
@@ -75,11 +79,19 @@ way out of `NameStatusListing`.
 translates the records into `ChangedFile`s. When supplementary evidence is
 requested, `ChangedPaths` uses the same records with their original names.
 `getChangedFiles()` resolves the Git root only on the first supported status.
-The rows `GitClient`
-cannot hand on — refused status, a name the relative-path model cannot carry, a
-path outside the project root — are grouped by reason, beside renames whose
-source name was lost, and logged as one warning per reason once the listing is
-read.
+`GitClient` reports skipped rows once per reason. An inbound rename keeps
+its destination even when the source lies outside the project.
+
+Line attribution requests patches for accepted project PHP destinations and
+the source names of their authoritative pairs. Rename detection still considers
+the entire repository. Supplementary line reads filter out unsupported statuses
+after pairing, including when the argument budget requires a global patch.
+The initial listing and movement observation retain all statuses.
+
+A missing or contradictory destination invalidates only its own markers.
+Malformed framing invalidates the whole observation. Git can assign 100%
+similarity to a permutation of lines, so an indexed rename must match the
+observed blob IDs even at that score.
 
 ### NameStatusRecord
 
@@ -264,7 +276,7 @@ error" with exit 1.
 
 One support this section used to claim does not hold: `assertInsideWorkTree()`
 reads `isSuccessful()` and stdout, and needs no stderr at all.
-`assertCommitReference()` does read stderr, but only to relay it — never to
+`commitId()` does read stderr, but only to relay it — never to
 decide anything. It once ran `rev-parse` with `--quiet` and classified on what
 survived the flag, and that axis turned out not to exist. Measured over
 eighteen forms of refusal in this repository, `LC_ALL=C`: every failure of
@@ -318,23 +330,14 @@ it — a repository damaged between the two commands is the only measured way in
 Rows dropped at the git boundary are the only record that the analysed set is
 smaller than the changed set, so they are PSR-3 `warning`s: one per reason, each
 naming the measured fact rather than a diagnosis of it. A row whose path does
-not resolve inside the project root, a row whose name this build cannot carry,
-an unmerged entry and a status letter this build does not know are four
+not resolve inside the project root, an unmerged entry and a status letter
+this build does not know are three
 different facts and say so separately.
 
-One warning is not about a drop. A rename whose **source** name holds a
-backslash is still carried — its new name is the key, and that one is
-carriable — so the row is reported as kept, with the source name that was
-lost. Nothing downstream reads `oldPath`, which is the reason this costs the
-run nothing rather than a reason to say nothing: the same check on the new
-name drops the row, and saying nothing here would make the two outcomes of one
-check look like one.
-
-The constructor default is a `NullLogger`, which is the right default for a
-class instantiated directly in a test and the wrong one for a service: a
-service registered without that argument is silently mute. `GitScopeResolver`
-is wired with `DelegatingLogger`; `ReportingGitScopeQuery`, which is where
-`getChangedFiles()` actually runs, must be too.
+`GitScopeResolver` supplies `GitClient` with the run's `DelegatingLogger`
+when capturing the listing. `ReportingGitScopeQuery` uses the same logger
+to warn about line candidates outside those frozen paths. Both services
+default to a silent `NullLogger` when constructed directly.
 
 The timeout is the second support that does hold, and it cuts both ways.
 Process applies 60 s to every call by default, so a git that hangs is bounded.

@@ -24,6 +24,8 @@ final class DiffStreamTest extends TestCase
     private const string LABELS = "--- a/x\n+++ b/x\n";
     private const string HEADER = "diff --git a/x b/x\n" . self::INDEX . self::LABELS;
     private const string REPLACE = "@@ -1 +1 @@\n-old\n+new\n";
+    private const string RENAME = "R100\0p\0q\0\0diff --git a/p b/q\nsimilarity index 100%\nrename from p\nrename to q\n";
+    private const string REORDER = "--- a/p\n+++ b/q\n@@ -1,2 +1,2 @@\n-first\n second\n+first\n";
 
     #[Test]
     public function itSeparatesEmptyFromIncompleteObservations(): void
@@ -180,6 +182,38 @@ final class DiffStreamTest extends TestCase
         self::assertNotNull($result);
         self::assertSame($path, $result[0]->left?->path);
         self::assertSame([[1, 1]], $result[0]->addedLines);
+    }
+
+    #[Test]
+    public function itAcceptsReorderedLinesAtFullRenameSimilarity(): void
+    {
+        foreach ([self::NEW, self::ZERO] as $right) {
+            $raw = str_replace(self::NEW, $right, self::BOTH);
+            $rows = self::patch($raw . self::RENAME . self::INDEX . self::REORDER);
+            self::assertNotNull($rows);
+            self::assertSame(100, $rows[0]->score);
+            self::assertSame(self::NEW, $rows[0]->right?->id);
+            self::assertSame([[2, 2]], $rows[0]->addedLines);
+        }
+    }
+
+    #[Test]
+    public function itRequiresMatchingBlobEvidenceAtFullRenameSimilarity(): void
+    {
+        $prefix = self::BOTH . self::RENAME;
+        $other = str_repeat('c', 40);
+        foreach ([
+            $prefix,
+            str_replace(self::NEW, self::ZERO, $prefix),
+            $prefix . self::REORDER,
+            $prefix . str_replace(self::OLD, $other, self::INDEX) . self::REORDER,
+            $prefix . str_replace(self::NEW, $other, self::INDEX) . self::REORDER,
+            str_replace(self::NEW, self::OLD, $prefix . self::INDEX) . self::REORDER,
+        ] as $bytes) {
+            $rows = self::patch($bytes);
+            self::assertNotNull($rows);
+            self::assertNull($rows[0]->addedLines);
+        }
     }
 
     #[Test]

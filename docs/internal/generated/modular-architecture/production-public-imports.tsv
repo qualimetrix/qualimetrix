@@ -2600,6 +2600,7 @@ Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Analysis\Conf
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader	Analysis.Policy.Baseline	src/Analysis/Policy/Baseline/DocumentAccess/BaselineDocumentReader.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Cache\CacheLayout	Infrastructure.Cache	src/Infrastructure/Cache/CacheLayout.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Console\RunSetup\Execution\RunConfigurationPreparation	Infrastructure.Console	src/Infrastructure/Console/RunSetup/Execution/RunConfigurationPreparation.php	ast-name
+Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Git\Comparison\WorkingIndex	Infrastructure.Git	src/Infrastructure/Git/Comparison/WorkingIndex.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Git\GitRepositoryLocator	Infrastructure.Git	src/Infrastructure/Git/GitRepositoryLocator.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Parallel\WorkerContextFactory	Infrastructure.Parallel	src/Infrastructure/Parallel/WorkerContextFactory.php	ast-name
 Qualimetrix\Core\FileTarget\PrivateGroup\ProcessOwner	Core.FileTarget	Qualimetrix\Infrastructure\Cache\Root\CacheLocationJudgement	Infrastructure.Cache	src/Infrastructure/Cache/Root/CacheLocationJudgement.php	ast-name
@@ -2752,6 +2753,7 @@ Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Console\
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Console\RunTarget\RunTargetClaimLifecycle	Infrastructure.Console	src/Infrastructure/Console/RunTarget/RunTargetClaimLifecycle.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Git\ChangeListing\ChangedFile	Infrastructure.Git	src/Infrastructure/Git/ChangeListing/ChangedFile.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Git\ChangeListing\NameStatusListing	Infrastructure.Git	src/Infrastructure/Git/ChangeListing/NameStatusListing.php	ast-name
+Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Git\Comparison\ChangedPaths	Infrastructure.Git	src/Infrastructure/Git/Comparison/ChangedPaths.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Git\Comparison\DiffObservation	Infrastructure.Git	src/Infrastructure/Git/Comparison/DiffObservation.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Git\Comparison\GitComparison	Infrastructure.Git	src/Infrastructure/Git/Comparison/GitComparison.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Git\GitClient	Infrastructure.Git	src/Infrastructure/Git/GitClient.php	ast-name

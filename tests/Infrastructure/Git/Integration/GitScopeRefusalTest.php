@@ -152,6 +152,7 @@ final class GitScopeRefusalTest extends TestCase
         } catch (GitScopeRefusedException $refusal) {
             self::assertStringStartsWith('Git scope "HEAD" could not be listed. git: ', $refusal->getMessage());
             self::assertStringContainsString('.git/index', $refusal->getMessage());
+            self::assertStringNotContainsString('qmx-index-', $refusal->getMessage());
         }
     }
 

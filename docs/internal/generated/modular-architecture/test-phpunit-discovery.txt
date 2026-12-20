@@ -14657,8 +14657,10 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itCompletesAnEmptyRangeEndpointWithHead"three-dot right"
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itCompletesAnEmptyRangeEndpointWithHead"two-dot left"
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itCompletesAnEmptyRangeEndpointWithHead"two-dot right"
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itCountsEachMissingOrUnusableDestinationOnceAndKeepsAdjacentProof
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itDeduplicatesFiles
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itDropsOnlyConflictingLinesWhenTheIndexChangesBetweenObservations
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itExcludesAmbiguousRawNamesBeforeProjectTranslationCanHideThem
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itGetsDiffFromRef
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itGetsRepositoryRoot
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itGetsStagedFiles
@@ -14686,6 +14688,11 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itPassesAShellSignificantRangeToGitLiterally"command separator and redirection"
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itPassesAShellSignificantRangeToGitLiterally"command substitution"
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itPassesAShellSignificantRangeToGitLiterally"pipe"
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itPreservesTheIndexReadOutcomeWhenCleanupAndLoggingFail#0
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itPreservesTheIndexReadOutcomeWhenCleanupAndLoggingFail#1
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itPreservesTheWorkingIndexAcrossStatOnlyAndRealChanges#0
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itPreservesTheWorkingIndexAcrossStatOnlyAndRealChanges#1
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itPreservesTheWorkingIndexAcrossStatOnlyAndRealChanges#2
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itProjectsTheCapturedListingAfterTheIndexChanges
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itRefusesADamagedStagedBaseInsteadOfAssumingAnEmptyTree
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itRefusesARevisionAndQuotesGitsReason"ancestor past the root commit"
@@ -14695,11 +14702,29 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itRefusesARevisionAndQuotesGitsReason"reflog position past the end of a branch"
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itRefusesARevisionAndQuotesGitsReason"unknown name"
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itRefusesARevisionTheRepositoryIsTooDamagedToRead
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itRefusesAnUnsafeIndexBeforeDiff#0
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itRefusesAnUnsafeIndexBeforeDiff#1
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itRefusesAnUnsafeIndexBeforeDiff#2
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itRefusesAnUnsafeIndexBeforeDiff#3
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itRefusesAnUnsafeIndexBeforeDiff#4
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itRefusesAnUnsafeIndexBeforeDiff#5
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itRefusesAnUnsafeIndexBeforeDiff#6
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itRefusesAnUnsafeIndexBeforeDiff#7
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itRefusesAnUnsafeIndexBeforeDiff#8
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itRefusesOptionLikeOperandsBeforeRevisionResolution
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itReleasesOneLockedIndexPerHeadCallEvenWhenGitRefusesIt#0
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itReleasesOneLockedIndexPerHeadCallEvenWhenGitRefusesIt#1
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itReleasesOneLockedIndexPerHeadCallEvenWhenGitRefusesIt#2
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itReleasesOneLockedIndexPerHeadCallEvenWhenGitRefusesIt#3
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itReportsUnavailableBinaryLinesButAcceptsAProvedModeOnlyChange
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itResolvesAnUnbornHeadBeforeLookingForAnIndex
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itSkipsUnknownGitStatusesLikeTypeChange
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itThrowsExceptionWhenGitCommandFails
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itTreatsAMissingIndexAsEmptyWithoutCreatingIt#0
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itTreatsAMissingIndexAsEmptyWithoutCreatingIt#1
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itUsesHeadForBothEmptyRangeEndpoints
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itUsesTheGlobalWinnerEvenWhenTheListingPredatesACompetingDeletion
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itWarnsWhenAWorkingChangeDisappears
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitDiagnosticWiringTest::itTellsTheUserWhichChangedFilesItDropped
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitDiagnosticWiringTest::itTellsTheUserWhichComposerManifestItCouldNotRead
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitPathEncodingTest::itAnswersTheSameWithQuotePathOff
@@ -14735,6 +14760,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitScopeRefusalTest::itStillListsStagedFilesInARepositoryWithNoCommits
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitStatusCoverageTest::itCarriesAFileReplacedBySymlink
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitStatusCoverageTest::itCarriesASymlinkReplacedByAFile
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitStatusCoverageTest::itFiltersUnmergedRowsOnlyForLineAttribution
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitStatusCoverageTest::itPreservesARenameSourceNameWithALiteralBackslash
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitStatusCoverageTest::itQuotesBackAStatusLetterItDoesNotKnow
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitStatusCoverageTest::itRefusesAnUnmergedEntryAndNamesIt
@@ -14746,7 +14772,10 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitSubdirScopeTest::itIncludesAndExcludesPathsRelativeToProjectRoot
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitSubdirScopeTest::itKeepsCrossBoundaryRenameWithNullOldPath
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitSubdirScopeTest::itPreservesOldPathForInProjectRename
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitSubdirScopeTest::itRequestsOnlyLocalDestinationsAndTheirGlobalRenameSources
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitSubdirScopeTest::itReturnsNullWhenPathIsOutsideProjectRoot
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitSubdirScopeTest::itUsesTheIndexReportedByGitFromTheListingDirectory#0
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitSubdirScopeTest::itUsesTheIndexReportedByGitFromTheListingDirectory#1
  - Qualimetrix\Tests\Infrastructure\Git\Integration\ReportingGitScopeQueryProjectSubdirTest::itProjectsGitScopeThroughTheReportingPortWithoutAReverseImport
  - Qualimetrix\Tests\Infrastructure\Git\Integration\ReportingGitScopeQueryProjectSubdirTest::itResolvesNamespaceExtractionPathAgainstProjectRootNotGitToplevel
  - Qualimetrix\Tests\Infrastructure\Git\Integration\ReportingGitScopeQueryProjectSubdirTest::itUsesExplicitProjectRootArgumentNotGitClientProjectRoot
@@ -14771,6 +14800,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Git\Unit\ChangedFileTest::itReturnsIsPhpFalseForNonPhpFiles
  - Qualimetrix\Tests\Infrastructure\Git\Unit\ChangedFileTest::itReturnsIsPhpTrueForPhpFiles
  - Qualimetrix\Tests\Infrastructure\Git\Unit\ChangedFileTest::itSupportsRenamedFilesWithOldPath
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Diff\DiffStreamTest::itAcceptsReorderedLinesAtFullRenameSimilarity
  - Qualimetrix\Tests\Infrastructure\Git\Unit\Diff\DiffStreamTest::itChecksVersionsIndependentlyOfLineCollection
  - Qualimetrix\Tests\Infrastructure\Git\Unit\Diff\DiffStreamTest::itDiscardsLongBodiesAndCoalescesAdjacentRanges
  - Qualimetrix\Tests\Infrastructure\Git\Unit\Diff\DiffStreamTest::itDistinguishesEmptyAdditionFromTruncatedAndDeletedContent
@@ -14817,6 +14847,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Git\Unit\Diff\DiffStreamTest::itRefusesMalformedRawWithoutPublishingEarlierRows"zero source"
  - Qualimetrix\Tests\Infrastructure\Git\Unit\Diff\DiffStreamTest::itRefusesTwoRenamesWithTheSameRenderedHeader
  - Qualimetrix\Tests\Infrastructure\Git\Unit\Diff\DiffStreamTest::itRequiresBothTypeHalvesAndKeepsFollowingRowsIndependent
+ - Qualimetrix\Tests\Infrastructure\Git\Unit\Diff\DiffStreamTest::itRequiresMatchingBlobEvidenceAtFullRenameSimilarity
  - Qualimetrix\Tests\Infrastructure\Git\Unit\Diff\DiffStreamTest::itSeparatesEmptyFromIncompleteObservations
  - Qualimetrix\Tests\Infrastructure\Git\Unit\Diff\DiffStreamTest::itSeparatesMetadataOnlyChangesBinaryAndEmptiedFiles
  - Qualimetrix\Tests\Infrastructure\Git\Unit\GitScopeParserTest::itIsValidReturnsFalseForInvalidScopes"empty"
@@ -14965,7 +14996,8 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Logging\Unit\LoggerHolderTest::itResetsToTheNullLoggerItStartsWith
  - Qualimetrix\Tests\Infrastructure\Parallel\Integration\InheritedDescriptorLimitTest::itNamesTheDescriptorWhenTheHardLimitForbidsRaising
  - Qualimetrix\Tests\Infrastructure\Parallel\Integration\InheritedDescriptorLimitTest::itStartsWorkersWhenAnInheritedDescriptorExceedsTheSoftLimit
- - Qualimetrix\Tests\Infrastructure\Parallel\Integration\WorkerFallbackTraitRetryTest::itPreservesTraitRefusalOrderAndProgressAcrossWorkerFallbackAndRecollection
+ - Qualimetrix\Tests\Infrastructure\Parallel\Integration\WorkerFallbackTraitRetryTest::itPreservesTraitRefusalOrderAndProgressAcrossWorkerFallbackAndRecollection#0
+ - Qualimetrix\Tests\Infrastructure\Parallel\Integration\WorkerFallbackTraitRetryTest::itPreservesTraitRefusalOrderAndProgressAcrossWorkerFallbackAndRecollection#1
  - Qualimetrix\Tests\Infrastructure\Parallel\Integration\WorkerMemoryLimitTest::itFailsTheFileInTheWorkerWhenTheResolvedLimitIsTooSmallAndNamesTheLimit
  - Qualimetrix\Tests\Infrastructure\Parallel\Integration\WorkerMemoryLimitTest::itLetsTheWorkerUseALimitLargerThanPhpIni
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\FileProcessingResultWireFormatTest::itRoundTripsFileProcessingResultFailureViaPhpSerialize

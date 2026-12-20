@@ -1522,6 +1522,7 @@ architecture:
         - 'Qualimetrix\Infrastructure\Git\Comparison\DiffObservation'
         - 'Qualimetrix\Infrastructure\Git\Comparison\GitComparison'
         - 'Qualimetrix\Infrastructure\Git\Comparison\SiteCandidates'
+        - 'Qualimetrix\Infrastructure\Git\Comparison\WorkingIndex'
         - 'Qualimetrix\Infrastructure\Git\Diff\DiffStream'
         - 'Qualimetrix\Infrastructure\Git\Diff\Patch\HunkCursor'
         - 'Qualimetrix\Infrastructure\Git\Diff\Patch\PatchBlock'
