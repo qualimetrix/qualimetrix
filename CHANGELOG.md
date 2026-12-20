@@ -37,6 +37,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Lower peak memory use during parallel analysis and when retrying after an invalid trait adaptation.
+
 - Duplication now reports incomplete analysis (exit 4) if source bytes change between passes, preventing invalid clone locations and baseline writes.
 
 - Limited JSON and detailed reports retain the individual rank of repeated dependency sites.

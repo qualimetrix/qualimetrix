@@ -667,11 +667,21 @@ here. A string no subject is
 written as is refused with `InvalidArgumentException`, never given a default
 level.
 
+### Worker symbol values
+
+Within a same-build worker result, `SymbolPath` transfers its four nullable
+components and the project flag as a tuple. `DeclarationPath` carries its
+logical symbol, file and integer rank. PHP can share the symbol and file
+references within one message. Reconstruction checks the declaration kind
+and rank and avoids keeping PHP's default unserialized property tables on
+these frequently repeated values. This representation is internal to the
+running processes. Canonical strings and the DataBag grammar are unchanged.
+
 ### MetricSubjectCodec
 
 `MetricSubjectCodec` is the canonical scalar wire grammar for metric subjects.
-Collectors encode file, class, method, and function identity without serializing
-paths or identity objects through IPC. Rules decode those components with the
+In structured DataBag entries collectors encode file, class, method, and
+function identity as scalar components. Rules decode those components with the
 authoritative container `RelativePath`.
 
 `decodeEntry(array<string, scalar>, RelativePath): MetricSubject` is the DataBag
