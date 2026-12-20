@@ -103,6 +103,35 @@ scoped to the benchmark entry point: the CI job's 30-minute timeout remains the
 outer guard, and neither `composer check` nor the repository-wide Composer
 configuration receives a larger deadline.
 
+## Collection memory workload
+
+From the checkout with locked Composer dependencies installed, generate a
+fresh directory outside the repository. Use the same input directory for
+both revisions:
+
+```bash
+cli="$PWD/bin/qmx"
+work=$(mktemp -d)
+python3 benchmarks/collection.py "$work/case" --files 501 --methods 6
+cd "$work/case"
+php -d opcache.enable_cli=0 -d memory_limit=-1 "$cli" check src --config=qmx.yaml --no-cache --format=json --format-opt=limit=0 --workers=2
+```
+
+`--files` includes the library, a control file and `Item00000.php`. Only
+that first item uses `--methods`; the other items always have six readers.
+Each item depends on a forbidden layer. Add `--retry` to the generator
+to replace the control class with a rejected trait alias. Expect incomplete
+coverage and exit 4 in that case. Use a new directory for each input shape.
+
+Compare 99/100 files (parallel threshold) and 500/501 (batch boundary).
+Repeat with `--workers=0`, omitted workers and `--workers=2`, then with
+`memory_limit=128M`. Add `--only-rule=architecture.layer-violation` for
+declaration collection; automatic declarations stay in process. Run
+`--format=metrics` separately without `--format-opt` for full metrics.
+Record the PHP build, lock digest, source revisions, exit, coverage and
+worker participation. Compare process peaks individually; their sum is
+not a simultaneous memory measurement.
+
 ## Regression Testing
 
 `composer benchmark:check` runs Qualimetrix on all open-source benchmark projects and compares
