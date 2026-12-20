@@ -249,9 +249,13 @@ final class CheckCommand extends Command
             $targets->reportOnStandardOutput();
         }
         $baseline = CommandLineSpelling::option($input, 'baseline');
+        if ($baseline !== null && !str_contains($baseline, '://') && is_dir($baseline)) {
+            $targets->protectInputs($inputFileReadAs);
+            throw ConfigurationRefusal::aboutBaselineFileDocument($baseline, "Baseline path is not a regular file: {$baseline}");
+        }
         $targets->protectInputs($inputFileReadAs, $baseline === null ? [] : ['--baseline' => $baseline]);
         $profile = $input->hasOption('profile') ? $input->getOption('profile') : false;
-        if ($profile !== false && $profile !== null && $profile !== true) {
+        if ($profile !== null && !\is_bool($profile)) {
             $targets->judge('--profile', CommandLineSpelling::of($profile, '--profile'));
         }
     }
