@@ -45,34 +45,34 @@ final class HashIndexBuilder
     public function build(array $files, AbsolutePath $projectRoot, int $minTokens): HashIndexBuildResult
     {
         $filePaths = [];
-        $ioPaths = [];
+        $sources = [];
         $candidates = new SaturatingCandidateFilter();
 
         foreach ($files as $file) {
-            $this->observeFileHashes($file, $projectRoot, $minTokens, $filePaths, $ioPaths, $candidates);
+            $this->observeFileHashes($file, $projectRoot, $minTokens, $filePaths, $sources, $candidates);
             // tokens freed here — not stored
         }
 
         if (!$candidates->hasCandidates()) {
-            return new HashIndexBuildResult($filePaths, $ioPaths, []);
+            return new HashIndexBuildResult($filePaths, $sources, []);
         }
 
-        $hashIndex = $this->collectCandidatePositions($ioPaths, $projectRoot, $minTokens, $candidates);
+        $hashIndex = $this->collectCandidatePositions($sources, $projectRoot, $minTokens, $candidates);
         $this->pruneUniqueHashes($hashIndex);
 
-        return new HashIndexBuildResult($filePaths, $ioPaths, $hashIndex);
+        return new HashIndexBuildResult($filePaths, $sources, $hashIndex);
     }
 
     /**
      * @param list<string> $filePaths modified by reference
-     * @param list<string> $ioPaths modified by reference
+     * @param list<IndexedSource> $sources modified by reference
      */
     private function observeFileHashes(
         SplFileInfo $file,
         AbsolutePath $projectRoot,
         int $minTokens,
         array &$filePaths,
-        array &$ioPaths,
+        array &$sources,
         SaturatingCandidateFilter $candidates,
     ): void {
         $ioPath = $file->getPathname();
@@ -91,7 +91,7 @@ final class HashIndexBuilder
 
         $fileIdx = \count($filePaths);
         $filePaths[] = PathFactory::published(PathFactory::fromCliArgument($ioPath, $projectRoot), $projectRoot)->value();
-        $ioPaths[] = $ioPath;
+        $sources[] = new IndexedSource($ioPath, $source);
 
         $this->observeFileCandidates($tokens, $minTokens, $candidates);
     }
@@ -133,27 +133,17 @@ final class HashIndexBuilder
      * pre-pass. Once a hash is selected, every one of its positions is kept
      * so same-file, cross-file, and 3+ occurrence matches remain observable.
      *
-     * @param list<string> $ioPaths
+     * @param list<IndexedSource> $sources
      *
      * @return array<int, list<int>> hash → strictly increasing unique packed positions
      */
-    private function collectCandidatePositions(array $ioPaths, AbsolutePath $projectRoot, int $minTokens, SaturatingCandidateFilter $candidates): array
+    private function collectCandidatePositions(array $sources, AbsolutePath $projectRoot, int $minTokens, SaturatingCandidateFilter $candidates): array
     {
         $index = [];
 
-        foreach ($ioPaths as $fileIdx => $ioPath) {
-            $source = @file_get_contents($ioPath);
-            if ($source === false) {
-                throw new FileSetInspectionFailure([[
-                    'input' => PathFactory::fromCliArgument($ioPath, $projectRoot),
-                    'message' => 'Cannot read selected file during duplication candidate indexing.',
-                ]]);
-            }
-
+        foreach ($sources as $fileIdx => $indexed) {
+            $source = $indexed->reread($projectRoot, 'candidate indexing');
             $tokens = $this->normalizer->normalize($source);
-            if ($tokens->count() < $minTokens) {
-                continue;
-            }
 
             $this->addCandidatePositionsToIndex($tokens, $fileIdx, $minTokens, $candidates, $index);
         }

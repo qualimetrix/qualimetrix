@@ -1350,7 +1350,7 @@ path was excluded when another root was merely empty.
 | ---------------------- | ---------------------------------------------------------------------------- |
 | `parse`                | PHP with a syntax error                                                      |
 | `processing`           | PHP measurement failed                                                       |
-| `unreadable-file`      | Source snapshot could not be obtained before parser invocation               |
+| `unreadable-file`      | Source could not be read or changed between duplication passes               |
 | `directory-symlink`    | A directory link met inside the walk and not followed                        |
 | `not-regular-file`     | A non-regular PHP entry: FIFO, socket, device or disallowed walked file link |
 | `unreadable-directory` | A directory that cannot be listed                                            |
