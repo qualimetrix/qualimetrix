@@ -156,12 +156,8 @@ final class RunPreparation
             $coverage->analyzedFiles,
             $coverage->failurePaths(),
         );
-        // A missing return edge can affect sites in any file, even in a different group.
-        foreach ($ruleExecution->population->abstentions() as $absence) {
-            if ($absence->dataGap && $absence->channel->code === ArchitectureChannels::GROUP_CYCLE) {
-                $subjectCoverage = $subjectCoverage->withChannelGap($absence->channel->code);
-                break;
-            }
+        foreach ($ruleExecution->population->channelsWithDataGaps(ArchitectureChannels::RETURN_PATH_CHANNELS) as $channel) {
+            $subjectCoverage = $subjectCoverage->withChannelGap($channel);
         }
 
         return [new PreparedRun(

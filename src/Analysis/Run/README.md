@@ -201,6 +201,7 @@ collection output and its dependency list are released immediately after graph
 construction, before capability preparation or measurement aggregation.
 Console publishes final measurement rather than the pre-discovery target state.
 `RunPreparation` builds Finding's `SubjectCoverageFacts` after execution.
+Run queries `JudgedPopulation` for gaps on `ArchitectureChannels::RETURN_PATH_CHANNELS`.
 A data gap in the selected `architecture.group-cycle` population prevents
 absence proofs across all files and views: a missing edge can complete a
 distant cycle. Ordinary population exclusions leave that proof available.

@@ -664,6 +664,9 @@ its compact summary through `JudgedPopulation::fromSummary()` once and retains
 that same partition for repeat freezing.
 
 One immutable partition belongs to a whole execution or hosted audit call.
+`JudgedPopulation::channelsWithDataGaps()` checks the requested channels
+across frozen partitions without rebuilding the grouped report. A population
+boundary alone leaves the channel out of the result.
 Repeat adoption of that partition is idempotent; independent calls add.
 `PopulationTrace` retains no healthy identity or metric input roster. Abstentions
 carry producer, channel, level, failed gate, reason, unit and count, with sorted

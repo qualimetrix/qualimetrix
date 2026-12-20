@@ -643,6 +643,9 @@ internal accesses retain their target declaration multiplicity. Every layer-poli
 includes the view in its occurrence, independently of message formatting.
 
 `GroupCycle/` owns `architecture.group-cycle` (configurable warning).
+`ArchitectureChannels::RETURN_PATH_CHANNELS` identifies edge findings that
+require certain transitions. The walk uses it for the gate and its input;
+Run uses it to withhold absence proofs across files on a measured data gap.
 Only acyclic views participate. If `ExactAllowCycleValidator` covered every
 permission, `LayerPolicy` retains that proof across expansion. The view has
 no runtime group-cycle population or abstentions, even with no graph.
