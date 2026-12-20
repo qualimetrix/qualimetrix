@@ -1,13 +1,13 @@
 --- candidate
 +++ reference (mapped)
 @@ -1,32 +1,24 @@
--visible 3050
+-visible 2570
 -[project]: error[architecture.circular-dependency]: Circular dependency (2 classes): Line → Order → Line. architecture.cycle-edge: 4 identities, 5 sites.
--src/Lines/Line.php:11: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order (uses as property type) [cycle 1] Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order (uses as property type). Class cycle (2 classes), example path: Line → Order → Line. (Line)
--src/Orders/Order.php:11: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (references in PHPDoc) [cycle 1] Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (references in PHPDoc). (Order)
--src/Orders/Order.php:11: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (references in PHPDoc) [cycle 1] Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (references in PHPDoc). (Order)
--src/Orders/Order.php:12: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (uses as type hint) [cycle 1] Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (uses as type hint). (Order)
--src/Orders/Order.php:14: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (instantiates) [cycle 1] Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (instantiates). (Order)
+-src/Lines/Line.php:11: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order (uses as property type) [cycle 1] Class cycle (2 classes), example path: Line → Order → Line. (Line)
+-src/Orders/Order.php:11: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (references in PHPDoc) [cycle 1] (Order)
+-src/Orders/Order.php:11: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (references in PHPDoc) [cycle 1] (Order)
+-src/Orders/Order.php:12: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (uses as type hint) [cycle 1] (Order)
+-src/Orders/Order.php:14: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (instantiates) [cycle 1] (Order)
 -src/Lines/Line.php:11: warning[architecture.layer-violation]: View "default": Layer "lines" must not depend on layer "orders" (Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order, uses as property type) Observed cycle: lines → orders: 1 class pair. (Line)
 -src/Orders/Order.php:11: warning[architecture.layer-violation]: View "default": Layer "orders" must not depend on layer "lines" (Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line, references in PHPDoc) Observed cycle: orders → lines: 1 class pair. (Order)
 -src/Orders/Order.php:11: warning[architecture.layer-violation]: View "default": Layer "orders" must not depend on layer "lines" (Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line, references in PHPDoc) Observed cycle: orders → lines: 1 class pair. (Order)
@@ -18,13 +18,13 @@
 -Technical debt: 3h
 -Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
 -
--invocation-show-suppressed 3050
+-invocation-show-suppressed 2570
 -[project]: error[architecture.circular-dependency]: Circular dependency (2 classes): Line → Order → Line. architecture.cycle-edge: 4 identities, 5 sites.
--src/Lines/Line.php:11: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order (uses as property type) [cycle 1] Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order (uses as property type). Class cycle (2 classes), example path: Line → Order → Line. (Line)
--src/Orders/Order.php:11: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (references in PHPDoc) [cycle 1] Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (references in PHPDoc). (Order)
--src/Orders/Order.php:11: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (references in PHPDoc) [cycle 1] Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (references in PHPDoc). (Order)
--src/Orders/Order.php:12: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (uses as type hint) [cycle 1] Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (uses as type hint). (Order)
--src/Orders/Order.php:14: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (instantiates) [cycle 1] Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (instantiates). (Order)
+-src/Lines/Line.php:11: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order (uses as property type) [cycle 1] Class cycle (2 classes), example path: Line → Order → Line. (Line)
+-src/Orders/Order.php:11: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (references in PHPDoc) [cycle 1] (Order)
+-src/Orders/Order.php:11: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (references in PHPDoc) [cycle 1] (Order)
+-src/Orders/Order.php:12: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (uses as type hint) [cycle 1] (Order)
+-src/Orders/Order.php:14: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (instantiates) [cycle 1] (Order)
 -src/Lines/Line.php:11: warning[architecture.layer-violation]: View "default": Layer "lines" must not depend on layer "orders" (Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order, uses as property type) Observed cycle: lines → orders: 1 class pair. (Line)
 -src/Orders/Order.php:11: warning[architecture.layer-violation]: View "default": Layer "orders" must not depend on layer "lines" (Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line, references in PHPDoc) Observed cycle: orders → lines: 1 class pair. (Order)
 -src/Orders/Order.php:11: warning[architecture.layer-violation]: View "default": Layer "orders" must not depend on layer "lines" (Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line, references in PHPDoc) Observed cycle: orders → lines: 1 class pair. (Order)
@@ -33,11 +33,11 @@
 -Qualimetrix dev-main: 6 error(s), 4 warning(s) in 2 file(s)
 -Analysis complete: 2 analyzed, 0 generated file(s) excluded.
 -Technical debt: 3h
-+visible 1886
++visible 1602
 +[project]: error[architecture.circular-dependency]: Circular dependency (2 classes): Line → Order → Line. architecture.cycle-edge: 3 identities, 3 sites.
-+src/Lines/Line.php:11: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order (uses as property type) [cycle 1] Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order (uses as property type). Class cycle (2 classes), example path: Line → Order → Line. (Line)
-+src/Orders/Order.php:12: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (uses as type hint) [cycle 1] Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (uses as type hint). (Order)
-+src/Orders/Order.php:14: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (instantiates) [cycle 1] Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (instantiates). (Order)
++src/Lines/Line.php:11: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order (uses as property type) [cycle 1] Class cycle (2 classes), example path: Line → Order → Line. (Line)
++src/Orders/Order.php:12: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (uses as type hint) [cycle 1] (Order)
++src/Orders/Order.php:14: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (instantiates) [cycle 1] (Order)
 +src/Lines/Line.php:11: warning[architecture.layer-violation]: View "default": Layer "lines" must not depend on layer "orders" (Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order, uses as property type) Observed cycle: lines → orders: 1 class pair. (Line)
 +src/Orders/Order.php:14: warning[architecture.layer-violation]: View "default": Layer "orders" must not depend on layer "lines" (Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line, instantiates) Observed cycle: orders → lines: 1 class pair. (Order)
 +
@@ -46,11 +46,11 @@
 +Technical debt: 2h 30min
 +Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
 +
-+invocation-show-suppressed 1886
++invocation-show-suppressed 1602
 +[project]: error[architecture.circular-dependency]: Circular dependency (2 classes): Line → Order → Line. architecture.cycle-edge: 3 identities, 3 sites.
-+src/Lines/Line.php:11: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order (uses as property type) [cycle 1] Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order (uses as property type). Class cycle (2 classes), example path: Line → Order → Line. (Line)
-+src/Orders/Order.php:12: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (uses as type hint) [cycle 1] Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (uses as type hint). (Order)
-+src/Orders/Order.php:14: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (instantiates) [cycle 1] Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (instantiates). (Order)
++src/Lines/Line.php:11: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order (uses as property type) [cycle 1] Class cycle (2 classes), example path: Line → Order → Line. (Line)
++src/Orders/Order.php:12: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (uses as type hint) [cycle 1] (Order)
++src/Orders/Order.php:14: error[architecture.cycle-edge]: Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (instantiates) [cycle 1] (Order)
 +src/Lines/Line.php:11: warning[architecture.layer-violation]: View "default": Layer "lines" must not depend on layer "orders" (Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order, uses as property type) Observed cycle: lines → orders: 1 class pair. (Line)
 +src/Orders/Order.php:14: warning[architecture.layer-violation]: View "default": Layer "orders" must not depend on layer "lines" (Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line, instantiates) Observed cycle: orders → lines: 1 class pair. (Order)
 +

@@ -1,11 +1,11 @@
 --- candidate
 +++ reference (mapped)
 @@ -1,4 +1,4 @@
--visible 5645
+-visible 5165
 -[project] (1 violation)
 -  ERROR
 -    Circular dependency (2 classes): Line → Order → Line. architecture.cycle-edge: 4 identities, 5 sites.  [architecture.circular-dependency]
-+visible 3475
++visible 3191
 +[project] (1 violation)
 +  ERROR
 +    Circular dependency (2 classes): Line → Order → Line. architecture.cycle-edge: 3 identities, 3 sites.  [architecture.circular-dependency]
@@ -28,17 +28,17 @@
 -Class cycle (2 classes), example path: Line → Order → Line. (5 violations)
 -  Recommendation: Remove an internal dependency or invert it through an interface owned by the consumer.
 -  ERROR src/Lines/Line.php:11  Line
--    Dependency inside a class cycle: Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order (uses as property type) Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order (uses as property type).  [architecture.cycle-edge]
+-    Dependency inside a class cycle: Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order (uses as property type)  [architecture.cycle-edge]
 -
 -  ERROR src/Orders/Order.php:11  Order
--    Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (references in PHPDoc) Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (references in PHPDoc).  [architecture.cycle-edge]
+-    Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (references in PHPDoc)  [architecture.cycle-edge]
 -
 -  ERROR src/Orders/Order.php:11  Order
--    Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (references in PHPDoc) Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (references in PHPDoc).  [architecture.cycle-edge]
+-    Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (references in PHPDoc)  [architecture.cycle-edge]
 +Class cycle (2 classes), example path: Line → Order → Line. (3 violations)
 +  Recommendation: Remove an internal dependency or invert it through an interface owned by the consumer.
 +  ERROR src/Lines/Line.php:11  Line
-+    Dependency inside a class cycle: Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order (uses as property type) Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order (uses as property type).  [architecture.cycle-edge]
++    Dependency inside a class cycle: Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order (uses as property type)  [architecture.cycle-edge]
 @@ -44,4 +30,4 @@
 -  architecture.layer-violation             ~1h       (4 violations)
 -  architecture.cycle-edge                  ~0min     (5 violations)
@@ -49,11 +49,11 @@
 +
 +Qualimetrix dev-main: 4 error(s), 2 warning(s) in 2 file(s)
 @@ -52,4 +38,4 @@
--invocation-format:text-detail 5645
+-invocation-format:text-detail 5165
 -[project] (1 violation)
 -  ERROR
 -    Circular dependency (2 classes): Line → Order → Line. architecture.cycle-edge: 4 identities, 5 sites.  [architecture.circular-dependency]
-+invocation-format:text-detail 3475
++invocation-format:text-detail 3191
 +[project] (1 violation)
 +  ERROR
 +    Circular dependency (2 classes): Line → Order → Line. architecture.cycle-edge: 3 identities, 3 sites.  [architecture.circular-dependency]
@@ -76,17 +76,17 @@
 -Class cycle (2 classes), example path: Line → Order → Line. (5 violations)
 -  Recommendation: Remove an internal dependency or invert it through an interface owned by the consumer.
 -  ERROR src/Lines/Line.php:11  Line
--    Dependency inside a class cycle: Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order (uses as property type) Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order (uses as property type).  [architecture.cycle-edge]
+-    Dependency inside a class cycle: Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order (uses as property type)  [architecture.cycle-edge]
 -
 -  ERROR src/Orders/Order.php:11  Order
--    Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (references in PHPDoc) Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (references in PHPDoc).  [architecture.cycle-edge]
+-    Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (references in PHPDoc)  [architecture.cycle-edge]
 -
 -  ERROR src/Orders/Order.php:11  Order
--    Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (references in PHPDoc) Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (references in PHPDoc).  [architecture.cycle-edge]
+-    Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (references in PHPDoc)  [architecture.cycle-edge]
 +Class cycle (2 classes), example path: Line → Order → Line. (3 violations)
 +  Recommendation: Remove an internal dependency or invert it through an interface owned by the consumer.
 +  ERROR src/Lines/Line.php:11  Line
-+    Dependency inside a class cycle: Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order (uses as property type) Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order (uses as property type).  [architecture.cycle-edge]
++    Dependency inside a class cycle: Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order (uses as property type)  [architecture.cycle-edge]
 @@ -95,4 +67,4 @@
 -  architecture.layer-violation             ~1h       (4 violations)
 -  architecture.cycle-edge                  ~0min     (5 violations)
