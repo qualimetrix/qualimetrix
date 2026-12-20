@@ -54,6 +54,7 @@ final class RunInputs
     {
         $this->stdout = $target === null;
         $this->report = $target;
+        $this->channels->protectReport($target?->identity);
         $this->protectReport($this->snapshot());
     }
 
@@ -63,9 +64,6 @@ final class RunInputs
             $identity = TargetCollisions::identityOf($this->report);
             if ($channels->carriesDiagnostics($identity)) {
                 $this->channels->blockDiagnostics();
-            }
-            if ($this->report->descriptor === null && $identity?->isRegularFile() === true && $channels->carriesAnswer($identity)) {
-                $this->channels->protectAnswer();
             }
         }
         if ($this->stdout && $channels->sharedNonInteractive()) {

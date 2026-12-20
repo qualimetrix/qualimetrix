@@ -688,6 +688,66 @@ PHP;
     }
 
     #[Test]
+    public function itKeepsTerminalDiagnosticsFreeOfALaterCleanupEnvelope(): void
+    {
+        $factory = self::createMock(LoggerFactoryInterface::class);
+        $factory->expects(self::once())->method('reset')->willThrowException(new LogicException('cleanup failed'));
+        $stream = new ErrorStream();
+        $targets = new RunTargets($factory, OutOfMemoryHint::register());
+        $session = new RunTargetSession($targets, new RefusalPresenter($stream));
+        $output = new SplitStreamConsoleOutput(stderrDecorated: false);
+        $output->setErrorOutput(new StreamOutput($output->getStream()));
+        $exit = $session->run($output, 'json', static function () use ($targets, $stream, $output): int {
+            $targets->reportOnStandardOutput();
+            $targets->claim(static fn(): null => null);
+            $stream->channels()->beginTerminalFailure();
+            $stream->write($output, 'Analysis incomplete');
+            return 4;
+        });
+        self::assertSame(5, $exit);
+        $bytes = $output->standardOutputContent();
+        self::assertStringContainsString('Analysis incomplete', $bytes);
+        self::assertStringContainsString('cleanup failed', $bytes);
+        self::assertStringNotContainsString('"exit_code"', $bytes);
+    }
+
+    #[Test]
+    public function itProtectsThePublishedInodeFromLiveDiagnosticRedirection(): void
+    {
+        $path = sys_get_temp_dir() . '/report-' . bin2hex(random_bytes(8));
+        $stream = new ErrorStream();
+        $targets = new RunTargets(new LoggerFactory(), OutOfMemoryHint::register());
+        $session = new RunTargetSession($targets, new RefusalPresenter($stream));
+        try {
+            foreach (['{}', '[]'] as $document) {
+                $output = new SplitStreamConsoleOutput(stderrDecorated: false);
+                $exit = $session->run($output, 'json', static function () use ($targets, $path, $stream, $output, $document): int {
+                    $targets->judge('--output', $path);
+                    $targets->claim(static fn(): null => null);
+                    $targets->write('--output', $document);
+                    $stream->write($output, 'independent');
+                    self::assertStringContainsString('independent', $output->errorOutputContent());
+                    $handle = fopen($path, 'ab');
+                    self::assertIsResource($handle);
+                    try {
+                        $output->setErrorOutput(new StreamOutput($handle));
+                        $stream->write($output, 'late diagnostic');
+                    } finally {
+                        fclose($handle);
+                    }
+                    return 0;
+                });
+                self::assertSame(0, $exit);
+                self::assertSame($document, file_get_contents($path));
+            }
+        } finally {
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
+    }
+
+    #[Test]
     public function itCannotSplitOneDocumentAcrossTwoWritableStreams(): void
     {
         $first = tmpfile();

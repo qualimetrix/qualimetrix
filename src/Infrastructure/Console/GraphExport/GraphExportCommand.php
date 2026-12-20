@@ -128,6 +128,7 @@ final class GraphExportCommand extends Command
     private function resolveCoverageExit(DependencyGraphAnalysisResult $result, OutputInterface $output): ?int
     {
         if (!$result->coverage->isComplete()) {
+            $this->errorStream->channels()->beginTerminalFailure();
             $this->writeIncompleteAnalysis($output, new IncompleteAnalysisException($result->coverage));
 
             return self::EXIT_ANALYSIS_INCOMPLETE;

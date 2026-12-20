@@ -245,7 +245,12 @@ final class Application extends BaseApplication
             ($this->manifestSnapshot)()->beginInvocation();
         }
 
-        return parent::doRunCommand($command, $input, $output);
+        try {
+            return parent::doRunCommand($command, $input, $output);
+        } catch (ConsoleExceptionInterface $failure) {
+            ConsoleDiagnostics::protectReport($command, $input, $this->refusalPresenter);
+            throw $failure;
+        }
     }
 
     protected function getCommandName(InputInterface $input): ?string

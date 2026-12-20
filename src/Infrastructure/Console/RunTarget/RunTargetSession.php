@@ -15,6 +15,7 @@ use Qualimetrix\Infrastructure\Console\Refusal\ConsoleExitCode;
 use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
 use Qualimetrix\Infrastructure\Console\Refusal\MachineReadableFormats;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
+use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Throwable;
 
@@ -82,9 +83,15 @@ final readonly class RunTargetSession
         return $failure;
     }
 
-    public function refuseBeforeExecution(OutputInterface $output, ?string $format, ConfigurationRefusal $refusal): int
+    public function refuseBeforeExecution(InputInterface $input, OutputInterface $output, ?string $format, ConfigurationRefusal $refusal): int
     {
-        return $this->refusalPresenter->refusal($output, $format, $refusal);
+        $channels = $this->refusalPresenter->beginInvocation();
+        try {
+            $channels->protectReport(TargetAccess::reportAtBindingFailure($input)?->identity);
+            return $this->refusalPresenter->refusal($output, $format, $refusal);
+        } finally {
+            $this->refusalPresenter->endInvocation();
+        }
     }
 
     private function presentOutcome(

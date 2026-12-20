@@ -13861,6 +13861,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RuleSelectorHelpGrammarTest::itRefusesABareGroupNameAndNamesTheStarSpelling"security"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RuleSelectorHelpGrammarTest::itRefusesABareGroupNameAndNamesTheStarSpelling"size"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RuleSelectorHelpGrammarTest::itRefusesABareGroupNameAndNamesTheStarSpelling"suppression"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itExplainsIncompleteGraphsOnMergedStreams
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsANamedReportAvailableWhenBothStandardStreamsAreAnInput
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsBothChannelsSilentOnMergedInputCollision
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsMergedDiagnosticsAvailableForTextRefusalsAndIndependentReports
@@ -13884,6 +13885,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"check invalid path"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"graph:export discovery"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"graph:export invalid path"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsTheReportDuringBinding
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAReportOnStandardOutputOpenedOnAFileTheRunReads"check report appended to a source, with a colliding profile"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAReportOnStandardOutputOpenedOnAFileTheRunReads"check report appended to an analysed source"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAReportOnStandardOutputOpenedOnAFileTheRunReads"check report appended to the configuration"
@@ -13925,6 +13927,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAWriteOverAFileTheRunReads"graph:export --output over the source excluded as generated"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAWriteOverAFileTheRunReads"graph:export --output over the symlink to an analysed source"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAWriteOverAManifestThatDeclaresNoCode
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itScopesRetiredOptionProtectionToOneStandaloneInvocation
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itWritesANewFileAmongTheAnalysedSources
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itAcceptsOnlyTheReportOnAnExplicitErrorDescriptor
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itAllowsAnExplicitStderrReportWhenShellRedirectsStderrToStdout"--log-file"
@@ -14508,10 +14511,12 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itDoesNotPublishAfterARealAmpWorkerWasInterrupted"worker SIGTERM staged"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itDoesNotPublishAfterARealAmpWorkerWasInterrupted"worker SIGTERM stdout"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itKeepsEquivalentFileBackedDiagnosticsAfterReleasingTheSourceLookup
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itKeepsTerminalDiagnosticsFreeOfALaterCleanupEnvelope
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itLeavesNoBindingWhenTheInitialStreamObservationFails
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itNeverRetriesABrokenFirstWriteAndReopensTheNextInvocation
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itPreservesTheOldReportUntilCommitAndNeverAppendsAFailureAfterCommit
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itProtectsAnAnswerWhenDiagnosticsMoveOntoItDuringFinalization
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itProtectsThePublishedInodeFromLiveDiagnosticRedirection
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRechecksTheAnswerWhenTheProducerChangesItsStream
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRemovesAnUnpublishedReportOnSignal"Amp SIGINT"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRemovesAnUnpublishedReportOnSignal"Amp SIGTERM"

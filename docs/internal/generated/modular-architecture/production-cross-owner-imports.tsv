@@ -3058,6 +3058,7 @@ Qualimetrix\Infrastructure\Console\Profile\ProfileSummaryRenderer	Infrastructure
 Qualimetrix\Infrastructure\Console\Progress\ConsoleProgressBar	Infrastructure.Console	Qualimetrix\Analysis\Run\Contract\Progress\ProgressReporterInterface	Analysis.Run	contract
 Qualimetrix\Infrastructure\Console\Progress\SwitchableProgressReporter	Infrastructure.Console	Qualimetrix\Analysis\Run\Contract\Progress\ProgressReporterInterface	Analysis.Run	contract
 Qualimetrix\Infrastructure\Console\Publication\AnswerChannel	Infrastructure.Console	Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	contract
+Qualimetrix\Infrastructure\Console\Publication\InvocationChannels	Infrastructure.Console	Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Console\Publication\ProcessStreams	Infrastructure.Console	Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal	Infrastructure.Console	Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface	Analysis.Configuration	contract
 Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal	Infrastructure.Console	Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition	Analysis.Configuration	contract

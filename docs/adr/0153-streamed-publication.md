@@ -49,6 +49,13 @@ limit takes effect. While the lookup is pending, neither regular file has
 been cleared for emergency output. Withhold writes to those files on an
 interrupted lookup. An independent pipe remains available.
 
+An option binding failure can precede command execution. Use Symfony's
+partially bound output value and fall back to its raw option lookup. This
+preserves repeated and grouped options that Symfony has already parsed
+without maintaining another argument grammar. Protect the original report
+and its staged inode together: an embedder can redirect diagnostics to the
+new file as soon as the atomic replacement becomes visible.
+
 ## Consequences
 
 Console owns the `Publication` namespace distance warning. Commands, target

@@ -127,6 +127,7 @@ final class CheckCommand extends Command
                 }
 
                 return $this->runTargetSession->refuseBeforeExecution(
+                    $input,
                     $output,
                     self::formatOption($input),
                     ConfigurationRefusal::aboutCommandLineInput(

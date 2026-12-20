@@ -17,6 +17,9 @@ use Qualimetrix\Infrastructure\Console\RunTarget\RunTargets;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Qualimetrix\Subprocess\ChildProcess;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\BufferedOutput;
+use Symfony\Component\Console\Output\StreamOutput;
 use Symfony\Component\Console\Tester\CommandTester;
 
 require_once \dirname(__DIR__, 4) . '/scripts/subprocess/ChildProcess.php';
@@ -252,6 +255,70 @@ final class RunInputCollisionTest extends TestCase
                 self::assertSame('KEEP', file_get_contents('alias'));
                 self::assertNotSame('', file_get_contents('safe'));
             }
+        }
+    }
+
+    #[Test]
+    public function itProtectsTheReportDuringBinding(): void
+    {
+        file_put_contents('result', 'KEEP');
+        link('result', 'alias');
+        foreach ([
+            ['check', '--output=result', '--unknown'],
+            ['check', '--output=first', '--output=result', '--unknown'],
+            ['check', '-voresult', '--exclude-path=src'],
+            ['graph:export', '-o', 'result', '--unknown'],
+            ['graph:export', '--unknown', '--output=result'],
+        ] as $arguments) {
+            foreach (['>>alias 2>safe' => 'json', '>safe 2>>alias' => 'text'] as $redirect => $format) {
+                $run = ChildProcess::run([
+                    '/bin/sh', '-c', 'exec "$@" ' . $redirect, 'sh',
+                    \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', $arguments[0], 'src', '--format=' . $format, ...\array_slice($arguments, 1),
+                ], $this->directory);
+                self::assertSame(3, $run['exitCode']);
+                self::assertSame('KEEP', file_get_contents('alias'), implode(' ', $arguments) . $redirect);
+                if ($format === 'json') {
+                    self::assertNotSame('', file_get_contents('safe'));
+                }
+            }
+        }
+    }
+
+    #[Test]
+    public function itScopesRetiredOptionProtectionToOneStandaloneInvocation(): void
+    {
+        $command = (new ContainerFactory())->create()->get(CheckCommand::class);
+        self::assertInstanceOf(CheckCommand::class, $command);
+        file_put_contents('123', 'KEEP');
+        $file = fopen('123', 'ab');
+        self::assertIsResource($file);
+        $options = ['--format' => 'json', '--output' => 123, '--exclude-path' => 'src'];
+        try {
+            self::assertSame(3, $command->run(new ArrayInput($options), new StreamOutput($file)));
+            self::assertSame('KEEP', file_get_contents('123'));
+        } finally {
+            fclose($file);
+        }
+        $next = new BufferedOutput();
+        self::assertSame(3, $command->run(new ArrayInput($options), $next));
+        self::assertSame(3, json_decode($next->fetch(), true, flags: \JSON_THROW_ON_ERROR)['exit_code']);
+    }
+
+    #[Test]
+    public function itExplainsIncompleteGraphsOnMergedStreams(): void
+    {
+        file_put_contents('src/Broken.php', '<?php broken syntax');
+        foreach (['json', 'dot'] as $format) {
+            $run = ChildProcess::run([
+                '/bin/sh', '-c', 'exec "$@" >combined 2>&1', 'sh',
+                \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', 'graph:export', 'src', '--format=' . $format, '--workers=0', '--no-cache',
+            ], $this->directory);
+            self::assertSame(4, $run['exitCode'], (string) file_get_contents('combined'));
+            $message = (string) file_get_contents('combined');
+            self::assertStringContainsString('Analysis incomplete', $message);
+            self::assertStringContainsString('Broken.php:', $message);
+            self::assertStringNotContainsString('digraph', $message);
+            self::assertStringNotContainsString('"nodes"', $message);
         }
     }
 

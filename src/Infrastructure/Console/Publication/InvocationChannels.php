@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\Publication;
 
 use Closure;
+use Qualimetrix\Core\FileTarget\FileIdentity;
 use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
 
 /** One answer, across the command, target cleanup, loader and shutdown. */
@@ -15,6 +16,8 @@ final class InvocationChannels
     private ?AnswerChannel $verified = null;
     private ?AnswerChannel $checking = null;
     private ?Closure $lookup = null;
+    /** @var list<FileIdentity> Original names and staged replacements remain protected together. */
+    private array $reports = [];
     private bool $prohibited = false;
     private bool $separate = false;
     private bool $blocked = false;
@@ -59,8 +62,23 @@ final class InvocationChannels
         $this->checking = $channels;
     }
 
+    public function protectReport(?FileIdentity $identity): void
+    {
+        if ($identity?->isRegularFile() === true) {
+            $this->reports[] = $identity;
+        }
+    }
+
     public function verified(AnswerChannel $channels): void
     {
+        foreach ($this->reports as $report) {
+            if ($channels->carriesAnswer($report)) {
+                $this->protectAnswer();
+            }
+            if ($channels->carriesDiagnostics($report)) {
+                $this->blockDiagnostics();
+            }
+        }
         if ($this->lookup !== null) {
             $this->verified = $channels;
             $this->checking = null;
@@ -139,6 +157,10 @@ final class InvocationChannels
 
     public function beginTerminalFailure(): void
     {
+        // A blocked secondary message leaves the dominant failure's envelope free.
+        if ($this->reserved && !$this->blocked) {
+            $this->protectAnswer();
+        }
         $this->terminal = true;
         $this->reserved = false;
     }

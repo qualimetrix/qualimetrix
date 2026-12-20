@@ -508,6 +508,13 @@ leaves the pre-publication exception classification intact. A started answer
 also changes an untyped delivery failure to an internal error.
 
 `AnswerChannel` identifies the fallback and diagnostic streams independently
+of each other. On an option binding error, Symfony's last parsed `--output`
+value takes precedence. If parsing stopped earlier, the raw lookup sees
+the first standalone `--output` or `-o` before `--`; it cannot interpret a
+later group of short flags. An invocation protects both the original regular
+file and the replacement inode, including while post-write messages run.
+
+The fallback and diagnostic checks operate independently
 of the requested targets. A redirected stdout on an input disables the JSON
 fallback even with a named report. It refuses an actual report on that input.
 A profile or log sharing stdout disables fallback before attachment or delivery.

@@ -7,6 +7,7 @@ namespace Qualimetrix\Infrastructure\Console\Application;
 use Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint;
 
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
+use Qualimetrix\Infrastructure\Console\RunTarget\TargetAccess;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
 use Qualimetrix\Infrastructure\Console\Terminal\Glyphs\OutputEncoding;
 use Symfony\Component\Console\Command\Command;
@@ -19,6 +20,13 @@ final readonly class ConsoleDiagnostics
         public RefusalPresenter $refusalPresenter,
         public OutOfMemoryHint $outOfMemoryHint,
     ) {}
+
+    public static function protectReport(Command $command, InputInterface $input, RefusalPresenter $presenter): void
+    {
+        if ($command->getDefinition()->hasOption('output')) {
+            $presenter->channels()->protectReport(TargetAccess::reportAtBindingFailure($input)?->identity);
+        }
+    }
 
     public static function configureGlyphs(ErrorStream $stream): void
     {

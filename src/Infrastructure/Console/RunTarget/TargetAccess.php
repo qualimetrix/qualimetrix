@@ -12,12 +12,24 @@ use Qualimetrix\Core\FileTarget\Resolution\ResolvedTarget;
 use Qualimetrix\Core\FileTarget\Resolution\TargetPath;
 use Qualimetrix\Core\FileTarget\TargetKind;
 use Qualimetrix\Infrastructure\Console\Publication\ProcessStreams;
+use Symfony\Component\Console\Input\InputInterface;
 
 /** The access verdict available before a console run opens its target. */
 final class TargetAccess
 {
+    public static function reportAtBindingFailure(InputInterface $input): ?TargetIdentity
+    {
+        // Symfony retains the last parsed value, including grouped short options.
+        // If binding stopped earlier, only a standalone spelling is observable.
+        $bound = $input->hasOption('output') ? $input->getOption('output') : null;
+        return self::observe($bound ?? $input->getParameterOption(['--output', '-o'], null, true));
+    }
+
     public static function observe(mixed $spelling): ?TargetIdentity
     {
+        if (\is_int($spelling)) {
+            $spelling = (string) $spelling;
+        }
         if (!\is_string($spelling) || $spelling === '' || str_contains($spelling, "\0")) {
             return null;
         }
