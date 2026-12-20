@@ -441,6 +441,7 @@ architecture:
         - 'Qualimetrix\Analysis\Evidence\Duplication\DuplicationResultProvider'
         - 'Qualimetrix\Analysis\Evidence\Duplication\Index\HashIndexBuildResult'
         - 'Qualimetrix\Analysis\Evidence\Duplication\Index\HashIndexBuilder'
+        - 'Qualimetrix\Analysis\Evidence\Duplication\Index\IndexedSource'
         - 'Qualimetrix\Analysis\Evidence\Duplication\Index\PackedPosition'
         - 'Qualimetrix\Analysis\Evidence\Duplication\Index\SaturatingCandidateFilter'
         - 'Qualimetrix\Analysis\Evidence\Duplication\Matching\AnchorChain'
