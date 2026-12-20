@@ -105,6 +105,8 @@ final class LevelActivityCoversEveryDeclaredLevelTest extends TestCase
         'complexity.npath at class' =>
             'ClassNpathComplexityOptions defaults to enabled: false — the class-level NPath boundary is'
             . ' opt-in, and the callable level beside it is on',
+        'architecture.new-declaration at class' =>
+            'NewDeclarationOptions defaults report_new to false; reporting additions requires explicit opt-in',
         'architecture.unassigned-class at project' =>
             'UnassignedClassOptions derives isEnabled() from mode, which defaults to Ignore: one key is'
             . ' the gate, so the channel is silent until an author picks a mode',

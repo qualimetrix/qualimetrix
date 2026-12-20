@@ -51,8 +51,8 @@ final class HealthTextFormatter implements FormatterInterface, FormatOptionKeysI
 
         $this->renderHeader($report, $context, $color, $lines);
         $lines[] = \sprintf('Findings: %d error(s), %d warning(s), %d info', $report->errorCount, $report->warningCount, $report->infoCount);
-        if ($report->outOfScope !== null) {
-            $outside = $report->outOfScope;
+        if ($report->selection->outOfScope !== null) {
+            $outside = $report->selection->outOfScope;
             $lines[] = \sprintf('Outside this scope: %d error(s), %d warning(s), %d info', $outside->errorCount, $outside->warningCount, $outside->infoCount);
         }
         $lines[] = '';

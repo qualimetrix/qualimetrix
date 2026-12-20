@@ -76,6 +76,7 @@ Reporting/
 │   │   ├── ConfiguredFindingExclusionsResolverInterface.php
 │   │   ├── FindingProjectionOptions.php
 │   │   ├── FindingProjectionResult.php
+│   │   ├── ChangedSites.php
 │   │   ├── GitScopeQueryInterface.php
 │   │   ├── GitScopeRequest.php
 │   │   └── GitScopeResult.php
@@ -174,6 +175,7 @@ Reporting/
 │   ├── FormattedReport.php
 │   ├── PublicationKind.php
 │   └── PublishedUtf8.php
+├── ReportSelection.php
 └── ReportBuilder.php
 ```
 
@@ -218,10 +220,22 @@ repository metric bags and never recomputes subtree health.
 
 ### Finding projection
 
+Git change events bypass inline suppression, baseline accounting and Git
+file filtering. Configured exclusions still apply to their head subjects.
+This keeps indirect moves visible without widening the scope for ordinary
+findings in the same file. `ReportCoverage` exposes file coverage separately
+from execution completeness. Active comparisons add `movementComparison`
+to JSON; an incomplete comparison prevents a successful execution verdict.
+
 `FindingProjector` owns the framework-free projection order: annotation
 suppression, configured path exclusion, configured namespace exclusion,
 Baseline ceiling, optional annotation rejoin, and Git scope last. Git scope is
-queried through `GitScopeQueryInterface`; its Infrastructure adapter never
+queried through `GitScopeQueryInterface`. The frozen request holds changed
+paths and optional right-side line intervals. `GitScopeResult` intersects
+these with verified source versions. `ChangedSites` checks precise primary
+locations by binary search, excluding configuration channels. Both population
+and health enrichment preserve this lookup. Only text, summary and JSON
+consult it, after ranking and selection. The Infrastructure adapter never
 leaks into Reporting. Infrastructure composes the declared `ChannelFileScope`
 once and injects it into `FindingProjector`; configured exclusions and Git
 projection use that same value. Reporting carries no capability-registration
@@ -408,8 +422,7 @@ final class Report
         public float $duration,
         public ?MetricRepositoryInterface $metrics = null,
         public ?ReportCoverage $coverage = null,
-        public ?SuppressionComposition $suppressionComposition = null,
-        public ?OutOfScopeFindings $outOfScope = null, // what a --namespace/--class selection left out; null without one
+        public ReportSelection $selection = new ReportSelection(), // suppression composition, drill-down omissions and changed lines
         public ?ReportProjectScope $projectScope = null, // how the run's paths stood against composer.json autoload; set on every check run
         public array $configurationDiagnostics = [], // list<{message, source}> — warnings about the accepted configuration, already published
         public ComputedMetricEvaluationSummary $computedMetricEvaluation = new ComputedMetricEvaluationSummary(),
@@ -919,7 +932,7 @@ Machine-readable composition of what a run held back from its report and why
 — a format of its own rather than a section of `json`, so an ordinary `check`
 payload never changes shape for a feature it did not ask for (see
 `docs/adr/0037-suppressed-format-and-produced-findings.md`). Reads
-`Report::$suppressionComposition` (built by
+`Report::$selection->suppressionComposition` (built by
 `FindingProjection\SuppressionCompositionBuilder`), never the finding list
 every other formatter reads.
 

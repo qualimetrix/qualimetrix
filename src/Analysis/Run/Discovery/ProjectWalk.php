@@ -33,7 +33,6 @@ final class ProjectWalk
             $ledger,
             $outcome,
             fn(AbsolutePath $path): bool => $this->inUniverse($path, $request),
-            $this->builtInFloor(...),
             function (AbsolutePath $path) use (&$runDirectories, &$runFiles): bool {
                 return $this->coveredByRun($path, $runDirectories, $runFiles);
             },
@@ -51,7 +50,7 @@ final class ProjectWalk
             $selection->scanProject($root);
         }
 
-        return $outcome->result($namedFilesOnly, $knownUniverse);
+        return $outcome->result($namedFilesOnly, $knownUniverse)->withRoots($selection->roots($roots));
     }
 
     /** @return list<array{AbsolutePath, EntryKind, ?RelativePath}> */
@@ -62,8 +61,7 @@ final class ProjectWalk
         foreach ($request->run->paths as $path) {
             $kind = $this->inspector->inspect($path->value());
             $base = $selection->namedBase($path, $kind);
-            if (($kind === EntryKind::Directory || $kind === EntryKind::DirectoryLink)
-                && $base !== null && $this->reservedName(basename($base->value()))) {
+            if ($base !== null && $selection->reservedDirectory($kind, $base)) {
                 $namedFloor[$base->value()] = true;
             }
             $roots[] = [$path, $kind, $base];
@@ -94,29 +92,6 @@ final class ProjectWalk
         }
 
         return $namedFilesOnly;
-    }
-
-    private function builtInFloor(RelativePath $relative, string $zone, ?RelativePath $runBase): bool
-    {
-        if ($zone === 'run' && $runBase !== null) {
-            $tail = $relative->tryWithoutPrefix($runBase);
-            if ($tail === null) {
-                return false;
-            }
-            $relative = $tail;
-        }
-        foreach (explode('/', $relative->value()) as $segment) {
-            if ($this->reservedName($segment)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private function reservedName(string $name): bool
-    {
-        return \in_array($name, ['vendor', 'node_modules', '.git'], true);
     }
 
     private function inUniverse(AbsolutePath $path, WalkRequest $request): bool

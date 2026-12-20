@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Reporting\FindingProjection;
 
+use LogicException;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclarationRegistryInterface;
+
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelPublication;
-
 use Qualimetrix\Analysis\Finding\Contract\Filter\ChannelFileScope;
-use Qualimetrix\Analysis\Finding\Contract\Filter\FindingFilterStage;
 
+use Qualimetrix\Analysis\Finding\Contract\Filter\FindingFilterStage;
 use Qualimetrix\Analysis\Finding\Contract\Filter\PredicateFilterStage;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation;
@@ -47,14 +48,14 @@ final readonly class FindingProjector
      *
      * @param list<Finding> $findings
      * @param array<string, list<Suppression>> $suppressions
+     * @param array<string, string> $matchedVersions
      */
-    public function project(array $findings, array $suppressions, FindingProjectionOptions $options, ChannelPublication $publication): FindingProjectionResult
+    public function project(array $findings, array $suppressions, FindingProjectionOptions $options, ChannelPublication $publication, array $matchedVersions = []): FindingProjectionResult
     {
         $unfilterable = $this->configurationErrors($findings);
-        $findings = $this->filterableFindings($findings);
-
-        $annotation = $this->annotationSuppression->apply($findings, $suppressions);
-        $findings = $annotation->retained;
+        [$ordinary, $events] = $this->filterableFindings($findings, $options);
+        $annotation = $this->annotationSuppression->apply($ordinary, $suppressions);
+        $findings = [...$annotation->retained, ...$events];
         $restored = $annotation->suppressed;
         $removed = [FindingFilterStage::Suppression->value => $options->annotationSuppressionDisabled ? [] : $restored];
 
@@ -72,9 +73,10 @@ final readonly class FindingProjector
             }
         }
 
+        if ($events !== []) {
+            [$findings, $events] = $this->partitionEvents($findings);
+        }
         $measured = $findings;
-        $stale = [];
-        $inert = [];
         $baselineScope = null;
         $ceiling = null;
         $unusedAuditPublished = true;
@@ -85,8 +87,6 @@ final readonly class FindingProjector
             $population = $baseline['population'];
             $findings = $ceiling->result->findings;
             $removed[FindingFilterStage::Baseline->value] = $ceiling->result->removed;
-            $stale = $ceiling->staleEntries;
-            $inert = $ceiling->inertEntries;
             $baselineScope = $baseline['scope'];
             $unusedAuditPublished = $baseline['auditPublished'];
             $findings = [...$findings, ...$baseline['audit']];
@@ -96,6 +96,7 @@ final readonly class FindingProjector
             $findings = array_values([...$findings, ...$restored]);
         }
 
+        $git = null;
         if ($options->gitScope !== null) {
             $git = $this->gitScopeQuery->resolve($options->gitScope);
             $pathSet = array_fill_keys($git->paths, true);
@@ -112,16 +113,15 @@ final readonly class FindingProjector
         }
 
         return new FindingProjectionResult(
-            findings: array_values([...$findings, ...$unfilterable]),
+            findings: array_values([...$findings, ...$events, ...$unfilterable]),
             annotationSuppression: $annotation,
             measuredFindings: array_values($measured),
             removedByStage: array_map(array_values(...), $removed),
-            staleEntries: $stale,
-            inertEntries: $inert,
             baselineScope: $baselineScope,
             ceilingOutcome: $ceiling,
             unusedAuditPublished: $unusedAuditPublished,
             population: $population,
+            changedSites: $git?->changedSites($matchedVersions, array_column($unfilterable, 'code')),
         );
     }
 
@@ -164,14 +164,39 @@ final readonly class FindingProjector
      *
      * @param list<Finding> $findings
      *
-     * @return list<Finding>
+     * @return array{list<Finding>, list<Finding>} Ordinary findings and change events.
      */
-    private function filterableFindings(array $findings): array
+    private function filterableFindings(array $findings, FindingProjectionOptions $options): array
     {
-        return array_values(array_filter(
+        $filterable = array_values(array_filter(
             $findings,
             fn(Finding $finding): bool => !$this->isConfigurationError($finding),
         ));
+        [$ordinary, $events] = $this->partitionEvents($filterable);
+        if ($events !== [] && $options->gitScope?->movement === null) {
+            throw new LogicException('Change events require a Git movement comparison.');
+        }
+
+        return [$ordinary, $events];
+    }
+
+    /**
+     * @param list<Finding> $findings
+     *
+     * @return array{list<Finding>, list<Finding>}
+     */
+    private function partitionEvents(array $findings): array
+    {
+        $ordinary = $events = [];
+        foreach ($findings as $finding) {
+            if ($this->declarations->declarationFor($finding->channel())?->isChangeEvent() === true) {
+                $events[] = $finding;
+            } else {
+                $ordinary[] = $finding;
+            }
+        }
+
+        return [$ordinary, $events];
     }
 
     private function isConfigurationError(Finding $finding): bool

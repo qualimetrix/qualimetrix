@@ -34,5 +34,5 @@ interface FileProcessorInterface
      *
      * @return FileProcessingResult Result containing metrics, dependencies, or error
      */
-    public function process(SplFileInfo $file): FileProcessingResult;
+    public function process(SplFileInfo $file, ?SourceVersionInterface $version = null): FileProcessingResult;
 }

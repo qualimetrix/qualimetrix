@@ -10,14 +10,12 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFacto
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DerivedCollectorInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\FileMeasurementCollectorInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricCollectorInterface;
-use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionDocumentFormsInterface;
 use Qualimetrix\Analysis\Policy\Inline\Contract\SourceControlExtractorInterface;
-use Qualimetrix\Analysis\Policy\Inline\Extraction\SuppressionExtractor;
 use Qualimetrix\Analysis\Policy\Inline\Threshold\RuleValidatorMapFactory;
 use Qualimetrix\Analysis\Policy\Inline\Threshold\ThresholdOverrideExtractor;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessorInterface;
-use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Ast\WorkerParserFactory;
+use Qualimetrix\Infrastructure\Parallel\WorkerSettings;
 use RuntimeException;
 
 /**
@@ -53,50 +51,17 @@ final class WorkerBootstrap
      */
     private static ?string $cacheKey = null;
 
-    /**
-     * Gets or creates a FileProcessor for the given configuration.
-     *
-     * The processor is cached and reused for subsequent calls with the same
-     * configuration. If configuration changes, a new processor is created.
-     *
-     * @param AbsolutePath $projectRoot Project root directory
-     * @param AbsolutePath|null $cacheDir Cache directory (null to disable caching)
-     * @param LcomCollectionConfiguration $lcomConfiguration Exact Cohesion-owned worker configuration
-     * @param RuleOptionDocumentFormsInterface $documentForms Finding's serialized document forms service
-     */
-    public static function getFileProcessor(
-        AbsolutePath $projectRoot,
-        WorkerComposition $composition,
-        RuleOptionDocumentFormsInterface $documentForms,
-        ?AbsolutePath $cacheDir = null,
-        LcomCollectionConfiguration $lcomConfiguration = new LcomCollectionConfiguration(),
-    ): FileProcessorInterface {
+    public static function getFileProcessor(WorkerSettings $settings): FileProcessorInterface
+    {
         self::initializeWorker();
         WorkerComposition::validateDependencyTraversalParticipantClass(
-            $composition->dependencyTraversalParticipantClass,
+            $settings->composition->dependencyTraversalParticipantClass,
         );
-        $newCacheKey = self::buildCacheKey(
-            $projectRoot,
-            $composition,
-            $documentForms,
-            $cacheDir,
-            $lcomConfiguration,
-        );
-
-        // Return cached processor if configuration hasn't changed
-        if (self::$processor !== null && self::$cacheKey === $newCacheKey) {
-            return self::$processor;
+        $newCacheKey = $settings->cacheKey();
+        if (self::$processor === null || self::$cacheKey !== $newCacheKey) {
+            self::$processor = self::createFileProcessor($settings);
+            self::$cacheKey = $newCacheKey;
         }
-
-        // Create new processor
-        self::$processor = self::createFileProcessor(
-            $projectRoot,
-            $composition,
-            $documentForms,
-            $lcomConfiguration,
-            $cacheDir,
-        );
-        self::$cacheKey = $newCacheKey;
 
         return self::$processor;
     }
@@ -118,48 +83,11 @@ final class WorkerBootstrap
         self::$cacheKey = null;
     }
 
-    /** Builds a unique cache key for the configuration. */
-    private static function buildCacheKey(
-        AbsolutePath $projectRoot,
-        WorkerComposition $composition,
-        RuleOptionDocumentFormsInterface $documentForms,
-        ?AbsolutePath $cacheDir,
-        LcomCollectionConfiguration $lcomConfiguration = new LcomCollectionConfiguration(),
-    ): string {
-        // Include collector and rule classes in cache key to detect changes.
-        // Sort each list so a permutation of the same set produces an identical
-        // hash — DI tag iteration is deterministic within a process, but the
-        // cache should not depend on registration order across processes.
-        $sortedCollectors = $composition->collectorClasses;
-        sort($sortedCollectors);
-        $sortedDerived = $composition->derivedCollectorClasses;
-        sort($sortedDerived);
-        $sortedRules = $composition->ruleClasses;
-        sort($sortedRules);
-
-        $collectorsHash = md5(implode('|', $sortedCollectors) . '||' . implode('|', $sortedDerived));
-        $rulesHash = md5(implode('|', $sortedRules));
-        $configHash = md5(serialize($lcomConfiguration));
-
-        return $projectRoot->value()
-            . '|' . $composition->mode->value
-            . '|' . ($cacheDir?->value() ?? 'no-cache')
-            . '|' . $collectorsHash
-            . '|' . $rulesHash
-            . '|' . $configHash
-            . '|' . md5(serialize($documentForms))
-            . '|' . $composition->dependencyTraversalParticipantClass;
-    }
-
-    /** Creates a new FileProcessor with collectors from passed class names. */
-    private static function createFileProcessor(
-        AbsolutePath $projectRoot,
-        WorkerComposition $composition,
-        RuleOptionDocumentFormsInterface $documentForms,
-        LcomCollectionConfiguration $lcomConfiguration,
-        ?AbsolutePath $cacheDir,
-    ): FileProcessorInterface {
-        $parser = WorkerParserFactory::create($cacheDir);
+    private static function createFileProcessor(WorkerSettings $settings): FileProcessorInterface
+    {
+        $composition = $settings->composition;
+        $lcomConfiguration = $settings->lcomConfiguration;
+        $parser = WorkerParserFactory::create($settings->cacheDir);
 
         // Create collectors from class names
         $collectors = self::instantiateCollectors($composition->collectorClasses, $lcomConfiguration);
@@ -177,16 +105,13 @@ final class WorkerBootstrap
         );
 
         // Build per-rule threshold-override validator map (static lookup, no DI)
-        $validators = RuleValidatorMapFactory::build($documentForms, $composition->ruleClasses, \Qualimetrix\Analysis\Evidence\ComputedMetrics\Finding\HealthThresholdOverrideValidator::forBuiltinHealthProducers());
+        $validators = RuleValidatorMapFactory::build($settings->documentForms, $composition->ruleClasses, \Qualimetrix\Analysis\Evidence\ComputedMetrics\Finding\HealthThresholdOverrideValidator::forBuiltinHealthProducers());
         $thresholdOverrideExtractor = new ThresholdOverrideExtractor($validators);
         $sourceControlExtractorClass = self::validatedImplementationClass(
             self::SOURCE_CONTROL_EXTRACTOR_CLASS,
             SourceControlExtractorInterface::class,
         );
-        $sourceControlExtractor = new $sourceControlExtractorClass(
-            new SuppressionExtractor(),
-            $thresholdOverrideExtractor,
-        );
+        $sourceControlExtractor = new $sourceControlExtractorClass(thresholdOverrideExtractor: $thresholdOverrideExtractor);
 
         $fileProcessorClass = self::validatedImplementationClass(
             self::FILE_PROCESSOR_CLASS,
@@ -197,7 +122,7 @@ final class WorkerBootstrap
             collector: $compositeCollector,
             sourceControlExtractor: $sourceControlExtractor,
         );
-        $processor->setProjectRoot($projectRoot, $composition->mode);
+        $processor->setProjectRoot($settings->projectRoot, $composition->mode);
 
         return $processor;
     }

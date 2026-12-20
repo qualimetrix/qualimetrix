@@ -201,6 +201,9 @@ What follows from the decision: trade-offs, constraints, and implications.
 - [0149 — Namespace CBO is opt-in](0149-namespace-cbo-opt-in.md) — full runs retain namespace measurements; projects choose whether to enforce a limit.
 - [0150 — Group cycles judged on declared views](0150-group-cycles-judged-on-declared-views.md) — separate permitted cycles from observed return paths and retain site-level control.
 - [0151 — Class cycle sites and aggregate remediation](0151-class-cycle-sites.md) — compare internal dependencies by site count and charge the component once.
+- [0152 — Verify changed lines against the analysed source](0152-git-changed-lines.md) — bind precise locations to the diff's right side across workers, cache hits and repeated reads.
+- [0153 — Compare layer membership in the working context](0153-git-layer-membership.md) — reconstruct the selected delta and expose uncertainty independently of file coverage.
+- [0154 — Publish Git changes as comparison events](0154-git-change-events.md) — keep direct and indirect assignment changes outside durable debt and changed-file filtering.
 - [0155 — Documented type dependencies](0155-documented-type-dependencies.md) — include PHPDoc type references in architecture while preserving native metric populations.
 
 ## Superseded history

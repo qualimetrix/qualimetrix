@@ -10,28 +10,23 @@ use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisCoverage;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailure;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailureKind;
+use Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles;
 use Qualimetrix\Core\Path\RelativePath;
-use SplFileInfo;
 
 /** The path and scope facts established by one discovery pass. */
 final readonly class DiscoveryResult
 {
     /**
-     * @param list<SplFileInfo> $files
      * @param list<RelativePath> $eligiblePaths
-     * @param list<RelativePath> $generatedExcludedFiles
      * @param array<string, RelativePath> $publishedByInput
      * @param list<AnalysisFailure> $skippedFailures
-     * @param list<RelativePath> $namedExcluded
      */
     public function __construct(
         public ProjectScopeMeasurement $measuredScope,
-        public array $files,
         public array $eligiblePaths,
-        public array $generatedExcludedFiles,
         public array $publishedByInput,
         public array $skippedFailures,
-        public array $namedExcluded,
+        public DiscoveredProjectFiles $discoveredFiles,
     ) {}
 
     /**
@@ -76,9 +71,9 @@ final readonly class DiscoveryResult
 
         $coverage = new AnalysisCoverage(
             $analyzed,
-            $this->generatedExcludedFiles,
+            $this->discoveredFiles->generatedExcludedFiles,
             [...$failures, ...array_values($lateFailures)],
-            $this->namedExcluded,
+            $this->discoveredFiles->namedExcluded,
         );
 
         // A skipped entry is a discovered path with a terminal state, so it

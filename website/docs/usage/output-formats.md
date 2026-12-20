@@ -14,6 +14,37 @@ Native finding records (including rankings, suppressed findings, out-of-scope id
 
 With evidence, ordinary layer rule populations count each native unit per view: dependency events for each active edge rule, logical classes for unassigned counts, precedence pairs for overlap, authored exclusions and named types, and one doubt summary per view. Missing evidence yields one abstention per affected channel for the invocation. An empty graph contributes zero dependency events.
 
+### Git comparison status { #movement-status }
+
+Every active [membership comparison](git-integration.md#movement) writes a
+status to stderr, including quiet runs and empty results. `--format=json`
+also adds a top-level `movementComparison` object. It is absent when inactive.
+
+```json
+{
+  "movementComparison": {
+    "status": "partial",
+    "context": "selected PHP delta in the analysed working context",
+    "reasons": {"unknown-move-assignment": 1},
+    "samples": ["src/Orders/Checkout.php"]
+  }
+}
+```
+
+`reasons` counts gaps by cause; `samples` contains at most five escaped
+project-relative paths. `complete` has `{}` and `[]`. For `partial` or
+`unavailable`, exit 4 takes precedence even if file `coverage` is complete.
+SARIF sets `executionSuccessful: false` and includes `properties.movementComparison`
+on the `QMX-MOVEMENT-INCOMPLETE` notification. GitHub emits `movement.incomplete`,
+Checkstyle uses `qmx.movement.incomplete`, HTML shows an alert and text
+reports explain the gap. These diagnostics do not add failed files.
+
+Moves carry `view` and count paired declarations per view, including unchanged
+assignments in the evaluated population. Additions count once per declaration
+with `view: null`; their message lists all views. An ambiguous declaration
+leaves a pairing gap; unavailable evidence leaves an invocation gap per
+selected event channel.
+
 ## summary (default)
 
 Health-oriented overview showing project health scores, worst offenders, and violation summary. This is the default CLI output designed for quick project assessment.
@@ -198,6 +229,10 @@ Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
 ---
 
 ## json
+
+In [Git reports](git-integration.md#changed-lines), `violations`,
+`violationGroups` and `topIssues` records include `changed: true` only
+for verified changed primary lines. Other records omit the field.
 
 Machine-readable JSON output. Summary-oriented format with health scores, worst offenders, and all violations.
 
@@ -750,11 +785,12 @@ address rides in `properties` because SARIF closes `driver` to keys it does not
 define, and `properties` is its extension point. Each rules entry is
 `{"id": "...", "name": "...", "shortDescription": {"text": "..."}, "fullDescription": {"text": "..."}, "helpUri": "...", "defaultConfiguration": {"level": "..."}}`.
 
-Each `runs[].invocations[]` entry is
-`{"executionSuccessful": true, "toolExecutionNotifications": []}`, and every
-notification in it is
-`{"descriptor": {"id": "..."}, "level": "...", "message": {"text": "..."}}` —
-this is where a file that failed to parse is reported. `runs[].originalUriBaseIds`
+An uneventful `runs[].invocations[]` entry is
+`{"executionSuccessful": true, "toolExecutionNotifications": []}`.
+The basic shape of a notification in it is
+`{"descriptor": {"id": "..."}, "level": "...", "message": {"text": "..."}}`.
+Some notifications also carry `properties`. Parse failures and [incomplete Git comparisons](#movement-status)
+appear here. `runs[].originalUriBaseIds`
 maps `%SRCROOT%` to `{"uri": "file:///path/to/project/"}`.
 
 `partialFingerprints.primaryLocationLineHash` matters beyond spec completeness:
@@ -1350,7 +1386,7 @@ path was excluded when another root was merely empty.
 | ---------------------- | ---------------------------------------------------------------------------- |
 | `parse`                | PHP with a syntax error                                                      |
 | `processing`           | PHP measurement failed                                                       |
-| `unreadable-file`      | Source snapshot could not be obtained before parser invocation               |
+| `unreadable-file`      | Source could not be read or changed between duplication passes               |
 | `directory-symlink`    | A directory link met inside the walk and not followed                        |
 | `not-regular-file`     | A non-regular PHP entry: FIFO, socket, device or disallowed walked file link |
 | `unreadable-directory` | A directory that cannot be listed                                            |
@@ -1470,14 +1506,14 @@ keeps its three keys in `unjudgedValues`, and one
 
 All formats use the same exit codes:
 
-| Exit code | Meaning                                                                    |
-| --------- | -------------------------------------------------------------------------- |
-| 0         | No violations (or only warnings, under the default `--fail-on=error`)      |
-| 1         | At least one warning, under `--fail-on=warning`                            |
-| 2         | At least one error-severity violation                                      |
-| 3         | Configuration, input or environment refusal                                |
-| 4         | Analysis incomplete or coordinator OOM; policy result is not authoritative |
-| `5`       | Internal tool error                                                        |
+| Exit code | Meaning                                                                               |
+| --------- | ------------------------------------------------------------------------------------- |
+| 0         | No violations (or only warnings, under the default `--fail-on=error`)                 |
+| 1         | At least one warning, under `--fail-on=warning`                                       |
+| 2         | At least one error-severity violation                                                 |
+| 3         | Configuration, input or environment refusal                                           |
+| 4         | Incomplete analysis, incomplete [Git comparison](#movement-status) or coordinator OOM |
+| `5`       | Internal tool error                                                                   |
 
 By default (`--fail-on=error`), warnings no longer cause exit code 1 — only errors trigger a non-zero exit. Use `--fail-on=warning` for the stricter behavior where warnings also fail. Exit 4 takes precedence over warning/error policy codes. Text, summary and health list up to ten unprocessed files, then say “and N more.” Worker stdout/stderr are captured rather than passed through raw; a worker death reason names its file. A bound coordinator OOM uses a JSON error envelope under JSON formats. `graph:export` with no PHP files writes an empty graph, exits 0 and explains the empty input on stderr.
 

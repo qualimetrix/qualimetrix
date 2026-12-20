@@ -101,6 +101,10 @@ final class ChannelLevelRefusalTopologyTest extends TestCase
             'selects publication eligibility for capture, not authored pair grammar',
         'src/Analysis/Finding/Contract/Rule/ChannelLevel/ChannelLevelAddressing.php' =>
             'the seam itself: the one place that judges an authored channel:level pair',
+        'src/Analysis/Finding/Contract/Rule/RuleRemediationMinutesReader.php' =>
+            'reads declarations to verify zero remediation cost for a single change event; it reads no selector',
+        'src/Analysis/Policy/Inline/Directive/DirectiveAddressability.php' =>
+            'after ChannelLevelAddressing validates the pair, checks whether any matching channel at that level accepts inline control beyond Git events',
         'src/Infrastructure/Rule/ChannelUniverse.php' =>
             'the adapter that answers the question rather than asking it: levelsOf() reads the declaration'
             . ' registry it holds',

@@ -41,6 +41,11 @@ jobs:
 | `violations` | Number of violations found                                                                                                                            |
 | `exit-code`  | Exit code (0 = clean, 1 = warnings, 2 = errors, 3 = input/config/environment refusal, 4 = incomplete analysis or coordinator OOM, 5 = internal error) |
 
+For [Git comparisons](../usage/git-integration.md#movement), run the CLI
+directly with `--report=git:origin/main..HEAD` after fetching the base
+and installing dependencies. The action has no `report` input. Preserve
+exit 4 even if no annotations are visible on the PR diff.
+
 ## Examples
 
 <!-- llms:skip-begin -->

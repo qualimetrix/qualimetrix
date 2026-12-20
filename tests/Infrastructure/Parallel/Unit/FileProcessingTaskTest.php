@@ -13,9 +13,11 @@ use Qualimetrix\Analysis\Evidence\Complexity\Cyclomatic\CyclomaticComplexityColl
 use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyVisitor;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\OptionForms\RuleOptionDocumentForms;
 use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Infrastructure\Git\Comparison\BlobVersion;
 use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerBootstrap;
 use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerComposition;
 use Qualimetrix\Infrastructure\Parallel\FileProcessingTask;
+use Qualimetrix\Infrastructure\Parallel\WorkerSettings;
 
 #[CoversClass(FileProcessingTask::class)]
 final class FileProcessingTaskTest extends TestCase
@@ -38,6 +40,7 @@ final class FileProcessingTaskTest extends TestCase
         ini_set('memory_limit', $this->previousLimit);
         WorkerBootstrap::reset();
         @unlink($this->directory . '/Subject.php');
+        @unlink($this->directory . '/Other.php');
         @rmdir($this->directory);
     }
 
@@ -55,14 +58,46 @@ final class FileProcessingTaskTest extends TestCase
         self::assertSame('300M', \ini_get('memory_limit'));
     }
 
-    private function task(string $memoryLimit): FileProcessingTask
+    #[Test]
+    public function itChecksOnlyTheCurrentTaskVersionOnAReusedProcessor(): void
     {
-        return new FileProcessingTask(
-            filePath: AbsolutePath::fromString($this->directory . '/Subject.php'),
+        $settings = $this->settings();
+        $processor = WorkerBootstrap::getFileProcessor($settings);
+        $first = AbsolutePath::fromString($this->directory . '/Subject.php');
+        $second = AbsolutePath::fromString($this->directory . '/Other.php');
+        $bytes = file_get_contents($first->value());
+        self::assertIsString($bytes);
+        $other = "<?php\rfinal class Other {}\r";
+        file_put_contents($second->value(), $other);
+        $a = new BlobVersion(sha1('blob ' . \strlen($bytes) . "\0" . $bytes));
+        $b = new BlobVersion(sha1('blob ' . \strlen($other) . "\0" . $other));
+        foreach ([
+            [$first, $a, $a, true],
+            [$second, $b, $b, false],
+            [$first, $b, null, null],
+            [$second, null, null, null],
+            [$first, $a, $a, true],
+        ] as [$path, $version, $expected, $compatible]) {
+            $task = new FileProcessingTask($path, $settings, $this->previousLimit, $version);
+            $result = $task->run(self::createStub(Channel::class), new NullCancellation());
+            self::assertTrue($result->isSuccessful());
+            self::assertSame($expected?->key(), $result->matchedVersion?->key);
+            self::assertSame($compatible, $result->matchedVersion?->lineCompatible);
+            self::assertSame($processor, WorkerBootstrap::getFileProcessor($settings));
+        }
+    }
+
+    private function settings(): WorkerSettings
+    {
+        return new WorkerSettings(
             projectRoot: AbsolutePath::fromString($this->directory),
             documentForms: new RuleOptionDocumentForms(),
             composition: new WorkerComposition([CyclomaticComplexityCollector::class], DependencyVisitor::class),
-            memoryLimit: $memoryLimit,
         );
+    }
+
+    private function task(string $memoryLimit): FileProcessingTask
+    {
+        return new FileProcessingTask(AbsolutePath::fromString($this->directory . '/Subject.php'), $this->settings(), $memoryLimit);
     }
 }

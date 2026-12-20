@@ -33,16 +33,7 @@ final class GithubActionsFormatter implements FormatterInterface
 {
     public function format(Report $report, FormatterContext $context): FormattedReport
     {
-        $lines = [];
-
-        foreach ($report->coverage === null ? [] : $report->coverage->failures as $failure) {
-            $lines[] = \sprintf(
-                '::error file=%s,line=1,title=analysis.%s::%s',
-                $this->escapeProperty($failure->path),
-                $this->escapeProperty($failure->kind),
-                $this->escapeData($failure->message),
-            );
-        }
+        $lines = $this->coverageErrors($report);
 
         foreach ($report->findings as $finding) {
             $lines[] = $this->formatFinding($finding, $context);
@@ -57,11 +48,37 @@ final class GithubActionsFormatter implements FormatterInterface
             $lines[] = \sprintf('::notice title=%s::%s', $title, $this->escapeData($notice));
         }
 
-        if ($lines === [] && ($report->coverage === null || $report->coverage->isComplete())) {
+        if ($lines === [] && ($report->coverage === null || $report->coverage->executionComplete)) {
             return new FormattedReport('');
         }
 
         return new FormattedReport(implode("\n", $lines) . "\n");
+    }
+
+    /** @return list<string> */
+    private function coverageErrors(Report $report): array
+    {
+        $coverage = $report->coverage;
+        if ($coverage === null) {
+            return [];
+        }
+
+        $lines = [];
+        $movement = $coverage->incompleteMovementNote();
+        if ($movement !== null) {
+            $lines[] = '::error title=movement.incomplete::' . $this->escapeData($movement);
+        }
+
+        foreach ($coverage->failures as $failure) {
+            $lines[] = \sprintf(
+                '::error file=%s,line=1,title=analysis.%s::%s',
+                $this->escapeProperty($failure->path),
+                $this->escapeProperty($failure->kind),
+                $this->escapeData($failure->message),
+            );
+        }
+
+        return $lines;
     }
 
     private function populationWarning(JudgedPopulation $population): string
@@ -95,7 +112,7 @@ final class GithubActionsFormatter implements FormatterInterface
      */
     private static function notices(Report $report): array
     {
-        $outOfScope = $report->outOfScope;
+        $outOfScope = $report->selection->outOfScope;
 
         return array_filter([
             OutOfScopeFindings::CHECK => $outOfScope !== null && $outOfScope->total() > 0 ? $outOfScope->describe() : null,

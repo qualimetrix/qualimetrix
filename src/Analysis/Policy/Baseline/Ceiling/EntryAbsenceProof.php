@@ -27,8 +27,12 @@ final readonly class EntryAbsenceProof
         private array $ruleGaps,
     ) {}
 
-    public function classify(BaselineEntry $entry): Absence
+    /** An event has no standing population whose absence could be judged. */
+    public function classify(BaselineEntry $entry): ?Absence
     {
+        if ($this->declarations->declarationFor($entry->identity->channel)?->isChangeEvent() === true) {
+            return null;
+        }
         $refusal = $this->preconditionRefusal($entry);
         if ($refusal !== null) {
             return $refusal;

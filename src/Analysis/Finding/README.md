@@ -10,7 +10,7 @@ Finding/
 │   ├── Channel/          # channel identity, declaration, publication and presentation
 │   │   ├── AcceptedLevel.php
 │   │   ├── ChannelDeclaration.php
-│   │   ├── ChannelPurpose.php # Independent finding, aggregate site or configuration error
+│   │   ├── ChannelPurpose.php # Independent finding, aggregate site, change event or configuration error
 │   │   ├── ChannelDeclarationRegistryInterface.php
 │   │   ├── ChannelIdentityInterface.php
 │   │   ├── ChannelPresentation.php
@@ -25,7 +25,7 @@ Finding/
 │   │   ├── OptionActivity.php
 │   │   └── ProducerDeclaration.php
 │   ├── Cycle/
-│   │   └── CycleExplanationInterface.php # Shared component and per-edge advice
+│   │   └── CycleExplanationInterface.php # Shared component, optional edge label and advice
 │   ├── ThresholdCrossing.php # Raw value against selected effective threshold
 │   ├── RulePublicationInterface.php # External selection and activity projection
 │   ├── GlobalValueWriters.php # Who wrote each global suppress_paths / suppress_namespaces value
@@ -98,6 +98,7 @@ Finding/
 ├── Exclusion/            # Private namespace and path exclusion stores, plus the one reader of a producer's configured suppression options
 ├── Rule/                 # Executable producer and channel implementations
 │   ├── AbstractRule.php # exact named rule-authoring extension; metadata readers use RuleDefinitionInterface
+│   ├── RulePopulationAdmission.php # protected runtime admission for subjects, occurrences and declaration rosters
 │   ├── RulePopulationDeclarations.php # stateless protected population vocabulary
 │   └── Override/
 │       └── NonNegativeOverrideThresholds.php # shared numeric judgement and spelling
@@ -516,18 +517,28 @@ and a primary project magnitude declared by the same rule. A site has its
 own count ceiling and no additional remediation minutes. It always reads
 run evidence and never uses the aggregate's warning threshold.
 
+`ChannelDeclaration::changeEvent()` declares a selectable class occurrence
+based on run evidence, without a metric, direction or warning boundary.
+`isChangeEvent()` distinguishes it from aggregate sites and configuration
+errors. Its producer must declare its own `REMEDIATION_MINUTES = 0`, emit
+only that primary channel and have no validator channels or threshold
+overrides. Ordinary rules still require a positive estimate.
+
 `LevelGatedOptionsInterface` identifies the boolean option and effective
 state controlling all channels of a producer at one level. A null result
 leaves the level active. `OptionActivityResolution` retains the last
 effective writer and rejects competing mode or hierarchical switches.
+`CircularDependencyOptions` implements this contract for `report-edges`.
+The same capability's `Edge\SiteExplanation` implements `CycleExplanationInterface`
+to share advice across the sites of one class cycle.
 
 `isConfigurationError()`: whether the channel's findings report a mistake in the
 configuration rather than debt in the code — such a finding is refused by every
 baseline path and fails the run without consulting `fail_on`. **It is not
 authored.** `ConfigurationValidatorInterface` is the second kind of finding
 producer, and a channel is a configuration error exactly when a validator
-declared it. `ChannelDeclaration`'s constructor is private, its two factories
-both yield `false`, and `asConfigurationError()` is applied in one place — the
+declared it. `ChannelDeclaration`'s constructor is private, its public factories
+yield `false`, and `asConfigurationError()` is applied in one place — the
 channel-registry assembly in `ChannelDeclarationCompilerPass`, where the
 declaring type is still known. `ConfigurationErrorClassificationTopologyTest`
 counts that place, and pins that no other production file even names the wither, so
@@ -725,9 +736,11 @@ publication order.
 ## Rule declaration and execution boundaries
 
 `Rule/RulePopulationDeclarations` supplies the protected eligibility-declaration
-vocabulary used by executable rules through `Rule/AbstractRule`. AbstractRule
-retains option validation, finding construction and runtime admission; the
-static declaration vocabulary has no execution state. Cross-owner metadata
+vocabulary used by executable rules through `Rule/AbstractRule`.
+`Rule/RulePopulationAdmission` supplies the protected runtime methods that
+submit lazy inputs to `AnalysisContext::admit()`. Both traits are stateless.
+`AbstractRule` retains the population channel, option validation and finding
+construction. Cross-owner metadata
 readers continue to depend only on `RuleDefinitionInterface`.
 
 `Contract/Rule/OptionLanguage/ThresholdPair` owns resolved numeric-band values,

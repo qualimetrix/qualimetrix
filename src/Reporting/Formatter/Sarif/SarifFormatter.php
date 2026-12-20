@@ -110,7 +110,7 @@ final class SarifFormatter implements FormatterInterface
     {
         if ($report->coverage !== null) {
             $run['invocations'] = [[
-                'executionSuccessful' => $report->coverage->isComplete(),
+                'executionSuccessful' => $report->coverage->executionComplete,
                 'toolExecutionNotifications' => array_map(
                     static fn($failure): array => [
                         'level' => 'error',
@@ -120,6 +120,10 @@ final class SarifFormatter implements FormatterInterface
                     $report->coverage->failures,
                 ),
             ]];
+            $movement = $report->coverage->incompleteMovementNote();
+            if ($movement !== null) {
+                $run = self::withNotification($run, 'error', $movement, 'QMX-MOVEMENT-INCOMPLETE', $report->coverage->movementFields());
+            }
         }
 
         foreach ($this->populationNotifications($report->population) as $notification) {
@@ -130,8 +134,8 @@ final class SarifFormatter implements FormatterInterface
             $run = self::withNotification($run, 'note', implode('; ', $report->inheritanceDepth->lines()), 'QMX-INHERITANCE-DEPTH-INCOMPLETE', ['inheritanceDepthOutcomes' => $report->inheritanceDepth->outcomes]);
         }
 
-        if ($report->outOfScope !== null && $report->outOfScope->total() > 0) {
-            $run = self::withNotification($run, 'note', $report->outOfScope->describe(), 'QMX-DRILL-DOWN-OUT-OF-SCOPE', ['identities' => $report->outOfScope->published()['identities']]);
+        if ($report->selection->outOfScope !== null && $report->selection->outOfScope->total() > 0) {
+            $run = self::withNotification($run, 'note', $report->selection->outOfScope->describe(), 'QMX-DRILL-DOWN-OUT-OF-SCOPE', ['identities' => $report->selection->outOfScope->published()['identities']]);
         }
 
         $projectScope = $report->projectScope?->describe();

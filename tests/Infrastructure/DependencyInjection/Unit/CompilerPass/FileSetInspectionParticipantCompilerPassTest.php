@@ -186,7 +186,7 @@ abstract class TestFileSetInspectionParticipant implements FileSetInspectionPart
     public function resetForRun(): void {}
 
     /** @param list<SplFileInfo> $eligibleFiles */
-    public function inspect(array $eligibleFiles, AbsolutePath $projectRoot): void {}
+    public function inspect(array $eligibleFiles, AbsolutePath $projectRoot, ?Closure $observeSource = null): void {}
 }
 
 final class AlphaParticipant extends TestFileSetInspectionParticipant

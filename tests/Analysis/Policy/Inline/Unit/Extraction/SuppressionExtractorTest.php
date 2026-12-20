@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Finding\Contract\Control\ControlScope;
+use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DeclarationBinding;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DeclarationReach;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveRefusalReason;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\SuppressionTarget;
@@ -51,9 +52,11 @@ final class SuppressionExtractorTest extends TestCase
         $node = new Class_('Foo');
         $node->setDocComment($docComment);
 
-        $suppressions = $this->extract($node);
+        $binding = self::bindingFor($node);
+        $suppressions = $this->extractor->extract($node, $binding, self::thresholdReadElsewhere(...));
 
         self::assertCount(1, $suppressions);
+        self::assertSame($binding, $suppressions[0]->binding);
         self::assertSame('complexity', $suppressions[0]->rule);
         self::assertNull($suppressions[0]->reason);
         self::assertSame(11, $suppressions[0]->line);
@@ -1648,10 +1651,17 @@ final class SuppressionExtractorTest extends TestCase
     {
         return $this->extractor->extract(
             $node,
+            self::bindingFor($node),
+            $thresholdRead ?? self::thresholdReadElsewhere(...),
+        );
+    }
+
+    private static function bindingFor(\PhpParser\Node $node): DeclarationBinding
+    {
+        return new DeclarationBinding(
             MetricSubject::aggregate(SymbolPath::forFile(RelativePath::fromString('src/Foo.php'))),
             ControlScope::Callable,
             DeclarationReach::whole($node->getEndLine() > 0 ? $node->getEndLine() : null, 'test'),
-            $thresholdRead ?? self::thresholdReadElsewhere(...),
         );
     }
 

@@ -169,7 +169,10 @@ associate docblocks throughout the declaration header, including attribute
 gaps and the keyword/name gap, without modifying the cached AST.
 
 `DeclarationBinding(subject, scope, reach)` requires Inline's
-`DeclarationReach`. `whole(endLine, standsOn)` covers the whole bound
+`DeclarationReach`. `SourceControlExtractor` passes each resolved binding
+intact to `SuppressionExtractor`, which stores the same instance on accepted
+symbol suppressions. Physical controls and refusals carry no binding.
+`whole(endLine, standsOn)` covers the whole bound
 declaration; `lines(start, end, standsOn)` requires a finding location in
 the authored file and inside the inclusive line range. All bindings of one
 authored node describe the same source construct. A method has whole-callable and class-lines reach; a property
@@ -237,6 +240,14 @@ channel-level admission happen before the ban. Blanket `*` or a bare file direct
 Effective/Inert against the real produced findings, while matching continues
 to exclude those banned channels and configuration errors.
 
+Git change events are outside inline control. An exact event selector or a
+prefix matching only events at the requested level is refused. Mixed prefixes
+and blanket controls still reach ordinary findings. Reporting passes only
+inline candidates to `SuppressionFilter`; usage independently excludes events
+from hits, producer activity and evidence gaps. Name hints omit events.
+Both threshold sweeps exclude events from the original and repeated results,
+so a comparison available only in the original run cannot change a verdict.
+
 There are five effects: Effective, Overrun, Inert, Unmeasured and Refused.
 Disabled producers, incomplete subject coverage and masked thresholds can
 leave sites unmeasured. An unmeasured suppression prevents a smaller unused
@@ -261,6 +272,11 @@ authored state and severity gate; no separate reset exists.
 produced findings and the recorded `LevelActivity`. Usage judges what rules
 produced, before report exclusions and selection, rather than re-deriving
 producer activity from configuration.
+Each evaluation indexes candidates only for requested subjects, files and
+next-line locations. Whole declarations may have findings presented in
+another file. The filter checks each candidate's selector and reach;
+overlapping directives can all receive credit. Repeated misses within
+one heavily shared key can still scan that key's entire list each time.
 `DirectiveMeasurability` judges addressed producer and subject coverage before
 that accounting. An enabled but uncovered channel takes precedence over a
 disabled producer; unknown coverage cannot establish an inert directive.
@@ -446,10 +462,10 @@ before JSON tuple encoding. Invalid source bytes remain distinct from literal
 percent escapes; valid UTF-8 identities keep their existing representation.
 
 Suppression extraction is implemented in `Extraction/SuppressionExtractor`;
-threshold parsing and validator composition live in `Threshold`. These services
-are composition implementations. Worker bootstrap and container registration
-retain their existing exact construction access; Run consumes the existing
-`Contract/SourceControlExtractorInterface` port.
+threshold parsing and validator composition live in `Threshold`. The main
+container injects the suppression reader explicitly. Worker bootstrap uses
+the default reader on `SourceControlExtractor` and supplies the configured
+threshold reader by name. Run consumes `Contract/SourceControlExtractorInterface`.
 
 Builtin health producers accept one nonnegative class boundary, written as
 `@qmx-threshold health.cohesion 40` or equal explicit axes. Partial and unequal

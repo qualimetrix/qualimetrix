@@ -11,7 +11,6 @@ final readonly class SiteExplanation implements CycleExplanationInterface
     public function __construct(
         private string $component,
         private string $heading,
-        private string $label,
     ) {}
 
     public function groupingKey(): string
@@ -26,7 +25,7 @@ final readonly class SiteExplanation implements CycleExplanationInterface
 
     public function label(): string
     {
-        return $this->label;
+        return '';
     }
 
     public function individualAdvice(): ?string
@@ -41,6 +40,6 @@ final readonly class SiteExplanation implements CycleExplanationInterface
 
     public function comparisonKey(): string
     {
-        return hash('sha256', serialize([$this->groupingKey(), $this->heading, $this->label, $this->sharedAdvice()]));
+        return hash('sha256', serialize([$this->groupingKey(), $this->heading, $this->sharedAdvice()]));
     }
 }

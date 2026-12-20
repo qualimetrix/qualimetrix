@@ -16,6 +16,8 @@ use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
 use Qualimetrix\Analysis\Finding\Contract\Control\ControlScope;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Location;
+use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
+use Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface;
 use Qualimetrix\Analysis\Finding\Contract\RuleMetadata;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
@@ -24,6 +26,7 @@ use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DeclarationBinding;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DeclarationReach;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveEffect;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveRefusal;
+use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveSite;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveUnmeasurableReason;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveVerdict;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\InlineDirectivePolicyInterface;
@@ -31,8 +34,10 @@ use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\Suppression;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\SuppressionTarget;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\SuppressionType;
 use Qualimetrix\Analysis\Policy\Inline\Directive\Audit\DirectiveUsage;
+use Qualimetrix\Analysis\Policy\Inline\Directive\Audit\StaleDirectiveFinding;
 use Qualimetrix\Analysis\Policy\Inline\Directive\InlineDirectivePolicy;
 use Qualimetrix\Analysis\Policy\Inline\Directive\RefusedDirectives;
+use Qualimetrix\Analysis\Policy\Inline\Suppression\SuppressionFilter;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\DeclarationOrdinal;
 use Qualimetrix\Core\Symbol\DeclarationPath;
@@ -58,6 +63,146 @@ final class DirectiveUsageTest extends TestCase
     private const string FILE = 'src/Foo.php';
 
     private const string CHANNEL = 'coupling.cbo';
+
+    private const string OTHER = 'src/Other.php';
+
+    #[Test]
+    public function itJudgesOneInertSiteForSixBindingsWhenNothingWasProduced(): void
+    {
+        self::assertMeasuredSites([self::FILE => self::classDocblockBindings(self::CHANNEL)], [], [false]);
+    }
+
+    #[Test]
+    public function itMatchesShuffledDeclarationsAcrossFilesAndKeepsOverlappingCredit(): void
+    {
+        $first = self::declaration('Big');
+        $second = self::declaration('Big', rank: 1);
+        $other = self::declaration('Big', self::OTHER);
+        $small = self::declaration('Small');
+        $directives = [
+            self::FILE => [
+                self::symbol($small, 9),
+                self::symbol($first, 2),
+                self::symbol($second, 6),
+                new Suppression('coupling.*:class', 'reason', 7, SuppressionType::File, position: 20),
+                new Suppression('coupling.*:class', 'reason', 7, SuppressionType::File, position: 80),
+                new Suppression('*', 'reason', 8, SuppressionType::NextLine, position: 90, silencedLine: 10),
+            ],
+            self::OTHER => [
+                self::symbol($other, 2),
+                new Suppression('*', 'reason', 8, SuppressionType::NextLine, position: 90, silencedLine: 10),
+            ],
+        ];
+        self::assertMeasuredSites($directives, [
+            self::finding($other, new Location(RelativePath::fromString(self::OTHER), 11)),
+            self::finding($second),
+            self::finding($small, Location::none()),
+        ], [true, false, true, true, true, true, true, false]);
+    }
+
+    #[Test]
+    public function itChecksBothInclusiveEndpointsAndRejectsAdjacentAndProjectedLocationsForBoundedReach(): void
+    {
+        $subject = self::declaration('Big');
+        $file = RelativePath::fromString(self::FILE);
+        $directives = [self::FILE => [
+            self::symbol($subject, 1),
+            self::symbol($subject, 2, DeclarationReach::lines(10, 15, 'test')),
+            self::symbol($subject, 3, DeclarationReach::lines(15, 20, 'test')),
+            self::symbol($subject, 4, DeclarationReach::lines(11, 14, 'test')),
+        ]];
+        self::assertMeasuredSites($directives, [
+            self::finding($subject, new Location(RelativePath::fromString(self::OTHER), 12)),
+        ], [true, false, false, false]);
+        self::assertMeasuredSites($directives, [
+            self::finding($subject, new Location($file, 15)),
+        ], [true, true, true, false]);
+        self::assertMeasuredSites($directives, [
+            self::finding($subject, new Location($file, 9)),
+            self::finding($subject, new Location($file, 10)),
+            self::finding($subject, new Location($file, 20)),
+            self::finding($subject, new Location($file, 21)),
+        ], [true, true, true, false]);
+    }
+
+    #[Test]
+    public function itSeparatesFileOnlyAndMissingLocationsFromTheLineAfterAMultilineComment(): void
+    {
+        $subject = self::declaration('Big');
+        $directives = [self::FILE => [
+            self::symbol($subject, 2),
+            new Suppression(self::CHANNEL, 'reason', 3, SuppressionType::File, position: 0),
+            new Suppression(self::CHANNEL, 'reason', 5, SuppressionType::NextLine, position: 0, silencedLine: 10),
+        ]];
+        self::assertMeasuredSites($directives, [self::finding($subject, Location::none())], [true, false, false]);
+        self::assertMeasuredSites($directives, [
+            self::finding($subject, new Location(RelativePath::fromString(self::FILE))),
+        ], [true, true, false]);
+        self::assertMeasuredSites($directives, [self::finding($subject)], [true, true, true]);
+        self::assertMeasuredSites(self::fileDirective('coupling.cbo:class'), [self::finding()], [false]);
+    }
+
+    #[Test]
+    public function itNeverCreditsBlanketControlsForConfigurationErrorsOrTheAuditItself(): void
+    {
+        $error = self::finding(code: InlineDirectivePolicyInterface::UNRESOLVED_DIRECTIVE_NAME);
+        $audit = self::finding(code: InlineDirectivePolicyInterface::UNUSED_DIRECTIVE_NAME);
+        $directives = self::fileDirective('*');
+        self::assertTrue(SuppressionFilter::suppressesAny(self::FILE, $directives[self::FILE][0], [$error]));
+        self::assertMeasuredSites($directives, [$error, $audit], [false], eligible: [$audit]);
+    }
+
+    #[Test]
+    public function itIgnoresChangeEventsWhenCreditingHitsAndJudgingMisses(): void
+    {
+        $usage = self::usage();
+        $activity = LevelActivity::empty();
+        $subject = self::declaration('Moved');
+        $ordinary = self::finding($subject, code: 'architecture.group-cycle');
+        foreach (['architecture.membership-change', 'architecture.new-declaration'] as $code) {
+            $event = self::finding($subject, code: $code);
+            $coverage = self::coverage()->withChannelGap($code);
+            self::assertSame([], $usage->verdicts(self::fileDirective($code), [$event], $activity, $coverage));
+            foreach (['architecture.*', 'architecture.*:class', '*'] as $target) {
+                $controls = self::fileDirective($target);
+                self::assertSame(DirectiveEffect::Inert, self::single($usage->verdicts($controls, [$event], $activity, $coverage))->effect);
+                self::assertSame(DirectiveEffect::Effective, self::single($usage->verdicts($controls, [$event, $ordinary], $activity, $coverage))->effect);
+            }
+        }
+    }
+
+    #[Test]
+    public function itCannotProveActivityForAMixedPrefixFromAnEventAlone(): void
+    {
+        $universe = self::productionUniverse();
+        $map = [];
+        foreach ($universe->staticDeclarations() as $code => $declaration) {
+            $producer = $universe->producerOf($code);
+            if ($producer !== null) {
+                $map[$producer]['class'] = $declaration->isChangeEvent();
+            }
+        }
+        $verdicts = self::usage()->verdicts(self::fileDirective('architecture.*:class'), [], LevelActivity::fromMap($map), self::coverage());
+        self::assertSame(DirectiveUnmeasurableReason::ProducerDisabled, self::single($verdicts)->reason);
+    }
+
+    #[Test]
+    public function itForgetsAllMatchesBetweenEvaluations(): void
+    {
+        $usage = self::usage();
+        $activity = LevelActivity::empty();
+        $coverage = self::coverage();
+        $first = self::declaration('First');
+        $second = self::declaration('Second');
+        $directives = [self::FILE => [self::symbol($first, 1), self::symbol($second, 2)]];
+        foreach ([$first, $second] as $index => $subject) {
+            $verdicts = $usage->verdicts($directives, [self::finding($subject)], $activity, $coverage);
+            self::assertSame(DirectiveEffect::Effective, $verdicts[$index]->effect);
+            self::assertSame(DirectiveEffect::Inert, $verdicts[1 - $index]->effect);
+        }
+        self::assertMeasuredSites([], [self::finding()], []);
+        self::assertMeasuredSites([], [], []);
+    }
 
     #[Test]
     public function itWithholdsOnlyMissesThatCanReachTheIncompleteClassChannel(): void
@@ -224,18 +369,15 @@ final class DirectiveUsageTest extends TestCase
     #[Test]
     public function itReportsOneVerdictForAClassDocblockThatBoundSixDeclarations(): void
     {
-        $verdicts = self::usage()->verdicts(
+        self::assertMeasuredSites(
             [self::FILE => self::classDocblockBindings(self::CHANNEL)],
             [self::finding(MetricSubject::declaration(DeclarationPath::of(
                 SymbolPath::forMethod('Demo', 'Big', 'c'),
                 RelativePath::fromString(self::FILE),
                 DeclarationOrdinal::fromRank(0),
             )))],
-            LevelActivity::empty(),
-            self::coverage(),
+            [true],
         );
-
-        self::assertSame(DirectiveEffect::Effective, self::single($verdicts)->effect);
     }
 
     /**
@@ -481,16 +623,84 @@ final class DirectiveUsageTest extends TestCase
         );
     }
 
-    private static function finding(?MetricSubject $subject = null): Finding
+    /**
+     * Compare both projections to full scans for admitted, fully measured sites.
+     *
+     * @param array<string, list<Suppression>> $directives
+     * @param list<Finding> $produced
+     * @param list<bool> $expectedHits One per authored site, in order.
+     * @param list<Finding>|null $eligible Full input excluding configuration errors.
+     */
+    private static function assertMeasuredSites(array $directives, array $produced, array $expectedHits, ?array $eligible = null): void
+    {
+        $hits = [];
+        $expected = [];
+        $stale = [];
+        foreach ($directives as $file => $bindings) {
+            $path = RelativePath::fromString($file);
+            $groups = [];
+            foreach ($bindings as $binding) {
+                $groups[$binding->authoredSite()][] = $binding;
+            }
+            foreach ($groups as $group) {
+                $hit = array_any($group, static fn(Suppression $binding): bool => SuppressionFilter::suppressesAny($file, $binding, $eligible ?? $produced));
+                $hits[] = $hit;
+                $tag = $group[0];
+                $expected[] = new DirectiveVerdict(
+                    new DirectiveSite($path, $tag->line, $tag->form(), (string) $tag->target(), position: $tag->position),
+                    $hit ? DirectiveEffect::Effective : DirectiveEffect::Inert,
+                );
+                if (!$hit) {
+                    $stale[] = StaleDirectiveFinding::of($path, $tag, Severity::Warning);
+                }
+            }
+        }
+        self::assertSame($expectedHits, $hits);
+
+        $registry = new RuleOptionsRegistry();
+        $usage = self::usage($registry);
+        $publication = new ChannelPublication($registry->enablement() ?? throw new LogicException('Fixture requires resolved publication.'));
+        $activity = LevelActivity::empty();
+        $coverage = SubjectCoverageFacts::fromMeasured(new ProjectScopeJudgement(), array_map(RelativePath::fromString(...), array_keys($directives)), []);
+        self::assertEquals($expected, $usage->verdicts($directives, $produced, $activity, $coverage));
+        $result = $usage->usageResult($directives, $produced, Severity::Warning, $activity, $coverage, $publication);
+        self::assertEquals($stale, $result['findings']);
+        self::assertSame(\count($expectedHits), $result['population']->judgedCount());
+        self::assertSame(0, $result['population']->unjudgedCount());
+        self::assertSame([], $result['unmeasuredFiles']);
+    }
+
+    private static function declaration(string $name, string $file = self::FILE, int $rank = 0): MetricSubject
+    {
+        return MetricSubject::declaration(DeclarationPath::of(
+            SymbolPath::forClass('Demo', $name),
+            RelativePath::fromString($file),
+            DeclarationOrdinal::fromRank($rank),
+        ));
+    }
+
+    private static function symbol(MetricSubject $subject, int $line, ?DeclarationReach $reach = null): Suppression
+    {
+        return new Suppression(
+            self::CHANNEL,
+            'reason',
+            $line,
+            SuppressionType::Symbol,
+            position: 0,
+            binding: new DeclarationBinding($subject, ControlScope::Class_, $reach ?? DeclarationReach::whole(null, 'test')),
+        );
+    }
+
+    private static function finding(?MetricSubject $subject = null, ?Location $location = null, string $code = self::CHANNEL): Finding
     {
         $subject ??= MetricSubject::aggregate(SymbolPath::forFile(RelativePath::fromString(self::FILE)));
 
         return new Finding(
-            location: new Location(RelativePath::fromString(self::FILE), 10),
+            location: $location ?? new Location(RelativePath::fromString(self::FILE), 10),
             subject: $subject,
             symbolPath: $subject->toSymbolPath(),
-            ruleName: self::CHANNEL,
-            code: self::CHANNEL,
+            ruleName: $code,
+            code: $code,
             message: 'CBO: 30 (threshold: 25)',
             severity: Severity::Warning,
         );

@@ -15,6 +15,7 @@ use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelUniverseInterface;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
 use Qualimetrix\Analysis\Finding\Contract\Control\ControlScope;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
+use Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface;
 use Qualimetrix\Analysis\Finding\Contract\RuleMetadata;
 use Qualimetrix\Analysis\Finding\Contract\Threshold\ThresholdOverride;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\RuleOptionsRegistry;
@@ -53,6 +54,31 @@ final class ThresholdDirectiveAuditTest extends TestCase
     private const string FILE = 'src/Sample.php';
 
     private const string RULE = 'coupling.cbo';
+
+    #[Test]
+    public function itExcludesChangeEventsFromBothSidesOfEachSweep(): void
+    {
+        $universe = self::productionUniverse();
+        $execution = (new ContainerFactory())->create()->get(RuleExecutionInterface::class);
+        self::assertInstanceOf(RuleExecutionInterface::class, $execution);
+        $registry = new RuleOptionsRegistry();
+        $registry->replace(ResolvedOptionsFixture::ready(FindingConfiguration::none(), $execution->allRules(), channels: $universe));
+        $audit = new ThresholdDirectiveAudit($registry, new RefusedDirectives($universe));
+        $rule = 'complexity.ccn';
+        $event = 'architecture.membership-change';
+        $subject = self::subject('Widget', 'render');
+        $file = RelativePath::fromString(self::FILE);
+        $context = self::context([new ThresholdOverride($rule, 30, 40, 10, $subject, ControlScope::Callable)]);
+        foreach (DirectiveSweepScope::cases() as $scope) {
+            $executor = new MultiRuleThresholdRuleExecution([
+                $rule => new ScriptedThresholdRuleExecution($rule, [['subject' => $subject, 'value' => 25]], 20, 40, $file),
+                $event => new ScriptedThresholdRuleExecution($event, [['subject' => self::subject('Widget'), 'value' => 50]], 20, 40, $file, driftsAtExecution: 2),
+            ]);
+            $verdicts = $audit->verdicts(new ThresholdDirectiveAuditInput($context, $executor, $executor->execute($context), $scope));
+            self::assertCount(1, $verdicts);
+            self::assertSame(DirectiveEffect::Effective, $verdicts[0]->effect);
+        }
+    }
 
     #[Test]
     public function itCallsADirectiveEffectiveWhenRemovingItChangesWhatTheRulesProduced(): void

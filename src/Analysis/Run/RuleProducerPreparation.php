@@ -13,9 +13,13 @@ use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\UnmatchedTypeWarningInterface;
+use Qualimetrix\Analysis\Run\Collection\MatchedSourceVersion;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailure;
 use Qualimetrix\Analysis\Run\FileSetInspection\FileSetInspectionComposite;
+use Qualimetrix\Analysis\Run\FileSetInspection\FileSetSourceRecheck;
 use Qualimetrix\Analysis\Run\FileSetInspection\RuleSelectorProducerGate;
+use Qualimetrix\Analysis\Run\Movement\MovementComparison;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Profiler\Contract\ProfilerInterface;
@@ -42,13 +46,15 @@ final readonly class RuleProducerPreparation
         private CircularDependencyPreparationInterface $circularDependencyPreparation,
         private FileSetInspectionComposite $fileSetInspection,
         private RuleSelectorProducerGate $producerGate,
+        public ?MovementComparison $movement = null,
     ) {}
 
     public function prepareArchitecture(
         DependencyGraphInterface $graph,
         ProfilerInterface $profiler,
+        ?MovementComparison $comparison = null,
     ): void {
-        $enabled = false;
+        $enabled = $comparison !== null;
 
         // Every producer that reads the prepared policy, not just the first
         // one: `architecture.unassigned-class` used to be a channel of the
@@ -56,7 +62,7 @@ final readonly class RuleProducerPreparation
         // alone. As a producer of its own it is not, and asking about one of
         // two left `--only-rule=architecture.unassigned-class` reaching an
         // unprepared policy. The list is the capability's, not the run's.
-        foreach (ArchitectureChannels::PRODUCERS as $producerRuleName) {
+        foreach (ArchitectureChannels::HEAD_PRODUCERS as $producerRuleName) {
             if ($this->producerGate->isEnabled($producerRuleName)) {
                 $enabled = true;
 
@@ -65,7 +71,7 @@ final readonly class RuleProducerPreparation
         }
 
         if (!$enabled) {
-            $this->layerPolicyPreparation->reset();
+            $this->discardArchitecture();
 
             return;
         }
@@ -73,6 +79,11 @@ final readonly class RuleProducerPreparation
         $profiler->start('architecture-prepare', 'pipeline');
         $this->layerPolicyPreparation->prepare($graph, self::collectClassPaths($graph));
         $profiler->stop('architecture-prepare');
+    }
+
+    public function discardArchitecture(): void
+    {
+        $this->layerPolicyPreparation->reset();
     }
 
     /**
@@ -122,15 +133,21 @@ final readonly class RuleProducerPreparation
     /**
      * @param list<SplFileInfo> $eligibleFiles
      * @param array<string, RelativePath> $publishedByInput
+     * @param array<string, SourceVersionInterface> $expected
+     * @param array<string, MatchedSourceVersion> $matches
      *
-     * @return list<AnalysisFailure>
+     * @return array{failures: list<AnalysisFailure>, matchedVersions: array<string, string>}
      */
-    public function inspectFiles(array $eligibleFiles, AbsolutePath $projectRoot, array $publishedByInput): array
+    public function inspectFiles(array $eligibleFiles, AbsolutePath $projectRoot, array $publishedByInput, array $expected, array $matches): array
     {
-        return $this->fileSetInspection->inspect(
+        $recheck = FileSetSourceRecheck::begin($expected, $matches);
+        $failures = $this->fileSetInspection->inspect(
             $eligibleFiles,
             $projectRoot,
             $publishedByInput,
+            $recheck,
         );
+
+        return ['failures' => $failures, 'matchedVersions' => $recheck?->remaining() ?? []];
     }
 }

@@ -9,24 +9,56 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\NamespaceTree;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts;
+use Qualimetrix\Analysis\Run\Collection\MatchedSourceVersion;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisCoverage;
-use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailure;
+use Qualimetrix\Analysis\Run\Contract\Movement\MovementOutcome;
 
-final readonly class MeasuredRunResult
+final class MeasuredRunResult
 {
+    /** @var array<string, string> */
+    public private(set) array $matchedVersions = [];
+    public private(set) ?MovementOutcome $movement = null;
+
     public function __construct(
-        public MetricRepositoryInterface $repository,
-        public AnalysisCoverage $coverage,
-        public ?NamespaceTree $namespaceTree,
-        public ?ProjectScopeMeasurement $projectScope,
-        public float $duration,
-        public SubjectCoverageFacts $subjectCoverage,
-        public ?string $metricsNotCollectedReason = null,
+        public readonly MetricRepositoryInterface $repository,
+        public readonly AnalysisCoverage $coverage,
+        public readonly ?NamespaceTree $namespaceTree,
+        public readonly ?ProjectScopeMeasurement $projectScope,
+        public readonly float $duration,
+        public readonly SubjectCoverageFacts $subjectCoverage,
+        public readonly ?string $metricsNotCollectedReason = null,
     ) {}
+
+    public function isComplete(): bool
+    {
+        return $this->coverage->isComplete() && $this->movement?->status->isComplete() !== false;
+    }
+
+    /** @param array<string, string> $matchedVersions */
+    public function withSourceEvidence(array $matchedVersions, ?MovementOutcome $movement = null): self
+    {
+        if ($this->movement !== null) {
+            throw new InvalidArgumentException('Cannot replace evidence bound to a movement comparison.');
+        }
+        if ($matchedVersions === $this->matchedVersions && $movement === null) {
+            return $this;
+        }
+        if ($matchedVersions !== []) {
+            MatchedSourceVersion::assertAnalyzed($this->coverage->analyzedFiles, $matchedVersions);
+        }
+        $copy = clone $this;
+        $copy->matchedVersions = $matchedVersions;
+        $copy->movement = $movement;
+
+        return $copy;
+    }
 
     public function merge(self $other): self
     {
+        if ($this->movement !== null || $other->movement !== null) {
+            throw new InvalidArgumentException('Cannot merge a run bound to a movement comparison.');
+        }
         if ($this->metricsNotCollectedReason !== $other->metricsNotCollectedReason) {
             throw new InvalidArgumentException('Cannot merge runs with different metric collection modes.');
         }
@@ -40,12 +72,17 @@ final readonly class MeasuredRunResult
             namespaceTree: $this->namespaceTree ?? $other->namespaceTree,
             projectScope: $projectScope,
             duration: max($this->duration, $other->duration),
-            subjectCoverage: SubjectCoverageFacts::fromMeasured(
-                $projectScope?->judgement() ?? new ProjectScopeJudgement(),
-                $coverage->analyzedFiles,
-                array_map(static fn(AnalysisFailure $failure) => $failure->path, $coverage->failures),
-            )->withGapsFrom($this->subjectCoverage)->withGapsFrom($other->subjectCoverage),
+            subjectCoverage: $this->mergedSubjectCoverage($other, $coverage, $projectScope),
             metricsNotCollectedReason: $this->metricsNotCollectedReason,
         );
+    }
+
+    private function mergedSubjectCoverage(self $other, AnalysisCoverage $coverage, ?ProjectScopeMeasurement $scope): SubjectCoverageFacts
+    {
+        return SubjectCoverageFacts::fromMeasured(
+            $scope?->judgement() ?? new ProjectScopeJudgement(),
+            $coverage->analyzedFiles,
+            $coverage->failurePaths(),
+        )->withGapsFrom($this->subjectCoverage)->withGapsFrom($other->subjectCoverage);
     }
 }

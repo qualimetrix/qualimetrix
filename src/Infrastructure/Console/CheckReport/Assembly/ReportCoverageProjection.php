@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\CheckReport\Assembly;
 
-use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisCoverage;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailure;
+use Qualimetrix\Analysis\Run\Contract\Pipeline\MeasuredRunResult;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Reporting\Coverage\CoverageFailure;
 use Qualimetrix\Reporting\Coverage\ReportCoverage;
@@ -16,14 +16,24 @@ use Qualimetrix\Reporting\Coverage\ReportCoverage;
  */
 final class ReportCoverageProjection
 {
-    public static function of(AnalysisCoverage $coverage, AbsolutePath $projectRoot): ReportCoverage
-    {
+    public static function of(
+        MeasuredRunResult $result,
+        AbsolutePath $projectRoot,
+    ): ReportCoverage {
+        $coverage = $result->coverage;
+        $movement = $result->movement?->status;
         return new ReportCoverage(
             discovered: $coverage->discoveredFiles(),
             analyzed: $coverage->analyzedFilesCount(),
             generatedExcluded: $coverage->generatedExcludedFilesCount(),
             failed: $coverage->failedFilesCount(),
             excluded: $coverage->excludedCount(),
+            movement: $movement === null ? null : [
+                'executionComplete' => $result->isComplete(),
+                'status' => $movement->status,
+                'reasons' => $movement->reasons,
+                'samples' => $movement->samples,
+            ],
             failures: array_map(
                 static fn(AnalysisFailure $failure): CoverageFailure => new CoverageFailure(
                     $failure->path->value(),

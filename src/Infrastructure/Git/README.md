@@ -6,10 +6,18 @@ Git integration enables filtering findings to show only those related to changed
 
 ## Components
 
-`ChangeListing/` owns `NameStatusListing`, `NameStatusRecord`, `ChangedFile` and
-`ChangeStatus`. Git execution and scope selection remain in this directory;
-the listing subject preserves the bytes, status and refusal semantics at their
-shared conversion boundary.
+`ChangeListing/` owns `NameStatusListing`, `NameStatusRecord`, `ChangedFile`
+and `ChangeStatus` for name-status parsing and project path translation.
+`Diff/Record/` holds `DiffRecord` and `DiffSide`: the raw reader creates
+these values, the patch reader enriches them and `Comparison/` checks them
+against the repository paths from the name-status listing.
+
+`Base/GitBaseSource` reads previous blobs by full object ID in one
+`git --no-replace-objects cat-file --batch` process. `BlobBatch` checks
+framing, order and content identity. Each payload is limited to 16 MiB;
+the 120-second process budget includes callbacks. A synchronous callback
+can overrun the deadline before control returns. Any failure invalidates
+the entire batch, including previously delivered files.
 
 ### GitClient
 
@@ -19,9 +27,67 @@ Wrapper around git commands for obtaining the list of changed files.
 - `getRoot(): AbsolutePath` — get git top-level (`git rev-parse --show-toplevel`); may differ from the project root passed to the constructor when the project sits in a git subdirectory
 - `getChangedFiles(string $scope): array` — get list of changed files by scope
 
-`GitScopeResolution` owns the project root for analysis. Reporting passes its
-explicit project root to `ReportingGitScopeQuery` instead of asking the Git
-client to infer it again.
+`GitReportOptions` selects namespace widening and supplementary evidence.
+`GitScopeResolution` retains one `GitComparison` before collection.
+`Comparison/MovementSources` translates each local PHP side independently.
+An inbound rename retains its origin even when no old path is visible;
+a copy contributes only its destination. The same parent-only request binds
+analysis and report projection. Movement owns version expectations for all
+its destinations, including those for which it has no usable version.
+After `GitClient` resolves endpoints and translates the listing,
+`GitClient::capture()` requests movement first. `GitComparison::fromPairs()`
+verifies changed lines against those pairs on the same observation.
+With both options off it starts no supplementary process.
+For literal `HEAD`, `Comparison/WorkingIndex` supplies one private index
+to the listing and its supplementary reads. The copy expires before
+`GitClient` returns. Direct low-level observations require their caller to
+supply the same environment. See ADR 0152 for the split-index limitation.
+`Comparison/DiffEndpoints` pins revisions. `ChangedPaths` compares repository
+paths before project translation. `DiffObservation` streams raw records,
+metadata and line evidence in separate processes.
+
+`Comparison/MovementPairs` takes an unrestricted raw `-M` observation for
+movement. It compares present and lost PHP names with the configured
+name-status listing before reading any patch. Lost names are deleted and
+renamed sources minus present destinations. A failed or conflicting roster
+gives `null`; `[]` means a proved empty diff. A valid roster retains raw
+order, deletions, non-PHP rows and every known ID. Staged and historical
+comparisons need only that raw observation.
+
+For literal `HEAD`, an unknown regular PHP destination ID triggers one
+metadata patch. Both sides of all PHP destination pairs participate,
+including non-PHP sources and pairs with known IDs, to preserve rename
+competition. A unique destination can gain a version only when status,
+score, both paths, modes and known IDs agree. A missing or changed known
+pair leaves its original facts intact. Failure leaves unresolved versions
+in the roster for admission to judge. A newly established ID describes
+the later read; there is no atomic snapshot across Git and collection.
+Actual source bytes must match, including any generated-file exclusion
+that depends on them.
+
+`SiteCandidates` reads its own optional patch for changed lines. A non-null
+movement roster requires strict pair and version agreement; line evidence
+cannot fill a missing movement version. Without a roster, possible renames
+require an independent unrestricted raw `-M` pass before the scoped line
+patch. Only in this independent working-tree comparison may the line patch
+supply a missing right ID. Collection still verifies the selected bytes.
+
+`DiffObservation` sends `:(top,literal)<name>` for every selected name
+and `:(top,exclude,literal)<name>/` for each one without a selected
+descendant. This excludes unrelated children when a file becomes a
+directory or vice versa. A selected ancestor can still bring in siblings
+of a selected descendant. The process clears Git's literal, glob, noglob
+and icase pathspec environment variables.
+
+If the full encoded command exceeds 64 KiB, Git receives the original
+names under `--literal-pathspecs`. Only when the original path operands
+alone exceed 64 KiB does `ChangedPaths` request a global patch. Both budgets count a NUL
+and a pointer per argument. Either fallback can read unrelated subtrees.
+Selection happens before launching the patch process; a failure never
+triggers a second patch. See [ADR 0152](../../../docs/adr/0152-git-changed-lines.md).
+`BlobVersion` checks a requested Git blob against the exact analysis bytes.
+`ReportingGitScopeQuery` reads namespaces from the working files under the
+explicit project root using the captured path list. It never reruns Git.
 
 **Supported scopes:**
 - `staged` — files in staging area
@@ -46,11 +112,24 @@ way out of `NameStatusListing`.
 
 ### NameStatusListing
 
-One `--name-status -z` listing read into `ChangedFile`s. The rows `GitClient`
-cannot hand on — refused status, a name the relative-path model cannot carry, a
-path outside the project root — are grouped by reason, beside renames whose
-source name was lost, and logged as one warning per reason once the listing is
-read.
+`GitClient` parses each `--name-status -z` stream once. `NameStatusListing`
+translates the records into `ChangedFile`s. When supplementary evidence is
+requested, `ChangedPaths` uses the same records with their original names.
+`getChangedFiles()` resolves the Git root before preparing a private index
+for `HEAD`, otherwise on the first supported status.
+`GitClient` reports skipped rows once per reason. An inbound rename keeps
+its destination even when the source lies outside the project.
+
+Line attribution requests patches for accepted project PHP destinations and
+the source names of their authoritative pairs. Rename detection still considers
+the entire repository. Supplementary line reads filter out unsupported statuses
+after pairing, including when the argument budget requires a global patch.
+The initial listing and movement observation retain all statuses.
+
+A missing or contradictory destination invalidates only its own markers.
+Malformed framing invalidates the whole observation. Git can assign 100%
+similarity to a permutation of lines, so an indexed rename must match the
+observed blob IDs even at that score.
 
 ### NameStatusRecord
 
@@ -78,6 +157,59 @@ environment, not bad user input.
 segments `back/slash.php`. Git's NUL-separated names, discovery and report/baseline
 identities agree without a second separator rewrite. Unsupported names and paths
 outside the captured project still retain their named refusal diagnostics.
+
+### Diff stream format
+
+`Diff/DiffStream` accepts arbitrary stdout chunks from one Git invocation.
+`Diff/Patch/` owns textual headers, path quoting and the two hunk cursors.
+`finish()` returns raw-order `DiffRecord` values, `[]` for empty output or
+`null` for a refused stream. The caller must also require process success.
+Each `DiffSide` carries repository-relative path bytes, a six-digit mode
+and a full hexadecimal object ID when known. A missing side is distinct
+from a present working file whose raw ID is all zeros.
+
+`RawListing` and `RawHeader` read `--raw -z --no-abbrev`: a colon, two
+modes, two 40- or 64-digit IDs of one width and a status, then one NUL
+field per name. `A`, `M`, `D` and `T` take one name; `R` and `C` require a
+three-digit similarity percentage and two names. Copies may share a source.
+Unsupported statuses (including `U` and `X`), combined diffs, duplicate
+destinations and broken framing refuse the observation. The separate
+name-status listing retains its own warning policy.
+
+In patch mode an extra NUL separates the records from LF-terminated
+ordinary patches (`-p --full-index`, C locale, `core.quotePath=true`,
+`a/` and `b/` prefixes). `PatchNames` quotes the known raw bytes to build
+the entire expected `diff --git` header. Splitting on spaces would confuse
+names containing spaces. `PatchSet` requires a unique claim per record,
+with separate deletion and creation claims for `T`. Block order is free.
+`PatchMetadata` checks modes, rename/copy fields and both text labels,
+allowing a final tab separator. `PatchIndex` checks the full object IDs
+and optional unchanged mode against the raw sides. Only a matched block can
+supply a missing working ID. For an unscored `M` between distinct regular
+modes, exactly the two expected mode lines and no other fields or content
+allow the known left ID as a candidate. This supplies no changed lines.
+Binary markers and contradictory blocks cannot prove a new version, even
+when the metadata pass itself now has a raw right ID. Missing, ambiguous
+or repeated claims refuse the stream.
+
+Both passes require LF termination through the last line and a complete
+set of claims. In metadata mode `PatchBlock` skips hunk coordinates and
+counts. A matching index and labels can therefore supply a candidate even
+when the line pass rejects the coordinates. Collection must still verify
+the source bytes. A binary deletion or creation in a `T` pair prevents
+metadata from proving its version. The line pass can still attribute a
+text creation after a binary deletion; a binary creation supplies no lines.
+
+With line collection enabled, `PatchHunks` advances two `HunkCursor`s,
+checks equal unchanged gaps and exact counts, and handles the C-locale
+missing-newline notice. Malformed hunk framing refuses the stream.
+`addedLines` holds coalesced inclusive right-side intervals for `+` lines
+in regular files. An empty list means no additions (including a proved
+pure rename or mode change); `null` means unavailable or not requested.
+Binary, symlink, gitlink and absent right sides have no line attribution.
+Each raw field or metadata line is bounded at 64 KiB, with up to eight
+extended header lines per block. Inside hunks only the body indicator
+survives chunk boundaries. Storage scales with records and intervals.
 
 ### GitRepositoryLocator
 
@@ -193,7 +325,7 @@ error" with exit 1.
 
 One support this section used to claim does not hold: `assertInsideWorkTree()`
 reads `isSuccessful()` and stdout, and needs no stderr at all.
-`assertCommitReference()` does read stderr, but only to relay it — never to
+`commitId()` does read stderr, but only to relay it — never to
 decide anything. It once ran `rev-parse` with `--quiet` and classified on what
 survived the flag, and that axis turned out not to exist. Measured over
 eighteen forms of refusal in this repository, `LC_ALL=C`: every failure of
@@ -233,9 +365,9 @@ refusal — and a failed command is classified as a bug in this tool. Two shapes
 used to fall in that gap: `HEAD`, which returned from validation unchecked and
 then failed in a repository before its first commit, and a range of three or
 more endpoints (`t1..t2..HEAD`), whose parts each resolve while the range as a
-whole does not. `staged` is the one scope with nothing to resolve — `git diff
---cached` compares against the empty tree when there is no HEAD, which is a
-correct answer rather than a failure.
+whole does not. `staged` pins the HEAD commit or, for a symbolic branch
+whose ref is absent, Git's empty tree ID in the repository's object format.
+An unreadable existing commit fails validation.
 
 Together with the `diff()` refusal above, this is fail-closed in both
 directions: validation is meant to leave nothing for the backstop to catch, and
@@ -247,23 +379,14 @@ it — a repository damaged between the two commands is the only measured way in
 Rows dropped at the git boundary are the only record that the analysed set is
 smaller than the changed set, so they are PSR-3 `warning`s: one per reason, each
 naming the measured fact rather than a diagnosis of it. A row whose path does
-not resolve inside the project root, a row whose name this build cannot carry,
-an unmerged entry and a status letter this build does not know are four
+not resolve inside the project root, an unmerged entry and a status letter
+this build does not know are three
 different facts and say so separately.
 
-One warning is not about a drop. A rename whose **source** name holds a
-backslash is still carried — its new name is the key, and that one is
-carriable — so the row is reported as kept, with the source name that was
-lost. Nothing downstream reads `oldPath`, which is the reason this costs the
-run nothing rather than a reason to say nothing: the same check on the new
-name drops the row, and saying nothing here would make the two outcomes of one
-check look like one.
-
-The constructor default is a `NullLogger`, which is the right default for a
-class instantiated directly in a test and the wrong one for a service: a
-service registered without that argument is silently mute. `GitScopeResolver`
-is wired with `DelegatingLogger`; `ReportingGitScopeQuery`, which is where
-`getChangedFiles()` actually runs, must be too.
+`GitScopeResolver` supplies `GitClient` with the run's `DelegatingLogger`
+when capturing the listing. `ReportingGitScopeQuery` uses the same logger
+to warn about line candidates outside those frozen paths. Both services
+default to a silent `NullLogger` when constructed directly.
 
 The timeout is the second support that does hold, and it cuts both ways.
 Process applies 60 s to every call by default, so a git that hangs is bounded.

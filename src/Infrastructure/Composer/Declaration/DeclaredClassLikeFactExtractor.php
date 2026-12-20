@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Infrastructure\Composer;
+namespace Qualimetrix\Infrastructure\Composer\Declaration;
 
 use LogicException;
 use PhpParser\Node;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Tests\Analysis\Evidence\Duplication\Integration;
 
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
@@ -12,6 +13,9 @@ use Psr\Log\NullLogger;
 use Qualimetrix\Analysis\Evidence\Duplication\DuplicationDetector;
 use Qualimetrix\Analysis\Evidence\Duplication\DuplicationResultProvider;
 use Qualimetrix\Analysis\Evidence\Duplication\Index\HashIndexBuilder;
+use Qualimetrix\Analysis\Evidence\Duplication\Index\HashIndexBuildResult;
+use Qualimetrix\Analysis\Evidence\Duplication\Index\IndexedSource;
+use Qualimetrix\Analysis\Evidence\Duplication\Index\PackedPosition;
 use Qualimetrix\Analysis\Evidence\Duplication\Index\SaturatingCandidateFilter;
 use Qualimetrix\Analysis\Evidence\Duplication\Matching\DuplicateBlock;
 use Qualimetrix\Analysis\Evidence\Duplication\Matching\DuplicateLocation;
@@ -27,6 +31,7 @@ use ReflectionMethod;
 use SplFileInfo;
 
 #[CoversClass(DuplicationDetector::class)]
+#[CoversClass(IndexedSource::class)]
 #[CoversClass(TokenNormalizer::class)]
 #[CoversClass(TokenStream::class)]
 #[CoversClass(DuplicateBlock::class)]
@@ -806,6 +811,59 @@ PHP;
     }
 
     #[Test]
+    #[DataProvider('changedSources')]
+    public function itRefusesChangedBytesBeforeMatching(string $replacement): void
+    {
+        $source = "<?php\nfoo(1);\nbar(2);\n";
+        $files = [$this->createFile('A.php', $source), $this->createFile('B.php', $source)];
+        $root = AbsolutePath::fromString($this->tmpDir);
+        $index = (new HashIndexBuilder())->build($files, $root, 4);
+        self::assertSame([0, 1], array_keys($index->neededFileIndices()));
+        $detector = $this->createDetector(minTokens: 4, minLines: 1);
+        $path = $files[1]->getPathname();
+        file_put_contents($path, $replacement);
+        try {
+            (new ReflectionMethod(HashIndexBuilder::class, 'collectCandidatePositions'))->invoke(
+                new HashIndexBuilder(),
+                $index->sources,
+                $root,
+                4,
+                new SaturatingCandidateFilter(4),
+            );
+            self::fail('Changed bytes reached candidate indexing.');
+        } catch (FileSetInspectionFailure $failure) {
+            self::assertSame($path, $failure->failures[0]['input']->value());
+            self::assertSame('Selected file changed during duplication candidate indexing.', $failure->failures[0]['message']);
+        }
+
+        $seen = [];
+        try {
+            (new ReflectionMethod(DuplicationDetector::class, 'retokenizeNeeded'))->invoke(
+                $detector,
+                $index,
+                $root,
+                static function (string $file, string $bytes) use (&$seen): void {
+                    $seen[$file] = $bytes;
+                },
+            );
+            self::fail('Changed bytes reached matching with stale token offsets.');
+        } catch (FileSetInspectionFailure $failure) {
+            self::assertSame($path, $failure->failures[0]['input']->value());
+            self::assertSame(['A.php' => $source], $seen);
+            self::assertSame('Selected file changed during duplication retokenization.', $failure->failures[0]['message']);
+        }
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function changedSources(): iterable
+    {
+        yield 'empty' => [''];
+        yield 'shorter' => ['<?php foo(1);'];
+        yield 'equal length' => ["<?php\nbaz(1);\nbar(2);\n"];
+        yield 'same tokens, different lines' => ["<?php foo(1); bar(2);\n"];
+    }
+
+    #[Test]
     public function itRefusesASelectedFileLostBeforeCandidateIndexing(): void
     {
         $gone = $this->createFile('Gone.php', '<?php echo 1;');
@@ -817,7 +875,7 @@ PHP;
         try {
             (new ReflectionMethod(HashIndexBuilder::class, 'collectCandidatePositions'))->invoke(
                 new HashIndexBuilder(),
-                [$gone->getPathname()],
+                [new IndexedSource($gone->getPathname(), '<?php echo 1;')],
                 AbsolutePath::fromString($this->tmpDir),
                 1,
                 $candidates,
@@ -830,6 +888,25 @@ PHP;
     }
 
     #[Test]
+    public function itRechecksOnlyTheReadSupplyingDuplicateLinesByPublishedPath(): void
+    {
+        $before = "<?php\nfunction same() { return 1; }";
+        $after = "<?php\nfunction same() { return 2; }";
+        $first = $this->createFile('First.php', $before);
+        $second = $this->createFile('Second.php', $before);
+        $reads = [];
+        $observe = static function (string $path, string $bytes) use (&$reads): void {
+            $reads[$path][] = $bytes;
+        };
+        file_put_contents($first->getPathname(), $after);
+        $detector = $this->createDetector(minTokens: 3, minLines: 1);
+        $detector->inspect([$first, $second], AbsolutePath::fromString($this->tmpDir), $observe);
+        self::assertNotEmpty($this->resultProvider->all());
+        ksort($reads);
+        self::assertSame(['First.php' => [$after], 'Second.php' => [$before]], $reads);
+    }
+
+    #[Test]
     public function itRefusesASelectedFileLostBeforeRetokenization(): void
     {
         $gone = $this->createFile('Gone.php', '<?php echo 1;');
@@ -839,9 +916,9 @@ PHP;
         try {
             (new ReflectionMethod(DuplicationDetector::class, 'retokenizeNeeded'))->invoke(
                 $detector,
-                [$gone->getPathname()],
-                [0 => true],
+                new HashIndexBuildResult(['Gone.php'], [new IndexedSource($gone->getPathname(), '<?php echo 1;')], [[PackedPosition::pack(0, 0)]]),
                 AbsolutePath::fromString($this->tmpDir),
+                null,
             );
             self::fail('The missing retokenization source was accepted.');
         } catch (FileSetInspectionFailure $failure) {

@@ -17,6 +17,7 @@ use Qualimetrix\Reporting\Contract\Report\Report;
 use Qualimetrix\Reporting\Contract\Report\ReportProjectScope;
 use Qualimetrix\Reporting\Coverage\ReportCoverage;
 use Qualimetrix\Reporting\DrillDown\OutOfScopeFindings;
+use Qualimetrix\Reporting\FindingProjection\Contract\ChangedSites;
 use Qualimetrix\Reporting\FindingProjection\SuppressionComposition;
 
 /**
@@ -175,7 +176,7 @@ final class ReportBuilder
 
     /**
      * Attaches what the `suppressed` format publishes. Left unset on every
-     * ordinary run — see {@see Report::$suppressionComposition}.
+     * ordinary run — see {@see ReportSelection::$suppressionComposition}.
      */
     public function suppressionComposition(SuppressionComposition $composition): self
     {
@@ -186,7 +187,7 @@ final class ReportBuilder
 
     /**
      * Records what a drill-down selection left out of the findings added here —
-     * see {@see Report::$outOfScope}.
+     * see {@see ReportSelection::$outOfScope}.
      */
     public function outOfScope(OutOfScopeFindings $outOfScope): self
     {
@@ -219,7 +220,7 @@ final class ReportBuilder
     /**
      * Builds the Report instance.
      */
-    public function build(?string $metricsNotCollectedReason = null): Report
+    public function build(?string $metricsNotCollectedReason = null, ChangedSites $changedSites = new ChangedSites()): Report
     {
         return new Report(
             fileNamespaces: $this->fileNamespaces ?? \Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex::fromRepository($this->metrics),
@@ -229,8 +230,7 @@ final class ReportBuilder
             duration: $this->duration,
             metrics: $metricsNotCollectedReason === null ? $this->metrics : null,
             coverage: $this->coverage,
-            suppressionComposition: $this->suppressionComposition,
-            outOfScope: $this->outOfScope,
+            selection: new ReportSelection($this->suppressionComposition, $this->outOfScope, $changedSites),
             projectScope: $this->projectScope,
             configurationDiagnostics: $this->configurationDiagnostics,
             computedMetricEvaluation: $this->computedMetricEvaluation ?? new ComputedMetricEvaluationSummary(),

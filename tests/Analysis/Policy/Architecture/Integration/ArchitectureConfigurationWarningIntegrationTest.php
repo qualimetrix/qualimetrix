@@ -95,7 +95,7 @@ YAML);
     }
 
     #[Test]
-    public function itRejectsAForeignResolvedTokenBeforeChangingInstalledState(): void
+    public function itRejectsAForeignTokenAndDiscardsPreparedStateWhileKeepingTheInstalledPolicy(): void
     {
         $policy = new ArchitecturePolicy();
         $resolved = $policy->resolve($this->createPipeline()->resolve(
@@ -103,7 +103,7 @@ YAML);
         ));
         $policy->replace($resolved);
         $policy->prepare(self::createStub(DependencyGraphInterface::class), []);
-        $installed = $policy->getPreparedConfiguration();
+        self::assertNotNull($policy->getPreparedConfiguration());
         $warnings = $resolved->warnings();
 
         $foreign = new class implements ResolvedArchitecturePolicyInterface {
@@ -123,7 +123,9 @@ YAML);
             );
         }
 
-        self::assertSame($installed, $policy->getPreparedConfiguration());
+        self::assertNull($policy->getPreparedConfiguration());
+        $policy->prepare(self::createStub(DependencyGraphInterface::class), []);
+        self::assertNotNull($policy->getPreparedConfiguration());
         self::assertSame($warnings, $resolved->warnings());
     }
 

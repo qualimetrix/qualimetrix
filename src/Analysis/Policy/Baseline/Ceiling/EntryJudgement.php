@@ -31,6 +31,10 @@ final readonly class EntryJudgement
     /** @param non-empty-list<Finding> $group */
     public function judgePresent(BaselineEntry $entry, BaselineIdentity $identity, array $group): GroupCeilingVerdict
     {
+        $declaration = $this->declarations->declarationFor($identity->channel);
+        if ($declaration?->isChangeEvent() === true) {
+            return GroupCeilingVerdict::reported();
+        }
         if (!$this->coverage->analysis->isComplete()) {
             return GroupCeilingVerdict::uncompared(self::levelOf($entry), IncomparabilityReason::AnalysisIncomplete);
         }
@@ -38,7 +42,6 @@ final readonly class EntryJudgement
             return GroupCeilingVerdict::uncompared(self::levelOf($entry), IncomparabilityReason::ProducerNotMeasured);
         }
 
-        $declaration = $this->declarations->declarationFor($identity->channel);
         if ($declaration === null || $declaration->isConfigurationError()) {
             return GroupCeilingVerdict::reported();
         }

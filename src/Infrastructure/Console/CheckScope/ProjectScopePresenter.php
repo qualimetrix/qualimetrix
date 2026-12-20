@@ -9,6 +9,7 @@ use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeChannels;
 use Qualimetrix\Analysis\Finding\SuppressionBinding\UnboundSuppressionAudit;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeReason;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult;
+use Qualimetrix\Infrastructure\Console\CheckScope\Composer\ObservedProjectScopeReasons;
 use Qualimetrix\Reporting\Contract\Report\ReportProjectScope;
 use Qualimetrix\Reporting\FindingProjection\Contract\FindingProjectionOptions;
 

@@ -10,6 +10,8 @@ final class ArchitectureChannels
     public const string PRODUCER_RULE_NAME = 'architecture.layer-violation';
     public const string INTERNAL_ACCESS = 'architecture.internal-access';
     public const string GROUP_CYCLE = 'architecture.group-cycle';
+    public const string MEMBERSHIP_CHANGE = 'architecture.membership-change';
+    public const string NEW_DECLARATION = 'architecture.new-declaration';
     public const string VIEW_REFINEMENT = 'architecture.view-refinement';
     public const string LAYER_DECLARATION_PRODUCER_NAME = 'architecture.layer-declaration';
     public const string UNASSIGNED_CLASS_DIAGNOSTIC_NAME = 'architecture.unassigned-class';
@@ -24,7 +26,7 @@ final class ArchitectureChannels
     public const string UNMATCHED_TYPE_DIAGNOSTIC_NAME = 'architecture.unmatched-type';
 
     /** @var list<string> */
-    public const array PRODUCERS = [
+    public const array HEAD_PRODUCERS = [
         self::PRODUCER_RULE_NAME,
         self::INTERNAL_ACCESS,
         self::GROUP_CYCLE,
@@ -32,14 +34,14 @@ final class ArchitectureChannels
         self::LAYER_DECLARATION_PRODUCER_NAME,
     ];
 
-    /** Producers whose findings need only graph, declaration and source-control evidence. */
-    public const array GRAPH_ONLY_PRODUCERS = [
-        self::PRODUCER_RULE_NAME,
-        self::INTERNAL_ACCESS,
-        self::GROUP_CYCLE,
-        self::UNASSIGNED_CLASS_DIAGNOSTIC_NAME,
-        self::LAYER_DECLARATION_PRODUCER_NAME,
+    public const array PRODUCERS = [
+        ...self::HEAD_PRODUCERS,
+        self::MEMBERSHIP_CHANGE,
+        self::NEW_DECLARATION,
     ];
+
+    /** Producers whose findings need only graph, declaration and source-control evidence. */
+    public const array GRAPH_ONLY_PRODUCERS = self::PRODUCERS;
 
     /** @var list<string> Channels exempt from path and namespace suppression. */
     public const array PROJECT_SCOPED_CHANNELS = [

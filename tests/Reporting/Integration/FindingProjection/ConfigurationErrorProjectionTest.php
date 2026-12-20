@@ -259,6 +259,27 @@ final class ConfigurationErrorProjectionTest extends TestCase
         self::assertSame([$ordinary], $result->measuredFindings);
     }
 
+    #[Test]
+    public function itMarksOnlyPreciseOrdinaryFindingsInTheVerifiedVersion(): void
+    {
+        $ordinary = $this->makeFinding('code-smell.goto', 'code-smell.goto', true);
+        $error = $this->makeFinding(self::CONFIG_ERROR_CHANNEL, self::CONFIG_ERROR_CHANNEL, true);
+        $options = new FindingProjectionOptions(gitScope: new GitScopeRequest(
+            'staged',
+            AbsolutePath::fromString('/synthetic'),
+            false,
+            [RelativePath::fromString(self::FILE)],
+            [self::FILE => ['version' => 'right', 'lines' => [[1, 3], [6, 6], [10, 11]]]],
+        ));
+        $result = $this->project([$ordinary, $error], $options, [self::FILE => 'right']);
+        $copy = $result->withPopulation($result->population);
+        self::assertTrue($copy->changedSites->contains($ordinary));
+        self::assertFalse($copy->changedSites->contains($error));
+        self::assertFalse($copy->changedSites->contains($this->makeOrdinaryFinding()));
+        $other = $this->project([$ordinary], $options, [self::FILE => 'different']);
+        self::assertFalse($other->changedSites->contains($ordinary));
+    }
+
     private function makeConfigurationError(): Finding
     {
         return $this->makeFinding(self::CONFIG_ERROR_CHANNEL, self::CONFIG_ERROR_CHANNEL);
@@ -269,13 +290,13 @@ final class ConfigurationErrorProjectionTest extends TestCase
         return $this->makeFinding('code-smell.goto', 'code-smell.goto');
     }
 
-    private function makeFinding(string $ruleName, string $code): Finding
+    private function makeFinding(string $ruleName, string $code, bool $precise = false): Finding
     {
         $path = RelativePath::fromString(self::FILE);
         $symbol = SymbolPath::forClass(self::ROOT_NAMESPACE, 'UserService');
 
         return new Finding(
-            location: new Location($path, 10),
+            location: new Location($path, 10, $precise),
             subject: MetricSubject::declaration(DeclarationPath::of($symbol, $path, DeclarationOrdinal::fromRank(0))),
             symbolPath: $symbol,
             ruleName: $ruleName,
@@ -285,8 +306,11 @@ final class ConfigurationErrorProjectionTest extends TestCase
         );
     }
 
-    /** @param list<Finding> $findings */
-    private function project(array $findings, FindingProjectionOptions $options): FindingProjectionResult
+    /**
+     * @param list<Finding> $findings
+     * @param array<string, string> $versions
+     */
+    private function project(array $findings, FindingProjectionOptions $options, array $versions = []): FindingProjectionResult
     {
         $declarations = StubChannelDeclarationRegistry::withDefaults();
         $declarations->declare(
@@ -320,7 +344,7 @@ final class ConfigurationErrorProjectionTest extends TestCase
             );
         }
 
-        return $projector->project($findings, $this->suppressions, $options, $this->publication);
+        return $projector->project($findings, $this->suppressions, $options, $this->publication, $versions);
     }
 
     /** @param array<string, list<array<string, mixed>>> $entries */
@@ -366,6 +390,7 @@ final class ConfigurationErrorProjectionTest extends TestCase
             reference: 'staged',
             projectRoot: AbsolutePath::fromString($realPath),
             includeParentNamespaces: true,
+            paths: [],
         );
     }
 

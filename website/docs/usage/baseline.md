@@ -107,6 +107,25 @@ intended outgoing-edge exception to its source declaration. A target annotation
 is reported unused only when directive coverage can judge it; a baseline with
 exclusions does not guarantee that answer. See [layer suppression](../rules/architecture.md#suppression).
 
+## Git events and inline controls { #git-events }
+
+`architecture.membership-change` and `architecture.new-declaration` describe
+one [comparison](git-integration.md#movement). Baseline commands never run
+it. Generation omits events; `baseline:update --accept-new` rejects their
+names before writing. Neither ratchet nor suppress mode can hide, promote
+or attach an accepted level to an event. File coverage still governs ordinary
+ceilings even when the comparison alone causes exit 4.
+
+The format remains v15. An otherwise valid event row, even after a channel
+rename, is inert (`change-event-channel`). Explain and the unused-entry
+audit identify it. Update, exclusion recapture and automatic cleanup leave
+it intact; remove it explicitly after review.
+
+Inline selectors targeting only events are refused. Mixed prefixes and
+blanket ignores still reach eligible ordinary findings. Events cannot count
+as directive usage or affect either threshold sweep. Use
+[configured exclusions](../getting-started/configuration.md#git-events) instead.
+
 ## What is measured
 
 Capture and comparison use the same post-rule findings after inline suppression
@@ -493,7 +512,9 @@ Suppress every level with the bare channel name, or one level with `:level`, e.g
 
 A channel can also be a computed metric, e.g. `@qmx-ignore health.cohesion` — valid as long as `computed_metrics:` still defines that metric. Removing the metric turns the annotation into an error: a dangling reference is the same mistake as a typo.
 
-!!! warning "Six channels can never be suppressed here"
+!!! warning "Six layer configuration errors and Git events"
+    [Git events](#git-events) are outside inline control even when addressed by a blanket ignore.
+
     `architecture.coverage-gap`, `architecture.unreachable-layer`, `architecture.pending-layer-matched`, `architecture.potential-shadow`, `architecture.view-refinement` and `architecture.empty-template` are configuration errors, not debt: `@qmx-ignore` cannot suppress them, and a baseline can never accept them. Use the architecture configuration's `exclude:` block, or `coverage: ignore` for the coverage diagnostic specifically. `architecture.layer-violation` is unaffected — `@qmx-ignore architecture.layer-violation` and baseline entries still work for it.
 
 ### When a directive is wrong

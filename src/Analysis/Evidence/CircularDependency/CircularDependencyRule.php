@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\CircularDependency;
 
 use Qualimetrix\Analysis\Evidence\CircularDependency\Contract\CircularDependencyPreparationInterface;
+use Qualimetrix\Analysis\Evidence\CircularDependency\Edge\SiteExplanation;
 use Qualimetrix\Analysis\Evidence\CircularDependency\Edge\SiteFinding;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclaration;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelShape;
@@ -99,8 +100,9 @@ final class CircularDependencyRule extends AbstractRule
             if ($sites) {
                 $heading = \sprintf('Class cycle (%d classes), example path: %s.', $cycle->getSize(), $cycle->toTruncatedShortString());
                 $component = hash('sha256', serialize([$memberCanonicals, $heading]));
+                $explanation = new SiteExplanation($component, $heading);
                 foreach ($cycle->sites as $site) {
-                    $findings[] = SiteFinding::of($site, $severity, $component, $heading);
+                    $findings[] = SiteFinding::of($site, $severity, $explanation);
                 }
             }
         }

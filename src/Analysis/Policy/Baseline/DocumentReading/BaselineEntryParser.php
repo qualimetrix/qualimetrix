@@ -163,6 +163,12 @@ final readonly class BaselineEntryParser
         $declaration = $this->acceptanceDeclaration($identity);
         $entry = self::entryFromValues($identity, $values);
         self::assertShape($entry, $declaration);
+        if ($declaration->isChangeEvent()) {
+            throw new BaselineEntryRejection(
+                InertEntryReason::ChangeEventChannel,
+                'the event describes only the selected Git comparison',
+            );
+        }
 
         return $entry;
     }
@@ -225,12 +231,8 @@ final readonly class BaselineEntryParser
     /** @throws BaselineEntryRejection */
     private static function assertShape(BaselineEntry $entry, ChannelDeclaration $declaration): void
     {
-        // The channel's own shape is not stored here — it moved to the
-        // producer (ADR 0031) — but `$declaration->direction` is null exactly
-        // when the producer declared `occurrence`, since registry assembly
-        // refuses any other combination, and an entry is occurrence-shaped
-        // exactly when it stores no magnitudes. The two nullabilities agree
-        // or the entry is refused.
+        // Aggregate sites count occurrences even when their producer measures a magnitude.
+        // Only channels with a direction store magnitudes.
         if (($declaration->direction === null) !== ($entry->magnitudes === null)) {
             throw new BaselineEntryRejection(InertEntryReason::ShapeMismatch, \sprintf(
                 'the channel declares shape "%s" but the entry stores %s',

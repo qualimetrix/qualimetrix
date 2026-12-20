@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Tests\Analysis\Run\Unit\Pipeline;
 
 use InvalidArgumentException;
+use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -51,6 +52,27 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 #[CoversClass(DirectiveObservations::class)]
 final class AnalysisResultTest extends TestCase
 {
+    #[Test]
+    public function itRefusesSourceProofOutsideFinalAnalyzedCoverage(): void
+    {
+        $measured = $this->createResult([], filesAnalyzed: 0, filesSkipped: 1)->measured;
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('outside successful collection');
+        $measured->withSourceEvidence([$measured->coverage->failures[0]->path->value() => 'v1']);
+    }
+
+    #[Test]
+    public function itDropsIndependentSourceMatchesInBothMergeOrders(): void
+    {
+        $left = $this->createResult([], coveragePrefix: 'left')->measured
+            ->withSourceEvidence(['left/analyzed-0.php' => 'v1']);
+        $right = $this->createResult([], coveragePrefix: 'right')->measured;
+
+        self::assertSame([], $left->merge($right)->matchedVersions);
+        self::assertSame([], $right->merge($left)->matchedVersions);
+        self::assertSame(['left/analyzed-0.php' => 'v1'], $left->matchedVersions);
+    }
+
     #[Test]
     public function itUnionsChannelAndFileEvidenceGapsInEitherMergeOrder(): void
     {

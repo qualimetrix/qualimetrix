@@ -29,6 +29,7 @@ use Qualimetrix\Infrastructure\Ast\CachedFileParser;
 use Qualimetrix\Infrastructure\Ast\PhpFileParser;
 use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerBootstrap;
 use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerComposition;
+use Qualimetrix\Infrastructure\Parallel\WorkerSettings;
 use ReflectionClass;
 use RuntimeException;
 use SplFileInfo;
@@ -68,12 +69,12 @@ final class WorkerBootstrapTest extends TestCase
         file_put_contents($file->getPathname(), '<?php namespace Example; trait T { function f() {} } class C { use T; }');
         $previous = null;
         foreach ([CollectionMode::Full, CollectionMode::Declarations, CollectionMode::Full] as $mode) {
-            $processor = WorkerBootstrap::getFileProcessor(
+            $processor = WorkerBootstrap::getFileProcessor(new WorkerSettings(
                 $root,
                 new WorkerComposition([LcomCollector::class, RfcCollector::class], self::TRAVERSAL_PARTICIPANT_CLASS, mode: $mode),
                 new RuleOptionDocumentForms(),
                 null,
-            );
+            ));
             self::assertNotSame($previous, $processor);
             $result = $processor->process($file);
             $result->assertMode($mode);
@@ -85,7 +86,7 @@ final class WorkerBootstrapTest extends TestCase
     #[Test]
     public function itCreatesFileProcessorOnFirstCall(): void
     {
-        $processor = WorkerBootstrap::getFileProcessor(
+        $processor = WorkerBootstrap::getFileProcessor(new WorkerSettings(
             projectRoot: AbsolutePath::fromString('/tmp/test-project'),
             composition: new WorkerComposition(
                 collectorClasses: [CyclomaticComplexityCollector::class],
@@ -94,7 +95,7 @@ final class WorkerBootstrapTest extends TestCase
             ),
             documentForms: new RuleOptionDocumentForms(),
             cacheDir: null,
-        );
+        ));
 
         self::assertInstanceOf(FileProcessorInterface::class, $processor); // @phpstan-ignore staticMethod.alreadyNarrowedType
         $sourceControlExtractor = (new ReflectionClass($processor))->getProperty('sourceControlExtractor')->getValue($processor);
@@ -108,7 +109,7 @@ final class WorkerBootstrapTest extends TestCase
     #[Test]
     public function itCachesProcessorForRepeatedCallsWithSameParameters(): void
     {
-        $processor1 = WorkerBootstrap::getFileProcessor(
+        $processor1 = WorkerBootstrap::getFileProcessor(new WorkerSettings(
             projectRoot: AbsolutePath::fromString('/tmp/test-project'),
             composition: new WorkerComposition(
                 collectorClasses: [CyclomaticComplexityCollector::class, LocCollector::class],
@@ -117,9 +118,9 @@ final class WorkerBootstrapTest extends TestCase
             ),
             documentForms: new RuleOptionDocumentForms(),
             cacheDir: AbsolutePath::fromString($this->tempCacheDir),
-        );
+        ));
 
-        $processor2 = WorkerBootstrap::getFileProcessor(
+        $processor2 = WorkerBootstrap::getFileProcessor(new WorkerSettings(
             projectRoot: AbsolutePath::fromString('/tmp/test-project'),
             composition: new WorkerComposition(
                 collectorClasses: [CyclomaticComplexityCollector::class, LocCollector::class],
@@ -128,7 +129,7 @@ final class WorkerBootstrapTest extends TestCase
             ),
             documentForms: new RuleOptionDocumentForms(),
             cacheDir: AbsolutePath::fromString($this->tempCacheDir),
-        );
+        ));
 
         self::assertSame($processor1, $processor2, 'Expected same processor instance for identical parameters');
     }
@@ -136,7 +137,7 @@ final class WorkerBootstrapTest extends TestCase
     #[Test]
     public function itCreatesNewProcessorWhenProjectRootChanges(): void
     {
-        $processor1 = WorkerBootstrap::getFileProcessor(
+        $processor1 = WorkerBootstrap::getFileProcessor(new WorkerSettings(
             projectRoot: AbsolutePath::fromString('/tmp/test-project-1'),
             composition: new WorkerComposition(
                 collectorClasses: [CyclomaticComplexityCollector::class],
@@ -145,9 +146,9 @@ final class WorkerBootstrapTest extends TestCase
             ),
             documentForms: new RuleOptionDocumentForms(),
             cacheDir: null,
-        );
+        ));
 
-        $processor2 = WorkerBootstrap::getFileProcessor(
+        $processor2 = WorkerBootstrap::getFileProcessor(new WorkerSettings(
             projectRoot: AbsolutePath::fromString('/tmp/test-project-2'),
             composition: new WorkerComposition(
                 collectorClasses: [CyclomaticComplexityCollector::class],
@@ -156,7 +157,7 @@ final class WorkerBootstrapTest extends TestCase
             ),
             documentForms: new RuleOptionDocumentForms(),
             cacheDir: null,
-        );
+        ));
 
         self::assertNotSame($processor1, $processor2, 'Expected different processor instances for different project roots');
     }
@@ -164,7 +165,7 @@ final class WorkerBootstrapTest extends TestCase
     #[Test]
     public function itCreatesNewProcessorWhenCollectorClassesChange(): void
     {
-        $processor1 = WorkerBootstrap::getFileProcessor(
+        $processor1 = WorkerBootstrap::getFileProcessor(new WorkerSettings(
             projectRoot: AbsolutePath::fromString('/tmp/test-project'),
             composition: new WorkerComposition(
                 collectorClasses: [CyclomaticComplexityCollector::class],
@@ -173,9 +174,9 @@ final class WorkerBootstrapTest extends TestCase
             ),
             documentForms: new RuleOptionDocumentForms(),
             cacheDir: null,
-        );
+        ));
 
-        $processor2 = WorkerBootstrap::getFileProcessor(
+        $processor2 = WorkerBootstrap::getFileProcessor(new WorkerSettings(
             projectRoot: AbsolutePath::fromString('/tmp/test-project'),
             composition: new WorkerComposition(
                 collectorClasses: [CyclomaticComplexityCollector::class, LocCollector::class],
@@ -184,7 +185,7 @@ final class WorkerBootstrapTest extends TestCase
             ),
             documentForms: new RuleOptionDocumentForms(),
             cacheDir: null,
-        );
+        ));
 
         self::assertNotSame($processor1, $processor2, 'Expected different processor instances for different collectors');
     }
@@ -192,7 +193,7 @@ final class WorkerBootstrapTest extends TestCase
     #[Test]
     public function itCreatesNewProcessorWhenDerivedCollectorClassesChange(): void
     {
-        $processor1 = WorkerBootstrap::getFileProcessor(
+        $processor1 = WorkerBootstrap::getFileProcessor(new WorkerSettings(
             projectRoot: AbsolutePath::fromString('/tmp/test-project'),
             composition: new WorkerComposition(
                 collectorClasses: [CyclomaticComplexityCollector::class],
@@ -201,9 +202,9 @@ final class WorkerBootstrapTest extends TestCase
             ),
             documentForms: new RuleOptionDocumentForms(),
             cacheDir: null,
-        );
+        ));
 
-        $processor2 = WorkerBootstrap::getFileProcessor(
+        $processor2 = WorkerBootstrap::getFileProcessor(new WorkerSettings(
             projectRoot: AbsolutePath::fromString('/tmp/test-project'),
             composition: new WorkerComposition(
                 collectorClasses: [CyclomaticComplexityCollector::class],
@@ -212,7 +213,7 @@ final class WorkerBootstrapTest extends TestCase
             ),
             documentForms: new RuleOptionDocumentForms(),
             cacheDir: null,
-        );
+        ));
 
         self::assertNotSame($processor1, $processor2, 'Expected different processor instances for different derived collectors');
     }
@@ -220,7 +221,7 @@ final class WorkerBootstrapTest extends TestCase
     #[Test]
     public function itCreatesNewProcessorWhenCacheDirChanges(): void
     {
-        $processor1 = WorkerBootstrap::getFileProcessor(
+        $processor1 = WorkerBootstrap::getFileProcessor(new WorkerSettings(
             projectRoot: AbsolutePath::fromString('/tmp/test-project'),
             composition: new WorkerComposition(
                 collectorClasses: [CyclomaticComplexityCollector::class],
@@ -229,9 +230,9 @@ final class WorkerBootstrapTest extends TestCase
             ),
             documentForms: new RuleOptionDocumentForms(),
             cacheDir: null,
-        );
+        ));
 
-        $processor2 = WorkerBootstrap::getFileProcessor(
+        $processor2 = WorkerBootstrap::getFileProcessor(new WorkerSettings(
             projectRoot: AbsolutePath::fromString('/tmp/test-project'),
             composition: new WorkerComposition(
                 collectorClasses: [CyclomaticComplexityCollector::class],
@@ -240,7 +241,7 @@ final class WorkerBootstrapTest extends TestCase
             ),
             documentForms: new RuleOptionDocumentForms(),
             cacheDir: AbsolutePath::fromString($this->tempCacheDir),
-        );
+        ));
 
         self::assertNotSame($processor1, $processor2, 'Expected different processor instances for different cache directories');
     }
@@ -248,7 +249,7 @@ final class WorkerBootstrapTest extends TestCase
     #[Test]
     public function itCreatesCachedFileParserWhenCacheDirProvided(): void
     {
-        $processor = WorkerBootstrap::getFileProcessor(
+        $processor = WorkerBootstrap::getFileProcessor(new WorkerSettings(
             projectRoot: AbsolutePath::fromString('/tmp/test-project'),
             composition: new WorkerComposition(
                 collectorClasses: [CyclomaticComplexityCollector::class],
@@ -257,7 +258,7 @@ final class WorkerBootstrapTest extends TestCase
             ),
             documentForms: new RuleOptionDocumentForms(),
             cacheDir: AbsolutePath::fromString($this->tempCacheDir),
-        );
+        ));
 
         $parser = $this->getParserFromProcessor($processor);
 
@@ -267,7 +268,7 @@ final class WorkerBootstrapTest extends TestCase
     #[Test]
     public function itCreatesPlainFileParserWhenCacheDirIsNull(): void
     {
-        $processor = WorkerBootstrap::getFileProcessor(
+        $processor = WorkerBootstrap::getFileProcessor(new WorkerSettings(
             projectRoot: AbsolutePath::fromString('/tmp/test-project'),
             composition: new WorkerComposition(
                 collectorClasses: [CyclomaticComplexityCollector::class],
@@ -276,7 +277,7 @@ final class WorkerBootstrapTest extends TestCase
             ),
             documentForms: new RuleOptionDocumentForms(),
             cacheDir: null,
-        );
+        ));
 
         $parser = $this->getParserFromProcessor($processor);
 
@@ -287,7 +288,7 @@ final class WorkerBootstrapTest extends TestCase
     public function itResetsStaticState(): void
     {
         // Create processor and cache it
-        $processor1 = WorkerBootstrap::getFileProcessor(
+        $processor1 = WorkerBootstrap::getFileProcessor(new WorkerSettings(
             projectRoot: AbsolutePath::fromString('/tmp/test-project'),
             composition: new WorkerComposition(
                 collectorClasses: [CyclomaticComplexityCollector::class],
@@ -296,7 +297,7 @@ final class WorkerBootstrapTest extends TestCase
             ),
             documentForms: new RuleOptionDocumentForms(),
             cacheDir: null,
-        );
+        ));
 
         // Verify that static cache is populated
         self::assertNotNull($this->getStaticProcessor());
@@ -313,7 +314,7 @@ final class WorkerBootstrapTest extends TestCase
     #[Test]
     public function itCreatesNewProcessorAfterReset(): void
     {
-        $processor1 = WorkerBootstrap::getFileProcessor(
+        $processor1 = WorkerBootstrap::getFileProcessor(new WorkerSettings(
             projectRoot: AbsolutePath::fromString('/tmp/test-project'),
             composition: new WorkerComposition(
                 collectorClasses: [CyclomaticComplexityCollector::class],
@@ -322,11 +323,11 @@ final class WorkerBootstrapTest extends TestCase
             ),
             documentForms: new RuleOptionDocumentForms(),
             cacheDir: null,
-        );
+        ));
 
         WorkerBootstrap::reset();
 
-        $processor2 = WorkerBootstrap::getFileProcessor(
+        $processor2 = WorkerBootstrap::getFileProcessor(new WorkerSettings(
             projectRoot: AbsolutePath::fromString('/tmp/test-project'),
             composition: new WorkerComposition(
                 collectorClasses: [CyclomaticComplexityCollector::class],
@@ -335,7 +336,7 @@ final class WorkerBootstrapTest extends TestCase
             ),
             documentForms: new RuleOptionDocumentForms(),
             cacheDir: null,
-        );
+        ));
 
         self::assertNotSame($processor1, $processor2, 'Expected different processor instances after reset()');
     }
@@ -343,7 +344,7 @@ final class WorkerBootstrapTest extends TestCase
     #[Test]
     public function itHandlesEmptyCollectorLists(): void
     {
-        $processor = WorkerBootstrap::getFileProcessor(
+        $processor = WorkerBootstrap::getFileProcessor(new WorkerSettings(
             projectRoot: AbsolutePath::fromString('/tmp/test-project'),
             composition: new WorkerComposition(
                 collectorClasses: [],
@@ -352,7 +353,7 @@ final class WorkerBootstrapTest extends TestCase
             ),
             documentForms: new RuleOptionDocumentForms(),
             cacheDir: null,
-        );
+        ));
 
         self::assertInstanceOf(FileProcessorInterface::class, $processor); // @phpstan-ignore staticMethod.alreadyNarrowedType
     }
@@ -360,7 +361,7 @@ final class WorkerBootstrapTest extends TestCase
     #[Test]
     public function itHandlesMultipleCollectors(): void
     {
-        $processor = WorkerBootstrap::getFileProcessor(
+        $processor = WorkerBootstrap::getFileProcessor(new WorkerSettings(
             projectRoot: AbsolutePath::fromString('/tmp/test-project'),
             composition: new WorkerComposition(
                 collectorClasses: [
@@ -374,7 +375,7 @@ final class WorkerBootstrapTest extends TestCase
             ),
             documentForms: new RuleOptionDocumentForms(),
             cacheDir: null,
-        );
+        ));
 
         self::assertInstanceOf(FileProcessorInterface::class, $processor); // @phpstan-ignore staticMethod.alreadyNarrowedType
     }
@@ -390,7 +391,7 @@ final class WorkerBootstrapTest extends TestCase
             MaintainabilityIndexCollector::class,
         ];
 
-        $processor1 = WorkerBootstrap::getFileProcessor(
+        $processor1 = WorkerBootstrap::getFileProcessor(new WorkerSettings(
             projectRoot: AbsolutePath::fromString('/tmp/test-project'),
             composition: new WorkerComposition(
                 collectorClasses: $collectorClasses,
@@ -399,9 +400,9 @@ final class WorkerBootstrapTest extends TestCase
             ),
             documentForms: new RuleOptionDocumentForms(),
             cacheDir: AbsolutePath::fromString($this->tempCacheDir),
-        );
+        ));
 
-        $processor2 = WorkerBootstrap::getFileProcessor(
+        $processor2 = WorkerBootstrap::getFileProcessor(new WorkerSettings(
             projectRoot: AbsolutePath::fromString('/tmp/test-project'),
             composition: new WorkerComposition(
                 collectorClasses: $collectorClasses,
@@ -410,7 +411,7 @@ final class WorkerBootstrapTest extends TestCase
             ),
             documentForms: new RuleOptionDocumentForms(),
             cacheDir: AbsolutePath::fromString($this->tempCacheDir),
-        );
+        ));
 
         self::assertSame($processor1, $processor2, 'Expected same processor instance for complex configuration');
     }
@@ -422,7 +423,7 @@ final class WorkerBootstrapTest extends TestCase
         // cache key — DI tag iteration order is deterministic within a process
         // but the cache key should not depend on registration order across
         // processes.
-        $processor1 = WorkerBootstrap::getFileProcessor(
+        $processor1 = WorkerBootstrap::getFileProcessor(new WorkerSettings(
             projectRoot: AbsolutePath::fromString('/tmp/test-project'),
             composition: new WorkerComposition(
                 collectorClasses: [CyclomaticComplexityCollector::class, LocCollector::class],
@@ -431,13 +432,13 @@ final class WorkerBootstrapTest extends TestCase
             ),
             documentForms: new RuleOptionDocumentForms(),
             cacheDir: null,
-        );
+        ));
 
         $cacheKey1 = $this->getStaticCacheKey();
 
         WorkerBootstrap::reset();
 
-        WorkerBootstrap::getFileProcessor(
+        WorkerBootstrap::getFileProcessor(new WorkerSettings(
             projectRoot: AbsolutePath::fromString('/tmp/test-project'),
             composition: new WorkerComposition(
                 collectorClasses: [LocCollector::class, CyclomaticComplexityCollector::class],
@@ -446,7 +447,7 @@ final class WorkerBootstrapTest extends TestCase
             ),
             documentForms: new RuleOptionDocumentForms(),
             cacheDir: null,
-        );
+        ));
 
         $cacheKey2 = $this->getStaticCacheKey();
 
@@ -458,7 +459,7 @@ final class WorkerBootstrapTest extends TestCase
     {
         $root = AbsolutePath::fromString($this->tempCacheDir);
         $composition = new WorkerComposition([], self::TRAVERSAL_PARTICIPANT_CLASS);
-        $processor = WorkerBootstrap::getFileProcessor($root, $composition, new RuleOptionDocumentForms());
+        $processor = WorkerBootstrap::getFileProcessor(new WorkerSettings($root, $composition, new RuleOptionDocumentForms()));
         foreach ([
             'First' => ['use Vendor\Model as Alias;', 'Vendor\Model'],
             'Second' => ['', 'Alias'],
@@ -475,11 +476,11 @@ final class WorkerBootstrapTest extends TestCase
     public function itReconstructsTheConfiguredDependencyTraversalParticipantWithoutImportingItsImplementation(): void
     {
         $composition = new WorkerComposition([], TestDependencyTraversalParticipant::class);
-        $processor = WorkerBootstrap::getFileProcessor(
+        $processor = WorkerBootstrap::getFileProcessor(new WorkerSettings(
             projectRoot: AbsolutePath::fromString('/tmp/test-project'),
             composition: $composition,
             documentForms: new RuleOptionDocumentForms(),
-        );
+        ));
 
         $processorReflection = new ReflectionClass($processor);
         $composite = $processorReflection->getProperty('collector')->getValue($processor);
@@ -495,22 +496,22 @@ final class WorkerBootstrapTest extends TestCase
     #[Test]
     public function itChangesTheCacheKeyWhenTheTraversalParticipantClassChanges(): void
     {
-        $processor1 = WorkerBootstrap::getFileProcessor(
+        $processor1 = WorkerBootstrap::getFileProcessor(new WorkerSettings(
             projectRoot: AbsolutePath::fromString('/tmp/test-project'),
             composition: new WorkerComposition(
                 collectorClasses: [],
                 dependencyTraversalParticipantClass: TestDependencyTraversalParticipant::class,
             ),
             documentForms: new RuleOptionDocumentForms(),
-        );
-        $processor2 = WorkerBootstrap::getFileProcessor(
+        ));
+        $processor2 = WorkerBootstrap::getFileProcessor(new WorkerSettings(
             projectRoot: AbsolutePath::fromString('/tmp/test-project'),
             composition: new WorkerComposition(
                 collectorClasses: [],
                 dependencyTraversalParticipantClass: AlternateDependencyTraversalParticipant::class,
             ),
             documentForms: new RuleOptionDocumentForms(),
-        );
+        ));
 
         self::assertNotSame($processor1, $processor2);
     }
@@ -521,11 +522,11 @@ final class WorkerBootstrapTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('WorkerBootstrap: dependency traversal participant class must not be empty.');
 
-        WorkerBootstrap::getFileProcessor(
+        WorkerBootstrap::getFileProcessor(new WorkerSettings(
             projectRoot: AbsolutePath::fromString('/tmp/test-project'),
             composition: $this->compositionWithInvalidTraversal(''),
             documentForms: new RuleOptionDocumentForms(),
-        );
+        ));
     }
 
     #[Test]
@@ -538,11 +539,11 @@ final class WorkerBootstrapTest extends TestCase
             DependencyTraversalParticipantInterface::class,
         ));
 
-        WorkerBootstrap::getFileProcessor(
+        WorkerBootstrap::getFileProcessor(new WorkerSettings(
             projectRoot: AbsolutePath::fromString('/tmp/test-project'),
             composition: $this->compositionWithInvalidTraversal(stdClass::class),
             documentForms: new RuleOptionDocumentForms(),
-        );
+        ));
     }
 
     private function compositionWithInvalidTraversal(string $class): WorkerComposition

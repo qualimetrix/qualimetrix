@@ -88,7 +88,8 @@ final class TextFormatter implements FormatterInterface
 
         $components = [];
         foreach (CycleGroups::compact($report, $context) as $finding) {
-            $lines[] = $this->formatFinding($finding, $color, $context, $components);
+            $lines[] = $this->formatFinding($finding, $color, $context, $components)
+                . ($report->selection->changedSites->contains($finding) ? ' [new]' : '');
         }
 
         // Summary line at the end
@@ -147,14 +148,16 @@ final class TextFormatter implements FormatterInterface
         }
 
         $message = PublishedFinding::interchangeMessage($finding);
+        $label = $cycle->label();
+        $suffix = $label === '' ? '' : ' ' . $label;
         $key = $cycle->groupingKey();
         if ($key === null) {
-            return $message . ' ' . $cycle->label();
+            return $message . $suffix;
         }
 
         $first = !isset($components[$key]);
         $components[$key] ??= \count($components) + 1;
-        return \sprintf('%s [cycle %d] %s', $message, $components[$key], $cycle->label())
+        return \sprintf('%s [cycle %d]', $message, $components[$key]) . $suffix
             . ($first ? ' ' . $cycle->heading() : '');
     }
 
@@ -191,7 +194,7 @@ final class TextFormatter implements FormatterInterface
      */
     private function formatSummary(Report $report, AnsiColor $color): string
     {
-        $outOfScope = $report->outOfScope;
+        $outOfScope = $report->selection->outOfScope;
         $summary = \sprintf(
             $outOfScope === null ? 'Qualimetrix %s: %s in %d file(s)' : 'Qualimetrix %s: %s in this scope (%d file(s) analyzed)',
             Version::get(),

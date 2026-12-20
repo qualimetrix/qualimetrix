@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Ast;
 
+use Psr\Log\NullLogger;
 use Qualimetrix\Core\Ast\FileParserInterface;
 use Qualimetrix\Infrastructure\Cache\CacheFactory;
 use Qualimetrix\Infrastructure\Cache\CacheKeyGenerator;
@@ -27,6 +28,12 @@ final class FileParserFactory
         private readonly CacheKeyGenerator $keyGenerator,
         private readonly CacheConfigurationStoreInterface $configurationStore,
     ) {}
+
+    public static function previousSource(): FileParserInterface
+    {
+        // PreviousSources reports failures with their historical origin. A live warning would blame the current path.
+        return new PhpFileParser(logger: new NullLogger());
+    }
 
     /**
      * Create the file parser. Whether it caches is decided per parse.

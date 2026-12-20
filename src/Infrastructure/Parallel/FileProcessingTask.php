@@ -7,13 +7,10 @@ namespace Qualimetrix\Infrastructure\Parallel;
 use Amp\Cancellation;
 use Amp\Parallel\Worker\Task;
 use Amp\Sync\Channel;
-use Qualimetrix\Analysis\Evidence\Cohesion\Contract\LcomCollectionConfiguration;
-use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionDocumentFormsInterface;
-use Qualimetrix\Analysis\Run\Collection\FileProcessor;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerBootstrap;
-use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerComposition;
 use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerFatalNotes;
 use RuntimeException;
 use SplFileInfo;
@@ -33,25 +30,19 @@ use SplFileInfo;
  *
  * @qmx-threshold coupling.instability 0.833335 -- The worker task binds collection, configuration and transport with few coordinator consumers; extracting that protocol transfers its adapter dependencies.
  */
-final class FileProcessingTask implements Task
+final readonly class FileProcessingTask implements Task
 {
     /**
      * @param AbsolutePath $filePath Absolute path to the PHP file to process
-     * @param AbsolutePath $projectRoot Project root for autoloading
      * @param string $memoryLimit The coordinator's `memory_limit`. A worker is a separate process
      *                            that starts under `php.ini`, and `ini_set()` does not cross a
      *                            process boundary, so the task carries the value the run resolved
-     * @param AbsolutePath|null $cacheDir Optional cache directory for AST caching
-     * @param LcomCollectionConfiguration $lcomConfiguration Exact Cohesion-owned worker configuration
      */
     public function __construct(
-        private readonly AbsolutePath $filePath,
-        private readonly AbsolutePath $projectRoot,
-        private readonly WorkerComposition $composition,
-        private readonly RuleOptionDocumentFormsInterface $documentForms,
-        private readonly string $memoryLimit,
-        private readonly ?AbsolutePath $cacheDir = null,
-        private readonly LcomCollectionConfiguration $lcomConfiguration = new LcomCollectionConfiguration(),
+        private AbsolutePath $filePath,
+        private WorkerSettings $settings,
+        private string $memoryLimit,
+        private ?SourceVersionInterface $version = null,
     ) {}
 
     /**
@@ -77,18 +68,12 @@ final class FileProcessingTask implements Task
 
             // Get or create FileProcessor via WorkerBootstrap
             // WorkerBootstrap caches the processor for reuse across tasks in the same worker
-            $processor = WorkerBootstrap::getFileProcessor(
-                projectRoot: $this->projectRoot,
-                composition: $this->composition,
-                cacheDir: $this->cacheDir,
-                lcomConfiguration: $this->lcomConfiguration,
-                documentForms: $this->documentForms,
-            );
+            $processor = WorkerBootstrap::getFileProcessor($this->settings);
 
             // Process the file
             $file = new SplFileInfo($this->filePath->value());
 
-            return $processor->process($file);
+            return $processor->process($file, $this->version);
         } finally {
             WorkerFatalNotes::workingOnFile(null);
         }

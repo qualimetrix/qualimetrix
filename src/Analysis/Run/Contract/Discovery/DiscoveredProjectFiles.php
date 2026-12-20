@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Run\Contract\Discovery;
 
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ExcludeSelectorVerdict;
 use Qualimetrix\Analysis\Run\Discovery\ScopeFacts;
+use Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection;
 use Qualimetrix\Core\Path\RelativePath;
 use SplFileInfo;
 
@@ -26,6 +27,23 @@ final readonly class DiscoveredProjectFiles
         public array $skippedEntries,
         public array $selectorVerdicts,
         public ScopeFacts $scopeFacts,
-        public int $discoveredCount,
+        public CandidateSelection $candidates,
     ) {}
+
+    public function withoutReplay(): self
+    {
+        if ($this->candidates->sources === null) {
+            return $this;
+        }
+
+        return new self(
+            $this->eligibleFiles,
+            $this->generatedExcludedFiles,
+            $this->namedExcluded,
+            $this->skippedEntries,
+            $this->selectorVerdicts,
+            $this->scopeFacts,
+            CandidateSelection::unavailable($this->candidates->count),
+        );
+    }
 }

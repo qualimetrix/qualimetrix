@@ -48,6 +48,7 @@ use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface;
 use Qualimetrix\Analysis\Run\Discovery\ScopeFacts;
+use Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection;
 use Qualimetrix\Analysis\Run\ExcludeBinding\UnmatchedExcludeAudit;
 use Qualimetrix\Analysis\Run\ExcludeBinding\UnmatchedExcludeOptions;
 use Qualimetrix\Analysis\Run\FileSetInspection\FileSetInspectionComposite;
@@ -352,7 +353,7 @@ final class AnalysisPipelineTest extends TestCase
     /** @param list<SplFileInfo> $files */
     private static function discovered(array $files): DiscoveredProjectFiles
     {
-        return new DiscoveredProjectFiles($files, [], [], [], [], new ScopeFacts([], [], [], false), \count($files));
+        return new DiscoveredProjectFiles($files, [], [], [], [], new ScopeFacts([], [], [], false), CandidateSelection::unavailable(\count($files)));
     }
 
     private function pipeline(

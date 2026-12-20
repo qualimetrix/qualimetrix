@@ -23,6 +23,7 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
 use Qualimetrix\Reporting\Contract\Formatting\GroupBy;
 use Qualimetrix\Reporting\Contract\Report\ReportHealth;
+use Qualimetrix\Reporting\FindingProjection\Contract\ChangedSites;
 use Qualimetrix\Reporting\Formatter\Ansi\AnsiColor;
 use Qualimetrix\Reporting\Formatter\Detail\CycleGroups;
 use Qualimetrix\Reporting\Formatter\Detail\DetailedFindingRenderer;
@@ -67,6 +68,31 @@ final class CycleOutputTest extends TestCase
         self::assertSame(1, substr_count($output, 'roles: A, B'));
         self::assertStringNotContainsString('Recommendation:', $output);
         self::assertStringNotContainsString('[new]', $output);
+    }
+
+    #[Test]
+    public function itMarksOnlyChangedSiteRowsAcrossCompactAndDetailedGroupings(): void
+    {
+        $builder = ReportBuilder::create()->addFindings($this->mixed());
+        $plain = $builder->build();
+        $marked = $builder->build(changedSites: new ChangedSites(['Z.php' => [[7, 7]], 'B.php' => [[7, 7]]]));
+        foreach ([null, ...GroupBy::cases()] as $mode) {
+            $context = new FormatterContext(useColor: true, groupBy: $mode ?? GroupBy::None, isGroupByExplicit: $mode !== null);
+            foreach ([$context, $context->withDetail(true)] as $view) {
+                $output = $this->formatter->format($marked, $view)->body;
+                self::assertSame(2, substr_count($output, ' [new]'));
+                self::assertSame($this->formatter->format($plain, $view)->body, str_replace(' [new]', '', $output));
+                foreach (['Z', 'B'] as $name) {
+                    if (!$view->isDetailEnabled()) {
+                        self::assertMatchesRegularExpression('/^' . $name . '\.php:7: .* \[new\]$/m', $output);
+                        continue;
+                    }
+
+                    $site = $mode === GroupBy::File || ($mode === null && $name === 'B') ? 'at line 7' : $name . '.php:7';
+                    self::assertStringContainsString($site . '  ' . $name . " [new]\n", $output);
+                }
+            }
+        }
     }
 
     #[Test]
@@ -126,12 +152,14 @@ final class CycleOutputTest extends TestCase
         $denied = self::finding('D', 'hidden', $hidden, 'architecture.layer-violation');
         $findings = $this->mixed();
         $ranked = [new RankedIssue($findings[0], 50, null, 15, 2), new RankedIssue($denied, 10, null, 15, 1)];
-        $report = ReportBuilder::create()->addFindings([...$findings, $denied])->build()
+        $report = ReportBuilder::create()->addFindings([...$findings, $denied])
+            ->build(changedSites: new ChangedSites(['Z.php' => [[7, 7]], 'D.php' => [[7, 7]]]))
             ->withHealth(new ReportHealth(topIssues: $ranked));
         $context = new FormatterContext(useColor: false, detailLimit: 1, topIssuesLimit: 1);
         $detail = $this->formatter->format($report, $context)->body;
         self::assertStringContainsString('roles: A, B (1 violation)', $detail);
-        self::assertStringContainsString('Z.php:7', $detail);
+        self::assertStringContainsString('Z.php:7  Z [new]', $detail);
+        self::assertSame(1, substr_count($detail, ' [new]'));
         self::assertStringNotContainsString('A.php:7', $detail);
         self::assertStringContainsString('... and 4 more.', $detail);
         self::assertStringContainsString('5 warning(s)', $detail);
@@ -139,6 +167,8 @@ final class CycleOutputTest extends TestCase
 
         $lines = [];
         (new TopIssuesRenderer())->render($report, $context, new AnsiColor(false), $lines);
+        self::assertMatchesRegularExpression('/Z\.php:7  \[.*\] \[new\]$/m', implode("\n", $lines));
+        self::assertSame(1, substr_count(implode("\n", $lines), ' [new]'));
         self::assertStringContainsString('Recommendation: B -> A: 1 pair roles: A, B Expose a port. Choose a direction.', implode("\n", $lines));
         self::assertStringNotContainsString('hidden', implode("\n", $lines));
     }

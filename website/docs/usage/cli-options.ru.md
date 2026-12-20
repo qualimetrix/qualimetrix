@@ -689,6 +689,16 @@ bin/qmx check src/ --no-suppression-annotations
 
 ### `--report`
 
+При заданных представлениях Git-отчёты также проверяют выбранные [события Git](../getting-started/configuration.ru.md#git-events).
+По умолчанию включено `architecture.membership-change`. Чтобы запросить только добавления:
+
+```bash
+bin/qmx check src/ --report=git:staged --only-rule=architecture.new-declaration:class --rule-opt=architecture.new-declaration:report-new=true
+```
+
+Неполное сравнение даёт код 4 независимо от `--fail-on`. Оба события
+проходят мимо фильтра изменённых файлов даже с `--report-strict`.
+
 Ограничивает публикацию по Git, сохраняя выбранные пути анализа. Обычный режим также сохраняет соответствующие namespace/project находки; объявленные project-scoped находки остаются видимыми:
 
 ```bash
@@ -1138,8 +1148,8 @@ bin/qmx debug:layer-assignment 'app\service\foo' --config qmx.yaml
 разрешается в наблюдённое написание, high-byte имена parser принимаются.
 Только пустое нормализованное имя отвергается до анализа; прочий неизвестный
 ввод даёт exit 3 после lookup, даже при выключенной политике. Информационный
-ответ даёт exit 0. Отключите все правила слоёв, включая `architecture.group-cycle`, в YAML;
-`--disable-rule` команды check здесь не добавлен.
+ответ даёт exit 0. Правила слоёв, включая `architecture.group-cycle`, можно
+включать и отключать в YAML. У этой команды нет опции `--disable-rule`.
 
 `--view` ограничивает только этот ответ. Неизвестное имя даёт код 3, включая `default` при отсутствии представлений. `check` проверяет все представления для выбранных правил.
 

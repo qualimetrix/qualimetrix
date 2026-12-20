@@ -55,11 +55,14 @@ final class AcceptedCyclesTest extends TestCase
             self::assertSame(0, $edge['techDebtMinutes']);
             self::assertSame('warning', $edge['severity']);
             self::assertStringContainsString('example path:', $edge['recommendation']);
+            self::assertStringNotContainsString('uses as property type', $edge['recommendation']);
         }
         $all = $both->run($case, 'qmx.yaml');
         self::assertEqualsCanonicalizing([self::CYCLE, ...$edges->findings], $all->findings);
         self::assertSame(120, array_sum(array_column($all->diagnostics, 'techDebtMinutes')));
-        self::assertSame(1, substr_count($sites->text($case, 'qmx.yaml'), 'Class cycle (3 classes)'));
+        $text = $sites->text($case, 'qmx.yaml');
+        self::assertSame(1, substr_count($text, 'Class cycle (3 classes)'));
+        self::assertSame(1, substr_count($text, 'App\Billing\A → App\Billing\B (uses as property type)'));
     }
 
     #[Test]

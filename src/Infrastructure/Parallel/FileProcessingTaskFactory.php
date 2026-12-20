@@ -13,6 +13,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricCollectorInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionDocumentFormsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleDefinitionInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerComposition;
 use RuntimeException;
@@ -67,15 +68,24 @@ final class FileProcessingTaskFactory
         AbsolutePath $filePath,
         AbsolutePath $projectRoot,
         ?AbsolutePath $cacheDir,
+        ?SourceVersionInterface $version = null,
     ): FileProcessingTask {
         return new FileProcessingTask(
             filePath: $filePath,
-            projectRoot: $projectRoot,
-            composition: $this->composition(),
-            documentForms: $this->documentForms,
+            settings: $this->settings($projectRoot, $cacheDir),
             // Read per task rather than once: the coordinator applies the
             // run's limit after the container that built this factory.
             memoryLimit: (string) \ini_get('memory_limit'),
+            version: $version,
+        );
+    }
+
+    private function settings(AbsolutePath $projectRoot, ?AbsolutePath $cacheDir): WorkerSettings
+    {
+        return new WorkerSettings(
+            projectRoot: $projectRoot,
+            composition: $this->composition(),
+            documentForms: $this->documentForms,
             cacheDir: $cacheDir,
             lcomConfiguration: $this->lcomConfigurationStore->current(),
         );
@@ -105,7 +115,7 @@ final class FileProcessingTaskFactory
 
     public function probe(AbsolutePath $projectRoot, ?AbsolutePath $cacheDir): WorkerProbeTask
     {
-        return new WorkerProbeTask($projectRoot, $this->composition(), $this->documentForms, $cacheDir, $this->lcomConfigurationStore->current());
+        return new WorkerProbeTask($this->settings($projectRoot, $cacheDir));
     }
 
     public function hasCollectors(): bool

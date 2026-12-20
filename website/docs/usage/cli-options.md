@@ -674,6 +674,16 @@ Publish findings relative to changed files while retaining declared project-scop
 
 ### `--report`
 
+With declared views, Git reports also run selected [Git events](../getting-started/configuration.md#git-events).
+`architecture.membership-change` is on by default. To request additions alone:
+
+```bash
+bin/qmx check src/ --report=git:staged --only-rule=architecture.new-declaration:class --rule-opt=architecture.new-declaration:report-new=true
+```
+
+An incomplete comparison exits 4 regardless of `--fail-on`. Both event
+rules bypass the changed-file filter even with `--report-strict`.
+
 Limit publication by Git while preserving selected analysis paths. Non-strict mode also retains relevant namespace/project findings; declared project-scoped findings remain visible:
 
 ```bash
@@ -1123,8 +1133,8 @@ and graph ends; install-only classes do not enlarge that population. ASCII
 case variants resolve to observed spelling, and parser-observed high-byte names
 work. Only an empty normalized name is refused before analysis; other unknown
 input exits 3 after lookup even with disabled policy. Informational answers exit 0.
-Configure all layer-policy rules, including `architecture.group-cycle`, in YAML; this command does not add
-the check command's `--disable-rule` option.
+Enable or disable layer-policy rules, including `architecture.group-cycle`,
+in YAML. This command has no `--disable-rule` option.
 
 `--view` filters only this answer. Unknown names exit 3, including `default` with no views. `check` always evaluates all views for the selected rules.
 

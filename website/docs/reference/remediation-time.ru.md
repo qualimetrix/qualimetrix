@@ -99,6 +99,8 @@
 | Layer Violations             | `architecture.layer-violation`     | 15     |
 | Внутренний доступ            | `architecture.internal-access`     | 15     |
 | Циклы групп                  | `architecture.group-cycle`         | 15     |
+| Смена слоя                   | `architecture.membership-change`   | 0      |
+| Новое объявление             | `architecture.new-declaration`     | 0      |
 | Диагностики объявления слоёв | `architecture.layer-declaration`   | 15     |
 | Unassigned Classes           | `architecture.unassigned-class`    | 15     |
 

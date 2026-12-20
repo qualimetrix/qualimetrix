@@ -11,6 +11,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
+use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclaration;
 use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Analysis\Policy\Baseline\ChannelRename\BaselineChannelRenamer;
 use Qualimetrix\Analysis\Policy\Baseline\ChannelRename\ChannelRenameMap;
@@ -20,13 +21,16 @@ use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\Baseline;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineEdge;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineEntry;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineIdentity;
+use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\InertEntryReason;
 use Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineConflictException;
+use Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader;
 use Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentWriter;
 use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineEntryParser;
 use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineFileShape;
 use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineFormatVersion;
 use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineLoader;
 use Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineWriter;
+use Qualimetrix\Core\FileTarget\Resolution\TargetPath;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Tests\Analysis\Finding\Support\StubChannelDeclarationRegistry;
 use Qualimetrix\Tests\Analysis\Policy\Baseline\Support\TempDirectory;
@@ -81,6 +85,28 @@ final class BaselineChannelRenamerTest extends TestCase
         self::assertSame(5, $report->totalEntries);
         self::assertTrue($report->written);
         self::assertSame([], $report->idleRows());
+    }
+
+    #[Test]
+    public function itPreservesAnEntryRenamedToAChangeEventThroughTheNextRewrite(): void
+    {
+        $raw = ['channel' => 'example.old', 'occurrence' => '0123456789abcdef', 'count' => 3, 'mode' => 'suppress'];
+        $path = $this->rawFixture(['declaration:class:App\Foo@src/Foo.php' => [$raw]]);
+        $reader = new BaselineDocumentReader();
+        $this->renamer->carry($reader->preflight($path), $this->map("example.old\texample.event"));
+        $registry = new StubChannelDeclarationRegistry(['example.event' => ChannelDeclaration::changeEvent()]);
+        $loader = new BaselineLoader(new BaselineEntryParser($registry));
+        $loaded = $loader->load($reader->preflight($path));
+        self::assertSame([], $loaded->entries);
+        self::assertSame(InertEntryReason::ChangeEventChannel, $loaded->inertEntries[0]->reason);
+
+        (new BaselineWriter())->write($loaded, TargetPath::resolve($path), AbsolutePath::fromString($this->tempDir));
+        $rewritten = $loader->load($reader->preflight($path));
+        $raw['channel'] = 'example.event';
+        self::assertSame([], $rewritten->entries);
+        self::assertCount(1, $rewritten->inertEntries);
+        self::assertEquals($raw, $rewritten->inertEntries[0]->raw);
+        self::assertSame($loaded->inertEntries[0]->selector->value, $rewritten->inertEntries[0]->selector->value);
     }
 
     #[Test]

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Infrastructure\Composer;
+namespace Qualimetrix\Infrastructure\Composer\Declaration;
 
 use LogicException;
 use PhpParser\Error as ParserError;
@@ -16,6 +16,7 @@ use Qualimetrix\Analysis\Evidence\Design\Inheritance\Contract\ParentLookup;
 use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Core\Ast\ResolvedName;
 use Qualimetrix\Core\Symbol\ClassNameSpelling;
+use Qualimetrix\Infrastructure\Composer\ComposerAutoloadMap;
 use Qualimetrix\Infrastructure\Composer\Contract\AnalysedInstallAnchorInterface;
 
 /**

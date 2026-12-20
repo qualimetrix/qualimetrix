@@ -18,6 +18,7 @@ use Qualimetrix\Analysis\Policy\Inline\Contract\DirectiveObservations;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\DirectiveAudit\DirectiveAuditInterface;
 use Qualimetrix\Analysis\Run\Contract\DirectiveAudit\DirectiveAuditReport;
+use Qualimetrix\Analysis\Run\Contract\Movement\MovementRequest;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MeasuredRunResult;
@@ -50,23 +51,16 @@ final class AnalysisPipeline implements AnalysisPipelineInterface, DirectiveAudi
         private readonly LoggerInterface $logger = new NullLogger(),
     ) {}
 
-    public function analyze(RunConfiguration $configuration, MetricRequirement $requirement = MetricRequirement::Required): AnalysisResult
+    public function analyze(RunConfiguration $configuration, MetricRequirement $requirement = MetricRequirement::Required, ?MovementRequest $movement = null): AnalysisResult
     {
         $startTime = hrtime(true);
-        [$prepared, $measuredScope] = $this->preparation->prepare($configuration, $this->demand->mode($requirement));
+        [$prepared, $measuredScope] = $this->preparation->prepare($configuration, $this->demand->mode($requirement), $movement);
         $late = $this->latePublishedResult($prepared);
-        $latePublished = $late['findings'];
         $duration = (hrtime(true) - $startTime) / 1e9;
-
-        $this->logger->info('Analysis complete', [
-            'total_duration' => \sprintf('%.2fs', $duration),
-            'violations' => \count($prepared->ruleExecution->published) + \count($latePublished),
-            'files_analyzed' => $prepared->coverage->analyzedFilesCount(),
-            'files_skipped' => $prepared->coverage->skippedFilesCount(),
-        ]);
+        $this->logCompletion($prepared, $duration, \count($late['findings']));
 
         return AnalysisResult::fromRun(
-            measured: new MeasuredRunResult(
+            measured: (new MeasuredRunResult(
                 repository: $prepared->context->metrics,
                 coverage: $prepared->coverage,
                 namespaceTree: $prepared->measurements->namespaceTree,
@@ -74,17 +68,27 @@ final class AnalysisPipeline implements AnalysisPipelineInterface, DirectiveAudi
                 duration: $duration,
                 subjectCoverage: $late['subjectCoverage'],
                 metricsNotCollectedReason: $prepared->measurements->metricsNotCollectedReason(),
-            ),
+            ))->withSourceEvidence($prepared->sourceEvidence['versions'], $prepared->sourceEvidence['movement']),
             directives: new DirectiveObservations(
                 suppressions: $prepared->suppressions,
                 thresholdOverrides: $prepared->thresholdOverrides,
             ),
             ruleExecution: $prepared->ruleExecution,
-            latePublished: $latePublished,
+            latePublished: $late['findings'],
             computedMetricEvaluation: $prepared->measurements->computedMetricEvaluation,
-            population: $prepared->discoveryPopulation->merge($late['population']),
-            populationPublication: $prepared->populationPublication,
+            population: $prepared->excludeAudit->population->merge($late['population']),
+            populationPublication: $prepared->excludeAudit->publication,
         );
+    }
+
+    private function logCompletion(PreparedRun $prepared, float $duration, int $lateCount): void
+    {
+        $this->logger->info('Analysis complete', [
+            'total_duration' => \sprintf('%.2fs', $duration),
+            'violations' => \count($prepared->ruleExecution->published) + $lateCount,
+            'files_analyzed' => $prepared->coverage->analyzedFilesCount(),
+            'files_skipped' => $prepared->coverage->skippedFilesCount(),
+        ]);
     }
 
     /**
@@ -171,10 +175,10 @@ final class AnalysisPipeline implements AnalysisPipelineInterface, DirectiveAudi
             $ruleExecution->produced,
             $ruleExecution->levelActivity,
             $prepared->subjectCoverage,
-            $prepared->populationPublication,
+            $prepared->excludeAudit->publication,
         );
         return [
-            'findings' => $this->rulePublication->publishable([...$inline['findings'], ...$prepared->unmatchedExcludeFindings]),
+            'findings' => $this->rulePublication->publishable([...$inline['findings'], ...$prepared->excludeAudit->findings]),
             'population' => $inline['population'],
             'subjectCoverage' => $inline['subjectCoverage'],
         ];

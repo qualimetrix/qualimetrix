@@ -25,6 +25,7 @@ interface CollectionOrchestratorInterface
      * @param list<SplFileInfo> $files Files to process
      * @param MetricRepositoryInterface $repository Repository to store metrics
      * @param AbsolutePath $projectRoot Project root used to relativize result file paths
+     * @param array<string, SourceVersionInterface> $sourceVersions
      *
      * @return CollectionPhaseOutput Result summary + dependencies (separated by lifecycle)
      */
@@ -33,5 +34,6 @@ interface CollectionOrchestratorInterface
         MetricRepositoryInterface $repository,
         AbsolutePath $projectRoot,
         CollectionMode $mode = CollectionMode::Full,
+        array $sourceVersions = [],
     ): CollectionPhaseOutput;
 }

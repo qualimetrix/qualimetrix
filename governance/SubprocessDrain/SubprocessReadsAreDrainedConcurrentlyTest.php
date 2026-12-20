@@ -208,7 +208,7 @@ final class SubprocessReadsAreDrainedConcurrentlyTest extends TestCase
      * @var array<string, string>
      */
     private const ENTRIES = [
-        'src/Infrastructure/Git/GitProcessAvailability.php:13' => 'Capability-name strings passed to function_exists and compared against disable_functions;'
+        'src/Infrastructure/Git/GitProcessAvailability.php:20' => 'Capability-name strings passed to function_exists and compared against disable_functions;'
             . ' neither spelling executes a child.',
         'src/Infrastructure/Git/GitUnavailable.php:14' => 'Diagnostic text naming the unavailable process capability; it is never evaluated as PHP'
             . ' source.',
@@ -220,9 +220,9 @@ final class SubprocessReadsAreDrainedConcurrentlyTest extends TestCase
         'tests/Infrastructure/Git/Integration/GitProcessAvailabilityTest.php:25' => 'An ini setting disables the process capability in the child; the string is configuration,'
             . ' not executable source.',
         'tests/Infrastructure/Git/Integration/GitProcessAvailabilityTest.php:31' => 'The expected unavailable-capability diagnostic, never evaluated as source.',
-        'tests/Infrastructure/Parallel/Unit/Strategy/AmphpParallelStrategyTest.php:456' => 'The expected unavailable-capability diagnostic, never evaluated as source.',
-        'tests/Infrastructure/Parallel/Unit/Strategy/AmphpParallelStrategyTest.php:469' => 'The expected unavailable-capability diagnostic, never evaluated as source.',
-        'tests/Infrastructure/Parallel/Unit/Strategy/AmphpParallelStrategyTest.php:501' => 'An ini setting disables the process capability in the child; the string is configuration, not executable source.',
+        'tests/Infrastructure/Parallel/Unit/Strategy/AmphpParallelStrategyTest.php:475' => 'The expected unavailable-capability diagnostic, never evaluated as source.',
+        'tests/Infrastructure/Parallel/Unit/Strategy/AmphpParallelStrategyTest.php:488' => 'The expected unavailable-capability diagnostic, never evaluated as source.',
+        'tests/Infrastructure/Parallel/Unit/Strategy/AmphpParallelStrategyTest.php:520' => 'An ini setting disables the process capability in the child; the string is configuration, not executable source.',
 
         'src/Core/FileTarget/PrivateGroup/NativeNssEnumerator.php:19' => 'A function_exists probe, not a spawn; the actual'
             . ' child invocation is declared separately below.',
@@ -310,7 +310,7 @@ final class SubprocessReadsAreDrainedConcurrentlyTest extends TestCase
             . 'case-fold adds, and it is therefore also this control\'s witness that the fold is live: fold the '
             . 'match back to case-sensitive and this entry refuses as stale.',
 
-        'tests/Analysis/Policy/Baseline/Integration/BaselineChannelRenamerTest.php:646' => 'The parent holds the '
+        'tests/Analysis/Policy/Baseline/Integration/BaselineChannelRenamerTest.php:672' => 'The parent holds the '
             . 'lock the child blocks on, so the window opens before the parent is free to read anything and no read '
             . 'discipline closes it. Stderr goes to a file the failure message reads back, leaving stdout the only '
             . 'blocking stream.',

@@ -10,6 +10,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
 use Qualimetrix\Analysis\Run\Contract\Configuration\AuthoredExclude;
 use Qualimetrix\Analysis\Run\Contract\Configuration\AutoloadDevPolicy;
 use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
@@ -30,6 +31,21 @@ use ReflectionClass;
 #[CoversClass(RunConfiguration::class)]
 final class RunConfigurationScopeTest extends TestCase
 {
+    #[Test]
+    public function itKeepsVersionDemandAcrossBothConfigurationCopies(): void
+    {
+        $original = self::configuration();
+        $versions = ['src/A.php' => self::createStub(SourceVersionInterface::class)];
+        $copy = $original->withSourceVersions($versions)
+            ->withNamespaceSuppressionValues([new SelectorDefinition(SelectorKind::Subtree, 'App')])
+            ->withProjectScope(self::projectScope());
+
+        self::assertSame([], $original->sourceVersions);
+        self::assertTrue($copy->hasLiteralNamespaceSuppression);
+        self::assertSame($versions, $copy->sourceVersions);
+        self::assertSame([], $copy->withSourceVersions([])->sourceVersions);
+    }
+
     #[Test]
     public function itCarriesEveryFieldExceptTheScopeItIsGiven(): void
     {
