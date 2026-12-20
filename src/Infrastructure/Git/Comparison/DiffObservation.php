@@ -37,12 +37,12 @@ final readonly class DiffObservation
     public function read(?array $paths = null): ?array
     {
         if ($paths !== null) {
-            return $this->capture([...self::PATCH, self::LINE_FILTER], $paths, new DiffStream(true, true));
+            return $this->capture([...self::PATCH, self::LINE_FILTER], $paths, new DiffStream(patch: true, collectLines: true, workingTree: $this->endpoints->workingTree));
         }
 
         $patch = $this->endpoints->workingTree;
 
-        return $this->capture($patch ? self::PATCH : [], [], new DiffStream($patch, false));
+        return $this->capture($patch ? self::PATCH : [], [], new DiffStream(patch: $patch, collectLines: false, workingTree: $patch));
     }
 
     /** @return list<DiffRecord>|null */

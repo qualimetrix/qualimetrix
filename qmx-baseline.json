@@ -1342,14 +1342,6 @@
         ]
       }
     ],
-    "ns:Qualimetrix\\Reporting\\DrillDown": [
-      {
-        "channel": "coupling.cbo",
-        "magnitudes": [
-          17
-        ]
-      }
-    ],
     "ns:Qualimetrix\\Reporting\\FindingProjection": [
       {
         "channel": "coupling.cbo",

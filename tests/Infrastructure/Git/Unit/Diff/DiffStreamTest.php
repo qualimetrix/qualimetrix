@@ -93,6 +93,21 @@ final class DiffStreamTest extends TestCase
     }
 
     #[Test]
+    public function itRejectsAnUnknownRawDestinationForFrozenEndpoints(): void
+    {
+        $bytes = self::WORK . "\0" . self::HEADER . self::REPLACE;
+        $stream = new DiffStream(patch: true, collectLines: true, workingTree: false);
+        $stream->push($bytes);
+        self::assertNull($stream->finish());
+        $working = new DiffStream(patch: true, collectLines: true, workingTree: true);
+        $working->push($bytes);
+        $records = $working->finish();
+        self::assertNotNull($records);
+        self::assertCount(1, $records);
+        self::assertSame(self::NEW, $records[0]->right?->id);
+    }
+
+    #[Test]
     public function itRecoversBothWidthsAtEverySplitAndSkipsSourceBytes(): void
     {
         $body = "@@ -1,2 +1,5 @@ context\n-old\n+++ a/fake\n+@@ -2 +2 @@\n same\n+diff --git a/x b/x\n+last\n\\ No newline at end of file\n";
@@ -104,7 +119,7 @@ final class DiffStreamTest extends TestCase
                 self::WORK . "\0" . self::HEADER . $body,
             );
             for ($i = 0; $i <= \strlen($bytes); ++$i) {
-                $stream = new DiffStream(true, true);
+                $stream = new DiffStream(true, true, true);
                 $stream->push(substr($bytes, 0, $i));
                 $stream->push(substr($bytes, $i));
                 $result = $stream->finish();
@@ -118,7 +133,7 @@ final class DiffStreamTest extends TestCase
     #[Test]
     public function itDiscardsLongBodiesAndCoalescesAdjacentRanges(): void
     {
-        $stream = new DiffStream(true, true);
+        $stream = new DiffStream(true, true, true);
         $stream->push(self::WORK . "\0" . self::HEADER . "@@ -0,0 +1 @@\n+");
         $chunk = str_repeat('a', 65536);
         for ($i = 0; $i < 128; ++$i) {
@@ -133,7 +148,7 @@ final class DiffStreamTest extends TestCase
     public function itChecksVersionsIndependentlyOfLineCollection(): void
     {
         $bytes = self::WORK . "\0" . self::HEADER . "@@ invalid coordinates @@\n+new\n";
-        $stream = new DiffStream(true, false);
+        $stream = new DiffStream(true, false, true);
         $stream->push($bytes);
         $rows = $stream->finish();
         self::assertNotNull($rows);
@@ -308,7 +323,7 @@ final class DiffStreamTest extends TestCase
     /** @return list<DiffRecord>|null */
     private static function patch(string $bytes): ?array
     {
-        $stream = new DiffStream(true, true);
+        $stream = new DiffStream(true, true, true);
         foreach (str_split($bytes, 7) as $chunk) {
             $stream->push($chunk);
         }

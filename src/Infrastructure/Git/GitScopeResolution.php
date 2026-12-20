@@ -12,7 +12,7 @@ use Qualimetrix\Reporting\FindingProjection\Contract\GitScopeRequest;
 /**
  * Result of resolving git scope from CLI input.
  *
- * Contains the resolved paths, frozen projection request, scope references and the
+ * Contains the resolved paths, frozen projection request and the
  * explicit project root.
  *
  * The explicit {@see $projectRoot} replaces the previous indirection through
@@ -30,7 +30,6 @@ final readonly class GitScopeResolution
     public function __construct(
         public array $paths,
         ?GitComparison $comparison,
-        public ?GitScope $reportScope,
         public AbsolutePath $projectRoot,
     ) {
         $this->request = $comparison?->request($projectRoot);

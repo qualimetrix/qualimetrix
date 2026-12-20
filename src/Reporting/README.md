@@ -57,7 +57,6 @@ Reporting/
 │   ├── Report/
 │   │   ├── Report.php
 │   │   ├── ReportHealth.php
-│   │   ├── ReportSelection.php
 │   │   └── ReportProjectScope.php
 │   ├── OutputFormat.php
 │   └── OutputFormatResolverInterface.php
@@ -176,6 +175,7 @@ Reporting/
 │   ├── FormattedReport.php
 │   ├── PublicationKind.php
 │   └── PublishedUtf8.php
+├── ReportSelection.php
 └── ReportBuilder.php
 ```
 

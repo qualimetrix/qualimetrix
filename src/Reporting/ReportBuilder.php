@@ -15,7 +15,6 @@ use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation;
 use Qualimetrix\Reporting\Contract\Report\Report;
 use Qualimetrix\Reporting\Contract\Report\ReportProjectScope;
-use Qualimetrix\Reporting\Contract\Report\ReportSelection;
 use Qualimetrix\Reporting\Coverage\ReportCoverage;
 use Qualimetrix\Reporting\DrillDown\OutOfScopeFindings;
 use Qualimetrix\Reporting\FindingProjection\Contract\ChangedSites;
@@ -177,7 +176,7 @@ final class ReportBuilder
 
     /**
      * Attaches what the `suppressed` format publishes. Left unset on every
-     * ordinary run — see {@see Report::$suppressionComposition}.
+     * ordinary run — see {@see ReportSelection::$suppressionComposition}.
      */
     public function suppressionComposition(SuppressionComposition $composition): self
     {
@@ -188,7 +187,7 @@ final class ReportBuilder
 
     /**
      * Records what a drill-down selection left out of the findings added here —
-     * see {@see Report::$outOfScope}.
+     * see {@see ReportSelection::$outOfScope}.
      */
     public function outOfScope(OutOfScopeFindings $outOfScope): self
     {

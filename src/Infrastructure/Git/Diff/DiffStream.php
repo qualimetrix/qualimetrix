@@ -19,6 +19,7 @@ final class DiffStream
     public function __construct(
         private readonly bool $patch,
         private readonly bool $collectLines,
+        private readonly bool $workingTree = false,
     ) {
         $this->raw = new RawListing();
     }
@@ -88,6 +89,11 @@ final class DiffStream
 
         $records = $this->raw->finish();
         if (!$this->patch || $records === null || $records === [] || $this->raw->width === null) {
+            return false;
+        }
+
+        // Only a working-tree diff may derive a missing destination ID from the patch.
+        if (!$this->workingTree && array_any($records, static fn(DiffRecord $row): bool => $row->right !== null && $row->right->id === null)) {
             return false;
         }
 

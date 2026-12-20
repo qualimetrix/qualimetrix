@@ -37,7 +37,7 @@ final readonly class CheckScopeResolver
                 lines: \in_array($format, ['summary', 'text', 'json'], true),
             ),
         );
-        $measurement = $scope->reportScope === null ? $configuration->projectScope : ($configuration->projectScope)->narrowTo($scope->paths);
+        $measurement = $scope->request === null ? $configuration->projectScope : ($configuration->projectScope)->narrowTo($scope->paths);
         $warnings = $this->scopeWarningChecker->describe($measurement->uncoveredRoots, $measurement->universe->prunedTargets);
         $this->pathValidator->validate(
             $scope->paths,

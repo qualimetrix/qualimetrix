@@ -49,9 +49,13 @@ final class GitClient
      */
     public function getRoot(): AbsolutePath
     {
-        // Only the terminator is stripped: `trim()` would also eat a trailing
-        // space, and a directory is allowed to end in one.
-        return AbsolutePath::fromString(rtrim($this->exec(['git', 'rev-parse', '--show-toplevel']), "\r\n"));
+        // The directory name itself may end in CR or LF.
+        $root = $this->exec(['git', 'rev-parse', '--show-toplevel']);
+        if (!str_ends_with($root, "\n") || !str_starts_with($root, '/')) {
+            throw new RuntimeException('Git did not return an absolute checkout path terminated by LF.');
+        }
+
+        return AbsolutePath::fromString(substr($root, 0, -1));
     }
 
     /**

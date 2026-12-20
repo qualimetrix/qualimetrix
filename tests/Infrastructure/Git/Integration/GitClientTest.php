@@ -67,6 +67,17 @@ final class GitClientTest extends TestCase
     }
 
     #[Test]
+    public function itPreservesLineBreaksAtTheEndOfTheCheckoutName(): void
+    {
+        $name = $this->repoRoot . "\r\n";
+        self::assertTrue(rename($this->repoRoot, $name));
+        $this->repoRoot = $name;
+        $this->initGitRepo();
+        $client = new GitClient(AbsolutePath::fromString($name));
+        self::assertSame($name, $client->getRoot()->value());
+    }
+
+    #[Test]
     public function itGetsStagedFiles(): void
     {
         $this->initGitRepo();
