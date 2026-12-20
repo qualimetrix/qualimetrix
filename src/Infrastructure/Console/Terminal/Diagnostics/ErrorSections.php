@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\Terminal\Diagnostics;
 
 use Closure;
+use LogicException;
+use Qualimetrix\Infrastructure\Console\Refusal\AnswerChannel;
 use Qualimetrix\Infrastructure\Console\Terminal\Glyphs\GlyphConsoleSection;
 use Qualimetrix\Reporting\Formatter\Prose\GlyphMode;
-use Symfony\Component\Console\Output\ConsoleOutputInterface;
 use Symfony\Component\Console\Output\ConsoleSectionOutput;
 use Symfony\Component\Console\Output\NullOutput;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -18,11 +19,13 @@ final class ErrorSections
 {
     /** @var array<int, ConsoleSectionOutput> */
     private array $sections = [];
-    private ?OutputInterface $boundTo = null;
+    private ?AnswerChannel $boundTo = null;
     private OutputInterface $diagnostics;
     private ?StreamOutput $sectionable = null;
     private ?ConsoleSectionOutput $progress = null;
     private bool $blocked = false;
+    private bool $reserved = false;
+    private bool $terminal = false;
     private bool $separateOnly = false;
     private int $generation = 0;
     private ?Closure $recheck = null;
@@ -53,6 +56,8 @@ final class ErrorSections
         $this->recheck = $recheck;
         if ($recheck === null) {
             $this->blocked = false;
+            $this->reserved = false;
+            $this->terminal = false;
             $this->separateOnly = false;
         }
     }
@@ -61,6 +66,20 @@ final class ErrorSections
     {
         $this->blocked = true;
         $this->reset();
+    }
+
+    public function reserveForAnswer(): void
+    {
+        if (!$this->terminal && !$this->reserved) {
+            $this->reserved = true;
+            $this->reset();
+        }
+    }
+
+    public function beginTerminalFailure(): void
+    {
+        $this->terminal = true;
+        $this->reserved = false;
     }
 
     public function requireSeparateWriter(): void
@@ -95,7 +114,7 @@ final class ErrorSections
 
     public function boundWriter(OutputInterface $fallback): OutputInterface
     {
-        if ($this->hasWriter() || $this->blocked || $this->separateOnly) {
+        if ($this->hasWriter() || $this->blocked || $this->reserved || $this->separateOnly) {
             return $this->diagnostics;
         }
 
@@ -119,18 +138,17 @@ final class ErrorSections
 
     private function bind(OutputInterface $output): void
     {
-        $this->recheck?->__invoke();
-        if ($this->blocked || $this->boundTo === $output) {
+        $channels = AnswerChannel::observe($output);
+        $this->recheck?->__invoke($channels);
+        if ($this->blocked || $this->reserved || ($this->boundTo !== null && $channels->sameDiagnostics($this->boundTo))) {
             return;
         }
         $this->reset();
-        $this->boundTo = $output;
-        if (!$output instanceof ConsoleOutputInterface) {
-            $this->sectionable = null;
-            $this->diagnostics = new NullOutput();
+        $this->boundTo = $channels;
+        $error = $channels->error;
+        if ($error === null) {
             return;
         }
-        $error = $output->getErrorOutput();
         if (!$error instanceof StreamOutput || $error instanceof ConsoleSectionOutput) {
             $this->sectionable = null;
             $this->diagnostics = $error;
@@ -143,7 +161,7 @@ final class ErrorSections
     private function sectionOn(StreamOutput $error): ConsoleSectionOutput
     {
         return new GlyphConsoleSection(
-            $error->getStream(),
+            $this->boundTo->diagnosticStream ?? throw new LogicException('Missing diagnostic stream.'),
             $this->sections,
             $error->getVerbosity(),
             $error->isDecorated(),

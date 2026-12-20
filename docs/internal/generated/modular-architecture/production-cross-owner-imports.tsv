@@ -3150,6 +3150,7 @@ Qualimetrix\Infrastructure\Console\RunSetup\RuntimeConfigurator	Infrastructure.C
 Qualimetrix\Infrastructure\Console\RunSetup\RuntimeConfigurator	Infrastructure.Console	Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration	Analysis.Finding	contract
 Qualimetrix\Infrastructure\Console\RunSetup\RuntimeConfigurator	Infrastructure.Console	Qualimetrix\Infrastructure\Cache\CacheFactory	Infrastructure.Cache	contract
 Qualimetrix\Infrastructure\Console\RunSetup\RuntimeConfigurator	Infrastructure.Console	Qualimetrix\Infrastructure\Parallel\Contract\ParallelConfigurationStoreInterface	Infrastructure.Parallel	contract
+Qualimetrix\Infrastructure\Console\RunTarget\ClaimedTargets	Infrastructure.Console	Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Console\RunTarget\ClaimedTargets	Infrastructure.Console	Qualimetrix\Core\FileTarget\FileTargetFailure	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Console\RunTarget\ClaimedTargets	Infrastructure.Console	Qualimetrix\Core\FileTarget\Publication\HeldTarget	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Console\RunTarget\ClaimedTargets	Infrastructure.Console	Qualimetrix\Core\FileTarget\Publication\PreparedTarget	Core.FileTarget	contract
@@ -3160,7 +3161,6 @@ Qualimetrix\Infrastructure\Console\RunTarget\DocumentPublication	Infrastructure.
 Qualimetrix\Infrastructure\Console\RunTarget\DocumentPublication	Infrastructure.Console	Qualimetrix\Core\FileTarget\TargetKind	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Console\RunTarget\ProcessStreams	Infrastructure.Console	Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Console\RunTarget\RunInputs	Infrastructure.Console	Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	contract
-Qualimetrix\Infrastructure\Console\RunTarget\RunInputs	Infrastructure.Console	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Infrastructure\Console\RunTarget\RunTargetClaimLifecycle	Infrastructure.Console	Qualimetrix\Core\FileTarget\FileTargetFailure	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Console\RunTarget\RunTargetClaimLifecycle	Infrastructure.Console	Qualimetrix\Infrastructure\Logging\Contract\LoggerFactoryInterface	Infrastructure.Logging	contract
 Qualimetrix\Infrastructure\Console\RunTarget\RunTargetSession	Infrastructure.Console	Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	contract
@@ -3176,6 +3176,7 @@ Qualimetrix\Infrastructure\Console\RunTarget\TargetAccess	Infrastructure.Console
 Qualimetrix\Infrastructure\Console\RunTarget\TargetAccess	Infrastructure.Console	Qualimetrix\Core\FileTarget\Resolution\TargetPath	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Console\RunTarget\TargetAccess	Infrastructure.Console	Qualimetrix\Core\FileTarget\TargetKind	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Console\RunTarget\TargetCollisions	Infrastructure.Console	Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	contract
+Qualimetrix\Infrastructure\Console\RunTarget\TargetCollisions	Infrastructure.Console	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Infrastructure\Console\RunTarget\TargetIdentity	Infrastructure.Console	Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Console\RunTarget\TargetIdentity	Infrastructure.Console	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Infrastructure\Console\RuntimePolicy\ExitCodeResolver	Infrastructure.Console	Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclarationRegistryInterface	Analysis.Finding	contract

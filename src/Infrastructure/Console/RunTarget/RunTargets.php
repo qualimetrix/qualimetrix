@@ -30,7 +30,7 @@ final class RunTargets
     public function __construct(LoggerFactoryInterface $loggerFactory, private readonly OutOfMemoryHint $memoryHint)
     {
         $this->claims = new RunTargetClaimLifecycle($loggerFactory, $memoryHint);
-        $this->inputs = new RunInputs($memoryHint->suppressEnvelope(...), $memoryHint->suppressDiagnostics(...));
+        $this->inputs = new RunInputs($memoryHint);
     }
 
     /**
@@ -41,7 +41,7 @@ final class RunTargets
      */
     public function bindChannels(OutputInterface $output, Closure $bind, Closure $notify): Closure
     {
-        $this->inputs = new RunInputs($this->memoryHint->suppressEnvelope(...), $this->memoryHint->suppressDiagnostics(...), $output);
+        $this->inputs = new RunInputs($this->memoryHint, $output);
         $this->inSession = true;
         $this->claims->onIrreversible($notify);
 
@@ -55,6 +55,11 @@ final class RunTargets
         } catch (FileTargetFailure $failure) {
             throw FileTargetRefusal::forOption($subject, $failure);
         }
+    }
+
+    public function observeReport(mixed $spelling): void
+    {
+        $this->inputs->observeReport($spelling);
     }
 
     public function judge(string $subject, string $spelling): void
@@ -146,10 +151,10 @@ final class RunTargets
                 TargetAccess::identities($this->judged),
                 $this->reportOnStandardOutput ? ProcessStreams::identity(1) : null,
             );
-            $this->claims->claim($this->judged, $this->reportOnStandardOutput, $this->inputs);
+            $this->claims->claim($this->judged, $this->reportOnStandardOutput);
             $this->protectInputs($inputFileReadAs);
             $this->protectTargets();
-            $this->claims->attachLogTarget();
+            $this->claims->enablePublication($this->judged, $this->reportOnStandardOutput, $this->inputs);
         } catch (Throwable $failure) {
             if (!$this->inSession) {
                 $this->abandon();
@@ -179,14 +184,10 @@ final class RunTargets
         $this->claims->writeStandardOutput($output, $chunks);
     }
 
-    public function beginStandardOutput(): void
-    {
-        $this->claims->beginStandardOutput();
-    }
-
     public function beginCleanup(): void
     {
         $this->claims->beginCleanup();
+        $this->memoryHint->channels()?->freeze();
     }
 
     public function settle(): void
@@ -200,7 +201,7 @@ final class RunTargets
             $this->claims->abandon();
         } finally {
             $this->judged = [];
-            $this->inputs = new RunInputs($this->memoryHint->suppressEnvelope(...), $this->memoryHint->suppressDiagnostics(...));
+            $this->inputs = new RunInputs($this->memoryHint);
             $this->inSession = false;
             $this->claimed = false;
             $this->reportOnStandardOutput = false;

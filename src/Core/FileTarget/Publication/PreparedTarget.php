@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Core\FileTarget\Publication;
 
+use Qualimetrix\Core\FileTarget\FileIdentity;
 use Qualimetrix\Core\FileTarget\Resolution\ResolvedTarget;
 use Qualimetrix\Core\FileTarget\TemporarySibling;
 
@@ -36,6 +37,11 @@ final class PreparedTarget
     public function siblingPath(): string
     {
         return $this->temporary->path()->value();
+    }
+
+    public function siblingIdentity(): FileIdentity
+    {
+        return $this->replacement->siblingIdentity();
     }
 
     /** @param ?callable(): void $beforePublish */

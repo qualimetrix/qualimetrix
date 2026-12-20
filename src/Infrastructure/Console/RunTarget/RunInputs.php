@@ -6,9 +6,9 @@ namespace Qualimetrix\Infrastructure\Console\RunTarget;
 
 use Closure;
 use Qualimetrix\Core\FileTarget\FileIdentity;
-use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Console\Refusal\AnswerChannel;
 use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
+use Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /** Protects known inputs before any fallible source discovery. */
@@ -22,19 +22,37 @@ final class RunInputs
     private ?TargetIdentity $report = null;
     private bool $stdout = false;
 
-    /**
-     * @param Closure(): void $disableAnswer
-     * @param Closure(): void $disableDiagnostics
-     */
     public function __construct(
-        private readonly Closure $disableAnswer,
-        private readonly Closure $disableDiagnostics,
+        private readonly OutOfMemoryHint $channels,
         public readonly ?OutputInterface $output = null,
     ) {}
 
+    /** Protect an existing report before configuration can refuse the invocation. */
+    public function observeReport(mixed $spelling): void
+    {
+        $target = TargetAccess::observe($spelling);
+        if ($target !== null) {
+            $this->reportOn($target);
+        }
+    }
+
+    /** @param resource $stream */
+    public function checkStream(mixed $stream): AnswerChannel
+    {
+        $channels = AnswerChannel::observe($this->output, $stream);
+        $this->assertAnswerAvailable($this->recheck($channels));
+
+        return $channels;
+    }
+
+    public function commitStandardOutput(AnswerChannel $channels): void
+    {
+        $this->channels->channels()?->commit($channels);
+    }
+
     public function snapshot(): AnswerChannel
     {
-        return new AnswerChannel($this->output, ProcessStreams::identity(1), ProcessStreams::identity(2));
+        return AnswerChannel::observe($this->output);
     }
 
     public function reportOn(?TargetIdentity $target): void
@@ -46,11 +64,17 @@ final class RunInputs
 
     private function protectReport(AnswerChannel $channels): void
     {
-        if ($this->report !== null && $channels->carriesDiagnostics(TargetCollisions::identityOf($this->report))) {
-            ($this->disableDiagnostics)();
+        if ($this->report !== null) {
+            $identity = TargetCollisions::identityOf($this->report);
+            if ($channels->carriesDiagnostics($identity)) {
+                $this->channels->suppressDiagnostics();
+            }
+            if ($this->report->descriptor === null && $identity?->isRegularFile() === true && $channels->carriesAnswer($identity)) {
+                $this->channels->suppressEnvelope();
+            }
         }
         if ($this->stdout && $channels->sharedNonInteractive()) {
-            ($this->disableDiagnostics)();
+            $this->channels->channels()?->reserveDiagnostics();
         }
     }
 
@@ -65,12 +89,13 @@ final class RunInputs
         return $this->recheck();
     }
 
-    public function recheck(): ?string
+    public function recheck(?AnswerChannel $channels = null): ?string
     {
-        $channels = $this->snapshot();
+        $channels ??= $this->snapshot();
         $this->protectReport($channels);
         $document = $this->document;
         if ($document === null) {
+            $this->channels->channels()?->verified($channels);
             return null;
         }
         $read = $this->inspect($channels, fn(?FileIdentity $id): ?string => $this->readAs($id, $document));
@@ -83,6 +108,8 @@ final class RunInputs
             $this->resolved = $resolved;
             $read ??= $source;
         }
+
+        $this->channels->channels()?->verified($channels);
 
         return $read;
     }
@@ -99,10 +126,10 @@ final class RunInputs
     {
         $read = $channels->answerInput($lookup);
         if ($read !== null || $channels->stdout === null) {
-            ($this->disableAnswer)();
+            $this->channels->suppressEnvelope();
         }
         if ($channels->diagnosticIsInput($lookup)) {
-            ($this->disableDiagnostics)();
+            $this->channels->suppressDiagnostics();
         }
 
         return $read;
@@ -114,29 +141,6 @@ final class RunInputs
         foreach ($inputs as $subject => $spelling) {
             $this->inputs[$subject] = TargetAccess::input($spelling);
         }
-    }
-
-    /**
-     * @param array<string, TargetIdentity> $judged
-     * @param array<string, string> $siblings
-     */
-    public static function assertCacheClearSafe(array $judged, array $siblings, string $directory): void
-    {
-        if (!is_dir($directory)) {
-            return;
-        }
-        $root = AbsolutePath::fromString($directory)->canonicalize()->value();
-        foreach ($judged as $subject => $target) {
-            $sibling = $siblings[$subject] ?? null;
-            if (self::within($target->path?->value(), $root) || self::within($sibling, $root)) {
-                throw EnvironmentRefusal::aboutFile($target->spelling, 'clear cache', 'cache directory contains a claimed output target');
-            }
-        }
-    }
-
-    private static function within(?string $path, string $root): bool
-    {
-        return $path !== null && str_starts_with(rtrim($path, '/') . '/', rtrim($root, '/') . '/');
     }
 
     /** @param Closure(?FileIdentity): ?string $lookup */

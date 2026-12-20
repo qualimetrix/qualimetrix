@@ -12,6 +12,7 @@ use Qualimetrix\Infrastructure\Console\Refusal\FileTargetRefusal;
 use Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint;
 use Qualimetrix\Infrastructure\Logging\Contract\LoggerFactoryInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use Throwable;
 
 /**
  * Owns claimed targets and interruption cleanup for one console run.
@@ -42,7 +43,7 @@ final class RunTargetClaimLifecycle
     }
 
     /** @param array<string, ResolvedTarget> $judged */
-    public function claim(array $judged, bool $hasStandardOutputReport, RunInputs $inputs): void
+    public function claim(array $judged, bool $hasStandardOutputReport): void
     {
         $this->released = false;
         $this->lastSignal = null;
@@ -51,6 +52,13 @@ final class RunTargetClaimLifecycle
             fn(): bool => $this->targets->outputAttempted(),
         );
         $this->signals = StagedSignalGuard::start();
+        $this->targets->claim($judged, $hasStandardOutputReport);
+    }
+
+    /** @param array<string, ResolvedTarget> $judged */
+    public function enablePublication(array $judged, bool $hasStandardOutputReport, RunInputs $inputs): void
+    {
+        $this->attachLogTarget();
         $subjects = array_fill_keys(array_keys($judged), true);
         if ($hasStandardOutputReport) {
             $subjects['stdout'] = true;
@@ -60,16 +68,11 @@ final class RunTargetClaimLifecycle
             $this->signals,
             $this->irreversible ?? $this->memoryHint->suppressEnvelope(...),
             $inputs,
-        );
-        $this->targets->claim($judged);
-        TargetCollisions::assertAfterClaim(
-            $this->targets->identities(),
-            TargetAccess::identities($judged),
-            $hasStandardOutputReport ? ProcessStreams::identity(1) : null,
+            $this->targets,
         );
     }
 
-    public function attachLogTarget(): void
+    private function attachLogTarget(): void
     {
         $log = $this->targets->log();
         if ($log === null) {
@@ -78,13 +81,6 @@ final class RunTargetClaimLifecycle
         $this->loggerFactory->attachFileTarget($log);
         $log->markAttached();
         $this->settle();
-    }
-
-    public function beginStandardOutput(): void
-    {
-        if ($this->publication !== null || $this->irreversible !== null) {
-            $this->active()->beginStandardOutput();
-        }
     }
 
     private function active(): DocumentPublication
@@ -137,7 +133,11 @@ final class RunTargetClaimLifecycle
         $this->beginCleanup();
         try {
             $failure = $this->targets->release();
-            $this->loggerFactory->reset();
+            try {
+                $this->loggerFactory->reset();
+            } catch (Throwable $reset) {
+                $failure ??= $reset;
+            }
         } finally {
             $this->finishClaim();
         }
@@ -164,7 +164,7 @@ final class RunTargetClaimLifecycle
     /** @param array<string, ResolvedTarget> $judged */
     public function assertCacheClearSafe(array $judged, string $directory): void
     {
-        RunInputs::assertCacheClearSafe(TargetAccess::identities($judged), $this->targets->siblings($judged), $directory);
+        TargetCollisions::assertCacheClearSafe(TargetAccess::identities($judged), $this->targets->siblings($judged), $directory);
     }
 
     public function interruptedSignal(): ?int

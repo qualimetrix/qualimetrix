@@ -12007,7 +12007,8 @@ Available tests:
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itRefusesAnAppearedNameWithoutOverwritingIt
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itRefusesChangedExposureEvenWhenAllIdentitiesStillMatch
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itReplacesOnlyTheTrustedReferentOnceAfterTheGeneratorFinishes
- - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itRetainsTheWriteFailureWhenImmediateReplacementCannotRemoveItsSibling
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itRetainsTheWriteFailureWhenImmediateReplacementCannotRemoveItsSibling"inspection"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itRetainsTheWriteFailureWhenImmediateReplacementCannotRemoveItsSibling"unlink"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itStopsBeforeModeLookupWhenMembershipReleasesTheSibling
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itUsesAFixedLengthTemporaryNameBesideALongTargetName
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itCannotAcquireAfterPendingRelease
@@ -12042,6 +12043,7 @@ Available tests:
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\StagedReplacementTest::itRejectsChangedOrIndirectNamesBeforeTheLastCancellationCheck"parent"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\StagedReplacementTest::itRejectsChangedOrIndirectNamesBeforeTheLastCancellationCheck"sibling"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\StagedReplacementTest::itRejectsInheritedClaimsIncludingForkOnGeneratorExhaustionAndCallbackReturn
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\StagedReplacementTest::itRequiresPositiveCleanupEvidenceAndTracksTheLiveDescriptorUntilDiscard
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\StagedReplacementTest::itRetainsTheOriginalParentAcrossANameCollision
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\StagedReplacementTest::itSeparatesHandoffFailureDefiniteFailureUncertainCommitAndCleanupFailure
  - Qualimetrix\Tests\Core\FileTarget\Unit\Resolution\EntryControlTest::itConservativelyExposesAnUnverifiedGroup
@@ -13850,6 +13852,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RuleSelectorHelpGrammarTest::itRefusesABareGroupNameAndNamesTheStarSpelling"suppression"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsANamedReportAvailableWhenBothStandardStreamsAreAnInput
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsBothChannelsSilentOnMergedInputCollision
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsMergedDiagnosticsAvailableForTextRefusalsAndIndependentReports
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsTheRefusalAndVerboseDiagnosticsOffRedirectedInputs"/dev/fd/1 over Alias.php"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsTheRefusalAndVerboseDiagnosticsOffRedirectedInputs"/dev/fd/1 over composer.json"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsTheRefusalAndVerboseDiagnosticsOffRedirectedInputs"/dev/fd/1 over qmx.yaml"
@@ -13864,6 +13867,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsTheRefusalAndVerboseDiagnosticsOffRedirectedInputs"php://stdout over src/Source.php"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsTheRefusalAndVerboseDiagnosticsOffRedirectedInputs"stderr over source"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsTheRefusalAndVerboseDiagnosticsOffRedirectedInputs"third descriptor over source"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsAnExistingReportBeforeFindingResolutionAndGraphValidation
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"Finding before Check runtime"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"check discovery"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"check invalid path"
@@ -14137,6 +14141,8 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\AuthoredRuleOptionWritesTest::itReadsBoundProgrammaticInputWithoutInventingAliasHistory
  - Qualimetrix\Tests\Infrastructure\Console\Unit\AuthoredRuleOptionWritesTest::itStopsAtTerminatorAndSkipsValuesOfOtherOptions
  - Qualimetrix\Tests\Infrastructure\Console\Unit\AuthoredRuleOptionWritesTest::itUsesTheSameRawOccurrencePathForStringInput
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Baseline\BaselineCommandTest::itHonoursAnInterruptionDuringFailedDiscardAndRestoresSignalHandling
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Baseline\BaselineCommandTest::itPreservesTheActionFailureUnlessCleanupIsTheOnlyFailure
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Baseline\ChannelRename\ChannelRenameReporterTest::itCountsTheDeclaredRowsInJson
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Baseline\ChannelRename\ChannelRenameReporterTest::itKeepsTheMatchedNothingSentenceForAMapWithDeclaredRows
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Baseline\ChannelRename\ChannelRenameReporterTest::itPublishesTheTwoMapsAsObjectsEvenWhenEmpty
@@ -14489,11 +14495,13 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itNeverRetriesABrokenFirstWriteAndReopensTheNextInvocation
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itPreservesTheOldReportUntilCommitAndNeverAppendsAFailureAfterCommit
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itPropagatesAnExplicitPublicationMarkerAcrossPresenters
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itProtectsAnAnswerWhenDiagnosticsMoveOntoItDuringFinalization
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRechecksTheAnswerWhenTheProducerChangesItsStream
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRemovesAnUnpublishedReportOnSignal"Amp SIGINT"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRemovesAnUnpublishedReportOnSignal"Amp SIGTERM"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRemovesAnUnpublishedReportOnSignal"sequential SIGINT"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRemovesAnUnpublishedReportOnSignal"sequential SIGTERM"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itReservesMergedOutputForTheDominantFailureUntilPublication
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRoutesFailuresAroundTheFirstNonemptyChunk"before first byte"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRoutesFailuresAroundTheFirstNonemptyChunk"last byte then cleanup"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRoutesFailuresAroundTheFirstNonemptyChunk"second chunk and cleanup"
@@ -14501,6 +14509,8 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRoutesFailuresAroundTheFirstNonemptyChunk"successful empty response then cleanup"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itAcceptsAReadOnlyBaselineAndRetainsItsIdentityForClaim
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itAcceptsAnAbsoluteFileUrlAndRefusesAClosedDescriptor
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itCannotPublishAfterCatchingALogAttachmentFailureInsideTheSession
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itChecksAndWritesTheSameBorrowedStreamAfterEachProducerResumption
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itChecksTheSiblingIndependentlyOfAPathPrefixNeighbour
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itComparesHeldIdentitiesFirstAndKeepsAbsentDestinationsAndMatchingSiblings
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itCompletesANonBlockingStandardOutputToASlowReader
@@ -14513,6 +14523,10 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itKeepsAnAttachedLogNameWhenNoRecordsWereWritten
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itPreservesAForeignSignalHandlerAndPublishesAFile
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itPreservesAPendingEventLoopSignalWatcherAndPublishesAFile
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itPreservesTheFirstReleaseFailureWhenLoggerResetAlsoFails
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itProtectsBothProfileIdentitiesAfterPublication"new profile"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itProtectsBothProfileIdentitiesAfterPublication"original hard link"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itProtectsBothProfileIdentitiesAfterPublication"overwritten profile"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itPublishesAReportWithoutChangingItsExistingHardLink
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itPublishesRegularTargetsWithoutPcntl
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itRefusesALinkThatCannotNameACreatableFile"directory suffix"
@@ -14524,6 +14538,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itRefusesAReadOnlyDescriptorBeforeChangingItsFile
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itRefusesAnExistingReadOnlyTargetBeforeChangingItsBytes
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itRefusesDifferentNamesOfOneInodeBeforeClaimingEither
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itRefusesDirectOutputOnAnAliasOfANewlyClaimedLog
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itRefusesMissingParentsAndDirectoriesBeforeClaim
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itRefusesTwoUnknownDescriptorIdentitiesAfterClaim
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itReleasesBothKindsOfClaimAfterRepeatedPreparationFailures

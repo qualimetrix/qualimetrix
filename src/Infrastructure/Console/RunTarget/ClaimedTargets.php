@@ -23,8 +23,10 @@ final class ClaimedTargets
     /** @var array<string, PreparedTarget> */
     private array $prepared = [];
 
+    private ?FileIdentity $checkedStandardOutput = null;
+
     /** @param array<string, ResolvedTarget> $judged */
-    public function claim(array $judged): void
+    public function claim(array $judged, bool $hasStandardOutputReport = false): void
     {
         foreach ($judged as $subject => $target) {
             try {
@@ -37,6 +39,8 @@ final class ClaimedTargets
                 throw FileTargetRefusal::forOption($subject, $failure);
             }
         }
+        $this->checkedStandardOutput = $hasStandardOutputReport ? ProcessStreams::identity(1) : null;
+        TargetCollisions::assertAfterClaim($this->identities(), TargetAccess::identities($judged), $this->checkedStandardOutput);
     }
 
     public function document(string $subject): PreparedTarget|HeldTarget
@@ -65,6 +69,26 @@ final class ClaimedTargets
         }
     }
 
+    public function collidingSubject(FileIdentity $identity): ?string
+    {
+        foreach ($this->prepared as $subject => $target) {
+            if (TargetCollisions::overlaps($identity, $target->target()->identity) || $identity->sameAs($target->siblingIdentity())) {
+                return $subject;
+            }
+        }
+        // Claim already applied the explicit descriptor and terminal policy to this exact stdout.
+        if (TargetCollisions::overlaps($identity, $this->checkedStandardOutput)) {
+            return null;
+        }
+        foreach ($this->held as $subject => $target) {
+            if ($identity->sameAs($target->identity())) {
+                return $subject;
+            }
+        }
+
+        return null;
+    }
+
     /**
      * @param array<string, ResolvedTarget> $judged
      *
@@ -84,6 +108,7 @@ final class ClaimedTargets
 
     public function release(): ?Throwable
     {
+        $this->checkedStandardOutput = null;
         $failure = self::releaseAll($this->prepared, static fn(PreparedTarget $target) => $target->discard());
         $this->prepared = [];
         $heldFailure = self::releaseAll($this->held, static fn(HeldTarget $target) => $target->release());

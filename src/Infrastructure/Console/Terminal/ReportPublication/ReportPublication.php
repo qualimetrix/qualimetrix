@@ -62,8 +62,7 @@ final readonly class ReportPublication
             );
         }
 
-        $runTargets->beginStandardOutput();
-        OutputHelper::write($output, $formattedOutput->body);
+        $runTargets->writeStandardOutput($output, [$formattedOutput->body]);
     }
 
     private function isOutputTty(OutputInterface $output): bool

@@ -5,11 +5,35 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\RunTarget;
 
 use Qualimetrix\Core\FileTarget\FileIdentity;
+use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
 
 /** Identity and name collisions among the targets of one console run. */
 final class TargetCollisions
 {
+    /**
+     * @param array<string, TargetIdentity> $judged
+     * @param array<string, string> $siblings
+     */
+    public static function assertCacheClearSafe(array $judged, array $siblings, string $directory): void
+    {
+        if (!is_dir($directory)) {
+            return;
+        }
+        $root = AbsolutePath::fromString($directory)->canonicalize()->value();
+        foreach ($judged as $subject => $target) {
+            $sibling = $siblings[$subject] ?? null;
+            if (self::within($target->path?->value(), $root) || self::within($sibling, $root)) {
+                throw EnvironmentRefusal::aboutFile($target->spelling, 'clear cache', 'cache directory contains a claimed output target');
+            }
+        }
+    }
+
+    private static function within(?string $path, string $root): bool
+    {
+        return $path !== null && str_starts_with(rtrim($path, '/') . '/', rtrim($root, '/') . '/');
+    }
+
     public static function overlaps(?FileIdentity $identity, ?FileIdentity $other): bool
     {
         return $identity !== null && $other !== null && $identity->sameAs($other);

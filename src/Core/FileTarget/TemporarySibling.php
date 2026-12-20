@@ -15,6 +15,8 @@ final class TemporarySibling
     private mixed $handle;
 
     private bool $reserved = false;
+    private bool $replacement = false;
+    private bool $consumed = false;
 
     /** @param resource $handle */
     private function __construct(
@@ -23,6 +25,15 @@ final class TemporarySibling
         private readonly int $ownerPid,
     ) {
         $this->handle = $handle;
+        if (!$identity->matchesName($handle)) {
+            $path = $identity->path->value();
+            try {
+                $this->cleanupLinkedReferent($path);
+            } finally {
+                $this->discard();
+            }
+            throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $path, 'temporary file identity changed while opening');
+        }
     }
 
     private function __clone() {}
@@ -49,12 +60,12 @@ final class TemporarySibling
                 umask($previousMask);
             }
             if ($handle !== false) {
-                return self::verifyCreated(new SiblingIdentity($path, $parent), $handle, $ownerPid);
+                return new self(new SiblingIdentity($path, $parent), $handle, $ownerPid);
             }
             clearstatcache(true, $path->value());
             [$named] = NativeCall::attempt(static fn() => lstat($path->value()));
             if ($named === false) {
-                throw new FileTargetFailure(FileTargetFailureKind::Unopenable, $path->value(), 'cannot create a temporary file', $openWarning ?? 'unknown error');
+                throw new FileTargetFailure(FileTargetFailureKind::Unopenable, $path->value(), 'cannot create a temporary file', self::detail($openWarning));
             }
         }
 
@@ -66,26 +77,21 @@ final class TemporarySibling
         return preg_match('/^\.qmx-[0-9a-f]{12}$/D', $name) === 1;
     }
 
-    /** @param resource $handle */
-    private static function verifyCreated(SiblingIdentity $identity, mixed $handle, int $ownerPid): self
-    {
-        $temporary = new self($identity, $handle, $ownerPid);
-        if (!$identity->matchesName($handle)) {
-            $path = $identity->path;
-            try {
-                $temporary->cleanupLinkedReferent($path->value());
-            } finally {
-                $temporary->discard();
-            }
-            throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $path->value(), 'temporary file identity changed while opening');
-        }
-
-        return $temporary;
-    }
-
     public function path(): AbsolutePath
     {
         return $this->identity->path;
+    }
+
+    /** @internal */
+    public function trackReplacement(): void
+    {
+        $this->replacement = true;
+    }
+
+    /** @internal A successful rename ends cleanup authority over this name. */
+    public function consumeName(): void
+    {
+        $this->consumed = true;
     }
 
     /** @internal */
@@ -111,7 +117,7 @@ final class TemporarySibling
     public function verifyName(string $name, int $size, ?int $mode, string $spelling): void
     {
         $this->assertOwner($spelling);
-        if (!$this->identity->sameParent($name)) {
+        if ($this->identity->sameParent($name) !== true) {
             throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $spelling, 'replacement directory changed');
         }
         if (!$this->identity->matchesReplacement($this->handle(), $name, $size, $mode)) {
@@ -128,7 +134,7 @@ final class TemporarySibling
         $this->handle = $this->openReader($path);
         [$closed, $warning] = NativeCall::attempt(static fn() => fclose($writer));
         if (!$closed || $warning !== null) {
-            throw new FileTargetFailure(FileTargetFailureKind::PartialWrite, $path, 'cannot close staged writer', $warning ?? 'unknown error');
+            throw new FileTargetFailure(FileTargetFailureKind::PartialWrite, $path, 'cannot close staged writer', self::detail($warning));
         }
     }
 
@@ -142,7 +148,7 @@ final class TemporarySibling
         $this->verifyName($path, $stat['size'], 0600, $path);
         [$reader, $warning] = NativeCall::attempt(static fn() => fopen($path, 're'));
         if ($reader === false) {
-            throw new FileTargetFailure(FileTargetFailureKind::Unopenable, $path, 'cannot open staged reader', $warning ?? 'unknown error');
+            throw new FileTargetFailure(FileTargetFailureKind::Unopenable, $path, 'cannot open staged reader', self::detail($warning));
         }
         try {
             $this->verifyName($path, $stat['size'], 0600, $path);
@@ -186,7 +192,7 @@ final class TemporarySibling
         if ($referent !== null) {
             [$removed, $warning] = NativeCall::attempt(static fn() => unlink($referent));
             if (!$removed) {
-                throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $linkedName, 'cannot remove a referent created through a symbolic link', $warning ?? 'unknown error');
+                throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $linkedName, 'cannot remove a referent created through a symbolic link', self::detail($warning));
             }
         }
     }
@@ -198,25 +204,40 @@ final class TemporarySibling
         }
         $handle = $this->takeHandle();
         try {
-            if ($this->ownerPid !== getmypid()) {
+            if ($this->ownerPid !== getmypid() || $this->consumed) {
                 return;
             }
-            $owned = $this->reserved ? $this->identity->canDiscardReplacement($handle) : $this->identity->matchesName($handle);
+            $owned = $this->replacement ? $this->identity->canDiscardReplacement($handle) : $this->identity->matchesName($handle);
+            $path = $this->path()->value();
+            if (\is_string($owned)) {
+                throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $path, 'cannot verify temporary file for cleanup', $owned);
+            }
             if (!$owned) {
                 return;
             }
-            $path = $this->path()->value();
             [$removed, $warning] = NativeCall::attempt(static fn() => unlink($path));
             if (!$removed) {
-                throw new FileTargetFailure(FileTargetFailureKind::Unopenable, $path, 'cannot remove the temporary file', $warning ?? 'unknown error');
+                throw new FileTargetFailure(FileTargetFailureKind::Unopenable, $path, 'cannot remove the temporary file', self::detail($warning));
             }
         } finally {
-            fclose($handle);
+            if (\is_resource($handle)) {
+                fclose($handle);
+            }
         }
+    }
+
+    private static function detail(?string $warning): string
+    {
+        return $warning ?? 'unknown error';
     }
 
     public function __destruct()
     {
-        $this->discard();
+        try {
+            $this->discard();
+        } catch (Throwable) {
+            // Only explicit discard can report cleanup failure to the caller.
+            return;
+        }
     }
 }

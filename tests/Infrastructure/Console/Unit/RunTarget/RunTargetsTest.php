@@ -12,15 +12,21 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
 use Qualimetrix\Core\FileTarget\FileIdentity;
+use Qualimetrix\Core\FileTarget\FileTargetFailure;
 use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
+use Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint;
+use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Qualimetrix\Infrastructure\Console\RunTarget\ClaimedTargets;
-use Qualimetrix\Infrastructure\Console\RunTarget\RunInputs;
 use Qualimetrix\Infrastructure\Console\RunTarget\RunTargets;
+use Qualimetrix\Infrastructure\Console\RunTarget\RunTargetSession;
 use Qualimetrix\Infrastructure\Console\RunTarget\TargetAccess;
 use Qualimetrix\Infrastructure\Console\RunTarget\TargetCollisions;
+use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
 use Qualimetrix\Infrastructure\Logging\Contract\LoggerFactoryInterface;
 use Qualimetrix\Infrastructure\Logging\LoggerFactory;
 use Qualimetrix\Subprocess\ChildProcess;
+use Symfony\Component\Console\Output\BufferedOutput;
+use Symfony\Component\Console\Output\StreamOutput;
 
 require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
 
@@ -163,6 +169,73 @@ final class RunTargetsTest extends TestCase
     }
 
     #[Test]
+    public function itCannotPublishAfterCatchingALogAttachmentFailureInsideTheSession(): void
+    {
+        $factory = self::createMock(LoggerFactoryInterface::class);
+        $factory->expects(self::once())->method('attachFileTarget')->willThrowException(new LogicException('attachment failed'));
+        $targets = new RunTargets($factory, OutOfMemoryHint::register());
+        $session = new RunTargetSession($targets, new RefusalPresenter(new ErrorStream()));
+        $output = new BufferedOutput();
+        $exit = $session->run($output, null, function () use ($targets, $output): int {
+            $targets->judge('--profile', $this->directory . '/profile');
+            $targets->judge('--log-file', $this->directory . '/log');
+            $targets->reportOnStandardOutput();
+            try {
+                $targets->claim(static fn(): null => null);
+                self::fail('Log attachment must fail.');
+            } catch (LogicException $failure) {
+                self::assertSame('attachment failed', $failure->getMessage());
+            }
+            foreach ([
+                static fn() => $targets->writeStandardOutput($output, ['unsafe']),
+                static fn() => $targets->write('--profile', 'unsafe'),
+            ] as $publish) {
+                try {
+                    $publish();
+                    self::fail('A failed claim allowed publication.');
+                } catch (LogicException $failure) {
+                    self::assertStringContainsString('live claim', $failure->getMessage());
+                }
+            }
+
+            return 0;
+        });
+        self::assertSame(0, $exit);
+        self::assertSame([], $this->entries());
+        self::assertSame('', $output->fetch());
+        self::assertSame(0, $session->run($output, null, static function () use ($targets, $output): int {
+            $targets->reportOnStandardOutput();
+            $targets->claim(static fn(): null => null);
+            $targets->writeStandardOutput($output, ['next']);
+
+            return 0;
+        }));
+        self::assertSame('next', $output->fetch());
+    }
+
+    #[Test]
+    public function itPreservesTheFirstReleaseFailureWhenLoggerResetAlsoFails(): void
+    {
+        $factory = self::createMock(LoggerFactoryInterface::class);
+        $factory->expects(self::once())->method('reset')->willThrowException(EnvironmentRefusal::aboutFile('log', 'reset', 'failed'));
+        $targets = new RunTargets($factory, OutOfMemoryHint::register());
+        $parent = $this->directory . '/parent';
+        mkdir($parent);
+        $targets->judge('--output', $parent . '/report');
+        $targets->judge('--profile', $this->directory . '/profile');
+        $targets->claim(static fn(): null => null);
+        rename($parent, $this->directory . '/moved');
+        try {
+            $targets->abandon();
+            self::fail('The original parent cannot be inspected.');
+        } catch (FileTargetFailure $failure) {
+            self::assertStringContainsString('/parent/', $failure->spelling);
+        }
+        $targets->abandon();
+        self::assertSame(['moved'], $this->entries());
+    }
+
+    #[Test]
     public function itComparesHeldIdentitiesFirstAndKeepsAbsentDestinationsAndMatchingSiblings(): void
     {
         $output = $this->directory . '/report';
@@ -222,10 +295,10 @@ final class RunTargetsTest extends TestCase
         $judged = ['--output' => TargetAccess::input($cache . '-other/report')];
         $root = realpath($cache);
         self::assertNotFalse($root);
-        RunInputs::assertCacheClearSafe($judged, ['--output' => $root . '-other/temp'], $cache);
+        TargetCollisions::assertCacheClearSafe($judged, ['--output' => $root . '-other/temp'], $cache);
         $this->expectException(EnvironmentRefusal::class);
         $this->expectExceptionMessage($cache . '-other/report');
-        RunInputs::assertCacheClearSafe($judged, ['--output' => $root . '/temp'], $cache);
+        TargetCollisions::assertCacheClearSafe($judged, ['--output' => $root . '/temp'], $cache);
     }
 
     #[Test]
@@ -339,6 +412,141 @@ PHP;
         } finally {
             $targets->abandon();
         }
+    }
+
+    #[Test]
+    public function itChecksAndWritesTheSameBorrowedStreamAfterEachProducerResumption(): void
+    {
+        $path = $this->directory . '/baseline';
+        file_put_contents($path, 'original');
+        link($path, $this->directory . '/alias');
+        $input = fopen($this->directory . '/alias', 'r+b');
+        $safe = tmpfile();
+        self::assertIsResource($input);
+        self::assertIsResource($safe);
+        $output = new class ($safe, $input) extends StreamOutput {
+            public int $calls = 0;
+
+            /**
+             * @param resource $safe
+             * @param resource $input
+             */
+            public function __construct($safe, private $input)
+            {
+                parent::__construct($safe, decorated: false);
+            }
+
+            /** @return resource */
+            public function getStream()
+            {
+                return ++$this->calls % 2 === 1 ? parent::getStream() : $this->input;
+            }
+        };
+        $targets = self::targets();
+        $targets->reportOnStandardOutput();
+        $targets->assertSeparateFromInputs(['--baseline' => $path]);
+        $targets->claim(static fn(): null => null);
+        $producer = static function () use ($output): iterable {
+            yield 'prefix';
+            yield '';
+            self::assertSame(1, $output->calls);
+            yield 'unsafe';
+        };
+        try {
+            try {
+                $targets->writeStandardOutput($output, $producer());
+                self::fail('The second stream aliases an input.');
+            } catch (EnvironmentRefusal $failure) {
+                self::assertTrue($failure->isAboutStandardOutput());
+                self::assertStringContainsString('--baseline', $failure->getMessage());
+            }
+            self::assertSame(2, $output->calls);
+            rewind($safe);
+            self::assertSame('prefix', stream_get_contents($safe));
+            self::assertSame('original', file_get_contents($path));
+            self::assertSame(0, ftell($input));
+            $this->expectException(LogicException::class);
+            $targets->writeStandardOutput($output, ['retry']);
+        } finally {
+            $targets->abandon();
+            fclose($input);
+            fclose($safe);
+        }
+    }
+
+    /** @return iterable<string, array{bool, bool}> */
+    public static function profileAliases(): iterable
+    {
+        yield 'new profile' => [false, false];
+        yield 'overwritten profile' => [true, false];
+        yield 'original hard link' => [true, true];
+    }
+
+    #[Test]
+    #[DataProvider('profileAliases')]
+    public function itProtectsBothProfileIdentitiesAfterPublication(bool $existing, bool $original): void
+    {
+        $profile = $this->directory . '/profile';
+        $alias = $this->directory . '/alias';
+        if ($existing) {
+            file_put_contents($profile, 'old');
+        }
+        if ($original) {
+            link($profile, $alias);
+        }
+        $targets = self::targets();
+        $targets->judge('--profile', $profile);
+        $targets->reportOnStandardOutput();
+        $targets->claim(static fn(): null => null);
+        try {
+            $targets->write('--profile', 'published');
+            if (!$original) {
+                link($profile, $alias);
+            }
+            $file = fopen($alias, 'r+b');
+            self::assertIsResource($file);
+            try {
+                $targets->writeStandardOutput(new StreamOutput($file), ['unsafe']);
+                self::fail('A profile alias was accepted as standard output.');
+            } catch (EnvironmentRefusal $failure) {
+                self::assertTrue($failure->isAboutStandardOutput());
+                self::assertStringContainsString('--profile', $failure->getMessage());
+            } finally {
+                fclose($file);
+            }
+        } finally {
+            $targets->abandon();
+        }
+        self::assertSame('published', file_get_contents($profile));
+        self::assertSame($original ? 'old' : 'published', file_get_contents($alias));
+    }
+
+    #[Test]
+    public function itRefusesDirectOutputOnAnAliasOfANewlyClaimedLog(): void
+    {
+        $log = $this->directory . '/log';
+        $factory = new LoggerFactory();
+        $factory->create(new BufferedOutput(), $log, null);
+        $targets = new RunTargets($factory, OutOfMemoryHint::register());
+        $targets->judge('--log-file', $log);
+        $targets->reportOnStandardOutput();
+        $targets->claim(static fn(): null => null);
+        try {
+            link($log, $this->directory . '/alias');
+            $stream = fopen($this->directory . '/alias', 'r+b');
+            self::assertIsResource($stream);
+            try {
+                $targets->writeStandardOutput(new StreamOutput($stream), ['unsafe']);
+                self::fail('A log alias was accepted as standard output.');
+            } catch (EnvironmentRefusal $failure) {
+                self::assertStringContainsString('--log-file', $failure->getMessage());
+            } finally {
+                fclose($stream);
+            }
+        } finally {
+            $targets->abandon();
+        }
+        self::assertSame('', file_get_contents($log));
     }
 
     #[Test]

@@ -511,9 +511,14 @@ bytes alongside the report.
 `RunTargets::writeChunks()` consumes a named document once;
 `writeStandardOutput()` requires a claimed stdout report. A producer may yield
 empty chunks. The first nonempty stream write closes the answer before the
-attempt, even on failure. A successful empty answer closes it too. Existing
-one-shot stdout publishers call `beginStandardOutput()` immediately before
-`OutputHelper::write()`. Both paths use `StandardOutput` for checked writes.
+attempt, even on failure. A successful empty answer closes it too. Check and
+Graph use the same claimed path for one-shot output. Each nonempty write
+checks the exact borrowed stream against inputs, original targets and held
+siblings, including the inode of a profile already published by rename.
+Merged diagnostics are reserved until terminal text failure or publication.
+An independent named report leaves safe diagnostics available even if stdout
+and stderr share a terminal. An existing report is protected from fallback
+as soon as the command can observe its explicit name.
 Regular files stay private until atomic publication.
 The owner process checks interruption between chunks and before commit. Claims,
 signal ownership and exhaustion cleanup survive until explicit teardown.

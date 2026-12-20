@@ -234,6 +234,46 @@ final class RunInputCollisionTest extends TestCase
         }
     }
 
+    #[Test]
+    public function itProtectsAnExistingReportBeforeFindingResolutionAndGraphValidation(): void
+    {
+        file_put_contents('result', 'KEEP');
+        link('result', 'alias');
+        file_put_contents('qmx.yaml', "paths: [src]\nrules:\n  architecture.unassigned-class:\n    mode: error\n");
+        foreach (['check', 'graph:export'] as $command) {
+            $args = $command === 'check' ? ['src'] : ['src', '--direction=invalid'];
+            foreach (['>>alias 2>safe', '>safe 2>>alias'] as $redirect) {
+                $run = ChildProcess::run([
+                    '/bin/sh', '-c', 'exec "$@" ' . $redirect, 'sh',
+                    \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', $command, ...$args, '--format=json', '--output=result',
+                ], $this->directory);
+                self::assertSame(3, $run['exitCode']);
+                self::assertSame('KEEP', file_get_contents('result'));
+                self::assertSame('KEEP', file_get_contents('alias'));
+                self::assertNotSame('', file_get_contents('safe'));
+            }
+        }
+    }
+
+    #[Test]
+    public function itKeepsMergedDiagnosticsAvailableForTextRefusalsAndIndependentReports(): void
+    {
+        $command = [
+            '/bin/sh', '-c', 'exec "$@" >combined 2>&1', 'sh',
+            \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', 'check', 'src', '--no-cache', '--workers=0', '--no-progress',
+        ];
+        $text = ChildProcess::run([...$command, 'missing', '--format=text'], $this->directory);
+        self::assertSame(3, $text['exitCode']);
+        self::assertStringContainsString('missing', (string) file_get_contents('combined'));
+        $json = ChildProcess::run([...$command, 'missing', '--format=json'], $this->directory);
+        self::assertSame(3, $json['exitCode']);
+        self::assertSame(3, json_decode((string) file_get_contents('combined'), true, flags: \JSON_THROW_ON_ERROR)['exit_code']);
+        $success = ChildProcess::run([...$command, '--format=json', '--output=result'], $this->directory);
+        self::assertSame(0, $success['exitCode']);
+        self::assertStringContainsString('Report written to', (string) file_get_contents('combined'));
+        self::assertStringContainsString('"summary"', (string) file_get_contents('result'));
+    }
+
     private function assertInputsIntact(): void
     {
         self::assertSame(self::MANIFEST, file_get_contents($this->directory . '/composer.json'));

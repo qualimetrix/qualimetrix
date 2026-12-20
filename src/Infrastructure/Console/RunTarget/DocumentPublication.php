@@ -10,6 +10,7 @@ use Qualimetrix\Core\FileTarget\Publication\HeldTarget;
 use Qualimetrix\Core\FileTarget\Publication\NewName;
 use Qualimetrix\Core\FileTarget\Publication\PreparedTarget;
 use Qualimetrix\Core\FileTarget\TargetKind;
+use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /** A producer consumes its subject even if it fails before yielding. */
@@ -28,6 +29,7 @@ final class DocumentPublication
         private readonly ?StagedSignalGuard $signals,
         private ?Closure $irreversible,
         private readonly RunInputs $inputs,
+        private readonly ClaimedTargets $targets,
     ) {
         $pid = getmypid();
         if ($pid === false) {
@@ -64,10 +66,21 @@ final class DocumentPublication
         $this->irreversible = null;
     }
 
-    public function beginStandardOutput(): void
+    /** @param resource|null $stream */
+    private function beforeStandardWrite(mixed $stream): void
     {
-        $this->reserve('stdout');
-        $this->inputs->assertAnswerAvailable($this->inputs->recheck());
+        if ($stream === null) {
+            $channels = $this->inputs->snapshot();
+            $this->inputs->assertAnswerAvailable($this->inputs->recheck($channels));
+        } else {
+            $channels = $this->inputs->checkStream($stream);
+            $subject = $this->targets->collidingSubject($channels->streamIdentity());
+            if ($subject !== null) {
+                throw EnvironmentRefusal::aboutStandardOutput($subject . ' and standard output name the same output target');
+            }
+        }
+        $this->checkActive();
+        $this->inputs->commitStandardOutput($channels);
         $this->markAnswer();
     }
 
@@ -75,7 +88,7 @@ final class DocumentPublication
     public function writeStandardOutput(OutputInterface $output, iterable $chunks): void
     {
         $this->reserve('stdout');
-        $this->writeStream('stdout', $chunks, static fn(string $bytes) => StandardOutput::write($output, $bytes));
+        $this->writeStream('stdout', $chunks, $output);
     }
 
     /** @param iterable<string> $chunks */
@@ -86,7 +99,7 @@ final class DocumentPublication
         }
         $this->reserve($subject);
         if ($target instanceof HeldTarget) {
-            $this->writeStream($subject, $chunks, $target->write(...));
+            $this->writeStream($subject, $chunks, $target);
 
             return;
         }
@@ -108,26 +121,25 @@ final class DocumentPublication
         }
     }
 
-    /**
-     * @param iterable<string> $chunks
-     * @param Closure(string): void $write
-     */
-    private function writeStream(string $subject, iterable $chunks, Closure $write): void
+    /** @param iterable<string> $chunks */
+    private function writeStream(string $subject, iterable $chunks, HeldTarget|OutputInterface $target): void
     {
         $this->writing = true;
-        $pending = $subject === '--output' || $subject === 'stdout';
         try {
             foreach ($this->checkedChunks($chunks) as $chunk) {
-                if ($subject === 'stdout') {
-                    $this->inputs->assertAnswerAvailable($this->inputs->recheck());
+                if ($target instanceof OutputInterface) {
+                    StandardOutput::write($target, $chunk, $this->beforeStandardWrite(...));
+
+                    continue;
                 }
-                if ($pending) {
+                if ($subject === '--output') {
                     $this->markAnswer();
-                    $pending = false;
                 }
-                $write($chunk);
+                $target->write($chunk);
             }
-            if ($pending) {
+            if ($subject === 'stdout' && $this->irreversible !== null) {
+                $this->beforeStandardWrite(null);
+            } elseif ($subject === '--output') {
                 $this->markAnswer();
             }
         } finally {

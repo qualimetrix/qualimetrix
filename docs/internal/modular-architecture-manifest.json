@@ -19824,6 +19824,10 @@
       "consumers": [
         {
           "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\ClaimedTargets"
+        },
+        {
+          "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\ProcessStreams"
         },
         {
@@ -20916,7 +20920,7 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\RunInputs"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\TargetCollisions"
         },
         {
           "owner": "Infrastructure.Console",
@@ -29621,6 +29625,13 @@
     },
     "Qualimetrix\\Infrastructure\\Console\\RunTarget\\TargetIdentity": {
       "path": "src/Infrastructure/Console/RunTarget/TargetIdentity.php",
+      "owner": "Infrastructure.Console",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Console\\Refusal\\InvocationChannels": {
+      "path": "src/Infrastructure/Console/Refusal/InvocationChannels.php",
       "owner": "Infrastructure.Console",
       "kind": "class",
       "visibility": "internal",

@@ -121,6 +121,47 @@ final class RunTargetSessionTest extends TestCase
     }
 
     #[Test]
+    public function itProtectsAnAnswerWhenDiagnosticsMoveOntoItDuringFinalization(): void
+    {
+        foreach (['refusal', 'prefix'] as $mode) {
+            $hint = OutOfMemoryHint::register();
+            $outer = new RefusalPresenter(new ErrorStream());
+            $targets = new RunTargets(new LoggerFactory(), $hint);
+            $session = new RunTargetSession($targets, new RefusalPresenter(new ErrorStream()));
+            $output = new SplitStreamConsoleOutput(stderrDecorated: false);
+            $hint->answerThrough($outer, $output, 'json');
+            try {
+                $exit = $session->run($output, 'json', static function () use ($targets, $output, $mode): never {
+                    if ($mode === 'prefix') {
+                        $targets->reportOnStandardOutput();
+                        $targets->claim(static fn(): null => null);
+                        $chunks = static function () use ($output): iterable {
+                            yield 'prefix';
+                            $output->setErrorOutput(new StreamOutput($output->getStream()));
+                            throw new InvalidArgumentException('producer');
+                        };
+                        $targets->writeStandardOutput($output, $chunks());
+                    }
+                    throw new InvalidArgumentException('primary');
+                });
+                // After publication an untyped exception is an internal error.
+                self::assertSame($mode === 'prefix' ? 5 : 3, $exit);
+                $answer = $output->standardOutputContent();
+                if ($mode === 'prefix') {
+                    self::assertSame('prefix', $answer);
+                } else {
+                    self::assertSame(3, json_decode($answer, true, flags: \JSON_THROW_ON_ERROR)['exit_code']);
+                }
+                $output->setErrorOutput(new StreamOutput($output->getStream()));
+                self::assertSame(5, $outer->unhandled($output, 'json', new LogicException('loader')));
+                self::assertSame($answer, $output->standardOutputContent());
+            } finally {
+                $hint->unbind();
+            }
+        }
+    }
+
+    #[Test]
     public function itPropagatesAnExplicitPublicationMarkerAcrossPresenters(): void
     {
         $hint = OutOfMemoryHint::register();
@@ -166,6 +207,45 @@ final class RunTargetSessionTest extends TestCase
             self::assertSame("{\n ", $output->fetch());
         } finally {
             $hint->unbind();
+        }
+    }
+
+    #[Test]
+    public function itReservesMergedOutputForTheDominantFailureUntilPublication(): void
+    {
+        foreach (['text', 'json'] as $format) {
+            foreach (['cleanup', 'producer'] as $dominant) {
+                foreach (['', 'partial'] as $prefix) {
+                    $refusal = EnvironmentRefusal::aboutFile('input', 'read', 'refused');
+                    $defect = new LogicException($dominant . ' defect');
+                    $factory = self::createMock(LoggerFactoryInterface::class);
+                    $factory->expects(self::once())->method('reset')->willThrowException($dominant === 'cleanup' ? $defect : $refusal);
+                    $targets = new RunTargets($factory, OutOfMemoryHint::register());
+                    $session = new RunTargetSession($targets, new RefusalPresenter(new ErrorStream()));
+                    $output = new SplitStreamConsoleOutput(stderrDecorated: false);
+                    $output->setErrorOutput(new StreamOutput($output->getStream()));
+                    $exit = $session->run($output, $format, static function () use ($targets, $output, $prefix, $dominant, $defect, $refusal): int {
+                        $targets->reportOnStandardOutput();
+                        $targets->claim(static fn(): null => null);
+                        $chunks = static function () use ($prefix, $dominant, $defect, $refusal): iterable {
+                            yield $prefix;
+                            throw $dominant === 'producer' ? $defect : $refusal;
+                        };
+                        $targets->writeStandardOutput($output, $chunks());
+
+                        return 0;
+                    });
+                    self::assertSame(5, $exit);
+                    $answer = $output->standardOutputContent();
+                    if ($prefix !== '') {
+                        self::assertSame($prefix, $answer);
+                    } elseif ($format === 'json') {
+                        self::assertSame($exit, json_decode($answer, true, flags: \JSON_THROW_ON_ERROR)['exit_code']);
+                    } else {
+                        self::assertStringContainsString($dominant . ' defect', $answer);
+                    }
+                }
+            }
         }
     }
 

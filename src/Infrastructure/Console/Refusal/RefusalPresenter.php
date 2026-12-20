@@ -48,7 +48,7 @@ final class RefusalPresenter
 
     public function __construct(private readonly ErrorStream $errorStream) {}
 
-    public function beginInvocation(?Closure $notify = null, ?Closure $recheck = null): void
+    public function beginInvocation(): void
     {
         $pid = getmypid();
         if ($this->depth === 0 || $this->owner !== $pid) {
@@ -59,12 +59,14 @@ final class RefusalPresenter
             $this->suppressed = false;
             $this->errorStream->beginInvocation();
         }
-        if ($notify !== null) {
-            $this->notify = $notify;
-            $this->recheck = $recheck;
-            $this->errorStream->beginInvocation($recheck);
-        }
         ++$this->depth;
+    }
+
+    public function bindChannels(Closure $notify, Closure $recheck): void
+    {
+        $this->notify = $notify;
+        $this->recheck = $recheck;
+        $this->errorStream->beginInvocation($recheck);
     }
 
     public function endInvocation(): void
@@ -84,6 +86,11 @@ final class RefusalPresenter
         $this->errorStream->block();
     }
 
+    public function reserveDiagnostics(): void
+    {
+        $this->errorStream->reserveForAnswer();
+    }
+
     public function reserveAnswer(OutputInterface $output, ?string $format): void
     {
         if (MachineReadableFormats::carriesJson($format)) {
@@ -94,13 +101,10 @@ final class RefusalPresenter
         }
     }
 
-    public function suppressEnvelope(?OutputInterface $output = null): void
+    public function suppressEnvelope(): void
     {
         $this->suppressed = true;
         $this->errorStream->requireSeparateWriter();
-        if ($output !== null && AnswerChannel::merged($output)) {
-            $this->suppressDiagnostics();
-        }
     }
 
     public function envelopeSuppressed(): bool
@@ -154,7 +158,7 @@ final class RefusalPresenter
             $this->beginInvocation();
         }
         try {
-            $this->suppressEnvelope($output);
+            $this->suppressEnvelope();
 
             return $this->unhandled($output, null, $failure);
         } finally {
@@ -204,7 +208,8 @@ final class RefusalPresenter
         ?RefusedPosition $position,
         ?array $sources,
     ): void {
-        $this->recheck?->__invoke();
+        $channels = AnswerChannel::observe($output);
+        $this->recheck?->__invoke($channels);
         // Erase the progress frame first: printed on top of a live frame, the
         // message is destroyed by the frame's next redraw.
         $this->errorStream->stopProgress();
@@ -212,10 +217,13 @@ final class RefusalPresenter
         if (!$this->envelopeSuppressed() && MachineReadableFormats::carriesJson($format)) {
             $payload = RefusalEnvelope::encode($message, $code->value, $position, $sources);
             if ($this->depth > 0) {
-                $this->suppressEnvelope($output);
-                $this->notify?->__invoke();
+                $this->suppressEnvelope();
+                $this->notify?->__invoke($channels);
+                if ($channels->shared) {
+                    $this->suppressDiagnostics();
+                }
             }
-            if (RefusalEnvelope::deliver($output, $payload)) {
+            if (RefusalEnvelope::deliver($output, $payload, $channels)) {
                 return;
             }
         }
@@ -252,6 +260,7 @@ final class RefusalPresenter
         if ($this->depth > 0 && $this->owner !== getmypid()) {
             return;
         }
+        $this->errorStream->beginTerminalFailure();
         $writer = $this->errorStream->writer($output);
         if (!$this->envelopeSuppressed()) {
             $writer = $this->errorStream->boundWriter($output);

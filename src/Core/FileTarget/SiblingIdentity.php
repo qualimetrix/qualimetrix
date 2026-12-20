@@ -9,24 +9,28 @@ use Qualimetrix\Core\Path\AbsolutePath;
 /** @internal Physical observations only; the sibling retains both handle and cleanup authority. */
 final readonly class SiblingIdentity
 {
-    public function __construct(public AbsolutePath $path, private ?FileIdentity $parent) {}
+    public function __construct(public AbsolutePath $path, private FileIdentity|string $parent) {}
 
-    public static function directoryIdentity(string $directory): ?FileIdentity
+    /** A string retains the cause of an unusable observation until cleanup. */
+    public static function directoryIdentity(string $directory): FileIdentity|string
     {
-        $stat = self::inspect($directory);
+        [$stat, $warning] = self::inspect($directory);
 
-        return $stat === false || ($stat['mode'] & 0170000) !== 0040000 ? null : FileIdentity::fromStat($stat);
+        return $stat === false || $stat['ino'] === 0 ? ($warning ?? 'unusable directory identity') : FileIdentity::fromStat($stat);
     }
 
-    public function sameParent(string $name): bool
+    public function sameParent(string $name): bool|string
     {
         $directory = \dirname($this->path->value());
-        if (\dirname($name) !== $directory) {
-            return false;
+        if (\is_string($this->parent)) {
+            return $this->parent;
         }
         $parent = self::directoryIdentity($directory);
+        if (\is_string($parent)) {
+            return $parent;
+        }
 
-        return $parent !== null && $this->parent?->sameAs($parent) === true;
+        return \dirname($name) === $directory && $parent->type === 0040000 && $this->parent->sameAs($parent);
     }
 
     /** @param resource $handle */
@@ -37,17 +41,55 @@ final readonly class SiblingIdentity
         return $opened !== false && self::namesFile($this->path->value(), $opened);
     }
 
-    /** @param resource $handle */
-    public function canDiscardReplacement(mixed $handle): bool
+    public static function heldIdentity(mixed $handle): FileIdentity|string
     {
+        if (!\is_resource($handle)) {
+            return 'temporary file handle was closed';
+        }
+        [$stat, $warning] = NativeCall::attempt(static fn() => fstat($handle));
+
+        return FileIdentity::ofRegularFile($stat) ?? $warning ?? 'unusable temporary file handle identity';
+    }
+
+    /**
+     * @param resource $handle
+     *
+     * @return bool|string True for an owned name, false for a proven substitution or absence, otherwise the inspection failure.
+     */
+    public function canDiscardReplacement(mixed $handle): bool|string
+    {
+        $name = $this->path->value();
+        $parent = $this->sameParent($name);
+        if ($parent !== true) {
+            return $parent;
+        }
+        $opened = self::heldIdentity($handle);
+        if (\is_string($opened)) {
+            return $opened;
+        }
+        [$named, $warning] = self::inspect($name);
+        if ($named === false) {
+            return $this->missingName($name, $warning);
+        }
         // After an exclusive link the temporary name may legitimately have two links.
-        return $this->sameParent($this->path->value()) && $this->matchesName($handle);
+        return $named['ino'] === 0 ? ($warning ?? 'unusable temporary name identity') : $opened->sameAs(FileIdentity::fromStat($named));
+    }
+
+    private function missingName(string $name, ?string $warning): false|string
+    {
+        [$entries, $failure] = NativeCall::attempt(static fn() => scandir(\dirname($name), \SCANDIR_SORT_NONE));
+        $parent = $this->sameParent($name);
+        if ($entries !== false && $failure === null && !\in_array(basename($name), $entries, true) && $parent === true) {
+            return false;
+        }
+
+        return implode('; ', array_filter([$warning ?? 'cannot inspect temporary name', $failure, $parent], \is_string(...)));
     }
 
     /** @param resource $handle */
     public function matchesReplacement(mixed $handle, string $name, int $size, ?int $mode): bool
     {
-        $named = self::inspect($name);
+        [$named] = self::inspect($name);
         $opened = fstat($handle);
 
         return $named !== false && $opened !== false
@@ -92,17 +134,16 @@ final readonly class SiblingIdentity
     /** @param array<string|int, int> $opened */
     private static function namesFile(string $name, array $opened): bool
     {
-        $named = self::inspect($name);
+        [$named] = self::inspect($name);
 
         return $named !== false && FileIdentity::fromStat($named)->sameAs(FileIdentity::fromStat($opened));
     }
 
-    /** @return array<string|int, int>|false */
-    private static function inspect(string $name): array|false
+    /** @return array{array<string|int, int>|false, ?string} */
+    private static function inspect(string $name): array
     {
         clearstatcache(true, $name);
-        [$stat] = NativeCall::attempt(static fn() => lstat($name));
 
-        return $stat;
+        return NativeCall::attempt(static fn() => lstat($name));
     }
 }

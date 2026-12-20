@@ -82,6 +82,16 @@ final class ErrorStream implements WorkerDiagnosticsInterface
         $this->sections->block();
     }
 
+    public function reserveForAnswer(): void
+    {
+        $this->sections->reserveForAnswer();
+    }
+
+    public function beginTerminalFailure(): void
+    {
+        $this->sections->beginTerminalFailure();
+    }
+
     public function requireSeparateWriter(): void
     {
         $this->sections->requireSeparateWriter();

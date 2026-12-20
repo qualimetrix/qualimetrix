@@ -175,9 +175,9 @@ final class CheckCommand extends Command
     private function doExecute(InputInterface $input, OutputInterface $output): int
     {
         $this->runtimeConfigurator->resetRunState();
+        $this->runTargetSession->targets()->observeReport($input->getOption('output'));
 
-        // Resolve configuration through pipeline. It refuses an option written
-        // empty, so it runs before anything below reads `--output` as a path.
+        // The pipeline still judges empty options before delivery checks.
         $document = $this->configurationInputAdapter->resolve($input);
 
         $this->protectRunInputs($input, $document->fileReadAs(...));

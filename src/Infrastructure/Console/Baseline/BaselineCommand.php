@@ -130,30 +130,54 @@ abstract class BaselineCommand extends Command
     }
 
     /** @param callable(PreparedTarget, ?StagedSignalGuard): int $action */
-    protected function withPreparedTarget(ResolvedTarget $target, callable $action): int
+    protected function withPreparedTarget(ResolvedTarget $target, OutputInterface $output, callable $action): int
     {
         $guard = StagedSignalGuard::start();
         $prepared = null;
         try {
             $prepared = PreparedTarget::prepare($target);
             $result = $action($prepared, $guard);
-            $signal = $guard?->interruptedSignal();
-
-            return $signal === null ? $result : 128 + $signal;
         } catch (Throwable $failure) {
-            $signal = $guard?->interruptedSignal();
-            if ($signal !== null) {
-                return 128 + $signal;
-            }
-
-            throw $failure;
+            $result = $failure;
         } finally {
-            $guard?->beginCleanup();
-            try {
-                $prepared?->discard();
-            } finally {
-                $guard?->close();
+            $cleanup = self::discardPreparedTarget($prepared, $guard);
+        }
+        $signal = $guard?->interruptedSignal();
+        if ($signal !== null) {
+            $result = 128 + $signal;
+        }
+
+        if ($cleanup !== null) {
+            if ($result === self::SUCCESS) {
+                throw $cleanup;
             }
+            $this->reportSecondaryFailure($output, $cleanup);
+        }
+
+        return $result instanceof Throwable ? throw $result : $result;
+    }
+
+    private static function discardPreparedTarget(?PreparedTarget $prepared, ?StagedSignalGuard $guard): ?Throwable
+    {
+        try {
+            $guard?->beginCleanup();
+            $prepared?->discard();
+        } catch (Throwable $cleanup) {
+            return $cleanup;
+        } finally {
+            $guard?->close();
+        }
+
+        return null;
+    }
+
+    private function reportSecondaryFailure(OutputInterface $output, Throwable $cleanup): void
+    {
+        try {
+            $this->refusalPresenter->unhandled($output, null, $cleanup);
+        } catch (Throwable) {
+            // A broken diagnostic channel cannot replace the original outcome.
+            return;
         }
     }
 

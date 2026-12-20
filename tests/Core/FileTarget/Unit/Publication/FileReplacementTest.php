@@ -124,7 +124,8 @@ PHP;
     }
 
     #[Test]
-    public function itRetainsTheWriteFailureWhenImmediateReplacementCannotRemoveItsSibling(): void
+    #[DataProvider('cleanupFailures')]
+    public function itRetainsTheWriteFailureWhenImmediateReplacementCannotRemoveItsSibling(string $operation, string $kind, int $attempts): void
     {
         $base = realpath(sys_get_temp_dir()) . '/qmx-replace-' . bin2hex(random_bytes(6));
         mkdir($base, 0700);
@@ -132,6 +133,13 @@ PHP;
         file_put_contents($path, 'old');
         $script = <<<'PHP'
 namespace Qualimetrix\Core\FileTarget {
+    function lstat($path) {
+        if (isset($GLOBALS['writer']) && $GLOBALS['operation'] === 'inspection' && str_starts_with(basename($path), '.qmx-')) {
+            trigger_error('inspection refused', E_USER_WARNING);
+            return false;
+        }
+        return \lstat($path);
+    }
     function unlink($path) {
         ++$GLOBALS['unlinks'];
         trigger_error('unlink refused', E_USER_WARNING);
@@ -152,6 +160,7 @@ namespace {
     use Qualimetrix\Core\FileTarget\Resolution\TargetPath;
     require $argv[1];
     $unlinks = 0;
+    $operation = $argv[3];
     try {
         FileReplacement::replace(TargetPath::resolve($argv[2]), 'new', null, NewName::Exclusive);
     } catch (FileTargetFailure $cleanup) {
@@ -164,10 +173,10 @@ namespace {
 }
 PHP;
         try {
-            $run = ChildProcess::run([\PHP_BINARY, '-r', $script, \dirname(__DIR__, 5) . '/vendor/autoload.php', $path]);
+            $run = ChildProcess::run([\PHP_BINARY, '-r', $script, \dirname(__DIR__, 5) . '/vendor/autoload.php', $path, $operation]);
             self::assertSame(0, $run['exitCode'], $run['stderr']);
             self::assertSame(
-                ['PartialWrite', 'flush refused', 'Unopenable', 'unlink refused', 1, false],
+                ['PartialWrite', 'flush refused', $kind, $operation . ' refused', $attempts, false],
                 json_decode($run['stdout'], true, 512, \JSON_THROW_ON_ERROR),
             );
             self::assertSame('old', file_get_contents($path));
@@ -182,6 +191,13 @@ PHP;
             }
             rmdir($base);
         }
+    }
+
+    /** @return iterable<string, array{string, string, int}> */
+    public static function cleanupFailures(): iterable
+    {
+        yield 'unlink' => ['unlink', 'Unopenable', 1];
+        yield 'inspection' => ['inspection', 'IdentityChanged', 0];
     }
 
     #[Test]
@@ -405,6 +421,8 @@ namespace Qualimetrix\Core\FileTarget\Publication {
         $ok = \rename($source, $path);
         if ($GLOBALS['case'] === 'swap') {
             \rename($path, $path . '.saved');
+            \link($path . '.saved', $source);
+            $GLOBALS['reused'] = $source;
             \symlink($path . '.saved', $path);
         }
         return $ok;
@@ -435,6 +453,10 @@ namespace {
         }
         $result[$case] = [$kind, $prepared->publicationState(), $max, $calls, $flush, filesize($path)];
     }
+    $result['reused'] = file_exists($reused);
+    if ($result['reused']) {
+        unlink($reused);
+    }
     echo json_encode($result);
 }
 PHP;
@@ -452,6 +474,7 @@ PHP;
             self::assertSame(['Unopenable', 'pending', 65536, 33, 1, 3], $results['rename']);
             self::assertSame(['cannot publish replacement', 'rename refused'], $results['rename-reason']);
             self::assertSame(['IdentityChanged', 'committed', 65536, 33, 1, 1048577], $results['swap']);
+            self::assertTrue($results['reused']);
             self::assertTrue(is_link($base . '/report'));
             self::assertSame(str_repeat('x', 1048577), file_get_contents($base . '/report.saved'));
         } finally {

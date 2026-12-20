@@ -6,10 +6,12 @@ namespace Qualimetrix\Core\FileTarget\Publication;
 
 use Closure;
 use LogicException;
+use Qualimetrix\Core\FileTarget\FileIdentity;
 use Qualimetrix\Core\FileTarget\FileTargetFailure;
 use Qualimetrix\Core\FileTarget\FileTargetFailureKind;
 use Qualimetrix\Core\FileTarget\NativeCall;
 use Qualimetrix\Core\FileTarget\Resolution\ResolvedTarget;
+use Qualimetrix\Core\FileTarget\SiblingIdentity;
 use Qualimetrix\Core\FileTarget\TargetKind;
 use Qualimetrix\Core\FileTarget\TemporarySibling;
 use Qualimetrix\Core\Path\AbsolutePath;
@@ -23,7 +25,10 @@ final class FileReplacement
     private bool $sealed = false;
 
     /** @internal */
-    public function __construct(private readonly TemporarySibling $temporary) {}
+    public function __construct(private readonly TemporarySibling $temporary)
+    {
+        $temporary->trackReplacement();
+    }
 
     private function __clone() {}
 
@@ -72,6 +77,19 @@ final class FileReplacement
     public function publicationState(): string
     {
         return $this->state;
+    }
+
+    /** @internal */
+    public function siblingIdentity(): FileIdentity
+    {
+        $path = $this->temporary->path()->value();
+        $this->temporary->assertOwner($path);
+        $identity = SiblingIdentity::heldIdentity($this->temporary->handle());
+        if (\is_string($identity)) {
+            throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $path, 'cannot inspect held replacement', $identity);
+        }
+
+        return $identity;
     }
 
     /**
@@ -165,6 +183,9 @@ final class FileReplacement
         [$published, $warning] = NativeCall::attempt(function () use ($exclusive, $source, $path): bool {
             $this->state = 'attempting';
             $success = $exclusive ? link($source, $path) : rename($source, $path);
+            if ($success && !$exclusive) {
+                $this->temporary->consumeName();
+            }
             $this->state = $success ? 'committed' : 'pending';
 
             return $success;

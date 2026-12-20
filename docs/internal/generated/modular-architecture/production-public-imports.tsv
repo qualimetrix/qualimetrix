@@ -2573,6 +2573,7 @@ Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	Qualimetrix\Infrastruct
 Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	Qualimetrix\Infrastructure\Console\Refusal\AnswerChannel	Infrastructure.Console	src/Infrastructure/Console/Refusal/AnswerChannel.php	ast-name
 Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	Qualimetrix\Infrastructure\Console\RunSetup\Execution\ResolvedRunConfiguration	Infrastructure.Console	src/Infrastructure/Console/RunSetup/Execution/ResolvedRunConfiguration.php	ast-name
 Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	Qualimetrix\Infrastructure\Console\RunSetup\Execution\RunConfigurationPreparation	Infrastructure.Console	src/Infrastructure/Console/RunSetup/Execution/RunConfigurationPreparation.php	ast-name
+Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	Qualimetrix\Infrastructure\Console\RunTarget\ClaimedTargets	Infrastructure.Console	src/Infrastructure/Console/RunTarget/ClaimedTargets.php	ast-name
 Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	Qualimetrix\Infrastructure\Console\RunTarget\ProcessStreams	Infrastructure.Console	src/Infrastructure/Console/RunTarget/ProcessStreams.php	ast-name
 Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	Qualimetrix\Infrastructure\Console\RunTarget\RunInputs	Infrastructure.Console	src/Infrastructure/Console/RunTarget/RunInputs.php	ast-name
 Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	Qualimetrix\Infrastructure\Console\RunTarget\TargetCollisions	Infrastructure.Console	src/Infrastructure/Console/RunTarget/TargetCollisions.php	ast-name
@@ -2755,7 +2756,7 @@ Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Console\
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Console\LayerAssignment\LayerAssignmentResolver	Infrastructure.Console	src/Infrastructure/Console/LayerAssignment/LayerAssignmentResolver.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisInputPathValidator	Infrastructure.Console	src/Infrastructure/Console/RunSetup/Input/AnalysisInputPathValidator.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Console\RunSetup\ProjectSourceConfigurator	Infrastructure.Console	src/Infrastructure/Console/RunSetup/ProjectSourceConfigurator.php	ast-name
-Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Console\RunTarget\RunInputs	Infrastructure.Console	src/Infrastructure/Console/RunTarget/RunInputs.php	ast-name
+Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Console\RunTarget\TargetCollisions	Infrastructure.Console	src/Infrastructure/Console/RunTarget/TargetCollisions.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Console\RunTarget\TargetIdentity	Infrastructure.Console	src/Infrastructure/Console/RunTarget/TargetIdentity.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Git\ChangeListing\ChangedFile	Infrastructure.Git	src/Infrastructure/Git/ChangeListing/ChangedFile.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Git\ChangeListing\NameStatusListing	Infrastructure.Git	src/Infrastructure/Git/ChangeListing/NameStatusListing.php	ast-name

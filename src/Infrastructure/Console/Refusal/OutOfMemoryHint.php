@@ -14,7 +14,7 @@ final class OutOfMemoryHint
     private static ?self $registered = null;
     private ?string $reserve;
     private ?RefusalPresenter $presenter = null;
-    private ?RefusalPresenter $session = null;
+    private ?InvocationChannels $channels = null;
     private bool $diagnosticsBlocked = false;
     private ?OutputInterface $output = null;
     private ?string $format = null;
@@ -67,28 +67,25 @@ final class OutOfMemoryHint
         if ($standalone) {
             $this->answerThrough($presenter, $output, $format);
         }
-        $previous = $this->session;
-        if ($this->presenter !== $presenter) {
-            $this->session = $presenter;
-        }
-        $presenter->beginInvocation($this->suppressEnvelope(...), function () use ($recheck): void {
-            // Shutdown must use the latched restrictions without restarting discovery.
-            if ($this->reserve !== null) {
-                $recheck();
-            }
-        });
+        $presenter->beginInvocation();
+        $outer = $this->presenter ?? $presenter;
+        $this->channels = new InvocationChannels(
+            $outer,
+            $outer === $presenter ? null : $presenter,
+            $recheck,
+            function (): void {
+                $this->diagnosticsBlocked = true;
+            },
+        );
+        $this->channels->verified(AnswerChannel::observe($output));
         $remove = $this->onExhaustion(static function (): void {}, $presenter->envelopeSuppressed(...));
 
-        return function () use ($presenter, $standalone, $previous, $remove): void {
+        return function () use ($presenter, $standalone, $remove): void {
             $remove();
-            $this->session = $previous;
+            $this->channels?->endSession();
             $presenter->endInvocation();
             if ($standalone) {
-                $this->presenter = null;
-                $this->output = null;
-                $this->format = null;
-                $this->diagnosticsBlocked = false;
-                $presenter->endInvocation();
+                $this->unbind();
             }
         };
     }
@@ -103,18 +100,22 @@ final class OutOfMemoryHint
 
     public function suppressEnvelope(): void
     {
-        $this->presenter?->suppressEnvelope();
-        $this->session?->suppressEnvelope();
-        if (AnswerChannel::merged($this->output)) {
-            $this->suppressDiagnostics();
-        }
+        $this->channels?->suppressEnvelope();
+    }
+
+    public function channels(): ?InvocationChannels
+    {
+        return $this->channels;
     }
 
     public function suppressDiagnostics(): void
     {
         $this->diagnosticsBlocked = true;
-        $this->presenter?->suppressDiagnostics();
-        $this->session?->suppressDiagnostics();
+        if ($this->channels !== null) {
+            $this->channels->suppressDiagnostics();
+        } else {
+            $this->presenter?->suppressDiagnostics();
+        }
     }
 
     public function limitSetBy(?ConfigurationOrigin $source): void
@@ -152,7 +153,7 @@ final class OutOfMemoryHint
     private function detach(): void
     {
         $this->presenter = null;
-        $this->session = null;
+        $this->channels = null;
         $this->output = null;
         $this->format = null;
         $this->limitSource = null;
@@ -192,6 +193,7 @@ final class OutOfMemoryHint
         $format = $this->format;
         $source = $this->limitSource?->describe() ?? 'php.ini';
         $releases = $this->releases;
+        $this->channels?->freeze();
         if (self::mayHavePublished($releases)) {
             $presenter?->suppressEnvelope();
         }

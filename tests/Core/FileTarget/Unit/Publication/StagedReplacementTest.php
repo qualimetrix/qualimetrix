@@ -51,6 +51,134 @@ final class StagedReplacementTest extends TestCase
     }
 
     #[Test]
+    public function itRequiresPositiveCleanupEvidenceAndTracksTheLiveDescriptorUntilDiscard(): void
+    {
+        $script = <<<'PHP'
+namespace Qualimetrix\Core\FileTarget {
+    function fstat($handle) {
+        $GLOBALS['held'] = $handle;
+        if ($GLOBALS['fault'] === 'handle') {
+            trigger_error('handle refused', E_USER_WARNING);
+            return false;
+        }
+        $stat = \fstat($handle);
+        if (in_array($GLOBALS['fault'], ['zero-handle', 'zero-both'], true)) {
+            $stat['ino'] = 0;
+        }
+        return $stat;
+    }
+    function lstat($path) {
+        global $fault, $source, $base;
+        if (($path === $base && $fault === 'parent') || ($path === $source && in_array($fault, ['name', 'scan', 'destructor'], true))) {
+            trigger_error($fault . ' refused', E_USER_WARNING);
+            return false;
+        }
+        $stat = \lstat($path);
+        if (($path === $source && in_array($fault, ['zero-name', 'zero-both'], true)) || ($path === $base && $fault === 'zero-parent')) {
+            $stat['ino'] = 0;
+        }
+        return $stat;
+    }
+    function scandir($path, $order) {
+        ++$GLOBALS['scans'];
+        if ($GLOBALS['fault'] === 'scan') {
+            trigger_error('listing refused', E_USER_WARNING);
+            return false;
+        }
+        return \scandir($path, $order);
+    }
+    function unlink($path) {
+        ++$GLOBALS['removals'];
+        return \unlink($path);
+    }
+}
+namespace {
+    use Qualimetrix\Core\FileTarget\FileTargetFailure;
+    use Qualimetrix\Core\FileTarget\Publication\NewName;
+    use Qualimetrix\Core\FileTarget\Publication\PreparedTarget;
+    use Qualimetrix\Core\FileTarget\Resolution\TargetPath;
+    require $argv[1];
+    $base = $argv[2];
+    foreach (['success', 'parent', 'handle', 'name', 'scan', 'zero-parent', 'zero-name', 'zero-handle', 'zero-both',
+        'removed', 'substitute', 'rename', 'destructor', 'unpublished'] as $case) {
+        $fault = null;
+        $path = $base . '/' . $case;
+        $prepared = PreparedTarget::prepare(TargetPath::resolve($path));
+        $source = $prepared->siblingPath();
+        $identity = $prepared->siblingIdentity();
+        if ($case !== 'unpublished') {
+            $prepared->publish('document', null, $case === 'rename' ? NewName::LastWriterWins : NewName::Exclusive);
+            if ($identity->inode !== fileinode($path) || $prepared->publicationState() !== 'committed') {
+                throw new \LogicException('Missing commit');
+            }
+        }
+        if ($case === 'rename') {
+            link($path, $source);
+        } elseif ($case === 'removed' || $case === 'substitute') {
+            unlink($source);
+            if ($case === 'substitute') {
+                file_put_contents($source, 'competitor');
+            }
+        }
+        if (!$identity->sameAs($prepared->siblingIdentity())) {
+            throw new \LogicException('Lost the held inode');
+        }
+        $fault = $case === 'unpublished' ? 'parent' : $case;
+        $scans = $removals = 0;
+        $detail = null;
+        if (in_array($case, ['handle', 'zero-handle', 'zero-both'], true)) {
+            try {
+                $prepared->siblingIdentity();
+                throw new \LogicException('Accepted an unusable descriptor');
+            } catch (FileTargetFailure) {}
+        }
+        if ($case === 'destructor') {
+            unset($prepared);
+        } else {
+            try {
+                $prepared->discard();
+            } catch (FileTargetFailure $e) {
+                $detail = $e->detail;
+            }
+            $prepared->discard();
+            try {
+                $prepared->siblingIdentity();
+                throw new \LogicException('Returned an identity after release');
+            } catch (FileTargetFailure) {}
+            if ($prepared->publicationState() !== ($case === 'unpublished' ? 'pending' : 'committed')) {
+                throw new \LogicException('Release changed the outcome');
+            }
+        }
+        if (is_resource($held) || ($case !== 'unpublished' && file_get_contents($path) !== 'document')) {
+            throw new \LogicException('Leaked handle or lost document');
+        }
+        $result[$case] = [$detail, $scans, $removals, file_exists($source) ? file_get_contents($source) : null];
+    }
+    echo json_encode($result);
+}
+PHP;
+        $run = ChildProcess::run([\PHP_BINARY, '-r', $script, \dirname(__DIR__, 5) . '/vendor/autoload.php', $this->base]);
+        self::assertSame(0, $run['exitCode'], $run['stderr']);
+        self::assertSame('', $run['stderr']);
+        $results = json_decode($run['stdout'], true, 512, \JSON_THROW_ON_ERROR);
+        self::assertSame([null, 0, 1, null], $results['success']);
+        self::assertSame(['parent refused', 0, 0, 'document'], $results['parent']);
+        self::assertSame(['handle refused', 0, 0, 'document'], $results['handle']);
+        self::assertSame(['name refused', 1, 0, 'document'], $results['name']);
+        self::assertSame(['scan refused; listing refused', 1, 0, 'document'], $results['scan']);
+        self::assertSame(['unusable directory identity', 0, 0, 'document'], $results['zero-parent']);
+        self::assertSame(['unusable temporary name identity', 0, 0, 'document'], $results['zero-name']);
+        foreach (['zero-handle', 'zero-both'] as $case) {
+            self::assertSame(['unusable temporary file handle identity', 0, 0, 'document'], $results[$case]);
+        }
+        self::assertSame([null, 1, 0, null], $results['removed']);
+        self::assertSame([null, 0, 0, 'competitor'], $results['substitute']);
+        self::assertSame([null, 0, 0, 'document'], $results['rename']);
+        self::assertSame([null, 1, 0, 'document'], $results['destructor']);
+        self::assertSame(['parent refused', 0, 0, ''], $results['unpublished']);
+    }
+
+    #[Test]
     public function itRetainsTheOriginalParentAcrossANameCollision(): void
     {
         $script = <<<'PHP'
@@ -404,6 +532,7 @@ $stage = StagedReplacement::create(AbsolutePath::fromString($base));
 $stage->seal(['sealed']);
 $fresh = StagedReplacement::create(AbsolutePath::fromString($base));
 $target = TargetPath::resolve($base . '/late');
+$inherited = PreparedTarget::prepare($target);
 function forkAndWait() {
     $pid = pcntl_fork();
     if ($pid < 0) {
@@ -432,6 +561,7 @@ if (forkAndWait()) {
         fn() => $held->append('bad'),
         fn() => $pending->acquireFor($target, 0.1),
         fn() => $fresh->seal(['bad']),
+        fn() => $inherited->siblingIdentity(),
         fn() => $stage->publishNew($target, static function () {}),
     ] as $action) {
         try {
@@ -443,9 +573,12 @@ if (forkAndWait()) {
     $lock->release();
     $stage->discard();
     $fresh->discard();
+    $inherited->discard();
     $other = fopen($base . '/lock', 'r');
     exit(flock($other, LOCK_EX | LOCK_NB) ? 15 : 0);
 }
+$inherited->siblingIdentity();
+$inherited->discard();
 $owner = getmypid();
 foreach (['resume', 'end', 'callback'] as $case) {
     $prepared = PreparedTarget::prepare(TargetPath::resolve($base . '/' . $case));

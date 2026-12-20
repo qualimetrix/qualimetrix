@@ -16,7 +16,6 @@ use Qualimetrix\Infrastructure\Console\Invocation\Configuration\Diagnostics\Anal
 use Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisPreflight;
 use Qualimetrix\Infrastructure\Console\RunTarget\RunTargetSession;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
-use Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper;
 use Qualimetrix\Reporting\GraphProjection\Contract\DependencyGraphProjectionInterface;
 use Qualimetrix\Reporting\GraphProjection\Contract\GraphExportFormat;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -73,6 +72,7 @@ final class GraphExportCommand extends Command
 
     private function doExecute(InputInterface $input, OutputInterface $output): int
     {
+        $this->runTargetSession->targets()->observeReport($input->getOption('output'));
         $format = GraphExportInput::format($input);
         $direction = GraphExportInput::direction($input);
         $outputFile = CommandLineSpelling::option($input, 'output');
@@ -168,8 +168,7 @@ final class GraphExportCommand extends Command
         if ($outputFile !== null) {
             $this->writeToFile($output, $outputFile, $content, $format);
         } else {
-            $this->runTargetSession->targets()->beginStandardOutput();
-            OutputHelper::write($output, $content);
+            $this->runTargetSession->targets()->writeStandardOutput($output, [$content]);
         }
     }
 

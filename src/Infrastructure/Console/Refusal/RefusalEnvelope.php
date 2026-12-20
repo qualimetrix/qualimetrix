@@ -49,13 +49,13 @@ final class RefusalEnvelope
         ) . "\n";
     }
 
-    public static function deliver(OutputInterface $output, string $payload): bool
+    public static function deliver(OutputInterface $output, string $payload, AnswerChannel $channels): bool
     {
         // amphp can leave STDOUT non-blocking after worker communication. A
         // direct full write is needed here because StreamOutput ignores false
         // and short fwrite results, leaving an exit with no diagnostic.
         if ($output instanceof StreamOutput) {
-            $stream = $output->getStream();
+            $stream = $channels->answerStream;
             if (!\is_resource($stream)) {
                 return false;
             }
