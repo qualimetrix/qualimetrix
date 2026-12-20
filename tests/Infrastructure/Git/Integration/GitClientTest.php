@@ -16,6 +16,7 @@ use Qualimetrix\Infrastructure\Git\ChangeListing\ChangeStatus;
 use Qualimetrix\Infrastructure\Git\ChangeListing\NameStatusRecord;
 use Qualimetrix\Infrastructure\Git\Comparison\BlobVersion;
 use Qualimetrix\Infrastructure\Git\Comparison\ChangedPaths;
+use Qualimetrix\Infrastructure\Git\Comparison\DiffObservation;
 use Qualimetrix\Infrastructure\Git\Comparison\SiteCandidates;
 use Qualimetrix\Infrastructure\Git\Diff\Record\DiffRecord;
 use Qualimetrix\Infrastructure\Git\Diff\Record\DiffSide;
@@ -212,6 +213,161 @@ final class GitClientTest extends TestCase
     }
 
     #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itKeepsBothRenameOperandsWhenEitherIsAnAncestor(bool $reverse): void
+    {
+        $this->initGitRepo();
+        $parent = 'src/tree.php';
+        $child = $parent . '/nested.php';
+        [$from, $to] = $reverse ? [$child, $parent] : [$parent, $child];
+        mkdir(\dirname($this->repoRoot . '/' . $from), 0755, true);
+        file_put_contents($this->repoRoot . '/' . $from, "<?php\nclass Moved {}\n");
+        $this->exec('git add -A');
+        $this->exec('git commit -qm base');
+        unlink($this->repoRoot . '/' . $from);
+        if ($reverse) {
+            rmdir($this->repoRoot . '/' . $parent);
+        } else {
+            mkdir($this->repoRoot . '/' . $parent);
+        }
+        file_put_contents($this->repoRoot . '/' . $to, "<?php\nclass Moved {}\n// added\n");
+        $this->exec('git add -A');
+        $root = AbsolutePath::fromString($this->repoRoot);
+        $client = new GitClient($root);
+        foreach (['staged', 'HEAD'] as $scope) {
+            $comparison = $client->compare($scope, new GitReportOptions(lines: true));
+            self::assertSame($from, $comparison->sites[$to]->left?->path);
+            self::assertSame([[3, 3]], $comparison->sites[$to]->addedLines);
+            $rows = $this->observePatch(new DiffObservation($root, $comparison->endpoints), [$child, $parent, 'src/tree.php-1'], [
+                ':(top,literal)src/tree.php-1', ':(top,exclude,literal)src/tree.php-1/',
+                ':(top,literal)src/tree.php',
+                ':(top,literal)src/tree.php/nested.php', ':(top,exclude,literal)src/tree.php/nested.php/',
+            ]);
+            self::assertCount(1, $rows);
+            self::assertSame('R', $rows[0]->status);
+            self::assertSame($comparison->sites[$to]->score, $rows[0]->score);
+            self::assertSame($from, $rows[0]->left?->path);
+            self::assertSame($to, $rows[0]->right?->path);
+        }
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itOmitsTheSubtreeReplacingEitherRenameOperand(bool $reverse): void
+    {
+        $this->initGitRepo();
+        $destination = ":(glob)*[a]?\t\\\n.php";
+        $moved = "<?php\nclass Moved {}\n";
+        file_put_contents($this->repoRoot . '/123', $moved);
+        if ($reverse) {
+            mkdir($this->repoRoot . '/' . $destination);
+            file_put_contents($this->repoRoot . '/' . $destination . '/other.txt', "unrelated\n");
+        }
+        $this->exec('git add -A');
+        $this->exec('git commit -qm base');
+        if ($reverse) {
+            unlink($this->repoRoot . '/' . $destination . '/other.txt');
+            rmdir($this->repoRoot . '/' . $destination);
+        }
+        rename($this->repoRoot . '/123', $this->repoRoot . '/' . $destination);
+        if (!$reverse) {
+            mkdir($this->repoRoot . '/123');
+            file_put_contents($this->repoRoot . '/123/other.txt', "unrelated\n");
+        }
+        $this->exec('git add -A');
+        $root = AbsolutePath::fromString($this->repoRoot);
+        $client = new GitClient($root);
+        foreach (['staged', 'HEAD'] as $scope) {
+            $observation = new DiffObservation($root, $client->validateScope($scope));
+            self::assertCount(2, $observation->pairing() ?? []);
+            $bytes = "unused/\xff";
+            $rows = $this->observePatch($observation, [$destination, '123', $bytes], [
+                ':(top,literal)123', ':(top,exclude,literal)123/',
+                ':(top,literal)' . $destination, ':(top,exclude,literal)' . $destination . '/',
+                ':(top,literal)' . $bytes, ':(top,exclude,literal)' . $bytes . '/',
+            ]);
+            self::assertCount(1, $rows);
+            self::assertSame('R', $rows[0]->status);
+            self::assertSame(100, $rows[0]->score);
+            self::assertSame('123', $rows[0]->left?->path);
+            self::assertSame($destination, $rows[0]->right?->path);
+        }
+    }
+
+    #[Test]
+    public function itKeepsEightHundredLiteralPathsScopedUntilTheOriginalBudgetOverflows(): void
+    {
+        $this->initGitRepoWithCommit();
+        file_put_contents($this->repoRoot . '/test.php', "<?php\n// changed\n");
+        file_put_contents($this->repoRoot . '/outside.txt', "other\n");
+        $this->exec('git add -A');
+        $root = AbsolutePath::fromString($this->repoRoot);
+        $observation = new DiffObservation($root, (new GitClient($root))->validateScope('staged'));
+        $names = ['test.php'];
+        for ($i = 1; $i < 800; ++$i) {
+            $names[] = str_repeat('x', 40) . $i . '.php';
+        }
+        $listing = array_map(static fn(string $name): NameStatusRecord => new NameStatusRecord('M', $name, null), $names);
+        $paths = ChangedPaths::listed($listing)->patchPaths([]);
+        self::assertSame($names, $paths);
+        $rows = $this->observePatch($observation, $paths, $names, true);
+        self::assertCount(1, $rows);
+        self::assertSame('test.php', $rows[0]->right?->path);
+        $listing[] = new NameStatusRecord('M', str_repeat('y', 30000) . '.php', null);
+        $paths = ChangedPaths::listed($listing)->patchPaths([]);
+        self::assertSame([], $paths);
+        self::assertCount(2, $this->observePatch($observation, $paths, []));
+    }
+
+    /**
+     * @param list<string> $paths
+     * @param list<string> $operands
+     *
+     * @return list<DiffRecord>
+     */
+    private function observePatch(DiffObservation $observation, array $paths, array $operands, bool $literal = false): array
+    {
+        $wrapper = $this->repoRoot . '/.git/git';
+        $log = $this->repoRoot . '/.git/argv';
+        file_put_contents($wrapper, <<<'SH'
+            #!/bin/sh
+            printf '%s\0' "$@" >> .git/argv
+            test -z "${GIT_LITERAL_PATHSPECS+x}${GIT_GLOB_PATHSPECS+x}${GIT_NOGLOB_PATHSPECS+x}${GIT_ICASE_PATHSPECS+x}" || exit 1
+            PATH=${PATH#*:}
+            exec git "$@"
+            SH);
+        chmod($wrapper, 0755);
+        file_put_contents($log, '');
+        $saved = $_ENV;
+        $path = getenv('PATH');
+        self::assertNotFalse($path);
+        try {
+            $_ENV['PATH'] = \dirname($wrapper) . ':' . $path;
+            putenv('PATH=' . $_ENV['PATH']);
+            foreach (['LITERAL', 'GLOB', 'NOGLOB', 'ICASE'] as $mode) {
+                $_ENV['GIT_' . $mode . '_PATHSPECS'] = '1';
+            }
+            $rows = $observation->read($paths);
+        } finally {
+            putenv('PATH=' . $path);
+            $_ENV = $saved;
+        }
+        $expected = [
+            ...($literal ? ['--literal-pathspecs'] : []),
+            '-c', 'core.quotePath=true', 'diff', '--raw', '-z', '--no-abbrev', '-M', '--no-relative', '--no-ext-diff', '--no-textconv',
+            '-p', '--full-index', '-U0', '--inter-hunk-context=0', '--no-color', '--src-prefix=a/', '--dst-prefix=b/', '--submodule=short',
+            '--output-indicator-new=+', '--output-indicator-old=-', '--output-indicator-context= ', '--diff-algorithm=myers', '--no-indent-heuristic',
+            ...$observation->endpoints->arguments, '--', ...$operands,
+        ];
+        self::assertSame(implode("\0", $expected) . "\0", file_get_contents($log));
+        self::assertNotNull($rows);
+
+        return $rows;
+    }
+
+    #[Test]
     public function itAllowsOnlyWorkingTreeLineEvidenceToSupplyAnUnknownRightVersion(): void
     {
         $paths = ChangedPaths::listed([new NameStatusRecord('A', 'new.php', null)]);
@@ -244,7 +400,7 @@ final class GitClientTest extends TestCase
         self::assertSame([[42, 42]], $client->compare('staged', $options)->sites['new.php']->addedLines);
         $listing = ChangedPaths::listed([new NameStatusRecord('R', 'new.php', 'old.txt')]);
         $this->exec('git rm -q other.txt');
-        $observation = new \Qualimetrix\Infrastructure\Git\Comparison\DiffObservation($root, $client->validateScope('staged'));
+        $observation = new DiffObservation($root, $client->validateScope('staged'));
         self::assertSame([], SiteCandidates::read($listing, $observation, null, new \Psr\Log\NullLogger()));
         $current = $client->compare('staged', new GitReportOptions(movement: true, lines: true));
         self::assertSame([], $current->sites);

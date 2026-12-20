@@ -28,7 +28,21 @@ a rename into an addition or select a different source. Reject conflicting
 pairs, including changes in similarity score. A raw working-tree diff can
 omit the right ID: the patch then fixes that version at the later read.
 An independent movement observation must already have its own versions.
-An oversized path list uses one unrestricted patch.
+
+Git also matches descendants of a literal path. When either rename operand
+is a directory on the opposite side, this can pull a whole unrelated tree
+into the patch. Give every selected name a root-relative literal pathspec.
+Exclude the corresponding directory with a trailing slash only for leaves:
+Git applies exclusions after all positive matches, so excluding an ancestor
+would lose a selected rename operand. Sort names with the slash appended
+in byte order. A prefix then needs only one comparison with its successor
+to detect a selected descendant, even with punctuation in sibling names.
+
+Choose the command before the single patch read. If encoding exceeds
+64 KiB for the full argument vector, keep the original literal scope with
+`--literal-pathspecs`. This preserves the previous capacity for large sets
+of unrelated paths. Only an original path list over 64 KiB requires a
+global patch. Both limits include terminators and argument pointers.
 
 The physical records carry both repository names, modes and versions.
 Keep them independent of project-relative name-status translation: a
@@ -54,6 +68,10 @@ Keep this lookup separate from findings and occurrence identities so the
 same measurement retains its severity, debt, rank and baseline outcome.
 
 ## Consequences
+
+Overlapping selections can still read unrelated descendants of a selected
+ancestor. Literal fallback can read trees under any selected name, and a
+global patch reads all changes. The raw pairing pass stays repository-wide.
 
 Partial staging, line-ending conversion, binary patches and ambiguous
 observations can leave a file without marks. An edit that only reformats

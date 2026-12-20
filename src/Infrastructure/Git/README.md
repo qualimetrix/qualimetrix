@@ -29,8 +29,21 @@ For possible renames without that observation, a full raw `-M` pass
 establishes the pairs before the path-limited patch. Both sides are
 literal paths, including non-PHP sources. The patch can supply an unknown
 right ID only for a separate working-tree line observation. The final
-source read must still match. Above the 64 KiB path budget Git receives
-one unrestricted patch request.
+source read must still match.
+
+`DiffObservation` sends `:(top,literal)<name>` for every selected name
+and `:(top,exclude,literal)<name>/` for each one without a selected
+descendant. This excludes unrelated children when a file becomes a
+directory or vice versa. A selected ancestor can still bring in siblings
+of a selected descendant. The process clears Git's literal, glob, noglob
+and icase pathspec environment variables.
+
+`ChangedPaths` requests a global patch if the original path operands exceed
+64 KiB. Otherwise, if the full encoded command exceeds 64 KiB, Git receives
+the original names under `--literal-pathspecs`. Both budgets count a NUL
+and a pointer per argument. Either fallback can read unrelated subtrees.
+Selection happens before launching the patch process; a failure never
+triggers a second patch. See [ADR 0152](../../../docs/adr/0152-git-changed-lines.md).
 `BlobVersion` checks a requested Git blob against the exact analysis bytes.
 `ReportingGitScopeQuery` reads namespaces from the working files under the
 explicit project root using the captured path list. It never reruns Git.

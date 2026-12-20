@@ -14624,10 +14624,15 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itGetsUncommittedFiles
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itHandlesEmptyDiff
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itIgnoresNonStandardGitOutput
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itKeepsBothRenameOperandsWhenEitherIsAnAncestor#0
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itKeepsBothRenameOperandsWhenEitherIsAnAncestor#1
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itKeepsEightHundredLiteralPathsScopedUntilTheOriginalBudgetOverflows
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itKeepsTheConfiguredListingWhenMovementForcesRenameDetection
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itLimitsThePatchToBothSidesOfVerifiedPhpPairs
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itOmitsTheQuoteWhenGitOfferedNoReason#0
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itOmitsTheQuoteWhenGitOfferedNoReason#1
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itOmitsTheSubtreeReplacingEitherRenameOperand#0
+ - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itOmitsTheSubtreeReplacingEitherRenameOperand#1
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itParsesAddedFiles
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itParsesCopiedFilesFromNameStatusOutput
  - Qualimetrix\Tests\Infrastructure\Git\Integration\GitClientTest::itParsesCopiedFilesWithPartialSimilarity

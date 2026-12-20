@@ -46,21 +46,69 @@ final readonly class DiffObservation
 
     /**
      * @param list<string> $options
+     * @param list<string> $paths
+     *
+     * @return list<string>
+     */
+    private function command(array $options, array $paths): array
+    {
+        $diff = [
+            '-c', 'core.quotePath=true',
+            'diff', '--raw', '-z', '--no-abbrev', '-M', '--no-relative', '--no-ext-diff', '--no-textconv',
+            ...$options,
+            ...$this->endpoints->arguments, '--',
+        ];
+        if ($paths === []) {
+            return ['git', ...$diff];
+        }
+
+        $command = ['git', ...$diff, ...self::pathspecs($paths)];
+        $bytes = 0;
+        foreach ($command as $argument) {
+            $bytes += \strlen($argument) + 1 + \PHP_INT_SIZE;
+            if ($bytes > 65536) {
+                // ChangedPaths already bounded the original literal operands.
+                return ['git', '--literal-pathspecs', ...$diff, ...$paths];
+            }
+        }
+
+        return $command;
+    }
+
+    /**
+     * @param list<string> $paths
+     *
+     * @return list<string>
+     */
+    private static function pathspecs(array $paths): array
+    {
+        // Sorting with the separator puts any descendant immediately after its ancestor.
+        $trees = array_map(static fn(string $path): string => $path . '/', $paths);
+        sort($trees, \SORT_STRING);
+        $specs = [];
+        foreach ($trees as $i => $tree) {
+            $specs[] = ':(top,literal)' . substr($tree, 0, -1);
+            if (!str_starts_with($trees[$i + 1] ?? '', $tree)) {
+                $specs[] = ':(top,exclude,literal)' . $tree;
+            }
+        }
+
+        return $specs;
+    }
+
+    /**
+     * @param list<string> $options
      * @param list<string>|null $paths
      *
      * @return list<DiffRecord>|null
      */
     private function capture(array $options, ?array $paths): ?array
     {
-        $process = new Process([
-            'git', '--literal-pathspecs', '-c', 'core.quotePath=true',
-            'diff', '--raw', '-z', '--no-abbrev', '-M', '--no-relative', '--no-ext-diff', '--no-textconv',
-            ...$options,
-            ...$this->endpoints->arguments, '--', ...($paths ?? []),
-        ], $this->root->value(), [
+        $process = new Process($this->command($options, $paths ?? []), $this->root->value(), [
             'LC_ALL' => 'C',
             'GIT_OPTIONAL_LOCKS' => '0',
             'GIT_DIFF_OPTS' => false,
+            'GIT_LITERAL_PATHSPECS' => false,
             'GIT_GLOB_PATHSPECS' => false,
             'GIT_NOGLOB_PATHSPECS' => false,
             'GIT_ICASE_PATHSPECS' => false,
