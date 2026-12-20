@@ -7,17 +7,16 @@ namespace Qualimetrix\Infrastructure\Console\Refusal;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
 
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
+
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition;
-use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
-use Qualimetrix\Core\FileTarget\FileTargetFailure;
 use Qualimetrix\Core\ProductIdentity;
+use Qualimetrix\Infrastructure\Console\Publication\AnswerChannel;
+use Qualimetrix\Infrastructure\Console\Publication\InvocationChannels;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
-use Qualimetrix\Reporting\Publication\PublishedUtf8;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Output\OutputInterface;
-use Symfony\Component\Console\Output\StreamOutput;
 use Throwable;
 
 /**
@@ -39,9 +38,44 @@ use Throwable;
  * `getMessage()`, never a pre-built `<error>…</error>` string. The terminal
  * message survives `-q`; the progress frame and report may be hidden.
  */
-final class RefusalPresenter
+final readonly class RefusalPresenter
 {
     public function __construct(private readonly ErrorStream $errorStream) {}
+
+    public function prepareFatalDiagnostic(?OutputInterface $output): bool
+    {
+        $channels = $this->channels();
+        $channels->freeze();
+        $channels->check(AnswerChannel::observe($output));
+        $channels->beginTerminalFailure();
+        return $channels->diagnosticsAllowed();
+    }
+
+    public function channels(): InvocationChannels
+    {
+        return $this->errorStream->channels();
+    }
+
+    public function beginInvocation(?InvocationChannels $shared = null): InvocationChannels
+    {
+        return $this->errorStream->beginInvocation($shared);
+    }
+
+    public function endInvocation(): void
+    {
+        $this->errorStream->endInvocation();
+    }
+
+    public function secondaryFailure(OutputInterface $output, Throwable $failure): void
+    {
+        try {
+            $this->channels()->requireSeparateWriter();
+            $this->unhandled($output, null, $failure);
+        } catch (Throwable) {
+            // Preserve the interruption even when the embedder cannot render its diagnostic.
+            return;
+        }
+    }
 
     /** A typed configuration or environment refusal. */
     public function refusal(OutputInterface $output, ?string $format, RefusalInterface $refusal): int
@@ -62,6 +96,9 @@ final class RefusalPresenter
      */
     public function fallbackRefusal(OutputInterface $output, ?string $format, Throwable $failure): int
     {
+        if ($this->channels()->started) {
+            return $this->internalError($output, null, $failure);
+        }
         $this->present($output, $format, \sprintf('Configuration error: %s', $failure->getMessage()), ConsoleExitCode::Refusal, null, null);
 
         return ConsoleExitCode::Refusal->value;
@@ -72,19 +109,12 @@ final class RefusalPresenter
         if ($failure instanceof RefusalInterface) {
             return $this->refusal($output, $format, $failure);
         }
-        if ($failure instanceof FileTargetFailure) {
-            return $this->refusal($output, $format, FileTargetRefusal::from(null, $failure));
-        }
-        if ($failure instanceof EnvironmentFailureInterface) {
-            return $this->refusal($output, $format, EnvironmentRefusal::fromFailure($failure));
+        $refusal = FileTargetRefusal::classify($failure);
+        if ($refusal !== null) {
+            return $this->refusal($output, $format, $refusal);
         }
 
         return $this->internalError($output, $format, $failure);
-    }
-
-    public function unhandledAfterPublishedReport(OutputInterface $output, Throwable $failure): int
-    {
-        return $this->unhandled($output, null, $failure);
     }
 
     public function resourceExhausted(OutputInterface $output, ?string $format, string $message): int
@@ -127,12 +157,20 @@ final class RefusalPresenter
         ?RefusedPosition $position,
         ?array $sources,
     ): void {
+        $channels = AnswerChannel::observe($output);
+        $this->channels()->check($channels);
         // Erase the progress frame first: printed on top of a live frame, the
         // message is destroyed by the frame's next redraw.
         $this->errorStream->stopProgress();
 
-        if (MachineReadableFormats::carriesJson($format) && $this->writeEnvelope($output, $message, $code->value, $position, $sources)) {
-            return;
+        if ($this->channels()->envelopeAvailable() && MachineReadableFormats::carriesJson($format)) {
+            $payload = RefusalEnvelope::encode($message, $code->value, $position, $sources);
+            if ($this->errorStream->inInvocation()) {
+                $this->channels()->commit($channels);
+            }
+            if (RefusalEnvelope::deliver($output, $payload, $channels)) {
+                return;
+            }
         }
 
         // `escape()` because `$message` is not ours: it quotes what the user
@@ -161,132 +199,14 @@ final class RefusalPresenter
         $this->writeStderr($output, \sprintf('<comment>%s</comment>', ProductIdentity::pointerText()));
     }
 
-    /**
-     * `errorStream->writer()` first, only to bind — its return is discarded
-     * here — then `boundWriter()` to write. Every message this class writes
-     * is the message that ends the run, and `writer()`'s no-channel drop is
-     * scoped to ordinary diagnostics (a log line, a preflight warning) — see
-     * the exemption on `boundWriter()`'s own docblock. Calling `boundWriter()`
-     * alone, unbound, would resolve its fallback against `$output` itself
-     * rather than against `$output`'s error channel: the callers here (a
-     * command's `execute()` and the shared exit ladder) hand in the console
-     * output, not an already-resolved error stream the way
-     * `Application::renderThrowable()` receives one. Binding first is what
-     * lets `boundWriter()` fall back only when `$output` truly has no
-     * separate channel — an embedder's single-channel output — rather than
-     * merely because nothing bound this run yet.
-     */
+    /** A terminal failure may borrow a single channel only while it is still free. */
     private function writeStderr(OutputInterface $output, string $message): void
     {
-        $this->errorStream->writer($output);
-        $this->errorStream->boundWriter($output)->writeln($message, OutputInterface::VERBOSITY_QUIET);
-    }
-
-    /**
-     * Writes the `{error, exit_code, position, source}` envelope to stdout.
-     * A failed stream write returns false so the terminal message can fall
-     * back to stderr; Symfony's StreamOutput ignores a false fwrite result.
-     *
-     * `position` is the refusal's {@see RefusedPosition} — `{path, written,
-     * accepted, closed}` — and `null` whenever the run ended without one: a
-     * refusal about a whole document, a command-line value, a merged value
-     * (even when the sentence names its key), the fallback, an internal
-     * error. What `path` and `written` promise is what `RefusedPosition`
-     * promises, no more. The key is always present, so the document's shape
-     * does not depend on what ended the run. The text path does not print it:
-     * the wording of `$message` already names the key for a reader.
-     *
-     * `source` lists every source a {@see ConfigurationRefusal} names —
-     * `{kind, name, imported_by}`, one entry, or each contributing layer of a
-     * refusal across layers — and is `null` for an outcome that is not one.
-     *
-     * Invalid bytes are percent-escaped because a refusal can quote raw argv
-     * bytes. A JSON encoding failure would turn the refused input into
-     * ConsoleExitCode::InternalError instead of its committed refusal status.
-     */
-    /** @param ?list<ConfigurationOrigin> $sources */
-    private function writeEnvelope(OutputInterface $output, string $message, int $exitCode, ?RefusedPosition $position, ?array $sources): bool
-    {
-        $payload = PublishedUtf8::encodeJsonObject(
-            [
-                'error' => $message,
-                'exit_code' => $exitCode,
-                'position' => self::positionDocument($position),
-                'source' => $sources === null ? null : array_map(self::sourceDocument(...), $sources),
-            ],
-            \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES,
-        ) . "\n";
-
-        // amphp can leave STDOUT non-blocking after worker communication. A
-        // direct full write is needed here because StreamOutput ignores false
-        // and short fwrite results, leaving an exit with no diagnostic.
-        if ($output instanceof StreamOutput) {
-            $stream = $output->getStream();
-            if (!\is_resource($stream)) {
-                return false;
-            }
-
-            return self::writeStream($stream, $payload);
+        $this->channels()->beginTerminalFailure();
+        $writer = $this->errorStream->writer($output);
+        if ($this->channels()->envelopeAvailable()) {
+            $writer = $this->errorStream->boundWriter($output);
         }
-
-        // Non-stream outputs retain their own raw, quiet write semantics.
-        $output->write($payload, false, OutputInterface::OUTPUT_RAW | OutputInterface::VERBOSITY_QUIET);
-
-        return true;
-    }
-
-    /** @param resource $stream */
-    private static function writeStream($stream, string $payload): bool
-    {
-        set_error_handler(static fn(int $severity, string $message): bool => true);
-
-        try {
-            if (!stream_set_blocking($stream, true)) {
-                return false;
-            }
-            $length = \strlen($payload);
-            $offset = 0;
-            while ($offset < $length) {
-                $written = fwrite($stream, substr($payload, $offset));
-                if ($written === false || $written === 0) {
-                    return false;
-                }
-                $offset += $written;
-            }
-
-            return fflush($stream);
-        } finally {
-            restore_error_handler();
-        }
-    }
-
-    /**
-     * One source as every structured document publishes it: the refusal
-     * envelope's `source` entries and a report's configuration diagnostics.
-     *
-     * @return array{kind: string, name: ?string, imported_by: ?array<string, mixed>}
-     */
-    public static function sourceDocument(ConfigurationOrigin $origin): array
-    {
-        return [
-            'kind' => $origin->source()->value,
-            'name' => $origin->locator(),
-            'imported_by' => $origin->importer() === null ? null : self::sourceDocument($origin->importer()),
-        ];
-    }
-
-    /** @return ?array{path: list<string>, written: string, accepted: list<string>, closed: bool} */
-    private static function positionDocument(?RefusedPosition $position): ?array
-    {
-        if ($position === null) {
-            return null;
-        }
-
-        return [
-            'path' => $position->segments,
-            'written' => $position->written,
-            'accepted' => $position->accepted,
-            'closed' => $position->closed,
-        ];
+        $writer->writeln($message, OutputInterface::VERBOSITY_QUIET);
     }
 }

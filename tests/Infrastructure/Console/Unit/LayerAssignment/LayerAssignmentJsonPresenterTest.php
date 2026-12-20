@@ -13,7 +13,6 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentMatch;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignments;
 use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Infrastructure\Console\LayerAssignment\LayerAssignmentJsonPresenter;
-use Symfony\Component\Console\Output\BufferedOutput;
 
 #[CoversClass(LayerAssignmentJsonPresenter::class)]
 final class LayerAssignmentJsonPresenterTest extends TestCase
@@ -25,7 +24,6 @@ final class LayerAssignmentJsonPresenterTest extends TestCase
         string $published,
         int $repairs,
     ): void {
-        $output = new BufferedOutput();
         $criterion = 'attribute "' . $observed . '"';
         $assignment = new LayerAssignment(
             matches: [new LayerAssignmentMatch('marked', [$criterion])],
@@ -39,8 +37,7 @@ final class LayerAssignmentJsonPresenterTest extends TestCase
             policyDisabled: false,
             edgeEndOnly: false,
         );
-        (new LayerAssignmentJsonPresenter($output, declarationRuns: true))->render(new LayerAssignments($observed, false, false, ['default' => $assignment]));
-        $json = $output->fetch();
+        $json = (new LayerAssignmentJsonPresenter(declarationRuns: true))->render(new LayerAssignments($observed, false, false, ['default' => $assignment]));
         $payload = json_decode($json, true, flags: \JSON_THROW_ON_ERROR);
         self::assertIsArray($payload);
         self::assertIsArray($payload['meta']);

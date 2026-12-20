@@ -6,17 +6,17 @@ namespace Qualimetrix\Infrastructure\Console\Baseline\ChannelRename;
 
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Policy\Baseline\ChannelRename\BaselineChannelRenamer;
-
 use Qualimetrix\Analysis\Policy\Baseline\ChannelRename\ChannelRenameMap;
+
 use Qualimetrix\Analysis\Policy\Baseline\ChannelRename\ChannelRenameRefusal;
 use Qualimetrix\Analysis\Policy\Baseline\ChannelRename\ChannelRenameReport;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\BaselineDocument;
+
 use Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineCommandDefinition;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Symfony\Component\Console\Attribute\AsCommand;
-use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -53,14 +53,9 @@ final class BaselineRenameChannelsCommand extends BaselineCommand
 
     protected function configure(): void
     {
-        BaselineCommandDefinition::addBaselineFileArgument($this, 'Path of the baseline file to carry');
+        BaselineCommandDefinition::addChannelRenameInputs($this);
 
         $this
-            ->addArgument(
-                'map',
-                InputArgument::REQUIRED,
-                'Path of the tab-separated rename map (columns: old, new, reason)',
-            )
             ->addOption(
                 'format',
                 null,
@@ -102,6 +97,8 @@ final class BaselineRenameChannelsCommand extends BaselineCommand
 
     protected function doExecute(InputInterface $input, OutputInterface $output): int
     {
+        $channels = $this->refusalPresenter->channels();
+        ChannelRenameReporter::prepare($input, $output, $channels);
         // Resolved before the file checks, not after: a caller that asked for
         // a machine format has asked for every outcome in it, and an
         // unreadable path is one of the outcomes.
@@ -113,9 +110,18 @@ final class BaselineRenameChannelsCommand extends BaselineCommand
         self::assertMapReadable($mapPath);
 
         $map = self::loadMap($mapPath);
-        $report = $this->carryBaseline($document, $map);
+        try {
+            $report = $this->carryBaseline($document, $map);
+        } finally {
+            // Replacement can succeed before verification or lock release fails.
+            ChannelRenameReporter::protectInputs($input, $channels);
+        }
 
-        ChannelRenameReporter::report($report, $format, $output);
+        if ($format === 'json') {
+            ChannelRenameReporter::reportAsJson($report, $output, $channels);
+        } else {
+            ChannelRenameReporter::reportAsText($report, $output);
+        }
 
         return self::SUCCESS;
     }

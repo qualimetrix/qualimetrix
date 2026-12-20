@@ -8,7 +8,7 @@ use Qualimetrix\Analysis\Configuration\Contract\ConfigurationDocument;
 
 use Qualimetrix\Analysis\Configuration\Contract\Document\ConfigurationDiagnostic;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Provenance;
-use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
+use Qualimetrix\Infrastructure\Console\Refusal\RefusalEnvelope;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -38,7 +38,7 @@ final readonly class ConfigurationDiagnosticsPublisher
             $published[] = [
                 'message' => $diagnostic->message,
                 'source' => array_map(
-                    static fn(Provenance $provenance): array => RefusalPresenter::sourceDocument($provenance->origin),
+                    static fn(Provenance $provenance): array => RefusalEnvelope::sourceDocument($provenance->origin),
                     $diagnostic->sources,
                 ),
             ];

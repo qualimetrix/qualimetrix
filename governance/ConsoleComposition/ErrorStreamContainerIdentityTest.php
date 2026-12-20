@@ -44,7 +44,7 @@ final class ErrorStreamContainerIdentityTest extends TestCase
 
                 return $container = (new ContainerFactory())->create($given);
             },
-            \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register(),
+            \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register(),
         );
         $app->setAutoExit(false);
         $app->doRun(new \Symfony\Component\Console\Input\ArrayInput(['command' => 'hook:status']), new \Symfony\Component\Console\Output\BufferedOutput());

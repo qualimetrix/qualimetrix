@@ -5,24 +5,50 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\RunTarget;
 
 use Qualimetrix\Core\FileTarget\FileIdentity;
-use Qualimetrix\Core\FileTarget\Publication\HeldTarget;
-use Qualimetrix\Core\FileTarget\Publication\PreparedTarget;
-use Qualimetrix\Core\FileTarget\Resolution\ResolvedTarget;
-use Qualimetrix\Core\FileTarget\Resolution\TargetPath;
-use Qualimetrix\Core\FileTarget\TargetKind;
+
+use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Infrastructure\Console\Publication\ProcessStreams;
 use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
 
 /** Identity and name collisions among the targets of one console run. */
 final class TargetCollisions
 {
     /**
-     * @param array<string, ResolvedTarget> $judged
+     * @param array<string, TargetIdentity> $judged
+     * @param array<string, string> $siblings
+     */
+    public static function assertCacheClearSafe(array $judged, array $siblings, string $directory): void
+    {
+        if (!is_dir($directory)) {
+            return;
+        }
+        $root = AbsolutePath::fromString($directory)->canonicalize()->value();
+        foreach ($judged as $subject => $target) {
+            $sibling = $siblings[$subject] ?? null;
+            if (self::within($target->path?->value(), $root) || self::within($sibling, $root)) {
+                throw EnvironmentRefusal::aboutFile($target->spelling, 'clear cache', 'cache directory contains a claimed output target');
+            }
+        }
+    }
+
+    private static function within(?string $path, string $root): bool
+    {
+        return $path !== null && str_starts_with(rtrim($path, '/') . '/', rtrim($root, '/') . '/');
+    }
+
+    public static function overlaps(?FileIdentity $identity, ?FileIdentity $other): bool
+    {
+        return $identity !== null && $other !== null && $identity->sameAs($other);
+    }
+
+    /**
+     * @param array<string, TargetIdentity> $judged
      */
     public static function assertBeforeClaim(array $judged, ?FileIdentity $standardOutput): void
     {
         $previous = [];
         foreach ($judged as $subject => $target) {
-            $identity = self::identityOf($target);
+            $identity = $target->physical();
             foreach ($previous as [$otherSubject, $otherTarget, $otherIdentity]) {
                 if (self::sameBeforeClaim($target, $identity, $otherTarget, $otherIdentity)) {
                     self::refuseCollision($judged, $subject, $otherSubject, $identity);
@@ -34,35 +60,16 @@ final class TargetCollisions
     }
 
     /**
-     * @param array<string, ResolvedTarget> $judged
-     * @param array<string, string> $inputs
+     * @param iterable<string, ?FileIdentity> $claimed
+     * @param array<string, TargetIdentity> $judged
      */
-    public static function assertSeparateFromInputs(array $judged, array $inputs): void
-    {
-        foreach ($inputs as $inputSubject => $spelling) {
-            $input = TargetPath::resolve($spelling);
-            foreach ($judged as $outputSubject => $output) {
-                if (($output->path !== null && $input->path !== null && $output->path->equals($input->path))
-                    || ($output->identity !== null && $input->identity !== null && $output->identity->sameAs($input->identity))) {
-                    throw EnvironmentRefusal::aboutFile(
-                        $output->spelling,
-                        'use',
-                        \sprintf('%s and %s name the same input target', $outputSubject, $inputSubject),
-                    );
-                }
-            }
-        }
-    }
-
-    /**
-     * @param array<string, HeldTarget|PreparedTarget> $held
-     * @param array<string, ResolvedTarget> $judged
-     */
-    public static function assertAfterClaim(array $held, array $judged, ?FileIdentity $standardOutput): void
+    public static function assertAfterClaim(iterable $claimed, array $judged, ?FileIdentity $standardOutput): void
     {
         $previous = [];
-        foreach ($held as $subject => $target) {
-            $identity = $target instanceof PreparedTarget ? $target->target()->identity : $target->identity();
+        foreach ($claimed as $subject => $identity) {
+            if ($judged[$subject]->descriptor !== null && !self::overlaps($identity, $judged[$subject]->physical())) {
+                throw EnvironmentRefusal::aboutContention($judged[$subject]->spelling, 'descriptor identity changed during claim');
+            }
             $path = $judged[$subject]->path?->value();
             foreach ($previous as [$otherSubject, $otherIdentity, $otherPath]) {
                 if (self::sameTarget($identity, $path, $otherIdentity, $otherPath)) {
@@ -77,9 +84,9 @@ final class TargetCollisions
     }
 
     private static function sameBeforeClaim(
-        ResolvedTarget $target,
+        TargetIdentity $target,
         ?FileIdentity $identity,
-        ResolvedTarget $otherTarget,
+        TargetIdentity $otherTarget,
         ?FileIdentity $otherIdentity,
     ): bool {
         return self::sameTarget($identity, $target->path?->value(), $otherIdentity, $otherTarget->path?->value());
@@ -87,35 +94,26 @@ final class TargetCollisions
 
     private static function sameTarget(?FileIdentity $identity, ?string $path, ?FileIdentity $otherIdentity, ?string $otherPath): bool
     {
-        return ($identity !== null && $otherIdentity !== null && $identity->sameAs($otherIdentity))
+        return self::overlaps($identity, $otherIdentity)
             || ($path !== null && $path === $otherPath);
     }
 
-    public static function identityOf(ResolvedTarget $target): ?FileIdentity
-    {
-        if ($target->kind === TargetKind::Descriptor) {
-            return ProcessStreams::identity($target->descriptor ?? -1);
-        }
-
-        return $target->identity;
-    }
-
-    /** @param array<string, ResolvedTarget> $judged */
+    /** @param array<string, TargetIdentity> $judged */
     private static function assertSeparateFromStandardOutput(
         array $judged,
         string $subject,
         ?FileIdentity $identity,
         ?FileIdentity $standardOutput,
     ): void {
-        if ($judged[$subject]->kind === TargetKind::Descriptor && $judged[$subject]->descriptor !== 1) {
+        if ($judged[$subject]->descriptor !== null && $judged[$subject]->descriptor !== 1) {
             return;
         }
-        if ($identity !== null && $standardOutput !== null && $identity->sameAs($standardOutput)) {
+        if (self::overlaps($identity, $standardOutput)) {
             self::refuseCollision($judged, $subject, 'standard output', $identity);
         }
     }
 
-    /** @param array<string, ResolvedTarget> $judged */
+    /** @param array<string, TargetIdentity> $judged */
     private static function refuseCollision(array $judged, string $subject, string $other, ?FileIdentity $identity): void
     {
         if ($identity !== null && $identity->isCharacterDevice() && self::isAllowedCharacterDevice($identity)) {
@@ -138,7 +136,7 @@ final class TargetCollisions
 
         foreach ([1, 2] as $fd) {
             $standard = ProcessStreams::identity($fd);
-            if ($standard !== null && $identity->sameAs($standard)) {
+            if (self::overlaps($identity, $standard)) {
                 $handle = $fd === 1 ? \STDOUT : \STDERR;
                 if (stream_isatty($handle)) {
                     return true;

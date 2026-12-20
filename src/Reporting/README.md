@@ -123,6 +123,7 @@ Reporting/
 │   │   └── HtmlTreeNode.php
 │   ├── Json/
 │   │   ├── JsonFindingSection.php
+│   │   ├── JsonViolation.php
 │   │   ├── JsonFormatter.php
 │   │   ├── JsonHealthSection.php
 │   │   ├── JsonOffenderSection.php
@@ -188,6 +189,11 @@ that existing typed boundary. Suppression-composition internals remain behind
 their public builder operations.
 
 ### Published finding records
+
+The JSON formatter keeps each violation as a `JsonViolation` until the encoder
+visits it. The normal path holds one expanded row at a time alongside the
+encoded string. UTF-8 recovery materializes the repaired document, using
+the serialized rows so that grouped findings retain their exact shape.
 
 `FindingPublication\FindingRecord` builds the same fields for JSON violations,
 ranked topIssues and HTML: file, line, subject, symbol, channel, view, occurrence,

@@ -20,7 +20,7 @@ use Qualimetrix\Infrastructure\Console\Baseline\BaselineCommandDefinition;
 use Qualimetrix\Infrastructure\Console\Baseline\BaselineRunInterface;
 use Qualimetrix\Infrastructure\Console\Baseline\LoadedBaselineRun;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
-use Qualimetrix\Infrastructure\Console\RunTarget\StagedSignalGuard;
+use Qualimetrix\Infrastructure\Console\Publication\StagedSignalGuard;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -97,6 +97,7 @@ final class BaselineUpdateCommand extends BaselineCommand
 
         return $this->withPreparedTarget(
             $document->target,
+            $output,
             fn(PreparedTarget $prepared, ?StagedSignalGuard $guard): int => $this->updatePrepared($input, $output, $baselinePath, $invocation, $prepared, $guard),
         );
     }

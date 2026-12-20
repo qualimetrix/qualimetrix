@@ -139,7 +139,9 @@ final class ArchitectureViolationSmokeTest extends TestCase
             new DebtCalculator($remediationTimeRegistry),
             new JsonHealthSection(new HealthScoreResolver($namespaceDrillDown), $sanitizer),
             new JsonOffenderSection(new WorstClassDrillDown(), $findingFilter, $sanitizer),
-            new JsonFindingSection($remediationTimeRegistry, $sanitizer),
+            new JsonFindingSection(
+                new \Qualimetrix\Reporting\FindingPublication\FindingRecord($remediationTimeRegistry, $sanitizer),
+            ),
         );
 
         $report = $this->buildArchitectureReport();

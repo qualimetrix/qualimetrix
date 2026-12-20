@@ -1,0 +1,106 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Infrastructure\Console\RunTarget;
+
+use Closure;
+use Symfony\Component\Console\Input\ArgvInput;
+use Symfony\Component\Console\Input\InputInterface;
+
+/** Best-effort observation before configuration or discovery can reject the command. */
+final class ExplicitFiles
+{
+    private const array OPTIONS = [
+        'output' => ['--output', '-o'],
+        'config' => ['--config', '-c'],
+        'baseline' => ['--baseline'],
+        'log-file' => ['--log-file'],
+        'profile' => ['--profile'],
+        'preset' => ['--preset'],
+    ];
+
+    public static function afterBindingFailure(InputInterface $input, Closure $protect): void
+    {
+        foreach (self::OPTIONS as $name => $spellings) {
+            $value = $input->hasOption($name) ? $input->getOption($name) : null;
+            // A partial bind preserves grouped options and the last parsed value.
+            if ($name === 'preset' || $value === null || $value === false || $value === []) {
+                foreach (self::unbound($input, $spellings) as $raw) {
+                    self::option($name, $raw, $protect);
+                }
+            }
+        }
+        self::bound($input, $protect);
+    }
+
+    /**
+     * Symfony returns only the first raw occurrence. Ask it about each
+     * possible option and its operand, stopping before positional-only input.
+     *
+     * @param list<string> $spellings
+     *
+     * @return iterable<mixed>
+     */
+    private static function unbound(InputInterface $input, array $spellings): iterable
+    {
+        if (!$input instanceof ArgvInput) {
+            yield $input->getParameterOption($spellings, null, true);
+            return;
+        }
+        $tokens = $input->getRawTokens();
+        foreach ($tokens as $index => $token) {
+            if ($token === '--') {
+                break;
+            }
+            if (!str_starts_with($token, '-')) {
+                continue;
+            }
+            $next = $tokens[$index + 1] ?? '--';
+            $probe = new ArgvInput($next === '--' ? ['', $token] : ['', $token, $next]);
+            yield $probe->getParameterOption($spellings, null, true);
+        }
+    }
+
+    public static function bound(InputInterface $input, Closure $protect): void
+    {
+        foreach (array_keys(self::OPTIONS) as $name) {
+            if ($input->hasOption($name)) {
+                self::option($name, $input->getOption($name), $protect);
+            }
+        }
+        foreach (['baseline', 'map', 'paths'] as $name) {
+            if (!$input->hasArgument($name)) {
+                continue;
+            }
+            $value = $input->getArgument($name);
+            foreach (\is_array($value) ? $value : [$value] as $path) {
+                $protect(TargetAccess::observe($path)?->physical());
+            }
+        }
+    }
+
+    private static function option(string $option, mixed $values, Closure $protect): void
+    {
+        if ($option !== 'preset') {
+            $protect(TargetAccess::observe($values)?->physical());
+            return;
+        }
+        foreach (\is_array($values) ? $values : [$values] as $value) {
+            if (!\is_string($value)) {
+                continue;
+            }
+            foreach (explode(',', $value) as $part) {
+                $name = trim($part);
+                if (self::isPath($name)) {
+                    $protect(TargetAccess::observe($name)?->physical());
+                }
+            }
+        }
+    }
+
+    private static function isPath(string $name): bool
+    {
+        return str_contains($name, '/') || str_contains($name, '\\') || str_ends_with($name, '.yaml') || str_ends_with($name, '.yml');
+    }
+}

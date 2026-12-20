@@ -78,11 +78,14 @@ Core/
 │   │   ├── PrivateGroupMembership.php
 │   │   └── ProcessOwner.php
 │   ├── Publication/
+│   │   ├── CheckedWrite.php
 │   │   ├── FileReplacement.php
 │   │   ├── HeldLock.php
 │   │   ├── HeldTarget.php
 │   │   ├── NewName.php
 │   │   ├── PreparedTarget.php
+│   │   ├── ReplacementDestination.php
+│   │   ├── StagedReplacement.php
 │   │   └── TargetClaim.php
 │   ├── Resolution/
 │   │   ├── DirectoryFacts.php
@@ -98,6 +101,7 @@ Core/
 │   ├── FileTargetFailure.php
 │   ├── FileTargetFailureKind.php
 │   ├── NativeCall.php
+│   ├── SiblingIdentity.php
 │   ├── TargetKind.php
 │   └── TemporarySibling.php
 ├── Observation/
@@ -1029,6 +1033,56 @@ publication primitive for immediate replacement,
 and `HeldLock::acquire()` holds a named lock without truncating it, using a
 monotonic acquisition deadline. Native lock contention waits; another native
 lock failure refuses immediately with its cause.
+`HeldLock::pending()` lets the caller register `release()` before `acquireFor()`.
+That same object holds each descriptor before attempting the lock, including
+the interval between successful acquisition and name verification. Release
+is terminal and idempotent. Only the owner process explicitly unlocks.
+
+`CheckedWrite` consumes byte strings once in encounter order, ignores keys,
+limits each write and retry to 64 KiB and checks the final flush even for
+empty input. Producers bound their own allocations. `PreparedTarget::publishChunks()`
+reserves one attempt before starting the producer. After writing, it rechecks
+the judgement, the sibling against its live descriptor, length and permissions.
+The optional callback runs once after mode preparation; its return requires
+fresh validation. Existing destinations use rename. Exclusive absent names
+use a hard link with no rename fallback. `PreparedTarget::siblingIdentity()`
+reads the live descriptor with `fstat` until discard, including after either
+publication operation. It requires the owner process and a regular file with
+a nonzero inode, even if the temporary path has disappeared or been reused.
+
+`ReplacementDestination` compares the original judgement with a fresh
+resolution, including exposure and directory identities, and determines
+the default mode. The sibling must still belong to the caller on return
+from the membership check. `SiblingIdentity` binds the successful temporary
+name to the parent observed before the first creation attempt. It compares
+fresh path and descriptor facts without owning a handle. `TemporarySibling`
+retains the PID, the one reservation and the decision to unlink. Successful
+rename consumes the temporary name before final verification, even if someone
+links the same inode back there. A hard link leaves cleanup pending. Starting
+at preparation, replacement cleanup requires the original directory and matching
+regular file identities with nonzero inodes. A proven substitution is left
+alone. Only a failed name lookup triggers a directory listing, with the parent
+checked again before accepting absence. Uncertain observations fail explicit
+discard with the native detail when available. Discard closes the handle even
+on failure; another discard cannot retry removal. The destructor makes a
+best-effort attempt without throwing if explicit release was skipped.
+
+`StagedReplacement::create()` takes a physical directory. `seal()` writes
+the document, sets mode 0600 and verifies an independent read-only handle
+before closing the writer. `publishNew()` accepts only a literal absent child
+of that same directory. Its required cancellation check runs after validation,
+immediately before the link; it must only inspect latched state or throw.
+A signal racing the link may still leave a committed document.
+
+Both lifecycles expose `publicationState()`: `pending` before the syscall
+or after definite failure, `attempting` for an unknown outcome and `committed`
+on native success, before final identity verification. None permits a retry.
+Callers release with `discard()` in `finally` and handle cleanup failures
+separately. When immediate replacement and its cleanup both fail, the cleanup
+exception retains the original failure through `getPrevious()`. Cleanup can
+remove only the owned temporary name. A crash can
+leave that name behind; age alone cannot distinguish it from a live writer.
+
 `TemporarySibling::ownsName()` supplies the exact temporary-name predicate to
 Cache cleanup as well as publication. `TemporarySibling`, `ProcessOwner`, `FileIdentity`, the facts and enum values
 support these operations. `NativeCall` captures the warning of one filesystem

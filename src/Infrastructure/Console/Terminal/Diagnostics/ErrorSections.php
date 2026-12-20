@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\Terminal\Diagnostics;
 
 use Closure;
+use LogicException;
+use Qualimetrix\Infrastructure\Console\Publication\AnswerChannel;
+use Qualimetrix\Infrastructure\Console\Publication\InvocationChannels;
 use Qualimetrix\Infrastructure\Console\Terminal\Glyphs\GlyphConsoleSection;
+use Qualimetrix\Infrastructure\Console\Terminal\Glyphs\GlyphOutput;
 use Qualimetrix\Reporting\Formatter\Prose\GlyphMode;
-use Symfony\Component\Console\Output\ConsoleOutputInterface;
 use Symfony\Component\Console\Output\ConsoleSectionOutput;
 use Symfony\Component\Console\Output\NullOutput;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -18,45 +21,107 @@ final class ErrorSections
 {
     /** @var array<int, ConsoleSectionOutput> */
     private array $sections = [];
-    private ?OutputInterface $boundTo = null;
+    private ?AnswerChannel $boundTo = null;
     private OutputInterface $diagnostics;
     private ?StreamOutput $sectionable = null;
     private ?ConsoleSectionOutput $progress = null;
+    public private(set) InvocationChannels $invocation;
+    private ?OutputInterface $output = null;
+    private int $boundGeneration = 0;
+    private int $generation = 0;
 
     /** @param Closure(): GlyphMode $glyphMode */
     public function __construct(private readonly Closure $glyphMode)
     {
+        $this->invocation = new InvocationChannels();
         $this->diagnostics = new NullOutput();
     }
 
     public function reset(): void
     {
+        ++$this->generation;
+        foreach ($this->sections as $section) {
+            // A retained ProgressBar can still call clear() after teardown.
+            $section->setVerbosity(OutputInterface::VERBOSITY_SILENT);
+            $section->setFormatter((new NullOutput())->getFormatter());
+        }
         $this->sections = [];
         $this->boundTo = null;
+        $this->output = null;
         $this->diagnostics = new NullOutput();
         $this->sectionable = null;
         $this->progress = null;
     }
 
+    public function bindInvocation(InvocationChannels $channels): void
+    {
+        $this->reset();
+        $this->invocation = $channels;
+    }
+
+    /** @return Closure(?int=): bool */
+    private function permission(): Closure
+    {
+        $generation = $this->generation;
+        $epoch = $this->invocation->generation;
+
+        return function (?int $writeOptions = null) use ($generation, $epoch): bool {
+            if ($generation !== $this->generation || $epoch !== $this->invocation->generation || !$this->invocation->diagnosticsAllowed()) {
+                return false;
+            }
+            if ($this->boundTo === null || $this->output === null) {
+                return $this->invocation->fallbackAllowed();
+            }
+            $current = AnswerChannel::observe($this->output);
+            $this->invocation->check($current);
+
+            return $this->permitCurrent($current, $this->boundTo, $writeOptions);
+        };
+    }
+
+    private function permitCurrent(AnswerChannel $current, AnswerChannel $bound, ?int $writeOptions): bool
+    {
+        if (!$current->sameDiagnostics($bound) || !$this->invocation->diagnosticsAllowed()) {
+            return false;
+        }
+        if ($current->shared && $writeOptions !== null && $this->visible($writeOptions)) {
+            // A named report can still succeed, but a JSON refusal would follow prose.
+            $this->invocation->protectAnswer();
+        }
+        return $bound->error !== null || $this->invocation->fallbackAllowed();
+    }
+
+    private function visible(int $options): bool
+    {
+        $mask = OutputInterface::VERBOSITY_QUIET | OutputInterface::VERBOSITY_NORMAL | OutputInterface::VERBOSITY_VERBOSE
+            | OutputInterface::VERBOSITY_VERY_VERBOSE | OutputInterface::VERBOSITY_DEBUG;
+        $verbosity = $options & $mask;
+        return ($verbosity === 0 ? OutputInterface::VERBOSITY_NORMAL : $verbosity) <= $this->diagnostics->getVerbosity();
+    }
+
     public function writer(OutputInterface $output): OutputInterface
     {
         $this->bind($output);
-        return $this->diagnostics;
+        return $this->currentWriter();
     }
 
     public function currentWriter(): OutputInterface
     {
-        return $this->diagnostics;
+        return $this->hasWriter() ? new GlyphOutput($this->diagnostics, $this->glyphMode, $this->permission()) : $this->diagnostics;
     }
 
-    public function hasWriter(): bool
+    private function hasWriter(): bool
     {
         return !$this->diagnostics instanceof NullOutput;
     }
 
     public function boundWriter(OutputInterface $fallback): OutputInterface
     {
-        return $this->hasWriter() ? $this->diagnostics : $fallback;
+        if ($this->hasWriter() || !$this->invocation->fallbackAllowed()) {
+            return $this->currentWriter();
+        }
+
+        return new GlyphOutput($fallback, $this->glyphMode, $this->permission());
     }
 
     public function progressSection(OutputInterface $output): ?ConsoleSectionOutput
@@ -76,18 +141,23 @@ final class ErrorSections
 
     private function bind(OutputInterface $output): void
     {
-        if ($this->boundTo === $output) {
+        $channels = AnswerChannel::observe($output);
+        $this->invocation->check($channels);
+        if (!$this->invocation->diagnosticsAllowed()) {
+            $this->reset();
             return;
         }
-        $this->sections = [];
-        $this->progress = null;
-        $this->boundTo = $output;
-        if (!$output instanceof ConsoleOutputInterface) {
-            $this->sectionable = null;
-            $this->diagnostics = new NullOutput();
+        if ($this->boundGeneration === $this->invocation->generation && $this->boundTo !== null && $channels->sameDiagnostics($this->boundTo)) {
             return;
         }
-        $error = $output->getErrorOutput();
+        $this->reset();
+        $this->boundGeneration = $this->invocation->generation;
+        $this->output = $output;
+        $this->boundTo = $channels;
+        $error = $channels->error;
+        if ($error === null) {
+            return;
+        }
         if (!$error instanceof StreamOutput || $error instanceof ConsoleSectionOutput) {
             $this->sectionable = null;
             $this->diagnostics = $error;
@@ -100,12 +170,13 @@ final class ErrorSections
     private function sectionOn(StreamOutput $error): ConsoleSectionOutput
     {
         return new GlyphConsoleSection(
-            $error->getStream(),
+            $this->boundTo->diagnosticStream ?? throw new LogicException('Missing diagnostic stream.'),
             $this->sections,
             $error->getVerbosity(),
             $error->isDecorated(),
             $error->getFormatter(),
             $this->glyphMode,
+            $this->permission(),
         );
     }
 }

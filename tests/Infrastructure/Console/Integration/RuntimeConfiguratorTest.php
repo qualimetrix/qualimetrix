@@ -193,7 +193,7 @@ final class RuntimeConfiguratorTest extends TestCase
                 new \Qualimetrix\Analysis\Evidence\Measurement\Namespace_\ProjectNamespaceResolver(),
                 new ComposerAutoloadMap(new \Qualimetrix\Infrastructure\Composer\ComposerManifestReader()),
             ),
-            new \Qualimetrix\Infrastructure\Console\RuntimePolicy\RuntimeEffects(new RuntimeLoggerConfigurator($loggerFactory, new LoggerHolder(), $errorStream, new RunTargets($loggerFactory, \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register())), new ProgressConfigurator($this->progress, $errorStream), $this->profile, new RuntimeLimitsController(\Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register()), $this->cacheFactory),
+            new \Qualimetrix\Infrastructure\Console\RuntimePolicy\RuntimeEffects(new RuntimeLoggerConfigurator($loggerFactory, new LoggerHolder(), $errorStream, new RunTargets($loggerFactory, \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register())), new ProgressConfigurator($this->progress, $errorStream), $this->profile, new RuntimeLimitsController(\Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register()), $this->cacheFactory),
             $this->cacheLifecycle,
         );
     }
@@ -564,7 +564,7 @@ final class RuntimeConfiguratorTest extends TestCase
 
         try {
             try {
-                (new RuntimeLimitsController(\Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register()))->apply(new RuntimeLimits('1'));
+                (new RuntimeLimitsController(\Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register()))->apply(new RuntimeLimits('1'));
                 self::fail('An unapplicable memory limit must fail.');
             } catch (RuntimeException $exception) {
                 self::assertStringStartsWith('Cannot set requested memory_limit "1": the PHP runtime refused it.', $exception->getMessage());
@@ -629,7 +629,7 @@ namespace {
     ], \Qualimetrix\Core\Path\AbsolutePath::fromString('/project'));
 
     try {
-        (new \Qualimetrix\Infrastructure\Console\RuntimePolicy\RuntimeLimitsController(\Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register()))->apply(
+        (new \Qualimetrix\Infrastructure\Console\RuntimePolicy\RuntimeLimitsController(\Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register()))->apply(
             \Qualimetrix\Infrastructure\Console\RuntimePolicy\RuntimeLimits::fromResolvedValue(
                 $document->resolved()->get('memory_limit'),
             ),

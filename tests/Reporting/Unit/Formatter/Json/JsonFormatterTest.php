@@ -68,7 +68,9 @@ final class JsonFormatterTest extends TestCase
             new DebtCalculator($remediationTimeRegistry),
             new JsonHealthSection(new HealthScoreResolver($namespaceDrillDown), $sanitizer),
             new JsonOffenderSection($worstClassDrillDown, $findingFilter, $sanitizer),
-            new JsonFindingSection($remediationTimeRegistry, $sanitizer),
+            new JsonFindingSection(
+                new \Qualimetrix\Reporting\FindingPublication\FindingRecord($remediationTimeRegistry, $sanitizer),
+            ),
         );
     }
 
@@ -320,6 +322,26 @@ final class JsonFormatterTest extends TestCase
             $plain = $this->formatter->format($builder->build()->withHealth($health), $context)->body;
             self::assertStringNotContainsString('"changed"', $plain);
         }
+    }
+
+    #[Test]
+    public function itRepairsThePublishedRecordInBothFlatAndGroupedOutput(): void
+    {
+        $file = RelativePath::fromString('src/Copy.php');
+        $finding = self::finding(new Location($file, 7), SymbolPath::forFile($file), 'duplication.clone', 'duplication.clone', "Copy\xFF", Severity::Warning);
+        $report = new Report(
+            fileNamespaces: \Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex::fromRepository(null),
+            findings: [$finding],
+            filesAnalyzed: 1,
+            filesSkipped: 0,
+            duration: 0,
+        );
+        $context = new FormatterContext(groupBy: GroupBy::File);
+        $data = json_decode($this->formatter->format($report, $context)->body, true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame(2, $data['invalidUtf8Replaced']);
+        self::assertSame('Copy%FF', $data['violations'][0]['message']);
+        self::assertSame($data['violations'], $data['violationGroups']['src/Copy.php']['violations']);
+        self::assertArrayNotHasKey('report', $data['violations'][0]);
     }
 
     #[Test]

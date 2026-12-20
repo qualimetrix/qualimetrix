@@ -99,6 +99,8 @@ Console/
 │   ├── DirectiveAuditTextPresenter.php
 │   ├── DirectiveVerdictTally.php
 │   └── DirectivesCommand.php
+├── Exhaustion/
+│   └── OutOfMemoryHint.php
 ├── GraphExport/
 │   ├── GraphExportCommand.php
 │   └── GraphExportInput.php
@@ -143,12 +145,18 @@ Console/
 │   ├── ConsoleProgressBar.php
 │   ├── ProgressConfigurator.php
 │   └── SwitchableProgressReporter.php
+├── Publication/
+│   ├── AnswerChannel.php
+│   ├── InvocationChannels.php
+│   ├── ProcessStreams.php
+│   ├── ProtectedFiles.php
+│   └── StagedSignalGuard.php
 ├── Refusal/
 │   ├── ConsoleExitCode.php
 │   ├── EnvironmentRefusal.php
 │   ├── FileTargetRefusal.php
 │   ├── MachineReadableFormats.php
-│   ├── OutOfMemoryHint.php
+│   ├── RefusalEnvelope.php
 │   └── RefusalPresenter.php
 ├── RuleListing/
 │   ├── RuleListingPresenter.php
@@ -171,12 +179,16 @@ Console/
 │   ├── ProjectSourceConfigurator.php
 │   └── RuntimeConfigurator.php
 ├── RunTarget/
-│   ├── ProcessStreams.php
+│   ├── DocumentPublication.php
+│   ├── ExplicitFiles.php
+│   ├── RunInputs.php
+│   ├── ClaimedTargets.php
 │   ├── RunTargetClaimLifecycle.php
 │   ├── RunTargetSession.php
 │   ├── RunTargets.php
-│   ├── StagedSignalGuard.php
+│   ├── StandardOutput.php
 │   ├── TargetAccess.php
+│   ├── TargetIdentity.php
 │   └── TargetCollisions.php
 ├── RuntimePolicy/
 │   ├── ExitCodeResolver.php
@@ -439,12 +451,26 @@ refuses an empty value for the five doors whose owners would read it as
 its closed set and a `--profile` target the export cannot be written to, and
 `ReportPublication::assertOutputIsWritable()` the same for `--output` — all before
 analysis. `RunTargets` owns report, profile and log target judgement, collision
-checks. Its private `RunTargetClaimLifecycle` owns held resources, staged
-publication, signal ownership and teardown; `TargetCollisions` judges target
-identities and names. `claim()` takes the configuration's `fileReadAs(...)`
-question as an argument and refuses any report, profile or log target that is
-a file the configuration was read from, by identity; `graph:export` gets the
-question from `PreparedAnalysisInput`. The baseline commands hand
+checks. `RunTargetClaimLifecycle` coordinates staged publication, signals and
+teardown. `ClaimedTargets` owns the handles and prepared siblings. It supplies
+their identities lazily, in claim-group order. `TargetCollisions` compares
+them with the names and physical evidence in `TargetIdentity`, sampling
+descriptors again at each decision. Check, Graph, Directives and Layer Assignment
+give `RunInputs` the document lookup immediately after configuration resolution.
+Before validation, `ExplicitFiles` observes bound path arguments and file
+options, including individual preset paths. On early application failures,
+Symfony's raw option lookup covers standalone options up to `--`, including
+repeated presets. Bound scalar values take precedence. It cannot infer unparsed groups,
+indirect paths or the contents of a directory.
+Check also registers the explicit baseline. All four install the combined lookup immediately after run resolution,
+before path validation, exclusions, output format resolution or rule checks.
+All channels are checked against known documents and explicit inputs before
+lazy source discovery can refuse or exhaust memory. `claim()` checks these inputs again,
+including configuration files, Composer manifests and analysed sources,
+against report, profile and log targets. Descriptor spellings are resolved
+by identity on both sides. Protection starts when the inputs are known;
+an earlier refusal cannot account for undiscovered inputs.
+The baseline commands hand
 `BaselineRunInterface::measure()` a closure refusing their baseline file, which
 it calls with the same question before analysis. Core resolves target components and trusted links;
 unknown wrappers, exposed links and unsupported targets refuse. Pure preflight
@@ -481,6 +507,65 @@ and baseline inputs. A shell-inherited `2>&1` is not a second authored target.
 Character devices may coincide. `--clear-cache` refuses a destination or its
 sibling inside the physical cache root before clearing or analysis.
 
+`Publication/InvocationChannels` owns one invocation's answer and diagnostic
+permissions. The application opens the scope before loading commands and closes
+it after loader teardown. A standalone command opens its own scope. Session and
+application presenters share the same object, including when their section
+lists differ. Only the outermost exit replaces it. A prohibited fallback
+leaves the pre-publication exception classification intact. A started answer
+also changes an untyped delivery failure to an internal error.
+
+`AnswerChannel` identifies the fallback and diagnostic streams independently
+of each other. On an option binding error, Symfony's last parsed `--output`
+value takes precedence. If parsing stopped earlier, the raw lookup sees
+standalone occurrences of `--output` or `-o` before `--`; it cannot interpret a
+later group of short flags. An invocation protects both the original regular
+file and the replacement inode, including while post-write messages run.
+
+The fallback and diagnostic checks operate independently
+of the requested targets. A redirected stdout on an input disables the JSON
+fallback even with a named report. It refuses an actual report on that input.
+A profile or log sharing stdout disables fallback before attachment or delivery.
+`ErrorStream` checks the current resources before issuing writers and progress
+sections. It revokes retained `GlyphOutput` delegates between messages and
+retires unsafe progress sections without clearing the frame. It checks accessible stream
+resources; opaque embedder outputs expose only logical channels. Deliberately
+merged streams can still carry prior warnings or requested profile and log
+bytes alongside the report.
+An admitted diagnostic write on a merged noninteractive stream rules out
+a subsequent JSON envelope. Decoration probes and messages filtered by
+verbosity leave the envelope available. Terminal fatals release an unused
+reservation while respecting physical blocks and committed answers.
+
+`DocumentPublication` reserves each subject before entering its producer.
+`RunTargets::writeChunks()` consumes a named document once;
+`writeStandardOutput()` requires a claimed stdout report. A producer may yield
+empty chunks. The first nonempty stream write closes the answer before the
+attempt, even on failure. A successful empty answer closes it too. Check and
+Graph use the same claimed path for one-shot output. Each nonempty write
+checks the exact borrowed stream against inputs, original targets and held
+siblings, including the inode of a profile already published by rename.
+Check and Graph initially reserve merged noninteractive diagnostics. Once
+Check resolves text, summary, health or GitHub output, it releases warnings
+until publication. Directives and Layer Assignment reserve them
+for JSON only. A shared interactive terminal remains available for diagnostics.
+An independent named report leaves safe diagnostics available even if stdout
+and stderr share a terminal. An existing report is protected from fallback
+as soon as the command can observe its explicit name or descriptor.
+Channel rename protects the bound baseline and map before validation and
+observes the baseline again after a replacement attempt, including failures.
+Regular files stay private until atomic publication.
+The owner process checks interruption between chunks and before commit. Claims,
+signal ownership and exhaustion cleanup survive until explicit teardown.
+`RefusalEnvelope` encodes before the first write. The presenter commits the
+answer before delivery. `OutputHelper::writeJson` checks the borrowed stream
+before committing the answer for directives,
+layer assignment and baseline channel renames. Cleanup freezes the last
+verified pair and drops the live input lookup. A late write requires the same
+resource and equivalent physical identity on its channel. Shutdown uses
+the recorded channel restrictions even for unrelated fatal errors and never
+restarts discovery.
+
 `StagedSignalGuard` scopes SIGINT/SIGTERM to the current staged operation, latches
 interruption across worker recovery, checks it before publication and restores
 handlers and asynchronous-signal mode after cleanup. Its own siblings are removed
@@ -510,10 +595,10 @@ classifies the primary and cleanup failures. After successful report or graph
 publication, both diagnostics use stderr without another stdout envelope.
 An environment cleanup failure overrides a findings exit code; an internal
 failure keeps exit 5. Failed cleanup can leave an unwritten new target behind,
-and names that failure. The publication marker covers completed presenter
-calls, not partially written output or exceptions inside the presenter. The
-existing inner claim cleanup and terminal-presenter fallback retain their own
-boundaries. `FormatOptionPairs` judges every written `--format-opt` pair
+and names that failure. The invocation guard covers partial writes, exceptions
+inside delivery and loader finalization. After an irreversible attempt only an
+independent diagnostic channel may receive a failure; a single-channel caller
+gets the exit status alone. `FormatOptionPairs` judges every written `--format-opt` pair
 before any fold by key and refuses a key written twice, and two keys that set
 one value (`violations` and `limit`, or `limit` beside `--all`);
 Before analysis `CheckResponse::bindFormat()` returns whether the effective
@@ -547,6 +632,10 @@ alone" forms (`null`, or `true` from an array input) before spelling the value.
 `Application::doRun()` reads the long `--format` off the raw tokens, so a
 refusal it catches is enveloped for the JSON formats like one a command catches,
 and `RefusalPresenter` frames the fallback path exactly like a carried refusal.
+Check and Graph replace that initial spelling with Symfony's bound option.
+Check then records the resolved report format as soon as the resolver returns,
+before Finding and output validation. The session, loader and exhaustion handler
+share this selection. Secondary failures still use diagnostics only.
 The JSON envelope is `{error, exit_code, position, source}`: `position` publishes a
 refusal's `RefusedPosition` (`path`, `written`, `accepted`, `closed`) — the
 refused spot as its throw site located it — and is `null` for every outcome
@@ -917,8 +1006,12 @@ failure site, current `memory_limit`, authored limit source (otherwise `php.ini`
 and remediation. Exhaustion before registration, or a foreign shutdown callback
 that overwrites PHP's last error before this callback runs, can retain PHP's exit
 255. The hint captures its decision before its own target-release callbacks;
-their warnings and exceptions cannot replace the outcome. Fatal OOM can interrupt
-a streamed report, so already published bytes may precede the envelope.
+their warnings and exceptions cannot replace the outcome. Before releasing
+claims it probes the regular report's publication state. An attempted or
+committed publication, a stream prefix or an attempted refusal envelope
+precludes a second answer. A definite precommit failure still allows the
+envelope when stdout is safe. A forked child cannot use inherited releases
+or answer on behalf of its parent.
 
 For a stream output, the JSON refusal writer verifies every write and the final
 flush. If stdout cannot accept the envelope, the same terminal diagnostic is

@@ -65,6 +65,7 @@ src/Reporting/Formatter/Json/JsonFormatter.php	Qualimetrix\Reporting\Formatter\J
 src/Reporting/Formatter/Json/JsonHealthSection.php	Qualimetrix\Reporting\Formatter\Json\JsonHealthSection	"output projection"	Reporting
 src/Reporting/Formatter/Json/JsonOffenderSection.php	Qualimetrix\Reporting\Formatter\Json\JsonOffenderSection	"output projection"	Reporting
 src/Reporting/Formatter/Json/JsonSanitizer.php	Qualimetrix\Reporting\Formatter\Json\JsonSanitizer	"output projection"	Reporting
+src/Reporting/Formatter/Json/JsonViolation.php	Qualimetrix\Reporting\Formatter\Json\JsonViolation	"output projection"	Reporting
 src/Reporting/Formatter/MetricsJson/MetricsJsonFormatter.php	Qualimetrix\Reporting\Formatter\MetricsJson\MetricsJsonFormatter	"output projection"	Reporting
 src/Reporting/Formatter/Ordering/FindingSorter.php	Qualimetrix\Reporting\Formatter\Ordering\FindingSorter	"output projection"	Reporting
 src/Reporting/Formatter/Prose/AsciiGlyphs.php	Qualimetrix\Reporting\Formatter\Prose\AsciiGlyphs	"output projection"	Reporting

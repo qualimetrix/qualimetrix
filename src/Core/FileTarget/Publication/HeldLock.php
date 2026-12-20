@@ -21,15 +21,55 @@ use Throwable;
 final class HeldLock
 {
     /** @var resource|null */
-    private mixed $handle;
+    private mixed $handle = null;
+    private bool $pending = true;
+    private bool $released = false;
 
-    /** @param resource $handle */
-    private function __construct(mixed $handle)
+    private function __construct(private readonly int $ownerPid) {}
+
+    private function __clone() {}
+
+    public static function pending(): self
     {
-        $this->handle = $handle;
+        $pid = getmypid();
+        if ($pid === false) {
+            throw new FileTargetFailure(FileTargetFailureKind::Unopenable, 'lock', 'cannot determine the lock owner process');
+        }
+
+        return new self($pid);
     }
 
     public static function acquire(ResolvedTarget $lockFile, float $timeoutSeconds): self
+    {
+        $lock = self::pending();
+        $lock->acquireFor($lockFile, $timeoutSeconds);
+
+        return $lock;
+    }
+
+    public function acquireFor(ResolvedTarget $target, float $timeoutSeconds): void
+    {
+        $this->assertActive($target);
+        if (!$this->pending) {
+            throw new LogicException('Lock acquisition has already been attempted');
+        }
+        $this->pending = false;
+        try {
+            $this->waitForLock($target, $timeoutSeconds);
+        } catch (Throwable $error) {
+            $this->release();
+            throw $error;
+        }
+    }
+
+    private function assertActive(ResolvedTarget $target): void
+    {
+        if ($this->released || $this->ownerPid !== getmypid()) {
+            throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $target->spelling, 'lock is no longer owned by this process');
+        }
+    }
+
+    private function waitForLock(ResolvedTarget $lockFile, float $timeoutSeconds): void
     {
         if (!$lockFile->sameAs(TargetPath::resolve($lockFile->spelling, $lockFile->membership()))) {
             throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $lockFile->spelling, 'lock target changed before acquisition');
@@ -38,21 +78,19 @@ final class HeldLock
         $deadline = hrtime(true) / 1e9 + $timeoutSeconds;
         do {
             $now = TargetPath::resolve($lockFile->spelling, $lockFile->membership());
+            $this->assertActive($lockFile);
             $path = self::lockPath($lockFile, $now);
             if ($now->kind === TargetKind::Absent) {
                 self::createLockName($lockFile, $path);
             }
 
-            $handle = self::openLock($lockFile, $path);
-            try {
-                if (self::lockMatchesName($handle, $path)) {
-                    return new self($handle);
-                }
-            } catch (Throwable $error) {
-                fclose($handle);
-                throw $error;
+            $this->handle = self::openLock($lockFile, $path);
+            if ($this->lockMatchesName($this->handle, $path)) {
+                $this->assertActive($lockFile);
+
+                return;
             }
-            fclose($handle);
+            $this->closeHandle();
             usleep(10_000);
         } while (hrtime(true) / 1e9 < $deadline);
 
@@ -107,10 +145,12 @@ final class HeldLock
     }
 
     /** @param resource $handle */
-    private static function lockMatchesName(mixed $handle, string $path): bool
+    private function lockMatchesName(mixed $handle, string $path): bool
     {
         [$locked, $warning] = NativeCall::attempt(static fn() => flock($handle, \LOCK_EX | \LOCK_NB));
         if (!$locked) {
+            $this->handle = null;
+            fclose($handle);
             if ($warning !== null
                 && stripos($warning, 'would block') === false
                 && stripos($warning, 'temporarily unavailable') === false) {
@@ -123,20 +163,29 @@ final class HeldLock
         clearstatcache(true, $path);
         [$named] = NativeCall::attempt(static fn() => lstat($path));
         $opened = fstat($handle);
-        if ($named !== false && $opened !== false && FileIdentity::fromStat($named)->sameAs(FileIdentity::fromStat($opened))) {
-            return true;
-        }
-        flock($handle, \LOCK_UN);
 
-        return false;
+        return $named !== false && $opened !== false && FileIdentity::fromStat($named)->sameAs(FileIdentity::fromStat($opened));
     }
 
     public function release(): void
     {
-        if ($this->handle !== null) {
-            flock($this->handle, \LOCK_UN);
-            fclose($this->handle);
+        $this->released = true;
+        $this->closeHandle();
+    }
+
+    private function closeHandle(): void
+    {
+        $handle = $this->handle;
+        if ($handle === null) {
+            return;
+        }
+        try {
+            if ($this->ownerPid === getmypid()) {
+                flock($handle, \LOCK_UN);
+            }
+        } finally {
             $this->handle = null;
+            fclose($handle);
         }
     }
 

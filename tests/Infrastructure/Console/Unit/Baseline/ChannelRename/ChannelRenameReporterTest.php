@@ -65,17 +65,14 @@ final class ChannelRenameReporterTest extends TestCase
     private function text(ChannelRenameReport $report): string
     {
         $output = new BufferedOutput();
-        ChannelRenameReporter::report($report, 'text', $output);
+        ChannelRenameReporter::reportAsText($report, $output);
 
         return $output->fetch();
     }
 
     private function json(ChannelRenameReport $report): stdClass
     {
-        $output = new BufferedOutput();
-        ChannelRenameReporter::report($report, 'json', $output);
-
-        $decoded = json_decode($output->fetch(), false, 512, \JSON_THROW_ON_ERROR);
+        $decoded = json_decode(ChannelRenameReporter::json($report), false, 512, \JSON_THROW_ON_ERROR);
         self::assertInstanceOf(stdClass::class, $decoded);
 
         return $decoded;

@@ -397,8 +397,10 @@ a missing supplier cannot produce an empty successful table.
 
 Refusal envelope keys come from one explicit array literal passed to
 `json_encode` or `PublishedUtf8::encodeJsonObject` in
-`RefusalPresenter::writeEnvelope`, parsed by `php-parser`.
-Indirect envelope construction is refused. Changing a refusal while it remains a
+`RefusalEnvelope::encode`, parsed by `php-parser`. The gate follows a single
+explicit `RefusalEnvelope::encode` call in the same tree's presenter. Older
+publishers encode the literal directly in `RefusalPresenter::writeEnvelope`.
+Dynamic envelope construction is refused. Changing a refusal while it remains a
 refusal uses an exact surface delta.
 
 Each case's own `outcome.exit` and refusal envelope are checked independently

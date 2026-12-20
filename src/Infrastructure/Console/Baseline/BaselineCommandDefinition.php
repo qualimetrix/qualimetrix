@@ -150,6 +150,16 @@ final class BaselineCommandDefinition
         AnalysisReportCommandDefinition::addMemoryLimitOption($command);
     }
 
+    public static function addChannelRenameInputs(Command $command): void
+    {
+        self::addBaselineFileArgument($command, 'Path of the baseline file to carry');
+        $command->addArgument(
+            'map',
+            InputArgument::REQUIRED,
+            'Path of the tab-separated rename map (columns: old, new, reason)',
+        );
+    }
+
     /**
      * The override for `baseline:cleanup` and `baseline:update`'s scope guard
      * (ADR 0017): only these two commands write into a file whose recorded

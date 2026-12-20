@@ -7,7 +7,6 @@ namespace Qualimetrix\Reporting\Formatter\Json;
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Evaluation\ComputedMetricValueAbsence;
 use Qualimetrix\Analysis\Evidence\Prioritization\Debt\DebtCalculator;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
-use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Core\SourceText\SourceBytes;
 use Qualimetrix\Reporting\Contract\Formatting\FormatOptionKeysInterface;
@@ -214,17 +213,6 @@ final class JsonFormatter implements FormatterInterface, FormatOptionKeysInterfa
     private function buildSummary(Report $report, array $filteredFindings): array
     {
         if ($report->selection->outOfScope !== null) {
-            $errorCount = 0;
-            $warningCount = 0;
-            $infoCount = 0;
-            foreach ($filteredFindings as $v) {
-                match ($v->severity) {
-                    Severity::Error => $errorCount++,
-                    Severity::Warning => $warningCount++,
-                    Severity::Info => $infoCount++,
-                };
-            }
-
             $debtSummary = $this->debtCalculator->calculate($filteredFindings);
 
             return [
@@ -232,9 +220,7 @@ final class JsonFormatter implements FormatterInterface, FormatOptionKeysInterfa
                 'filesSkipped' => $report->filesSkipped,
                 'duration' => round($report->duration, 3),
                 'violationCount' => \count($filteredFindings),
-                'errorCount' => $errorCount,
-                'warningCount' => $warningCount,
-                'infoCount' => $infoCount,
+                ...$this->findingSection->countBySeverity($filteredFindings),
                 'techDebtMinutes' => $debtSummary->totalMinutes,
                 // Kept, as null: the selection's debt over the whole project's
                 // LOC would mix two scopes, and a key that vanishes changes the
@@ -272,15 +258,19 @@ final class JsonFormatter implements FormatterInterface, FormatOptionKeysInterfa
     /**
      * @param list<Finding> $findings
      *
-     * @return list<array<string, mixed>>
+     * @return list<JsonViolation>
      */
     private function formatViolations(array $findings, FormatterContext $context, Report $report): array
     {
-        $records = $this->findingSection->format($findings, $context, $report->fileNamespaces);
-        foreach ($findings as $index => $finding) {
-            if ($report->selection->changedSites->contains($finding)) {
-                $records[$index]['changed'] = true;
-            }
+        $records = [];
+        foreach ($findings as $finding) {
+            $records[] = new JsonViolation(
+                $finding,
+                $this->findingSection,
+                $context,
+                $report->fileNamespaces,
+                changed: $report->selection->changedSites->contains($finding),
+            );
         }
 
         return $records;
@@ -291,7 +281,7 @@ final class JsonFormatter implements FormatterInterface, FormatOptionKeysInterfa
      *
      * @param list<Finding> $findings Already limited findings
      *
-     * @return array<string, array{count: int, violations: list<array<string, mixed>>}>
+     * @return array<string, array{count: int, violations: list<JsonViolation>}>
      */
     private function buildFindingGroups(array $findings, FormatterContext $context, Report $report): array
     {

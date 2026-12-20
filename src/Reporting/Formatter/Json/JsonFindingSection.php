@@ -5,21 +5,33 @@ declare(strict_types=1);
 namespace Qualimetrix\Reporting\Formatter\Json;
 
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex;
-use Qualimetrix\Analysis\Evidence\Prioritization\Debt\RemediationTimeRegistry;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
+use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
 use Qualimetrix\Reporting\FindingPublication\FindingRecord;
 use Qualimetrix\Reporting\FindingPublication\PublishedFinding;
 
 final class JsonFindingSection
 {
-    private readonly FindingRecord $record;
+    public function __construct(private readonly FindingRecord $record) {}
 
-    public function __construct(
-        RemediationTimeRegistry $remediationTimeRegistry,
-        JsonSanitizer $sanitizer,
-    ) {
-        $this->record = new FindingRecord($remediationTimeRegistry, $sanitizer);
+    /**
+     * @param list<Finding> $findings
+     *
+     * @return array{errorCount: int, warningCount: int, infoCount: int}
+     */
+    public function countBySeverity(array $findings): array
+    {
+        $counts = ['errorCount' => 0, 'warningCount' => 0, 'infoCount' => 0];
+        foreach ($findings as $finding) {
+            match ($finding->severity) {
+                Severity::Error => ++$counts['errorCount'],
+                Severity::Warning => ++$counts['warningCount'],
+                Severity::Info => ++$counts['infoCount'],
+            };
+        }
+
+        return $counts;
     }
 
     /**

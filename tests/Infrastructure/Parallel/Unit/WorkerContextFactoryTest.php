@@ -80,7 +80,7 @@ PHP;
     {
         $script = <<<'PHP'
 require $argv[1];
-$hint = \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register();
+$hint = \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register();
 $registration = $hint->onExhaustion(...);
 if ($argv[2] === 'composition') {
     $container = (new \Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory())->configure();
