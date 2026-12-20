@@ -81,8 +81,10 @@ final class SelectionCauses
     private static function inactiveCell(EnablementDecision $cell, ResolvedRuleOptions $options): string
     {
         $mode = $options->for($cell->producer) instanceof ModeGatedOptionsInterface;
-        if ($cell->activity->decidedBy !== null) {
-            return \sprintf('%s: %s (%s)', $cell->activity->decidedBy->displayPath(), $mode ? 'ignore' : 'false', self::layer($cell->activity->decidedBy));
+        $writer = $cell->activity->decidedBy;
+        if ($writer !== null) {
+            $statement = $cell->activity->written ?? \sprintf('%s: %s', $writer->displayPath(), $mode ? 'ignore' : 'false');
+            return \sprintf('%s (%s)', $statement, self::layer($writer));
         }
         if ($mode) {
             return \sprintf('mode of "%s" is ignore by default', $cell->producer);

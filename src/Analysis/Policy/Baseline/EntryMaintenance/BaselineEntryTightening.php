@@ -81,11 +81,7 @@ final readonly class BaselineEntryTightening
             ];
         }
 
-        // The channel's own shape moved to the producer (ADR 0031);
-        // `$declaration->direction` is null exactly when the producer
-        // declared `occurrence`, since registry assembly refuses any other
-        // combination. Comparing nullability against the entry's
-        // self-derived shape is the same check as before.
+        // An aggregate site's direction is null even when its producer measures a magnitude.
         $declarationIsOccurrence = $declaration->direction === null;
 
         if ($declarationIsOccurrence !== ($entry->shape() === ChannelShape::Occurrence)) {

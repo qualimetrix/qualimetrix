@@ -213,6 +213,20 @@ final class FindingSorterTest extends TestCase
         self::assertSame([$second], FindingSorter::worstFirst([$first, $second], [], 1));
     }
 
+    #[Test]
+    public function itRanksPhysicalSitesIndependentlyEvenOnTheSameLine(): void
+    {
+        $first = $this->finding('a.php', 5, Severity::Warning, 'edge');
+        $second = clone $first;
+        $unranked = clone $first;
+        $error = $this->finding('b.php', 1, Severity::Error, 'other');
+        $ranking = [];
+        foreach ([$first, $second, $first] as $site) {
+            $ranking[] = new \Qualimetrix\Analysis\Evidence\Prioritization\Impact\RankedIssue($site, 0, null, 0, 1);
+        }
+        self::assertSame([$error, $first, $second], FindingSorter::worstFirst([$unranked, $second, $first, $error], $ranking, 3));
+    }
+
     private function finding(string $file, int $line, Severity $severity, string $ruleName): Finding
     {
         return self::buildFinding(

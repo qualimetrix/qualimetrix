@@ -2692,12 +2692,15 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\AcceptedCyclesTest::itSelectsClassSitesIndependentlyAndChargesOnlyTheComponent
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itAcceptsOnlyTheNewSitesAndBreachesEveryUseEvenOnTheSameLine
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itCanMuteAnEarlierSelectedSiteLevelWithoutDisablingTheSummary
- - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itCannotTightenOrAcceptSitesAfterAParseFailure
+ - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itCannotAcceptNewSitesFromAnIncompleteCycleAnalysis
+ - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itCannotTightenSitesAfterAParseFailure
+ - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itCapsRepeatedSitesByTheirIndividualRank
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itDoesNotMultiplyIncomingSitesByTargetDeclarations
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itHidesOnlyTheOutgoingSitesAndKeepsTheOriginalCounts"blanket"
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itHidesOnlyTheOutgoingSitesAndKeepsTheOriginalCounts"path"
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itHidesOnlyTheOutgoingSitesAndKeepsTheOriginalCounts"prefix"
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itHidesOnlyTheOutgoingSitesAndKeepsTheOriginalCounts"site"
+ - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itNamesTheCliSwitchThatDisabledTheSelectedSites
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itPreservesAnImportedSwitchThroughNullAndHonoursALaterCliWrite
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itRequiresFullEvidenceForADecreaseOrDisappearance"ratchet"
  - Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Integration\CycleSiteControlTest::itRequiresFullEvidenceForADecreaseOrDisappearance"suppress"
@@ -15820,6 +15823,7 @@ Available tests:
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Ordering\FindingSorterTest::itGroupsByNamespaceNameUsingGlobalForEmptyNamespace
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Ordering\FindingSorterTest::itGroupsByNoneReturningSingleGroup
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Ordering\FindingSorterTest::itGroupsBySeverity
+ - Qualimetrix\Tests\Reporting\Unit\Formatter\Ordering\FindingSorterTest::itRanksPhysicalSitesIndependentlyEvenOnTheSameLine
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Ordering\FindingSorterTest::itSortsClassNameGroupByClassThenSeverityThenLine
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Ordering\FindingSorterTest::itSortsEmptyArrayToEmptyArray
  - Qualimetrix\Tests\Reporting\Unit\Formatter\Ordering\FindingSorterTest::itSortsFileGroupByFileThenSeverityThenLine
