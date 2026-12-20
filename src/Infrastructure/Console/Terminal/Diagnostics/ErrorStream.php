@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\Terminal\Diagnostics;
 
+use Closure;
 use LogicException;
-use Qualimetrix\Infrastructure\Console\Application\Application;
 
+use Qualimetrix\Infrastructure\Console\Application\Application;
 use Qualimetrix\Infrastructure\Console\Terminal\Glyphs\GlyphOutput;
 use Qualimetrix\Infrastructure\Parallel\Contract\WorkerDiagnosticsInterface;
 use Qualimetrix\Reporting\Formatter\Prose\GlyphMode;
@@ -71,12 +72,27 @@ final class ErrorStream implements WorkerDiagnosticsInterface
         $this->sections->reset();
     }
 
+    public function beginInvocation(?Closure $recheck = null): void
+    {
+        $this->sections->beginInvocation($recheck);
+    }
+
+    public function block(): void
+    {
+        $this->sections->block();
+    }
+
+    public function requireSeparateWriter(): void
+    {
+        $this->sections->requireSeparateWriter();
+    }
+
     /** The writer every diagnostic must go through. */
     public function writer(OutputInterface $output): OutputInterface
     {
         $writer = $this->sections->writer($output);
 
-        return $this->sections->hasWriter() ? new GlyphOutput($writer, $this->glyphMode(...)) : $writer;
+        return $this->sections->hasWriter() ? new GlyphOutput($writer, $this->glyphMode(...), $this->sections->permission()) : $writer;
     }
 
     /**
@@ -97,7 +113,7 @@ final class ErrorStream implements WorkerDiagnosticsInterface
      */
     public function boundWriter(OutputInterface $fallback): OutputInterface
     {
-        return new GlyphOutput($this->sections->boundWriter($fallback), $this->glyphMode(...));
+        return new GlyphOutput($this->sections->boundWriter($fallback), $this->glyphMode(...), $this->sections->permission());
     }
 
     /** Writes one diagnostic line through this run's writer. */

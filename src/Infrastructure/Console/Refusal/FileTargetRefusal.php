@@ -11,6 +11,25 @@ use Qualimetrix\Core\FileTarget\FileTargetFailureKind;
 
 final class FileTargetRefusal
 {
+    public static function forOption(string $subject, FileTargetFailure $failure): RefusalInterface
+    {
+        $refusal = self::from($subject, $failure);
+        if ($refusal instanceof ConfigurationRefusal) {
+            return ConfigurationRefusal::aboutCommandLineInput(
+                $subject,
+                \sprintf('Option %s names "%s": %s', $subject, $failure->spelling, $failure->reason),
+                $failure,
+            );
+        }
+
+        return self::from($subject, new FileTargetFailure(
+            $failure->kind,
+            $failure->spelling,
+            $subject . ': ' . $failure->reason,
+            $failure->detail,
+        ));
+    }
+
     public static function from(?string $subject, FileTargetFailure $failure): RefusalInterface
     {
         if (\in_array($failure->kind, [

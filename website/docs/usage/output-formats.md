@@ -1488,6 +1488,14 @@ A symbolic link **named as a scanned path** is the one exception: `qmx check src
 !!! note
     All `check` diagnostics outside the selected report payload (configuration notices and errors, deprecation messages, logging, and output-file notices) are written to **stderr**, not stdout. This means you can safely pipe the analysis output to a file or another tool without interference: `bin/qmx check src/ --format=json > results.json`.
 
+!!! warning "Keep report and diagnostic streams separate"
+    Use `--output=report.json` for a file and keep stderr separate. The shell
+    can truncate a file redirected with `>` before qmx starts. Once qmx
+    identifies an input, it suppresses diagnostics or fallback JSON that
+    would write to that input. A separate report file can still be written.
+    If writing to a stream fails, it can contain a partial document. Check
+    the exit code: qmx will not append another JSON answer to that stream.
+
 ## Selection removals and skipped producers
 
 `selection` is the eighth suppression mechanism. It contains actual produced

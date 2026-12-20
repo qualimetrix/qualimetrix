@@ -4,14 +4,20 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget;
 
+use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
+use Qualimetrix\Core\FileTarget\FileIdentity;
 use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
+use Qualimetrix\Infrastructure\Console\RunTarget\ClaimedTargets;
+use Qualimetrix\Infrastructure\Console\RunTarget\RunInputs;
 use Qualimetrix\Infrastructure\Console\RunTarget\RunTargets;
+use Qualimetrix\Infrastructure\Console\RunTarget\TargetAccess;
+use Qualimetrix\Infrastructure\Console\RunTarget\TargetCollisions;
 use Qualimetrix\Infrastructure\Logging\Contract\LoggerFactoryInterface;
 use Qualimetrix\Infrastructure\Logging\LoggerFactory;
 use Qualimetrix\Subprocess\ChildProcess;
@@ -124,6 +130,121 @@ final class RunTargetsTest extends TestCase
     }
 
     #[Test]
+    public function itReleasesBothKindsOfClaimAfterRepeatedPreparationFailures(): void
+    {
+        $targets = self::targets();
+        $output = $this->directory . '/report';
+        $profile = $this->directory . '/profile';
+        for ($attempt = 0; $attempt < 2; ++$attempt) {
+            $targets->judge('--output', $output);
+            $targets->judge('--log-file', $this->directory . '/log');
+            $targets->judge('--profile', $profile);
+            file_put_contents($profile, 'appeared');
+            try {
+                $targets->claim(static fn(): null => null);
+                self::fail('A new profile must invalidate the last judgement.');
+            } catch (EnvironmentRefusal $failure) {
+                self::assertStringContainsString('--profile: target changed before preparation', $failure->getMessage());
+            }
+            self::assertSame(['profile'], $this->entries());
+            self::assertSame('appeared', file_get_contents($profile));
+            unlink($profile);
+        }
+
+        $targets->judge('--output', $output);
+        $targets->claim(static fn(): null => null);
+        try {
+            $targets->write('--output', 'reused');
+        } finally {
+            $targets->abandon();
+        }
+        self::assertSame('reused', file_get_contents($output));
+        self::assertSame(['report'], $this->entries());
+    }
+
+    #[Test]
+    public function itComparesHeldIdentitiesFirstAndKeepsAbsentDestinationsAndMatchingSiblings(): void
+    {
+        $output = $this->directory . '/report';
+        $judged = [
+            '--output' => TargetAccess::inspect($output),
+            '--log-file' => TargetAccess::inspect($this->directory . '/log'),
+        ];
+        $claims = new ClaimedTargets();
+        try {
+            $claims->claim($judged);
+            $identities = iterator_to_array($claims->identities());
+            self::assertSame(['--log-file', '--output'], array_keys($identities));
+            self::assertInstanceOf(FileIdentity::class, $identities['--log-file']);
+            self::assertNull($identities['--output']);
+            self::assertSame([], $claims->siblings(['--output' => TargetAccess::inspect($output)]));
+            $siblings = $claims->siblings($judged);
+            self::assertSame(['--output'], array_keys($siblings));
+            self::assertFileExists($siblings['--output']);
+        } finally {
+            self::assertNull($claims->release());
+        }
+        self::assertSame([], iterator_to_array($claims->identities()));
+        self::assertSame([], $this->entries());
+    }
+
+    #[Test]
+    public function itStopsAtTheFirstChangedDescriptorBeforeReadingAnotherClaim(): void
+    {
+        $claimed = static function (): iterable {
+            yield '--log-file' => new FileIdentity(-1, -1, 0);
+            self::fail('Later identities must not mask the first contention.');
+        };
+        $judged = [
+            '--output' => TargetAccess::input($this->directory . '/report'),
+            '--log-file' => TargetAccess::input('php://fd/1'),
+        ];
+        $this->expectException(EnvironmentRefusal::class);
+        $this->expectExceptionMessage('File target "php://fd/1" changed during use: descriptor identity changed during claim');
+        TargetCollisions::assertAfterClaim($claimed(), $judged, null);
+    }
+
+    #[Test]
+    public function itRefusesTwoUnknownDescriptorIdentitiesAfterClaim(): void
+    {
+        $judged = ['--profile' => TargetAccess::input('php://fd/999999')];
+        $this->expectException(EnvironmentRefusal::class);
+        $this->expectExceptionMessage('descriptor identity changed during claim');
+        TargetCollisions::assertAfterClaim(['--profile' => null], $judged, null);
+    }
+
+    #[Test]
+    public function itChecksTheSiblingIndependentlyOfAPathPrefixNeighbour(): void
+    {
+        $cache = $this->directory . '/cache';
+        mkdir($cache);
+        mkdir($cache . '-other');
+        $judged = ['--output' => TargetAccess::input($cache . '-other/report')];
+        $root = realpath($cache);
+        self::assertNotFalse($root);
+        RunInputs::assertCacheClearSafe($judged, ['--output' => $root . '-other/temp'], $cache);
+        $this->expectException(EnvironmentRefusal::class);
+        $this->expectExceptionMessage($cache . '-other/report');
+        RunInputs::assertCacheClearSafe($judged, ['--output' => $root . '/temp'], $cache);
+    }
+
+    #[Test]
+    public function itAcceptsAReadOnlyBaselineAndRetainsItsIdentityForClaim(): void
+    {
+        $baseline = $this->directory . '/baseline';
+        file_put_contents($baseline, 'original');
+        chmod($baseline, 0o400);
+        $targets = self::targets();
+        $targets->assertSeparateFromInputs(['--baseline' => $baseline]);
+        chmod($baseline, 0o600);
+        link($baseline, $this->directory . '/alias');
+        $targets->judge('--output', $this->directory . '/alias');
+        $this->expectException(EnvironmentRefusal::class);
+        $this->expectExceptionMessage('--output and --baseline name the same input target');
+        $targets->claim(static fn(): null => null);
+    }
+
+    #[Test]
     public function itKeepsAnAttachedLogNameWhenNoRecordsWereWritten(): void
     {
         $path = $this->directory . '/empty.log';
@@ -161,6 +282,12 @@ if ($pid === -1) {
     exit(4);
 }
 if ($pid === 0) {
+    try {
+        $targets->writeChunks('--output', ['child']);
+        exit(7);
+    } catch (LogicException) {
+        // The child's copy has no publication rights.
+    }
     $targets->abandon();
     exit(0);
 }
@@ -176,6 +303,55 @@ PHP;
         self::assertNotEmpty($result['before']);
         self::assertSame($result['before'], $result['after'], 'The child must not discard its parent target.');
         self::assertSame([], $this->entries());
+    }
+
+    #[Test]
+    public function itReservesTheSubjectBeforeProducerEntryAndRejectsNestedWrites(): void
+    {
+        $targets = self::targets();
+        $targets->judge('--profile', $this->directory . '/profile');
+        $targets->reportOnStandardOutput();
+        $targets->claim(static fn(): null => null);
+        $output = new \Symfony\Component\Console\Output\BufferedOutput();
+        $producer = static function () use ($targets, $output): iterable {
+            yield "a\0";
+            try {
+                $targets->write('--profile', 'nested');
+                self::fail('A nested profile was published.');
+            } catch (LogicException $failure) {
+                self::assertStringContainsString('not available', $failure->getMessage());
+            }
+            try {
+                $targets->writeStandardOutput($output, ['recursive']);
+                self::fail('A recursive response was published.');
+            } catch (LogicException $failure) {
+                self::assertStringContainsString('not available', $failure->getMessage());
+            }
+            yield 'b';
+        };
+        try {
+            $targets->writeStandardOutput($output, $producer());
+            self::assertSame("a\0b", $output->fetch());
+            $targets->writeChunks('--profile', ['first', '', 'second']);
+            self::assertSame('firstsecond', file_get_contents($this->directory . '/profile'));
+            $this->expectException(LogicException::class);
+            $targets->write('--profile', 'again');
+        } finally {
+            $targets->abandon();
+        }
+    }
+
+    #[Test]
+    public function itRequiresAnExplicitClaimForChunkedStandardOutput(): void
+    {
+        $targets = self::targets();
+        $targets->claim(static fn(): null => null);
+        try {
+            $this->expectException(LogicException::class);
+            $targets->writeStandardOutput(new \Symfony\Component\Console\Output\BufferedOutput(), []);
+        } finally {
+            $targets->abandon();
+        }
     }
 
     #[Test]

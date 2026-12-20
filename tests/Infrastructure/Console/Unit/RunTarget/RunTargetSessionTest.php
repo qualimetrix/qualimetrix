@@ -6,22 +6,361 @@ namespace Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget;
 
 use FilesystemIterator;
 use InvalidArgumentException;
+use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Core\FileTarget\FileIdentity;
+use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
+use Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Qualimetrix\Infrastructure\Console\RunTarget\RunTargets;
 use Qualimetrix\Infrastructure\Console\RunTarget\RunTargetSession;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
 use Qualimetrix\Infrastructure\Logging\Contract\LoggerFactoryInterface;
+use Qualimetrix\Infrastructure\Logging\LoggerFactory;
+use Qualimetrix\Subprocess\ChildProcess;
+use Qualimetrix\Tests\Infrastructure\Console\Support\SplitStreamConsoleOutput;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Symfony\Component\Console\Output\BufferedOutput;
+use Symfony\Component\Console\Output\StreamOutput;
+
+require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
 
 #[CoversClass(RunTargetSession::class)]
 final class RunTargetSessionTest extends TestCase
 {
+    #[Test]
+    public function itChecksAChangedErrorResourceBeforeIssuingProgressAndRetiresTheOldFrame(): void
+    {
+        $file = tmpfile();
+        self::assertIsResource($file);
+        $stat = fstat($file);
+        self::assertIsArray($stat);
+        $input = FileIdentity::fromStat($stat);
+        $targets = new RunTargets(new LoggerFactory(), OutOfMemoryHint::register());
+        $stream = new ErrorStream();
+        $session = new RunTargetSession($targets, new RefusalPresenter($stream));
+        try {
+            foreach (['runtime', 'claimed'] as $phase) {
+                $output = new SplitStreamConsoleOutput();
+                $exit = $session->run($output, 'json', static function () use ($targets, $input, $file, $output, $stream, $phase): int {
+                    $lookup = static fn(?FileIdentity $id): ?string => $id?->sameAs($input) === true ? 'document' : null;
+                    $targets->protectInputs($lookup);
+                    $frame = $stream->progressSection($output);
+                    self::assertNotNull($frame);
+                    $frame->overwrite('live');
+                    $before = $output->errorOutputContent();
+                    if ($phase === 'claimed') {
+                        $targets->claim($lookup);
+                    }
+                    $output->setErrorOutput(new StreamOutput($file));
+                    self::assertNull($stream->progressSection($output));
+                    $frame->clear();
+                    $stream->write($output, 'late');
+                    self::assertSame($before, $output->errorOutputContent());
+
+                    return 0;
+                });
+                self::assertSame(0, $exit);
+                self::assertSame(0, ftell($file));
+            }
+        } finally {
+            fclose($file);
+        }
+    }
+
+    #[Test]
+    public function itRechecksTheAnswerWhenTheProducerChangesItsStream(): void
+    {
+        $file = tmpfile();
+        self::assertIsResource($file);
+        $stat = fstat($file);
+        self::assertIsArray($stat);
+        $identity = FileIdentity::fromStat($stat);
+        $output = new class ($file) extends StreamOutput {
+            public bool $changed = false;
+
+            /** @param resource $input */
+            public function __construct(private $input)
+            {
+                $memory = fopen('php://memory', 'w+b');
+                if ($memory === false) {
+                    throw new LogicException('Cannot open test output.');
+                }
+                parent::__construct($memory);
+            }
+
+            /** @return resource */
+            public function getStream()
+            {
+                return $this->changed ? $this->input : parent::getStream();
+            }
+        };
+        $targets = new RunTargets(new LoggerFactory(), OutOfMemoryHint::register());
+        $session = new RunTargetSession($targets, new RefusalPresenter(new ErrorStream()));
+        try {
+            $exit = $session->run($output, 'json', static function () use ($targets, $output, $identity): int {
+                $targets->reportOnStandardOutput();
+                $targets->claim(static fn(?FileIdentity $id): ?string => $id?->sameAs($identity) === true ? 'document' : null);
+                $producer = static function () use ($output): iterable {
+                    $output->changed = true;
+                    yield 'unsafe';
+                };
+                $targets->writeStandardOutput($output, $producer());
+
+                return 0;
+            });
+            self::assertSame(3, $exit);
+            self::assertSame(0, ftell($file));
+        } finally {
+            fclose($file);
+        }
+    }
+
+    #[Test]
+    public function itPropagatesAnExplicitPublicationMarkerAcrossPresenters(): void
+    {
+        $hint = OutOfMemoryHint::register();
+        $outer = new RefusalPresenter(new ErrorStream());
+        $session = new RunTargetSession(new RunTargets(new LoggerFactory(), $hint), new RefusalPresenter(new ErrorStream()));
+        $output = new BufferedOutput();
+        $hint->answerThrough($outer, $output, 'json');
+        try {
+            self::assertSame(0, $session->run($output, 'json', static function () use ($session): int {
+                $session->markOutputPublished();
+
+                return 0;
+            }));
+            self::assertTrue($outer->envelopeSuppressed());
+        } finally {
+            $hint->unbind();
+        }
+    }
+
+    #[Test]
+    public function itClosesTheOuterAnswerBeforeAPartialSessionEnvelope(): void
+    {
+        $hint = OutOfMemoryHint::register();
+        $outer = new RefusalPresenter(new ErrorStream());
+        $session = new RunTargetSession(new RunTargets(new LoggerFactory(), $hint), new RefusalPresenter(new ErrorStream()));
+        $output = new class extends BufferedOutput {
+            protected function doWrite(string $message, bool $newline): void
+            {
+                parent::doWrite(substr($message, 0, 3), false);
+                throw new LogicException('short envelope');
+            }
+        };
+        $hint->answerThrough($outer, $output, 'json');
+        try {
+            try {
+                $session->run($output, 'json', static fn(): never => throw new InvalidArgumentException('primary'));
+                self::fail('The embedder must interrupt delivery.');
+            } catch (LogicException $failure) {
+                self::assertSame('short envelope', $failure->getMessage());
+            }
+            self::assertTrue($outer->envelopeSuppressed());
+            self::assertSame(5, $outer->unhandled($output, 'json', new LogicException('loader')));
+            self::assertSame("{\n ", $output->fetch());
+        } finally {
+            $hint->unbind();
+        }
+    }
+
+    /** @return iterable<string, array{string, bool, bool, int}> */
+    public static function streamFailures(): iterable
+    {
+        yield 'before first byte' => ['', false, false, 3];
+        yield 'second chunk' => ['prefix', false, false, 3];
+        yield 'second chunk and cleanup' => ['prefix', false, true, 5];
+        yield 'last byte then cleanup' => ['complete', true, true, 5];
+        yield 'successful empty response then cleanup' => ['', true, true, 5];
+    }
+
+    #[Test]
+    #[DataProvider('streamFailures')]
+    public function itRoutesFailuresAroundTheFirstNonemptyChunk(string $bytes, bool $complete, bool $cleanup, int $status): void
+    {
+        $factory = self::createMock(LoggerFactoryInterface::class);
+        $reset = $factory->expects(self::once())->method('reset');
+        if ($cleanup) {
+            $reset->willThrowException(new LogicException('cleanup defect'));
+        }
+        $targets = new RunTargets($factory, OutOfMemoryHint::register());
+        $session = new RunTargetSession($targets, new RefusalPresenter(new ErrorStream()));
+        $output = new SplitStreamConsoleOutput(stderrDecorated: false, verbosity: BufferedOutput::VERBOSITY_QUIET);
+        $exit = $session->run($output, 'json', static function () use ($targets, $output, $bytes, $complete): int {
+            $targets->reportOnStandardOutput();
+            $targets->claim(static fn(): null => null);
+            $chunks = static function () use ($bytes, $complete): iterable {
+                yield '';
+                yield $bytes;
+                if (!$complete) {
+                    throw EnvironmentRefusal::aboutFile('input', 'read', 'producer failed');
+                }
+            };
+            $targets->writeStandardOutput($output, $chunks());
+
+            return 0;
+        });
+        self::assertSame($status, $exit);
+        if ($bytes === '' && !$complete) {
+            self::assertSame(3, json_decode($output->standardOutputContent(), true, flags: \JSON_THROW_ON_ERROR)['exit_code']);
+            self::assertSame('', $output->errorOutputContent());
+
+            return;
+        }
+        self::assertSame($bytes, $output->standardOutputContent());
+        if (!$complete) {
+            self::assertStringContainsString('producer failed', $output->errorOutputContent());
+        }
+        if ($cleanup) {
+            self::assertStringContainsString('cleanup defect', $output->errorOutputContent());
+        }
+    }
+
+    #[Test]
+    public function itNeverRetriesABrokenFirstWriteAndReopensTheNextInvocation(): void
+    {
+        $targets = new RunTargets(new LoggerFactory(), OutOfMemoryHint::register());
+        $session = new RunTargetSession($targets, new RefusalPresenter(new ErrorStream()));
+        $output = new class extends BufferedOutput {
+            public int $calls = 0;
+
+            protected function doWrite(string $message, bool $newline): void
+            {
+                ++$this->calls;
+                throw new LogicException('first attempt failed');
+            }
+        };
+        $exit = $session->run($output, 'json', static function () use ($targets, $output): int {
+            $targets->reportOnStandardOutput();
+            $targets->claim(static fn(): null => null);
+            $targets->writeStandardOutput($output, ['one', 'two']);
+
+            return 0;
+        });
+        self::assertSame(5, $exit);
+        self::assertSame(1, $output->calls);
+        $next = new BufferedOutput();
+        self::assertSame(3, $session->run($next, 'json', static fn(): never => throw new InvalidArgumentException('next')));
+        self::assertSame(3, json_decode($next->fetch(), true, flags: \JSON_THROW_ON_ERROR)['exit_code']);
+    }
+
+    #[Test]
+    public function itPreservesTheOldReportUntilCommitAndNeverAppendsAFailureAfterCommit(): void
+    {
+        $directory = sys_get_temp_dir() . '/qmx-session-write-' . bin2hex(random_bytes(6));
+        mkdir($directory);
+        $report = $directory . '/report';
+        file_put_contents($report, 'old');
+        chmod($report, 0o640);
+        $targets = new RunTargets(new LoggerFactory(), OutOfMemoryHint::register());
+        $session = new RunTargetSession($targets, new RefusalPresenter(new ErrorStream()));
+        try {
+            foreach ([false, true] as $commit) {
+                $output = new BufferedOutput();
+                $exit = $session->run($output, 'json', static function () use ($targets, $report, $commit): never {
+                    $targets->judge('--output', $report);
+                    $targets->claim(static fn(): null => null);
+                    $producer = static function () use ($commit, $report): iterable {
+                        yield 'first';
+                        self::assertSame('old', file_get_contents($report));
+                        if (!$commit) {
+                            throw new LogicException('producer');
+                        }
+                        yield 'second';
+                    };
+                    $targets->writeChunks('--output', $producer());
+                    throw new LogicException('postcommit');
+                });
+                self::assertSame(5, $exit);
+                self::assertSame($commit ? 'firstsecond' : 'old', file_get_contents($report));
+                clearstatcache(true, $report);
+                self::assertSame(0o640, fileperms($report) & 0o777);
+                self::assertSame(['report'], array_values(array_diff((array) scandir($directory), ['.', '..'])));
+                if ($commit) {
+                    self::assertSame('', $output->fetch());
+                } else {
+                    self::assertSame('Internal error: producer', json_decode($output->fetch(), true, flags: \JSON_THROW_ON_ERROR)['error']);
+                }
+            }
+        } finally {
+            unlink($report);
+            rmdir($directory);
+        }
+    }
+
+    #[Test]
+    public function itChecksLatchedCancellationAfterTheLastYieldAndDuringCleanup(): void
+    {
+        if (!\function_exists('pcntl_signal') || !\function_exists('posix_kill')) {
+            self::markTestSkipped('Requires asynchronous signals.');
+        }
+        $script = <<<'PHP'
+require $argv[1];
+$factory = new class implements \Qualimetrix\Infrastructure\Logging\Contract\LoggerFactoryInterface {
+    public bool $interrupt = false;
+    public int $resets = 0;
+    public function create(\Symfony\Component\Console\Output\OutputInterface $diagnostics, ?string $logFile, ?string $level): \Psr\Log\LoggerInterface
+    {
+        return new \Psr\Log\NullLogger();
+    }
+    public function attachFileTarget(\Qualimetrix\Core\FileTarget\Publication\HeldTarget $target): void {}
+    public function settle(): void {}
+    public function reset(): void
+    {
+        if ($this->interrupt) {
+            posix_kill(getmypid(), SIGTERM);
+        }
+        ++$this->resets;
+    }
+};
+$targets = new \Qualimetrix\Infrastructure\Console\RunTarget\RunTargets($factory, \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register());
+$session = new \Qualimetrix\Infrastructure\Console\RunTarget\RunTargetSession(
+    $targets,
+    new \Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter(new \Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream()),
+);
+$output = new \Symfony\Component\Console\Output\BufferedOutput();
+foreach ([false, true] as $cleanup) {
+    $factory->interrupt = $cleanup;
+    $status = $session->run($output, 'json', static function () use ($targets, $cleanup): int {
+        $targets->judge('--output', 'answer');
+        $targets->claim(static fn(): null => null);
+        $producer = static function () use ($cleanup): iterable {
+            yield 'new';
+            if (!$cleanup) {
+                try {
+                    posix_kill(getmypid(), SIGTERM);
+                } catch (\Amp\CancelledException) {
+                    // The signal remains latched at generator exhaustion.
+                }
+            }
+        };
+        $targets->writeChunks('--output', $producer());
+        return 0;
+    });
+    echo json_encode([$status, file_get_contents('answer'), $factory->resets, $output->fetch(), pcntl_signal_get_handler(SIGTERM) === SIG_DFL]), "\n";
+}
+PHP;
+        $directory = sys_get_temp_dir() . '/qmx-session-latch-' . bin2hex(random_bytes(6));
+        mkdir($directory, 0o700);
+        file_put_contents($directory . '/answer', 'old');
+        try {
+            $run = ChildProcess::run([\PHP_BINARY, '-r', $script, \dirname(__DIR__, 5) . '/vendor/autoload.php'], $directory);
+            self::assertSame(0, $run['exitCode'], $run['stderr']);
+            $expected = 128 + \SIGTERM;
+            self::assertSame("[{$expected},\"old\",1,\"\",true]\n[{$expected},\"new\",2,\"\",true]\n", $run['stdout']);
+        } finally {
+            foreach (array_diff((array) scandir($directory), ['.', '..']) as $entry) {
+                unlink($directory . '/' . $entry);
+            }
+            rmdir($directory);
+        }
+    }
+
     /** @return iterable<string, array{int, bool}> */
     public static function interruptionSignals(): iterable
     {

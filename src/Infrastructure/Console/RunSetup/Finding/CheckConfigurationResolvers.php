@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\RunSetup\Finding;
 
+use Closure;
 use Qualimetrix\Analysis\Configuration\Contract\ConfigurationDocument;
 
 use Qualimetrix\Infrastructure\Console\RunSetup\Execution\RunConfigurationPreparation;
@@ -20,9 +21,11 @@ final readonly class CheckConfigurationResolvers
         private FindingConfigurationPreparation $findingConfigurationPreparation,
     ) {}
 
-    public function resolve(ConfigurationDocument $document): CheckResolvedConfiguration
+    /** @param Closure(Closure): void $protectInputs */
+    public function resolve(ConfigurationDocument $document, Closure $protectInputs): CheckResolvedConfiguration
     {
         $run = $this->runConfigurationPreparation->resolve($document);
+        $protectInputs($run->fileReadAs(...));
         $exclusions = $this->findingExclusionsResolver->resolve($document);
         $outputFormat = $this->outputFormatResolver->resolve($document);
         $findingConfiguration = $this->findingConfigurationPreparation->resolve($document);

@@ -11981,16 +11981,32 @@ Available tests:
  - Qualimetrix\Tests\Core\FileTarget\Unit\PrivateGroup\ProcessOwnerTest::itMarksTargetFailuresAsEnvironmentFailuresWithACompleteMessage
  - Qualimetrix\Tests\Core\FileTarget\Unit\PrivateGroup\ProcessOwnerTest::itRemovesFallbackProbesOnSuccessAndLaterRefusal
  - Qualimetrix\Tests\Core\FileTarget\Unit\PrivateGroup\ProcessOwnerTest::itUsesTheEffectiveUidWhenPosixIsAvailable
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itBoundsRetriesAndChecksAnEmptyFlushAndPostRenameIdentity
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itCreatesPrivateSiblingsAndRestoresTheUmaskWithoutChangingPublishedModes
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itDoesNotChmodAReferentSubstitutedAtProducerExhaustion
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itNamesTheRequestedTargetWhenTheReadOnlyParentRefusesATemporarySibling
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itPoisonsFailedAttemptsAndLeavesOtherNamesAlone"callback"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itPoisonsFailedAttemptsAndLeavesOtherNamesAlone"directory"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itPoisonsFailedAttemptsAndLeavesOtherNamesAlone"discard"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itPoisonsFailedAttemptsAndLeavesOtherNamesAlone"mode"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itPoisonsFailedAttemptsAndLeavesOtherNamesAlone"producer"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itPoisonsFailedAttemptsAndLeavesOtherNamesAlone"sibling"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itPoisonsFailedAttemptsAndLeavesOtherNamesAlone"size"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itPoisonsFailedAttemptsAndLeavesOtherNamesAlone"target"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itPublishesACompleteReplacementWithTheOldMode
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itRefusesAnAppearedNameWithoutOverwritingIt
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itRefusesChangedExposureEvenWhenAllIdentitiesStillMatch
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itReplacesOnlyTheTrustedReferentOnceAfterTheGeneratorFinishes
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itRetainsTheWriteFailureWhenImmediateReplacementCannotRemoveItsSibling
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itStopsBeforeModeLookupWhenMembershipReleasesTheSibling
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itUsesAFixedLengthTemporaryNameBesideALongTargetName
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itCannotAcquireAfterPendingRelease
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itCreatesAnAbsentLockAndLeavesItForFutureOwners
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itKeepsWaitingForTheLockWhenWallClockJumpsForward
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itOpensAnExistingLockWithoutChangingItsContent
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itRefusesAChangedLockIdentityBeforeOpeningIt
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itRefusesANativeLockErrorImmediatelyWithItsReason
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itReleasesDuringExhaustionInsideFlockBeforeSendingDiagnostics
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldTargetTest::itAppendsWholeRecordsThroughTheHeldHandle
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldTargetTest::itCompletesShortWritesForReplacementAndAppend
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldTargetTest::itDoesNotDeleteAnotherEntryWhenAnUnwrittenNameIsReplaced
@@ -12002,6 +12018,22 @@ Available tests:
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldTargetTest::itReportsPartialWriteWhenFlushFails
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldTargetTest::itReportsPartialWriteWhenTheWriterStopsAfterTwoBytes
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldTargetTest::itWritesThroughADuplicatedDescriptorWithoutTruncatingItsFile
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\StagedReplacementTest::itCannotReuseASealAfterProducerFailureOrDiscard
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\StagedReplacementTest::itChecksLatchedCancellationEvenAfterTheProducerCaughtIt
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\StagedReplacementTest::itHoldsOnlyTheReaderAndLinksTheSamePrivateInodeUnderRestrictiveUmask
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\StagedReplacementTest::itLeavesOnlyTheTemporaryNameWhenKilledBeforeCommitAndBothNamesAfterLink
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\StagedReplacementTest::itRejectsChangedOrIndirectNamesBeforeTheLastCancellationCheck"alias"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\StagedReplacementTest::itRejectsChangedOrIndirectNamesBeforeTheLastCancellationCheck"appeared"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\StagedReplacementTest::itRejectsChangedOrIndirectNamesBeforeTheLastCancellationCheck"dangling"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\StagedReplacementTest::itRejectsChangedOrIndirectNamesBeforeTheLastCancellationCheck"existing"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\StagedReplacementTest::itRejectsChangedOrIndirectNamesBeforeTheLastCancellationCheck"length"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\StagedReplacementTest::itRejectsChangedOrIndirectNamesBeforeTheLastCancellationCheck"mode"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\StagedReplacementTest::itRejectsChangedOrIndirectNamesBeforeTheLastCancellationCheck"outside"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\StagedReplacementTest::itRejectsChangedOrIndirectNamesBeforeTheLastCancellationCheck"parent"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\StagedReplacementTest::itRejectsChangedOrIndirectNamesBeforeTheLastCancellationCheck"sibling"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\StagedReplacementTest::itRejectsInheritedClaimsIncludingForkOnGeneratorExhaustionAndCallbackReturn
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\StagedReplacementTest::itRetainsTheOriginalParentAcrossANameCollision
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\StagedReplacementTest::itSeparatesHandoffFailureDefiniteFailureUncertainCommitAndCleanupFailure
  - Qualimetrix\Tests\Core\FileTarget\Unit\Resolution\EntryControlTest::itConservativelyExposesAnUnverifiedGroup
  - Qualimetrix\Tests\Core\FileTarget\Unit\Resolution\EntryControlTest::itDoesNotExposeALinkInTheOwnersPrivatePrimaryGroup
  - Qualimetrix\Tests\Core\FileTarget\Unit\Resolution\EntryControlTest::itExposesLinksInGroupWritableAndForeignDirectoriesEvenForRoot
@@ -13477,6 +13509,17 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ErrorStreamPseudoTerminalTest::itPreservesDiagnosticsClearsTheFrameAndKeepsThePayloadClean"-vv"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ErrorStreamPseudoTerminalTest::itPreservesDiagnosticsClearsTheFrameAndKeepsThePayloadClean"-vvv"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ErrorStreamPseudoTerminalTest::itPreservesDiagnosticsClearsTheFrameAndKeepsThePayloadClean"default"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\ExhaustionReleasesTargetsTest::itJudgesTheAnswerBeforeReleasingTargets"held stdout exhaustion"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\ExhaustionReleasesTargetsTest::itJudgesTheAnswerBeforeReleasingTargets"held stdout second chunk"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\ExhaustionReleasesTargetsTest::itJudgesTheAnswerBeforeReleasingTargets"independent profile then failed report"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\ExhaustionReleasesTargetsTest::itJudgesTheAnswerBeforeReleasingTargets"merged descriptors"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\ExhaustionReleasesTargetsTest::itJudgesTheAnswerBeforeReleasingTargets"profile exhaustion"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\ExhaustionReleasesTargetsTest::itJudgesTheAnswerBeforeReleasingTargets"regular postcommit exhaustion"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\ExhaustionReleasesTargetsTest::itJudgesTheAnswerBeforeReleasingTargets"regular precommit exhaustion"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\ExhaustionReleasesTargetsTest::itJudgesTheAnswerBeforeReleasingTargets"stderr report"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\ExhaustionReleasesTargetsTest::itJudgesTheAnswerBeforeReleasingTargets"stdout exhaustion"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\ExhaustionReleasesTargetsTest::itJudgesTheAnswerBeforeReleasingTargets"stdout log then failed report"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\ExhaustionReleasesTargetsTest::itJudgesTheAnswerBeforeReleasingTargets"stdout profile then failed report"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ExhaustionReleasesTargetsTest::itReleasesUnpublishedReportAndProfileTargetsWhenTheCoordinatorRunsOutOfMemory
  - Qualimetrix\Tests\Infrastructure\Console\Functional\FileTargetExitRoutingTest::itClassifiesAnUnsupportedGraphTargetWithoutWritingAReport
  - Qualimetrix\Tests\Infrastructure\Console\Functional\FileTargetExitRoutingTest::itClassifiesEnvironmentFailureBeforeCheckReport
@@ -13692,9 +13735,16 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itCarriesTheAppliedLimitSourceThroughTheControllerAndClearsItOnReset"command line"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itCarriesTheAppliedLimitSourceThroughTheControllerAndClearsItOnReset"configuration file"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itCarriesTheAppliedLimitSourceThroughTheControllerAndClearsItOnReset"next run restores ini source"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itDoesNotRunInheritedReleasesOrPublishTheParentAnswerOnChildExhaustion
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itKeepsAnUnrelatedFatalOffProtectedStderr
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itKeepsTheCompletedShortFormatAnswerThroughLoaderFinalization"failed finalization after report"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itKeepsTheCompletedShortFormatAnswerThroughLoaderFinalization"failed finalization after session refusal"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itKeepsTheCompletedShortFormatAnswerThroughLoaderFinalization"healthy loader"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itLeavesAnUnrelatedFatalOutsideTheMemoryHint
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itProbesBeforeReleaseAndKeepsTheDecisionAcrossFormatRebinding
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itPublishesAJsonEnvelopeAfterCapturingFatalAndReleasingTargets
  - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itReportsAControlledMemoryFatalOnStderrWithExitFour
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\OutOfMemoryHintProcessTest::itRetainsKnownChannelRestrictionsWhenDiscoveryExhaustsMemory
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ProcessEdgeDiagnosticsTest::itKeepsPhpShutdownWarningsOffAJsonAnswer
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ProcessEdgeDiagnosticsTest::itPresentsBuildFailuresInsideTheLadderAndNeverBuildsForVersionOrTypo
  - Qualimetrix\Tests\Infrastructure\Console\Functional\QuietKeepsTheAnswerTest::itKeepsAnAnswerForShellQuietAndSilentVerbosity
@@ -13788,6 +13838,27 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RuleSelectorHelpGrammarTest::itRefusesABareGroupNameAndNamesTheStarSpelling"security"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RuleSelectorHelpGrammarTest::itRefusesABareGroupNameAndNamesTheStarSpelling"size"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RuleSelectorHelpGrammarTest::itRefusesABareGroupNameAndNamesTheStarSpelling"suppression"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsANamedReportAvailableWhenBothStandardStreamsAreAnInput
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsBothChannelsSilentOnMergedInputCollision
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsTheRefusalAndVerboseDiagnosticsOffRedirectedInputs"/dev/fd/1 over Alias.php"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsTheRefusalAndVerboseDiagnosticsOffRedirectedInputs"/dev/fd/1 over composer.json"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsTheRefusalAndVerboseDiagnosticsOffRedirectedInputs"/dev/fd/1 over qmx.yaml"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsTheRefusalAndVerboseDiagnosticsOffRedirectedInputs"/dev/fd/1 over src/Source.php"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsTheRefusalAndVerboseDiagnosticsOffRedirectedInputs"php://fd/1 over Alias.php"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsTheRefusalAndVerboseDiagnosticsOffRedirectedInputs"php://fd/1 over composer.json"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsTheRefusalAndVerboseDiagnosticsOffRedirectedInputs"php://fd/1 over qmx.yaml"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsTheRefusalAndVerboseDiagnosticsOffRedirectedInputs"php://fd/1 over src/Source.php"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsTheRefusalAndVerboseDiagnosticsOffRedirectedInputs"php://stdout over Alias.php"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsTheRefusalAndVerboseDiagnosticsOffRedirectedInputs"php://stdout over composer.json"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsTheRefusalAndVerboseDiagnosticsOffRedirectedInputs"php://stdout over qmx.yaml"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsTheRefusalAndVerboseDiagnosticsOffRedirectedInputs"php://stdout over src/Source.php"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsTheRefusalAndVerboseDiagnosticsOffRedirectedInputs"stderr over source"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsTheRefusalAndVerboseDiagnosticsOffRedirectedInputs"third descriptor over source"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"Finding before Check runtime"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"check discovery"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"check invalid path"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"graph:export discovery"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"graph:export invalid path"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAReportOnStandardOutputOpenedOnAFileTheRunReads"check report appended to a source, with a colliding profile"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAReportOnStandardOutputOpenedOnAFileTheRunReads"check report appended to an analysed source"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAReportOnStandardOutputOpenedOnAFileTheRunReads"check report appended to the configuration"
@@ -13830,15 +13901,24 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAWriteOverAFileTheRunReads"graph:export --output over the symlink to an analysed source"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAWriteOverAManifestThatDeclaresNoCode
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itWritesANewFileAmongTheAnalysedSources
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itAcceptsOnlyTheReportOnAnExplicitErrorDescriptor
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itAllowsAnExplicitStderrReportWhenShellRedirectsStderrToStdout"--log-file"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itAllowsAnExplicitStderrReportWhenShellRedirectsStderrToStdout"--output"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itAllowsAnExplicitStderrReportWhenShellRedirectsStderrToStdout"--profile"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itAllowsTheSameNullDeviceForTwoExplicitDocuments
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itProtectsBaselineIdentitiesAcrossRuntimeSetupAndClaim"explicit stdout"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itProtectsBaselineIdentitiesAcrossRuntimeSetupAndClaim"stderr profile"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itProtectsBaselineIdentitiesAcrossRuntimeSetupAndClaim"third descriptor log"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itRefusesAReportAndLogNamingOneAbsentPathWithoutCreatingIt
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itRefusesAReportAndProfileNamingOneExistingInodeBeforeEitherWrites
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itRefusesAReportThatNamesItsBaselineInput
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itRefusesAReportThatNamesItsExplicitConfigurationInput
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itRefusesAnImplicitReportAndProfileNamingStandardOutput
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itRetainsDescriptorInputsUntilLateLogJudgement"additional descriptor"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itRetainsDescriptorInputsUntilLateLogJudgement"redirected additional descriptor"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itRetainsDescriptorInputsUntilLateLogJudgement"redirected stderr"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itRetainsDescriptorInputsUntilLateLogJudgement"redirected stdout"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itRetainsDescriptorInputsUntilLateLogJudgement"stdin"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\SourceByteIdentityProcessTest::itPublishesAThresholdRefusalContainingSourceBytes
  - Qualimetrix\Tests\Infrastructure\Console\Functional\SourceByteIdentityProcessTest::itPublishesBothByteNodesInBothGraphFormats
  - Qualimetrix\Tests\Infrastructure\Console\Functional\SourceByteIdentityProcessTest::itPublishesByteFindingsAndDistinctSarifFingerprints
@@ -14341,6 +14421,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itFramesAFallbackRefusalLikeACarriedOne
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itKeepsAnEnvironmentFailureAfterPublishedReportOnStderr
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itKeepsDistinctInputBytesInTheJsonRefusalEnvelope
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itKeepsOneAnswerThroughNestedFinalizationAndResetsAtTheNextEntry
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itKeepsStdoutToThePublishedReportWhenTheRunEndsAfterIt
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itKeepsTheDocumentationPointerOutOfTheJsonEnvelope
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itKeepsTheDocumentationPointerVisibleUnderQuiet
@@ -14358,6 +14439,8 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itPublishesEverySourceARefusalNames
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itPublishesTheRefusedPositionInTheEnvelope
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itReportsAJsonRefusalOnStderrWhenStdoutCannotBeWritten
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itRevokesASavedFallbackBetweenMessages
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itRevokesSavedWritersAndProgressWithoutErasingTheFrame
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\RefusalPresenterTest::itStopsALiveProgressFrameBeforePresenting
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RuleListing\RulesCommandTest::itAdvertisesTheDocsAddressInItsHelp
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RuleListing\RulesCommandTest::itConfiguresTheGroupOption
@@ -14385,16 +14468,31 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunSetup\Input\AnalysisInputPathValidatorTest::itLeavesDirectoriesAndLowercasePhpFilesForDiscovery
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunSetup\Input\AnalysisInputPathValidatorTest::itRefusesMissingAndExplicitNonPhpPathsInOneAnswer
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunSetup\Input\AnalysisInputPathValidatorTest::itUsesTheFinderCaseSensitivePhpGrammar
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itChecksAChangedErrorResourceBeforeIssuingProgressAndRetiresTheOldFrame
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itChecksLatchedCancellationAfterTheLastYieldAndDuringCleanup
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itClassifiesAnUnexpectedCleanupArgumentFailureAsInternal
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itClosesTheOuterAnswerBeforeAPartialSessionEnvelope
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itDoesNotPublishAfterARealAmpWorkerWasInterrupted"worker SIGINT staged"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itDoesNotPublishAfterARealAmpWorkerWasInterrupted"worker SIGINT stdout"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itDoesNotPublishAfterARealAmpWorkerWasInterrupted"worker SIGTERM staged"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itDoesNotPublishAfterARealAmpWorkerWasInterrupted"worker SIGTERM stdout"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itNeverRetriesABrokenFirstWriteAndReopensTheNextInvocation
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itPreservesTheOldReportUntilCommitAndNeverAppendsAFailureAfterCommit
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itPropagatesAnExplicitPublicationMarkerAcrossPresenters
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRechecksTheAnswerWhenTheProducerChangesItsStream
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRemovesAnUnpublishedReportOnSignal"Amp SIGINT"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRemovesAnUnpublishedReportOnSignal"Amp SIGTERM"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRemovesAnUnpublishedReportOnSignal"sequential SIGINT"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRemovesAnUnpublishedReportOnSignal"sequential SIGTERM"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRoutesFailuresAroundTheFirstNonemptyChunk"before first byte"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRoutesFailuresAroundTheFirstNonemptyChunk"last byte then cleanup"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRoutesFailuresAroundTheFirstNonemptyChunk"second chunk and cleanup"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRoutesFailuresAroundTheFirstNonemptyChunk"second chunk"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRoutesFailuresAroundTheFirstNonemptyChunk"successful empty response then cleanup"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itAcceptsAReadOnlyBaselineAndRetainsItsIdentityForClaim
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itAcceptsAnAbsoluteFileUrlAndRefusesAClosedDescriptor
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itChecksTheSiblingIndependentlyOfAPathPrefixNeighbour
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itComparesHeldIdentitiesFirstAndKeepsAbsentDestinationsAndMatchingSiblings
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itCompletesANonBlockingStandardOutputToASlowReader
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itCreatesOnlyTheRequestedNameAndRemovesAnUnwrittenClaim
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itCreatesTheReferentOfATrustedDanglingLink"beside link"
@@ -14417,9 +14515,14 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itRefusesAnExistingReadOnlyTargetBeforeChangingItsBytes
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itRefusesDifferentNamesOfOneInodeBeforeClaimingEither
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itRefusesMissingParentsAndDirectoriesBeforeClaim
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itRefusesTwoUnknownDescriptorIdentitiesAfterClaim
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itReleasesBothKindsOfClaimAfterRepeatedPreparationFailures
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itReleasesTheLoggerFactoryWhenTheRunIsAbandoned
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itReplacesAnExistingNameWithoutChangingItsModeOrHardLink
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itRequiresAnExplicitClaimForChunkedStandardOutput
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itReservesTheSubjectBeforeProducerEntryAndRejectsNestedWrites
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itRestoresSignalHandlersAndAsyncModeAfterAStagedRun
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itStopsAtTheFirstChangedDescriptorBeforeReadingAnotherClaim
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itWritesTheCompleteArtifactIntoAFifoWithAReader
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itWritesThroughATrustedLinkWithoutReplacingTheLink
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itWritesThroughTheHeldProcessStreamWithoutTruncatingIt"/dev/fd/../fd/1 piped"

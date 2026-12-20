@@ -22,6 +22,10 @@ final class ErrorSections
     private OutputInterface $diagnostics;
     private ?StreamOutput $sectionable = null;
     private ?ConsoleSectionOutput $progress = null;
+    private bool $blocked = false;
+    private bool $separateOnly = false;
+    private int $generation = 0;
+    private ?Closure $recheck = null;
 
     /** @param Closure(): GlyphMode $glyphMode */
     public function __construct(private readonly Closure $glyphMode)
@@ -31,11 +35,46 @@ final class ErrorSections
 
     public function reset(): void
     {
+        ++$this->generation;
+        foreach ($this->sections as $section) {
+            // A retained ProgressBar can still call clear() after teardown.
+            $section->setVerbosity(OutputInterface::VERBOSITY_SILENT);
+            $section->setFormatter((new NullOutput())->getFormatter());
+        }
         $this->sections = [];
         $this->boundTo = null;
         $this->diagnostics = new NullOutput();
         $this->sectionable = null;
         $this->progress = null;
+    }
+
+    public function beginInvocation(?Closure $recheck): void
+    {
+        $this->recheck = $recheck;
+        if ($recheck === null) {
+            $this->blocked = false;
+            $this->separateOnly = false;
+        }
+    }
+
+    public function block(): void
+    {
+        $this->blocked = true;
+        $this->reset();
+    }
+
+    public function requireSeparateWriter(): void
+    {
+        $this->separateOnly = true;
+    }
+
+    /** @return Closure(): bool */
+    public function permission(): Closure
+    {
+        $generation = $this->generation;
+        $independent = $this->hasWriter();
+
+        return fn(): bool => $generation === $this->generation && !$this->blocked && ($independent || !$this->separateOnly);
     }
 
     public function writer(OutputInterface $output): OutputInterface
@@ -56,7 +95,11 @@ final class ErrorSections
 
     public function boundWriter(OutputInterface $fallback): OutputInterface
     {
-        return $this->hasWriter() ? $this->diagnostics : $fallback;
+        if ($this->hasWriter() || $this->blocked || $this->separateOnly) {
+            return $this->diagnostics;
+        }
+
+        return $fallback;
     }
 
     public function progressSection(OutputInterface $output): ?ConsoleSectionOutput
@@ -76,11 +119,11 @@ final class ErrorSections
 
     private function bind(OutputInterface $output): void
     {
-        if ($this->boundTo === $output) {
+        $this->recheck?->__invoke();
+        if ($this->blocked || $this->boundTo === $output) {
             return;
         }
-        $this->sections = [];
-        $this->progress = null;
+        $this->reset();
         $this->boundTo = $output;
         if (!$output instanceof ConsoleOutputInterface) {
             $this->sectionable = null;

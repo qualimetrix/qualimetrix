@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\RunTarget;
 
 use Closure;
+use LogicException;
 use Qualimetrix\Core\FileTarget\FileIdentity;
 use Qualimetrix\Core\FileTarget\FileTargetFailure;
 use Qualimetrix\Core\FileTarget\Resolution\ResolvedTarget;
-use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
+use Qualimetrix\Infrastructure\Console\Refusal\FileTargetRefusal;
 use Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint;
 use Qualimetrix\Infrastructure\Logging\Contract\LoggerFactoryInterface;
+use Symfony\Component\Console\Output\OutputInterface;
 use Throwable;
 
 /** Coordinates the output, profile and log targets of one console run. */
@@ -21,10 +23,29 @@ final class RunTargets
 
     private bool $reportOnStandardOutput = false;
     private readonly RunTargetClaimLifecycle $claims;
+    private RunInputs $inputs;
+    private bool $inSession = false;
+    private bool $claimed = false;
 
-    public function __construct(LoggerFactoryInterface $loggerFactory, OutOfMemoryHint $memoryHint)
+    public function __construct(LoggerFactoryInterface $loggerFactory, private readonly OutOfMemoryHint $memoryHint)
     {
         $this->claims = new RunTargetClaimLifecycle($loggerFactory, $memoryHint);
+        $this->inputs = new RunInputs($memoryHint->suppressEnvelope(...), $memoryHint->suppressDiagnostics(...));
+    }
+
+    /**
+     * @param Closure(OutOfMemoryHint, Closure): Closure $bind
+     * @param Closure(): void $notify
+     *
+     * @return Closure(): void
+     */
+    public function bindChannels(OutputInterface $output, Closure $bind, Closure $notify): Closure
+    {
+        $this->inputs = new RunInputs($this->memoryHint->suppressEnvelope(...), $this->memoryHint->suppressDiagnostics(...), $output);
+        $this->inSession = true;
+        $this->claims->onIrreversible($notify);
+
+        return $bind($this->memoryHint, $this->inputs->recheck(...));
     }
 
     public static function judgement(string $subject, string $spelling): ResolvedTarget
@@ -32,18 +53,22 @@ final class RunTargets
         try {
             return TargetAccess::inspect($spelling);
         } catch (FileTargetFailure $failure) {
-            throw RunTargetClaimLifecycle::refusalFor($subject, $failure);
+            throw FileTargetRefusal::forOption($subject, $failure);
         }
     }
 
     public function judge(string $subject, string $spelling): void
     {
         $this->judged[$subject] = self::judgement($subject, $spelling);
+        if ($subject === '--output') {
+            $this->inputs->reportOn(TargetAccess::identity($this->judged[$subject]));
+        }
     }
 
     public function reportOnStandardOutput(): void
     {
         $this->reportOnStandardOutput = true;
+        $this->inputs->reportOn(null);
     }
 
     /** @return list<string> */
@@ -68,7 +93,33 @@ final class RunTargets
     /** @param array<string, string> $inputs */
     public function assertSeparateFromInputs(array $inputs): void
     {
-        TargetCollisions::assertSeparateFromInputs($this->judged, $inputs);
+        $this->protectInputs(static fn(): null => null, $inputs);
+    }
+
+    /**
+     * @param Closure(?FileIdentity): ?string $inputFileReadAs
+     * @param array<string, string> $inputs
+     */
+    public function protectInputs(Closure $inputFileReadAs, array $inputs = []): void
+    {
+        $read = $this->inputs->register($inputFileReadAs);
+        if ($inputs !== []) {
+            $this->inputs->remember($inputs);
+            $read = $this->inputs->recheck();
+        }
+        $this->inputs->assertAnswerAvailable($read);
+        $this->inputs->assertSeparateFromInputs(TargetAccess::identities($this->judged), $inputFileReadAs);
+    }
+
+    private function protectTargets(): void
+    {
+        $channels = $this->inputs->snapshot();
+        foreach (array_diff_key($this->judged, ['--output' => true]) as $target) {
+            $identity = TargetCollisions::identityOf(TargetAccess::identity($target));
+            if ($target->descriptor === 1 || ($target->descriptor !== null && $identity === null) || $channels->carriesAnswer($identity)) {
+                $this->memoryHint->suppressEnvelope();
+            }
+        }
     }
 
     public function assertCacheClearSafe(string $directory): void
@@ -85,32 +136,57 @@ final class RunTargets
      */
     public function claim(Closure $inputFileReadAs): void
     {
-        $this->claims->beginClaim();
-        // First: any refusal below would otherwise be written to that input.
-        $standardOutput = $this->reportOnStandardOutput ? ProcessStreams::identity(1) : null;
-        $read = $inputFileReadAs($standardOutput);
-        if ($read !== null) {
-            throw EnvironmentRefusal::aboutStandardOutput(\sprintf('standard output and %s name the same input target', $read));
+        if ($this->claimed) {
+            throw new LogicException('Targets have already been claimed.');
         }
-        foreach ($this->judged as $subject => $target) {
-            $read = $inputFileReadAs(TargetCollisions::identityOf($target));
-            if ($read !== null) {
-                throw EnvironmentRefusal::aboutFile($target->spelling, 'use', \sprintf('%s and %s name the same input target', $subject, $read));
-            }
-        }
-        TargetCollisions::assertBeforeClaim($this->judged, $standardOutput);
-
+        $this->claimed = true;
         try {
-            $this->claims->claim($this->judged, $this->reportOnStandardOutput);
+            $this->protectInputs($inputFileReadAs);
+            TargetCollisions::assertBeforeClaim(
+                TargetAccess::identities($this->judged),
+                $this->reportOnStandardOutput ? ProcessStreams::identity(1) : null,
+            );
+            $this->claims->claim($this->judged, $this->reportOnStandardOutput, $this->inputs);
+            $this->protectInputs($inputFileReadAs);
+            $this->protectTargets();
+            $this->claims->attachLogTarget();
         } catch (Throwable $failure) {
-            $this->abandon();
+            if (!$this->inSession) {
+                $this->abandon();
+            }
             throw $failure;
         }
     }
 
     public function write(string $subject, string $content): void
     {
-        $this->claims->write($subject, $content);
+        $this->writeChunks($subject, [$content]);
+    }
+
+    /** @param iterable<string> $chunks */
+    public function writeChunks(string $subject, iterable $chunks): void
+    {
+        $this->inputs->recheck();
+        $this->claims->writeChunks($subject, $chunks);
+    }
+
+    /** @param iterable<string> $chunks */
+    public function writeStandardOutput(OutputInterface $output, iterable $chunks): void
+    {
+        if ($this->inputs->output !== null && $this->inputs->output !== $output) {
+            throw new LogicException('Standard output differs from the checked session channel.');
+        }
+        $this->claims->writeStandardOutput($output, $chunks);
+    }
+
+    public function beginStandardOutput(): void
+    {
+        $this->claims->beginStandardOutput();
+    }
+
+    public function beginCleanup(): void
+    {
+        $this->claims->beginCleanup();
     }
 
     public function settle(): void
@@ -124,6 +200,9 @@ final class RunTargets
             $this->claims->abandon();
         } finally {
             $this->judged = [];
+            $this->inputs = new RunInputs($this->memoryHint->suppressEnvelope(...), $this->memoryHint->suppressDiagnostics(...));
+            $this->inSession = false;
+            $this->claimed = false;
             $this->reportOnStandardOutput = false;
         }
     }

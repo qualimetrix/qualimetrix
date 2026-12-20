@@ -2517,6 +2517,7 @@ function documentationDisposition(string $path): array
         'docs/adr/0149-namespace-cbo-opt-in.md' => 'Analysis.Evidence.Coupling',
         'docs/adr/0150-group-cycles-judged-on-declared-views.md' => 'Analysis.Policy.Architecture',
         'docs/adr/0151-class-cycle-sites.md' => 'Analysis.Evidence.CircularDependency',
+        'docs/adr/0153-streamed-publication.md' => 'Core.FileTarget',
         'src/Analysis/README.md' => 'Analysis.Run',
         'src/Analysis/Configuration/README.md' => 'Analysis.Configuration',
         'src/Analysis/ProjectManifest/README.md' => 'Analysis.ProjectManifest',

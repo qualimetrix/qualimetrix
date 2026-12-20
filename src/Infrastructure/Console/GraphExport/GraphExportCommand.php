@@ -82,7 +82,12 @@ final class GraphExportCommand extends Command
             $this->runTargetSession->targets()->reportOnStandardOutput();
         }
 
-        $prepared = $this->preflight->resolve($input, $output, AnalysisPreflightProfile::graph());
+        $prepared = $this->preflight->resolve(
+            $input,
+            $output,
+            AnalysisPreflightProfile::graph(),
+            $this->runTargetSession->targets()->protectInputs(...),
+        );
         $request = $this->graphInput->projectionRequest($input, $format, $direction);
         foreach ($this->runTargetSession->targets()->exposureWarnings() as $warning) {
             $this->errorStream->write($output, '<comment>Warning: '
@@ -163,6 +168,7 @@ final class GraphExportCommand extends Command
         if ($outputFile !== null) {
             $this->writeToFile($output, $outputFile, $content, $format);
         } else {
+            $this->runTargetSession->targets()->beginStandardOutput();
             OutputHelper::write($output, $content);
         }
     }

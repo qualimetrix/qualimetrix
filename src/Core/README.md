@@ -78,11 +78,14 @@ Core/
 │   │   ├── PrivateGroupMembership.php
 │   │   └── ProcessOwner.php
 │   ├── Publication/
+│   │   ├── CheckedWrite.php
 │   │   ├── FileReplacement.php
 │   │   ├── HeldLock.php
 │   │   ├── HeldTarget.php
 │   │   ├── NewName.php
 │   │   ├── PreparedTarget.php
+│   │   ├── ReplacementDestination.php
+│   │   ├── StagedReplacement.php
 │   │   └── TargetClaim.php
 │   ├── Resolution/
 │   │   ├── DirectoryFacts.php
@@ -98,6 +101,7 @@ Core/
 │   ├── FileTargetFailure.php
 │   ├── FileTargetFailureKind.php
 │   ├── NativeCall.php
+│   ├── SiblingIdentity.php
 │   ├── TargetKind.php
 │   └── TemporarySibling.php
 ├── Observation/
@@ -1019,6 +1023,43 @@ publication primitive for immediate replacement,
 and `HeldLock::acquire()` holds a named lock without truncating it, using a
 monotonic acquisition deadline. Native lock contention waits; another native
 lock failure refuses immediately with its cause.
+`HeldLock::pending()` lets the caller register `release()` before `acquireFor()`.
+That same object holds each descriptor before attempting the lock, including
+the interval between successful acquisition and name verification. Release
+is terminal and idempotent. Only the owner process explicitly unlocks.
+
+`CheckedWrite` consumes byte strings once in encounter order, ignores keys,
+limits each write and retry to 64 KiB and checks the final flush even for
+empty input. Producers bound their own allocations. `PreparedTarget::publishChunks()`
+reserves one attempt before starting the producer. After writing, it rechecks
+the judgement, the sibling against its live descriptor, length and permissions.
+The optional callback runs once after mode preparation; its return requires
+fresh validation. Existing destinations use rename. Exclusive absent names
+use a hard link with no rename fallback.
+
+`ReplacementDestination` compares the original judgement with a fresh
+resolution, including exposure and directory identities, and determines
+the default mode. The sibling must still belong to the caller on return
+from the membership check. `SiblingIdentity` binds the successful temporary
+name to the parent observed before the first creation attempt. It compares
+fresh path and descriptor facts without owning a handle. `TemporarySibling`
+retains the PID, the one reservation and the decision to unlink. Its discard
+closes the handle even if unlink fails; another discard cannot retry removal.
+
+`StagedReplacement::create()` takes a physical directory. `seal()` writes
+the document, sets mode 0600 and verifies an independent read-only handle
+before closing the writer. `publishNew()` accepts only a literal absent child
+of that same directory. Its required cancellation check runs after validation,
+immediately before the link; it must only inspect latched state or throw.
+A signal racing the link may still leave a committed document.
+
+Both lifecycles expose `publicationState()`: `pending` before the syscall
+or after definite failure, `attempting` for an unknown outcome and `committed`
+on native success, before final identity verification. None permits a retry.
+Callers release with `discard()` in `finally` and handle cleanup failures
+separately. Cleanup can remove only the owned temporary name. A crash can
+leave that name behind; age alone cannot distinguish it from a live writer.
+
 `TemporarySibling::ownsName()` supplies the exact temporary-name predicate to
 Cache cleanup as well as publication. `TemporarySibling`, `ProcessOwner`, `FileIdentity`, the facts and enum values
 support these operations. `NativeCall` captures the warning of one filesystem

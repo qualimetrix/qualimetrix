@@ -201,6 +201,7 @@ What follows from the decision: trade-offs, constraints, and implications.
 - [0149 — Namespace CBO is opt-in](0149-namespace-cbo-opt-in.md) — full runs retain namespace measurements; projects choose whether to enforce a limit.
 - [0150 — Group cycles judged on declared views](0150-group-cycles-judged-on-declared-views.md) — separate permitted cycles from observed return paths and retain site-level control.
 - [0151 — Class cycle sites and aggregate remediation](0151-class-cycle-sites.md) — compare internal dependencies by site count and charge the component once.
+- [0153 — Streamed publication and diagnostic channels](0153-streamed-publication.md) — separate commit state, safe error delivery and temporary file ownership.
 
 ## Superseded history
 

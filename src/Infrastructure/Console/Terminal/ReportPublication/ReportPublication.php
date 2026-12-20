@@ -62,6 +62,7 @@ final readonly class ReportPublication
             );
         }
 
+        $runTargets->beginStandardOutput();
         OutputHelper::write($output, $formattedOutput->body);
     }
 
