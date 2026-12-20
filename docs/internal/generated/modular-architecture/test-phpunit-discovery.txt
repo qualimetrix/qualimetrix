@@ -9081,6 +9081,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itMarksOnlyTheAddedC6bSiteIndependentlyOfBaselinePromotion
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itRefusesAHeadLookupThroughAnUnchangedGeneratedParent
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itReportsC6cMovementAlongsideBothBaselineConsequences
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itReportsHistoricalSyntaxFailuresOnlyThroughTheComparison
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itReportsTheNewC7bPolicyOnlyWhenRequested
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GitMembershipTest::itRetainsIndirectMovesWithoutWideningGitScope
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\GroupCycleTest::itJudgesC5bMutualPortsOnlyInTheAcyclicView

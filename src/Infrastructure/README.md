@@ -332,8 +332,9 @@ Factory with runtime configuration awareness.
 - `CacheKeyGenerator $keyGenerator`
 - `CacheConfigurationStoreInterface $configurationStore`
 
-**Method:**
-- `create(): FileParserInterface` — returns `CachedFileParser` or `PhpFileParser` depending on the current Cache-owned configuration
+**Methods:**
+- `create(): FileParserInterface` — returns a `CachedFileParser` that checks cache configuration per parse.
+- `previousSource(): FileParserInterface` — creates an uncached parser for a historical batch. Run reports failures through the comparison status.
 
 ---
 

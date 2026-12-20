@@ -156,6 +156,42 @@ final class GitMembershipTest extends TestCase
     }
 
     #[Test]
+    public function itReportsHistoricalSyntaxFailuresOnlyThroughTheComparison(): void
+    {
+        $repo = self::base('C7b');
+        $file = $repo . '/src/Fixed.php';
+        $broken = '<?php namespace App\Orders; class Fixed {';
+        file_put_contents($file, $broken);
+        self::git($repo, 'add', 'src/Fixed.php');
+        self::git($repo, '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '--no-gpg-sign', '-qm', 'Broken base');
+        file_put_contents($file, $broken . '}');
+        self::git($repo, 'add', 'src/Fixed.php');
+
+        foreach (['previous-traversal-failed', 'incomplete-head'] as $reason) {
+            $historical = $reason === 'previous-traversal-failed';
+            if (!$historical) {
+                file_put_contents($file, $broken);
+            }
+            $log = $repo . '/' . $reason . '.log';
+            $result = ChildProcess::run([
+                \PHP_BINARY, \dirname(__DIR__, 5) . '/bin/qmx', 'check', 'src',
+                '--only-rule=architecture.membership-change', '--format=json', '--no-cache',
+                '--workers=0', '--report=git:staged', '--log-level=debug', '--log-file=' . $log,
+            ], $repo);
+            self::assertSame(4, $result['exitCode'], $result['stderr']);
+            $report = json_decode($result['stdout'], true, flags: \JSON_THROW_ON_ERROR);
+            self::assertSame($historical, $report['coverage']['complete']);
+            self::assertSame([$reason => 1], $report['movementComparison']['reasons']);
+            self::assertSame(['src/Fixed.php'], $report['movementComparison']['samples']);
+            $contents = file_get_contents($log);
+            self::assertIsString($contents);
+            foreach ([$result['stderr'], $contents] as $output) {
+                self::assertSame(!$historical, str_contains($output, 'Parse error'), $output);
+            }
+        }
+    }
+
+    #[Test]
     public function itRefusesAHeadLookupThroughAnUnchangedGeneratedParent(): void
     {
         $repo = self::base('C7b');
