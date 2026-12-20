@@ -6283,6 +6283,10 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Integration\DuplicationDetectorTest::itRefusesASelectedFileLostBeforeCandidateIndexing
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Integration\DuplicationDetectorTest::itRefusesASelectedFileLostBeforeHashObservationAndClearsPriorResult
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Integration\DuplicationDetectorTest::itRefusesASelectedFileLostBeforeRetokenization
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Integration\DuplicationDetectorTest::itRefusesChangedBytesBeforeMatching"empty"
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Integration\DuplicationDetectorTest::itRefusesChangedBytesBeforeMatching"equal length"
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Integration\DuplicationDetectorTest::itRefusesChangedBytesBeforeMatching"same tokens, different lines"
+ - Qualimetrix\Tests\Analysis\Evidence\Duplication\Integration\DuplicationDetectorTest::itRefusesChangedBytesBeforeMatching"shorter"
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Integration\DuplicationDetectorTest::itReportsABlockRepeatedMoreThanAHundredTimes
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Integration\DuplicationDetectorTest::itReportsAdjacentTokenCopiesThatShareAClosingBraceLine
  - Qualimetrix\Tests\Analysis\Evidence\Duplication\Integration\DuplicationDetectorTest::itReportsBothEligibleSegmentsAcrossAnUnmatchedMethodCloser
