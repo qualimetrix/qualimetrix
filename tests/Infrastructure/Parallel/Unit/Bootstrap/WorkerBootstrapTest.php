@@ -29,7 +29,7 @@ use Qualimetrix\Infrastructure\Ast\CachedFileParser;
 use Qualimetrix\Infrastructure\Ast\PhpFileParser;
 use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerBootstrap;
 use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerComposition;
-use Qualimetrix\Infrastructure\Parallel\WorkerSettings;
+use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerSettings;
 use ReflectionClass;
 use RuntimeException;
 use SplFileInfo;

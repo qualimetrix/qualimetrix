@@ -36,8 +36,8 @@ use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Infrastructure\Git\Comparison\BlobVersion;
 use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerComposition;
+use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerSettings;
 use Qualimetrix\Infrastructure\Parallel\FileProcessingTask;
-use Qualimetrix\Infrastructure\Parallel\WorkerSettings;
 use ReflectionProperty;
 
 /**

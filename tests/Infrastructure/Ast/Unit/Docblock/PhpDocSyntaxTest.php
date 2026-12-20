@@ -10,6 +10,8 @@ use PhpParser\Node\Stmt\Namespace_;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Infrastructure\Ast\Docblock\BacktrackingLimitReached;
+use Qualimetrix\Infrastructure\Ast\Docblock\BoundedTokenIterator;
 use Qualimetrix\Infrastructure\Ast\Docblock\GenericArguments;
 use Qualimetrix\Infrastructure\Ast\Docblock\LexicalNames;
 use Qualimetrix\Infrastructure\Ast\Docblock\PhpDocSyntax;
@@ -19,6 +21,8 @@ use Qualimetrix\Infrastructure\Ast\Docblock\TypeChildren;
 use Qualimetrix\Infrastructure\Ast\Docblock\TypeReferences;
 
 #[CoversClass(PhpDocSyntax::class)]
+#[CoversClass(BoundedTokenIterator::class)]
+#[CoversClass(BacktrackingLimitReached::class)]
 #[CoversClass(TagBindings::class)]
 #[CoversClass(TypeReferences::class)]
 #[CoversClass(TypeChildren::class)]
@@ -27,6 +31,20 @@ use Qualimetrix\Infrastructure\Ast\Docblock\TypeReferences;
 #[CoversClass(LexicalNames::class)]
 final class PhpDocSyntaxTest extends TestCase
 {
+    #[Test]
+    public function itBoundsRepeatedParsingWithoutLimitingOrdinaryNesting(): void
+    {
+        $syntax = new PhpDocSyntax();
+        $expensive = str_repeat('Box<T of ', 12) . 'Leaf' . str_repeat('>', 12);
+        $doc = new Doc("/** @return $expensive */", 1);
+        self::assertSame([[], []], $syntax->parse($doc, ['@return'], ['@template']));
+
+        $plain = str_repeat('Box<', 64) . 'Leaf' . str_repeat('>', 64);
+        [, $references] = $syntax->parse(new Doc("/** @return $plain */", 1), ['@return'], []);
+        self::assertCount(65, $references);
+        self::assertSame(['Leaf', 1], $references[64]);
+    }
+
     #[Test]
     public function itKeepsSignatureOrderAndRawNamesIncludingDuplicatesOnPhysicalTagLines(): void
     {

@@ -13,7 +13,6 @@ use PHPStan\PhpDocParser\Lexer\Lexer;
 use PHPStan\PhpDocParser\Parser\ConstExprParser;
 use PHPStan\PhpDocParser\Parser\ParserException;
 use PHPStan\PhpDocParser\Parser\PhpDocParser;
-use PHPStan\PhpDocParser\Parser\TokenIterator;
 use PHPStan\PhpDocParser\Parser\TypeParser;
 use PHPStan\PhpDocParser\ParserConfig;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DocumentedTypeSyntaxInterface;
@@ -51,9 +50,12 @@ final readonly class PhpDocSyntax implements DocumentedTypeSyntaxInterface
 
     public function parse(Doc $comment, array $admittedTags, array $binderTags): array
     {
+        $tokens = $this->tokens($comment->getText());
         try {
-            $tokens = $this->tokens($comment->getText());
-            $document = $this->parser->parse(new TokenIterator($tokens));
+            $document = $this->parser->parse(new BoundedTokenIterator($tokens));
+        } catch (BacktrackingLimitReached) {
+            // Without a possible binder, nested declarations can still use their imports.
+            return [TagBindings::complete($tokens, [], $binderTags) ? [] : null, []];
         } catch (ParserException|LogicException) {
             // The parser can also reject unconsumed comments during error recovery.
             return [null, []];

@@ -5884,6 +5884,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocblockScopeTest::itDoesNotGuessAnImportAfterLosingABinder
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocblockScopeTest::itKeepsLostBindingsUnknownAfterLaterValidBlocksUntilTheNodeEnds
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocblockScopeTest::itKeepsSignatureAndNodeBindingsLocalAndPreservesRepeatedSites
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocblockScopeTest::itLimitsAmbiguityAfterExpensiveParsingToScopesWithPossibleBinders
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocblockScopeTest::itRecordsDocumentationOutsideTheNativeAttributeArgumentFlag
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocblockScopeTest::itResolvesImportsAtEachSiteAndResetsBetweenBlocksAndFiles
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Extraction\Docblock\DocblockScopeTest::itShadowsImportsAcrossBlocksEvenWhenPublicationFailsAndRestoresOnLeave
@@ -13121,6 +13122,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\CachedFileParserTest::itReturnsCachedAstOnHit
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\CachedFileParserTest::itSkipsInvalidCachedValue
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\CachedFileParserTest::itWorksWithRealCache
+ - Qualimetrix\Tests\Infrastructure\Ast\Unit\Docblock\PhpDocSyntaxTest::itBoundsRepeatedParsingWithoutLimitingOrdinaryNesting
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\Docblock\PhpDocSyntaxTest::itKeepsSignatureOrderAndRawNamesIncludingDuplicatesOnPhysicalTagLines
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\Docblock\PhpDocSyntaxTest::itUsesTheSuppliedBinderAndPublicationListsIndependently
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\Docblock\PhpDocSyntaxTest::itValidatesPathPartsAndResetsLexicalState

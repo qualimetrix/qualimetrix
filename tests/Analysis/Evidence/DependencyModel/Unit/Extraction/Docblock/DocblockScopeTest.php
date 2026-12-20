@@ -23,6 +23,33 @@ use Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory;
 final class DocblockScopeTest extends TestCase
 {
     #[Test]
+    public function itLimitsAmbiguityAfterExpensiveParsingToScopesWithPossibleBinders(): void
+    {
+        $type = str_repeat('Box<T of ', 12) . 'Leaf' . str_repeat('>', 12);
+        $source = <<<PHP
+            <?php
+            use Vendor\Model as Alias;
+            /** @return $type */
+            class Plain {
+                /** @return Alias */ function first() {}
+            }
+            /**
+             * @return $type
+             * @template Alias
+             */
+            class Uncertain {
+                /** @return Alias|\Known */ function second() {}
+            }
+            /** @return Alias */ class Next {}
+            PHP;
+        self::assertSame([
+            'Plain docblock Vendor\Model:5',
+            'Uncertain docblock Known:12',
+            'Next docblock Vendor\Model:14',
+        ], $this->extract($source, new DependencyVisitor(DocumentedTypeSyntaxFactory::create())));
+    }
+
+    #[Test]
     public function itResolvesImportsAtEachSiteAndResetsBetweenBlocksAndFiles(): void
     {
         $visitor = new DependencyVisitor(DocumentedTypeSyntaxFactory::create());

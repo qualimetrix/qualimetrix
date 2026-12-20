@@ -1334,6 +1334,8 @@ architecture:
     - name: infrastructure-ast
       patterns:
         - 'Qualimetrix\Infrastructure\Ast\CachedFileParser'
+        - 'Qualimetrix\Infrastructure\Ast\Docblock\BacktrackingLimitReached'
+        - 'Qualimetrix\Infrastructure\Ast\Docblock\BoundedTokenIterator'
         - 'Qualimetrix\Infrastructure\Ast\Docblock\GenericArguments'
         - 'Qualimetrix\Infrastructure\Ast\Docblock\LexicalNames'
         - 'Qualimetrix\Infrastructure\Ast\Docblock\PhpDocSyntax'
@@ -1635,6 +1637,7 @@ architecture:
         - 'Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerBootstrap'
         - 'Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerComposition'
         - 'Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerFatalNotes'
+        - 'Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerSettings'
         - 'Qualimetrix\Infrastructure\Parallel\Configuration\ParallelConfigurationResolver'
         - 'Qualimetrix\Infrastructure\Parallel\Contract\ParallelConfiguration'
         - 'Qualimetrix\Infrastructure\Parallel\Contract\ParallelConfigurationResolverInterface'
@@ -1656,7 +1659,6 @@ architecture:
         - 'Qualimetrix\Infrastructure\Parallel\WorkerPool'
         - 'Qualimetrix\Infrastructure\Parallel\WorkerProbeTask'
         - 'Qualimetrix\Infrastructure\Parallel\WorkerRequest'
-        - 'Qualimetrix\Infrastructure\Parallel\WorkerSettings'
         - 'Qualimetrix\Infrastructure\Parallel\WorkerStartFailure'
     - name: infrastructure-profiler
       patterns:

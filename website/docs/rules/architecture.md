@@ -818,8 +818,14 @@ attribute, attribute_argument, docblock
 `@param list<Order> $orders` adds a `docblock` dependency on `App\Domain\Order`
 at the tag line. A native reference to the same class counts separately.
 To allow both, include `docblock` alongside `type_reference` in `relations:`.
-To omit documented references from class cycles only, set
-`rules.architecture.circular-dependency.ignore-relations: [docblock]`.
+To omit documented references from class cycles only, use:
+
+```yaml
+rules:
+  architecture.circular-dependency:
+    ignore-relations: [docblock]
+```
+
 Layer checks, group cycles and graph exports still include them.
 
 Qualimetrix reads `@param`, `@return`, `@var`, `@property`, `@property-read`,
@@ -827,7 +833,10 @@ Qualimetrix reads `@param`, `@return`, `@var`, `@property`, `@property-read`,
 `@implements` and `@use` inside named class-like declarations. Generic
 arguments such as `class-string<Order>` count. Local aliases and template
 parameters shadow class names. `@see` and `@mixin` add no dependencies.
-If a supported tag cannot be parsed, the block contributes no references.
+If a supported tag cannot be parsed or the parser exceeds its limit on
+repeated token reads, the block contributes no references. If that block
+could introduce aliases or templates, Qualimetrix also skips ambiguous
+unqualified names in its scope.
 The file remains eligible for analysis. Documented references keep their
 kind even inside attribute arguments.
 

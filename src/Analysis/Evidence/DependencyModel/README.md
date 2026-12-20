@@ -141,7 +141,10 @@ Read `@param`, `@return`, `@var`, `@property`, `@property-read`,
 `@implements` and `@use`. Local aliases and templates shadow class names.
 A malformed supported tag prevents publication from its block. Recovered
 binders still shadow names; if recovery loses a binder, skip unqualified
-names in that scope. Reset imports and bindings for every file.
+names in that scope. If speculative parsing exhausts its allowance,
+the adapter withholds all references in the block and reports unknown
+bindings only when it encountered a possible binder tag. Reset imports
+and bindings for every file.
 
 ### Graph projections
 

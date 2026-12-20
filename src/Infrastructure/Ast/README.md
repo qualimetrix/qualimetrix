@@ -13,6 +13,13 @@ type tree in order using `TypeChildren`, `SignatureTypes` and
 `GenericArguments`. Only raw names, tag lines and binding facts leave
 the adapter. The worker payload and the AST cache contain no PHPStan nodes.
 
+`BoundedTokenIterator` charges each rollback one unit plus the number
+of tokens rewound. `BacktrackingLimitReached` stops speculative parsing
+after 128 units plus 32 per input token. The allowance scales with block
+length so ordinary nested types remain eligible. Only this block loses
+its references; possible lost binders also make unqualified names in
+its scope ambiguous. This bounds replay, not lexer memory or stack depth.
+
 `FileParserFactory::create()` builds a `CachedFileParser`. Whether it
 caches is asked through the run cache opener per coordinator parse (a worker
 uses its supplied configuration), because the

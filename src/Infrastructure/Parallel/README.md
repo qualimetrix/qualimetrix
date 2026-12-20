@@ -3,7 +3,7 @@
 Parallel execution adapters own worker configuration and runtime transport.
 Their public contracts are limited to named external consumers.
 
-`Bootstrap/` holds `WorkerComposition`, `WorkerBootstrap` and
+`Bootstrap/` holds `WorkerSettings`, `WorkerComposition`, `WorkerBootstrap` and
 `WorkerFatalNotes`. They describe the worker's services, rebuild a processor
 and capture failures in that process. The parent owns requests, task
 construction and interpretation of failure notes. Deploy the coordinator

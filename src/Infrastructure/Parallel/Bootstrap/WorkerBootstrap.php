@@ -15,7 +15,6 @@ use Qualimetrix\Analysis\Policy\Inline\Threshold\RuleValidatorMapFactory;
 use Qualimetrix\Analysis\Policy\Inline\Threshold\ThresholdOverrideExtractor;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessorInterface;
 use Qualimetrix\Infrastructure\Ast\WorkerParserFactory;
-use Qualimetrix\Infrastructure\Parallel\WorkerSettings;
 use RuntimeException;
 
 /**

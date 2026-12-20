@@ -2,12 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Infrastructure\Parallel;
+namespace Qualimetrix\Infrastructure\Parallel\Bootstrap;
 
 use Qualimetrix\Analysis\Evidence\Cohesion\Contract\LcomCollectionConfiguration;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionDocumentFormsInterface;
 use Qualimetrix\Core\Path\AbsolutePath;
-use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerComposition;
 
 /** Processor cache inputs shared by the startup probe and file tasks. */
 final readonly class WorkerSettings

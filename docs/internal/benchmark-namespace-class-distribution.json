@@ -1,6 +1,6 @@
 {
     "version": 1,
-    "updated_at": "2026-10-14",
+    "updated_at": "2026-12-20",
     "description": "Per-project namespace- and class-level health.* distributions (median, p25, p75, iqr), sampled alongside docs\/internal\/benchmark-baselines.json by scripts\/benchmark-regression.php --update-baselines.",
     "projects": {
         "flysystem": {
@@ -14,10 +14,10 @@
                 },
                 "health.cohesion": {
                     "count": 4,
-                    "median": 70.45,
-                    "p25": 69.27,
-                    "p75": 78.72,
-                    "iqr": 9.45
+                    "median": 81.79,
+                    "p25": 79.25,
+                    "p75": 86.34,
+                    "iqr": 7.09
                 },
                 "health.coupling": {
                     "count": 4,
@@ -42,9 +42,9 @@
                 },
                 "health.overall": {
                     "count": 4,
-                    "median": 93.22,
-                    "p25": 92.78,
-                    "p75": 94.67,
+                    "median": 95.72,
+                    "p25": 94.66,
+                    "p75": 96.55,
                     "iqr": 1.9
                 }
             },
@@ -104,10 +104,10 @@
                 },
                 "health.cohesion": {
                     "count": 34,
-                    "median": 86.7,
-                    "p25": 78.39,
+                    "median": 90.26,
+                    "p25": 81.44,
                     "p75": 100,
-                    "iqr": 21.61
+                    "iqr": 18.56
                 },
                 "health.coupling": {
                     "count": 38,
@@ -132,10 +132,10 @@
                 },
                 "health.overall": {
                     "count": 38,
-                    "median": 84.03,
-                    "p25": 77.13,
+                    "median": 84.1,
+                    "p25": 77.55,
                     "p75": 95.16,
-                    "iqr": 18.03
+                    "iqr": 17.61
                 }
             },
             "class": {
@@ -147,11 +147,11 @@
                     "iqr": 12
                 },
                 "health.cohesion": {
-                    "count": 131,
+                    "count": 129,
                     "median": 100,
-                    "p25": 77.96,
+                    "p25": 77.11,
                     "p75": 100,
-                    "iqr": 22.04
+                    "iqr": 22.89
                 },
                 "health.coupling": {
                     "count": 173,
@@ -194,10 +194,10 @@
                 },
                 "health.cohesion": {
                     "count": 17,
-                    "median": 80.36,
-                    "p25": 69.96,
-                    "p75": 88.21,
-                    "iqr": 18.25
+                    "median": 85.59,
+                    "p25": 84.64,
+                    "p75": 89.31,
+                    "iqr": 4.67
                 },
                 "health.coupling": {
                     "count": 18,
@@ -222,10 +222,10 @@
                 },
                 "health.overall": {
                     "count": 18,
-                    "median": 78.34,
-                    "p25": 63.99,
-                    "p75": 87.08,
-                    "iqr": 23.09
+                    "median": 80.23,
+                    "p25": 65.17,
+                    "p75": 89.08,
+                    "iqr": 23.9
                 }
             },
             "class": {
@@ -284,10 +284,10 @@
                 },
                 "health.cohesion": {
                     "count": 14,
-                    "median": 78.56,
-                    "p25": 70.16,
-                    "p75": 79.82,
-                    "iqr": 9.66
+                    "median": 84.74,
+                    "p25": 79.71,
+                    "p75": 87.55,
+                    "iqr": 7.84
                 },
                 "health.coupling": {
                     "count": 16,
@@ -312,10 +312,10 @@
                 },
                 "health.overall": {
                     "count": 16,
-                    "median": 89.32,
-                    "p25": 84.02,
-                    "p75": 94.11,
-                    "iqr": 10.08
+                    "median": 91.23,
+                    "p25": 85.74,
+                    "p75": 94.37,
+                    "iqr": 8.63
                 }
             },
             "class": {
@@ -374,10 +374,10 @@
                 },
                 "health.cohesion": {
                     "count": 19,
-                    "median": 83.73,
-                    "p25": 78.03,
-                    "p75": 87.74,
-                    "iqr": 9.71
+                    "median": 88.73,
+                    "p25": 82.28,
+                    "p75": 90.65,
+                    "iqr": 8.36
                 },
                 "health.coupling": {
                     "count": 22,
@@ -402,10 +402,10 @@
                 },
                 "health.overall": {
                     "count": 22,
-                    "median": 79.03,
-                    "p25": 75.02,
+                    "median": 79.92,
+                    "p25": 75.97,
                     "p75": 88.7,
-                    "iqr": 13.68
+                    "iqr": 12.73
                 }
             },
             "class": {
@@ -417,11 +417,11 @@
                     "iqr": 14
                 },
                 "health.cohesion": {
-                    "count": 109,
+                    "count": 108,
                     "median": 100,
-                    "p25": 88.38,
+                    "p25": 88.24,
                     "p75": 100,
-                    "iqr": 11.62
+                    "iqr": 11.76
                 },
                 "health.coupling": {
                     "count": 177,
@@ -464,10 +464,10 @@
                 },
                 "health.cohesion": {
                     "count": 12,
-                    "median": 82.79,
-                    "p25": 75.49,
+                    "median": 85.71,
+                    "p25": 82.21,
                     "p75": 97.94,
-                    "iqr": 22.46
+                    "iqr": 15.73
                 },
                 "health.coupling": {
                     "count": 14,
@@ -492,10 +492,10 @@
                 },
                 "health.overall": {
                     "count": 14,
-                    "median": 73.46,
-                    "p25": 71.5,
-                    "p75": 83.38,
-                    "iqr": 11.89
+                    "median": 74.32,
+                    "p25": 73.46,
+                    "p75": 83.85,
+                    "iqr": 10.39
                 }
             },
             "class": {
@@ -554,10 +554,10 @@
                 },
                 "health.cohesion": {
                     "count": 65,
-                    "median": 73.85,
-                    "p25": 53.9,
-                    "p75": 93.33,
-                    "iqr": 39.44
+                    "median": 84.3,
+                    "p25": 59.62,
+                    "p75": 94.44,
+                    "iqr": 34.83
                 },
                 "health.coupling": {
                     "count": 66,
@@ -582,10 +582,10 @@
                 },
                 "health.overall": {
                     "count": 66,
-                    "median": 85.39,
-                    "p25": 79.8,
-                    "p75": 91.66,
-                    "iqr": 11.85
+                    "median": 86.53,
+                    "p25": 80.39,
+                    "p75": 92.04,
+                    "iqr": 11.65
                 }
             },
             "class": {
@@ -644,10 +644,10 @@
                 },
                 "health.cohesion": {
                     "count": 19,
-                    "median": 80,
-                    "p25": 57.82,
+                    "median": 85.82,
+                    "p25": 80.55,
                     "p75": 100,
-                    "iqr": 42.18
+                    "iqr": 19.45
                 },
                 "health.coupling": {
                     "count": 20,
@@ -672,10 +672,10 @@
                 },
                 "health.overall": {
                     "count": 20,
-                    "median": 87.22,
-                    "p25": 82.27,
-                    "p75": 92.56,
-                    "iqr": 10.28
+                    "median": 90.36,
+                    "p25": 86.98,
+                    "p75": 93.8,
+                    "iqr": 6.82
                 }
             },
             "class": {
@@ -734,17 +734,17 @@
                 },
                 "health.cohesion": {
                     "count": 39,
-                    "median": 89.88,
-                    "p25": 83.99,
+                    "median": 90.84,
+                    "p25": 88.94,
                     "p75": 95.35,
-                    "iqr": 11.36
+                    "iqr": 6.41
                 },
                 "health.coupling": {
                     "count": 47,
-                    "median": 90,
-                    "p25": 82.05,
-                    "p75": 92.23,
-                    "iqr": 10.18
+                    "median": 90.14,
+                    "p25": 81.75,
+                    "p75": 92.47,
+                    "iqr": 10.72
                 },
                 "health.maintainability": {
                     "count": 47,
@@ -763,9 +763,9 @@
                 "health.overall": {
                     "count": 47,
                     "median": 90.05,
-                    "p25": 74.82,
-                    "p75": 94.85,
-                    "iqr": 20.03
+                    "p25": 76.06,
+                    "p75": 94.72,
+                    "iqr": 18.66
                 }
             },
             "class": {
@@ -825,9 +825,9 @@
                 "health.cohesion": {
                     "count": 67,
                     "median": 100,
-                    "p25": 79.33,
+                    "p25": 87.05,
                     "p75": 100,
-                    "iqr": 20.67
+                    "iqr": 12.95
                 },
                 "health.coupling": {
                     "count": 88,
@@ -852,10 +852,10 @@
                 },
                 "health.overall": {
                     "count": 88,
-                    "median": 91.04,
-                    "p25": 84.74,
-                    "p75": 95.73,
-                    "iqr": 10.99
+                    "median": 92.97,
+                    "p25": 87.19,
+                    "p75": 95.85,
+                    "iqr": 8.67
                 }
             },
             "class": {
@@ -868,10 +868,10 @@
                 },
                 "health.cohesion": {
                     "count": 244,
-                    "median": 98.66,
-                    "p25": 67.93,
+                    "median": 99.39,
+                    "p25": 69.36,
                     "p75": 100,
-                    "iqr": 32.07
+                    "iqr": 30.64
                 },
                 "health.coupling": {
                     "count": 434,
@@ -913,11 +913,11 @@
                     "iqr": 57.46
                 },
                 "health.cohesion": {
-                    "count": 36,
-                    "median": 80.14,
-                    "p25": 65.37,
-                    "p75": 94.81,
-                    "iqr": 29.44
+                    "count": 35,
+                    "median": 86.3,
+                    "p25": 77.09,
+                    "p75": 97.54,
+                    "iqr": 20.44
                 },
                 "health.coupling": {
                     "count": 39,
@@ -942,10 +942,10 @@
                 },
                 "health.overall": {
                     "count": 39,
-                    "median": 70,
-                    "p25": 57.95,
-                    "p75": 78.66,
-                    "iqr": 20.71
+                    "median": 72.05,
+                    "p25": 59.28,
+                    "p75": 79.87,
+                    "iqr": 20.59
                 }
             },
             "class": {
@@ -957,11 +957,11 @@
                     "iqr": 33.77
                 },
                 "health.cohesion": {
-                    "count": 228,
-                    "median": 84.37,
-                    "p25": 68.69,
+                    "count": 227,
+                    "median": 84.72,
+                    "p25": 68.85,
                     "p75": 100,
-                    "iqr": 31.31
+                    "iqr": 31.15
                 },
                 "health.coupling": {
                     "count": 308,
@@ -988,8 +988,8 @@
                     "count": 308,
                     "median": 87.48,
                     "p25": 77.3,
-                    "p75": 94.73,
-                    "iqr": 17.43
+                    "p75": 94.87,
+                    "iqr": 17.56
                 }
             }
         },
@@ -1004,10 +1004,10 @@
                 },
                 "health.cohesion": {
                     "count": 8,
-                    "median": 86.89,
-                    "p25": 82.67,
+                    "median": 88.42,
+                    "p25": 84.27,
                     "p75": 100,
-                    "iqr": 17.33
+                    "iqr": 15.73
                 },
                 "health.coupling": {
                     "count": 10,
@@ -1032,10 +1032,10 @@
                 },
                 "health.overall": {
                     "count": 10,
-                    "median": 86.02,
-                    "p25": 78.36,
+                    "median": 86.24,
+                    "p25": 78.6,
                     "p75": 95.17,
-                    "iqr": 16.8
+                    "iqr": 16.57
                 }
             },
             "class": {
@@ -1094,17 +1094,17 @@
                 },
                 "health.cohesion": {
                     "count": 4,
-                    "median": 67.99,
-                    "p25": 60.13,
-                    "p75": 80.58,
-                    "iqr": 20.45
+                    "median": 79.94,
+                    "p25": 79.84,
+                    "p75": 85.01,
+                    "iqr": 5.17
                 },
                 "health.coupling": {
                     "count": 5,
-                    "median": 82.71,
-                    "p25": 82.59,
+                    "median": 83.87,
+                    "p25": 82.89,
                     "p75": 92.31,
-                    "iqr": 9.72
+                    "iqr": 9.41
                 },
                 "health.maintainability": {
                     "count": 5,
@@ -1122,10 +1122,10 @@
                 },
                 "health.overall": {
                     "count": 5,
-                    "median": 64.72,
-                    "p25": 63.08,
-                    "p75": 75.26,
-                    "iqr": 12.18
+                    "median": 68.63,
+                    "p25": 65.01,
+                    "p75": 76.4,
+                    "iqr": 11.38
                 }
             },
             "class": {
@@ -1184,14 +1184,14 @@
                 },
                 "health.cohesion": {
                     "count": 137,
-                    "median": 73.97,
-                    "p25": 60.82,
-                    "p75": 91.87,
-                    "iqr": 31.05
+                    "median": 85.44,
+                    "p25": 75.82,
+                    "p75": 94.29,
+                    "iqr": 18.47
                 },
                 "health.coupling": {
                     "count": 227,
-                    "median": 91.76,
+                    "median": 91.72,
                     "p25": 82.02,
                     "p75": 97.06,
                     "iqr": 15.04
@@ -1212,10 +1212,10 @@
                 },
                 "health.overall": {
                     "count": 227,
-                    "median": 83.78,
-                    "p25": 78.44,
-                    "p75": 88.25,
-                    "iqr": 9.81
+                    "median": 85.42,
+                    "p25": 80.75,
+                    "p75": 88.61,
+                    "iqr": 7.86
                 }
             },
             "class": {
@@ -1266,90 +1266,90 @@
         "qmx": {
             "namespace": {
                 "health.complexity": {
-                    "count": 208,
-                    "median": 92.58,
-                    "p25": 84.99,
+                    "count": 364,
+                    "median": 93.42,
+                    "p25": 83.75,
                     "p75": 100,
-                    "iqr": 15.01
+                    "iqr": 16.25
                 },
                 "health.cohesion": {
-                    "count": 174,
-                    "median": 89.39,
-                    "p25": 81.13,
+                    "count": 325,
+                    "median": 94.58,
+                    "p25": 87.4,
                     "p75": 100,
-                    "iqr": 18.87
+                    "iqr": 12.6
                 },
                 "health.coupling": {
-                    "count": 209,
-                    "median": 90.42,
-                    "p25": 83.01,
-                    "p75": 96,
-                    "iqr": 12.99
+                    "count": 365,
+                    "median": 90,
+                    "p25": 82.42,
+                    "p75": 95.88,
+                    "iqr": 13.45
                 },
                 "health.maintainability": {
-                    "count": 208,
-                    "median": 78.36,
-                    "p25": 71.79,
-                    "p75": 99.86,
-                    "iqr": 28.08
+                    "count": 364,
+                    "median": 77.55,
+                    "p25": 68.55,
+                    "p75": 92.33,
+                    "iqr": 23.78
                 },
                 "health.typing": {
-                    "count": 208,
+                    "count": 364,
                     "median": 100,
                     "p25": 100,
                     "p75": 100,
                     "iqr": 0
                 },
                 "health.overall": {
-                    "count": 209,
-                    "median": 88.11,
-                    "p25": 84.6,
-                    "p75": 94.35,
-                    "iqr": 9.75
+                    "count": 365,
+                    "median": 89.25,
+                    "p25": 84.66,
+                    "p75": 93.87,
+                    "iqr": 9.2
                 }
             },
             "class": {
                 "health.complexity": {
-                    "count": 1349,
-                    "median": 99.22,
-                    "p25": 94.67,
+                    "count": 1603,
+                    "median": 99,
+                    "p25": 94.29,
                     "p75": 100,
-                    "iqr": 5.33
+                    "iqr": 5.71
                 },
                 "health.cohesion": {
-                    "count": 852,
+                    "count": 1001,
                     "median": 100,
-                    "p25": 87.78,
+                    "p25": 90.84,
                     "p75": 100,
-                    "iqr": 12.22
+                    "iqr": 9.16
                 },
                 "health.coupling": {
-                    "count": 1435,
+                    "count": 1695,
                     "median": 100,
                     "p25": 100,
                     "p75": 100,
                     "iqr": 0
                 },
                 "health.maintainability": {
-                    "count": 1349,
-                    "median": 90.21,
-                    "p25": 76.13,
+                    "count": 1603,
+                    "median": 88.93,
+                    "p25": 75.35,
                     "p75": 100,
-                    "iqr": 23.87
+                    "iqr": 24.65
                 },
                 "health.typing": {
-                    "count": 1346,
+                    "count": 1600,
                     "median": 100,
                     "p25": 100,
                     "p75": 100,
                     "iqr": 0
                 },
                 "health.overall": {
-                    "count": 1435,
-                    "median": 98.83,
-                    "p25": 96.27,
+                    "count": 1695,
+                    "median": 98.78,
+                    "p25": 96.24,
                     "p75": 100,
-                    "iqr": 3.73
+                    "iqr": 3.76
                 }
             }
         },
@@ -1364,9 +1364,9 @@
                 },
                 "health.cohesion": {
                     "count": 1,
-                    "median": 67.25,
-                    "p25": 67.25,
-                    "p75": 67.25,
+                    "median": 79.95,
+                    "p25": 79.95,
+                    "p75": 79.95,
                     "iqr": 0
                 },
                 "health.coupling": {
@@ -1392,9 +1392,9 @@
                 },
                 "health.overall": {
                     "count": 1,
-                    "median": 60.63,
-                    "p25": 60.63,
-                    "p75": 60.63,
+                    "median": 63.17,
+                    "p25": 63.17,
+                    "p75": 63.17,
                     "iqr": 0
                 }
             },
@@ -1454,10 +1454,10 @@
                 },
                 "health.cohesion": {
                     "count": 22,
-                    "median": 84.73,
-                    "p25": 74.89,
+                    "median": 89.16,
+                    "p25": 84.72,
                     "p75": 100,
-                    "iqr": 25.11
+                    "iqr": 15.28
                 },
                 "health.coupling": {
                     "count": 31,
@@ -1482,10 +1482,10 @@
                 },
                 "health.overall": {
                     "count": 32,
-                    "median": 78.16,
-                    "p25": 49.45,
-                    "p75": 87.29,
-                    "iqr": 37.84
+                    "median": 78.89,
+                    "p25": 52.31,
+                    "p75": 88.6,
+                    "iqr": 36.29
                 }
             },
             "class": {
@@ -1498,7 +1498,7 @@
                 },
                 "health.cohesion": {
                     "count": 388,
-                    "median": 82.34,
+                    "median": 82.46,
                     "p25": 72.6,
                     "p75": 100,
                     "iqr": 27.4
@@ -1528,8 +1528,8 @@
                     "count": 602,
                     "median": 77.82,
                     "p25": 67.67,
-                    "p75": 84.71,
-                    "iqr": 17.04
+                    "p75": 84.75,
+                    "iqr": 17.08
                 }
             }
         }

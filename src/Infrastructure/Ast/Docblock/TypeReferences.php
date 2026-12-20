@@ -44,11 +44,7 @@ final class TypeReferences
         }
 
         if ($type instanceof Type\GenericTypeNode) {
-            $base = strtolower((string) $type->type);
-            if ($base !== 'new') {
-                yield from self::names($type->type, $local);
-            }
-            yield from self::arguments($type->genericTypes, $local, $base);
+            yield from self::generic($type, $local);
         } elseif ($type instanceof Type\CallableTypeNode) {
             yield from self::signature($type, $local);
         } elseif ($type instanceof Type\ArrayShapeNode || $type instanceof Type\ObjectShapeNode) {
@@ -56,6 +52,20 @@ final class TypeReferences
         } else {
             yield from self::sequence(TypeChildren::of($type), $local);
         }
+    }
+
+    /**
+     * @param array<string, true> $local
+     *
+     * @return iterable<string>
+     */
+    private static function generic(Type\GenericTypeNode $type, array $local): iterable
+    {
+        $base = strtolower((string) $type->type);
+        if ($base !== 'new') {
+            yield from self::names($type->type, $local);
+        }
+        yield from self::arguments($type->genericTypes, $local, $base);
     }
 
     private static function leaf(Type\IdentifierTypeNode|Type\ConstTypeNode $type): ?string

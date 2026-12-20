@@ -2756,7 +2756,7 @@
         },
         {
           "owner": "Infrastructure.Parallel",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\WorkerSettings"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerSettings"
         }
       ]
     },
@@ -12396,7 +12396,7 @@
         },
         {
           "owner": "Infrastructure.Parallel",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\WorkerSettings"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerSettings"
         }
       ]
     },
@@ -21126,7 +21126,7 @@
         },
         {
           "owner": "Infrastructure.Parallel",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\WorkerSettings"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerSettings"
         },
         {
           "owner": "Infrastructure.Git",
@@ -30037,8 +30037,8 @@
       "visibility": "internal",
       "consumers": []
     },
-    "Qualimetrix\\Infrastructure\\Parallel\\WorkerSettings": {
-      "path": "src/Infrastructure/Parallel/WorkerSettings.php",
+    "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerSettings": {
+      "path": "src/Infrastructure/Parallel/Bootstrap/WorkerSettings.php",
       "kind": "class",
       "owner": "Infrastructure.Parallel",
       "visibility": "internal",
@@ -30763,6 +30763,20 @@
     },
     "Qualimetrix\\Infrastructure\\Ast\\Docblock\\LexicalNames": {
       "path": "src/Infrastructure/Ast/Docblock/LexicalNames.php",
+      "owner": "Infrastructure.Ast",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Ast\\Docblock\\BacktrackingLimitReached": {
+      "path": "src/Infrastructure/Ast/Docblock/BacktrackingLimitReached.php",
+      "owner": "Infrastructure.Ast",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Ast\\Docblock\\BoundedTokenIterator": {
+      "path": "src/Infrastructure/Ast/Docblock/BoundedTokenIterator.php",
       "owner": "Infrastructure.Ast",
       "kind": "class",
       "visibility": "internal",

@@ -915,7 +915,7 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          17
+          18
         ]
       }
     ],
@@ -1256,6 +1256,12 @@
         "channel": "coupling.cbo",
         "magnitudes": [
           24
+        ]
+      },
+      {
+        "channel": "coupling.instability",
+        "magnitudes": [
+          0.9
         ]
       }
     ],
