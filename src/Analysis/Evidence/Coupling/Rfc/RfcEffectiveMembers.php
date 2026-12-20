@@ -51,7 +51,7 @@ final class RfcEffectiveMembers
         return $this->effective[$key] = $methods;
     }
 
-    private function compose(RfcDeclarationFacts $facts): TraitCompositionResult
+    public function compose(RfcDeclarationFacts $facts): TraitCompositionResult
     {
         try {
             return TraitComposition::compose(array_keys($facts->methods), $facts->uses, function (string $name): ?TraitDefinitionFacts {

@@ -12,9 +12,11 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
 use Qualimetrix\Analysis\Evidence\CodeSmell\CodeSmellOptions;
+use Qualimetrix\Analysis\Evidence\Complexity\Npath\NpathComplexityOptions;
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\ResolvedComputedMetricDefinitions;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclaration;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
+use Qualimetrix\Analysis\Finding\Contract\RuleEnablement;
 use Qualimetrix\Analysis\Finding\Contract\RuleMetadata;
 use Qualimetrix\Analysis\Finding\Contract\Selection\SelectionRecord;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\Selection\RuleEnablementResolver;
@@ -258,6 +260,52 @@ final class RuleEnablementResolverTest extends TestCase
         self::assertSame(
             [['complexity.beta', 'filtered', 'only_rules: [complexity.alpha]', 'configuration file "/project/qmx.yaml"']],
             array_map(static fn(SelectionRecord $record): array => [$record->producer, $record->reason, $record->statement, $record->layer], $records),
+        );
+    }
+
+    #[Test]
+    public function itAttributesSkippedNpathToTheFilterInEitherLevelOrder(): void
+    {
+        $metadata = [
+            new RuleMetadata('complexity.npath', NpathComplexityOptions::class, 'NPath', [], false),
+            new RuleMetadata('complexity.alpha', CodeSmellOptions::class, 'Alpha', [], false),
+        ];
+        $document = ResolvedOptionsFixture::document([
+            ['source' => 'config', 'values' => ['only_rules' => ['complexity.npath']]],
+            ['source' => 'preset', 'values' => ['only_rules' => ['complexity.alpha']]],
+        ], AbsolutePath::fromString('/project'), $metadata);
+        $enablement = ResolvedOptionsFixture::ready(FindingConfiguration::fromDocument($document), $metadata)->enablement;
+        self::assertNotNull($enablement);
+        $reversed = new RuleEnablement(array_reverse($enablement->decisions()), $enablement->filter());
+        self::assertNotSame($enablement->decisionFor('complexity.npath')->live(), $reversed->decisionFor('complexity.npath')->live());
+        foreach ([$enablement, $reversed] as $order) {
+            self::assertFalse($order->runs('complexity.npath'));
+            self::assertEquals(
+                [new SelectionRecord('complexity.npath', 'filtered', 'only_rules: [complexity.alpha]', 'preset "fixture"')],
+                $order->notRun(),
+            );
+        }
+    }
+
+    #[Test]
+    public function itReportsOnlyTheFullyDisabledProducerWhenAnotherHasOneRunningLevel(): void
+    {
+        $metadata = self::metadata();
+        $document = ResolvedOptionsFixture::document([
+            ['source' => 'config', 'values' => [
+                'only_rules' => ['complexity.alpha'],
+                'disabled_rules' => ['complexity.beta', 'complexity.alpha:class'],
+            ]],
+        ], AbsolutePath::fromString('/project'), $metadata);
+        $levels = [SymbolLevel::Class_, SymbolLevel::Callable];
+        $channels = ResolvedOptionsFixture::universe($metadata, ['complexity.alpha' => $levels, 'complexity.beta' => $levels]);
+        $enablement = ResolvedOptionsFixture::ready(FindingConfiguration::fromDocument($document), $metadata, channels: $channels)->enablement;
+        self::assertNotNull($enablement);
+        self::assertTrue($enablement->runs('complexity.alpha'));
+        self::assertFalse($enablement->runs('complexity.beta'));
+        self::assertEquals(
+            [new SelectionRecord('complexity.beta', 'disabled', 'disabled_rules[0]: complexity.beta', 'configuration file "/project/qmx.yaml"')],
+            $enablement->notRun(),
         );
     }
 

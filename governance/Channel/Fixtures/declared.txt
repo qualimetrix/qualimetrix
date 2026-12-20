@@ -84,8 +84,11 @@ annotation.unsupported-threshold - file config-error follows-addressed-rule
 annotation.unused-directive - file
 architecture.circular-dependency higher project
 architecture.coverage-gap - project config-error filter-exempt
+architecture.cycle-edge - class no-warning-boundary
 architecture.doubted-assignment - project
 architecture.empty-template - project config-error filter-exempt
+architecture.group-cycle - class
+architecture.internal-access - class
 architecture.layer-overlap - project
 architecture.layer-violation - class
 architecture.pending-layer-matched - project config-error filter-exempt
@@ -94,6 +97,7 @@ architecture.unassigned-class higher project
 architecture.unmatched-exclude - project
 architecture.unmatched-type - project
 architecture.unreachable-layer - project config-error filter-exempt
+architecture.view-refinement - project config-error filter-exempt
 baseline.unused-entry - project
 code-smell.boolean-argument - callable,file
 code-smell.constructor-overinjection higher callable judges:code-smell.parameter-count

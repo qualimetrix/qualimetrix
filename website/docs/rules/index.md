@@ -102,11 +102,16 @@ These rules measure how tightly your classes depend on each other. Tightly coupl
 
 ### Architecture Rules
 
-| Rule                                                               | ID                                 | What it checks                                                    | Default Warning | Default Error |
-| ------------------------------------------------------------------ | ---------------------------------- | ----------------------------------------------------------------- | --------------- | ------------- |
-| [Circular Dependencies](architecture.md)                           | `architecture.circular-dependency` | Classes that depend on each other in a loop                       | --              | Error         |
-| [Layer Violations](architecture.md)                                | `architecture.layer-violation`     | Inter-layer dependencies that violate the declared policy         | --              | Warning       |
-| [Layer declaration diagnostics](architecture.md#layer-declaration) | `architecture.layer-declaration`   | Layer criteria, coverage and the observed effects of declarations | —               | Per channel   |
+| Rule                                                               | ID                                 | What it checks                                                    | Default Warning | Default Error   |
+| ------------------------------------------------------------------ | ---------------------------------- | ----------------------------------------------------------------- | --------------- | --------------- |
+| [Circular Dependencies](architecture.md)                           | `architecture.circular-dependency` | Classes that depend on each other in a loop                       | --              | Error / Warning |
+| [Class-cycle sites](architecture.md#cycle-edge)                    | `architecture.cycle-edge`          | Each internal reference reported by the circular dependency rule  | —               | Error / Warning |
+| [Layer Violations](architecture.md)                                | `architecture.layer-violation`     | Inter-layer dependencies that violate the declared policy         | --              | Warning         |
+| [Internal access](architecture.md#internal-access)                 | `architecture.internal-access`     | Allowed dependencies outside the target public surface            | —               | Warning         |
+| [Group cycles](architecture.md#group-cycle)                        | `architecture.group-cycle`         | Public uses in allowed cycles between groups                      | —               | Warning         |
+| [View refinement](architecture.md#view-refinement)                 | `architecture.view-refinement`     | Containment diagnostic of `architecture.layer-declaration`        | —               | Error           |
+| [Unassigned classes](architecture.md#unassigned-class)             | `architecture.unassigned-class`    | Unassigned classes per view                                       | —               | Off             |
+| [Layer declaration diagnostics](architecture.md#layer-declaration) | `architecture.layer-declaration`   | Layer criteria, coverage and the observed effects of declarations | —               | Per channel     |
 
 [Read more about Architecture rules --&gt;](architecture.md)
 
@@ -251,7 +256,7 @@ Compact rule catalog. For warning/error thresholds, see [Default Thresholds Refe
 - **Cohesion:** `cohesion.lcom` (rule); `cohesion.tcc`, `cohesion.lcc` (metrics only, no rule — used as inputs by `design.god-class`)
 - **Coupling:** `coupling.cbo`, `coupling.instability`, `coupling.distance`, `coupling.class-rank`, `coupling.unmatched-framework-namespace`
 - **Maintainability:** `maintainability.mi`
-- **Architecture:** `architecture.circular-dependency`, `architecture.layer-violation`, `architecture.layer-declaration`, `architecture.unassigned-class`
+- **Architecture:** `architecture.circular-dependency`, `architecture.layer-violation`, `architecture.internal-access`, `architecture.group-cycle`, `architecture.layer-declaration`, `architecture.unassigned-class`
 - **Duplication:** `duplication.clone`
 - **Code Smell:** `code-smell.boolean-argument`, `code-smell.count-in-loop`, `code-smell.debug-code`, `code-smell.empty-catch`, `code-smell.error-suppression`, `code-smell.eval`, `code-smell.exit`, `code-smell.goto`, `code-smell.superglobals`, `code-smell.long-parameter-list`, `code-smell.unreachable-code`, `code-smell.identical-subexpression`, `code-smell.constructor-overinjection`, `code-smell.unused-private`
 - **Security:** `security.hardcoded-credentials`, `security.sql-injection`, `security.xss`, `security.command-injection`, `security.sensitive-parameter`

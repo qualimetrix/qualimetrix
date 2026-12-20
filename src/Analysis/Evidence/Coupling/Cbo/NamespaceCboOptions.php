@@ -32,7 +32,7 @@ final readonly class NamespaceCboOptions implements LevelOptionsInterface, Thres
     use StandardOverrideValidatorTrait;
 
     public function __construct(
-        public bool $enabled = true,
+        public bool $enabled = false,
         public int $warning = 14,
         public int $error = 20,
         public int $minClassCount = 3,
@@ -41,19 +41,18 @@ final readonly class NamespaceCboOptions implements LevelOptionsInterface, Thres
     public static function fromResolved(ResolvedRuleOptionValues $config): self
     {
         $thresholds = ThresholdPair::fromResolved($config, RuleOptionSurface::bandFor(self::class, 'threshold'), 14, 20);
+        // The document has already expanded shared bands and discarded unwritten leaves.
+        $configured = $config->node('warning') !== null
+            || $config->node('error') !== null
+            || $config->node('min-class-count') !== null;
         return new self(
-            enabled: $config->boolean('enabled', true),
+            enabled: $config->boolean('enabled', $configured),
             warning: $thresholds->integerWarning(),
             error: $thresholds->integerError(),
             minClassCount: $config->integer('min-class-count', 3),
         );
     }
 
-    /**
-     * Keep `threshold` here even though no constructor parameter names it:
-     * `ThresholdPair::fromResolved()` reads that key through its default
-     * `$thresholdKey`.
-     */
     public static function acceptedOptionKeys(): RuleOptionKeySet
     {
         return RuleOptionKeySet::of([

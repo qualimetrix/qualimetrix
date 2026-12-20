@@ -31,7 +31,13 @@ final class DeclaredStructuralMaps
     /** The value moves as it is. The forms a value can change into are added with the translation that applies them. */
     public const string SHAPE_SAME = 'same';
 
-    public const array SHAPES = [self::SHAPE_SAME];
+    public const array SHAPES = [self::SHAPE_SAME, 'internal-access', 'view-refinement'];
+
+    // Pin the entire candidate document, including the clauses with no legacy representation.
+    private const array PROJECTIONS = [
+        'internal-access' => ['architecture.layers', 'architecture.layers', 'ed1e59adefc25179c56172d3b3c60fb467aafb30b54f0312340f4bbe6e1ff097'],
+        'view-refinement' => ['architecture', 'architecture.views', '616f5684aed7f13ee963241749bcb6cd8e96fb24f9a6133df2bd71636ea1d00b'],
+    ];
 
     private const string PATH = '~^[A-Za-z_][\w-]*(\.[A-Za-z_][\w-]*)*$~';
 
@@ -49,6 +55,12 @@ final class DeclaredStructuralMaps
             $number = $index + 1;
             DeclarationTable::oneOf(self::INDEX, $number, 'document', $row['document'], array_keys(self::DOCUMENTS));
             DeclarationTable::oneOf(self::INDEX, $number, 'shape', $row['shape'], self::SHAPES);
+            if ($row['shape'] !== self::SHAPE_SAME) {
+                [$from, $to] = self::PROJECTIONS[$row['shape']];
+                if ([$row['document'], $row['from'], $row['to']] !== ['config', $from, $to]) {
+                    throw new GateError('A view projection requires its exact configuration paths.');
+                }
+            }
 
             foreach (['from', 'to'] as $column) {
                 if (preg_match(self::PATH, $row[$column]) !== 1) {
@@ -122,7 +134,7 @@ final class DeclaredStructuralMaps
         }
     }
 
-    public function reverseDocument(string $document, string $text): string
+    public function reverseDocument(string $document, string $text, string $case = '', string $path = '', ?string $original = null): string
     {
         $rows = array_filter($this->rows, static fn(array $row): bool => $row['document'] === $document);
         if ($rows === []) {
@@ -138,6 +150,14 @@ final class DeclaredStructuralMaps
         }
         $translated = [];
         foreach ($rows as $row) {
+            if ($row['shape'] !== self::SHAPE_SAME) {
+                if ($case !== $row['shape'] || $path !== 'qmx.yaml') {
+                    continue;
+                }
+                if (($original !== null && $original !== $text) || hash('sha256', $text) !== self::PROJECTIONS[$case][2]) {
+                    throw new GateError('The witnessed candidate input changed for ' . $case . '.');
+                }
+            }
             $source = explode('.', $row['to']);
             if (!self::contains($value, $source)) {
                 continue;
@@ -155,9 +175,18 @@ final class DeclaredStructuralMaps
         if ($translated === []) {
             return $text;
         }
+        if (\count($translated) > 1 && array_filter($translated, static fn(array $row): bool => $row['shape'] !== self::SHAPE_SAME) !== []) {
+            throw new GateError('A witnessed view projection cannot be combined with another structural move.');
+        }
         $items = [];
         foreach ($translated as $row) {
-            $items[] = self::remove($value, explode('.', $row['to']));
+            $item = self::remove($value, explode('.', $row['to']));
+            if ($row['shape'] === 'internal-access') {
+                unset($item[1]['exposes']);
+            } elseif ($row['shape'] === 'view-refinement') {
+                $item = $item['contexts'];
+            }
+            $items[] = $item;
         }
         foreach ($translated as $index => $row) {
             $target = explode('.', $row['from']);
@@ -166,7 +195,7 @@ final class DeclaredStructuralMaps
             }
             self::insert($value, $target, $items[$index]);
         }
-        $result = Yaml::dump($value, 20, 2);
+        $result = Yaml::dump($value, 20, 2, Yaml::DUMP_EMPTY_ARRAY_AS_SEQUENCE);
         if (Yaml::parse($result) !== $value) {
             throw new GateError('A structural input translation changed an undeclared YAML value.');
         }

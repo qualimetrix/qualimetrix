@@ -59,10 +59,18 @@ final class VisitorLexicalScope
     /** @var array<string, int> */
     private array $topLevelClosures = [];
 
-    public function __construct(
-        private readonly FileEntrySubjectRegistry $subjects,
-        private readonly DeclarationNumbering $numbering,
-    ) {}
+    private readonly FileEntrySubjectRegistry $subjects;
+
+    public function __construct(private readonly DeclarationNumbering $numbering)
+    {
+        $this->subjects = new FileEntrySubjectRegistry();
+    }
+
+    /** @return array<string, int|string> */
+    public function subjectComponents(string $subjectId): array
+    {
+        return $this->subjects->componentsFor($subjectId);
+    }
 
     public function reset(): void
     {

@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration;
 
 use Qualimetrix\Analysis\Finding\Contract\Finding;
-
 use Qualimetrix\Analysis\Finding\Contract\Location;
+
+use Qualimetrix\Analysis\Finding\Contract\OccurrenceKey;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\DiagnosticSampleList;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
@@ -28,7 +28,7 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  * the configuration rather than debt in the code. None of them can be
  * accepted by a baseline. The three besides `coverage()` share {@see DIAGNOSTIC_SEVERITY}
  * instead of taking a severity option; `coverage()` is the exception, because
- * its severity has always come from the three-state `coverage-gap:` mode
+ * its severity has always come from the three-state `coverage:` mode
  * (`ignore`/`warn`/`error`) rather than a fixed value.
  *
  * - `architecture.coverage-gap` — dependency-edge ends and analysed classes that
@@ -59,6 +59,8 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  */
 final class DeclaredLayerReachability
 {
+    private const string OCCURRENCE_KIND = 'architecture.layer-declaration';
+
     /**
      * The `architecture.coverage-gap` diagnostic, or none when the mode declines
      * it or nothing was left out of a layer.
@@ -96,7 +98,7 @@ final class DeclaredLayerReachability
      *
      * @return list<Finding>
      */
-    public static function coverage(CoverageMode $mode, array $state): array
+    public static function coverage(LayerEvidence $evidence, CoverageMode $mode, array $state): array
     {
         if ($mode === CoverageMode::Ignore) {
             return [];
@@ -121,7 +123,7 @@ final class DeclaredLayerReachability
             symbolPath: SymbolPath::forProject(),
             ruleName: ArchitectureChannels::COVERAGE_DIAGNOSTIC_NAME,
             code: ArchitectureChannels::COVERAGE_DIAGNOSTIC_NAME,
-            message: \sprintf(
+            message: $evidence->message(\sprintf(
                 'Architecture coverage-gap: %d edge(s) with unmatched source layer, %d edge(s) with unmatched target layer, %d class(es) outside all declared layers.%s',
                 $state['sourceEdges'],
                 $state['targetEdges'],
@@ -135,8 +137,9 @@ final class DeclaredLayerReachability
                     ' %d assigned class(es) rest on a layer the run could not fully decide — for example %s.',
                     $doubted,
                 ),
-            ),
+            )),
             severity: $severity,
+            occurrenceKey: OccurrenceKey::semantic(self::OCCURRENCE_KIND, ['view' => $evidence->architecture->name(), 'channel' => ArchitectureChannels::COVERAGE_DIAGNOSTIC_NAME]),
             recommendation: self::decidedRecommendation(array_values(array_diff_key($state['classes'], $state['undecidable'])))
                 . self::undecidableRecommendation(\count($undecidable), \count($state['undecidableOutsidePaths']))
                 . ($doubted === [] ? '' : ' The assignments in doubt are not part of the gap and do not fail the run:'
@@ -159,8 +162,8 @@ final class DeclaredLayerReachability
         $sampleList = DiagnosticSampleList::format($decided);
 
         return $sampleList === null
-            ? 'Leaving coverage-gap on "ignore" accepts the gap.'
-            : 'Examples of unclassified classes: ' . $sampleList . '. Declare layers covering these classes or accept the gap by leaving coverage-gap on "ignore".';
+            ? 'Leaving coverage on "ignore" accepts the gap.'
+            : 'Examples of unclassified classes: ' . $sampleList . '. Declare layers covering these classes or accept the gap by leaving coverage on "ignore".';
     }
 
     /**
@@ -278,6 +281,8 @@ final class DeclaredLayerReachability
                 self::uncountedContest($contests[$layerName]),
             ) : $cause['message'] . self::uncountedContest($contests[$layerName]);
             $findings[] = self::projectDiagnostic(
+                $evidence,
+                $layerName,
                 ArchitectureChannels::UNREACHABLE_LAYER_DIAGNOSTIC_NAME,
                 $message . $evidence->architecture->layerWritersSentence(),
                 $cause['recommendation'] ?? 'Move the layer above any broader layer that captures its classes, remove the layer if its pattern intentionally covers no class, or declare "pending: true" if the code it describes has not been written yet.',
@@ -387,7 +392,7 @@ final class DeclaredLayerReachability
      *
      * @return list<Finding>
      */
-    public static function pendingLayersMatched(array $definitions, array $matchedCounts): array
+    public static function pendingLayersMatched(LayerEvidence $evidence, array $definitions, array $matchedCounts): array
     {
         $findings = [];
 
@@ -399,6 +404,8 @@ final class DeclaredLayerReachability
             }
 
             $findings[] = self::projectDiagnostic(
+                $evidence,
+                $layerName,
                 ArchitectureChannels::PENDING_LAYER_MATCHED_DIAGNOSTIC_NAME,
                 \sprintf(
                     'Layer "%s" is declared "pending: true" — code not written yet — but its criteria (%s) matched %d distinct symbol(s) during analysis (each counted once, whether seen as an analysed declaration or as an end of a dependency edge). A match counts even when a layer declared earlier won the assignment, so the layer may own nothing while the code it describes already exists. Run "qmx debug:layer-assignment <class>" to inspect specific classes.',
@@ -434,12 +441,15 @@ final class DeclaredLayerReachability
      *
      * @return list<Finding>
      */
-    public static function emptyTemplates(ArchitectureConfiguration $architecture): array
+    public static function emptyTemplates(LayerEvidence $evidence): array
     {
+        $architecture = $evidence->architecture;
         $findings = [];
 
         foreach ($architecture->emptyTemplateNames() as $template) {
             $findings[] = self::projectDiagnostic(
+                $evidence,
+                $template,
                 ArchitectureChannels::EMPTY_TEMPLATE_DIAGNOSTIC_NAME,
                 \sprintf(
                     'Template layer "%s" expanded to zero concrete layers — no class in the analysed codebase '
@@ -464,7 +474,7 @@ final class DeclaredLayerReachability
      * at, and pointing at one would make the finding look file-scoped when
      * {@see ArchitectureChannels::PROJECT_SCOPED_CHANNELS} says it is not.
      */
-    private static function projectDiagnostic(string $channelName, string $message, string $recommendation): Finding
+    private static function projectDiagnostic(LayerEvidence $evidence, string $layer, string $channelName, string $message, string $recommendation): Finding
     {
         return new Finding(
             location: Location::none(),
@@ -472,8 +482,9 @@ final class DeclaredLayerReachability
             symbolPath: SymbolPath::forProject(),
             ruleName: $channelName,
             code: $channelName,
-            message: $message,
+            message: $evidence->message($message),
             severity: self::DIAGNOSTIC_SEVERITY,
+            occurrenceKey: OccurrenceKey::semantic(self::OCCURRENCE_KIND, ['view' => $evidence->architecture->name(), 'channel' => $channelName, 'layer' => $layer]),
             recommendation: $recommendation,
         );
     }

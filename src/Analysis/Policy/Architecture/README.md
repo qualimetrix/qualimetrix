@@ -2,9 +2,15 @@
 
 `Analysis\\Policy\\Architecture` owns declared-layer policy: the `architecture:`
 configuration section, layer membership preparation, diagnostics, and
-`architecture.layer-violation`. It is a leaf capability, not the old combined
+`architecture.layer-violation`, `architecture.internal-access` and `architecture.group-cycle`. It is a leaf capability, not the old combined
 Architecture vertical slice; circular-dependency evidence is owned separately
 by [`Analysis\\Evidence\\CircularDependency`](../../Evidence/CircularDependency/README.md).
+
+Layer violations use the dependency extractor's source line, shared with
+next-line controls. For `instanceof` this is the start of the expression,
+which can precede the target name. Recommendations list
+declared targets and explain the ownership decisions behind moving a dependency,
+introducing a source-owned port or revising the allowed direction.
 
 ## Public contracts
 
@@ -16,8 +22,10 @@ External owners use only the contracts in `Contract/`:
 - `LayerPolicyPreparationInterface` is the Run-owned sequential preparation
   boundary. When no layer-policy producer runs, it clears state and does no
   class-universe or template-expansion work.
-- `ArchitectureChannels` owns the literal channel names, the three preparation
+- `ArchitectureChannels` owns the literal channel names, the preparation
   producer names, and their project-scoped subset; it carries no lifecycle.
+  `GRAPH_ONLY_PRODUCERS` separately declares whose findings require no numeric
+  metrics. Requiring policy preparation alone makes no such guarantee.
 - `UnassignedClassLayerRequirementInterface` judges completed Finding options and
   enablement before Console discovers files. Its implementation and mode semantics
   stay in `UnassignedClass/`.
@@ -25,9 +33,12 @@ External owners use only the contracts in `Contract/`:
   nullable explanation when authored layer types could not be judged. Run asks
   only after final publication selects the exact unmatched-type project channel.
 - `ShadowExemption` names established first-match exemptions for inspection.
-- `LayerAssignmentInspectorInterface`, `LayerAssignment`,
+- `LayerAssignmentInspectorInterface::hasDeclaredLayers()` reads configured
+  entries even if preparation is disabled or templates expand to no layers.
+  It returns false before the first configuration is installed.
+- `LayerAssignmentInspectorInterface`, `LayerAssignments`, `LayerAssignment`,
   `LayerAssignmentMatch`, and `LayerAssignmentShadowVerdict` form the Console
-  debug projection. The assignment carries the observed declaration spelling,
+  debug projection. `LayerAssignments` carries the ordered `byView` map, the observed declaration spelling,
   edge-end-only provenance, final policy enablement, and typed shadow
   exemptions without a Console-owned array contract.
 - `ExternalSupertypeSourceInterface` and `ExternalSupertypes` expose source
@@ -56,7 +67,13 @@ The declaration-evidence, producer-selection and consumer migration decisions
 are recorded in [ADR 0103](../../../../docs/adr/0103-layer-policy-declaration-evidence-and-selection.md).
 Debug shadow verdicts are mandatory typed projections of the same authority;
 disabled policy output retains observed spelling without claiming a reported
-shadow or publishing a diagnostic hint.
+shadow or publishing a diagnostic hint. When only an edge producer runs,
+the inspector still exposes matches and exemptions; the console reports
+no shadow because the declaration producer is inactive.
+
+The evidence walks update each view's symbol sets in place. Exclude
+population counts authored clauses even for templates with no instances;
+only concrete matches can establish an inert exclude.
 
 `Configuration/` owns authored shape reading, positioned refusals and the
 validation operation. `Allow/` owns the selector language and policy values
@@ -85,12 +102,10 @@ Architecture/
 │   └── WildcardSelfAllowDetector.php
 ├── Configuration/
 │   ├── AllowValidator.php
-│   ├── ArchitectureConfiguration.php
 │   ├── ArchitectureConfigurationFactory.php
 │   ├── ArchitectureFactoryResult.php
 │   ├── ArchitectureSection.php
 │   ├── CarriedValueForm.php
-│   ├── CoverageMode.php
 │   ├── CoverageValidator.php
 │   ├── DuplicatePatternRejector.php
 │   ├── ExactAllowCycleValidator.php
@@ -109,11 +124,30 @@ Architecture/
 │   ├── LayerAssignmentInspectorInterface.php
 │   ├── LayerAssignmentMatch.php
 │   ├── LayerAssignmentShadowVerdict.php
+│   ├── LayerAssignments.php
 │   ├── LayerPolicyPreparationInterface.php
 │   ├── ResolvedArchitecturePolicyInterface.php
 │   ├── ShadowExemption.php
 │   ├── UnassignedClassLayerRequirementInterface.php
 │   └── UnmatchedTypeWarningInterface.php
+├── GroupCycle/
+│   ├── GroupCycleFinding.php
+│   ├── GroupCycleOptions.php
+│   ├── GroupCycleRule.php
+│   ├── Explanation/
+│   │   ├── CycleExplanation.php
+│   │   └── ViewCycles.php
+│   └── Topology/
+│       ├── CycleComponent.php
+│       ├── CycleIndex.php
+│       ├── Direction.php
+│       ├── GroupGraph.php
+│       ├── PairTally.php
+│       └── ReturnPaths.php
+├── InternalAccess/
+│   ├── InternalAccessFinding.php
+│   ├── InternalAccessOptions.php
+│   └── InternalAccessRule.php
 ├── Layer/
 │   ├── ClassContext/
 │   │   ├── Ancestry.php
@@ -167,20 +201,28 @@ Architecture/
 │   ├── LayerOverlapDiagnostic.php
 │   ├── PotentialShadowDiagnostic.php
 │   ├── UnmatchedExcludeDiagnostic.php
-│   └── UnmatchedTypeDiagnostic.php
+│   ├── UnmatchedTypeDiagnostic.php
+│   └── ViewRefinementDiagnostic.php
+├── LayerEdge/
+│   ├── AbstractLayerEdgeRule.php
+│   ├── LayerEdgeAdvice.php
+│   ├── LayerEdgeFinding.php
+│   ├── LayerEdgeOptions.php
+│   └── OwnedLayerTargets.php
 ├── LayerViolation/
 │   ├── LayerRoutingGuidance.php
 │   ├── LayerViolationFinding.php
 │   ├── LayerViolationOptions.php
-│   ├── LayerViolationRule.php
-│   └── OwnedLayerTargets.php
+│   └── LayerViolationRule.php
 ├── Observation/
+│   ├── ClassEvidenceTally.php
 │   ├── ClassEvidenceWalk.php
 │   ├── ClassWalkEvidence.php
 │   ├── DiagnosticSampleList.php
+│   ├── EdgeEvidenceTally.php
 │   ├── EdgeEvidenceWalk.php
 │   ├── EdgeWalkEvidence.php
-│   ├── ForbiddenEdge.php
+│   ├── LayerEdge.php
 │   ├── LayerEvidence.php
 │   ├── LayerEvidenceCollector.php
 │   ├── LayerEvidenceTally.php
@@ -191,16 +233,35 @@ Architecture/
 │   ├── UnassignedClassOptions.php
 │   ├── UnassignedClassRule.php
 │   └── UnassignedClassSummary.php
+├── View/
+│   ├── CoverageMode.php
+│   ├── NamedView.php
+│   ├── ViewDefinition.php
+│   └── ViewSet.php
 └── ArchitecturePolicy.php
 ```
 
-`Configuration/`, `Configuration/`, `Layer/`, `Layer/`, `Layer/ClassContext/`, `Layer/Expansion/`,
-`LayerAssignment/`, `Observation/`,
+`Configuration/`, `View/`, `Allow/`, `Layer/`, `InternalAccess/`, `GroupCycle/`, `Layer/ClassContext/`, `Layer/Expansion/`,
+`LayerAssignment/`, `Observation/`, `LayerEdge/`,
 `LayerViolation/`, `LayerDeclaration/`, `UnassignedClass/`, and the policy coordinator are internal zones of one leaf. The
 manifest-backed Architecture topology test enforces their exact DAG; sibling
 internals are not a public API. The generated qmx projection enforces the leaf owner boundary.
 
 ## Configuration and lifecycle
+
+`View/` owns `ViewSet`, its ordered `ViewDefinition` entries and `CoverageMode`.
+`NamedView` retains the explicit name, refinement and cycle policy. This keeps
+an explicit `views.default` distinct from shorthand when locating errors.
+`ArchitecturePolicy` installs and prepares a set, binding one fresh class
+context factory to the graph and declaration universe. Each view has its own
+membership registry, expansion, permission policy, caches and evidence.
+`architecture.layers`, `allow` and `coverage` are shorthand for `default`;
+they cannot coexist with `architecture.views` across the resolved document.
+Names match `[a-z][a-z0-9-]*`. Every declared view needs a nonempty layer
+list. `max_expanded_layers` counts template instances across views only.
+`acyclic: false` skips the exact allow cycle refusal and runtime cycle checks for that view.
+`refines` links must resolve without cycles after merging.
+See [ADR 0148](../../../../docs/adr/0148-architecture-views.md).
 
 `ArchitectureSection` declares the `architecture:` section to the
 configuration document engine (`DocumentSectionSchemaInterface::declaration()`),
@@ -212,11 +273,12 @@ same policies are published, generated from `ArchitectureSection`, in the table
 of `website/docs/getting-started/configuration.md`; the decision is
 [ADR 0086](../../../../docs/adr/0086-one-configuration-document-merged-by-declared-policy.md).
 
-| Node                                  | Merge                                                                 |
-| ------------------------------------- | --------------------------------------------------------------------- |
-| `layers`                              | the last layer that writes it replaces the whole list                 |
-| `allow`                               | merged by source layer name; one name's target list is replaced whole |
-| `coverage-gap`, `max_expanded_layers` | the last layer that writes it wins                                    |
+| Node                                                         | Merge                                                                 |
+| ------------------------------------------------------------ | --------------------------------------------------------------------- |
+| `views`                                                      | merged by name; the following layer and allow rules apply per view    |
+| `layers`                                                     | the last layer that writes it replaces the whole list                 |
+| `allow`                                                      | merged by source layer name; one name's target list is replaced whole |
+| `coverage`, `acyclic`, `refines`, root `max_expanded_layers` | the last layer that writes it wins                                    |
 
 `~` anywhere is "not written": the lower layer's value stands, and a key no
 layer wrote takes its default — `relations: ~` on a long-form allow target is
@@ -252,8 +314,8 @@ targets a lower layer gave it; with none, it allows nothing.
 value with the resolved node it came from: every validator refuses through the
 spot, so a refusal names the file or preset that wrote the value — the one
 that won a leaf or wrote a list, every contributor of a merged map, and both
-halves of a relation (an allow cycle, a `coverage-gap` without `layers`).
-`coverage-gap` itself is a declared case-insensitive word set: the engine
+halves of a relation (an allow cycle, a `coverage` without `layers`).
+`coverage` itself is a declared case-insensitive word set: the engine
 refuses any other mode in its writing layer before the factory reads it. The
 central Configuration merger has no Architecture-specific branch or
 deferred-warning transport.
@@ -284,15 +346,15 @@ or namespaces.
 
 `extends`, `implements`, class `attributes`, and `member_attributes` are
 answered first from the declaration edges this run recorded.
-A layer violation belongs to its exact source declaration. Its occurrence uses
-that source, the referenced logical target and dependency kind, so source-only
+A layer violation or internal access belongs to its exact source declaration. Its occurrence uses
+the view, that source, the referenced logical target and dependency kind, so source-only
 selection or renaming a target file cannot move the accepted identity. Multiple
 owned target declarations remain count units within the same occurrence group.
 When the run does not know the target declaration, it emits one logical-target
 unit; it cannot infer that target's physical file or declaration cardinality.
-A source-owned occurrence from a completely analysed source file can be accepted
-against its recorded count in a source-only run. A larger visible count breaches
-the ceiling; the narrowed run does not tighten the baseline count.
+Both edge producers read run evidence. An incomparable narrowed run retains
+the accepted level as `not-compared`; it cannot tighten the count. In a
+comparable run, exceeding the count breaches the whole group.
 
 `ClassContextFactory` coordinates the run's **class universe** alongside its
 graph and Architecture's external-supertype source
@@ -462,7 +524,7 @@ inspection shadow list projects the same verdicts.
 A later non-pattern layer with its own analysed classes and observed precedence
 losses emits `architecture.layer-overlap` at `info`, one occurrence per pair,
 with the class count and bounded examples. A fully lost layer instead reports
-`unreachable-layer` with the named earlier layers. Late pattern layers, including
+`unreachable-layer` with the earlier owners in layer declaration order. Late pattern layers, including
 a catch-all, never emit overlap, but their complete precedence losses still
 explain an unreachable layer. An unanswered exclusion establishes no shadow
 pair. The walk also retains display names for symbols removed by a layer's own
@@ -479,7 +541,7 @@ not declare `suffix`, `attributes`, `member_attributes`, `implements` or `extend
 `match: any`: only `patterns` carries capture variables, so the criterion would
 be copied into every expanded instance as one project-wide net and the instance
 that wins a class would be decided by binding-value order. A non-`ignore`
-`coverage-gap:` requires at least one `layers:` entry, because with no layers
+`coverage:` requires at least one `layers:` entry, because with no layers
 every class is outside every layer while the walk short-circuits and the run
 exits 0 — the strictest setting producing the quietest outcome. And an `attributes`,
 `member_attributes`, `implements` or `extends` entry that is nothing but `\` passed the
@@ -498,22 +560,26 @@ recorded source is narrowed.
 
 `Observation/` owns `LayerEvidenceCollector`: one `ClassEvidenceWalk` and one
 `EdgeEvidenceWalk` per `AnalysisContext`, memoised weakly so nothing survives
-into the next run. `LayerEvidenceTally` performs the shared hit and symbol-set
-combination after the two walks. Its `LayerEvidence` carries forbidden edges, assignment/match/exclusion
+into the next run. `LayerEvidenceTally` counts hits and symbols during the walks.
+`LayerEvidence` combines both results and carries forbidden, internal and cyclic edges, assignment/match/exclusion
 tallies, contested symbols, coverage, shadows, own-exclude samples and precedence
 losses. Analysed-class assignments remain separate from dependency-edge hits,
 because overlap requires at least one class owned by the late layer. `ClassWalkEvidence` and
-`EdgeWalkEvidence` carry the two halves of that observation; `ForbiddenEdge`
+`EdgeWalkEvidence` carry the two halves of that observation; `LayerEdge`
 and `ShadowedClass` retain their exact dependency and criterion facts.
 `DiagnosticSampleList` formats bounded samples without policy semantics.
-The collector reads three independent enabled gates through `RuleOptionsInterface`
-and returns no evidence when all three are off or no layers are declared.
-The edge walk takes its complete population declaration from
-`LayerViolationRule::channelDeclarations()`. Its `populationGates()` supplies
-only the ordered graph/source/target predicates attached by that authority.
+The collector reads five independent enabled gates through `RuleOptionsInterface`
+and returns no evidence when all five are off or no layers are declared.
+`AbstractLayerEdgeRule` shares execution and population declarations between
+the edge producers. `LayerEdgeOptions` reads their independent enablement and
+severity settings. Each producer takes its population declaration from `EdgeEvidenceWalk::channelDeclaration()`. Its `populationGates()` supplies
+ordered graph/source/target predicates. Group cycles first require certain
+assignments after the graph check; uncertainty is a data gap even when
+one endpoint has no winner. A definite non-match is a population boundary.
 Both endpoints are resolved and tallied before source and target admission.
-Every native dependency-list event is one judgement attempt, even when repeated
-events share the same logical source, target and type. The canonical triple
+Every native dependency-list event is one judgement attempt per view and active
+edge producer, even when repeated events share the same logical source,
+target and type. The view and canonical triple
 identifies bounded examples; it does not collapse judgement counts. Allowed
 edges and forbidden edges both complete judgement; unassigned endpoints
 withhold it. A memoized collection does not account those edges again.
@@ -528,6 +594,33 @@ findings or duplicate Console rendering.
 `architecture.layer-violation` per forbidden edge; its CLI aliases and severity
 option still govern that producer alone.
 
+`InternalAccess/` owns `architecture.internal-access` (configurable warning).
+`EdgeEvidenceTally` tests exposure only for allowed cross-layer edges.
+Omitted `exposes` permits all; an empty list exposes nothing. Templates
+substitute existing bindings into FQN patterns after tuple discovery.
+`LayerEdge/LayerEdgeFinding` shares source attribution. Forbidden and
+internal accesses retain their target declaration multiplicity. Every layer-policy finding
+includes the view in its occurrence, independently of message formatting.
+
+`GroupCycle/` owns `architecture.group-cycle` (configurable warning).
+Only acyclic views participate. If `ExactAllowCycleValidator` covered every
+permission, `LayerPolicy` retains that proof across expansion. The view has
+no runtime group-cycle population or abstentions, even with no graph.
+Observed cycles involving forbidden directions still receive explanations.
+The observation walk feeds certain cross-layer
+dependencies to the observed graph, and those permitted for their actual
+kind to the allowed graph. Exposure determines which producer owns an
+allowed site: closed targets stay with internal access, public sites in a
+nontrivial allowed component yield one group-cycle event per physical site.
+Selecting only group cycles therefore omits all-private cycles.
+
+`Topology/` counts distinct logical class pairs in each direction and keeps
+one deterministic site as witness. It uses Core SCCs. Observed components
+build two spanning trees on the first indirect return query. `Explanation/`
+shares the component evidence across findings; `LayerEdgeAdvice` shares
+routing text per source and explanations per direction. Each transition can
+have a different class witness. Group connectivity does not imply a class cycle.
+
 `LayerDeclaration/` owns `LayerDeclarationRule`, its enabled-only
 `LayerDeclarationOptions`, and `LayerDeclarationValidator`. The rule emits
 `architecture.unmatched-exclude` at fixed warning when an exclusion removed
@@ -537,8 +630,8 @@ third ordinary channel, `architecture.layer-overlap`, at fixed info for partial
 non-pattern precedence losses. `UnmatchedTypeDiagnostic` emits `architecture.unmatched-type` at fixed warning
 for each authored positive or exclude type this complete run did not meet,
 provided the analysed project's Composer install was read. A known neighbour
-never conceals a missing type. An occurrence is the exact FQN and the
-authored key path alone: `layers` has one writer per run, so the writing file,
+never conceals a missing type. An occurrence includes the view, exact FQN and
+authored key path: `layers` has one writer per view, so the writing file,
 its importers, layer index and line would only re-identify the finding when the
 criterion moves into an imported file or a preset is added (ADR 0139). Two
 writes of one type at one path reaching `namedTypes()` are refused as a
@@ -549,22 +642,24 @@ position. An undecidable exclusion cannot be
 called inert. These are ordinary occurrence findings a baseline may accept.
 `unmatched-exclude`, `unreachable-layer` and `empty-template` end with the
 `Written by ...` sentence of `ConfiguredValueWriters`: `layers` is replaced
-whole by its last writer, so `ArchitectureConfiguration::$layerWriters` holds
-one set per run and `withExpansion()` carries it into the expanded copy. It
+whole by its last writer, so `ViewDefinition::$layerWriters` holds
+one set per view and `withExpansion()` carries it into the expanded copy. It
 never enters an occurrence key, and a configuration built without it names no
 author.
-The validator belongs to `architecture.layer-declaration` and emits five
+The validator belongs to `architecture.layer-declaration` and emits six
 configuration-error occurrences: `architecture.coverage-gap`,
 `architecture.unreachable-layer`, `architecture.pending-layer-matched`,
-`architecture.empty-template`, and `architecture.potential-shadow`.
+`architecture.empty-template`, `architecture.potential-shadow` and `architecture.view-refinement`.
 `DeclaredLayerReachability` builds the first four; `PotentialShadowDiagnostic`
-renders the last from observed shadows.
+renders the fifth from observed shadows. `ViewRefinementDiagnostic` compares
+analysed logical assignments, including on narrow runs. It skips unassigned
+children, reports missing parents or uncertain assignments individually and
+uses only certain pairs as witnesses against other members of the group.
 
-All five validator channels declare `ChannelSelectionRole::FilterExempt`.
+All six validator channels declare `ChannelSelectionRole::FilterExempt`.
 An unrelated `--only-rule` filter cannot hide them. Selecting
-just one still leaves the other four live; explicitly disabling those four
-isolates it. Disabling a diagnostic, its `:project` cell, the declaration
-producer or its group still works, as does `enabled: false`. Disabled
+just one still leaves the other five live. Disable the declaration
+producer or its group to turn off validation, or set `enabled: false`. Disabled
 layer-violation options do not control declaration findings. The channel names,
 levels, descriptions, severities, occurrence shape, documentation page and
 15-minute remediation stay unchanged. The declaration producer has no channel
@@ -573,15 +668,14 @@ named after itself. Existing channel publication order is retained.
 `UnassignedClass/` owns the separate magnitude producer
 `architecture.unassigned-class`, its mode options and summary. Preparation
 reads `ArchitectureChannels::PRODUCERS` and the final `RuleEnablement::runs`
-answer for all three producers. The collector's disjunction permits declaration
+answer for each producer. The collector's disjunction permits declaration
 judgement when the forbidden-edge and unassigned-class consumers are disabled.
 
 `UnassignedClassLayerRequirement` rejects a merged configuration with an enabled
-`warn`/`error` mode and no declared layers, including an explicitly empty list.
+`warn`/`error` mode and no declared views. The factory refuses an explicitly empty final layer list independently.
 It reads final `RuleEnablement::isEnabled`, so an `only` filter does not conceal
 the invalid document. `ignore`, a disabled producer and a disabled Architecture
-group are accepted. The refusal names the mode's writer and the authored empty
-list, or the merged missing key when no layer wrote it. Console invokes the
+group need no declared views. Console invokes the
 public requirement after options and enablement are complete and before
 discovery; it never reads the private options itself.
 
@@ -627,8 +721,8 @@ graph and class universe.
 
 ## Declared options and preparation
 
-`LayerViolationOptions`, `LayerDeclarationOptions` and `UnassignedClassOptions`
-use `fromResolved` and owner-declared forms. Framework `enabled` is legal for all three producers. Unassigned
+`LayerViolationOptions`, `InternalAccessOptions`, `GroupCycleOptions`, `LayerDeclarationOptions` and `UnassignedClassOptions`
+use `fromResolved` and owner-declared forms. Framework `enabled` is legal for each producer. Unassigned
 mode independently determines reportability: false+warn is lawful and off,
 explicit true+ignore refuses, and warn/error activates an otherwise enabled
 producer. Retired severity keys refuse through their declared replacement hint.
@@ -636,7 +730,11 @@ producer. Retired severity keys refuse through their declared replacement hint.
 Preparation reads final `RuleEnablement::runs` for each producer. The shared
 layer evidence walk is needed when any lawful producer runs; it must not gate
 one producer through a sibling's options. Reset, no-layer short-circuiting, the captured project universe and all layer assignment judgments are unchanged.
-DoD retains three-producer preparation, no work for muted/off producers and
+The walk records endpoints for declaration diagnostics even with no edge rules.
+`AnalysisContext::requiresEvidence()` restricts observed SCCs to layer violations
+and allowed SCCs to internal access and group cycles. Only group cycles retain
+public sites. Execution restrictions apply before publication selection.
+DoD retains shared preparation, no work for muted/off producers and
 full authored provenance of malformed options.
 
 ## Locality
@@ -652,20 +750,20 @@ The shared `LayerEvidenceCollector` memo remains keyed by the run's exact
 `AnalysisContext`; rules and helpers reuse that context rather than deriving a
 new context for each coordinate.
 
-Missing prepared evidence yields one invocation abstention for layer violation,
-layer overlap, doubted assignment and unassigned class at their own collection
-sites. An unprepared `ArchitecturePolicy` still refuses. A missing graph after
-prepared evidence yields one layer-violation invocation abstention; a known
+When evidence exists, every ordinary unit is counted separately per view.
+A prepared policy with no views has zero members and no missing evidence.
+An unprepared `ArchitecturePolicy` still refuses. With views, a missing graph
+yields one invocation abstention per affected edge producer; a known
 empty edge roster yields zero members. Successful checks never add an invocation
-preflight. Doubted assignment is itself one actual invocation summary. Overlap
+preflight. Doubted assignment is itself one summary per view. Overlap
 accounts native precedence pairs, including pairs that produce no warning;
 unassigned class accounts logical class-like identities, including assigned
 classes and collapsing duplicate exact declarations through the repository's
 native logical roster.
 
 `UnmatchedExcludeDiagnostic::forInertClauses(evidence, channelName, context, populationDeclaration)`
-aggregates expanded instances before one admission per authored exclude clause.
-`clauses(evidence, context)` tests namespace scope before pending lifecycle; an
+admits each authored exclude clause once before aggregating expanded instances.
+`admittedClauses()` tests namespace scope before pending lifecycle; an
 inactive pending clause is unjudged, while an absent exclude is outside the
 roster. Its `populationGates()` contributes the lifecycle predicate to the
 producer's complete declaration. The matched/excluded/unanswered comparison
@@ -675,7 +773,7 @@ remains the finding decision after admission.
 native authored-type roster once, including met types that emit no finding.
 `populationGates()` contributes the complete-scope-and-consulted-install
 predicate. Authored provenance distinguishes equal FQNs at separate positions;
-expanded copies retain the native coalescing. The five configuration-validator
+expanded copies retain the native coalescing. The six configuration-validator
 channels stay outside ordinary rule population accounting.
 
 Configuration reads and validates the layer-policy document. Allow owns the

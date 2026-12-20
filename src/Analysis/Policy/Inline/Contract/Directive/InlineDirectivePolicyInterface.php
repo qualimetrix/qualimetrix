@@ -13,6 +13,7 @@ use Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts;
 use Qualimetrix\Analysis\Finding\Contract\Threshold\ThresholdOverride;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\Suppression;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Threshold\ThresholdDiagnostic;
+use Qualimetrix\Core\Path\RelativePath;
 
 /**
  * The run state of this capability's own subject: the inline directives an
@@ -48,6 +49,9 @@ interface InlineDirectivePolicyInterface
      * channel: nothing is ever emitted under it.
      */
     public const string PRODUCER_RULE_NAME = 'annotation.directive';
+
+    /** Only while following an addressed rule whose evidence is available. */
+    public const array GRAPH_ONLY_FOLLOWERS = [self::PRODUCER_RULE_NAME];
 
     /** A directive naming something this directive cannot address. */
     public const string UNRESOLVED_DIRECTIVE_NAME = 'annotation.unresolved-directive';
@@ -114,7 +118,7 @@ interface InlineDirectivePolicyInterface
      *
      * @param list<Finding> $findings everything the rules produced this run
      *
-     * @return array{findings: list<Finding>, population: JudgedPopulation}
+     * @return array{findings: list<Finding>, population: JudgedPopulation, unmeasuredFiles: list<RelativePath>} When the audit is selected, every file with an unmeasured suppression, including disabled producers, regardless of the example limit. These gaps affect file counts only.
      */
     public function auditDirectiveUsage(array $findings, LevelActivity $levelActivity, SubjectCoverageFacts $subjectCoverage, ChannelPublication $publication): array;
 }

@@ -133,8 +133,8 @@ bin/qmx check src/ --suppress-path='subtree:src/Entity' --suppress-path='regex:s
 Merged with `suppress_paths` from `qmx.yaml` — both sources are combined.
 
 !!! warning "Declared project-scoped channels remain visible"
-    `architecture.circular-dependency` cycles and project-scoped diagnostics remain exempt.
-    The option applies to the source of `architecture.layer-violation` — see [Suppress Paths](../getting-started/configuration.md#suppress-paths)
+    `architecture.circular-dependency` summaries and project-scoped diagnostics remain exempt.
+    The option applies to the source of `architecture.cycle-edge`, `architecture.layer-violation`, `architecture.internal-access` and `architecture.group-cycle` — see [Suppress Paths](../getting-started/configuration.md#suppress-paths)
     for why and for the alternatives.
 
 ### `--suppress-namespace`
@@ -148,8 +148,8 @@ bin/qmx check src/ --suppress-namespace='subtree:App\Entity' --suppress-namespac
 Merged with `suppress_namespaces` from `qmx.yaml` — both sources are combined.
 
 !!! warning "Declared project-scoped channels remain visible"
-    `architecture.circular-dependency` cycles and project-scoped diagnostics remain exempt.
-    The option applies to the source of `architecture.layer-violation` — see [Suppress Namespaces](../getting-started/configuration.md#suppress-namespaces)
+    `architecture.circular-dependency` summaries and project-scoped diagnostics remain exempt.
+    The option applies to the source of `architecture.cycle-edge`, `architecture.layer-violation`, `architecture.internal-access` and `architecture.group-cycle` — see [Suppress Namespaces](../getting-started/configuration.md#suppress-namespaces)
     for why and for the alternatives.
 
 ---
@@ -401,10 +401,7 @@ exclude_health:
 
 ### `--detail`
 
-Adds a grouped violation list after the summary; the value is an optional cap on its
-length. Omitted, the list is not shown (unless `--namespace` or `--class` is used); written
-without a value, it shows up to 200 violations; `--detail=N` caps it at `N`; `--detail=all` or
-`--detail=0` removes the cap. Only affects `summary` format.
+`--detail` appends a finding list to `summary` and switches `text` from compact lines to a detailed list. `--namespace` and `--class` enable detail automatically. The default cap is 200; `--detail=N` selects the worst N before grouping; `--detail=all` or `--detail=0` removes the cap. By default, ordinary findings appear by file, followed by class-cycle sites and allowed group cycles by component. Explicit `--group-by`, including `none`, overrides that layout. For JSON, `--detail` sets the finding limit unless `--format-opt=violations` or `--format-opt=limit` specifies it.
 
 ```bash
 # Default limit (200 violations)
@@ -444,7 +441,9 @@ lists instead — see the [format options tables](#--format-opt) above.
 
 ### `--all`
 
-Show all violations without truncation. This is a shorthand for `--format-opt=violations=all --detail=all`.
+Show all violations without truncation. This removes the same list limits as `--format-opt=violations=all --detail=all`.
+For architecture checks in `summary` and `text`, use `--all` to keep the option of skipping numeric metrics.
+Explicitly passing the JSON option `--format-opt=violations=all` to either format triggers full measurement, even alongside `--all`.
 
 ```bash
 # Show all violations in JSON format
@@ -454,7 +453,7 @@ bin/qmx check src/ --format=json --all
 bin/qmx check src/ --all
 ```
 
-Cannot be combined with `--format-opt=violations=N` (numeric limit) or with `--detail`/`--detail=N` (a capped list; `--detail` alone is a cap of 200) — each is refused with exit 3 before the analysis, rather than one of the two silently winning. Combining `--all` with `--format-opt=violations=all`, `--detail=all` or `--detail=0` is allowed (they are synonyms).
+Cannot be combined with `--format-opt=violations=N` (numeric limit) or with `--detail`/`--detail=N` (a capped list; `--detail` alone is a cap of 200) — each is refused with exit 3 before the analysis, rather than one of the two silently winning. Combining `--all` with `--format-opt=violations=all`, `--detail=all` or `--detail=0` is allowed.
 
 ### `--namespace`
 
@@ -671,7 +670,7 @@ bin/qmx check src/ --no-suppression-annotations
 
 ## Git scope options
 
-Publish findings relative to changed files while retaining declared project-scoped diagnostics, including architecture cycle findings. Layer violations follow the source file in both modes. See [Git Integration](git-integration.md) for the full guide.
+Publish findings relative to changed files while retaining declared project-scoped diagnostics, including class-cycle summaries. Class-cycle sites, layer violations, internal access and group cycles follow the source file in both modes. See [Git Integration](git-integration.md) for the full guide.
 
 ### `--report`
 
@@ -684,7 +683,7 @@ bin/qmx check src/ --report=git:origin/develop..HEAD
 
 ### `--report-strict`
 
-Limit file-scoped code findings to changed files without namespace/project widening. Declared project-scoped findings, including architecture cycles, remain visible even in strict mode. Layer violations follow the source file:
+Limit file-scoped code findings to changed files without namespace/project widening. Declared project-scoped findings, including class-cycle summaries, remain visible even in strict mode. Class-cycle sites, layer violations, internal access and group cycles follow the source file:
 
 ```bash
 bin/qmx check src/ --report=git:main..HEAD --report-strict
@@ -696,7 +695,11 @@ bin/qmx check src/ --report=git:main..HEAD --report-strict
 
 ### `--workers`, `-w`
 
-Control parallel processing. Default: auto-detect based on CPU count.
+Control parallel processing. By default, full measurement uses CPU detection.
+Architecture checks that skip numeric metrics run in one process unless you
+set a worker count. This saves memory, but a memory fatal ends the whole run.
+When memory permits, `--workers=2` requests separate worker processes.
+With fewer than 100 files or during sequential fallback, processing stays in the main process without fault isolation.
 
 ```bash
 # Disable parallel processing (single process)
@@ -710,7 +713,7 @@ bin/qmx check src/ --workers=4
 ```
 
 !!! tip
-    Use `--workers=1` for debugging or single-process environments. `--workers=0` disables parallelism (sequential execution); auto-detect is the default when omitted. Worker transport uses processes, not threads or forks. It requires `proc_open` and, outside Windows, `ext-posix`. On an eligible run, an explicit count above one refuses with environment exit 3 if the first worker cannot start or answer within 10 seconds; automatic selection warns and falls back to sequential processing. `NUMBER_OF_PROCESSORS` is read only on Windows and must be a positive decimal integer there.
+    Use `--workers=1` for debugging or single-process environments. `--workers=0` disables parallelism (sequential execution). Worker transport uses processes, not threads or forks. It requires `proc_open` and, outside Windows, `ext-posix`. On an eligible run, an explicit count above one refuses with environment exit 3 if the first worker cannot start or answer within 10 seconds; automatic selection warns and falls back to sequential processing. `NUMBER_OF_PROCESSORS` is read only on Windows and must be a positive decimal integer there.
 
 ### `--memory-limit`
 
@@ -1108,25 +1111,28 @@ bin/qmx debug:layer-assignment 'App\Service\Foo' --format=json
 bin/qmx debug:layer-assignment 'app\service\foo' --config qmx.yaml
 ```
 
-| Option                | Meaning                                 |
-| --------------------- | --------------------------------------- |
-| `-c`, `--config=FILE` | Configuration file; default `qmx.yaml`. |
-| `--preset=PRESET`     | Named or file preset; repeatable.       |
-| `--format=FORMAT`     | `text` (default) or `json`.             |
+| Option                | Meaning                                                  |
+| --------------------- | -------------------------------------------------------- |
+| `-c`, `--config=FILE` | Configuration file; default `qmx.yaml`.                  |
+| `--view=NAME`         | Show only this view (default: all in declaration order). |
+| `--preset=PRESET`     | Named or file preset; repeatable.                        |
+| `--format=FORMAT`     | `text` (default) or `json`.                              |
 
 The command runs normal Discovery/Collection and looks up observed declarations
 and graph ends; install-only classes do not enlarge that population. ASCII
 case variants resolve to observed spelling, and parser-observed high-byte names
 work. Only an empty normalized name is refused before analysis; other unknown
 input exits 3 after lookup even with disabled policy. Informational answers exit 0.
-Configure the three layer-policy producers in YAML; this command does not add
-the check command's `--disable-rule` option.
+Enable or disable layer-policy rules, including `architecture.group-cycle`,
+in YAML. This command has no `--disable-rule` option.
 
-JSON carries `meta`, canonical `fqn`, `assigned`, `contendingMatches`, `shadowed`,
-`shadowedBy`, `undecided`, `contenders`, `chainStopsAt`, `hasLayers`,
-`policyDisabled`, and `edgeEndOnly`. Shadow verdicts expose their exact
+`--view` filters only this answer. Unknown names exit 3, including `default` with no views. `check` always evaluates all views for the selected rules.
+
+JSON carries `meta`, canonical `fqn`, `policyDisabled`, `edgeEndOnly` and `views` (empty without a policy). Each item has `view`, `assigned`, `contendingMatches`, `shadowed`, `shadowedBy`, `undecided`, `contenders`, `chainStopsAt` and `hasLayers`. Shadow verdicts expose their exact
 `exemption` when present; disabled policy omits `reported`/`exemption` and the
-diagnostic/docs hint. See [Architecture](../rules/architecture.md#debug-layer-assignment)
+diagnostic/docs hint. If another producer runs while `architecture.layer-declaration`
+is disabled, shadow matches remain visible with `reported: false` and no diagnostic hint.
+See [Architecture](../rules/architecture.md#debug-layer-assignment)
 for the full semantics and native example. JSON errors replace the response
 with the standard `error`/`exit_code` envelope.
 

@@ -8,6 +8,8 @@ use FilesystemIterator;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeChannels;
+use Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleRule;
+use Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessRule;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationValidator;
 use Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule;
@@ -411,9 +413,9 @@ final class ChannelPublicationConsistencyTest extends TestCase
         $path = 'website/docs/usage/baseline.md';
 
         foreach ([
-            'count' => ['the five layer-policy diagnostics', 'the four layer-policy diagnostics'],
+            'count' => ['the six layer-policy diagnostics', 'the five layer-policy diagnostics'],
             'enumeration' => ['`architecture.pending-layer-matched`, ', ''],
-            'numeral' => ['the five layer-policy diagnostics', 'the several layer-policy diagnostics'],
+            'numeral' => ['the six layer-policy diagnostics', 'the several layer-policy diagnostics'],
         ] as $case => [$search, $replacement]) {
             $mutated = $documentation;
             self::assertStringContainsString($search, $mutated[$path], "The {$case} fixture must apply.");
@@ -436,7 +438,7 @@ final class ChannelPublicationConsistencyTest extends TestCase
     {
         $documentation = $this->readSweptDocumentation();
         $path = 'website/docs/rules/annotation.md';
-        $statement = 'the five architecture configuration diagnostics do';
+        $statement = 'the six architecture configuration diagnostics do';
 
         foreach ([
             'missing' => str_replace($statement, 'they do', $documentation[$path]),
@@ -492,10 +494,11 @@ final class ChannelPublicationConsistencyTest extends TestCase
 
         $layerPolicy = [];
 
-        // Every producer of the family: one rule per finding about the code,
-        // and the validator for the five about the declaration.
+        // Include ordinary declaration findings and configuration errors separately.
         $layerPolicyKeys = [
             ...array_keys(LayerViolationRule::channelDeclarations()),
+            ...array_keys(InternalAccessRule::channelDeclarations()),
+            ...array_keys(GroupCycleRule::channelDeclarations()),
             ...array_keys(UnassignedClassRule::channelDeclarations()),
             ...array_keys(LayerDeclarationRule::channelDeclarations()),
             ...array_keys(LayerDeclarationValidator::channelDeclarations()),

@@ -25,6 +25,20 @@ final readonly class FormatOptionPairs
      */
     public function __construct(private FormatterRegistryInterface $formatterRegistry) {}
 
+    /** @param array<string, string> $options Validated pairs explicitly written by the caller. */
+    public function needsMetrics(string $format, array $options, ?int $detail): bool
+    {
+        if ($this->formatterRegistry->get($format)->needsMetrics()) {
+            return true;
+        }
+        if ($format === 'json') {
+            return array_diff_key($options, ['violations' => true, 'limit' => true]) !== []
+                || FormatOptionValue::findingLimit($options['violations'] ?? '', $options['limit'] ?? '', $detail) !== null;
+        }
+
+        return ($detail ?? 0) > 0 || $options !== [];
+    }
+
     /**
      * @param list<string> $written the `--format-opt` values in the order written
      *

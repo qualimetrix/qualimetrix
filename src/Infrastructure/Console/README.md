@@ -368,7 +368,7 @@ about it.
 filtering, collection, dependency-graph and class-set preparation needed to
 query `LayerAssignmentInspectorInterface`; the command retains input validation,
 runtime configuration, error mapping and presentation routing. The text and
-JSON presenters each receive the complete `LayerAssignment`, so format-specific
+JSON presenters each receive the `LayerAssignments` projection, so format-specific
 branching and shadow projection do not remain in the command. The text presenter
 also owns the documentation pointer after every enabled-policy report; disabled
 policy output and JSON omit it. This keeps the
@@ -376,7 +376,8 @@ adapter declarations below their complexity thresholds without introducing a
 public port.
 
 Debug JSON publishes `meta`, canonical `fqn`, `policyDisabled`, `edgeEndOnly`,
-assignment and contender evidence. An enabled shadow carries `reported` and,
+and `views[]` with each view name, assignment and contender evidence.
+`--view` selects one result after shared preparation. Unknown names exit 3. An enabled shadow carries `reported` and,
 when exempt, the typed `exemption`; disabled shadow output omits both fields and
 the text omits diagnostic guidance. All arguments other than empty input are
 resolved through observed identities after collection, never an identifier regex.
@@ -514,10 +515,21 @@ existing inner claim cleanup and terminal-presenter fallback retain their own
 boundaries. `FormatOptionPairs` judges every written `--format-opt` pair
 before any fold by key and refuses a key written twice, and two keys that set
 one value (`violations` and `limit`, or `limit` beside `--all`);
+Before analysis `CheckResponse::bindFormat()` returns whether the effective
+format and options require numeric metrics. An explicit `--top`, even at
+the default value, requests full measurement. JSON uses the same limit
+calculation before analysis and when rendering. `ReportAssembler` passes
+the completed run's omission reason into `ReportBuilder` after capturing
+file namespaces for the projection.
+
+At report time `FormatterContextFactory` snapshots Git reporting scope and
+whether the configured policy declares layers into `ReportRunFacts`. The
+summary can therefore distinguish an undeclared policy from a clean run.
+
 `FormatterContextFactory` refuses `--detail` or `--detail=N` beside `--all` the
 same way, and — in `bindFormatBeforeAnalysis()`, against the resolved format,
 and again in `create()` — a `--namespace` or `--class` selection under a format
-`OutOfScopeFindings::FORMATS_WITHOUT_A_PLACE` names. `--report`
+`FormatterInterface::FORMATS_WITHOUT_PARTIAL_VIEW_NOTICE` names. `--report`
 is read here, through `CommandLineSpelling`, and handed to
 `Git\GitScopeResolver` as a string.
 `--format=suppressed` with `--namespace` or `--class` is refused before analysis

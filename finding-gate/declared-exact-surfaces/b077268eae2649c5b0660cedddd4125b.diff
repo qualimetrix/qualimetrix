@@ -1,0 +1,23 @@
+--- candidate
++++ reference (mapped)
+@@ -1,15 +1,5 @@
+-visible 903
+-::warning title=architecture.circular-dependency::Circular dependency (3 classes): A → B → C → A. architecture.cycle-edge: 5 identities, 5 sites.
+-::warning file=src/A.php,line=7,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\Cycle\A → Corpus\Cycle\B (uses as property type)
+-::warning file=src/B.php,line=7,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\Cycle\B → Corpus\Cycle\C (uses as property type)
+-::warning file=src/C.php,line=12,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\Cycle\C → Corpus\Cycle\A (uses as type hint)
+-::warning file=src/C.php,line=14,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\Cycle\C → Corpus\Cycle\A (instantiates)
+-::warning file=src/C.php,line=14,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\Cycle\C → Corpus\Cycle\B (instantiates)
+-
+-invocation-format:github 903
+-::warning title=architecture.circular-dependency::Circular dependency (3 classes): A → B → C → A. architecture.cycle-edge: 5 identities, 5 sites.
+-::warning file=src/A.php,line=7,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\Cycle\A → Corpus\Cycle\B (uses as property type)
+-::warning file=src/B.php,line=7,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\Cycle\B → Corpus\Cycle\C (uses as property type)
+-::warning file=src/C.php,line=12,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\Cycle\C → Corpus\Cycle\A (uses as type hint)
+-::warning file=src/C.php,line=14,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\Cycle\C → Corpus\Cycle\A (instantiates)
+-::warning file=src/C.php,line=14,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\Cycle\C → Corpus\Cycle\B (instantiates)
++visible 103
++::warning title=architecture.circular-dependency::Circular dependency (3 classes): A → B → C → A
++
++invocation-format:github 103
++::warning title=architecture.circular-dependency::Circular dependency (3 classes): A → B → C → A

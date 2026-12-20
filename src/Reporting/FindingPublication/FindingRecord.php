@@ -12,7 +12,7 @@ use Qualimetrix\Reporting\Formatter\Json\JsonSanitizer;
 /**
  * The finding fields shared by structured reports and ranked issues.
  *
- * @phpstan-type PublishedRecord array{file: ?string, line: ?int, subject: string, symbol: string, channel: string, occurrence: ?string, edge: ?array{target: string, type?: string}, namespace: ?string, namespaces: list<string>, rule: string, code: string, severity: string, message: string, recommendation: ?string, metricValue: int|float|null, threshold: int|float|null, techDebtMinutes: int, acceptedLevel: ?array{shape: string, describe: string, count: int}, baselineVerdict: ?string, baselineReason: ?string}
+ * @phpstan-type PublishedRecord array{file: ?string, line: ?int, subject: string, symbol: string, channel: string, view: ?string, occurrence: ?string, edge: ?array{target: string, type?: string}, namespace: ?string, namespaces: list<string>, rule: string, code: string, severity: string, message: string, recommendation: ?string, metricValue: int|float|null, threshold: int|float|null, techDebtMinutes: int, acceptedLevel: ?array{shape: string, describe: string, count: int}, baselineVerdict: ?string, baselineReason: ?string}
  */
 final readonly class FindingRecord
 {
@@ -47,6 +47,7 @@ final readonly class FindingRecord
             'subject' => $finding->subject->toCanonical(),
             'symbol' => $finding->symbolPath->toString(),
             'channel' => $finding->channel()->code,
+            'view' => $finding->view(),
             'occurrence' => $finding->occurrenceKey?->value,
             'edge' => PublishedFinding::edge($finding),
             'namespace' => \count($namespaces) === 1 ? $namespaces[0] : null,
@@ -55,7 +56,7 @@ final readonly class FindingRecord
             'code' => $finding->code,
             'severity' => $finding->severity->value,
             'message' => $finding->message,
-            'recommendation' => $finding->recommendation,
+            'recommendation' => $finding->explainedRecommendation(),
             'metricValue' => $this->sanitizer->sanitizeNumeric($finding->metricValue),
             'threshold' => $this->sanitizer->sanitizeNumeric($finding->threshold),
             'techDebtMinutes' => $this->remediationTimeRegistry->getMinutesForFinding($finding),

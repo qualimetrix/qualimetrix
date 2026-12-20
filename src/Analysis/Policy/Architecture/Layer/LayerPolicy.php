@@ -44,7 +44,7 @@ final readonly class LayerPolicy
     /**
      * @param list<AllowListEntry> $entries Allow-list entries in declaration order.
      */
-    public function __construct(array $entries)
+    public function __construct(array $entries, public bool $provenAcyclic = false)
     {
         $this->entries = $entries;
     }
@@ -79,7 +79,7 @@ final readonly class LayerPolicy
      * no matching source selector in the entry list is treated as "no targets
      * allowed" — this is the documented strict behaviour, not a defensive
      * fallback. Unresolved layers should be filtered by the caller before this
-     * call (see {@see \Qualimetrix\Analysis\Policy\Architecture\Configuration\CoverageMode} for how
+     * call (see {@see \Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode} for how
      * out-of-layer classes are handled).
      */
     public function isAllowed(string $from, string $to, ?DependencyType $type = null): bool

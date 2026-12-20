@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\Cohesion;
 
+use Closure;
 use LogicException;
 use Qualimetrix\Analysis\Evidence\Cohesion\Contract\LcomCollectionConfigurableInterface;
 use Qualimetrix\Analysis\Evidence\Cohesion\Contract\LcomCollectionConfiguration;
@@ -14,12 +15,15 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricDefinition;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricReach;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionCheckInterface;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionOwner;
 use Qualimetrix\Core\Symbol\ClassType;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolLevel;
+use Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitCompositionFailure;
 
 /** Calculates class cohesion from exact declaration facts after file collection. */
-final class CohesionCompositionCollector implements GlobalContextCollectorInterface, LcomCollectionConfigurableInterface
+final class CohesionCompositionCollector implements GlobalContextCollectorInterface, LcomCollectionConfigurableInterface, TraitCompositionCheckInterface
 {
     private LcomCollectionConfiguration $configuration;
 
@@ -40,7 +44,7 @@ final class CohesionCompositionCollector implements GlobalContextCollectorInterf
 
     public function requires(): array
     {
-        return [LcomCollector::FACTS, TccLccCollector::FACTS];
+        return [CohesionFactWire::LCOM_FACTS, CohesionFactWire::TCC_FACTS];
     }
 
     public function getMetricReach(): MetricReach
@@ -94,6 +98,61 @@ final class CohesionCompositionCollector implements GlobalContextCollectorInterf
         ];
     }
 
+    public function owner(): TraitCompositionOwner
+    {
+        return TraitCompositionOwner::Cohesion;
+    }
+
+    /** @return Closure(): void */
+    public function prepareCompositionCheck(DependencyGraphInterface $graph, MetricRepositoryInterface $repository): Closure
+    {
+        $pending = $this->compositionPayloads($repository);
+        $classes = $traits = [];
+        foreach ($graph->getClassLikeDeclarations() as $declaration) {
+            if (!\in_array($declaration->type, [ClassType::Class_, ClassType::Trait_], true)) {
+                continue;
+            }
+            $path = $declaration->declaration;
+            $key = $path->toCanonical();
+            $own = CohesionFactWire::compositionFromRows($pending[$key] ?? [], $key, $declaration->type->value, $path->logical->toString());
+            unset($pending[$key]);
+            if ($declaration->type === ClassType::Trait_) {
+                $traits[CohesionTraitComposition::key($declaration->logical->symbolPath->toString())][] = $own;
+            } elseif ($own->traitUses() !== []) {
+                $classes[] = [$path, $own];
+            }
+        }
+        if ($pending !== []) {
+            throw new LogicException('Unexpected Cohesion composition facts for ' . array_key_first($pending));
+        }
+
+        return static function () use ($classes, $traits): void {
+            foreach ($classes as [$path, $own]) {
+                try {
+                    CohesionTraitComposition::composeDeclaration($own, $traits);
+                } catch (TraitCompositionFailure $failure) {
+                    throw $failure->at($path);
+                }
+            }
+        };
+    }
+
+    /** @return array<string, list<array<string, scalar>>> */
+    private function compositionPayloads(MetricRepositoryInterface $repository): array
+    {
+        $payloads = [];
+        foreach ($repository->allClassDeclarations() as $info) {
+            $subject = $info->subject ?? throw new LogicException('Missing Cohesion subject');
+            $path = $subject->declarationPath() ?? throw new LogicException('Missing Cohesion declaration');
+            $rows = $repository->getSubject($subject)->entries(CohesionFactWire::LCOM_FACTS);
+            if ($rows !== []) {
+                $payloads[$path->toCanonical()] = $rows;
+            }
+        }
+
+        return $payloads;
+    }
+
     public function calculate(DependencyGraphInterface $graph, MetricRepositoryInterface $repository): void
     {
         $classes = [];
@@ -115,7 +174,7 @@ final class CohesionCompositionCollector implements GlobalContextCollectorInterf
         foreach ($classes as [$subject, $own, $ownTcc]) {
             try {
                 $this->publishClass($subject, CohesionTraitComposition::compose($own, $ownTcc, $traits), $repository);
-            } catch (\Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitCompositionFailure $failure) {
+            } catch (TraitCompositionFailure $failure) {
                 $declaration = $subject->declarationPath() ?? throw new LogicException('Cohesion composition requires an exact declaration.');
                 throw $failure->at($declaration);
             }
@@ -127,7 +186,7 @@ final class CohesionCompositionCollector implements GlobalContextCollectorInterf
         if (!$repository->hasSubject($subject)) {
             throw new LogicException('Cohesion requires an exact class declaration subject: ' . $canonical);
         }
-        $rows = $repository->getSubject($subject)->entries(LcomCollector::FACTS);
+        $rows = $repository->getSubject($subject)->entries(CohesionFactWire::LCOM_FACTS);
         if ($rows === []) {
             throw new LogicException('Cohesion facts are missing for ' . $canonical);
         }
@@ -137,7 +196,7 @@ final class CohesionCompositionCollector implements GlobalContextCollectorInterf
 
     private function readTccFacts(MetricSubject $subject, string $canonical, MetricRepositoryInterface $repository): TccLccClassData
     {
-        $rows = $repository->getSubject($subject)->entries(TccLccCollector::FACTS);
+        $rows = $repository->getSubject($subject)->entries(CohesionFactWire::TCC_FACTS);
         if ($rows === []) {
             throw new LogicException('Cohesion facts are missing for ' . $canonical);
         }

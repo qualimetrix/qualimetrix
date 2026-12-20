@@ -1,0 +1,13 @@
+paths: [src]
+cache: { enabled: false }
+parallel: { workers: 0 }
+architecture:
+  coverage: error
+  layers:
+    - name: "{ctx}"
+      patterns: ['App\{ctx}\**']
+      exposes: ['App\{ctx}\Contract\**']
+  allow:
+    '{ctx}':
+      - target: '{ctx}'
+        allow_cross_instance: true

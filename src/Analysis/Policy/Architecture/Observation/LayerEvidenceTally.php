@@ -12,70 +12,54 @@ final class LayerEvidenceTally
     /**
      * @param array<string, array<string, true>> $sets
      * @param list<string> $layers
-     *
-     * @return array<string, array<string, true>>
      */
-    public static function layers(array $sets, array $layers, string $symbol): array
+    public static function layers(array &$sets, array $layers, string $symbol): void
     {
         foreach ($layers as $layer) {
             $sets[$layer][$symbol] = true;
         }
-
-        return $sets;
     }
 
     /**
      * @param array<string, array<string, true>> $sets
      * @param list<LayerMatch> $matches
-     *
-     * @return array<string, array<string, true>>
      */
-    public static function matches(array $sets, array $matches, string $symbol): array
+    public static function matches(array &$sets, array $matches, string $symbol): void
     {
         foreach ($matches as $match) {
             $sets[$match->layerName][$symbol] = true;
         }
-
-        return $sets;
     }
 
     /**
      * @param array<string, string> $map
      * @param list<string> $undecidedLayers
-     *
-     * @return array<string, string>
      */
     public static function unanswered(
-        array $map,
+        array &$map,
         array $undecidedLayers,
         string $canonical,
         string $display,
-    ): array {
+    ): void {
         if ($undecidedLayers !== []) {
             $map[$canonical] = $display;
         }
-
-        return $map;
     }
 
     /**
      * @param array<string, array<string, true>> $map
      * @param list<LayerMatch> $established
-     *
-     * @return array<string, array<string, true>>
      */
     public static function ownerIfExcluded(
-        array $map,
+        array &$map,
         LayerMatch $assigned,
         array $established,
         string $symbol,
-    ): array {
+    ): void {
         $owner = $established[0] ?? null;
         if ($owner !== null && $owner->layerName !== $assigned->layerName) {
             $map[$owner->layerName][$symbol] = true;
         }
-
-        return $map;
     }
 
     /**
@@ -101,35 +85,5 @@ final class LayerEvidenceTally
         $assignedHits[$match->layerName] = ($assignedHits[$match->layerName] ?? 0) + 1;
 
         return $match;
-    }
-
-    /**
-     * @param array<string, int> $into
-     * @param array<string, int> $from
-     *
-     * @return array<string, int>
-     */
-    public static function mergeHits(array $into, array $from): array
-    {
-        foreach ($from as $layer => $count) {
-            $into[$layer] = ($into[$layer] ?? 0) + $count;
-        }
-
-        return $into;
-    }
-
-    /**
-     * @param array<string, array<string, true>> $into
-     * @param array<string, array<string, true>> $from
-     *
-     * @return array<string, array<string, true>>
-     */
-    public static function mergeSymbols(array $into, array $from): array
-    {
-        foreach ($from as $layer => $symbols) {
-            $into[$layer] = ($into[$layer] ?? []) + $symbols;
-        }
-
-        return $into;
     }
 }

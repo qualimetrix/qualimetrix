@@ -9,7 +9,7 @@ namespace Qualimetrix\Analysis\Policy\Architecture\UnassignedClass;
  * declared layer — the gate behind `architecture.unassigned-class`.
  *
  * Deliberately a separate type from
- * {@see \Qualimetrix\Analysis\Policy\Architecture\Configuration\CoverageMode}
+ * {@see \Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode}
  * even though both spell `ignore|warn|error`. The two answer different
  * questions and must be settable independently: `coverage` also counts the
  * *ends of dependency edges*, which include classes outside `paths:` that the

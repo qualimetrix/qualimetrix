@@ -35,7 +35,7 @@ final class UnmatchedTypeDiagnostic
         $types = $configuration->namedTypes();
         $judgement = $configuration->registry()->contextFactory()->knownTypes()->unmatched($types, $scope);
         foreach ($types as $type) {
-            $context->admit(ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME, new FindingChannel(ArchitectureChannels::UNMATCHED_TYPE_DIAGNOSTIC_NAME), SymbolLevel::Project, PopulationIdentity::selector(UnmatchedTypeOccurrence::identityOf($type), 'authored-type-occurrence'), $declaration, [GateInput::context('namedTypesJudged', $judgement->isJudged())]);
+            $context->admit(ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME, new FindingChannel(ArchitectureChannels::UNMATCHED_TYPE_DIAGNOSTIC_NAME), SymbolLevel::Project, PopulationIdentity::selector($configuration->name() . ':' . UnmatchedTypeOccurrence::identityOf($type), 'authored-type-occurrence'), $declaration, [GateInput::context('namedTypesJudged', $judgement->isJudged())]);
         }
         if (!$judgement->isJudged()) {
             return [];
@@ -43,7 +43,7 @@ final class UnmatchedTypeDiagnostic
 
         $findings = [];
         foreach ($judgement->occurrences as $occurrence) {
-            $findings[] = self::finding($occurrence);
+            $findings[] = self::finding($evidence, $occurrence);
         }
 
         return $findings;
@@ -55,7 +55,7 @@ final class UnmatchedTypeDiagnostic
         return [new PopulationGate('named-type-scope', new FindingChannel(ArchitectureChannels::UNMATCHED_TYPE_DIAGNOSTIC_NAME), SymbolLevel::Project, 'authored-type-occurrence', new ContextGuard('namedTypesJudged'), 'Named type absence requires complete scope and a consulted Composer install.')];
     }
 
-    private static function finding(UnmatchedTypeOccurrence $occurrence): Finding
+    private static function finding(LayerEvidence $evidence, UnmatchedTypeOccurrence $occurrence): Finding
     {
         $type = $occurrence->namedType;
 
@@ -65,15 +65,15 @@ final class UnmatchedTypeDiagnostic
             symbolPath: SymbolPath::forProject(),
             ruleName: ArchitectureChannels::UNMATCHED_TYPE_DIAGNOSTIC_NAME,
             code: ArchitectureChannels::UNMATCHED_TYPE_DIAGNOSTIC_NAME,
-            message: \sprintf(
+            message: $evidence->message(\sprintf(
                 'Layer criterion type "%s" declared by %s was not found in the analysed declarations, dependency graph, PHP built-ins, or the analysed project\'s Composer install.%s',
                 $type->fqn,
                 self::where($occurrence),
                 $occurrence->suggestedSpelling === null ? '' : \sprintf(' did you mean %s?', $occurrence->suggestedSpelling),
-            ),
+            )),
             severity: Severity::Warning,
             recommendation: 'Correct the type spelling, install the dependency that declares it, or remove the stale criterion.',
-            occurrenceKey: OccurrenceKey::semantic(self::OCCURRENCE_KIND, $occurrence->identityEvidence()),
+            occurrenceKey: OccurrenceKey::semantic(self::OCCURRENCE_KIND, ['view' => $evidence->architecture->name(), ...$occurrence->identityEvidence()]),
         );
     }
 

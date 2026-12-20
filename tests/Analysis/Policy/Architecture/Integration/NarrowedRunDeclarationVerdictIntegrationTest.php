@@ -35,7 +35,7 @@ final class NarrowedRunDeclarationVerdictIntegrationTest extends TestCase
               patterns: ['Sample\**']
           allow:
             web: [rest]
-          coverage-gap: ignore
+          coverage: ignore
         YAML;
 
     private string $fixture = '';
@@ -109,7 +109,7 @@ final class NarrowedRunDeclarationVerdictIntegrationTest extends TestCase
                   extends: ['Vendor\NoSuchBase']
                 - name: rest
                   patterns: ['Sample\**']
-              coverage-gap: ignore
+              coverage: ignore
             YAML;
 
         $tester = $this->check($yaml, ['src/Web']);
@@ -128,7 +128,7 @@ final class NarrowedRunDeclarationVerdictIntegrationTest extends TestCase
               layers:
                 - name: typed
                   extends: ['Vendor\NoSuchBase']
-              coverage-gap: ignore
+              coverage: ignore
             YAML;
 
         $tester = $this->check($yaml, ['.']);
@@ -152,7 +152,7 @@ final class NarrowedRunDeclarationVerdictIntegrationTest extends TestCase
               layers:
                 - name: typed
                   extends: ['Vendor\NoSuchBase']
-              coverage-gap: ignore
+              coverage: ignore
             YAML;
 
         $tester = $this->check($yaml, ['src/Web'], $options);
@@ -171,7 +171,7 @@ final class NarrowedRunDeclarationVerdictIntegrationTest extends TestCase
               layers:
                 - name: typed
                   extends: ['Vendor\NoSuchBase']
-              coverage-gap: ignore
+              coverage: ignore
             YAML;
 
         $tester = $this->check($yaml, ['src/Web']);
@@ -191,7 +191,7 @@ final class NarrowedRunDeclarationVerdictIntegrationTest extends TestCase
               layers:
                 - name: typed
                   extends: ['Sample\Web\Controller']
-              coverage-gap: ignore
+              coverage: ignore
             YAML;
 
         $tester = $this->check($yaml, ['.']);
@@ -267,7 +267,7 @@ final class NarrowedRunDeclarationVerdictIntegrationTest extends TestCase
                   patterns: ['Sample\**']
                 - name: web
                   patterns: ['Sample\Web\**']
-              coverage-gap: ignore
+              coverage: ignore
             YAML;
 
         $tester = $this->check($yaml, ['src/Web']);

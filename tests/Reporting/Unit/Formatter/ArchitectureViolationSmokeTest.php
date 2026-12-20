@@ -151,6 +151,11 @@ final class ArchitectureViolationSmokeTest extends TestCase
         self::assertIsArray($data['violations']);
         self::assertSame($this->expectedViolationCount(), \count($data['violations']));
 
+        $byCode = array_column($data['violations'], 'view', 'code');
+        self::assertSame('default', $byCode[LayerViolationRule::NAME]);
+        self::assertSame('roles', $byCode[LayerDeclarationValidator::COVERAGE_DIAGNOSTIC_NAME]);
+        self::assertNull($byCode[CircularDependencyRule::NAME]);
+
         $rulesPresent = array_map(static fn(array $row): string => $row['rule'], $data['violations']);
         foreach ($this->expectedRuleNames() as $expected) {
             self::assertContains($expected, $rulesPresent, "JSON output should mention rule {$expected}");
@@ -247,13 +252,16 @@ final class ArchitectureViolationSmokeTest extends TestCase
         self::assertSame($this->expectedViolationCount(), $errors->length);
 
         $sources = [];
+        $messages = [];
         foreach ($errors as $errorNode) {
             self::assertInstanceOf(DOMElement::class, $errorNode);
             self::assertNotSame('', $errorNode->getAttribute('severity'));
             self::assertNotSame('', $errorNode->getAttribute('message'));
+            $messages[] = $errorNode->getAttribute('message');
             $sources[] = $errorNode->getAttribute('source');
         }
 
+        self::assertViewPrefixes(implode("\n", $messages));
         foreach ($this->expectedRuleNames() as $rule) {
             self::assertContains('qmx.' . $rule, $sources, "Checkstyle should emit source for rule {$rule}");
         }
@@ -281,6 +289,11 @@ final class ArchitectureViolationSmokeTest extends TestCase
             self::assertContains($rule, $ruleIds, "SARIF tool.driver.rules should list {$rule}");
         }
 
+        $byCode = array_column($run['results'], 'properties', 'ruleId');
+        self::assertSame('default', $byCode[LayerViolationRule::NAME]['view']);
+        self::assertSame('roles', $byCode[LayerDeclarationValidator::COVERAGE_DIAGNOSTIC_NAME]['view']);
+        self::assertNull($byCode[CircularDependencyRule::NAME]['view']);
+
         $resultRuleIds = array_map(
             static fn(array $result): string => $result['ruleId'],
             $run['results'],
@@ -306,6 +319,7 @@ final class ArchitectureViolationSmokeTest extends TestCase
         self::assertIsArray($issues);
         self::assertCount($this->expectedViolationCount(), $issues);
 
+        self::assertViewPrefixes(implode("\n", array_column($issues, 'description')));
         $checkNames = array_map(static fn(array $issue): string => $issue['check_name'], $issues);
         foreach ($this->expectedRuleNames() as $rule) {
             self::assertContains($rule, $checkNames, "GitLab should emit issue for {$rule}");
@@ -391,11 +405,20 @@ final class ArchitectureViolationSmokeTest extends TestCase
             );
         }
 
+        self::assertViewPrefixes($output);
         // Per-rule titles flow into title= property
         $combined = implode("\n", $lines);
         foreach ($this->expectedRuleNames() as $rule) {
             self::assertStringContainsString($rule, $combined, "GitHub Actions output should mention {$rule}");
         }
+    }
+
+    private static function assertViewPrefixes(string $messages): void
+    {
+        self::assertSame(1, substr_count($messages, 'View "default": '));
+        self::assertSame(1, substr_count($messages, 'View "roles": '));
+        self::assertStringContainsString('View "default": Layer', $messages);
+        self::assertStringContainsString('View "roles": Architecture coverage-gap', $messages);
     }
 
     // ---------------------------------------------------------------
@@ -455,6 +478,7 @@ final class ArchitectureViolationSmokeTest extends TestCase
                 recommendation: 'Introduce an interface in the console layer and depend on the abstraction instead.',
                 dependencyTarget: $targetPath,
                 dependencyType: DependencyType::Extends,
+                occurrenceKey: \Qualimetrix\Analysis\Finding\Contract\OccurrenceKey::semantic('test', ['view' => 'default']),
             ),
 
             // architecture.circular-dependency — per-class, no dependency metadata
@@ -475,9 +499,10 @@ final class ArchitectureViolationSmokeTest extends TestCase
                 symbolPath: SymbolPath::forProject(),
                 ruleName: LayerDeclarationValidator::COVERAGE_DIAGNOSTIC_NAME,
                 code: LayerDeclarationValidator::COVERAGE_DIAGNOSTIC_NAME,
-                message: 'Architecture coverage-gap: 0 edge(s) with unmatched source layer, 0 edge(s) with unmatched target layer, 7 class(es) outside all declared layers.',
+                occurrenceKey: \Qualimetrix\Analysis\Finding\Contract\OccurrenceKey::semantic('test', ['view' => 'roles']),
+                message: 'View "roles": Architecture coverage-gap: 0 edge(s) with unmatched source layer, 0 edge(s) with unmatched target layer, 7 class(es) outside all declared layers.',
                 severity: Severity::Error,
-                recommendation: 'Declare layers covering the remaining classes or accept the gap by leaving coverage-gap on "ignore".',
+                recommendation: 'Declare layers covering the remaining classes or accept the gap by leaving coverage on "ignore".',
             ),
 
             // architecture.empty-template — project-level diagnostic

@@ -8,6 +8,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\ExecutionStrategyInterface;
+use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\StrategySelectorInterface;
 use Qualimetrix\Infrastructure\Console\Application\Application;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
@@ -263,14 +265,13 @@ final class CheckCommandProfileExportTest extends TestCase
     public function itPublishesAnInternalProfileWhenAnalysisThrows(): void
     {
         $container = (new ContainerFactory())->configure();
-        $container->getDefinition('qmx.run.analysis_pipeline')->setSynthetic(true);
+        $container->register(StrategySelectorInterface::class)->setSynthetic(true)->setPublic(true);
         $container->compile();
-        $container->set('qmx.run.analysis_pipeline', new class implements \Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface {
-            public function analyze(\Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration $configuration): \Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult
-            {
-                throw new RuntimeException('injected pipeline failure');
-            }
-        });
+        $strategy = self::createStub(ExecutionStrategyInterface::class);
+        $strategy->method('execute')->willThrowException(new RuntimeException('injected pipeline failure'));
+        $selector = self::createStub(StrategySelectorInterface::class);
+        $selector->method('select')->willReturn($strategy);
+        $container->set(StrategySelectorInterface::class, $selector);
         /** @var CheckCommand $command */
         $command = $container->get(CheckCommand::class);
         /** @var RefusalPresenter $refusalPresenter */
@@ -291,6 +292,11 @@ final class CheckCommandProfileExportTest extends TestCase
         $answer = json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
         self::assertSame(5, $answer['exit_code']);
         self::assertStringContainsString('injected pipeline failure', $answer['error']);
+        /** @var array{spans: list<array{name: string, stopped: bool, children: list<array{name: string, stopped: bool}>}>} $profile */
+        $profile = json_decode((string) file_get_contents($this->directory . '/p.json'), true, flags: \JSON_THROW_ON_ERROR);
+        $roots = array_column($profile['spans'], null, 'name');
+        self::assertTrue($roots['analysis']['stopped']);
+        self::assertTrue(array_column($roots['analysis']['children'], 'stopped', 'name')['collection']);
         self::assertSame('internal', self::exportedOutcome($this->directory . '/p.json'));
     }
 

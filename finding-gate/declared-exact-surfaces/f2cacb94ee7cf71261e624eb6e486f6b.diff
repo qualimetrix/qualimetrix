@@ -1,0 +1,73 @@
+--- candidate
++++ reference (mapped)
+@@ -1,4 +1,4 @@
+-visible 3967
+-[
+-    {
+-        "description": "Circular dependency (2 classes): K%FE \u2192 K%FF \u2192 K%FE. architecture.cycle-edge: 2 identities, 2 sites.",
++visible 3073
++[
++    {
++        "description": "Circular dependency (2 classes): K%FE \u2192 K%FF \u2192 K%FE",
+@@ -12,24 +12,0 @@
+-            }
+-        }
+-    },
+-    {
+-        "description": "Dependency inside a class cycle: Corpus\\Utf8\\Public\\K%FE \u2192 Corpus\\Utf8\\Public\\K%FF (instantiates)",
+-        "check_name": "architecture.cycle-edge",
+-        "fingerprint": "f3f93d8b56adf9e362fd00c605376413",
+-        "severity": "critical",
+-        "location": {
+-            "path": "src/Second.php",
+-            "lines": {
+-                "begin": 23
+-            }
+-        }
+-    },
+-    {
+-        "description": "Dependency inside a class cycle: Corpus\\Utf8\\Public\\K%FF \u2192 Corpus\\Utf8\\Public\\K%FE (instantiates)",
+-        "check_name": "architecture.cycle-edge",
+-        "fingerprint": "329e87d6ad0ed2f230f83742da950acc",
+-        "severity": "critical",
+-        "location": {
+-            "path": "src/First.php",
+-            "lines": {
+-                "begin": 23
+@@ -112,4 +88,4 @@
+-invocation-format:gitlab 3967
+-[
+-    {
+-        "description": "Circular dependency (2 classes): K%FE \u2192 K%FF \u2192 K%FE. architecture.cycle-edge: 2 identities, 2 sites.",
++invocation-format:gitlab 3073
++[
++    {
++        "description": "Circular dependency (2 classes): K%FE \u2192 K%FF \u2192 K%FE",
+@@ -123,24 +99,0 @@
+-            }
+-        }
+-    },
+-    {
+-        "description": "Dependency inside a class cycle: Corpus\\Utf8\\Public\\K%FE \u2192 Corpus\\Utf8\\Public\\K%FF (instantiates)",
+-        "check_name": "architecture.cycle-edge",
+-        "fingerprint": "f3f93d8b56adf9e362fd00c605376413",
+-        "severity": "critical",
+-        "location": {
+-            "path": "src/Second.php",
+-            "lines": {
+-                "begin": 23
+-            }
+-        }
+-    },
+-    {
+-        "description": "Dependency inside a class cycle: Corpus\\Utf8\\Public\\K%FF \u2192 Corpus\\Utf8\\Public\\K%FE (instantiates)",
+-        "check_name": "architecture.cycle-edge",
+-        "fingerprint": "329e87d6ad0ed2f230f83742da950acc",
+-        "severity": "critical",
+-        "location": {
+-            "path": "src/First.php",
+-            "lines": {
+-                "begin": 23
+@@ -224,1 +176,1 @@
+-7 published string(s) contained invalid UTF-8 from the analysed source; invalid bytes were percent-escaped as %XX.
++5 published string(s) contained invalid UTF-8 from the analysed source; invalid bytes were percent-escaped as %XX.

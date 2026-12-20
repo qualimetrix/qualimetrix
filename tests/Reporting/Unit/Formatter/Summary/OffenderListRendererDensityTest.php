@@ -53,7 +53,7 @@ final class OffenderListRendererDensityTest extends TestCase
             filesAnalyzed: 10,
             filesSkipped: 0,
             duration: 1.0,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(worstClasses: [$offender]),
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([], [], [$offender])),
         );
 
         $color = new AnsiColor(false);
@@ -89,7 +89,7 @@ final class OffenderListRendererDensityTest extends TestCase
             filesAnalyzed: 10,
             filesSkipped: 0,
             duration: 1.0,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(worstClasses: [$offender]),
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([], [], [$offender])),
         );
 
         $color = new AnsiColor(false);
@@ -124,7 +124,7 @@ final class OffenderListRendererDensityTest extends TestCase
             filesAnalyzed: 10,
             filesSkipped: 0,
             duration: 1.0,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(worstClasses: [$offender]),
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([], [], [$offender])),
         );
 
         $color = new AnsiColor(false);
@@ -175,7 +175,7 @@ final class OffenderListRendererDensityTest extends TestCase
             filesAnalyzed: 10,
             filesSkipped: 0,
             duration: 1.0,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(worstClasses: [$offenderB, $offenderA]),
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([], [], [$offenderB, $offenderA])),
         );
 
         $color = new AnsiColor(false);
@@ -228,7 +228,7 @@ final class OffenderListRendererDensityTest extends TestCase
             filesAnalyzed: 10,
             filesSkipped: 0,
             duration: 1.0,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(worstClasses: [$offenderA, $offenderB]),
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([], [], [$offenderA, $offenderB])),
         );
 
         $color = new AnsiColor(false);
@@ -281,7 +281,7 @@ final class OffenderListRendererDensityTest extends TestCase
             filesAnalyzed: 10,
             filesSkipped: 0,
             duration: 1.0,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(worstClasses: [$offenderNullDensity, $offenderWithDensity]),
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([], [], [$offenderNullDensity, $offenderWithDensity])),
         );
 
         $color = new AnsiColor(false);
@@ -311,7 +311,7 @@ final class OffenderListRendererDensityTest extends TestCase
             filesAnalyzed: 15,
             filesSkipped: 0,
             duration: 0.0,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(worstNamespaces: array_reverse($offenders)),
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([], array_reverse($offenders), [])),
         );
         foreach ([3 => 12, 12 => 3] as $top => $remaining) {
             $lines = [];
@@ -355,7 +355,7 @@ final class OffenderListRendererDensityTest extends TestCase
             filesAnalyzed: 4,
             filesSkipped: 0,
             duration: 0.0,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(worstClasses: $offenders),
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([], [], $offenders)),
         );
         $lines = [];
 
@@ -392,7 +392,7 @@ final class OffenderListRendererDensityTest extends TestCase
             filesAnalyzed: 2,
             filesSkipped: 0,
             duration: 0.0,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(worstClasses: $offenders),
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([], [], $offenders)),
         );
         $lines = [];
 
@@ -423,7 +423,7 @@ final class OffenderListRendererDensityTest extends TestCase
             filesAnalyzed: 2,
             filesSkipped: 0,
             duration: 0.0,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(worstClasses: $offenders),
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([], [], $offenders)),
         );
         $lines = [];
 

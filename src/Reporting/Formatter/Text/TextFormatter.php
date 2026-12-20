@@ -17,8 +17,8 @@ use Qualimetrix\Reporting\Contract\Formatting\GroupBy;
 use Qualimetrix\Reporting\Contract\Report\Report;
 use Qualimetrix\Reporting\FindingPublication\PublishedFinding;
 use Qualimetrix\Reporting\Formatter\Ansi\AnsiColor;
+use Qualimetrix\Reporting\Formatter\Detail\CycleGroups;
 use Qualimetrix\Reporting\Formatter\Detail\DetailedFindingRenderer;
-use Qualimetrix\Reporting\Formatter\Ordering\FindingSorter;
 use Qualimetrix\Reporting\Formatter\Prose\ComputedMetricAbsenceNarrator;
 use Qualimetrix\Reporting\Formatter\Prose\RuleAbstentionNarrator;
 use Qualimetrix\Reporting\Publication\FormattedReport;
@@ -52,9 +52,17 @@ final class TextFormatter implements FormatterInterface
         $color = new AnsiColor($context->useColor);
 
         $populationLines = ($context->verbose ? RuleAbstentionNarrator::verboseLines($report) : RuleAbstentionNarrator::lines($report));
-        $absenceLines = [...$populationLines, ...ComputedMetricAbsenceNarrator::lines($report), ...$report->inheritanceDepth->lines()];
+        $reason = $report->health->metricsNotCollectedReason;
+        $absenceLines = $reason === null
+            ? [...$populationLines, ...ComputedMetricAbsenceNarrator::lines($report), ...$report->inheritanceDepth->lines()]
+            : [...$populationLines, 'metrics not collected: ' . $reason];
 
         return new FormattedReport($formatted . implode("\n", $absenceLines) . ($absenceLines === [] ? '' : "\n") . $color->dim(ProductIdentity::pointerText()) . "\n");
+    }
+
+    public function needsMetrics(): bool
+    {
+        return false;
     }
 
     public function publicationKind(): PublicationKind
@@ -75,12 +83,12 @@ final class TextFormatter implements FormatterInterface
     private function formatFlat(Report $report, FormatterContext $context): string
     {
         $color = new AnsiColor($context->useColor);
-        $sorted = FindingSorter::sort($report->findings, $context->groupBy, $report->fileNamespaces);
 
         $lines = [];
 
-        foreach ($sorted as $finding) {
-            $lines[] = $this->formatFinding($finding, $color, $context);
+        $components = [];
+        foreach (CycleGroups::compact($report, $context) as $finding) {
+            $lines[] = $this->formatFinding($finding, $color, $context, $components);
         }
 
         // Summary line at the end
@@ -112,7 +120,8 @@ final class TextFormatter implements FormatterInterface
         return implode("\n", $lines) . "\n";
     }
 
-    private function formatFinding(Finding $finding, AnsiColor $color, FormatterContext $context): string
+    /** @param array<array-key, int> $components */
+    private function formatFinding(Finding $finding, AnsiColor $color, FormatterContext $context, array &$components): string
     {
         $file = $finding->location->file === null
             ? PublishedFinding::place($finding)->name
@@ -120,13 +129,35 @@ final class TextFormatter implements FormatterInterface
         $line = $finding->location->line;
         $severity = $this->formatSeverity($finding->severity, $color);
         $rule = $color->dim($finding->code);
-        $message = PublishedFinding::annotatedMessage($finding);
+        $message = $this->compactMessage($finding, $components);
         $symbol = $this->formatSymbol($finding);
 
         // Format: file:line: severity[rule]: message (accepted at X, now Y) (symbol)
         $location = $line !== null && $finding->location->precise ? "{$file}:{$line}" : $file;
 
         return \sprintf('%s: %s[%s]: %s%s', $location, $severity, $rule, $message, $symbol);
+    }
+
+    /** @param array<array-key, int> $components */
+    private function compactMessage(Finding $finding, array &$components): string
+    {
+        $cycle = $finding->cycleExplanation();
+        if ($cycle === null) {
+            return PublishedFinding::annotatedMessage($finding);
+        }
+
+        $message = PublishedFinding::interchangeMessage($finding);
+        $label = $cycle->label();
+        $suffix = $label === '' ? '' : ' ' . $label;
+        $key = $cycle->groupingKey();
+        if ($key === null) {
+            return $message . $suffix;
+        }
+
+        $first = !isset($components[$key]);
+        $components[$key] ??= \count($components) + 1;
+        return \sprintf('%s [cycle %d]', $message, $components[$key]) . $suffix
+            . ($first ? ' ' . $cycle->heading() : '');
     }
 
     private function formatSeverity(Severity $severity, AnsiColor $color): string

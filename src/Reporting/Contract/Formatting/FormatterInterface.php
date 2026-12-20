@@ -14,12 +14,18 @@ use Qualimetrix\Reporting\Publication\PublicationKind;
  */
 interface FormatterInterface
 {
+    /** These consumers count every entry as a finding, including a partial-view notice. */
+    final public const array FORMATS_WITHOUT_PARTIAL_VIEW_NOTICE = ['gitlab', 'checkstyle'];
+
     /**
      * Formats the report body and its publication diagnostics.
      */
     public function format(Report $report, FormatterContext $context): FormattedReport;
 
     public function publicationKind(): PublicationKind;
+
+    /** The format's minimum requirement; explicit output options can require more. */
+    public function needsMetrics(): bool;
 
     /**
      * Returns unique formatter name (used in --format=NAME).

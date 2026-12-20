@@ -15,21 +15,16 @@ use Qualimetrix\Core\Symbol\DeclarationOrdinal;
 use Qualimetrix\Core\Symbol\FileDeclarationIndex;
 
 /**
- * Composes the four things a traversal needs to speak about declarations:
- * where it stands, how declarations are numbered, which wire subjects have been
- * minted, and how a finished callable is projected.
+ * Composes lexical scope, declaration numbering and callable projection.
  *
  * Fan-out is what a composition root is for, and it is the price of the parts
  * below it staying separable.
  *
- * @qmx-threshold coupling.cbo 24 -- This traversal composition root coordinates four identity collaborators and routes promoted property hooks through Param and Variable nodes; raw CBO 23 gets one-edge headroom.
+ * @qmx-threshold coupling.cbo 24 -- This traversal composition root coordinates identity collaborators and routes promoted property hooks through Param and Variable nodes; raw CBO 23 gets one-edge headroom.
  * @qmx-threshold coupling.instability 0.913045 -- This traversal entry point composes separate lexical, numbering, subject, and callable-metadata owners for a small incoming population. Another wrapper would move the same parser vocabulary; the ceiling keeps added dependencies visible.
- * @qmx-threshold health.cohesion 45.0 -- This composition root bundles independent traversal collaborators so visitors hold one dependency; the finite boundary keeps a further cohesion loss visible.
  */
 final class VisitorMethodContext
 {
-    private readonly FileEntrySubjectRegistry $subjects;
-
     private readonly DeclarationNumbering $numbering;
 
     private readonly VisitorLexicalScope $lexicalScope;
@@ -38,9 +33,8 @@ final class VisitorMethodContext
 
     public function __construct()
     {
-        $this->subjects = new FileEntrySubjectRegistry();
         $this->numbering = new DeclarationNumbering();
-        $this->lexicalScope = new VisitorLexicalScope($this->subjects, $this->numbering);
+        $this->lexicalScope = new VisitorLexicalScope($this->numbering);
         $this->callableMetadata = new VisitorCallableMetadata();
     }
 
@@ -159,7 +153,7 @@ final class VisitorMethodContext
     /** @return array<string, int|string> */
     public function fileEntrySubjectComponents(string $subjectId): array
     {
-        return $this->subjects->componentsFor($subjectId);
+        return $this->lexicalScope->subjectComponents($subjectId);
     }
 
     public function createCallableWithMetrics(VisitorCallableScope $scope, RelativePath $file, MetricBag $metrics): CallableWithMetrics

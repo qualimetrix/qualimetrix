@@ -10,6 +10,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Finding\Contract\Channel\AcceptedLevel;
+use Qualimetrix\Analysis\Finding\Contract\Cycle\CycleExplanationInterface;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Finding\Contract\OccurrenceKey;
@@ -173,6 +174,24 @@ final class ExecutionFingerprintFieldCoverageTest extends TestCase
         yield 'message' => ['message', static fn(Finding $f): Finding => self::with($f, message: 'a different tale')];
     }
 
+    #[Test]
+    public function itComparesCycleBoundariesWithoutExpandingTheirPaths(): void
+    {
+        $fingerprints = [];
+        foreach (['first', 'first', 'second'] as $key) {
+            $explanation = $this->createMock(CycleExplanationInterface::class);
+            $explanation->expects(self::never())->method('individualAdvice');
+            $explanation->expects(self::never())->method('heading');
+            $explanation->expects(self::once())->method('comparisonKey')->willReturn($key);
+            $fingerprints[] = ExecutionFingerprint::of([self::with(self::finding(), recommendation: $explanation)]);
+        }
+        [$first, $same, $different] = $fingerprints;
+        self::assertTrue($first->reproduces($same));
+        self::assertSame(DirectiveEffect::Overrun, $first->compareTo($different));
+        $plain = ExecutionFingerprint::of([self::with(self::finding(), recommendation: 'first')]);
+        self::assertSame(DirectiveEffect::Overrun, $first->compareTo($plain));
+    }
+
     private static function finding(): Finding
     {
         $subject = self::subject('Widget');
@@ -208,7 +227,7 @@ final class ExecutionFingerprintFieldCoverageTest extends TestCase
         ?Severity $severity = null,
         int|float|null $metricValue = null,
         ?array $relatedLocations = null,
-        ?string $recommendation = null,
+        string|CycleExplanationInterface|null $recommendation = null,
         int|float|null $threshold = null,
         ?SymbolPath $dependencyTarget = null,
         ?DependencyType $dependencyType = null,
@@ -227,7 +246,7 @@ final class ExecutionFingerprintFieldCoverageTest extends TestCase
             severity: $severity ?? $finding->severity,
             metricValue: $metricValue ?? $finding->metricValue,
             relatedLocations: $relatedLocations ?? $finding->relatedLocations,
-            recommendation: $recommendation ?? $finding->recommendation,
+            recommendation: $recommendation ?? $finding->cycleExplanation() ?? $finding->recommendation,
             threshold: $threshold ?? $finding->threshold,
             dependencyTarget: $dependencyTarget ?? $finding->dependencyTarget,
             dependencyType: $dependencyType ?? $finding->dependencyType,

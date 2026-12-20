@@ -1,0 +1,7 @@
+--- candidate
++++ reference (mapped)
+@@ -1536,2 +1536,2 @@
+-        "violations": 9,
+-        "errors": 3,
++        "violations": 7,
++        "errors": 1,

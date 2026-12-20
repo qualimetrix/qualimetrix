@@ -1,0 +1,27 @@
+paths: [src]
+cache: { enabled: false }
+parallel: { workers: 0 }
+architecture:
+  views:
+    matched:
+      layers:
+        - name: 'billing-{context}'
+          patterns: ['App\{context}\Billing\**']
+        - name: 'orders-{context}'
+          patterns: ['App\{context}\Orders\**']
+      allow:
+        'billing-{context}':
+          - target: 'orders-{context}'
+            relations: [property_type]
+        'orders-{context}': ['billing-{context}']
+    filtered:
+      layers:
+        - name: 'billing-{context}'
+          patterns: ['App\{context}\Billing\**']
+        - name: 'orders-{context}'
+          patterns: ['App\{context}\Orders\**']
+      allow:
+        'billing-{context}':
+          - target: 'orders-{context}'
+            relations: [type_hint]
+        'orders-{context}': ['billing-{context}']

@@ -219,7 +219,7 @@ final class LayerTemplateExpansionIntegrationTest extends TestCase
                 'domain-*' => ['shared'],
                 'shared' => [],
             ],
-            'coverage-gap' => 'ignore',
+            'coverage' => 'ignore',
         ];
     }
 

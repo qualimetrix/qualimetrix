@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Tests\Analysis\Finding\Unit\Contract\Channel;
 
 use InvalidArgumentException;
+use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -309,7 +310,7 @@ final class ChannelDeclarationTest extends TestCase
         self::assertSame($base->usesProducerWarningBoundary, $run->usesProducerWarningBoundary);
         self::assertSame($base->selectionRole, $run->selectionRole);
         self::assertSame($base->judges, $run->judges);
-        self::assertSame($base->configurationError, $run->configurationError);
+        self::assertSame($base->isConfigurationError(), $run->isConfigurationError());
 
         foreach ([$run->asConfigurationError(), $run->describedAs('Another description.'), $run->withoutConfiguredWarningBoundary(), $run->selectedAs(ChannelSelectionRole::Selectable)] as $copy) {
             self::assertTrue($copy->readsRunEvidence);
@@ -317,7 +318,24 @@ final class ChannelDeclarationTest extends TestCase
             self::assertSame($run->levels, $copy->levels);
             self::assertSame($run->judges, $copy->judges);
         }
-        self::assertTrue($run->asConfigurationError()->readingRunEvidence()->configurationError);
+        self::assertTrue($run->asConfigurationError()->readingRunEvidence()->isConfigurationError());
+    }
+
+    #[Test]
+    public function itKeepsAggregateSitesDistinctFromValidatorDiagnostics(): void
+    {
+        $site = ChannelDeclaration::aggregateSite()->describedAs('Dependency site.')
+            ->selectedAs(ChannelSelectionRole::Selectable)->withoutConfiguredWarningBoundary()
+            ->readingRunEvidence()->withGates();
+        self::assertTrue($site->isAggregateSite());
+        self::assertTrue($site->readsRunEvidence);
+        self::assertSame([SymbolLevel::Class_], $site->levels);
+        self::assertFalse($site->usesProducerWarningBoundary);
+        self::assertFalse($site->isConfigurationError());
+        self::assertNull($site->direction);
+        self::assertNull($site->judges);
+        $this->expectException(LogicException::class);
+        $site->asConfigurationError();
     }
 
 }

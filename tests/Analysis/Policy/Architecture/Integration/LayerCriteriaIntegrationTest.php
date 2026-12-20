@@ -55,7 +55,7 @@ final class LayerCriteriaIntegrationTest extends TestCase
                 'suffix-repos' => ['markers'],
                 'markers' => [],
             ],
-            'coverage-gap' => 'warn',
+            'coverage' => 'warn',
         ]);
 
         $layerOf = $this->buildPerSourceLayerMap($result->findings());
@@ -102,7 +102,7 @@ final class LayerCriteriaIntegrationTest extends TestCase
                 ['name' => 'strict-repository', 'suffix' => ['Repository'], 'implements' => [self::FIXTURE_NAMESPACE . '\\Marker\\RepositoryInterface'], 'match' => 'all'],
             ],
             'allow' => ['strict-repository' => []],
-            'coverage-gap' => 'ignore',
+            'coverage' => 'ignore',
         ]);
 
         $layerSources = $this->collectSourceFqns(
@@ -141,7 +141,7 @@ final class LayerCriteriaIntegrationTest extends TestCase
                 ['name' => 'tagged', 'attributes' => [self::FIXTURE_NAMESPACE . '\\Marker\\ServiceTag']],
             ],
             'allow' => ['strict-repository' => [], 'tagged' => []],
-            'coverage-gap' => 'ignore',
+            'coverage' => 'ignore',
         ]);
 
         $layerSources = $this->collectSourceFqns(
@@ -189,7 +189,7 @@ final class LayerCriteriaIntegrationTest extends TestCase
                 'suffix-repos' => [],
                 'markers' => [],
             ],
-            'coverage-gap' => 'ignore',
+            'coverage' => 'ignore',
         ]);
         $findings = $this->filterByRule($result->findings(), LayerViolationRule::NAME);
 

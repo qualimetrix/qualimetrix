@@ -68,6 +68,8 @@ final class ChannelDeclarationFixtureDriftTest extends TestCase
                     : $expected[$key]->describedAs($declaration->description),
             );
             $actualFields = get_object_vars($declaration);
+            self::assertSame($expected[$key]->isConfigurationError(), $declaration->isConfigurationError(), $key);
+            self::assertSame($key === 'architecture.cycle-edge', $declaration->isAggregateSite(), $key);
             // The six structural columns do not encode run-evidence reach or predicates.
             unset($expectedFields['readsRunEvidence'], $actualFields['readsRunEvidence'], $expectedFields['populationGates'], $actualFields['populationGates']);
             self::assertEquals(
@@ -192,6 +194,7 @@ final class ChannelDeclarationFixtureDriftTest extends TestCase
                 'architecture.pending-layer-matched',
                 'architecture.potential-shadow',
                 'architecture.unreachable-layer',
+                'architecture.view-refinement',
             ],
             $configurationErrors,
         );
@@ -291,6 +294,7 @@ final class ChannelDeclarationFixtureDriftTest extends TestCase
         $names[] = LayerDeclarationValidator::POTENTIAL_SHADOW_DIAGNOSTIC_NAME;
         $names[] = LayerDeclarationValidator::EMPTY_TEMPLATE_DIAGNOSTIC_NAME;
         $names[] = LayerDeclarationValidator::PENDING_LAYER_MATCHED_DIAGNOSTIC_NAME;
+        $names[] = ArchitectureChannels::VIEW_REFINEMENT;
         $names[] = ArchitectureChannels::UNMATCHED_EXCLUDE_DIAGNOSTIC_NAME;
         $names[] = ArchitectureChannels::DOUBTED_ASSIGNMENT_DIAGNOSTIC_NAME;
         $names[] = ArchitectureChannels::LAYER_OVERLAP_DIAGNOSTIC_NAME;
@@ -301,6 +305,7 @@ final class ChannelDeclarationFixtureDriftTest extends TestCase
         $names[] = UnboundSuppressionOptions::UNMATCHED_RULE_LEDGER;
 
         $names[] = 'cohesion.unmatched-exclude-method';
+        $names[] = \Qualimetrix\Analysis\Evidence\CircularDependency\Edge\SiteFinding::CHANNEL;
 
         $names[] = InlineDirectivePolicyInterface::UNRESOLVED_DIRECTIVE_NAME;
         $names[] = InlineDirectivePolicyInterface::UNSUPPORTED_THRESHOLD_NAME;

@@ -8,6 +8,7 @@ use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Finding\Contract\Cycle\CycleExplanationInterface;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Finding\Contract\OccurrenceKey;
@@ -141,12 +142,59 @@ final class SuppressedFormatterTest extends TestCase
             new SuppressedFinding($finding, SuppressionMechanism::Suppression, 'src/Foo.php:3'),
         ])))['suppressed'][0];
 
+        self::assertNull($entry['view']);
         self::assertSame($finding->subject->toCanonical(), $entry['subject']);
         self::assertSame($finding->occurrenceKey?->value, $entry['occurrence']);
         self::assertNotNull($entry['occurrence']);
         self::assertNull($entry['edge']);
         self::assertSame('Debug function call detected', $entry['message']);
         self::assertSame('Remove debug statements.', $entry['recommendation']);
+    }
+
+    #[Test]
+    public function itPublishesCompleteCycleAdviceForTheSuppressedSiteOnly(): void
+    {
+        $cycle = self::createStub(CycleExplanationInterface::class);
+        $cycle->method('label')->willReturn('A -> B: 3 pairs.');
+        $cycle->method('heading')->willReturn('View roles: A, B.');
+        $cycle->method('individualAdvice')->willReturn('Expose a port.');
+        $cycle->method('sharedAdvice')->willReturn('Choose a direction.');
+        $file = RelativePath::fromString('A.php');
+        $symbol = SymbolPath::forFile($file);
+        $finding = new Finding(
+            new Location($file, 7, precise: true),
+            MetricSubject::aggregate($symbol),
+            $symbol,
+            'architecture.internal-access',
+            'architecture.internal-access',
+            'Private target',
+            Severity::Warning,
+            recommendation: $cycle,
+            occurrenceKey: OccurrenceKey::semantic('fixture', ['view' => 'roles']),
+        );
+        $data = $this->decode($this->format(new SuppressionComposition([
+            new SuppressedFinding($finding, SuppressionMechanism::Suppression, 'fixture'),
+        ])));
+
+        self::assertCount(1, $data['suppressed']);
+        $entry = $data['suppressed'][0];
+        self::assertSame('Private target', $entry['message']);
+        self::assertSame('roles', $entry['view']);
+        self::assertSame('A -> B: 3 pairs. View roles: A, B. Expose a port. Choose a direction.', $entry['recommendation']);
+        self::assertArrayNotHasKey('cycle', $entry);
+    }
+
+    #[Test]
+    public function itKeepsTheViewOfEachSuppressedOccurrence(): void
+    {
+        $project = SymbolPath::forProject();
+        $entries = [];
+        foreach (['roles', 'contexts'] as $view) {
+            $finding = new Finding(Location::none(), MetricSubject::aggregate($project), $project, 'architecture.layer-overlap', 'architecture.layer-overlap', 'Overlap', Severity::Warning, occurrenceKey: OccurrenceKey::semantic('overlap', ['view' => $view]));
+            $entries[] = new SuppressedFinding($finding, SuppressionMechanism::Suppression, 'fixture');
+        }
+        $data = $this->decode($this->format(new SuppressionComposition($entries)));
+        self::assertSame(['roles', 'contexts'], array_column($data['suppressed'], 'view'));
     }
 
     #[Test]

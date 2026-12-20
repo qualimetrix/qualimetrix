@@ -21,8 +21,6 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  * rebinding either input rebuilds all derived facts and clears context memoization.
  * Each ancestry branch includes at most 256 links; a relation beyond that limit
  * is carried as an unresolved cut rather than a complete negative answer.
- *
-  * @qmx-threshold coupling.instability 0.846155 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
  */
 final class ClassContextFactory
 {

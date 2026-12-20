@@ -28,6 +28,7 @@ final readonly class OccurrenceKey
 
     private function __construct(
         public string $value,
+        public ?string $view,
     ) {}
 
     /**
@@ -35,6 +36,8 @@ final readonly class OccurrenceKey
      * SHA-256 digest of the same material — never computed from a shorter or
      * different hash.
      *
+     * A string `view` is retained for publication as well as hashed. No caller
+     * needs to repeat it when constructing a finding or copying a verdict.
      * Numeric string names retain PHP's native conversion to integer keys.
      *
      * @param array<array-key, bool|float|int|string> $scalarEvidence
@@ -52,6 +55,14 @@ final readonly class OccurrenceKey
             }
         }
 
+        $payload = self::payload($kind, $scalarEvidence);
+        $view = $scalarEvidence['view'] ?? null;
+        return new self(substr(hash('sha256', $payload), 0, self::LENGTH), \is_string($view) ? $view : null);
+    }
+
+    /** @param array<array-key, bool|float|int|string> $scalarEvidence */
+    private static function payload(string $kind, array $scalarEvidence): string
+    {
         $framed = [];
         $names = [];
         $invalidName = false;
@@ -61,11 +72,9 @@ final readonly class OccurrenceKey
             $invalidName = $invalidName || !SourceBytes::isUtf8((string) $name);
         }
 
-        $payload = json_encode(
+        return json_encode(
             ['kind' => SourceBytes::framed($kind), 'evidence' => $invalidName ? ['%' => $names] : $framed],
             \JSON_THROW_ON_ERROR | \JSON_PRESERVE_ZERO_FRACTION | \JSON_UNESCAPED_SLASHES,
         );
-
-        return new self(substr(hash('sha256', $payload), 0, self::LENGTH));
     }
 }

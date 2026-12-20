@@ -26,7 +26,10 @@ use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
 use Qualimetrix\Reporting\Contract\Formatting\GroupBy;
+use Qualimetrix\Reporting\Contract\Formatting\ReportRunFacts;
 use Qualimetrix\Reporting\Contract\Report\Report;
+use Qualimetrix\Reporting\Contract\Report\ReportHealth;
+use Qualimetrix\Reporting\Coverage\ReportCoverage;
 use Qualimetrix\Reporting\DrillDown\FindingFilter;
 use Qualimetrix\Reporting\DrillDown\OutOfScopeFindings;
 use Qualimetrix\Reporting\Formatter\Detail\DetailedFindingRenderer;
@@ -86,6 +89,39 @@ final class SummaryFormatterTest extends TestCase
         $verbose = $this->formatter->format($report, (new FormatterContext(useColor: false, verbose: true))->withDetail(true))->body;
         self::assertStringContainsString('fixture.rule / fixture.channel (project), gate published: The fixture value is absent.', $verbose);
         self::assertStringContainsString('examples: project:fixture', $verbose);
+        self::assertStringNotContainsString('metrics not collected', $compact);
+
+        $reduced = $report->withHealth(new ReportHealth(metricsNotCollectedReason: 'only architecture rules were selected'));
+        $empty = $this->formatter->format($reduced, $this->plainContext)->body;
+        self::assertSame(1, substr_count($empty, 'metrics not collected: only architecture rules were selected'));
+        self::assertStringContainsString('project: 0 judged, 1 not judged', $empty);
+        self::assertStringContainsString('No violations found.', $empty);
+    }
+
+    #[Test]
+    public function itKeepsDetailDebtAndLayerHintsWithoutMetrics(): void
+    {
+        self::assertFalse($this->formatter->needsMetrics());
+        $finding = self::finding(new Location(RelativePath::fromString('src/A.php'), 1), SymbolPath::forClass('Shop', 'A'), 'architecture.coverage-gap', 'architecture.coverage-gap', 'Missing layer', Severity::Warning);
+        $report = new Report(
+            fileNamespaces: FileNamespaceIndex::fromRepository(null),
+            findings: [$finding],
+            filesAnalyzed: 1,
+            filesSkipped: 0,
+            duration: 0,
+            coverage: new ReportCoverage(1, 1, 0, 0),
+            health: new ReportHealth(techDebtMinutes: 15, metricsNotCollectedReason: 'only architecture rules were selected'),
+        );
+        $context = new FormatterContext(useColor: false, run: new ReportRunFacts(hasDeclaredLayers: true), detailLimit: 0);
+        $body = $this->formatter->format($report, $context)->body;
+
+        self::assertSame(1, substr_count($body, 'metrics not collected: only architecture rules were selected'));
+        self::assertStringContainsString('Analysis complete', $body);
+        self::assertStringContainsString('1 violation (1 warning) | Tech debt: 15min', $body);
+        self::assertStringContainsString('debug:layer-assignment', $body);
+        self::assertStringContainsString('Missing layer', $body);
+        self::assertStringNotContainsString('min/kLOC', $body);
+        self::assertStringNotContainsString('Top issues', $body);
     }
 
     #[Test]
@@ -345,7 +381,7 @@ final class SummaryFormatterTest extends TestCase
             ],
         );
 
-        $context = new FormatterContext(useColor: false, scopedReporting: true, terminalWidth: 120);
+        $context = new FormatterContext(useColor: false, run: new ReportRunFacts(scopedReporting: true, hasDeclaredLayers: true), terminalWidth: 120);
         $output = $this->formatter->format($report, $context)->body;
 
         // Header annotated with scoped label
@@ -806,7 +842,7 @@ final class SummaryFormatterTest extends TestCase
     {
         $report = $this->createReport(findings: [], filesAnalyzed: 5, duration: 0.5);
 
-        $context = new FormatterContext(useColor: false, scopedReporting: true, terminalWidth: 120);
+        $context = new FormatterContext(useColor: false, run: new ReportRunFacts(scopedReporting: true, hasDeclaredLayers: true), terminalWidth: 120);
         $output = $this->formatter->format($report, $context)->body;
 
         self::assertStringContainsString('scoped analysis', $output);
@@ -1145,10 +1181,10 @@ final class SummaryFormatterTest extends TestCase
             filesSkipped: 0,
             duration: 1.0,
             metrics: $metrics,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: [
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([
                 'overall' => new HealthScore('overall', 72.0, 'Fair', 50.0, 30.0, HealthCoverage::notApplicable('fixture: this test is not about coverage')),
                 'complexity' => new HealthScore('complexity', 85.0, 'Excellent', 50.0, 25.0, HealthCoverage::notApplicable('fixture: this test is not about coverage')),
-            ]),
+            ], [], [])),
         );
 
         $context = new FormatterContext(useColor: false, namespace: \Qualimetrix\Tests\Core\Unit\Pattern\NamespacePatternStub::subtree('App\Service'), terminalWidth: 120);
@@ -1200,16 +1236,16 @@ final class SummaryFormatterTest extends TestCase
             filesSkipped: 0,
             duration: 1.0,
             metrics: $metrics,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: [
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([
                 'overall' => new HealthScore('overall', 72.0, 'Fair', 50.0, 30.0, HealthCoverage::notApplicable('fixture: this test is not about coverage')),
-            ], worstClasses: [new WorstOffender(
+            ], [], [new WorstOffender(
                 $subject,
                 42.0,
                 'Poor',
                 'carried reason',
                 new WorstOffenderEvidence(2, 0, ['size.method-count' => 32], ['complexity' => 20.0, 'cohesion' => 15.0]),
                 [50.0, 30.0],
-            )]),
+            )])),
         );
 
         $context = new FormatterContext(useColor: false, namespace: \Qualimetrix\Tests\Core\Unit\Pattern\NamespacePatternStub::subtree('App\Service'), terminalWidth: 120);
@@ -1235,9 +1271,9 @@ final class SummaryFormatterTest extends TestCase
             filesSkipped: 0,
             duration: 1.0,
             metrics: $metrics,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: [
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([
                 'overall' => new HealthScore('overall', 72.0, 'Fair', 50.0, 30.0, HealthCoverage::notApplicable('fixture: this test is not about coverage')),
-            ]),
+            ], [], [])),
         );
 
         $context = new FormatterContext(useColor: false, namespace: \Qualimetrix\Tests\Core\Unit\Pattern\NamespacePatternStub::subtree('App\NonExistent'), terminalWidth: 120);
@@ -1375,7 +1411,7 @@ final class SummaryFormatterTest extends TestCase
             filesSkipped: $report->filesSkipped,
             duration: $report->duration,
             outOfScope: OutOfScopeFindings::between($report->findings, $selected),
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: $report->healthScores, worstNamespaces: $report->worstNamespaces, worstClasses: $report->worstClasses, techDebtMinutes: $report->techDebtMinutes),
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary($report->healthScores, $report->worstNamespaces, $report->worstClasses), techDebtMinutes: $report->techDebtMinutes),
         );
     }
 
@@ -1411,7 +1447,7 @@ final class SummaryFormatterTest extends TestCase
             filesAnalyzed: $filesAnalyzed,
             filesSkipped: 0,
             duration: $duration,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: $healthScores, worstNamespaces: $worstNamespaces, worstClasses: $worstClasses, techDebtMinutes: $techDebtMinutes),
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary($healthScores, $worstNamespaces, $worstClasses), techDebtMinutes: $techDebtMinutes),
         );
     }
 
@@ -1457,9 +1493,9 @@ final class SummaryFormatterTest extends TestCase
             filesSkipped: 0,
             duration: 0.0,
             computedMetricEvaluation: $summary,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: [
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([
                 'overall' => new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Score\HealthScore('overall', 0.0, 'Critical', 50.0, 25.0, \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Score\HealthCoverage::notApplicable('composes dimensions')),
-            ]),
+            ], [], [])),
         );
         $alongside = $this->formatter->format($withScores, new FormatterContext(useColor: false))->body;
         self::assertStringContainsString('missing keys [missing.input] for 2 subject(s)', $alongside);

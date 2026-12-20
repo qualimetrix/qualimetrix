@@ -1,0 +1,12 @@
+paths: [src]
+cache: { enabled: false }
+parallel: { workers: 0 }
+architecture:
+  coverage: ignore
+  layers:
+    - name: "subject-{ctx}"
+      patterns: ['App\{ctx}\**']
+  allow:
+    'subject-*':
+      - target: 'subject-*'
+        allow_cross_instance: true

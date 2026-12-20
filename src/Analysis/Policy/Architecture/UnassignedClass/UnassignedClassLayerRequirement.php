@@ -23,7 +23,8 @@ final readonly class UnassignedClassLayerRequirement implements UnassignedClassL
             return;
         }
         $layers = $configuration->document->get('architecture', 'layers');
-        if ($layers !== null && $layers->plain() !== []) {
+        $views = $configuration->document->get('architecture', 'views');
+        if (($layers !== null && $layers->plain() !== []) || ($views !== null && $views->plain() !== [])) {
             return;
         }
 

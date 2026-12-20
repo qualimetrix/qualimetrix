@@ -106,11 +106,11 @@ final readonly class RuleEnablement
             if ($this->runs($producer)) {
                 continue;
             }
-            $cause = array_find($decisions, static fn(EnablementDecision $decision): bool => !$decision->live()) ?? $decisions[0];
-            $reason = $cause->live() ? 'filtered' : 'disabled';
-            [$statement, $writer] = $reason === 'filtered'
+            $filtered = array_any($decisions, static fn(EnablementDecision $decision): bool => $decision->live());
+            $reason = $filtered ? 'filtered' : 'disabled';
+            [$statement, $writer] = $filtered
                 ? SelectionCauses::filter($this->filter)
-                : SelectionCauses::authoredCell($cause);
+                : SelectionCauses::authoredCell($decisions[0]);
             $layer = $writer?->origin->describe() ?? 'default';
             $records[] = new SelectionRecord($producer, $reason, $statement, $layer);
         }

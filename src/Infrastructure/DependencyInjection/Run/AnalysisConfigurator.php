@@ -17,8 +17,6 @@ use Qualimetrix\Analysis\Finding\Contract\RulePublicationInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\InlineDirectivePolicyInterface;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\ThresholdDirectiveAuditInterface;
-use Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestReaderInterface;
-use Qualimetrix\Analysis\Run\Configuration\ProjectScopeCoverage;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessorInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\StrategySelectorInterface;
@@ -26,6 +24,7 @@ use Qualimetrix\Analysis\Run\Contract\DirectiveAudit\DirectiveAuditInterface;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface;
 use Qualimetrix\Analysis\Run\Contract\Progress\ProgressReporterInterface;
+use Qualimetrix\Analysis\Run\Measurement\CollectionDemandResolver;
 use Qualimetrix\Analysis\Run\Measurement\RunMeasurement;
 use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
 use Qualimetrix\Core\Ast\FileParserInterface;
@@ -144,19 +143,18 @@ final class AnalysisConfigurator implements ContainerConfiguratorInterface
 
     private function registerAnalysisPipeline(ContainerBuilder $container): void
     {
-        // One instance answers the scope question: the run configuration
-        // resolver stamps its answer onto every RunConfiguration, and the
-        // console derives its incomplete-scope warning from the same answer.
-        $container->register(ProjectScopeCoverage::class)
-            ->setArgument('$composerReader', new Reference(ComposerManifestReaderInterface::class))
-            ->setPublic(true);
-
         $computedMetricEvaluation = 'Qualimetrix\\Analysis\\Evidence\\ComputedMetrics\\Contract\\Evaluation\\ComputedMetricEvaluatorInterface';
+        $computedMetricCatalog = 'Qualimetrix\\Analysis\\Evidence\\ComputedMetrics\\Contract\\Definition\\ComputedMetricDefinitionCatalogInterface';
         $container->register(RunMeasurement::class)
             ->setArguments([
                 new Reference(MetricRepositoryFactoryInterface::class),
                 new Reference(MeasurementAggregationInterface::class),
                 new Reference($computedMetricEvaluation),
+            ]);
+        $container->register(CollectionDemandResolver::class)
+            ->setArguments([
+                new Reference(RuleConfigurationInterface::class),
+                new Reference($computedMetricCatalog),
             ]);
 
         // AnalysisPipeline owns the complete phase order while every capability
@@ -181,6 +179,7 @@ final class AnalysisConfigurator implements ContainerConfiguratorInterface
                 new Reference(RuleExecutionInterface::class),
                 new Reference(RulePublicationInterface::class),
                 new Reference(self::INLINE_DIRECTIVE_RUN),
+                new Reference(CollectionDemandResolver::class),
                 new Reference(DelegatingLogger::class),
             ])
             ->setPublic(true);

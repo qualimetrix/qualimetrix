@@ -407,6 +407,8 @@ final class ChannelEmissionStaticGuardTest extends TestCase
         return [
             'src/Analysis/Evidence/CircularDependency/CycleFinding.php' =>
                 'CircularDependencyRule delegates its prepared cycle message and occurrence projection here; CircularDependencyRuleTest pins the emitted channel and identity.',
+            'src/Analysis/Evidence/CircularDependency/Edge/SiteFinding.php' =>
+                'CircularDependencyRule delegates individual site projection here; AcceptedCyclesTest pins the channel and retained identities across component merges.',
             'src/Analysis/Evidence/Coupling/UnmatchedFramework/UnmatchedFrameworkFinding.php' =>
                 'UnmatchedFrameworkNamespaceRule delegates its unbound selector finding here; its owning test pins the channel and selector occurrence.',
             'src/Analysis/Evidence/Cohesion/LcomExcludedMethods.php' =>
@@ -420,8 +422,10 @@ final class ChannelEmissionStaticGuardTest extends TestCase
             'src/Analysis/Evidence/ComputedMetrics/Finding/ComputedMetricFindingBuilder.php' =>
                 'ComputedMetricRule delegates construction to this builder, and a computed channel is named by'
                 . ' user configuration rather than by a constant this resolver could read.',
-            'src/Analysis/Policy/Architecture/LayerViolation/LayerViolationFinding.php' =>
-                'LayerViolationRule delegates to this value object.',
+            'src/Analysis/Policy/Architecture/LayerEdge/LayerEdgeFinding.php' =>
+                'LayerViolationRule, InternalAccessRule and GroupCycleRule share physical dependency finding construction.',
+            'src/Analysis/Policy/Architecture/LayerDeclaration/ViewRefinementDiagnostic.php' =>
+                'LayerDeclarationValidator judges containment between prepared views.',
             'src/Analysis/Policy/Architecture/UnassignedClass/UnassignedClassSummary.php' =>
                 'UnassignedClassRule delegates to this summary.',
             'src/Analysis/Policy/Architecture/LayerDeclaration/UnmatchedExcludeDiagnostic.php' =>

@@ -29,7 +29,7 @@ final class WildcardSelfAllowDetectorTest extends TestCase
     public function itEmitsNoWarningForAnEmptyEntryList(): void
     {
         $warnings = [];
-        $this->detector->detect([], $warnings);
+        $this->detector->detect('architecture.allow', [], $warnings);
 
         self::assertSame([], $warnings);
     }
@@ -40,6 +40,7 @@ final class WildcardSelfAllowDetectorTest extends TestCase
         $warnings = [];
 
         $this->detector->detect(
+            'architecture.allow',
             [
                 new AllowListEntry(
                     LayerSelector::glob('domain-*'),
@@ -59,6 +60,7 @@ final class WildcardSelfAllowDetectorTest extends TestCase
         $warnings = [];
 
         $this->detector->detect(
+            'architecture.allow',
             [
                 new AllowListEntry(
                     LayerSelector::glob('domain-*'),
@@ -82,6 +84,7 @@ final class WildcardSelfAllowDetectorTest extends TestCase
         $warnings = [];
 
         $this->detector->detect(
+            'architecture.allow',
             [
                 new AllowListEntry(
                     LayerSelector::exact('controller'),
@@ -100,6 +103,7 @@ final class WildcardSelfAllowDetectorTest extends TestCase
         $warnings = [];
 
         $this->detector->detect(
+            'architecture.allow',
             [
                 new AllowListEntry(
                     LayerSelector::glob('domain-*'),
@@ -118,6 +122,7 @@ final class WildcardSelfAllowDetectorTest extends TestCase
         $warnings = [];
 
         $this->detector->detect(
+            'architecture.allow',
             [
                 new AllowListEntry(
                     LayerSelector::exact('controller'),
@@ -138,6 +143,7 @@ final class WildcardSelfAllowDetectorTest extends TestCase
         $warnings = [];
 
         $this->detector->detect(
+            'architecture.allow',
             [
                 new AllowListEntry(
                     LayerSelector::glob('domain-a*'),
@@ -158,6 +164,7 @@ final class WildcardSelfAllowDetectorTest extends TestCase
         $warnings = [];
 
         $this->detector->detect(
+            'architecture.allow',
             [
                 new AllowListEntry(
                     LayerSelectorParser::parse('domain-{m}'),
@@ -176,6 +183,7 @@ final class WildcardSelfAllowDetectorTest extends TestCase
         $warnings = [];
 
         $this->detector->detect(
+            'architecture.allow',
             [
                 new AllowListEntry(
                     LayerSelector::glob('domain-*'),
@@ -202,6 +210,7 @@ final class WildcardSelfAllowDetectorTest extends TestCase
         $warnings = [];
 
         $this->detector->detect(
+            'architecture.allow',
             [
                 new AllowListEntry(
                     LayerSelector::glob('domain-*'),
@@ -227,6 +236,7 @@ final class WildcardSelfAllowDetectorTest extends TestCase
         $warnings = [];
 
         $this->detector->detect(
+            'architecture.allow',
             [
                 new AllowListEntry(
                     LayerSelector::glob('domain-*'),

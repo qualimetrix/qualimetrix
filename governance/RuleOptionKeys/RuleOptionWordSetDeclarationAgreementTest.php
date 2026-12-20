@@ -16,6 +16,8 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionShape;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\OptionForms\RuleOptionShapeMatcher;
+use Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleOptions;
+use Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessOptions;
 use Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationOptions;
 use Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassMode;
 use Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassOptions;
@@ -251,6 +253,20 @@ final class RuleOptionWordSetDeclarationAgreementTest extends TestCase
             'mode',
             static fn(string $word): array => ['mode' => $word],
             UnassignedClassMode::class,
+        ];
+
+        yield 'architecture.group-cycle severity' => [
+            GroupCycleOptions::class,
+            'severity',
+            static fn(string $word): array => ['severity' => $word],
+            Severity::class,
+        ];
+
+        yield 'architecture.internal-access severity' => [
+            InternalAccessOptions::class,
+            'severity',
+            static fn(string $word): array => ['severity' => $word],
+            Severity::class,
         ];
 
         yield 'architecture.layer-violation severity' => [

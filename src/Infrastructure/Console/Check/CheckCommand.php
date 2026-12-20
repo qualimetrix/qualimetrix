@@ -9,6 +9,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\RetiredSuppressionOptions;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface;
+use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
 use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Infrastructure\Console\CheckScope\CheckScopeResolver;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandDefinition\FilteredInputDefinition;
@@ -187,7 +188,7 @@ final class CheckCommand extends Command
         $findingConfiguration = $resolved->findingConfiguration;
         $findingExclusions = $resolved->findingExclusions;
         $outputFormat = $resolved->outputFormat;
-        $response->bindFormat($outputFormat);
+        $requirement = $response->bindFormat($outputFormat) ? MetricRequirement::Required : MetricRequirement::Optional;
         $exitPolicy = $this->configurationInputAdapter->exitPolicy($document);
 
         // Configure runtime using resolved config
@@ -220,7 +221,7 @@ final class CheckCommand extends Command
         $scopedRunConfiguration = $runConfiguration->withProjectScope($resolvedScope->measurement)
             ->withNamespaceSuppressionValues(array_map(static fn($pattern) => $pattern->definition, $projectionOptions->exclusions->suppressNamespaces));
         return $response->run(
-            fn() => $this->runAnalysis($scopedRunConfiguration),
+            fn(RunConfiguration $configuration) => $this->analyzer->analyze($configuration, $requirement),
             $resolvedScope,
             $projectionOptions,
             $scopedRunConfiguration,
@@ -258,14 +259,6 @@ final class CheckCommand extends Command
         }
 
         $this->runTargetSession->targets()->claim($inputFileReadAs);
-    }
-
-    /**
-     * Runs the analysis on specified paths.
-     */
-    private function runAnalysis(RunConfiguration $configuration): \Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult
-    {
-        return $this->analyzer->analyze($configuration);
     }
 
     /**

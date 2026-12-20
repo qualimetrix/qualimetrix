@@ -9,6 +9,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\DerivedCollectorInterface
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricCollectorInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\ParallelSafeCollectorInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleDefinitionInterface;
+use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use RuntimeException;
 
 /**
@@ -31,6 +32,7 @@ final readonly class WorkerComposition
         public string $dependencyTraversalParticipantClass,
         public array $derivedCollectorClasses = [],
         public array $ruleClasses = [],
+        public CollectionMode $mode = CollectionMode::Full,
     ) {}
 
     public function assertInstantiable(): void

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Evidence\Measurement\Unit\Aggregation;
 
+use Closure;
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
@@ -22,6 +23,8 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricDefinition;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricReach;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\NamespaceMetricProviderInterface;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionCheckInterface;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionOwner;
 use Qualimetrix\Analysis\Evidence\Measurement\FileMeasurement\CompositeCollector;
 use Qualimetrix\Analysis\Evidence\Measurement\Repository\InMemoryMetricRepository;
 use Qualimetrix\Core\Profiler\Contract\ProfilerInterface;
@@ -30,6 +33,35 @@ use Qualimetrix\Core\Symbol\SymbolLevel;
 #[CoversClass(MeasurementAggregationService::class)]
 final class MeasurementAggregationServiceTest extends TestCase
 {
+    #[Test]
+    public function itRejectsDamagedRfcEvidenceBeforeAnyCohesionRetry(): void
+    {
+        $checks = [];
+        foreach (TraitCompositionOwner::cases() as $owner) {
+            $check = self::createStubForIntersectionOfInterfaces([GlobalContextCollectorInterface::class, TraitCompositionCheckInterface::class]);
+            $check->method('getName')->willReturn($owner->value);
+            $check->method('owner')->willReturn($owner);
+            $check->method('prepareCompositionCheck')->willReturnCallback(static function () use ($owner): Closure {
+                if ($owner === TraitCompositionOwner::Rfc) {
+                    throw new LogicException('Incomplete RFC payload');
+                }
+
+                return static function (): void {
+                    self::fail('A source refusal would hide the damaged payload');
+                };
+            });
+            $checks[] = $check;
+        }
+        $service = new MeasurementAggregationService(
+            $checks,
+            new CompositeCollector([], new DeclarationRegistrarFactory()),
+            self::createStub(ProfilerInterface::class),
+        );
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Incomplete RFC payload');
+        $service->completeDeclarations(new InMemoryMetricRepository(), self::createStub(DependencyGraphInterface::class));
+    }
+
     #[Test]
     public function itPublishesEveryDirectPopulationLevelAndRetainsProviderMetadataInTheCatalog(): void
     {

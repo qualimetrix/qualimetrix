@@ -134,10 +134,11 @@ Creates a unified Symfony DI ContainerBuilder without parameters. Delegates conf
 - `CouplingConfigurator` — the same exact collector/rule registration for
   Coupling, plus internal `CouplingAnalysis` state and the public
   `CouplingConfiguratorInterface` alias
-- `ArchitectureConfigurator` — declared-layer policy contracts and rule
+- `ArchitectureConfigurator` — declared-layer policy contracts and rules, including the independent group-cycle producer. The shared evidence collector resolves each producer's options for the current run.
 - `CircularDependencyConfigurator` — SCC evidence preparation and rule
 - `DuplicationConfigurator` — internal Duplication detector/provider wiring and capability-owned rule registration; the detector is autoconfigured as a Run-owned FileSet participant
-- `AnalysisConfigurator` — Run pipeline, discovery, collection, and strategies
+- `DiscoveryConfigurator` — project scope coverage, filesystem roster and generated-file filtering
+- `AnalysisConfigurator` — Run pipeline, measurement demand, collection and strategy selection
 - `OutputConfigurator` — formatters, GraphProjection, and exact composition for Reporting finding projection, Inline annotation suppression, and the Git query adapter
 
 `Registration/EvidenceRegistration` supplies fresh loader and collector/rule
@@ -193,6 +194,8 @@ receive that contract through autowiring; inline compiler wiring and worker
 bootstrap supply the same interpretation. `OutputConfigurator` composes one
 `ChannelFileScope` from declared capability channels and supplies it to Reporting.
 It also wires the held `BaselineDocumentReader` separately from semantic loading.
+`BaselineGenerateCommand` refuses an incomplete group-cycle measurement with
+exit 4 before replacing any destination, including when `--force` is present.
 
 **RuleOptionsCompilerPass:**
 - Prepares producer-specific options for Finding's private executable rules
@@ -217,6 +220,9 @@ remain independent because configuration is keyed by producer rule name.
 - Maintains the metadata boundary without exposing executable rule instances
 
 **ChannelDeclarationCompilerPass:**
+- Accepts aggregate sites only beside their producer's primary project
+  magnitude. Their channel names must be distinct from all producers.
+  Remediation is charged once to the aggregate; its sites add zero minutes.
 - Builds Finding's channel-declaration registry in one walk over the container's
   definitions, rules and configuration validators interleaved in registration order
 - Directive-name suggestions order candidates by edit distance, then channel code;
@@ -255,6 +261,11 @@ remain independent because configuration is keyed by producer rule name.
 - Injects into `ConfigurationPipeline` in priority order
 
 **ParallelCollectorClassesCompilerPass:**
+
+`FileProcessingTaskFactory` selects the two registered composition sources
+for declaration runs. The probe and every task carry the same `WorkerComposition`,
+including its collection mode. The processor cache distinguishes modes even
+when the registered source classes coincide.
 - Collects base-collector, derived-collector, and rule class names
 - Supplies the exact class lists used to reconstruct parallel workers
 
@@ -346,7 +357,9 @@ Factory with runtime configuration awareness.
   resolvers, resets/replaces their local state, then passes RunConfiguration to
   the analysis pipeline
 - `LayerAssignmentCommand` delegates collected-state reconstruction to the
-  internal Console `LayerAssignmentResolver`
+  internal Console `LayerAssignmentResolver`. Both presenters receive the
+  declaration producer's activity separately so a live edge check cannot
+  make a disabled shadow diagnostic appear reportable.
 - Lazy rules are created with correct options
 
 ---

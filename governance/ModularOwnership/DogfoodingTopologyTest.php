@@ -9,11 +9,11 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Contract\Pipeline\ConfigurationResolutionRequest;
 use Qualimetrix\Analysis\Configuration\Pipeline\ConfigurationPipeline;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
+use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
@@ -125,7 +125,7 @@ final class DogfoodingTopologyTest extends TestCase
         return $entry instanceof LayerDefinition ? $entry->name : $entry->nameTemplate;
     }
 
-    private function resolveFqcn(ArchitectureConfiguration $architecture, string $fqcn): ?string
+    private function resolveFqcn(ViewDefinition $architecture, string $fqcn): ?string
     {
         $separator = strrpos($fqcn, '\\');
         self::assertNotFalse($separator);
@@ -170,7 +170,7 @@ final class DogfoodingTopologyTest extends TestCase
         return null;
     }
 
-    private function loadProjectArchitecture(): ArchitectureConfiguration
+    private function loadProjectArchitecture(): ViewDefinition
     {
         $repoRoot = ModularArchitectureManifest::repositoryRoot();
         $pipeline = (new \Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory())->create()
@@ -181,7 +181,7 @@ final class DogfoodingTopologyTest extends TestCase
 
         return (new ArchitectureConfigurationFactory())
             ->fromResolved($document->resolved())
-            ->configuration;
+            ->views->get('default');
     }
 
     private function enforcementSummaryCount(string $metric): int

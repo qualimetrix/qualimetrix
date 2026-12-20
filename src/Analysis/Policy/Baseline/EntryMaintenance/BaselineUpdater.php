@@ -89,9 +89,10 @@ final readonly class BaselineUpdater
     public function update(Baseline $baseline, array $measured, RunCoverage $coverage, array $ruleGaps): BaselineUpdateResult
     {
         $groups = self::groupByIdentity($measured);
-        $judgement = (new BaselineCeilingStage($baseline, $this->declarations, $coverage, $ruleGaps))->judgeAll($measured);
+        $ceiling = new BaselineCeilingStage($baseline, $this->declarations, $coverage, $ruleGaps);
+        $judgement = $ceiling->judgeAll($measured);
         $entries = $outcomes = [];
-        $tightening = new BaselineEntryTightening($this->declarations);
+        $tightening = new BaselineEntryTightening($this->declarations, $ceiling, $coverage->subjectCoverage);
         foreach ($baseline->entries as $entry) {
             [$written, $outcome] = $tightening->tighten($entry, $groups[$entry->identity->key()] ?? null, $judgement);
             $entries[] = $written;
@@ -122,9 +123,10 @@ final readonly class BaselineUpdater
             return new BaselineUpdateResult($baseline, [], false, writeRefusal: BaselineUpdateRefusalReason::RecordedPathsDiffer);
         }
         $groups = self::groupByIdentity($measured);
-        $judgement = (new BaselineCeilingStage($baseline, $this->declarations, $coverage, $ruleGaps))->judgeAll($measured);
+        $ceiling = new BaselineCeilingStage($baseline, $this->declarations, $coverage, $ruleGaps);
+        $judgement = $ceiling->judgeAll($measured);
         $entries = $outcomes = [];
-        $tightening = new BaselineEntryTightening($this->declarations);
+        $tightening = new BaselineEntryTightening($this->declarations, $ceiling, $coverage->subjectCoverage);
         $refusal = null;
         $capture = new GroupCapture($this->declarations);
         foreach ($baseline->entries as $entry) {
@@ -155,25 +157,36 @@ final readonly class BaselineUpdater
         BaselineEntryTightening $tightening,
         GroupCapture $capture,
     ): array {
-        $reason = $judgement->reasonFor($entry->identity);
-        if ($reason === 'metadata-unknown' || $reason === 'analysis-incomplete'
-            || (!$baseline->exclusions->equals($coverage->exclusions) && $reason === 'producer-not-measured')) {
-            return [$entry, BaselineEntryUpdateOutcome::notCompared($entry->identity, $reason), BaselineUpdateRefusalReason::ComparisonMetadataUnknown];
+        $changed = !$baseline->exclusions->equals($coverage->exclusions);
+        if ($changed && $tightening->hasEvidenceGap($entry)) {
+            return [$entry, BaselineEntryUpdateOutcome::notCompared($entry->identity, 'analysis-incomplete'), BaselineUpdateRefusalReason::ComparisonMetadataUnknown];
         }
-        if ($group === null && !$baseline->exclusions->equals($coverage->exclusions)) {
-            if (ExclusionRemovedPopulation::proves($entry, $baseline, $coverage)) {
-                return [null, BaselineEntryUpdateOutcome::removed($entry), null];
-            }
-            $refusal = BaselineUpdateRefusalReason::RequiredGroupUnavailable;
-
-            return [$entry, BaselineEntryUpdateOutcome::refused($entry->identity, $refusal), $refusal];
+        // A visible edge can pass the ceiling while tightening its count still needs whole-run evidence.
+        [$written, $outcome] = $tightening->tighten($entry, $group, $judgement);
+        $reason = $outcome->reasonCode;
+        if (\in_array($reason, ['metadata-unknown', 'analysis-incomplete'], true)
+            || ($changed && $reason === 'producer-not-measured')) {
+            return [$entry, $outcome, BaselineUpdateRefusalReason::ComparisonMetadataUnknown];
+        }
+        if ($group === null && $changed) {
+            return self::missingGroup($entry, $baseline, $coverage);
         }
         if ($reason === 'exclusions-differ') {
             return self::recaptureEntry($entry, $group, $capture);
         }
-        [$written, $outcome] = $tightening->tighten($entry, $group, $judgement);
 
         return [$written, $outcome, null];
+    }
+
+    /** @return array{?BaselineEntry, BaselineEntryUpdateOutcome, ?BaselineUpdateRefusalReason} */
+    private static function missingGroup(BaselineEntry $entry, Baseline $baseline, RunCoverage $coverage): array
+    {
+        if (ExclusionRemovedPopulation::proves($entry, $baseline, $coverage)) {
+            return [null, BaselineEntryUpdateOutcome::removed($entry), null];
+        }
+        $refusal = BaselineUpdateRefusalReason::RequiredGroupUnavailable;
+
+        return [$entry, BaselineEntryUpdateOutcome::refused($entry->identity, $refusal), $refusal];
     }
 
     /**

@@ -85,6 +85,25 @@ final class CheckCommandTest extends TestCase
     }
 
     #[Test]
+    public function itRefusesInvalidTraitConsumersInDeclarationOrderRegardlessOfCalls(): void
+    {
+        file_put_contents($this->tempDir . '/02.php', '<?php enum A { use T { x as y; } }');
+        file_put_contents($this->tempDir . '/03.php', '<?php trait T {} enum B { use T { x as y; } }');
+        foreach (['', 'B::ping();'] as $body) {
+            file_put_contents($this->tempDir . '/01.php', '<?php class Caller { function f() { ' . $body . ' } }');
+            $tester = $this->createCommandTester();
+            $tester->execute(['paths' => [$this->tempDir], '--format' => 'json', '--no-cache' => true, '--workers' => '0', '--only-rule' => ['code-smell.goto']]);
+            self::assertSame(4, $tester->getStatusCode(), $tester->getDisplay());
+            $report = json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
+            self::assertSame(1, $report['summary']['filesAnalyzed']);
+            self::assertSame(
+                ['A: Unknown trait alias method x', 'B: Unknown trait alias method x'],
+                array_column($report['coverage']['failures'], 'message'),
+            );
+        }
+    }
+
+    #[Test]
     public function itRefusesAnAmbiguousClassSelectionWithBothDeclarations(): void
     {
         file_put_contents($this->tempDir . '/First.php', '<?php class Repeated {}');

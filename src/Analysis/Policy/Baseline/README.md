@@ -1,5 +1,10 @@
 # Baseline Policy
 
+Layer-policy occurrences include the view name, even `default`. Keep the
+stored format: no separate view key is needed. A different view never spends
+another view's ceiling. A rename retires the previous occurrence; re-adopt
+reviewed entries. Two shorthand documents still share `default`.
+
 ## Overview
 
 The Baseline policy owns versioned snapshots of accepted findings, their
@@ -151,9 +156,12 @@ rejoin and Git scope. That
 position is what gives the run a single measured set: suppression is per line while an
 identity spans a file or a class, so a baseline placed first would judge *n* findings
 where capture recorded *n−1*. A consequence worth stating: a hand-written `@qmx-ignore`
-now outranks a generated entry, and an excluded finding is neither captured nor judged —
-except on `architecture.*` channels, which `suppress_namespaces` does not apply to at all
-and which therefore reach the baseline even inside an excluded namespace.
+now outranks a generated entry, and an excluded finding is neither captured nor judged.
+`architecture.layer-violation`, `architecture.internal-access` and
+`architecture.group-cycle` follow the source declaration's namespace. Excluding
+only the target namespace leaves the edge visible. `ChannelFileScope` exempts
+project-scoped channels such as `architecture.circular-dependency` from global
+path and namespace filters.
 
 Two kinds of group never become an entry: one on a channel no rule declares, and a
 `magnitude` group where some member reports no finite number. Both are the fail-safe
@@ -316,6 +324,13 @@ projection; narrow run-dependent channels can therefore become not-compared.
 The ordinary guard also applies to `--accept-new`; `--force` bypasses only that
 guard, never acceptance coverage.
 
+Uncertain group assignments can hide return paths even when file collection
+completed. A group-cycle evidence gap prevents absence proofs and smaller
+counts across views, including suppress mode. The same safeguard applies
+to unused directives in files with affected sites. Positive evidence still
+establishes breaches. Generation refuses incomplete cycle evidence even
+with `--force`; exclusion recapture cannot drop affected entries.
+
 `RunCoverage` uses the measured subject index for analyzed paths and memoizes
 exact file and directory answers. The first distinct file lookup remains exact;
 repeated PHP lookups inside the Composer denominator share one complete snapshot
@@ -323,6 +338,14 @@ and path set. Incomplete/unknown inventories, paths outside the denominator and
 built-in omitted directory floors retain exact metadata queries.
 
 ### `BaselineUpdater` — direction-aware monotonic tightening
+
+For a run-dependent edge, a measured source can establish presence while
+the omitted targets still affect multiplicity. Tightening a lower count
+requires coverage of the whole recorded region, including in suppress mode.
+Recording exclusions uses this same proof before publication: an exclusion
+change alone permits recapture, while unknown metadata blocks the write.
+`baseline:explain` takes the view from the current group when available.
+Stored occurrence keys alone cannot identify a view by name.
 
 Ordinary update only tightens existing accepted groups. It preserves recorded
 scope, exclusions, inert payload and modes. Equal acceptance is `unchanged`;
@@ -438,8 +461,8 @@ owns.
     "declaration:class:App\\Widget@src/Widget.php": [
       {"channel":"code-smell.unused-private","magnitudes":[3,3,3]}
     ],
-    "class:App\\Web\\Controller": [
-      {"channel":"architecture.layer-violation","edge":{"target":"class:App\\Db\\Connection","type":"new"},"count":1}
+    "declaration:class:App\\Web\\Controller@src/Web/Controller.php": [
+      {"channel":"architecture.layer-violation","occurrence":"a54907c3bf2680da","edge":{"target":"class:App\\Db\\Connection","type":"new"},"count":1}
     ]
   }
 }

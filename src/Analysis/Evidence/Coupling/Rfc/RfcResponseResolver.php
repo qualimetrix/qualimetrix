@@ -18,10 +18,9 @@ final class RfcResponseResolver
         $this->properties = new RfcPropertyTypes($this->index, $this->members);
     }
 
-    /** @return iterable<RfcDeclarationFacts> */
-    public function declarations(): iterable
+    public function prepareComposition(RfcDeclarationFacts $consumer): void
     {
-        return $this->index->declarations();
+        $this->members->methods($consumer);
     }
 
     /** @return array{own: int, external: int} */

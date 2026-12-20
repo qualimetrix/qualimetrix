@@ -51,13 +51,29 @@ final readonly class NewIdentityAcceptance
             $entries[] = $captured;
             $outcomes[] = BaselineEntryUpdateOutcome::accepted($identity);
         }
+        return [$entries, $outcomes, self::remainingNotes($notes, $outcomes, $coverage)];
+    }
+
+    /**
+     * @param array<string, string> $notes
+     * @param list<BaselineEntryUpdateOutcome> $outcomes
+     *
+     * @return array<string, string>
+     */
+    private static function remainingNotes(array $notes, array $outcomes, RunCoverage $coverage): array
+    {
+        foreach ($notes as $code => $note) {
+            if ($note !== 'not-measured' && !$coverage->subjectCoverage->canProveAbsence($code)) {
+                $notes[$code] = 'analysis-incomplete';
+            }
+        }
         foreach ($outcomes as $outcome) {
             if ($outcome->disposition === BaselineUpdateDisposition::Accepted) {
                 unset($notes[$outcome->identity->channel->code]);
             }
         }
 
-        return [$entries, $outcomes, $notes];
+        return $notes;
     }
 
     /** @return array<string, string> */
@@ -109,6 +125,9 @@ final readonly class NewIdentityAcceptance
     ): BaselineEntry|BaselineEntryUpdateOutcome {
         if ($occupiedReason !== null) {
             return BaselineEntryUpdateOutcome::skipped($identity, $occupiedReason);
+        }
+        if (SubjectRegion::hasEvidenceGap($identity, $coverage->subjectCoverage)) {
+            return BaselineEntryUpdateOutcome::skipped($identity, 'analysis-incomplete');
         }
         $level = MetricSubject::levelOfCanonical($identity->subjectKey);
         if (!\in_array($level, $this->declarations->declarationFor($identity->channel)->levels ?? [], true)

@@ -67,13 +67,13 @@ final class ProjectScopedSuppressionRefusalRunTest extends TestCase
      */
     #[Test]
     #[DataProvider('commands')]
-    public function itRefusesTheCycleRuleSuppressionAtEveryCommandThatResolvesTheConfiguration(string $command, array $arguments): void
+    public function itRefusesProjectOnlySuppressionAtEveryCommandThatResolvesTheConfiguration(string $command, array $arguments): void
     {
-        $tester = $this->execute($command, $arguments, "rules:\n  architecture.circular-dependency:\n    suppress_namespaces:\n      - {subtree: Sample}\n");
+        $tester = $this->execute($command, $arguments, "rules:\n  baseline.unused-entry:\n    suppress_namespaces:\n      - {subtree: Sample}\n");
 
         $output = $tester->getDisplay() . $tester->getErrorOutput();
         self::assertSame(3, $tester->getStatusCode(), $output);
-        self::assertStringContainsString('Option "suppress_namespaces" for rule "architecture.circular-dependency"', $output);
+        self::assertStringContainsString('Option "suppress_namespaces" for rule "baseline.unused-entry"', $output);
         self::assertStringContainsString('project-level', $output);
         self::assertFileDoesNotExist($this->fixture . '/baseline.json');
     }
@@ -83,12 +83,12 @@ final class ProjectScopedSuppressionRefusalRunTest extends TestCase
      * reach the application's exit-code ladder instead of returning a status.
      */
     #[Test]
-    public function itRefusesTheCycleRuleSuppressionInTheRuleListing(): void
+    public function itRefusesProjectOnlySuppressionInTheRuleListing(): void
     {
         $this->expectException(ConfigurationRefusal::class);
-        $this->expectExceptionMessage('Option "suppress_namespaces" for rule "architecture.circular-dependency"');
+        $this->expectExceptionMessage('Option "suppress_namespaces" for rule "baseline.unused-entry"');
 
-        $this->execute(RulesCommand::class, [], "rules:\n  architecture.circular-dependency:\n    suppress_namespaces:\n      - {subtree: Sample}\n");
+        $this->execute(RulesCommand::class, [], "rules:\n  baseline.unused-entry:\n    suppress_namespaces:\n      - {subtree: Sample}\n");
     }
 
     /** The graph export never interprets rule options, so the same file is accepted there. */
@@ -98,30 +98,20 @@ final class ProjectScopedSuppressionRefusalRunTest extends TestCase
         $tester = $this->execute(
             GraphExportCommand::class,
             ['paths' => ['src'], '--workers' => '0', '--no-cache' => true],
-            "rules:\n  architecture.circular-dependency:\n    suppress_namespaces:\n      - {subtree: Sample}\n",
+            "rules:\n  baseline.unused-entry:\n    suppress_namespaces:\n      - {subtree: Sample}\n",
         );
 
         self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay() . $tester->getErrorOutput());
     }
 
-    /** @return iterable<string, array{string, string}> */
-    public static function authoredLists(): iterable
-    {
-        yield 'cycle paths' => ['architecture.circular-dependency', 'suppress_paths'];
-        yield 'unused baseline entry paths' => ['baseline.unused-entry', 'suppress_paths'];
-        yield 'unused baseline entry namespaces' => ['baseline.unused-entry', 'suppress_namespaces'];
-    }
-
     #[Test]
-    #[DataProvider('authoredLists')]
-    public function itRefusesTheOtherProjectOnlyProducerAndOptionPairs(string $rule, string $option): void
+    public function itAlsoRefusesPathSuppressionForAProjectOnlyProducer(): void
     {
-        $selector = $option === 'suppress_paths' ? 'src' : 'Sample';
-        $tester = $this->execute(CheckCommand::class, ['paths' => ['src'], '--workers' => '0', '--no-cache' => true], \sprintf("rules:\n  %s:\n    %s:\n      - {subtree: %s}\n", $rule, $option, $selector));
+        $tester = $this->execute(CheckCommand::class, ['paths' => ['src'], '--workers' => '0', '--no-cache' => true], "rules:\n  baseline.unused-entry:\n    suppress_paths:\n      - {subtree: src}\n");
 
         $output = $tester->getDisplay() . $tester->getErrorOutput();
         self::assertSame(3, $tester->getStatusCode(), $output);
-        self::assertStringContainsString(\sprintf('Option "%s" for rule "%s"', $option, $rule), $output);
+        self::assertStringContainsString('Option "suppress_paths" for rule "baseline.unused-entry"', $output);
     }
 
     #[Test]
@@ -129,13 +119,13 @@ final class ProjectScopedSuppressionRefusalRunTest extends TestCase
     {
         $tester = $this->execute(
             CheckCommand::class,
-            ['paths' => ['src'], '--workers' => '0', '--no-cache' => true, '--rule-opt' => ['architecture.circular-dependency:suppress-namespaces=subtree:Sample']],
+            ['paths' => ['src'], '--workers' => '0', '--no-cache' => true, '--rule-opt' => ['baseline.unused-entry:suppress-namespaces=subtree:Sample']],
             "cache:\n  enabled: false\n",
         );
 
         $output = $tester->getDisplay() . $tester->getErrorOutput();
         self::assertSame(3, $tester->getStatusCode(), $output);
-        self::assertStringContainsString('Option "suppress_namespaces" for rule "architecture.circular-dependency"', $output);
+        self::assertStringContainsString('Option "suppress_namespaces" for rule "baseline.unused-entry"', $output);
     }
 
     /** The mixed producer keeps its keys: one of its channels is about a class. */
@@ -148,9 +138,29 @@ final class ProjectScopedSuppressionRefusalRunTest extends TestCase
     }
 
     #[Test]
+    public function itSuppressesSitesBySourceWhileKeepingTheComponent(): void
+    {
+        file_put_contents($this->fixture . '/src/Service.php', <<<'PHP'
+            <?php
+            namespace Sample;
+            class Service { public \Elsewhere\Client $client; }
+            namespace Elsewhere;
+            class Client { public \Sample\Service $service; }
+            PHP);
+        $tester = $this->execute(CheckCommand::class, [
+            'paths' => ['src'], '--workers' => '0', '--no-cache' => true,
+            '--format' => 'json', '--only-rule' => ['architecture.circular-dependency'],
+        ], "rules:\n  architecture.circular-dependency:\n    suppress_namespaces:\n      - {subtree: Sample}\n");
+        self::assertSame(2, $tester->getStatusCode(), $tester->getErrorOutput());
+        $rows = json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR)['violations'];
+        self::assertEqualsCanonicalizing(['architecture.circular-dependency', 'architecture.cycle-edge'], array_column($rows, 'channel'));
+        self::assertSame('Elsewhere\Client', array_column($rows, 'symbol', 'channel')['architecture.cycle-edge']);
+    }
+
+    #[Test]
     public function itAcceptsAnEmptyList(): void
     {
-        $tester = $this->execute(CheckCommand::class, ['paths' => ['src'], '--workers' => '0', '--no-cache' => true], "rules:\n  architecture.circular-dependency:\n    suppress_namespaces: []\n    suppress_paths: null\n");
+        $tester = $this->execute(CheckCommand::class, ['paths' => ['src'], '--workers' => '0', '--no-cache' => true], "rules:\n  baseline.unused-entry:\n    suppress_namespaces: []\n    suppress_paths: null\n");
 
         self::assertNotSame(3, $tester->getStatusCode(), $tester->getDisplay() . $tester->getErrorOutput());
     }

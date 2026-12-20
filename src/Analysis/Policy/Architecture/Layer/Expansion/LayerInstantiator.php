@@ -35,7 +35,7 @@ final class LayerInstantiator
      *
      * @throws ConfigurationRefusal
      */
-    public function instantiate(TemplateLayerDefinition $template, array $bindings): LayerDefinition
+    public function instantiate(TemplateLayerDefinition $template, array $bindings, string $path = 'architecture.layers'): LayerDefinition
     {
         // Pre-flight: every variable referenced by the template (in name OR
         // in any capture-producing pattern) must be bound. Under
@@ -47,7 +47,7 @@ final class LayerInstantiator
         $missing = array_values(array_diff($template->variables(), array_keys($bindings)));
         if ($missing !== []) {
             throw ConfigurationRefusal::atResolvedKey(
-                RefusedPosition::open(['architecture', 'layers'], $template->nameTemplate()),
+                RefusedPosition::open(explode('.', $path), $template->nameTemplate()),
                 \sprintf(
                     'LayerExpansionStage: template "%s" produced an incomplete binding tuple %s — variable(s) "%s" '
                     . 'were not bound by any matching capture-producing pattern. '
@@ -66,10 +66,18 @@ final class LayerInstantiator
         $concreteMembership = self::substituteMembership($template->membership(), $bindings);
 
         try {
-            return LayerDefinition::expanded($concreteName, $concreteMembership, $template->nameTemplate());
+            return LayerDefinition::expanded(
+                $concreteName,
+                $concreteMembership,
+                $template->nameTemplate(),
+                exposedPatterns: $template->exposedPatterns === null ? null : array_map(
+                    static fn(string $pattern): string => CapturePattern::applySubstitution($pattern, $bindings),
+                    $template->exposedPatterns,
+                ),
+            );
         } catch (InvalidLayerDefinitionException $e) {
             throw ConfigurationRefusal::atResolvedKey(
-                RefusedPosition::open(['architecture', 'layers'], $template->nameTemplate()),
+                RefusedPosition::open(explode('.', $path), $template->nameTemplate()),
                 \sprintf(
                     'LayerExpansionStage: template "%s" produced invalid concrete layer name "%s" for bindings %s — %s. '
                     . 'Binding values must consist of letters, digits, hyphens, and underscores, starting with a letter.',

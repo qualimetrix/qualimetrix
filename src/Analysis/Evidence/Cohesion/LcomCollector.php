@@ -13,6 +13,8 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationIndexAwareInte
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationIndexAwareTrait;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricDefinition;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionOwner;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionSourceInterface;
 use Qualimetrix\Core\Path\RelativePath;
 use SplFileInfo;
 
@@ -33,18 +35,31 @@ use SplFileInfo;
  * - LCOM > 1: class could potentially be split into LCOM separate classes
  * Anonymous classes are ignored.
  */
-final class LcomCollector extends AbstractCollector implements DeclarationIndexAwareInterface, ClassMetricsProviderInterface
+final class LcomCollector extends AbstractCollector implements DeclarationIndexAwareInterface, ClassMetricsProviderInterface, TraitCompositionSourceInterface
 {
     use DeclarationIndexAwareTrait;
     use CohesionFactProjectionTrait;
 
-    public const string FACTS = 'cohesion.lcom-facts';
+    public const string FACTS = CohesionFactWire::LCOM_FACTS;
 
     private const NAME = 'lcom';
 
     public function __construct()
     {
         $this->visitor = new LcomVisitor();
+    }
+
+    public function owner(): TraitCompositionOwner
+    {
+        return TraitCompositionOwner::Cohesion;
+    }
+
+    public function forComposition(): self
+    {
+        $projection = new self();
+        $projection->visitor = LcomVisitor::forComposition();
+
+        return $projection;
     }
 
     public function getName(): string
@@ -75,7 +90,7 @@ final class LcomCollector extends AbstractCollector implements DeclarationIndexA
     {
         \assert($this->visitor instanceof LcomVisitor);
 
-        return $this->classesWithCohesionFacts($file, $this->visitor->getClassData(), self::FACTS);
+        return $this->classesWithCohesionFacts($file, $this->visitor->getClassData(), self::FACTS, $this->visitor->compositionKinds());
     }
 
     /**

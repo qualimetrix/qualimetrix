@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Run\ExcludeBinding;
 
 use LogicException;
-use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclaration;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelPublication;
 use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
@@ -27,7 +26,7 @@ final readonly class UnmatchedExcludeAudit
         private RuleOptionsInterface $options,
     ) {}
 
-    public function population(ProjectScopeJudgement $scope, ChannelPublication $publication, FindingChannel $channel, ChannelDeclaration $declaration): JudgedPopulation
+    public function population(ProjectScopeJudgement $scope, ChannelPublication $publication): JudgedPopulation
     {
         if (!$this->options->isEnabled()) {
             return JudgedPopulation::empty();
@@ -43,7 +42,13 @@ final readonly class UnmatchedExcludeAudit
                 ];
             }
         })();
-        return ($publication)->measure(UnmatchedExcludeRule::NAME, $channel, SymbolLevel::Project, $declaration, $members);
+        return ($publication)->measure(
+            UnmatchedExcludeRule::NAME,
+            new FindingChannel(UnmatchedExcludeRule::NAME),
+            SymbolLevel::Project,
+            UnmatchedExcludeRule::channelDeclarations()[UnmatchedExcludeRule::NAME],
+            $members,
+        );
     }
 
     /** @return list<Finding> */

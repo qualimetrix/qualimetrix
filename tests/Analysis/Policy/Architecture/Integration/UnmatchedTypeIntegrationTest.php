@@ -49,7 +49,7 @@ final class UnmatchedTypeIntegrationTest extends TestCase
                     extends: ['Vendor\Missing']
                 - name: rest
                   patterns: ['Sample\**']
-              coverage-gap: ignore
+              coverage: ignore
             YAML);
 
         self::assertCount(2, $findings);
@@ -73,7 +73,7 @@ final class UnmatchedTypeIntegrationTest extends TestCase
                   patterns: ['Sample\{module}\**']
                   exclude:
                     extends: ['Vendor\Missing']
-              coverage-gap: ignore
+              coverage: ignore
             YAML);
 
         self::assertCount(1, $findings);

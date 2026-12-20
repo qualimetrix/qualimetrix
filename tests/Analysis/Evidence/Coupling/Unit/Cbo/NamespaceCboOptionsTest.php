@@ -15,10 +15,12 @@ use Qualimetrix\Tests\Analysis\Finding\Support\ResolvedOptionsFixture;
 final class NamespaceCboOptionsTest extends TestCase
 {
     #[Test]
-    public function itDefaultsToEnabledWhenConstructedFromAnEmptyArray(): void
+    public function itRequiresAnExplicitNamespacePolicy(): void
     {
         $options = NamespaceCboOptions::fromResolved(ResolvedOptionsFixture::values(NamespaceCboOptions::class, []));
 
-        self::assertTrue($options->isEnabled());
+        self::assertFalse((new NamespaceCboOptions())->isEnabled());
+        self::assertFalse($options->isEnabled());
+        self::assertFalse($options->withOverride(1, 2)->isEnabled());
     }
 }

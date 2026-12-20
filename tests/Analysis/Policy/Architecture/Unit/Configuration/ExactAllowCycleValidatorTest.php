@@ -38,10 +38,33 @@ final class ExactAllowCycleValidatorTest extends TestCase
             'persistence' => [],
         ];
 
-        $this->validator->validate([], ArchitectureDocument::allow(null));
-        $this->validator->validate(AllowListBuilder::entriesFromExactMap($acyclic), ArchitectureDocument::allow($acyclic));
+        self::assertTrue($this->validator->validate([], ArchitectureDocument::allow(null)));
+        self::assertTrue($this->validator->validate(AllowListBuilder::entriesFromExactMap($acyclic), ArchitectureDocument::allow($acyclic)));
+    }
 
-        self::addToAssertionCount(1);
+    #[Test]
+    public function itStillRejectsAnExactCycleAfterAnUnprojectedPermission(): void
+    {
+        $cyclic = ['app' => ['domain'], 'domain' => ['app']];
+        $entries = [
+            new AllowListEntry(LayerSelector::glob('app-*'), [new AllowTarget(LayerSelector::exact('domain'))]),
+            ...AllowListBuilder::entriesFromExactMap($cyclic),
+        ];
+        $this->expectException(ConfigurationRefusal::class);
+        $this->expectExceptionMessage('app -> domain -> app');
+        $this->validator->validate($entries, ArchitectureDocument::allow($cyclic));
+    }
+
+    #[Test]
+    public function itNamesTheViewWhoseAllowGraphContainsTheCycle(): void
+    {
+        $cyclic = ['app' => ['app']];
+        $document = ArchitectureDocument::file(ArchitectureDocument::withSourceLayers($cyclic));
+        $allow = SectionSpot::node(['architecture', 'views', 'roles', 'allow'], $document->get('architecture', 'allow'));
+
+        $this->expectException(ConfigurationRefusal::class);
+        $this->expectExceptionMessage('architecture.views.roles.allow: directed cycle detected in exact declared layer graph: app -> app.');
+        $this->validator->validate(AllowListBuilder::entriesFromExactMap($cyclic), $allow);
     }
 
     #[Test]
@@ -140,15 +163,17 @@ final class ExactAllowCycleValidatorTest extends TestCase
             ),
         ];
 
-        $this->validator->validate($entries, ArchitectureDocument::spot([
+        $spot = ArchitectureDocument::spot([
             'layers' => [['name' => 'application', 'patterns' => ['App\\Application']]],
             'allow' => [
                 'application' => ['domain-*'],
                 'domain-*' => ['application'],
                 'app-{module}' => ['domain-{module}'],
             ],
-        ], 'allow'));
-
-        self::addToAssertionCount(1);
+        ], 'allow');
+        foreach ($entries as $entry) {
+            self::assertFalse($this->validator->validate([$entry], $spot));
+        }
+        self::assertTrue($this->validator->validate([new AllowListEntry(LayerSelector::glob('unused-*'), [])], $spot));
     }
 }

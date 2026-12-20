@@ -57,7 +57,7 @@ final class CheckCommandProjectScopedGateTest extends TestCase
         // which is a configuration error and would gate on its own.
         file_put_contents($tempDir . '/qmx.yaml', <<<'YAML'
             architecture:
-              coverage-gap: ignore
+              coverage: ignore
               layers:
                 - name: covered
                   patterns: ['Demo\A']
@@ -105,7 +105,7 @@ final class CheckCommandProjectScopedGateTest extends TestCase
 
     /**
      * The gate answers to its own switch, not its neighbour's. The shared
-     * layer walk reads both producers' gates, and under `coverage-gap: ignore`
+     * layer walk reads both producers' gates, and under `coverage: ignore`
      * only this one decides whether the classes outside every layer are
      * collected at all. Both gates reach the walk as the generic options
      * contract, so wiring each into the other's slot type-checks and silences

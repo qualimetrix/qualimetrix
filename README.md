@@ -12,7 +12,7 @@ Static analysis tool for PHP code quality metrics.
 - **Cohesion**: TCC/LCC, LCOM4, WMC
 - **Size**: LOC, Class/Method/Property Count
 - **Structure**: DIT, NOC
-- **Architecture**: Circular Dependency Detection, Layer Policy Enforcement
+- **Architecture**: Class cycle detection, [named views](https://qualimetrix.dev/guides/modular-monolith-boundaries/) for independent module and role boundaries, public surfaces and group containment
 
 ## Quick Start
 

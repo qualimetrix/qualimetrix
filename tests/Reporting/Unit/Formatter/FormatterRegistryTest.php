@@ -162,6 +162,11 @@ final class FormatterRegistryTest extends TestCase
                 return new FormattedReport('');
             }
 
+            public function needsMetrics(): bool
+            {
+                return true;
+            }
+
             public function publicationKind(): PublicationKind
             {
                 return PublicationKind::Prose;
@@ -195,6 +200,11 @@ final class FormatterRegistryTest extends TestCase
             public function format(Report $report, FormatterContext $context): FormattedReport
             {
                 return new FormattedReport($this->output);
+            }
+
+            public function needsMetrics(): bool
+            {
+                return true;
             }
 
             public function publicationKind(): PublicationKind

@@ -12,7 +12,7 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Observation;
  * {@see \Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\DoubtedAssignmentDiagnostic::forDoubts()} and
  * {@see \Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassSummary::unassignedClasses()}: each builds a
  * `sprintf`-style text naming a few classes out of a larger set, and each is
- * gated separately (by {@see \Qualimetrix\Analysis\Policy\Architecture\Configuration\CoverageMode}
+ * gated separately (by {@see \Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode}
  * or by {@see \Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassMode}), so none owns the formatting for the
  * others.
  *

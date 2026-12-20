@@ -20,6 +20,7 @@ use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult;
+use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
 use Qualimetrix\Core\FileTarget\Resolution\TargetPath;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Symbol\SymbolPath;
@@ -62,7 +63,7 @@ final class BaselineAcceptNewTest extends TestCase
               allow:
                 app: []
                 domain: []
-              coverage-gap: ignore
+              coverage: ignore
             YAML);
         chdir($this->root);
     }
@@ -214,10 +215,10 @@ final class BaselineAcceptNewTest extends TestCase
         $pipeline = new class ($delegate) implements AnalysisPipelineInterface {
             public int $calls = 0;
             public function __construct(private readonly AnalysisPipelineInterface $delegate) {}
-            public function analyze(RunConfiguration $configuration): AnalysisResult
+            public function analyze(RunConfiguration $configuration, MetricRequirement $requirement = MetricRequirement::Required): AnalysisResult
             {
                 ++$this->calls;
-                return $this->delegate->analyze($configuration);
+                return $this->delegate->analyze($configuration, $requirement);
             }
         };
         $run = new BaselineRun($property($run, 'runtimeConfigurator'), new MeasuredFindingSet($pipeline, $property($measured, 'projector')), $property($run, 'ruleInputValidator'), $property($run, 'configurationInputAdapter'), $property($run, 'runConfigurationPreparation'), $property($run, 'findingExclusionsResolver'), $property($run, 'errorStream'), $property($run, 'projectTree'), $property($run, 'composerReader'));

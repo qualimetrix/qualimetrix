@@ -106,7 +106,7 @@ final class CycleIdentityStabilityTest extends TestCase
             array_fill(
                 0,
                 \count(self::CYCLE_PERMUTATIONS),
-                'Circular dependency (3 classes): Alpha → Beta → Gamma → Alpha',
+                'Circular dependency (3 classes): Alpha → Beta → Gamma → Alpha. architecture.cycle-edge: 3 identities, 3 sites.',
             ),
             $messages,
         );
@@ -130,7 +130,7 @@ final class CycleIdentityStabilityTest extends TestCase
         ]);
 
         self::assertSame($forward->message, $reversed->message);
-        self::assertSame('Circular dependency (3 classes): Alpha → Beta → Alpha', $forward->message);
+        self::assertSame('Circular dependency (3 classes): Alpha → Beta → Alpha. architecture.cycle-edge: 4 identities, 4 sites.', $forward->message);
     }
 
     #[Test]
@@ -243,7 +243,7 @@ final class CycleIdentityStabilityTest extends TestCase
             'App\Gamma' => ['App\Beta'],
         ]);
 
-        self::assertSame('Circular dependency (3 classes): Alpha → Beta → Alpha', $finding->message);
+        self::assertSame('Circular dependency (3 classes): Alpha → Beta → Alpha. architecture.cycle-edge: 4 identities, 4 sites.', $finding->message);
     }
 
     #[Test]
@@ -256,11 +256,11 @@ final class CycleIdentityStabilityTest extends TestCase
             'App\Beta' => ['App\Alpha'],
         ]);
 
-        self::assertSame('Circular dependency (2 classes): Alpha → Beta → Alpha', $finding->message);
+        self::assertSame('Circular dependency (2 classes): Alpha → Beta → Alpha. architecture.cycle-edge: 2 identities, 2 sites.', $finding->message);
     }
 
     #[Test]
-    public function itIsUnaffectedByRepeatedEdgesBetweenTheSameClasses(): void
+    public function itCountsRepeatedSitesWithoutChangingTheComponentIdentity(): void
     {
         $single = $this->findingFor([
             'App\Alpha' => ['App\Beta'],
@@ -271,7 +271,8 @@ final class CycleIdentityStabilityTest extends TestCase
             'App\Beta' => ['App\Alpha', 'App\Alpha'],
         ]);
 
-        self::assertSame($single->message, $repeated->message);
+        self::assertSame(str_replace('2 sites.', '5 sites.', $single->message), $repeated->message);
+        self::assertStringEndsWith('2 identities, 5 sites.', $repeated->message);
         self::assertSame($single->symbolPath->toCanonical(), $repeated->symbolPath->toCanonical());
         self::assertSame($single->occurrenceKey?->value, $repeated->occurrenceKey?->value);
     }
@@ -285,7 +286,7 @@ final class CycleIdentityStabilityTest extends TestCase
     {
         $analysis = new CircularDependencyAnalysis(new CircularDependencyDetector(), CycleRuleConfiguration::authored());
         $analysis->prepare($this->buildGraph($adjacencyList));
-        $rule = new CircularDependencyRule(new CircularDependencyOptions(), $analysis);
+        $rule = new CircularDependencyRule(new CircularDependencyOptions(reportEdges: false), $analysis);
         $findings = $rule->analyze(new AnalysisContext(
             metrics: new InMemoryMetricRepository(),
         ));

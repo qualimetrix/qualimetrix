@@ -155,6 +155,11 @@ final class SarifFormatter implements FormatterInterface
         )]], RuleAbstentionNarrator::dataGaps($population));
     }
 
+    public function needsMetrics(): bool
+    {
+        return true;
+    }
+
     public function publicationKind(): PublicationKind
     {
         return PublicationKind::JsonDocument;
@@ -215,6 +220,7 @@ final class SarifFormatter implements FormatterInterface
                     'ruleIndex' => $ruleIndexMap[$v->code] ?? 0,
                     'level' => $this->ruleCollector->mapLevel($v->severity),
                     'message' => ['text' => PublishedFinding::locatedMessage($v)],
+                    'properties' => ['view' => $v->view()],
                     'partialFingerprints' => [
                         'primaryLocationLineHash' => $v->getFingerprint(),
                     ],

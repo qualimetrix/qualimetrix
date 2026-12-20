@@ -42,7 +42,7 @@ final class JsonHealthSectionTest extends TestCase
             filesAnalyzed: 10,
             filesSkipped: 0,
             duration: 1.0,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: $healthScores),
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary($healthScores, [], [])),
         );
     }
 

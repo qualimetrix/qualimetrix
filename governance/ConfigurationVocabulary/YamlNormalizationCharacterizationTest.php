@@ -240,10 +240,10 @@ final class YamlNormalizationCharacterizationTest extends TestCase
             "architecture:\n  layers:\n    - name: app_core\n      patterns: ['Core']\n    - name: app_service\n      patterns: ['Service']\n  allow:\n    app_core:\n      - target: app_service\n        allow_cross_instance: true\n",
         ];
 
-        yield 'architecture.coverage-gap (scalar, single-word key)' => [
+        yield 'architecture.coverage (scalar, single-word key)' => [
             'Canonical document value; original refused forms retain a separate literal oracle',
-            "architecture:\n  coverage-gap: ignore\n",
-            ['architecture' => ['coverage-gap' => 'ignore']],
+            "architecture:\n  coverage: ignore\n",
+            ['architecture' => ['coverage' => 'ignore']],
         ];
 
         yield 'architecture.max_expanded_layers (scalar leaf preserved under PRESERVE_SUBTREE)' => [

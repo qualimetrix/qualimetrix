@@ -3,6 +3,9 @@
 **Date:** 2026-08-24
 **Status:** Accepted
 
+[ADR 0151](0151-class-cycle-sites.md) narrows this rule for the contributing
+sites of a project magnitude. Independent channels retain the guarantee below.
+
 ## Context
 
 `ChannelDeclaration` carried a `ChannelShape` (`magnitude` | `occurrence`)

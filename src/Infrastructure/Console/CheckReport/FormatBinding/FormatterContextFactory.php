@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\CheckReport\FormatBinding;
 
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentInspectorInterface;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Pattern\NamespacePattern;
 
@@ -14,7 +15,7 @@ use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterInterface;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterRegistryInterface;
 use Qualimetrix\Reporting\Contract\Formatting\GroupBy;
-use Qualimetrix\Reporting\DrillDown\OutOfScopeFindings;
+use Qualimetrix\Reporting\Contract\Formatting\ReportRunFacts;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use ValueError;
@@ -30,6 +31,7 @@ final class FormatterContextFactory
 
     public function __construct(
         FormatterRegistryInterface $formatterRegistry,
+        private readonly LayerAssignmentInspectorInterface $assignments,
         private readonly CliSelectorDecoder $selectorDecoder = new CliSelectorDecoder(),
     ) {
         $this->formatOptionPairs = new FormatOptionPairs($formatterRegistry);
@@ -65,7 +67,7 @@ final class FormatterContextFactory
             groupBy: $groupBy,
             options: $options,
             basePath: $projectRoot->value(),
-            scopedReporting: $scopedReporting,
+            run: new ReportRunFacts($scopedReporting, $this->assignments->hasDeclaredLayers()),
             namespace: $namespacePattern,
             class: $classFilter,
             terminalWidth: $terminalWidth,
@@ -100,12 +102,22 @@ final class FormatterContextFactory
     /**
      * Refuses, before the analysis runs, a `--namespace` or `--class`
      * selection under a format with no place to say the report is a partial
-     * view ({@see OutOfScopeFindings::FORMATS_WITHOUT_A_PLACE}).
+     * view ({@see FormatterInterface::FORMATS_WITHOUT_PARTIAL_VIEW_NOTICE}).
      */
-    public function bindFormatBeforeAnalysis(InputInterface $input, string $format): void
+    public function bindFormatBeforeAnalysis(InputInterface $input, string $format): bool
     {
         [$namespaceFilter, $classFilter] = $this->drillDownFilters($input);
         $this->refuseSelectionUnder($format, $namespaceFilter, $classFilter);
+
+        return $namespaceFilter !== null || $classFilter !== null
+            || $input->getOption('show-suppressed') === true
+            || CommandLineSpelling::option($input, 'top') !== null
+            // --all already sets unlimited detail. Only authored pairs can request extra work.
+            || $this->formatOptionPairs->needsMetrics(
+                $format,
+                $this->formatOptionPairs->resolve(CommandLineSpelling::options($input, 'format-opt')),
+                $this->detailLimit($input, null, null),
+            );
     }
 
     private function refuseSelectionUnder(string $format, ?string $namespaceFilter, ?string $classFilter): void
@@ -119,7 +131,7 @@ final class FormatterContextFactory
             ));
         }
 
-        if ($selector === null || !\in_array($format, OutOfScopeFindings::FORMATS_WITHOUT_A_PLACE, true)) {
+        if ($selector === null || !\in_array($format, FormatterInterface::FORMATS_WITHOUT_PARTIAL_VIEW_NOTICE, true)) {
             return;
         }
 

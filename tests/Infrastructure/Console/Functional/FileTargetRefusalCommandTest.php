@@ -9,8 +9,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignment;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentInspectorInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignments;
 use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Infrastructure\Console\Application\Application;
@@ -80,18 +80,23 @@ final class FileTargetRefusalCommandTest extends TestCase
         $root = sys_get_temp_dir() . '/qmx-layer-environment-' . bin2hex(random_bytes(6));
         mkdir($root . '/src', 0755, true);
         file_put_contents($root . '/src/Example.php', "<?php\nnamespace Example; final class Subject {}\n");
-        file_put_contents($root . '/qmx.yaml', "paths: ['{$root}/src']\narchitecture:\n  layers:\n    - name: example\n      patterns: ['Example\\**']\n  allow:\n    example: []\n  coverage-gap: ignore\n");
+        file_put_contents($root . '/qmx.yaml', "paths: ['{$root}/src']\narchitecture:\n  layers:\n    - name: example\n      patterns: ['Example\\**']\n  allow:\n    example: []\n  coverage: ignore\n");
         chdir($root);
 
         try {
             $container = (new ContainerFactory())->configure();
             $inspector = new class implements LayerAssignmentInspectorInterface {
+                public function hasDeclaredLayers(): bool
+                {
+                    return true;
+                }
+
                 public function inspect(
                     DependencyGraphInterface $graph,
                     iterable $classUniverse,
                     SymbolPath $subject,
                     bool $policyDisabled,
-                ): LayerAssignment {
+                ): LayerAssignments {
                     throw FileTargetRefusalCommandTest::failure();
                 }
             };

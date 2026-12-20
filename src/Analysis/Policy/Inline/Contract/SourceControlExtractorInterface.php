@@ -12,6 +12,9 @@ use Qualimetrix\Core\Symbol\MetricSubject;
 
 interface SourceControlExtractorInterface
 {
+    /** A negative answer permits omission of callable bindings for this file. */
+    public function needsCallableBindings(string $source): bool;
+
     /**
      * `$source` holds the exact bytes `$ast` was parsed from. The AST alone
      * does not carry every comment: php-parser attaches none to a comment

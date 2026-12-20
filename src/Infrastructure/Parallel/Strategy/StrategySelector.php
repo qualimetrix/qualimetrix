@@ -6,7 +6,7 @@ namespace Qualimetrix\Infrastructure\Parallel\Strategy;
 
 use Psr\Log\LoggerInterface;
 
-use Psr\Log\NullLogger;
+use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\ExecutionStrategyInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\StrategySelectorInterface;
 use Qualimetrix\Core\Path\AbsolutePath;
@@ -36,18 +36,19 @@ final class StrategySelector implements StrategySelectorInterface
         private readonly ParallelConfigurationStoreInterface $configurationStore,
         private readonly CacheOpener $cacheOpener,
         private readonly WorkerCountDetector $workerCountDetector,
-        private readonly LoggerInterface $logger = new NullLogger(),
+        private readonly LoggerInterface $logger,
     ) {}
 
     /**
      * Returns the configured strategy; parallel worker startup is judged during execution.
      *
      * Configures the strategy based on:
-     * - workers setting (null = auto-detect, 0/1 = sequential, >1 = parallel)
+     * - workers setting (null = automatic, 0/1 = sequential, >1 = parallel)
+     * - collection mode (automatic declaration collection stays in-process)
      * - projectRoot (required for parallel processing)
      * - cacheDir (optional, for AST caching in workers)
      */
-    public function select(AbsolutePath $projectRoot): ExecutionStrategyInterface
+    public function select(AbsolutePath $projectRoot, CollectionMode $mode = CollectionMode::Full): ExecutionStrategyInterface
     {
         $requestedWorkers = $this->configurationStore->current()->workers;
         $cacheDirectory = $this->cacheOpener->open();
@@ -71,6 +72,14 @@ final class StrategySelector implements StrategySelectorInterface
             ? $this->workerCountDetector->detect()
             : $requestedWorkers;
 
+        // Deserializing every file's facts can cost more memory than collecting
+        // declarations in-process. Still validate automatic CPU inputs above.
+        if ($requestedWorkers === null && $mode === CollectionMode::Declarations) {
+            $this->logger->debug('StrategySelector: collecting declarations in-process');
+
+            return $this->sequentialStrategy;
+        }
+
         // If only 1 worker detected, use sequential
         if ($workerCount <= 1) {
             $this->logger->debug('StrategySelector: only 1 worker detected, using sequential');
@@ -79,7 +88,7 @@ final class StrategySelector implements StrategySelectorInterface
         }
 
         // Configure parallel strategy
-        $this->amphpStrategy->setWorkerRequest(new WorkerRequest($workerCount, $this->configurationStore->current()->workerSource));
+        $this->amphpStrategy->setWorkerRequest(new WorkerRequest($workerCount, $this->configurationStore->current()->workerSource, $mode));
 
         // Canonicalize the project identity passed to worker processes.
         // canonicalize() throws RuntimeException when the path does not exist —

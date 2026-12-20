@@ -260,63 +260,6 @@ final class CycleTest extends TestCase
         self::assertSame('large', $cycle->getSizeCategory());
     }
 
-    #[Test]
-    public function itConvertsToStructuredData(): void
-    {
-        $cycle = new Cycle(
-            classes: $this->paths(['App\\A', 'App\\B', 'App\\C']),
-            path: $this->paths(['App\\A', 'App\\B', 'App\\C', 'App\\A']),
-        );
-
-        $data = $cycle->toStructuredData();
-
-        self::assertSame(['App\\A', 'App\\B', 'App\\C', 'App\\A'], $data['cycle']);
-        self::assertSame(3, $data['length']);
-        self::assertSame('small', $data['category']);
-    }
-
-    #[Test]
-    public function itKeepsStructuredDataUnambiguousWhenMembersShareAClassName(): void
-    {
-        $cycle = new Cycle(
-            classes: $this->paths(['App\\Billing\\Service', 'App\\Orders\\Service']),
-            path: $this->paths(['App\\Billing\\Service', 'App\\Orders\\Service', 'App\\Billing\\Service']),
-        );
-
-        // Structured data is for processing, so members are never shortened —
-        // not even to the disambiguated label used for display.
-        self::assertSame(
-            ['App\\Billing\\Service', 'App\\Orders\\Service', 'App\\Billing\\Service'],
-            $cycle->toStructuredData()['cycle'],
-        );
-    }
-
-    #[Test]
-    public function itContainsFullPathInStructuredDataForLargeCycle(): void
-    {
-        $classes = [];
-        $path = [];
-        for ($i = 0; $i < 25; $i++) {
-            $classes[] = 'C' . $i;
-            $path[] = 'C' . $i;
-        }
-        $path[] = 'C0';
-
-        $cycle = new Cycle(
-            classes: $this->paths($classes),
-            path: $this->paths($path),
-        );
-
-        $data = $cycle->toStructuredData();
-
-        self::assertSame(25, $data['length']);
-        self::assertSame('large', $data['category']);
-        // Full path is preserved in structured data
-        self::assertCount(26, $data['cycle']);
-        self::assertSame('C0', $data['cycle'][0]);
-        self::assertSame('C0', $data['cycle'][25]);
-    }
-
     /**
      * @param list<string> $fqns
      *

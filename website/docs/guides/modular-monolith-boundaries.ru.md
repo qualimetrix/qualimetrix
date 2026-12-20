@@ -1,0 +1,233 @@
+# Границы модулей в модульном монолите
+
+В модульном монолите модуль заказов Orders может обращаться к модулю расчётов Billing,
+а Billing при этом остаётся независимым от Orders. Чтобы проверить такую границу
+предметных областей, определите, кому принадлежит каждый класс и в какую сторону
+разрешена зависимость. По числу классов или метрике зацепления этого не определить.
+
+Используйте следующий `qmx.yaml` для C1, C4, C6 и C7. В C2, C3 и C5 замените
+секцию `architecture` целиком, сохранив `paths`. Результаты описаны для конкретных
+правил по отдельности. В разделах «Что пока нельзя выразить» указаны будущие этапы
+разработки. Эти возможности пока нельзя включить в конфигурацию.
+
+## C1. Возможен ли цикл модулей без цикла классов?
+
+```yaml
+paths: [src]
+architecture:
+  layers:
+    - {name: orders, patterns: ['App\Orders\**']}
+    - {name: billing, patterns: ['App\Billing\**']}
+  allow:
+    orders: [billing]
+    billing: []
+```
+
+Чтобы воспроизвести цикл, поместите эти четыре класса в `src/Example.php`
+в пустом тестовом проекте:
+
+```php
+<?php
+namespace App\Orders;
+
+final class SurchargeRule {}
+final class Checkout
+{
+    public function __construct(private \App\Billing\Amount $amount) {}
+}
+
+namespace App\Billing;
+
+final class Amount {}
+final class TariffPolicy
+{
+    public function __construct(private \App\Orders\SurchargeRule $rule) {}
+}
+```
+
+```bash
+bin/qmx check src/ --only-rule=architecture.layer-violation --format=text --detail
+bin/qmx check src/ --only-rule=architecture.circular-dependency --format=text
+```
+
+Если есть только эти две зависимости в конструкторах, первая команда покажет одно нарушение
+`architecture.layer-violation`: `Layer "billing" must not depend on layer "orders"`.
+Вторая не найдёт цикла классов: обратная зависимость начинается в другом классе.
+Если сгруппировать классы по предметным областям, виден цикл Orders → Billing → Orders.
+
+Рекомендация к нарушению показывает обратный путь `orders → billing` с одной парой `App\Orders\Checkout → App\Billing\Amount` и местом ссылки. Запрещённое направление не входит в граф разрешённых зависимостей.
+
+### Что если `allow` пропускает оба направления?
+
+Оставьте тот же PHP-код и замените `architecture` этим представлением. Взаимные точные разрешения вызвали бы ошибку при загрузке. С маской направления определяются по фактическим ссылкам в коде.
+
+```yaml
+architecture:
+  views:
+    subjects:
+      acyclic: true
+      layers:
+        - name: 'module-{ctx}'
+          patterns: ['App\{ctx}\**']
+      allow:
+        'module-*':
+          - target: 'module-*'
+            allow_cross_instance: true
+```
+
+```bash
+bin/qmx check src/ --only-rule='architecture.*' --format=text --detail=all
+```
+
+Под общим заголовком появятся две находки `architecture.group-cycle`, по одной на каждую ссылку в конструкторах. Уберите любую ссылку, и исчезнут обе находки. `allow_cross_instance` подтверждает широкое разрешение, сохраняя проверку циклов. Если обратный путь идёт через класс без слоя, он не замыкает цикл групп. Задайте `coverage: error` в `subjects`, чтобы выявить пропуск. Для C4, C6 и C7 верните исходную конфигурацию C1.
+
+## C2. Как проверить одновременно предметные области и технические роли?
+
+Объявите эти представления в `qmx.yaml`:
+
+```yaml
+architecture:
+  views:
+    contexts:
+      layers:
+        - {name: orders, patterns: ['App\Orders\**']}
+        - {name: billing, patterns: ['App\Billing\**']}
+      allow: {orders: [billing]}
+    roles:
+      layers:
+        - {name: domain, patterns: ['App\*\Domain\**']}
+        - {name: api, patterns: ['App\*\Api\**']}
+      allow: {api: [domain]}
+    subjects:
+      refines: contexts
+      layers:
+        - {name: 'subject-{ctx}-{part}', patterns: ['App\{ctx}\{part}\**']}
+      allow: {'subject-*': [{target: 'subject-*', allow_cross_instance: true}]}
+```
+
+```bash
+bin/qmx check src/ --only-rule=architecture.layer-violation --format=json
+bin/qmx debug:layer-assignment 'App\Billing\Domain\Price' --view=roles
+```
+
+Ссылка из `App\Billing\Domain\Price` на `App\Orders\Api\Quote` даёт два нарушения `architecture.layer-violation`: Billing → Orders в `contexts` и Domain → API в `roles`. Третье представление разрешает связи между экземплярами и проверяет вложенность. Принятие одного нарушения оставляет второе видимым. Два отдельных файла в краткой форме оба используют `default` и могут случайно разделить одно исключение baseline.
+
+## C3. К какой части Orders относится класс?
+
+```yaml
+architecture:
+  layers:
+    - {name: returns, patterns: ['App\Orders\Returns\**', 'App\Orders\Refunds\**']}
+    - {name: codes, patterns: ['App\Orders\Codes\**']}
+    - {name: orders, patterns: ['App\Orders\**']}
+  allow:
+    orders: [returns, codes]
+```
+
+```bash
+bin/qmx debug:layer-assignment 'App\Orders\Refunds\Refund' --format=json
+```
+
+Для найденного класса `Refund` поле `views[0].assigned.layer` получит значение `returns`. Класс из
+`App\Orders\Lines` останется в `orders`. Если `Refund` ссылается на `Codes\Reason`,
+проверка слоёв из C1 покажет нарушение returns → codes. Ставьте узкие шаблоны раньше
+широких и проверяйте остальные совпадения перед переносом класса. В шаблонах со
+звёздочкой добавляйте `\**` в конце, чтобы охватить классы внутри пространства имён.
+
+### Что пока нельзя выразить
+
+На этапе 07 можно будет запрашивать назначения по сохранённому снимку. Сегодня
+команда отладки анализирует заданные пути заново для каждого запрошенного класса.
+
+## C4. Кто использует общий класс чтения фильтров?
+
+С конфигурацией C1 выгрузите граф перед выделением общего сервиса:
+
+```bash
+bin/qmx graph:export src/ --format=json -o graph.json
+```
+
+Если `ListProductsController` и `ListFiltersController` используют `FilterExpressionReader`,
+а тот использует `FilterToken`, пройдите по входящим связям от токена через класс
+чтения до обоих контроллеров. Когда все четыре класса находятся в Orders, проверка
+слоёв не найдёт нарушения. Экспорт показывает зависимости и не выдаёт замечаний
+о неиспользуемом коде.
+
+### Что пока нельзя выразить
+
+На этапе 08 появится статическая проверка достижимости от точек входа. Ссылка на
+класс сама по себе не показывает, какой метод контроллера выполнялся и загружает ли
+контейнер сервис.
+
+## C5. Как разрешить публичный контракт и выявить доступ к внутренним классам?
+
+```yaml
+architecture:
+  views:
+    contexts:
+      layers:
+        - name: 'module-{ctx}'
+          patterns: ['App\{ctx}\**']
+          exposes: ['App\{ctx}\Contract\**']
+      allow:
+        'module-*':
+          - target: 'module-*'
+            allow_cross_instance: true
+```
+
+```bash
+bin/qmx check src/ --only-rule='architecture.*' --format=text
+```
+
+`Orders\Checkout` может использовать `Billing\Contract\AmountQuery`. Ссылка на тип `Billing\Internal\Calculator` даёт `architecture.internal-access`. Каждый модуль открывает только собственный контракт. Маска разрешает все пары модулей; `allow_cross_instance` подтверждает этот широкий доступ. Для взаимных портов двух статических слоёв задайте `allow: {orders: [billing], billing: [orders]}` и `acyclic: false` в этом представлении. С маской из примера обратная зависимость может образовать [цикл групп](../rules/architecture.ru.md#group-cycle). Для закрытой цели сохраняется находка о внутреннем доступе с пояснением о цикле. Циклы классов проверяются отдельно.
+
+## C6. Скроет ли baseline новую зависимость?
+
+С конфигурацией C1 зафиксируйте существующую запрещённую ссылку, измените код
+и выполните вторую команду с той же областью анализа:
+
+```bash
+bin/qmx baseline:generate boundaries.json src/ --only-rule=architecture.layer-violation
+bin/qmx check src/ --baseline=boundaries.json --only-rule=architecture.layer-violation --format=text
+```
+
+При добавлении `Billing\Discounts → Orders\Channel` возникнет новое нарушение,
+хотя пара слоёв прежняя. Если добавить ещё одно место с той же зависимостью
+(то же исходное объявление, цель и вид связи), число вхождений превысит принятый
+предел. Чтобы найти добавленное место, посмотрите разницу версий.
+
+### Что произойдёт при слиянии двух принятых циклов классов?
+
+Пусть baseline принимает обе сводки и все четыре ссылки в `A ↔ B` и `C ↔ D`. Добавьте `B → C` и `D → A`. Полный прогон покажет новую сводку для четырёх классов и две новые [ссылки внутри цикла](../rules/architecture.ru.md#cycle-edge). Четыре исходные ссылки останутся принятыми. Обе прежние сводки устареют. В показанной петле может не оказаться ни одной из двух соединяющих ссылок.
+
+## C7. Что делать, если после переноса класса проверка проходит?
+
+Перенос класса может снизить `coupling.cbo-own`, даже если все зависимости сохранились.
+Проверьте назначение класса в каждом представлении и разберите связи, которые стали
+внутренними. С `--fail-on=warning` даже предупреждения блокируют CI.
+
+По умолчанию полный анализ проверяет CBO классов и собирает метрики пространств
+имён независимо от настроек представлений. Если команда также хочет ограничить
+число соседних пространств имён, включите [проверку CBO](../rules/coupling.ru.md):
+
+```yaml
+rules:
+  coupling.cbo:
+    namespace:
+      enabled: true
+```
+
+Оставьте конфигурацию C1. Перенесите `TariffPolicy` в `App\Orders`, измените
+пространство имён и выполните `bin/qmx debug:layer-assignment 'App\Orders\TariffPolicy'`.
+Теперь класс относится к `orders`. Зависимость от `SurchargeRule` остаётся внутри
+слоя, поэтому нарушение из C1 исчезает. Новый класс в том же месте даст такой же
+результат. Выясните, кто меняет правила расчёта тарифа, и обсудите перенос с
+владельцами обоих модулей, прежде чем его принять.
+
+### Что пока нельзя выразить
+
+На этапе 06 появятся уведомления о переносах и новых объявлениях для ревью.
+Успешная проверка зависимостей сама по себе не устанавливает владельца бизнес-логики.
+
+См. [правила архитектуры](../rules/architecture.ru.md) о синтаксисе слоёв и
+[исследование архитектуры](architecture-investigation.ru.md) о командах для графа и метрик.

@@ -219,7 +219,7 @@ final class ReportBuilder
     /**
      * Builds the Report instance.
      */
-    public function build(): Report
+    public function build(?string $metricsNotCollectedReason = null): Report
     {
         return new Report(
             fileNamespaces: $this->fileNamespaces ?? \Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex::fromRepository($this->metrics),
@@ -227,7 +227,7 @@ final class ReportBuilder
             filesAnalyzed: $this->filesAnalyzed,
             filesSkipped: $this->filesSkipped,
             duration: $this->duration,
-            metrics: $this->metrics,
+            metrics: $metricsNotCollectedReason === null ? $this->metrics : null,
             coverage: $this->coverage,
             suppressionComposition: $this->suppressionComposition,
             outOfScope: $this->outOfScope,
@@ -235,7 +235,10 @@ final class ReportBuilder
             configurationDiagnostics: $this->configurationDiagnostics,
             computedMetricEvaluation: $this->computedMetricEvaluation ?? new ComputedMetricEvaluationSummary(),
             population: $this->population ?? JudgedPopulation::empty(),
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(namespaceTree: $this->namespaceTree),
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(
+                namespaceTree: $this->namespaceTree,
+                metricsNotCollectedReason: $metricsNotCollectedReason,
+            ),
         );
     }
 }

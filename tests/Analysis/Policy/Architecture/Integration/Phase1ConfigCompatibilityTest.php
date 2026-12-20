@@ -152,7 +152,7 @@ final class Phase1ConfigCompatibilityTest extends TestCase
                 'repository' => ['domain'],
                 'domain' => [],
             ],
-            'coverage-gap' => $coverage,
+            'coverage' => $coverage,
         ];
     }
 

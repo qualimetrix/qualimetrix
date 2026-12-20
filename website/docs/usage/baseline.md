@@ -13,11 +13,54 @@ bin/qmx check src/ --baseline=baseline.json
 Commit the reviewed file with your project. A comparable breach is promoted to
 Error; an inapplicable or incomparable group retains its normal severity.
 
-## Migrating layer findings after the declaration-evidence change
+## Accepting class-cycle dependencies { #class-cycle-sites }
 
-`architecture.layer-violation` now belongs to the exact **source declaration**,
-including its file and declaration ordinal. Owned targets still distinguish
-occurrences: target order, duplicate declarations and counts are preserved.
+Version 15 still accepts an `architecture.circular-dependency` summary by sorted member list and measures its size in classes. After upgrading, each internal reference also produces an `architecture.cycle-edge` finding by default. Accepting the summary covers none of these sites.
+
+Run the new binary on the verified pre-upgrade revision with the original full inputs and exclusions. Review all new sites before accepting them together:
+
+```bash
+bin/qmx check src/ --baseline=baseline.json --format=text --detail=all
+bin/qmx baseline:update baseline.json src/ --accept-new=architecture.cycle-edge
+git diff -- baseline.json
+```
+
+Check that unrelated ceilings and modes stayed intact. Regeneration would accept all measured debt. To keep summaries alone, set `report_edges: false` on `architecture.circular-dependency`. Before downgrading, restore the previous baseline, configuration and source directives together.
+
+Each edge has a count ceiling per exact source declaration, logical target and dependency kind, independent of the view, component, line and severity. A new kind creates a new entry. If two accepted uses become three, even on one line, a comparable ratchet run promotes all three to Error. Suppress mode hides all three. Review the diff to identify the added use.
+
+Disabling or deselecting sites leaves their entries unmeasured. Re-enabling them restores comparison. Changing `ignore_relations` or lowering `max_cycle_size` can instead leave stale entries on a complete run. Confirm disappearance with full coverage before cleanup. A narrow run cannot establish absence outside its scope or reliably tighten a partial count.
+
+## Migrating to views
+
+Replace `coverage-gap` with `coverage` in YAML. Keep one configuration with stable view names. Every layer-policy identity now includes the view in its occurrence, even `default`. The baseline stays at version 15. Class-cycle identities are unchanged. Two shorthand files both mean `default` and can still accept each other's findings.
+
+Review a full run before accepting debt. Generate a candidate **beside** the old file with identical paths, exclusions and enabled rules. Compare both files and keep only reviewed replacements, preserving unrelated ceilings. Renaming or removing a view retires its identities. No converter or channel rename can recover the intended view.
+
+```bash
+bin/qmx check src/ --baseline=baseline.json --format=json
+bin/qmx baseline:generate candidate.json src/
+bin/qmx check src/ --baseline=candidate.json
+```
+
+`architecture.layer-violation`, `architecture.internal-access` and `architecture.group-cycle` have separate ceilings per view, exact source declaration (file and ordinal), logical target and dependency kind. Repeated sites increase the count. Multiple declarations of the target multiply the count only for layer violations and internal access. Group cycles count each recorded site once per view. A changed line alone does not reset acceptance. In comparable runs an excess promotes the whole group to Error. Narrow scope can leave present groups `not-compared` at normal severity and absent groups unjudged. Confirm stale entries on a complete run before cleanup. Inline and configuration suppressions by channel still span views.
+
+For [group cycles](../rules/architecture.md#group-cycle), changing the component, return route or pair totals leaves the key intact. Replacing a class pair in the same direction can leave the total unchanged but produces a stale entry and a new identity on a complete run. An accepted `architecture.internal-access` can therefore stay accepted when only its cycle explanation changes. Before downgrading to a version without group cycles, restore configuration, inline directives and baseline together. A reader that supports the baseline format but lacks `architecture.group-cycle` loads those entries as inert. Enable `baseline.unused-entry` to see them.
+
+### Incomplete group-cycle evidence
+
+When every permission has exact endpoints, preflight proves acyclicity. Uncertain assignments in that view alone do not block baseline generation, cleanup or directive checks. Previously accepted cycles can become stale when permissions change.
+
+In a view requiring runtime cycle checks, a missing graph or uncertain endpoint can hide a distant return path even when every file was read. This gap affects the whole `architecture.group-cycle` channel across views. A definitely unassigned endpoint simply contributes no edge. Inspect assignments with `debug:layer-assignment` and rerun over the full scope.
+
+- Proven sites and breaches still count. Absence cannot prove an entry stale (`not-compared`, `analysis-incomplete`), and lower counts cannot tighten the baseline, even in suppress mode. Cleanup cannot retire these entries on that evidence.
+- An otherwise unused suppression that could reach such a class finding (exact, prefix or blanket) is unmeasured (`scope-unmeasured`). The same baseline safeguards cover `annotation.unused-directive` in affected files.
+- Filtering out a rule can also leave a suppression unmeasured. `baseline:update` keeps the file's existing unused-directive ceiling and cleanup cannot infer that it is stale. Fresh generation captures only visible findings; select all relevant rules before replacing a baseline.
+- `baseline:generate` exits 4 without writing even with `--force`. `baseline:update --accept-new` skips affected identities with `analysis-incomplete`; independent complete ones remain eligible. `--record-exclusions` cannot rewrite affected entries on incomplete evidence.
+
+## Earlier declaration-evidence migration
+
+The source declaration determines ownership.
 Parameter/return dependencies keep `type_hint`; promoted-property dependencies
 use `property_type`, and constant declarations use `constant_type`. Former
 `union_type` and `intersection_type` relation entries are inert; these syntax
@@ -67,9 +110,9 @@ not widen measurement. Audit and configuration-error channels are not captured.
 Magnitude entries store complete vectors; occurrence entries store counts.
 Identity includes typed subject, channel, optional occurrence and dependency edge.
 
-The configuration errors include the five layer-policy diagnostics (
+The configuration errors include the six layer-policy diagnostics (
 `architecture.coverage-gap`, `architecture.unreachable-layer`,
-`architecture.potential-shadow`, `architecture.empty-template`,
+`architecture.potential-shadow`, `architecture.view-refinement`, `architecture.empty-template`,
 `architecture.pending-layer-matched`) and the three inline-directive diagnostics (
 `annotation.unresolved-directive`, `annotation.unsupported-threshold`,
 `annotation.invalid-threshold`).
@@ -197,6 +240,8 @@ bin/qmx baseline:update baseline.json src/ --accept-new=architecture.layer-viola
 bin/qmx baseline:update baseline.json src/ --record-exclusions
 ```
 
+For `architecture.layer-violation` and `architecture.internal-access`, a scan of the source file can show an edge but miss other declarations of the target class. An update covering less than the recorded scope normally exits with code 3. With `--force`, a lower count on that partial run is marked `not compared` and the limit stays unchanged. Run the update over the recorded scope to confirm a reduction.
+
 Ordinary update only tightens existing accepted groups. Its recorded-scope guard
 can be bypassed with --force, which cannot establish comparability or permit
 incomplete analysis. It preserves recorded
@@ -268,8 +313,10 @@ unknown keys are not carried. Entry selectors change when channel identity chang
 An empty `--channel=` refuses with exit 3.
 
 ```bash
-bin/qmx baseline:explain 'class:App\OrderService' src/ --baseline=baseline.json
+bin/qmx baseline:explain 'declaration:class:App\OrderService@src/OrderService.php' src/ --baseline=baseline.json
 ```
+
+Copy the exact subject from the report. For a measured layer finding, `View:` identifies the policy beside `Occurrence:`. If only the stored entry remains, its occurrence key cannot recover the view name.
 
 Separate baseline and now lines show independent acceptance and current evidence,
 including without a baseline or with an inert entry. Current states are reported,
@@ -440,8 +487,8 @@ Suppress every level with the bare channel name, or one level with `:level`, e.g
 
 A channel can also be a computed metric, e.g. `@qmx-ignore health.cohesion` — valid as long as `computed_metrics:` still defines that metric. Removing the metric turns the annotation into an error: a dangling reference is the same mistake as a typo.
 
-!!! warning "Five channels can never be suppressed here"
-    `architecture.coverage-gap`, `architecture.unreachable-layer`, `architecture.pending-layer-matched`, `architecture.potential-shadow`, and `architecture.empty-template` are configuration errors, not debt: `@qmx-ignore` cannot suppress them, and a baseline can never accept them. Use the architecture configuration's `exclude:` block, or `coverage-gap: ignore` for the coverage diagnostic specifically. `architecture.layer-violation` is unaffected — `@qmx-ignore architecture.layer-violation` and baseline entries still work for it.
+!!! warning "Six channels can never be suppressed here"
+    `architecture.coverage-gap`, `architecture.unreachable-layer`, `architecture.pending-layer-matched`, `architecture.potential-shadow`, `architecture.view-refinement` and `architecture.empty-template` are configuration errors, not debt: `@qmx-ignore` cannot suppress them, and a baseline can never accept them. Use the architecture configuration's `exclude:` block, or `coverage: ignore` for the coverage diagnostic specifically. `architecture.layer-violation` is unaffected — `@qmx-ignore architecture.layer-violation` and baseline entries still work for it.
 
 ### When a directive is wrong
 

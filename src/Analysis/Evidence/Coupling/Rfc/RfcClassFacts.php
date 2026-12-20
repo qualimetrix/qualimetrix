@@ -5,13 +5,42 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\Coupling\Rfc;
 
 use PhpParser\Node;
-use Qualimetrix\Core\Ast\ResolvedName;
 
 /** File-owned rows contain no AST references and survive metric-bag transport. */
 final readonly class RfcClassFacts
 {
     /** @param list<array<string, scalar>> $rows */
-    public function __construct(public string $namespace, public string $className, public int $line, public int $startFilePos, public array $rows) {}
+    public function __construct(public string $namespace, public string $className, public int $line, public int $startFilePos, public array $rows, private ?string $compositionKind = null) {}
+
+    public static function forComposition(Node\Stmt\ClassLike $node, string $namespace, int $anonymousDepth): self
+    {
+        $rows = [];
+        foreach ($node->getTraitUses() as $use) {
+            RfcTraitUseRows::append($rows, $use);
+        }
+        // Full collection assigns no callable aggregation owner below an anonymous class.
+        if ($anonymousDepth === 0 && ($rows !== [] || $node instanceof Node\Stmt\Trait_)) {
+            foreach ($node->getMethods() as $method) {
+                $rows[] = self::methodHeader(strtolower($method->name->toString()), $method);
+            }
+        }
+
+        return new self($namespace, $node->name?->toString() ?? '', $node->getStartLine(), $node->getStartFilePos(), $rows, $node->getType());
+    }
+
+    /** @return iterable<array<string, scalar>> */
+    public function wireRows(string $key): iterable
+    {
+        if ($this->compositionKind !== null) {
+            yield [
+                'tag' => 'composition',
+                'key' => $key,
+                'kind' => $this->compositionKind,
+                'rowCount' => \count($this->rows),
+            ];
+        }
+        yield from $this->rows;
+    }
 
     public static function fromNode(Node\Stmt\ClassLike $node, string $namespace): self
     {
@@ -29,7 +58,7 @@ final readonly class RfcClassFacts
                     self::property($rows, $property->name->toString(), $statement->type, $statement->hooks);
                 }
             } elseif ($statement instanceof Node\Stmt\TraitUse) {
-                self::traitUse($rows, $statement);
+                RfcTraitUseRows::append($rows, $statement);
             }
         }
 
@@ -54,7 +83,7 @@ final readonly class RfcClassFacts
     /** @param list<array<string, scalar>> $rows */
     private static function method(array &$rows, string $member, Node\Stmt\ClassMethod|Node\PropertyHook $method): void
     {
-        $rows[] = ['tag' => 'method', 'member' => $member, 'hook' => $method instanceof Node\PropertyHook, 'visibility' => self::visibility($method), 'abstract' => $method instanceof Node\Stmt\ClassMethod ? $method->isAbstract() : $method->body === null];
+        $rows[] = self::methodHeader($member, $method);
         $body = self::body($method);
         $scanner = new RfcBodyResponses();
         $variables = [];
@@ -62,6 +91,12 @@ final readonly class RfcClassFacts
         foreach ($scanner->collect($body, $variables) as $response) {
             $rows[] = ['tag' => 'response', 'caller' => $member, ...$response];
         }
+    }
+
+    /** @return array<string, scalar> */
+    private static function methodHeader(string $member, Node\Stmt\ClassMethod|Node\PropertyHook $method): array
+    {
+        return ['tag' => 'method', 'member' => $member, 'hook' => $method instanceof Node\PropertyHook, 'visibility' => self::visibility($method), 'abstract' => $method instanceof Node\Stmt\ClassMethod ? $method->isAbstract() : $method->body === null];
     }
 
     private static function visibility(Node\Stmt\ClassMethod|Node\PropertyHook $method): string
@@ -98,51 +133,4 @@ final readonly class RfcClassFacts
             self::method($rows, $name . '::' . strtolower($hook->name->toString()), $hook);
         }
     }
-
-    /** @param list<array<string, scalar>> $rows */
-    private static function traitUse(array &$rows, Node\Stmt\TraitUse $use): void
-    {
-        $group = $use->getStartFilePos();
-        foreach ($use->traits as $trait) {
-            $rows[] = ['tag' => 'trait', 'group' => $group, 'trait' => ResolvedName::className($trait) ?? $trait->toString()];
-        }
-        foreach ($use->adaptations as $adaptation) {
-            foreach (self::adaptationRows($adaptation, $group) as $row) {
-                $rows[] = $row;
-            }
-        }
-    }    /** @return iterable<array<string, scalar>> */
-    private static function adaptationRows(Node\Stmt\TraitUseAdaptation $adaptation, int $group): iterable
-    {
-        $row = ['tag' => 'adaptation', 'group' => $group, 'method' => $adaptation->method->toString()];
-        if ($adaptation->trait !== null) {
-            $row['trait'] = ResolvedName::className($adaptation->trait) ?? $adaptation->trait->toString();
-        }
-        if ($adaptation instanceof Node\Stmt\TraitUseAdaptation\Alias) {
-            $row = self::alias($row, $adaptation);
-            yield $row;
-        } elseif ($adaptation instanceof Node\Stmt\TraitUseAdaptation\Precedence) {
-            foreach ($adaptation->insteadof as $excluded) {
-                yield [...$row, 'insteadOf' => ResolvedName::className($excluded) ?? $excluded->toString()];
-            }
-        }
-    }
-
-    /** @param array<string, scalar> $row
-     * @return array<string, scalar>
-     */
-    private static function alias(array $row, Node\Stmt\TraitUseAdaptation\Alias $adaptation): array
-    {
-        if ($adaptation->newName !== null) {
-            $row['alias'] = $adaptation->newName->toString();
-        }
-        $row['visibility'] = match ($adaptation->newModifier) {
-            Node\Stmt\Class_::MODIFIER_PUBLIC => 'public',
-            Node\Stmt\Class_::MODIFIER_PROTECTED => 'protected',
-            Node\Stmt\Class_::MODIFIER_PRIVATE => 'private',
-            default => '',
-        };
-        return $row;
-    }
-
 }

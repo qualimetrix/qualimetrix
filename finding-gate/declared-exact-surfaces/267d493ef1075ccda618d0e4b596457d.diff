@@ -1,0 +1,48 @@
+--- candidate
++++ reference (mapped)
+@@ -1,20 +1,2 @@
+-visible 817
+-Subject: declaration:class:Corpus\NameCase\Foo@src/FooFirst.php
+-
+-  Channel: architecture.cycle-edge
+-    Edge: class:Corpus\NameCase\B
+-    Occurrence: 67bf62c1bcf1cfb0
+-    Reported at: src/FooFirst.php:9
+-    baseline:      (none)
+-    now:           1 occurrence
+-    qmx.yaml:      (not resolvable from configuration)
+-    annotation:    (none)
+-
+-  Channel: architecture.cycle-edge
+-    Edge: class:Corpus\NameCase\B
+-    Occurrence: a2e4036746623455
+-    Reported at: src/FooFirst.php:11
+-    baseline:      (none)
+-    now:           1 occurrence
+-    qmx.yaml:      (not resolvable from configuration)
+-    annotation:    (none)
++visible 260
++Subject: declaration:class:Corpus\NameCase\Foo@src/FooFirst.php
+@@ -29,20 +11,2 @@
+-invocation-explain 817
+-Subject: declaration:class:Corpus\NameCase\Foo@src/FooFirst.php
+-
+-  Channel: architecture.cycle-edge
+-    Edge: class:Corpus\NameCase\B
+-    Occurrence: 67bf62c1bcf1cfb0
+-    Reported at: src/FooFirst.php:9
+-    baseline:      (none)
+-    now:           1 occurrence
+-    qmx.yaml:      (not resolvable from configuration)
+-    annotation:    (none)
+-
+-  Channel: architecture.cycle-edge
+-    Edge: class:Corpus\NameCase\B
+-    Occurrence: a2e4036746623455
+-    Reported at: src/FooFirst.php:11
+-    baseline:      (none)
+-    now:           1 occurrence
+-    qmx.yaml:      (not resolvable from configuration)
+-    annotation:    (none)
++invocation-explain 260
++Subject: declaration:class:Corpus\NameCase\Foo@src/FooFirst.php

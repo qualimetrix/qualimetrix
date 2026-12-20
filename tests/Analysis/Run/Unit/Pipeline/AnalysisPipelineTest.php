@@ -27,8 +27,11 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\NamespaceTree;
 use Qualimetrix\Analysis\Evidence\Measurement\Repository\InMemoryMetricRepository;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelPublication;
+use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Analysis\Finding\Contract\Channel\LevelActivity;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
+use Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation;
+use Qualimetrix\Analysis\Finding\Contract\Population\RuleAbstention;
 use Qualimetrix\Analysis\Finding\Contract\RuleEnablement;
 use Qualimetrix\Analysis\Finding\Contract\RuleExclusionStats;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface;
@@ -54,11 +57,13 @@ use Qualimetrix\Analysis\Run\Pipeline\AnalysisPipeline;
 use Qualimetrix\Analysis\Run\RuleProducerPreparation;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\PathFactory;
+use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Pattern\PathPattern;
 use Qualimetrix\Core\Pattern\SelectorDefinition;
 use Qualimetrix\Core\Pattern\SelectorKind;
 use Qualimetrix\Core\Profiler\Contract\ProfilerInterface;
 use Qualimetrix\Core\Symbol\MixedSpelling;
+use Qualimetrix\Core\Symbol\SymbolLevel;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGraphBuilder;
 use Qualimetrix\Tests\Analysis\Finding\Support\ResolvedOptionsFixture;
@@ -82,14 +87,7 @@ final class AnalysisPipelineTest extends TestCase
         $definitions = new ResolvedComputedMetricDefinitions([
             new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\ComputedMetricDefinition('computed.null', ['project' => 'null'], '', [\Qualimetrix\Core\Symbol\SymbolLevel::Project]),
         ]);
-        $configuration = new RunConfiguration(
-            pathExcludes: [],
-            projectRoot: $root,
-            generatedFilePolicy: GeneratedFilePolicy::Include,
-            authoredPathExcludes: [],
-            autoloadDevPolicy: \Qualimetrix\Analysis\Run\Contract\Configuration\AutoloadDevPolicy::Exclude,
-            projectScope: new \Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement(universe: new \Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeUniverse(projectRoot: $root, pathsAuthored: true, denominator: [], prunedTargets: [], reasons: [], namespaceMapUsable: true, pathResolutions: [], manifestFacts: (new \Qualimetrix\Infrastructure\Composer\ComposerManifestReader())->read($root)), paths: [$root], scopeState: \Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeState::Covered, uncoveredRoots: []),
-        );
+        $configuration = self::configuration($root);
         $normal = $this->pipeline($discovery, $collection, computedDefinitions: $definitions)->analyze($configuration);
         self::assertSame(1, $normal->computedMetricEvaluation->absences[0]->noValueCount);
         self::assertSame('computed.null', $normal->computedMetricEvaluation->absences[0]->metricName);
@@ -98,6 +96,45 @@ final class AnalysisPipelineTest extends TestCase
         self::assertSame([], $audit->verdicts);
         self::assertSame(0, $audit->producedFindings);
         self::assertSame([$relative], $audit->coverage->analyzedFiles);
+    }
+
+    #[Test]
+    public function itCarriesOnlyCycleDataGapsAndTheLateSiteFilesWithoutFailingCollection(): void
+    {
+        $root = AbsolutePath::fromString(\dirname(__DIR__, 5));
+        $site = PathFactory::published(AbsolutePath::fromString(__FILE__), $root);
+        $other = RelativePath::fromString('other.php');
+        $discovery = self::createStub(ProjectFilesInterface::class);
+        $discovery->method('discover')->willReturn(self::discovered([new SplFileInfo(__FILE__)]));
+        $collection = self::createStub(CollectionOrchestratorInterface::class);
+        $collection->method('collect')->willReturn(new CollectionPhaseOutput([$site], [], classLikeDeclarations: []));
+        $configuration = self::configuration($root);
+        $cycle = 'architecture.group-cycle';
+        foreach ([[$cycle, true], [$cycle, false], ['architecture.internal-access', true]] as [$channel, $dataGap]) {
+            $abstention = new RuleAbstention($channel, new FindingChannel($channel), SymbolLevel::Class_, 'assignment', 'missing', 'dependency-edge', 1, [], $dataGap);
+            $population = JudgedPopulation::fromSummary(['judged' => [], 'abstentions' => [$abstention]]);
+            $gap = $channel === $cycle && $dataGap;
+            $measured = $this->pipeline($discovery, $collection, population: $population, unmeasuredSite: $gap ? $site : null)
+                ->analyze($configuration)->measured;
+            self::assertTrue($measured->coverage->isComplete());
+            self::assertSame($gap, $measured->subjectCoverage->hasEvidenceGaps());
+            self::assertSame(!$gap, $measured->subjectCoverage->canProveAbsence($cycle, $other));
+            self::assertTrue($measured->subjectCoverage->canProveAbsence('architecture.internal-access'));
+            self::assertSame(!$gap, $measured->subjectCoverage->canProveAbsence(InlineDirectivePolicyInterface::UNUSED_DIRECTIVE_NAME, $site));
+            self::assertTrue($measured->subjectCoverage->canProveAbsence(InlineDirectivePolicyInterface::UNUSED_DIRECTIVE_NAME, $other));
+        }
+    }
+
+    private static function configuration(AbsolutePath $root): RunConfiguration
+    {
+        return new RunConfiguration(
+            pathExcludes: [],
+            projectRoot: $root,
+            generatedFilePolicy: GeneratedFilePolicy::Include,
+            authoredPathExcludes: [],
+            autoloadDevPolicy: \Qualimetrix\Analysis\Run\Contract\Configuration\AutoloadDevPolicy::Exclude,
+            projectScope: new \Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement(universe: new \Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeUniverse(projectRoot: $root, pathsAuthored: true, denominator: [], prunedTargets: [], reasons: [], namespaceMapUsable: true, pathResolutions: [], manifestFacts: (new \Qualimetrix\Infrastructure\Composer\ComposerManifestReader())->read($root)), paths: [$root], scopeState: \Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeState::Covered, uncoveredRoots: []),
+        );
     }
 
     #[Test]
@@ -325,6 +362,8 @@ final class AnalysisPipelineTest extends TestCase
         ?DependencyGraphBuild $graphBuild = null,
         ?LoggerInterface $logger = null,
         ?ResolvedComputedMetricDefinitions $computedDefinitions = null,
+        ?JudgedPopulation $population = null,
+        ?RelativePath $unmeasuredSite = null,
     ): AnalysisPipeline {
         $profiler = self::createStub(ProfilerInterface::class);
         $ruleConfiguration = new RuleOptionsRegistry();
@@ -344,7 +383,11 @@ final class AnalysisPipelineTest extends TestCase
             $producerGate,
         );
         $inlinePolicy = self::createStub(InlineDirectivePolicyInterface::class);
-        $inlinePolicy->method('auditDirectiveUsage')->willReturn(['findings' => [], 'population' => \Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation::empty()]);
+        $inlinePolicy->method('auditDirectiveUsage')->willReturn([
+            'findings' => [],
+            'population' => JudgedPopulation::empty(),
+            'unmeasuredFiles' => $unmeasuredSite === null ? [] : [$unmeasuredSite],
+        ]);
         $inlineDirectives = new InlineDirectiveRun(
             $inlinePolicy,
             self::createStub(ThresholdDirectiveAuditInterface::class),
@@ -365,7 +408,7 @@ final class AnalysisPipelineTest extends TestCase
         $repositoryFactory->method('create')->willReturn($repository);
 
         $rules = self::createStub(RuleExecutionInterface::class);
-        $rules->method('execute')->willReturn(new RuleExecutionResult([], [], new RuleExclusionStats(), LevelActivity::empty()));
+        $rules->method('execute')->willReturn(new RuleExecutionResult([], [], new RuleExclusionStats(), LevelActivity::empty(), population: $population));
         $publication = self::createStub(\Qualimetrix\Analysis\Finding\Contract\RulePublicationInterface::class);
         $publication->method('publication')->willReturn(new ChannelPublication(new RuleEnablement([], null)));
         $publication->method('publishable')->willReturnArgument(0);
@@ -385,9 +428,14 @@ final class AnalysisPipelineTest extends TestCase
             graphBuilder: $graphBuilder,
             profiler: $profiler,
             logger: $pipelineLogger,
-            runMeasurement: new \Qualimetrix\Analysis\Run\Measurement\RunMeasurement(measurementAggregation: $aggregation, computedMetricEvaluation: $computed, repositoryFactory: $repositoryFactory),
+            runMeasurement: new \Qualimetrix\Analysis\Run\Measurement\RunMeasurement(
+                repositoryFactory: $repositoryFactory,
+                measurementAggregation: $aggregation,
+                computedMetricEvaluation: $computed,
+            ),
         );
         return new AnalysisPipeline(
+            demand: new \Qualimetrix\Analysis\Run\Measurement\CollectionDemandResolver($ruleConfiguration, $analysis),
             preparation: $runPreparation,
             ruleExecutor: $rules,
             rulePublication: $pipelinePublication,

@@ -23,7 +23,7 @@ interface FileProcessorInterface
      * (sequential side) and from {@see \Qualimetrix\Infrastructure\Parallel\WorkerBootstrap}
      * (parallel side).
      */
-    public function setProjectRoot(AbsolutePath $projectRoot): void;
+    public function setProjectRoot(AbsolutePath $projectRoot, CollectionMode $mode = CollectionMode::Full): void;
 
     /**
      * Processes a single file: parse -> collect metrics + dependencies -> cleanup.

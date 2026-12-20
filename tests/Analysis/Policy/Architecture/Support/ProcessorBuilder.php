@@ -10,11 +10,11 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterf
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Repository\InMemoryMetricRepository;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureFactoryResult;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
+use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGraphBuilder;
 
@@ -37,7 +37,7 @@ final class ProcessorBuilder
      * processor).
      */
     public static function prepared(
-        ?ArchitectureConfiguration $configuration,
+        ?ViewDefinition $configuration,
         ?DependencyGraphInterface $graph = null,
         ?MetricRepositoryInterface $repository = null,
         ?ArchitecturePolicy $processor = null,
@@ -49,7 +49,7 @@ final class ProcessorBuilder
             return $processor;
         }
 
-        $processor->replace(new ArchitectureFactoryResult($configuration));
+        $processor->replace(new ArchitectureFactoryResult(new \Qualimetrix\Analysis\Policy\Architecture\View\ViewSet($configuration->isEmpty() ? [] : [$configuration])));
         $processor->prepare(
             $graph ?? AdjacencyGraphBuilder::empty(),
             self::classPathsFromRepository($repository),
@@ -58,9 +58,9 @@ final class ProcessorBuilder
         return $processor;
     }
 
-    public static function empty(): ArchitectureConfiguration
+    public static function empty(): ViewDefinition
     {
-        return new ArchitectureConfiguration(
+        return new ViewDefinition(
             new LayerRegistry([]),
             new LayerPolicy([]),
             CoverageMode::Ignore,

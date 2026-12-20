@@ -45,7 +45,38 @@ final class LayerInstantiatorTest extends TestCase
         $layer = $this->instantiator->instantiate($template, ['module' => 'Order']);
 
         self::assertSame('domain-Order', $layer->name());
+        self::assertNull($layer->exposes());
         self::assertSame(['App\\Module\\Order\\Domain\\**'], $layer->membership()->patterns);
+    }
+
+    #[Test]
+    public function itPreservesAnExplicitlyEmptyExposure(): void
+    {
+        $template = new TemplateLayerDefinition(
+            'domain-{module}',
+            new MembershipSpec(['App\\{module}\\**']),
+            exposedPatterns: [],
+        );
+
+        $layer = $this->instantiator->instantiate($template, ['module' => 'Order']);
+
+        self::assertSame([], $layer->exposes());
+        self::assertFalse($layer->exposesClass('App\\Order\\Api'));
+    }
+
+    #[Test]
+    public function itSubstitutesBindingsFromMembershipEvenWhenAbsentFromTheName(): void
+    {
+        $template = new TemplateLayerDefinition(
+            'domain-{module}',
+            new MembershipSpec(['App\\{module}\\{path:**}\\**']),
+            exposedPatterns: ['App\\{module}\\{path}\\Api'],
+        );
+
+        $layer = $this->instantiator->instantiate($template, ['module' => 'Order', 'path' => 'One\\Two']);
+
+        self::assertTrue($layer->exposesClass('App\\Order\\One\\Two\\Api\\Service'));
+        self::assertFalse($layer->exposesClass('App\\Order\\Other\\Api\\Service'));
     }
 
     #[Test]

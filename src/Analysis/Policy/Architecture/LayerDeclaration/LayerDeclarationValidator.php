@@ -11,6 +11,7 @@ use Qualimetrix\Analysis\Finding\Contract\ConfigurationValidatorInterface;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
+use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidenceCollector;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 
@@ -82,6 +83,7 @@ final class LayerDeclarationValidator implements ConfigurationValidatorInterface
             self::POTENTIAL_SHADOW_DIAGNOSTIC_NAME => 'Reports a more specific layer declared after a broader one that takes its classes first.',
             self::EMPTY_TEMPLATE_DIAGNOSTIC_NAME => 'Reports a template layer that expanded to no concrete instance.',
             self::PENDING_LAYER_MATCHED_DIAGNOSTIC_NAME => 'Reports a layer declared pending whose criteria now match code.',
+            ArchitectureChannels::VIEW_REFINEMENT => 'Reports classes whose layer cannot be placed inside one layer of the refined view.',
         ];
 
         $declarations = [];
@@ -116,21 +118,30 @@ final class LayerDeclarationValidator implements ConfigurationValidatorInterface
      */
     public function validate(AnalysisContext $context): array
     {
-        $evidence = $this->evidence->collect($context);
-
-        if ($evidence === null) {
-            return [];
+        $views = $this->evidence->collect($context);
+        $findings = [];
+        foreach ($views as $evidence) {
+            array_push($findings, ...self::forView($evidence, $context));
+            $parent = $evidence->architecture->refines();
+            if ($parent !== null) {
+                array_push($findings, ...ViewRefinementDiagnostic::between($evidence, $views[$parent]));
+            }
         }
+        return $findings;
+    }
 
+    /** @return list<Finding> */
+    private static function forView(LayerEvidence $evidence, AnalysisContext $context): array
+    {
         $definitions = $evidence->architecture->registry()->definitions();
         $judgesAbsence = $context->projectScope->judgesNamespaceClaims();
 
         return [
-            ...DeclaredLayerReachability::coverage($evidence->architecture->coverage(), $evidence->coverageState),
+            ...DeclaredLayerReachability::coverage($evidence, $evidence->architecture->coverage(), $evidence->coverageState),
             ...($judgesAbsence ? DeclaredLayerReachability::unreachableLayers($evidence) : []),
-            ...DeclaredLayerReachability::pendingLayersMatched($definitions, $evidence->matchedCounts()),
-            ...PotentialShadowDiagnostic::forShadows($evidence->shadowEvidence),
-            ...($judgesAbsence ? DeclaredLayerReachability::emptyTemplates($evidence->architecture) : []),
+            ...DeclaredLayerReachability::pendingLayersMatched($evidence, $definitions, $evidence->matchedCounts()),
+            ...PotentialShadowDiagnostic::forShadows($evidence->classes->shadowEvidence, $evidence->architecture->name(), $evidence->message('')),
+            ...($judgesAbsence ? DeclaredLayerReachability::emptyTemplates($evidence) : []),
         ];
     }
 }

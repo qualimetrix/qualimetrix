@@ -1,5 +1,10 @@
 # Reporting — Output Formatting
 
+Layer-policy finding records expose `view` (null for unrelated findings),
+including suppressed records, rankings, HTML and out-of-scope identities.
+SARIF carries it in result properties. `PublishedFinding` prefixes messages
+for GitHub, GitLab and Checkstyle even for a single default view.
+
 ## Overview
 
 Reporting is responsible for formatting analysis results for user output. It supports different formats through a formatter registry.
@@ -47,7 +52,8 @@ Reporting/
 │   │   ├── FormatterContext.php
 │   │   ├── FormatterInterface.php
 │   │   ├── FormatterRegistryInterface.php
-│   │   └── GroupBy.php
+│   │   ├── GroupBy.php
+│   │   └── ReportRunFacts.php
 │   ├── Report/
 │   │   ├── Report.php
 │   │   ├── ReportHealth.php
@@ -96,6 +102,7 @@ Reporting/
 │   ├── Checkstyle/
 │   │   └── CheckstyleFormatter.php
 │   ├── Detail/
+│   │   ├── CycleGroups.php
 │   │   ├── DebtBreakdownRenderer.php
 │   │   ├── DetailedFindingRenderer.php
 │   │   └── FindingDetailRenderer.php
@@ -180,8 +187,8 @@ their public builder operations.
 
 ### Published finding records
 
-`Formatter\FindingRecord` builds the same twenty fields for JSON violations,
-ranked topIssues and HTML: file, line, subject, symbol, channel, occurrence,
+`FindingPublication\FindingRecord` builds the same fields for JSON violations,
+ranked topIssues and HTML: file, line, subject, symbol, channel, view, occurrence,
 edge, namespace, namespaces, rule, code, severity, message, recommendation, metricValue,
 threshold, techDebtMinutes, acceptedLevel, baselineVerdict and baselineReason.
 `Report` carries one required `FileNamespaceIndex`. The presenter creates it
@@ -202,6 +209,9 @@ Global drill-down uses `regex:^$`; selectors naming `(global)` are refused.
 Hints quote the entire selector with POSIX single quotes, including embedded
 apostrophes. The `--show-suppressed` list prints the original diagnostic message;
 recommendations remain separate fields on report records.
+`Finding::explainedRecommendation()` expands cycle advice only for records
+being published, including JSON, HTML, suppressed entries and ranked issues.
+Single-message CI formats keep the diagnostic and baseline status.
 
 Display file/symbol differ from exact canonical identity. HTML uses published
 repository metric bags and never recomputes subtree health.
@@ -273,6 +283,8 @@ interface FormatterInterface
 
     public function publicationKind(): PublicationKind;
 
+    public function needsMetrics(): bool;
+
     /**
      * Unique formatter name (used in --format=NAME).
      */
@@ -295,7 +307,7 @@ final readonly class FormatterContext
         public GroupBy $groupBy = GroupBy::None,
         public array $options = [],        // from --format-opt key=value
         public string $basePath = '',      // retained for SARIF %SRCROOT% URI builder
-        public bool $scopedReporting = false, // scoped reporting (e.g., --report=git:staged)
+        public ReportRunFacts $run = new ReportRunFacts(),
         public ?NamespacePattern $namespace = null, // bound exact/subtree/regex selector
         public ?string $class = null,      // --class filter (exact FQCN match)
         public int $terminalWidth = 0,     // adaptive rendering width (0 = default 80)
@@ -384,7 +396,7 @@ Today's union: `contributors` (health), `limit`, `rank-by`, `top`, `violations`
 ### Report (Value Object)
 
 ```php
-final readonly class Report
+final class Report
 {
     public InheritanceDepthCompleteness $inheritanceDepth; // captured once from metrics
 
@@ -394,17 +406,7 @@ final readonly class Report
         public int $filesAnalyzed,
         public int $filesSkipped,
         public float $duration,
-        public int $errorCount,
-        public int $warningCount,
         public ?MetricRepositoryInterface $metrics = null,
-        public array $healthScores = [],       // array<string, HealthScore>
-        public array $worstNamespaces = [],    // list<WorstOffender>
-        public array $worstClasses = [],       // list<WorstOffender>
-        public int $techDebtMinutes = 0,
-        public ?float $debtPer1kLoc = null,    // debt density (min/kLOC), null if no LOC data
-        public array $topIssues = [],          // list<RankedIssue> — top findings by impact
-        public ?NamespaceTree $namespaceTree = null,
-        public int $infoCount = 0,
         public ?ReportCoverage $coverage = null,
         public ?SuppressionComposition $suppressionComposition = null,
         public ?OutOfScopeFindings $outOfScope = null, // what a --namespace/--class selection left out; null without one
@@ -412,6 +414,7 @@ final readonly class Report
         public array $configurationDiagnostics = [], // list<{message, source}> — warnings about the accepted configuration, already published
         public ComputedMetricEvaluationSummary $computedMetricEvaluation = new ComputedMetricEvaluationSummary(),
         ?JudgedPopulation $population = null, // defaults to an empty immutable population
+        public ReportHealth $health = new ReportHealth(),
     ) {}
 
     public function isEmpty(): bool;
@@ -424,7 +427,8 @@ final readonly class Report
 Enriches a base `Report` with immutable Health summary values, worst offenders,
 technical debt, and impact. Health score/decomposition semantics are owned by
 [`Analysis\\Evidence\\ComputedMetrics`](../Analysis/Evidence/ComputedMetrics/README.md);
-Reporting retains only report assembly.
+Reporting retains only report assembly. `ReportHealth` carries the original
+`HealthSummary` with all three score and offender projections.
 
 `ReportBuilder` accepts the normal analysis `computedMetricEvaluation` separately
 from findings and configuration diagnostics. `SummaryEnricher` preserves it in
@@ -493,6 +497,21 @@ finding-count line. `--detail=N` selects the worst N by severity, then impact
 ranking, before the requested presentation grouping. Unranked findings fall
 back to place. `--detail=all` retains every finding.
 
+`Detail\CycleGroups` groups visible events with the same non-null cycle key.
+Compact text places each component at its first event, numbers components
+within this report and prints the membership list on the first row only.
+Each event retains the view, direction and distinct class-pair count.
+Compact text never expands observed return paths.
+
+Default detail in text and summary groups ordinary findings by file, including
+violations with an observed return path. Allowed components follow, each with
+one heading and shared recommendation. Each site keeps its full location,
+direction, count and any individual access advice. Membership and directional
+counts describe the whole component; only displayed events count towards the
+group header. Explicit `--group-by` (including `none`) takes precedence in
+both modes; explicit detail repeats the full recommendation per event.
+Top issues retain impact order independently of detail grouping.
+
 Detailed text uses `--format=text --detail=all`. `text-verbose` is removed
 and refused; it is no longer an alias. Diagnostic, recommendation and accepted
 baseline level retain separate meanings in the detailed rendering.
@@ -539,7 +558,7 @@ Worst namespaces
 
 1251 findings (384 errors, 867 warnings) | Tech debt: 63d 5h 35min
 
-Hints: --format=text to see all findings | --namespace='subtree:App\Metrics\Halstead' to drill down | --format=html -o report.html for full report
+Hints: --format=text to see all findings | --namespace='subtree:App\Metrics\Halstead' to drill down | declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
 Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
 ```
 
@@ -631,7 +650,7 @@ Decode a key with `rawurldecode`; `file` remains display text.
 
 **`message` / `recommendation`:** the finding's message and its optional recommendation, under the same two keys in `violations` and `topIssues` (see `Formatter\PublishedFinding`).
 
-**`outOfScope`:** always present. `null` without `--namespace`/`--class`; under a selection, `{violationCount, errorCount, warningCount, infoCount, identities}` of the run's findings the selection left out, zeroes when it left none. The exit code is resolved over `summary` and `outOfScope` together. `metrics` publishes the same count names and identities; `sarif`, `github` and `html` add one diagnostic entry under `drill-down.out-of-scope` only when something lies outside (see `DrillDown\OutOfScopeFindings`). `gitlab` and `checkstyle` have no entry that is not a finding to their consumer, so `OutOfScopeFindings::FORMATS_WITHOUT_A_PLACE` names them and the command line refuses a selection under them. `suppressed` describes the whole run and refuses either selector before analysis.
+**`outOfScope`:** always present. `null` without `--namespace`/`--class`; under a selection, `{violationCount, errorCount, warningCount, infoCount, identities}` of the run's findings the selection left out, zeroes when it left none. The exit code is resolved over `summary` and `outOfScope` together. `metrics` publishes the same count names and identities; `sarif`, `github` and `html` add one diagnostic entry under `drill-down.out-of-scope` only when something lies outside (see `DrillDown\OutOfScopeFindings`). `gitlab` and `checkstyle` have no entry that is not a finding to their consumer, so `FormatterInterface::FORMATS_WITHOUT_PARTIAL_VIEW_NOTICE` names them and the command line refuses a selection under them. `suppressed` describes the whole run and refuses either selector before analysis.
 
 Namespace drill-down selects a file finding when any namespace in its captured
 file membership matches the selector. A namespace block can select the finding
@@ -959,7 +978,7 @@ bin/qmx check src/ --format=suppressed > suppressed.json
 ```php
 $finding->severity      // Severity enum (Error, Warning, Info)
 $finding->message       // Finding description; publish it through Formatter\PublishedFinding, not by hand
-$finding->recommendation  // ?string — human-readable advice; see PublishedFinding for which surface shows which
+$finding->explainedRecommendation()  // ?string — human-readable advice for a selected record
 $finding->threshold     // int|float|null — threshold that was exceeded
 $finding->ruleName      // Rule name
 $finding->code // Stable finding code for identification
@@ -1251,3 +1270,13 @@ to ten and names the full local available population. See ADR 0110.
 Report severity counts are derived from its published findings. Health enrichment is one
 `ReportHealth` value applied with `Report::withHealth()`; enriching a report preserves
 its coverage, population, source diagnostics and suppression evidence.
+
+`FormatterInterface::needsMetrics()` declares the minimum for each format.
+Summary, text and JSON can render declaration-only results. Output options
+may still require full measurement. All other formats require metrics.
+`ReportBuilder::build()` accepts the actual reason for skipping metrics.
+It retains file namespace membership and the namespace tree, and withholds
+the numeric repository. `ReportHealth::metricsNotCollectedReason` distinguishes
+that decision from a synthetic report without a repository. Debt minutes
+come from findings; health, impact ranking and debt per thousand lines are
+unavailable when metrics were skipped.

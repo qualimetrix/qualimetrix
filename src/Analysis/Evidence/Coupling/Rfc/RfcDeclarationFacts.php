@@ -43,6 +43,9 @@ final class RfcDeclarationFacts
         $groups = [];
         foreach ($rows as $row) {
             switch ($row['tag']) {
+                case 'composition':
+                    $this->kind = (string) $row['kind'];
+                    break;
                 case 'declaration':
                     $this->declaration($row);
                     break;
@@ -61,9 +64,7 @@ final class RfcDeclarationFacts
                     break;
             }
         }
-        foreach ($groups as $group) {
-            $this->uses[] = self::useFacts($group);
-        }
+        $this->uses = array_map(self::useFacts(...), array_values($groups));
     }
 
     /** @param array<string, scalar> $row */

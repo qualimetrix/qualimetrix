@@ -215,17 +215,22 @@ final class YamlInputMap
         if (!\is_string($value)) {
             return;
         }
+        $named = \array_slice($path, 0, 2) === ['architecture', 'views'] && preg_match('/^[a-z][a-z0-9-]*$/D', $path[2] ?? '') === 1;
+        $layer = $named ? \array_slice($path, 3) : \array_slice($path, 1);
+        $selector = ($path[0] ?? null) === 'architecture' && ($layer[0] ?? null) === 'layers' && ctype_digit($layer[1] ?? '');
+        $known = $selector && \count($layer) === 4 && \in_array($layer[2], ['patterns', 'extends', 'implements', 'exposes'], true) && ctype_digit($layer[3]);
+        $excluded = $selector && \count($layer) === 5 && $layer[2] === 'exclude'
+            && \in_array($layer[3], ['patterns', 'extends', 'implements'], true) && ctype_digit($layer[4]);
         foreach ($lookup as $name => [$old, $index]) {
-            if (str_contains($value, '*') && (fnmatch($value, $name) || str_contains($value, $name))) {
+            $ambiguous = $known || $excluded
+                ? self::mayReachMappedSymbol($value, $name, $old)
+                : str_contains($value, '*') && (fnmatch($value, $name) || str_contains($value, $name));
+            if ($ambiguous) {
                 throw new GateError('A mapped YAML symbol selector requires unsupported reach rewriting.');
             }
             if ($value !== $name) {
                 continue;
             }
-            $known = \count($path) === 5 && \array_slice($path, 0, 2) === ['architecture', 'layers']
-                && ctype_digit($path[2]) && \in_array($path[3], ['patterns', 'extends', 'implements'], true) && ctype_digit($path[4]);
-            $excluded = \count($path) === 6 && \array_slice($path, 0, 2) === ['architecture', 'layers'] && ctype_digit($path[2])
-                && $path[3] === 'exclude' && \in_array($path[4], ['patterns', 'extends', 'implements'], true) && ctype_digit($path[5]);
             if (!$known && !$excluded) {
                 throw new GateError('A mapped YAML symbol value is outside the named architecture input paths.');
             }
@@ -233,6 +238,23 @@ final class YamlInputMap
             $value = $old;
             return;
         }
+    }
+
+    private static function mayReachMappedSymbol(string $pattern, string $name, string $old): bool
+    {
+        // Backslashes separate FQN segments. A literal prefix can prove disjointness without interpreting the DSL.
+        $length = strcspn($pattern, '*?{');
+        if ($length === \strlen($pattern)) {
+            return false;
+        }
+        $prefix = ltrim(substr($pattern, 0, $length), '\\');
+        foreach ([$name, $old] as $symbol) {
+            if (strpbrk($symbol, '/.') === false
+                && (str_starts_with(ltrim($symbol, '\\'), $prefix) || str_contains($pattern, $symbol))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** @param list<MapPair> $pairs */

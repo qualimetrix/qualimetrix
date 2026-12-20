@@ -96,6 +96,7 @@ final class SuppressedFormatter implements FormatterInterface
             'rule' => $finding->ruleName,
             'channel' => $finding->code,
             'subject' => $finding->subject->toCanonical(),
+            'view' => $finding->view(),
             'occurrence' => $finding->occurrenceKey?->value,
             'edge' => PublishedFinding::edge($finding),
             'file' => $finding->location->file === null ? null : $context->relativizePath($finding->location->file),
@@ -103,8 +104,13 @@ final class SuppressedFormatter implements FormatterInterface
             'symbol' => $finding->symbolPath->toString(),
             'severity' => $finding->severity->value,
             'message' => $finding->message,
-            'recommendation' => $finding->recommendation,
+            'recommendation' => $finding->explainedRecommendation(),
         ];
+    }
+
+    public function needsMetrics(): bool
+    {
+        return true;
     }
 
     public function publicationKind(): PublicationKind

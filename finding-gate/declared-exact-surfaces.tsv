@@ -1,1 +1,71 @@
 case	surface	file	reason
+annotations	rules	declared-exact-surfaces/48efaa4c7b85f1c8bed4ca6c6c972168.diff	List report-edges among the circular dependency options.
+applied-threshold	rules	declared-exact-surfaces/ab9b3abe2612f7f9ec2f1f39f9619752.diff	List report-edges among the circular dependency options.
+attribute-argument-edges	rules	declared-exact-surfaces/c6520c5d28a0b81d3c5a72717279247a.diff	List report-edges among the circular dependency options.
+baseline-cycle	rules	declared-exact-surfaces/fc14193fbcff7e898f0d083aaf36aff1.diff	List report-edges among the circular dependency options.
+complexity	rules	declared-exact-surfaces/7df1d31f143c339e1f9ed1c87adbce02.diff	List report-edges among the circular dependency options.
+config-precedence	rules	declared-exact-surfaces/7085f30085892f74f6115645f8b8a636.diff	List report-edges among the circular dependency options.
+coupling	rules	declared-exact-surfaces/c68dea1714bae15a82d30e88f9c06f27.diff	List report-edges among the circular dependency options.
+cycle	format:checkstyle	declared-exact-surfaces/f0a404bd35d11ba3f524a1f8406ebcad.diff	Publish internal dependency sites and account for them in the class cycle summary.
+cycle	format:github	declared-exact-surfaces/b077268eae2649c5b0660cedddd4125b.diff	Publish internal dependency sites and account for them in the class cycle summary.
+cycle	format:gitlab	declared-exact-surfaces/25f9c9e064c1e85ddc2a63b2f7b2799e.diff	Publish internal dependency sites and account for them in the class cycle summary.
+cycle	format:health	declared-exact-surfaces/81e5db633180bbb92a7a3ed39ac8538a.diff	Publish internal dependency sites and account for them in the class cycle summary.
+cycle	format:sarif	declared-exact-surfaces/5d990dda5ae39621214c9c9cba0f6ed4.diff	Publish internal dependency sites and account for them in the class cycle summary.
+cycle	format:summary	declared-exact-surfaces/70da3fd39d19364aa7bde9ba827c6849.diff	Publish internal dependency sites and account for them in the class cycle summary.
+cycle	format:text	declared-exact-surfaces/29bc75426d54037c69a98343bcf1af49.diff	Publish internal dependency sites and account for them in the class cycle summary.
+cycle	format:text-detail	declared-exact-surfaces/7f0b140f6f54e3b7627f90c6eb88d55f.diff	Publish internal dependency sites and account for them in the class cycle summary.
+cycle	rules	declared-exact-surfaces/51dacbeb93a7c65e1f16fd7811f32cb4.diff	List report-edges among the circular dependency options.
+cycle	show-suppressed	declared-exact-surfaces/6744f4a1435c4c7b785f5ac804b0a5aa.diff	Publish internal dependency sites and account for them in the class cycle summary.
+design	rules	declared-exact-surfaces/5ebe47bf6cdc376cd517f844a475843d.diff	List report-edges among the circular dependency options.
+detectors	rules	declared-exact-surfaces/d4901997a2f3032c8e497d21e3704f8c.diff	List report-edges among the circular dependency options.
+detectors-security	rules	declared-exact-surfaces/a4e0c0d9c2a21c0978b265135c8b725e.diff	List report-edges among the circular dependency options.
+detectors-smells	rules	declared-exact-surfaces/530f9e3e324735e52ca0fd3bda0ca6ce.diff	List report-edges among the circular dependency options.
+directive-placement	rules	declared-exact-surfaces/d89f94cd002b90d4ec2fb69aa41abc66.diff	List report-edges among the circular dependency options.
+disabled-rule	rules	declared-exact-surfaces/5e1e676c79106d2b1f5cc19c085a88d5.diff	List report-edges among the circular dependency options.
+disabled-rule-duplication	rules	declared-exact-surfaces/5b9d7d13c54ac22928b3c5870b1335c2.diff	List report-edges among the circular dependency options.
+discovery	rules	declared-exact-surfaces/19697b99092f785ed469be31ddbc028a.diff	List report-edges among the circular dependency options.
+drill-down	rules	declared-exact-surfaces/41459cd739d2dd722642872d14badc09.diff	List report-edges among the circular dependency options.
+duplicate-declaration	rules	declared-exact-surfaces/0941cd444fa113a7e0c113c4954f6c71.diff	List report-edges among the circular dependency options.
+duplication	rules	declared-exact-surfaces/212a176448881e1b1e73763ef0fec46c.diff	List report-edges among the circular dependency options.
+duplication-size	rules	declared-exact-surfaces/2df2ddc1a0283349da9762eb5fdddb41.diff	List report-edges among the circular dependency options.
+excluded-path	rules	declared-exact-surfaces/301437efb35e84aea1ca2f6bb271b34f.diff	List report-edges among the circular dependency options.
+external-parent	rules	declared-exact-surfaces/68142994a2a2a93c16da0eec9e6e0e36.diff	List report-edges among the circular dependency options.
+group-cycle	rules	declared-exact-surfaces/4ec656b2e1f6c98188df4980acd3d449.diff	List report-edges among the circular dependency options.
+health	rules	declared-exact-surfaces/64ca633609986d4b572b8904239f4d63.diff	List report-edges among the circular dependency options.
+incomplete-directory-symlink	rules	declared-exact-surfaces/160580943cbb18d6f629a856af6104c2.diff	List report-edges among the circular dependency options.
+internal-access	rules	declared-exact-surfaces/4df3df0cd7451bc64da9d4e89dd799e8.diff	List report-edges among the circular dependency options.
+layered-threshold	rules	declared-exact-surfaces/9b40275611912915b6fd14958ceef360.diff	List report-edges among the circular dependency options.
+layers	rules	declared-exact-surfaces/3e001b0411b4f8d8ff534b8e65f27ef9.diff	List report-edges among the circular dependency options.
+name-case	format:checkstyle	declared-exact-surfaces/55adbe97e62edc9e6f1d5677d23418cc.diff	Publish internal dependency sites and account for them in the class cycle summary.
+name-case	format:github	declared-exact-surfaces/24fd333619b7599aa89f9b0f1ccc11c0.diff	Publish internal dependency sites and account for them in the class cycle summary.
+name-case	format:gitlab	declared-exact-surfaces/50ebf0d3aec01b2832682485716b2a8b.diff	Publish internal dependency sites and account for them in the class cycle summary.
+name-case	format:health	declared-exact-surfaces/1db3f7e3e95f7c253063ae54a450cfa1.diff	Publish internal dependency sites and account for them in the class cycle summary.
+name-case	format:sarif	declared-exact-surfaces/f96efa6c1f08888a9d60c725d10090f3.diff	Publish internal dependency sites and account for them in the class cycle summary.
+name-case	format:summary	declared-exact-surfaces/09565e4cede1b5218f8d45e6e1558d7c.diff	Publish internal dependency sites and account for them in the class cycle summary.
+name-case	format:text	declared-exact-surfaces/829a2c0b07a8ad57231915517333758a.diff	Publish internal dependency sites and account for them in the class cycle summary.
+name-case	format:text-detail	declared-exact-surfaces/b5f50f14f04f1e0182733a8440407f18.diff	Publish internal dependency sites and account for them in the class cycle summary.
+name-case	rules	declared-exact-surfaces/8a3d25854b32ca035fe03cbe6f309480.diff	List report-edges among the circular dependency options.
+name-case	show-suppressed	declared-exact-surfaces/7ed9b567884798c97f50900a011084b1.diff	Publish internal dependency sites and account for them in the class cycle summary.
+only-rules	rules	declared-exact-surfaces/50cc08fd2ef165f688b16d0a7f15f7e9.diff	List report-edges among the circular dependency options.
+parallel-files	rules	declared-exact-surfaces/f2df8751f14f3ab1a882378ccc94e8a6.diff	List report-edges among the circular dependency options.
+rule-exclusion-ledger	rules	declared-exact-surfaces/0f3b8b1d97f2dcc1a96ddf7b8e1191ab.diff	List report-edges among the circular dependency options.
+scoped-layers	rules	declared-exact-surfaces/f2a6d0699d071e113aacabd09f61ff22.diff	List report-edges among the circular dependency options.
+security	rules	declared-exact-surfaces/05314e1beaba890e5df9e6bfbb1775bd.diff	List report-edges among the circular dependency options.
+smells	rules	declared-exact-surfaces/39e4112fc70d0c4d3bd76c7f99326a6a.diff	List report-edges among the circular dependency options.
+stderr-warning	rules	declared-exact-surfaces/692ba3e89e6606ab39746ad4357bf910.diff	List report-edges among the circular dependency options.
+suppression	rules	declared-exact-surfaces/290f29c77a64d87e008ea3786879c3c6.diff	List report-edges among the circular dependency options.
+threshold-raising	rules	declared-exact-surfaces/b0359db01fe8ccd0b2d224f9835d546b.diff	List report-edges among the circular dependency options.
+tree	rules	declared-exact-surfaces/8544abca8c8ee637ba8240d29e7bb32f.diff	List report-edges among the circular dependency options.
+utf8-identifier	format:checkstyle	declared-exact-surfaces/19634a7985a2ebc414f94a8252883ed2.diff	Publish internal dependency sites and account for them in the class cycle summary.
+utf8-identifier	format:github	declared-exact-surfaces/e0d6270e3c6eac7644b00b47844d20aa.diff	Publish internal dependency sites and account for them in the class cycle summary.
+utf8-identifier	format:gitlab	declared-exact-surfaces/f2cacb94ee7cf71261e624eb6e486f6b.diff	Publish internal dependency sites and account for them in the class cycle summary.
+utf8-identifier	format:health	declared-exact-surfaces/ae457a8251b5f4940ae80f7b41caf84b.diff	Publish internal dependency sites and account for them in the class cycle summary.
+utf8-identifier	format:sarif	declared-exact-surfaces/a3e02057703b8336c9f1aa2a302655ee.diff	Publish internal dependency sites and account for them in the class cycle summary.
+utf8-identifier	format:summary	declared-exact-surfaces/ae22d421a225038ad71fb24153164549.diff	Publish internal dependency sites and account for them in the class cycle summary.
+utf8-identifier	format:text	declared-exact-surfaces/670c7552147b53074b314b6860eec2ab.diff	Publish internal dependency sites and account for them in the class cycle summary.
+utf8-identifier	format:text-detail	declared-exact-surfaces/34f94d33d1c3e9cec1547ed058026547.diff	Publish internal dependency sites and account for them in the class cycle summary.
+utf8-identifier	rules	declared-exact-surfaces/496d3fc31e7cb3baf94c2bad1aba769e.diff	List report-edges among the circular dependency options.
+utf8-identifier	show-suppressed	declared-exact-surfaces/e1f9500f4a64b54e4f0c107dc015f106.diff	Publish internal dependency sites and account for them in the class cycle summary.
+view-refinement	rules	declared-exact-surfaces/571c49f0e41be5d0274f1d657faedb22.diff	List report-edges among the circular dependency options.
+name-case	explain:declaration:class:Corpus\NameCase\Foo@src/FooFirst.php	declared-exact-surfaces/267d493ef1075ccda618d0e4b596457d.diff	Explain the measured cycle sites for this exact source declaration.
+utf8-identifier	explain:declaration:class:Corpus\Utf8\Public\K%FF@src/First.php	declared-exact-surfaces/b54b23b29acf3316827a2f91ab90868f.diff	Explain the measured cycle sites for this exact source declaration.

@@ -186,7 +186,7 @@ final class InlineDirectivePolicy implements InlineDirectivePolicyInterface
     {
         $severity = $this->usageReportingSeverity;
         if ($severity === null) {
-            return ['findings' => [], 'population' => JudgedPopulation::empty()];
+            return ['findings' => [], 'population' => JudgedPopulation::empty(), 'unmeasuredFiles' => []];
         }
 
         return $this->usage->usageResult($this->suppressions, $findings, $severity, $levelActivity, $subjectCoverage, $publication);

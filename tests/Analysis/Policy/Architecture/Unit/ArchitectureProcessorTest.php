@@ -9,11 +9,12 @@ use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
+use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration;
+use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureFactoryResult;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignment;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
@@ -23,8 +24,13 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\LayerAssignmentProjection;
+use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
+use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGraphBuilder;
+use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
 use ReflectionClass;
 
 /** Pins the replace, prepare, inspect and reset lifecycle of ArchitecturePolicy. */
@@ -79,8 +85,8 @@ final class ArchitectureProcessorTest extends TestCase
             false,
         );
 
-        self::assertCount(1, $assignment->matches);
-        self::assertSame('controller', $assignment->matches[0]->layerName);
+        self::assertCount(1, $assignment->byView['default']->matches);
+        self::assertSame('controller', $assignment->byView['default']->matches[0]->layerName);
     }
 
     #[Test]
@@ -94,7 +100,7 @@ final class ArchitectureProcessorTest extends TestCase
         self::assertNull($this->processor->getPreparedConfiguration());
 
         $assignment = $this->processor->inspect(self::emptyGraph(), [$subject], $subject, false);
-        self::assertSame('controller', $assignment->matches[0]->layerName);
+        self::assertSame('controller', $assignment->byView['default']->matches[0]->layerName);
     }
 
     #[Test]
@@ -118,7 +124,7 @@ final class ArchitectureProcessorTest extends TestCase
 
         $assignment = $this->processor->inspect(self::emptyGraph(), [$subject], $subject, false);
 
-        self::assertSame([], $assignment->matches);
+        self::assertSame([], $assignment->byView);
     }
 
     #[Test]
@@ -142,11 +148,89 @@ final class ArchitectureProcessorTest extends TestCase
         $this->replace($config);
         $this->processor->prepare(self::emptyGraph(), []);
 
+        $prepared = $this->processor->getPreparedConfiguration()?->get('default');
+        self::assertNotNull($prepared);
+        self::assertSame($config->entries(), $prepared->entries());
+        self::assertNotSame($config->registry(), $prepared->registry());
+    }
+
+    #[Test]
+    public function itSharesClassFactsButNeverAssignmentsAndDiscardsFailedPreparation(): void
+    {
+        $subject = SymbolPath::forClass('App', 'Order');
+        $views = [];
+        foreach (['contexts' => 'App', 'roles' => 'Other'] as $name => $pattern) {
+            $views[] = new ViewDefinition(
+                new LayerRegistry([new LayerDefinition('same', new MembershipSpec([$pattern]))]),
+                new LayerPolicy([]),
+                CoverageMode::Ignore,
+                named: new NamedView($name),
+            );
+        }
+        $this->processor->replace(new ArchitectureFactoryResult(new ViewSet($views)));
+        $this->processor->prepare(self::emptyGraph(), (static function () use ($subject): Generator {
+            yield $subject;
+        })());
+        $prepared = $this->processor->getPreparedConfiguration();
+        self::assertNotNull($prepared);
+        $contexts = $prepared->get('contexts')->registry();
+        $roles = $prepared->get('roles')->registry();
+        self::assertSame($contexts->contextFactory(), $roles->contextFactory());
+        self::assertSame('same', $contexts->resolveLayer($subject));
+        self::assertNull($roles->resolveLayer($subject));
+        try {
+            $this->processor->prepare(self::emptyGraph(), (static function (): Generator {
+                yield throw new LogicException('input interrupted');
+            })());
+            self::fail('An interrupted input must not publish prepared views.');
+        } catch (LogicException $error) {
+            self::assertSame('input interrupted', $error->getMessage());
+        }
+        self::assertNull($this->processor->getPreparedConfiguration());
+        $this->processor->prepare(self::emptyGraph(), []);
+        self::assertNotSame($contexts->contextFactory(), $this->processor->getPreparedConfiguration()?->get('contexts')->registry()->contextFactory());
+    }
+
+    #[Test]
+    public function itJudgesTypesFromLaterViewsAndClearsThemForAnEmptyPolicy(): void
+    {
+        $document = ArchitectureDocument::file(['views' => [
+            'first' => ['layers' => [['name' => 'app', 'patterns' => ['App']]]],
+            'second' => ['layers' => [['name' => 'app', 'implements' => ['App\Missing']]]],
+        ]]);
+        $this->processor->replace((new ArchitectureConfigurationFactory())->fromResolved($document));
+        $this->processor->prepare(self::emptyGraph(), []);
+        $scope = new ProjectScopeJudgement();
         self::assertSame(
-            $config,
-            $this->processor->getPreparedConfiguration(),
-            'Same instance because no templates means no withExpansion() rebuild.',
+            'Architecture unmatched type names were not judged: the project Composer install was not read.',
+            $this->processor->notJudgedWarning($scope),
         );
+
+        $this->replace(self::emptyConfiguration());
+        $this->processor->prepare(self::emptyGraph(), []);
+        self::assertNull($this->processor->notJudgedWarning($scope));
+    }
+
+    #[Test]
+    public function itAddressesExpansionFailuresAtTheAuthoredDefaultLayers(): void
+    {
+        $section = ['layers' => [
+            ['name' => 'order-domain', 'patterns' => ['Legacy']],
+            ['name' => '{module}-domain', 'patterns' => ['App\{module}\Domain\**']],
+        ]];
+        foreach (['architecture.layers' => $section, 'architecture.views.default.layers' => ['views' => ['default' => $section]]] as $path => $input) {
+            $this->processor->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file($input)));
+            foreach (['order' => 'collides', '1Numeric' => 'invalid concrete layer name'] as $module => $reason) {
+                try {
+                    $this->processor->prepare(self::emptyGraph(), [SymbolPath::forClass("App\\$module\\Domain", 'Item')]);
+                    self::fail('Expected expansion to fail.');
+                } catch (ConfigurationRefusal $error) {
+                    self::assertStringContainsString($reason, $error->summary());
+                    self::assertSame(explode('.', $path), $error->position()?->segments);
+                    self::assertNull($this->processor->getPreparedConfiguration());
+                }
+            }
+        }
     }
 
     #[Test]
@@ -156,19 +240,18 @@ final class ArchitectureProcessorTest extends TestCase
             'domain-{module}',
             new MembershipSpec(patterns: ['App\\Module\\{module}\\Domain\\**']),
         );
-        $config = new ArchitectureConfiguration(
+        $config = new ViewDefinition(
             registry: new LayerRegistry([], new ClassContextFactory()),
             policy: new LayerPolicy([]),
             coverage: CoverageMode::Ignore,
             entries: [$template],
-            maxExpandedLayers: 500,
         );
         $classes = [SymbolPath::forClass('App\\Module\\Order\\Domain', 'Customer')];
 
         $this->replace($config);
         $this->processor->prepare(self::emptyGraph(), $classes);
 
-        $prepared = $this->processor->getPreparedConfiguration();
+        $prepared = $this->processor->getPreparedConfiguration()?->get('default');
         self::assertNotNull($prepared);
         self::assertSame(['domain-Order'], $prepared->registry()->layerNames());
         self::assertNotSame($config, $prepared);
@@ -203,7 +286,7 @@ final class ArchitectureProcessorTest extends TestCase
     #[Test]
     public function itRebuildsObservedSpellingForEveryInspectCall(): void
     {
-        $this->replace(new ArchitectureConfiguration(
+        $this->replace(new ViewDefinition(
             new LayerRegistry([new LayerDefinition('all', new MembershipSpec(patterns: ['**']))], new ClassContextFactory()),
             new LayerPolicy([]),
             CoverageMode::Ignore,
@@ -253,28 +336,28 @@ final class ArchitectureProcessorTest extends TestCase
         self::assertTrue($reflection->implementsInterface(LayerPolicyPreparationInterface::class));
     }
 
-    private function replace(ArchitectureConfiguration $configuration): void
+    private function replace(ViewDefinition $configuration): void
     {
-        $this->processor->replace(new ArchitectureFactoryResult($configuration));
+        $this->processor->replace(new ArchitectureFactoryResult(new \Qualimetrix\Analysis\Policy\Architecture\View\ViewSet($configuration->isEmpty() ? [] : [$configuration])));
     }
 
-    private static function configurationWithOneStaticLayer(): ArchitectureConfiguration
+    private static function configurationWithOneStaticLayer(): ViewDefinition
     {
         $controller = new LayerDefinition(
             'controller',
             new MembershipSpec(patterns: ['App\\Controller\\**']),
         );
 
-        return new ArchitectureConfiguration(
+        return new ViewDefinition(
             registry: new LayerRegistry([$controller], new ClassContextFactory()),
             policy: new LayerPolicy([]),
             coverage: CoverageMode::Ignore,
         );
     }
 
-    private static function emptyConfiguration(): ArchitectureConfiguration
+    private static function emptyConfiguration(): ViewDefinition
     {
-        return new ArchitectureConfiguration(
+        return new ViewDefinition(
             new LayerRegistry([], new ClassContextFactory()),
             new LayerPolicy([]),
             CoverageMode::Ignore,

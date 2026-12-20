@@ -27,7 +27,7 @@ const CACHE_UNIT_LOCAL_FIXTURES = [
 // group-measurement, subject-region, update-mode, unused-entry, file-lookup, layer-migration and environment-failure regressions.
 // Re-hash only against a diff of the path list; refreshing the digest without
 // checking that delta asserts nothing.
-const P6_C_BASELINE_PATHS_SHA256 = '5ce5409415c2e4c2487711e1ecd028d22fea166ea1198ca1929f0984956e9f94';
+const P6_C_BASELINE_PATHS_SHA256 = '54b0676d6fc667283d56742bf88e391e94db8f973c79ddb688dd0ad08d8137fc';
 
 $arguments = $_SERVER['argv'] ?? [];
 $check = in_array('--check', $arguments, true);
@@ -1213,6 +1213,7 @@ function testSuitePrefixTable(): array
         ['prefix' => 'tests/Analysis/Policy/Baseline/Unit/', 'suite' => 'Unit'],
         ['prefix' => 'tests/Analysis/Policy/Inline/Unit/', 'suite' => 'Unit'],
         ['prefix' => 'tests/Analysis/Evidence/CircularDependency/Unit/', 'suite' => 'Unit'],
+        ['prefix' => 'tests/Analysis/Evidence/CircularDependency/Integration/', 'suite' => 'Integration'],
         ['prefix' => 'tests/Analysis/Evidence/CodeSmell/Unit/', 'suite' => 'Unit'],
         ['prefix' => 'tests/Analysis/Evidence/Cohesion/Unit/', 'suite' => 'Unit'],
         ['prefix' => 'tests/Analysis/Evidence/Complexity/Unit/', 'suite' => 'Unit'],
@@ -1805,6 +1806,7 @@ function validateReviewedTestAuthority(array $exactIds, array $discoveredCaseCou
 function fixtureTail(string $path): string
 {
     foreach ([
+        'tests/Analysis/Evidence/CircularDependency/Fixtures/',
         'tests/Analysis/Policy/Architecture/Fixtures/',
         'tests/Analysis/Policy/Baseline/Fixtures/',
         'tests/Analysis/Policy/Inline/Fixtures/',

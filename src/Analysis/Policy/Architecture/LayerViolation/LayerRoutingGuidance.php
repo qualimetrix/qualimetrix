@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerViolation;
 
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration;
-
 /**
  * Writes what an `architecture.layer-violation` finding recommends: where the
  * edge could legally go.
@@ -19,11 +17,12 @@ use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigura
  */
 final class LayerRoutingGuidance
 {
-    public static function forForbiddenEdge(
-        string $fromLayer,
-        ArchitectureConfiguration $architecture,
-    ): string {
-        return self::routingGuidance($fromLayer, $architecture->policy()->allowedTargets($fromLayer));
+    /** @param list<string> $allowedTargets */
+    public static function forForbiddenEdge(string $fromLayer, array $allowedTargets): string
+    {
+        return self::routingGuidance($fromLayer, $allowedTargets)
+            . ' Move the dependency to the target owner, depend on a port owned by the source layer,'
+            . ' or ask the architecture owner to change the declared direction.';
     }
 
     /**
@@ -43,7 +42,7 @@ final class LayerRoutingGuidance
         }
 
         return \sprintf(
-            'Allowed targets for layer "%s": %s. Consider routing through one of them.',
+            'Allowed targets for layer "%s": %s.',
             $fromLayer,
             implode(', ', $allowedTargets),
         );

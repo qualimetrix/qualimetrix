@@ -28,6 +28,9 @@ final class CurrentAbsentMeasurement
     /** @return array{string, ?string} */
     public static function measure(BaselineIdentity $identity, ChannelDeclarationRegistryInterface $declarations, RunCoverage $coverage): array
     {
+        if (SubjectRegion::hasEvidenceGap($identity, $coverage->subjectCoverage)) {
+            return [CurrentMeasurement::OUTSIDE_COVERAGE, 'analysis-incomplete'];
+        }
         $level = MetricSubject::levelOfCanonical($identity->subjectKey);
         $reach = $declarations->reachAt($identity->channel, $level);
         $subjectFile = SubjectRegion::subjectFile($identity);

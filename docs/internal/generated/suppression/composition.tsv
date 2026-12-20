@@ -12,7 +12,7 @@ rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Analy
 rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Analysis\Finding\Contract\Rule	error	1
 rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage	error	1
 rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Analysis\Finding\Contract\Rule\Override	warning	1
-rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Analysis\Policy\Architecture\Contract	warning	1
+rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Analysis\Policy\Architecture\Contract	error	1
 rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Analysis\Policy\Baseline\Contract	error	1
 rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Analysis\Policy\Baseline\Contract\Entry	warning	1
 rule-namespace-suppression	coupling.cbo	coupling.cbo	(no file)	Qualimetrix\Analysis\Policy\Inline\Contract\Directive	warning	1
@@ -73,7 +73,6 @@ rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/Size/M
 rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/Size/MethodCount/MethodCountVisitor.php	Qualimetrix\Analysis\Evidence\Size\MethodCount\MethodCountVisitor::hasSetterBody	warning	1
 rule-path-suppression	complexity.ccn	complexity.ccn	src/Analysis/Evidence/Size/MethodStatementCountVisitor.php	Qualimetrix\Analysis\Evidence\Size\MethodStatementCountVisitor::isCountedStatement	error	1
 rule-path-suppression	complexity.cognitive	complexity.cognitive	src/Analysis/Evidence/CodeSmell/UnusedPrivate/UnusedPrivateVisitor.php	Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateVisitor::enterNode	warning	1
-rule-path-suppression	complexity.cognitive	complexity.cognitive	src/Analysis/Evidence/Cohesion/LcomVisitor.php	Qualimetrix\Analysis\Evidence\Cohesion\LcomVisitor::enterNode	warning	1
 rule-path-suppression	complexity.cognitive	complexity.cognitive	src/Analysis/Evidence/Cohesion/LcomVisitor.php	Qualimetrix\Analysis\Evidence\Cohesion\LcomVisitor::isConstantExpression	warning	1
 rule-path-suppression	complexity.cognitive	complexity.cognitive	src/Analysis/Evidence/Cohesion/TccLccVisitor.php	Qualimetrix\Analysis\Evidence\Cohesion\TccLccVisitor	error	1
 rule-path-suppression	complexity.cognitive	complexity.cognitive	src/Analysis/Evidence/Cohesion/TccLccVisitor.php	Qualimetrix\Analysis\Evidence\Cohesion\TccLccVisitor::enterNode	error	1
@@ -128,6 +127,7 @@ rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/Ch
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/Channel/FindingChannel.php	Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/Finding.php	Qualimetrix\Analysis\Finding\Contract\Finding	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/Location.php	Qualimetrix\Analysis\Finding\Contract\Location	error	1
+rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/OccurrenceKey.php	Qualimetrix\Analysis\Finding\Contract\OccurrenceKey	warning	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/Population/GateInput.php	Qualimetrix\Analysis\Finding\Contract\Population\GateInput	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/Population/JudgedPopulation.php	Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation	warning	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/Population/PopulationIdentity.php	Qualimetrix\Analysis\Finding\Contract\Population\PopulationIdentity	error	1
@@ -142,6 +142,7 @@ rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/Ru
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/Rule/ThresholdAwareOptionsInterface.php	Qualimetrix\Analysis\Finding\Contract\Rule\ThresholdAwareOptionsInterface	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/RuleConfigurationInterface.php	Qualimetrix\Analysis\Finding\Contract\RuleConfigurationInterface	warning	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Finding/Contract/Severity.php	Qualimetrix\Analysis\Finding\Contract\Severity	error	1
+rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Policy/Architecture/Contract/ArchitectureChannels.php	Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels	warning	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Policy/Baseline/Contract/Entry/Baseline.php	Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\Baseline	warning	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Run/Contract/Configuration/RunConfiguration.php	Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/FileTarget/FileIdentity.php	Qualimetrix\Core\FileTarget\FileIdentity	warning	1
@@ -229,6 +230,7 @@ suppression	src/Analysis/Finding/Selection/AuthoredSelection.php	code-smell.bool
 suppression	src/Analysis/Policy/Architecture/ArchitecturePolicy.php	code-smell.boolean-argument	src/Analysis/Policy/Architecture/ArchitecturePolicy.php	Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy::inspect	warning	1
 suppression	src/Analysis/Policy/Architecture/Contract/LayerAssignmentInspectorInterface.php	code-smell.boolean-argument	src/Analysis/Policy/Architecture/Contract/LayerAssignmentInspectorInterface.php	Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentInspectorInterface::inspect	warning	1
 suppression	src/Analysis/Policy/Architecture/Layer/ClassContext/ClassContext.php	code-smell.boolean-argument	src/Analysis/Policy/Architecture/Layer/ClassContext/ClassContext.php	Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext::__construct	warning	1
+suppression	src/Analysis/Policy/Architecture/LayerAssignment/LayerAssignmentProjection.php	code-smell.boolean-argument	src/Analysis/Policy/Architecture/LayerAssignment/LayerAssignmentProjection.php	Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\LayerAssignmentProjection::inspect	warning	1
 suppression	src/Analysis/Run/Discovery/EntryInspector.php	code-smell.error-suppression	src/Analysis/Run/Discovery/EntryInspector.php	Qualimetrix\Analysis\Run\Discovery\EntryInspector::canList	warning	1
 suppression	src/Analysis/Run/Discovery/EntryInspector.php	code-smell.error-suppression	src/Analysis/Run/Discovery/EntryInspector.php	Qualimetrix\Analysis\Run\Discovery\EntryInspector::inspect	warning	1
 suppression	src/Analysis/Run/Discovery/EntryInspector.php	code-smell.error-suppression	src/Analysis/Run/Discovery/EntryInspector.php	Qualimetrix\Analysis\Run\Discovery\EntryInspector::inspectLink	warning	1

@@ -140,7 +140,7 @@ final class AnonymousClassInheritanceIntegrationTest extends TestCase
                 ['name' => 'sink', 'patterns' => [self::FIXTURE_NAMESPACE . '\\Sink\\**']],
             ],
             'allow' => ['all-hosts' => [], 'sink' => []],
-            'coverage-gap' => 'ignore',
+            'coverage' => 'ignore',
         ]);
 
         self::assertContains(
@@ -196,7 +196,7 @@ final class AnonymousClassInheritanceIntegrationTest extends TestCase
                 ['name' => 'sink', 'patterns' => [self::FIXTURE_NAMESPACE . '\\Sink\\**']],
             ],
             'allow' => ['matched' => [], 'sink' => []],
-            'coverage-gap' => 'ignore',
+            'coverage' => 'ignore',
         ]);
     }
 

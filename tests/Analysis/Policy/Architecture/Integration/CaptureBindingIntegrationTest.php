@@ -104,7 +104,7 @@ final class CaptureBindingIntegrationTest extends TestCase
                 'app-{module}':
                   - target: 'domain-{module}'
                     allow_cross_instance: true
-              coverage-gap: ignore
+              coverage: ignore
             YAML);
 
         try {
@@ -180,7 +180,7 @@ final class CaptureBindingIntegrationTest extends TestCase
             'allow' => [
                 'app-{module}' => ['domain-{module}'],
             ],
-            'coverage-gap' => 'ignore',
+            'coverage' => 'ignore',
         ];
     }
 

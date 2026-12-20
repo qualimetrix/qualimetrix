@@ -7,6 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking
+
+- `architecture.circular-dependency` now also reports `architecture.cycle-edge` at each internal dependency site by default. Existing v15 component entries still apply, but every unaccepted site can affect CI. On the verified pre-upgrade revision, review a full run with the new binary, run `bin/qmx baseline:update baseline.json src/ --accept-new=architecture.cycle-edge` with your full inputs and inspect the diff. For summaries alone, set `rules.architecture.circular-dependency.report-edges: false`.
+- `coupling.cbo` now checks only classes by default. Full runs retain namespace metrics. To restore namespace checks, set `rules.coupling.cbo.namespace.enabled: true` (14/20) before using `--only-rule=coupling.cbo:namespace`. Namespace limits, `min_class_count` and rule-level limits also opt in unless explicitly disabled. To retain `strict` or `legacy` limits, set both namespace `warning` and `error` (10/16 or 20/30 respectively). A single override can change severity or fail validation even when disabled.
+- Replace `architecture.coverage-gap` with `architecture.coverage` in YAML, including imports. Keep the `architecture.coverage-gap` finding code. Omit empty layer lists. The proposed `allow_same_layer` option was dropped; use a finer view to restrict dependencies inside a layer.
+- All layer-policy occurrence keys now include the view, even `default`. Review a full run and re-adopt accepted findings beside the old baseline. Keep separate policies in one `architecture.views` map; two shorthand configurations still share `default`. Class-cycle entries are unchanged.
+- GitLab fingerprints and SARIF `primaryLocationLineHash` values change for layer findings, including `default`. Your CI may show previously tracked findings as new.
+- Read `debug:layer-assignment` assignment fields from `views[]` by `view` instead of the top level. Native finding records add nullable `view`; SARIF uses result properties, and GitHub, GitLab and Checkstyle prefix layer messages with the view.
+
+- Architecture-only JSON can omit measurements. Check `metricsNotCollectedReason` before using empty ranking and outcome lists, or pass `--top=10` for the previous full report.
+- Formatter implementations must declare `needsMetrics()`. Pipeline wrappers must forward the optional `MetricRequirement` argument. Pass a `HealthSummary` to `ReportHealth` in place of separate score and offender arrays.
+
+- When several files have invalid trait adaptations, RFC now checks consumers in declaration order before resolving calls. This can change which files survive a retry. Fix the reported adaptations and rerun before comparing findings.
+
+### Changed
+
+- `architecture.group-cycle` warns by default in acyclic views. One new return reference can flag every existing allowed public reference in the component. Keep `architecture.internal-access` enabled for private targets. `architecture.layer-violation` recommendations now show observed return paths. Review the full tree with `--format=text --detail=all` before accepting new findings.
+- Filtered baseline maintenance preserves unused-directive ceilings when a disabled rule leaves a file's count incomplete.
+- Check multiple architecture views in one run. Declare `exposes` to report `architecture.internal-access`, `refines` to enforce containment with `architecture.view-refinement`, and `acyclic: false` to permit mutual exact allows. Inspect one assignment with `debug:layer-assignment --view=NAME`.
+
+- Architecture-only checks can skip numeric metric collection in summary, text and JSON. These checks use one process by default to save memory and respect explicit worker counts. Reports explain the omission and retain findings, coverage and debt minutes.
+
+- Text reports show the recorded dependency line for `architecture.layer-violation`. Layer and class-cycle recommendations explain who should own a dependency or interface, and summary hints point to the module boundary guide or `debug:layer-assignment`.
+
+### Fixed
+
+- Limited JSON and detailed reports retain the individual rank of repeated dependency sites.
+- Rule selection errors identify the command-line option that disabled the selected level.
+
+- `--format=suppressed` now reports `filtered` in `notRun` when `--only-rule` or `only_rules` excludes an otherwise active rule with some levels disabled.
+- `baseline:update` keeps accepted dependency counts when a narrower scan omits target declarations. Run it over the recorded scope to tighten those limits.
+- If a parallel worker cannot restart, sequential retries preserve the original file order, including when later files have already succeeded.
+- `architecture.unreachable-layer` lists earlier owners in layer declaration order, so adding a method no longer reorders the explanation.
+
 ## [0.33.0] - 2026-12-18
 
 ### Breaking

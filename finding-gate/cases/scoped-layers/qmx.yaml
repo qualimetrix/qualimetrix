@@ -9,7 +9,7 @@ computed_metrics:
 paths: [src/Service.php]
 only_rules: [architecture.layer-violation]
 architecture:
-  coverage-gap: ignore
+  coverage: ignore
   layers:
     - name: service-broad
       patterns: ['Corpus\ScopedLayers\Service*']

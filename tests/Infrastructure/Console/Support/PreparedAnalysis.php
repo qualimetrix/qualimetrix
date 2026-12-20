@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Infrastructure\Console\Support;
 
+use Closure;
+use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
 use Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisPreflight;
@@ -30,8 +32,9 @@ final class PreparedAnalysis
     /**
      * @param list<AbsolutePath> $paths
      * @param array<string, mixed> $authoredConfig
+     * @param (Closure(ContainerBuilder): void)|null $beforeCompile
      */
-    public static function start(AbsolutePath $workingDirectory, array $paths, array $authoredConfig): self
+    public static function start(AbsolutePath $workingDirectory, array $paths, array $authoredConfig, ?Closure $beforeCompile = null): self
     {
         $previousDirectory = getcwd();
         if ($previousDirectory === false) {
@@ -55,6 +58,10 @@ final class PreparedAnalysis
 
             $container = (new ContainerFactory())->configure();
             $container->getDefinition(AnalysisPreflight::class)->setPublic(true);
+            $container->getDefinition(RunPreparation::class)->setPublic(true);
+            if ($beforeCompile !== null) {
+                $beforeCompile($container);
+            }
             $container->compile();
 
             $command = $container->get(CheckCommand::class);

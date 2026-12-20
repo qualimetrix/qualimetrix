@@ -8,8 +8,8 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryFactoryInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignment;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentInspectorInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignments;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionPhaseOutput;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
@@ -39,7 +39,8 @@ final readonly class LayerAssignmentResolver
         RunConfiguration $configuration,
         SymbolPath $symbol,
         bool $policyDisabled,
-    ): LayerAssignment {
+        ?string $view,
+    ): LayerAssignments {
         $repository = $this->repositoryFactory->create();
         $collection = $this->collectFiles(
             $this->projectFiles->discover($configuration)->eligibleFiles,
@@ -58,7 +59,21 @@ final readonly class LayerAssignmentResolver
             ));
         }
 
-        return $assignment;
+        if ($view === null) {
+            return $assignment;
+        }
+
+        $selected = $assignment->byView[$view] ?? throw ConfigurationRefusal::aboutCommandLineInput(
+            '--view',
+            \sprintf('Unknown architecture view "%s".', $view),
+        );
+
+        return new LayerAssignments(
+            $assignment->declaredSpelling,
+            $assignment->edgeEndOnly,
+            $assignment->policyDisabled,
+            [$view => $selected],
+        );
     }
 
     /** @return list<SymbolPath> */

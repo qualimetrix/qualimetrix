@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Run\Unit\Pipeline;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -16,6 +17,8 @@ use Qualimetrix\Analysis\Finding\Contract\Channel\LevelActivity;
 use Qualimetrix\Analysis\Finding\Contract\Control\ControlScope;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Location;
+use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
+use Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts;
 use Qualimetrix\Analysis\Finding\Contract\RuleExclusionStats;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionResult;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
@@ -33,6 +36,7 @@ use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailure;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailureKind;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MeasuredRunResult;
+use Qualimetrix\Analysis\Run\Measurement\CollectionDemand;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\CallableKind;
@@ -47,6 +51,55 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 #[CoversClass(DirectiveObservations::class)]
 final class AnalysisResultTest extends TestCase
 {
+    #[Test]
+    public function itUnionsChannelAndFileEvidenceGapsInEitherMergeOrder(): void
+    {
+        $cycle = 'architecture.group-cycle';
+        $unused = 'annotation.unused-directive';
+        $a = RelativePath::fromString('a/analyzed-0.php');
+        $b = RelativePath::fromString('b/analyzed-0.php');
+        $other = RelativePath::fromString('b/analyzed-1.php');
+        $left = $this->createResult([], coveragePrefix: 'a', facts: SubjectCoverageFacts::fromMeasured(new ProjectScopeJudgement(), [$a], [])
+            ->withChannelGap($cycle)->withFileGaps($unused, [$a]));
+        $right = $this->createResult([], filesAnalyzed: 2, coveragePrefix: 'b', facts: SubjectCoverageFacts::fromMeasured(new ProjectScopeJudgement(), [$b, $other], [])
+            ->withFileGaps($unused, [$b]));
+
+        foreach ([$left->merge($right), $right->merge($left)] as $result) {
+            $facts = $result->measured->subjectCoverage;
+            self::assertTrue($facts->hasEvidenceGaps());
+            self::assertFalse($facts->canProveAbsence($cycle));
+            self::assertFalse($facts->canProveAbsence($cycle, $other));
+            self::assertFalse($facts->canProveAbsence($unused));
+            self::assertFalse($facts->canProveAbsence($unused, $a));
+            self::assertFalse($facts->canProveAbsence($unused, $b));
+            self::assertTrue($facts->canProveAbsence($unused, $other));
+            self::assertTrue($facts->analyzed($other));
+        }
+        self::assertTrue($right->measured->subjectCoverage->canProveAbsence($cycle));
+    }
+
+    #[Test]
+    public function itPreservesTheMeasurementReasonWhenMergingLikeRuns(): void
+    {
+        $reason = CollectionDemand::ArchitectureOnly->reason();
+        $left = $this->createResult([], coveragePrefix: 'left', metricsNotCollectedReason: $reason);
+        $right = $this->createResult([], coveragePrefix: 'right', metricsNotCollectedReason: $reason);
+
+        self::assertSame($reason, $left->merge($right)->measured->metricsNotCollectedReason);
+        self::assertNull($this->createResult([])->merge($this->createResult([], coveragePrefix: 'other'))->measured->metricsNotCollectedReason);
+    }
+
+    #[Test]
+    public function itRefusesToMergeFullAndDeclarationMeasurementsEvenWithoutFiles(): void
+    {
+        $full = $this->createResult([], filesAnalyzed: 0);
+        $reduced = $this->createResult([], filesAnalyzed: 0, metricsNotCollectedReason: CollectionDemand::ArchitectureOnly->reason());
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('different metric collection modes');
+        $full->merge($reduced);
+    }
+
     #[Test]
     public function itMergesComputedAbsenceBesideMeasuredResultsAndPreservesEmptyIdentity(): void
     {
@@ -648,6 +701,8 @@ final class AnalysisResultTest extends TestCase
         int $filesSkipped = 0,
         float $duration = 0.1,
         string $coveragePrefix = 'result',
+        ?string $metricsNotCollectedReason = null,
+        ?SubjectCoverageFacts $facts = null,
     ): AnalysisResult {
         return AnalysisResult::fromRun(
             measured: new MeasuredRunResult(
@@ -656,7 +711,8 @@ final class AnalysisResultTest extends TestCase
                 namespaceTree: null,
                 projectScope: null,
                 duration: $duration,
-                subjectCoverage: \Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts::fromMeasured(new \Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement(), [], []),
+                metricsNotCollectedReason: $metricsNotCollectedReason,
+                subjectCoverage: $facts ?? SubjectCoverageFacts::fromMeasured(new ProjectScopeJudgement(), [], []),
             ),
             directives: new DirectiveObservations(
                 suppressions: [],

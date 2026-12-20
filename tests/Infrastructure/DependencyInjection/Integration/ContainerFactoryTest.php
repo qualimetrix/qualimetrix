@@ -110,6 +110,8 @@ use Qualimetrix\Analysis\Finding\RuleExecution;
 use Qualimetrix\Analysis\Finding\SuppressionBinding\UnboundSuppressionRule;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitecturePolicyConfiguratorInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
+use Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleRule;
+use Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessRule;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule;
 use Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule;
 use Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassRule;
@@ -614,7 +616,7 @@ PHP;
         self::assertCount(2, $measuredFindingSetConstructor->getParameters());
         $pipelineConstructor = (new ReflectionClass(AnalysisPipeline::class))->getConstructor();
         self::assertNotNull($pipelineConstructor);
-        self::assertCount(5, $pipelineConstructor->getParameters());
+        self::assertCount(6, $pipelineConstructor->getParameters());
         $preparationConstructor = (new ReflectionClass(RunPreparation::class))->getConstructor();
         self::assertNotNull($preparationConstructor);
         self::assertCount(11, $preparationConstructor->getParameters());
@@ -1064,6 +1066,8 @@ PHP;
             DistanceRule::class,
             CircularDependencyRule::class,
             LayerViolationRule::class,
+            GroupCycleRule::class,
+            InternalAccessRule::class,
             LayerDeclarationRule::class,
             UnusedDirectiveRule::class,
             UnusedEntryRule::class,

@@ -6,6 +6,7 @@ namespace Qualimetrix\Tests\Analysis\Policy\Baseline\Functional;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Infrastructure\Console\Baseline\Generation\BaselineGenerateCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\Maintenance\BaselineCleanupCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\Maintenance\BaselineUpdateCommand;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
@@ -324,6 +325,68 @@ final class BaselineLifecycleTest extends TestCase
         }
     }
 
+    #[Test]
+    public function itKeepsTheNamespaceCboCeilingWhileOnlyClassCboRuns(): void
+    {
+        $cwd = getcwd();
+        self::assertIsString($cwd);
+        $directory = TempDirectory::create('qmx-cbo-baseline-');
+        try {
+            chdir($directory);
+            mkdir('src', 0o700);
+            $config = "onlyRules: [coupling.cbo]\n";
+            $optIn = $config . "rules:\n  coupling.cbo:\n    namespace: {enabled: true}\n";
+            file_put_contents('qmx.yaml', $optIn);
+
+            // Three own classes meet the namespace floor. Only Service owns the edges.
+            $source = "<?php\nnamespace App;\nclass First {}\nclass Second {}\nclass Service {\n";
+            foreach (range(1, 14) as $i) {
+                $source .= "    public function use{$i}(\\Dep{$i}\\X \$x): void {}\n";
+            }
+            file_put_contents('src/Service.php', $source . "}\n");
+            $baseline = ['baseline' => 'baseline.json'];
+            $generated = self::command(BaselineGenerateCommand::class, $baseline);
+            self::assertSame(Command::SUCCESS, $generated->getStatusCode(), $generated->getDisplay());
+            $before = file_get_contents('baseline.json');
+            self::assertIsString($before);
+            $entries = json_decode($before, true, flags: \JSON_THROW_ON_ERROR)['entries'];
+            self::assertSame([['channel' => 'coupling.cbo', 'magnitudes' => [14]]], $entries['ns:App']);
+
+            file_put_contents('qmx.yaml', $config);
+            file_put_contents('src/Service.php', $source . "    public function use15(\\Dep15\\X \$x): void {}\n}\n");
+            $options = ['--baseline' => 'baseline.json', '--format' => 'json', '--no-progress' => true];
+            $check = self::command(CheckCommand::class, $options, separateDiagnostics: true);
+            self::assertSame(2, $check->getStatusCode(), $check->getDisplay());
+            self::assertStringContainsString('1 baseline entries were not measured by this run: producer-not-measured', $check->getErrorOutput());
+            $findings = self::violations($check);
+            self::assertSame(['declaration:class:App\Service@src/Service.php'], array_column($findings, 'subject'));
+            self::assertSame('coupling.cbo', $findings[0]['channel']);
+            self::assertSame('breached', $findings[0]['baselineVerdict']);
+
+            $update = self::command(BaselineUpdateCommand::class, $baseline);
+            self::assertSame(Command::SUCCESS, $update->getStatusCode(), $update->getDisplay());
+            self::assertStringContainsString('not compared  ns:App coupling.cbo (producer-not-measured)', $update->getDisplay());
+            self::assertSame($before, file_get_contents('baseline.json'));
+
+            $cleanup = self::command(BaselineCleanupCommand::class, $baseline);
+            self::assertSame(Command::SUCCESS, $cleanup->getStatusCode(), $cleanup->getDisplay());
+            self::assertSame(['ns:App coupling.cbo' => self::NOT_MEASURED], self::candidateReasons($cleanup->getDisplay()));
+            self::assertSame($before, file_get_contents('baseline.json'));
+
+            file_put_contents('qmx.yaml', $optIn);
+            $restored = self::command(CheckCommand::class, $options, separateDiagnostics: true);
+            self::assertSame(2, $restored->getStatusCode(), $restored->getDisplay());
+            $bySubject = array_column(self::violations($restored), null, 'subject');
+            self::assertSame('coupling.cbo', $bySubject['ns:App']['channel']);
+            self::assertSame(15, $bySubject['ns:App']['metricValue']);
+            self::assertSame('breached', $bySubject['ns:App']['baselineVerdict']);
+            self::assertSame('error', $bySubject['ns:App']['severity']);
+        } finally {
+            chdir($cwd);
+            TempDirectory::remove($directory);
+        }
+    }
+
     /**
      * A version 14 file named closures by their rank among all closures of the
      * file. `{closure#2}` was the closure nested in the first group; the second
@@ -513,12 +576,15 @@ final class BaselineLifecycleTest extends TestCase
      * @param class-string<Command> $class
      * @param array<string, mixed> $options
      */
-    private static function command(string $class, array $options): CommandTester
+    private static function command(string $class, array $options, bool $separateDiagnostics = false): CommandTester
     {
         $command = (new ContainerFactory())->create()->get($class);
         self::assertInstanceOf(Command::class, $command);
         $tester = new CommandTester($command);
-        $tester->execute(['paths' => ['src'], '--no-cache' => true, '--workers' => '0', ...$options]);
+        $tester->execute(
+            ['paths' => ['src'], '--no-cache' => true, '--workers' => '0', ...$options],
+            ['capture_stderr_separately' => $separateDiagnostics],
+        );
 
         return $tester;
     }

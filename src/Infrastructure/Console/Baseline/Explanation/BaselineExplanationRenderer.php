@@ -107,6 +107,9 @@ final class BaselineExplanationRenderer
         }
 
         $output->writeln(\sprintf('    Occurrence: %s', $boundary->identity->occurrenceKey));
+        if ($boundary->currentView !== null) {
+            $output->writeln(\sprintf('    View: %s', $boundary->currentView));
+        }
 
         if ($boundary->currentLocations !== []) {
             $output->writeln(\sprintf('    Reported at: %s', implode(', ', $boundary->currentLocations)));
@@ -209,8 +212,7 @@ final class BaselineExplanationRenderer
             return (string) $value;
         }
 
-        $formatted = rtrim(rtrim(\sprintf('%.6F', $value), '0'), '.');
-
-        return $formatted === '' || $formatted === '-' ? '0' : $formatted;
+        // Trimming fractional zeros stops at the decimal point, leaving the integer part intact.
+        return rtrim(rtrim(\sprintf('%.6F', $value), '0'), '.');
     }
 }

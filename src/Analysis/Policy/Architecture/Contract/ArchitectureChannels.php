@@ -8,6 +8,9 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Contract;
 final class ArchitectureChannels
 {
     public const string PRODUCER_RULE_NAME = 'architecture.layer-violation';
+    public const string INTERNAL_ACCESS = 'architecture.internal-access';
+    public const string GROUP_CYCLE = 'architecture.group-cycle';
+    public const string VIEW_REFINEMENT = 'architecture.view-refinement';
     public const string LAYER_DECLARATION_PRODUCER_NAME = 'architecture.layer-declaration';
     public const string UNASSIGNED_CLASS_DIAGNOSTIC_NAME = 'architecture.unassigned-class';
     public const string COVERAGE_DIAGNOSTIC_NAME = 'architecture.coverage-gap';
@@ -23,12 +26,24 @@ final class ArchitectureChannels
     /** @var list<string> */
     public const array PRODUCERS = [
         self::PRODUCER_RULE_NAME,
+        self::INTERNAL_ACCESS,
+        self::GROUP_CYCLE,
+        self::UNASSIGNED_CLASS_DIAGNOSTIC_NAME,
+        self::LAYER_DECLARATION_PRODUCER_NAME,
+    ];
+
+    /** Producers whose findings need only graph, declaration and source-control evidence. */
+    public const array GRAPH_ONLY_PRODUCERS = [
+        self::PRODUCER_RULE_NAME,
+        self::INTERNAL_ACCESS,
+        self::GROUP_CYCLE,
         self::UNASSIGNED_CLASS_DIAGNOSTIC_NAME,
         self::LAYER_DECLARATION_PRODUCER_NAME,
     ];
 
     /** @var list<string> Channels exempt from path and namespace suppression. */
     public const array PROJECT_SCOPED_CHANNELS = [
+        self::VIEW_REFINEMENT,
         self::COVERAGE_DIAGNOSTIC_NAME,
         self::UNASSIGNED_CLASS_DIAGNOSTIC_NAME,
         self::UNREACHABLE_LAYER_DIAGNOSTIC_NAME,

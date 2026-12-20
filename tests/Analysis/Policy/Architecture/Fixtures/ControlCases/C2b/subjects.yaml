@@ -1,0 +1,10 @@
+paths: [src]
+cache: { enabled: false }
+parallel: { workers: 0 }
+architecture:
+  coverage: ignore
+  layers:
+    - name: "billing"
+      patterns: ['App\Commerce\Billing']
+    - name: "orders"
+      patterns: ['App\Commerce\Orders']

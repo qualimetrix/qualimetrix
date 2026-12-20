@@ -308,7 +308,7 @@ final class CheckCommandDefinition
                 'all',
                 null,
                 InputOption::VALUE_NONE,
-                'Show all violations without truncation (alias for --format-opt=violations=all --detail=all)',
+                'Show all violations without truncation (unlimited JSON violations and unlimited detail)',
             );
     }
 

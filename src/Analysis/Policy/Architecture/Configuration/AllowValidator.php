@@ -88,7 +88,7 @@ final class AllowValidator
             $targets = $allow->child($sourceRaw);
             $sourceSelector = CarriedValueForm::parseSelector(
                 $sourceRaw,
-                \sprintf('architecture.allow.%s', $sourceRaw),
+                \sprintf('%s.%s', $allow->display(), $sourceRaw),
                 $targets,
             );
 
@@ -100,7 +100,7 @@ final class AllowValidator
             $entries[] = new AllowListEntry($sourceSelector, $allowTargets);
         }
 
-        $this->wildcardSelfAllowDetector->detect($entries, $warnings);
+        $this->wildcardSelfAllowDetector->detect($allow->display(), $entries, $warnings);
 
         return $entries;
     }
@@ -225,8 +225,7 @@ final class AllowValidator
         if ($undeclared !== []) {
             throw $entry->refusal(
                 $this->renderUndeclaredCaptureMessage(
-                    $source,
-                    $index,
+                    $entry->displayAllowEntry($source, $index),
                     $sourceSelector,
                     $targetSelector,
                     $undeclared,
@@ -238,8 +237,7 @@ final class AllowValidator
         if ($shapeMismatches !== []) {
             throw $entry->refusal(
                 $this->renderShapeMismatchMessage(
-                    $source,
-                    $index,
+                    $entry->displayAllowEntry($source, $index),
                     $sourceSelector,
                     $targetSelector,
                     $shapeMismatches,
@@ -258,8 +256,7 @@ final class AllowValidator
      * @param list<string> $undeclared
      */
     private function renderUndeclaredCaptureMessage(
-        string $source,
-        int $index,
+        string $context,
         LayerSelector $sourceSelector,
         LayerSelector $targetSelector,
         array $undeclared,
@@ -269,16 +266,15 @@ final class AllowValidator
         if (!$sourceSelector->isCaptured()) {
             // Glob / exact source: target captures have no binding to draw from.
             return \sprintf(
-                "architecture.allow.%s[%d]: captured target '%s' references variable(s) %s, " .
+                "%s: captured target '%s' references variable(s) %s, " .
                 "but source '%s' is %s and declares no capture variables. " .
                 'Either declare the variable on the source (e.g. `app-{module}` → `domain-{module}`) ' .
                 'so the runtime can bind it, or use a glob target (e.g. `domain-*`) so the target ' .
                 'matches independently of the binding.',
-                $source,
-                $index,
+                $context,
                 $targetSelector->originalString(),
                 $variableList,
-                $source,
+                $sourceSelector->originalString(),
                 $sourceSelector->isGlob() ? 'a glob selector' : 'an exact layer name',
             );
         }
@@ -290,15 +286,14 @@ final class AllowValidator
         ));
 
         return \sprintf(
-            "architecture.allow.%s[%d]: captured target '%s' references variable(s) %s not declared by source '%s' " .
+            "%s: captured target '%s' references variable(s) %s not declared by source '%s' " .
             "(source declares %s). " .
             'Rename the target variable to match the source, or use a glob target (e.g. `domain-*`) ' .
             'when the target should match independently of the binding.',
-            $source,
-            $index,
+            $context,
             $targetSelector->originalString(),
             $variableList,
-            $source,
+            $sourceSelector->originalString(),
             $sourceVariables,
         );
     }
@@ -312,8 +307,7 @@ final class AllowValidator
      * @param array<string, array{source: bool, target: bool}> $mismatches
      */
     private function renderShapeMismatchMessage(
-        string $source,
-        int $index,
+        string $context,
         LayerSelector $sourceSelector,
         LayerSelector $targetSelector,
         array $mismatches,
@@ -330,12 +324,11 @@ final class AllowValidator
         ));
 
         return \sprintf(
-            "architecture.allow.%s[%d]: captured target '%s' declares variable(s) %s with a different segment shape " .
+            "%s: captured target '%s' declares variable(s) %s with a different segment shape " .
             "than source '%s'. The runtime substitutes the bound value literally, so a mismatched annotation would " .
             'be silently ignored. Align the shapes on both sides (use `{var}` everywhere for single-segment ' .
             'captures or `{var:**}` everywhere for multi-segment).',
-            $source,
-            $index,
+            $context,
             $targetSelector->originalString(),
             $rendered,
             $sourceSelector->originalString(),
@@ -384,7 +377,7 @@ final class AllowValidator
         $targetName = $targetSelector->originalString();
 
         if (!isset($layerSet[$targetName])) {
-            throw $entry->refusal(\sprintf("architecture.allow.%s[%d]: unknown layer '%s'.", $source, $index, $targetName), written: $targetName);
+            throw $entry->refusal(\sprintf("%s: unknown layer '%s'.", $entry->displayAllowEntry($source, $index), $targetName), written: $targetName);
         }
 
         if (!$isBare) {
@@ -419,7 +412,7 @@ final class AllowValidator
      */
     private function normalizeAllowEntry(string $source, int $index, SectionSpot $entry): array
     {
-        $context = \sprintf('architecture.allow.%s[%d]', $source, $index);
+        $context = $entry->displayAllowEntry($source, $index);
 
         if (self::isLongForm($entry)) {
             [$targetRaw, $allowCrossInstance, $tokens, $relations] = LongFormAllowEntryNormalizer::normalize($source, $index, $entry);

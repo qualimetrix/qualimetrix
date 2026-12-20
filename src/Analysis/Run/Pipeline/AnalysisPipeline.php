@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Run\Pipeline;
 
 use Psr\Log\LoggerInterface;
-
 use Psr\Log\NullLogger;
-use Qualimetrix\Analysis\Finding\Contract\Finding;
 
+use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation;
+use Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts;
+
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface;
 use Qualimetrix\Analysis\Finding\Contract\RulePublicationInterface;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveSweepScope;
@@ -20,7 +21,9 @@ use Qualimetrix\Analysis\Run\Contract\DirectiveAudit\DirectiveAuditReport;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MeasuredRunResult;
+use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
 use Qualimetrix\Analysis\Run\InlineDirectiveRun;
+use Qualimetrix\Analysis\Run\Measurement\CollectionDemandResolver;
 use Qualimetrix\Analysis\Run\Preparation\PreparedRun;
 
 /**
@@ -43,13 +46,14 @@ final class AnalysisPipeline implements AnalysisPipelineInterface, DirectiveAudi
         private readonly RuleExecutionInterface $ruleExecutor,
         private readonly RulePublicationInterface $rulePublication,
         private readonly InlineDirectiveRun $inlineDirectiveRun,
+        private readonly CollectionDemandResolver $demand,
         private readonly LoggerInterface $logger = new NullLogger(),
     ) {}
 
-    public function analyze(RunConfiguration $configuration): AnalysisResult
+    public function analyze(RunConfiguration $configuration, MetricRequirement $requirement = MetricRequirement::Required): AnalysisResult
     {
         $startTime = hrtime(true);
-        [$prepared, $measuredScope] = $this->preparation->prepare($configuration);
+        [$prepared, $measuredScope] = $this->preparation->prepare($configuration, $this->demand->mode($requirement));
         $late = $this->latePublishedResult($prepared);
         $latePublished = $late['findings'];
         $duration = (hrtime(true) - $startTime) / 1e9;
@@ -65,10 +69,11 @@ final class AnalysisPipeline implements AnalysisPipelineInterface, DirectiveAudi
             measured: new MeasuredRunResult(
                 repository: $prepared->context->metrics,
                 coverage: $prepared->coverage,
-                namespaceTree: $prepared->namespaceTree,
+                namespaceTree: $prepared->measurements->namespaceTree,
                 projectScope: $measuredScope,
                 duration: $duration,
-                subjectCoverage: $prepared->subjectCoverage,
+                subjectCoverage: $late['subjectCoverage'],
+                metricsNotCollectedReason: $prepared->measurements->metricsNotCollectedReason(),
             ),
             directives: new DirectiveObservations(
                 suppressions: $prepared->suppressions,
@@ -76,7 +81,7 @@ final class AnalysisPipeline implements AnalysisPipelineInterface, DirectiveAudi
             ),
             ruleExecution: $prepared->ruleExecution,
             latePublished: $latePublished,
-            computedMetricEvaluation: $prepared->computedMetricEvaluation,
+            computedMetricEvaluation: $prepared->measurements->computedMetricEvaluation,
             population: $prepared->discoveryPopulation->merge($late['population']),
             populationPublication: $prepared->populationPublication,
         );
@@ -157,7 +162,7 @@ final class AnalysisPipeline implements AnalysisPipelineInterface, DirectiveAudi
      * `--disable-rule annotation.unused-directive` inert and let an
      * `--only-rule` naming a sibling channel publish this one.
      *
-     * @return array{findings: list<Finding>, population: JudgedPopulation}
+     * @return array{findings: list<Finding>, population: JudgedPopulation, subjectCoverage: SubjectCoverageFacts}
      */
     private function latePublishedResult(PreparedRun $prepared): array
     {
@@ -171,6 +176,7 @@ final class AnalysisPipeline implements AnalysisPipelineInterface, DirectiveAudi
         return [
             'findings' => $this->rulePublication->publishable([...$inline['findings'], ...$prepared->unmatchedExcludeFindings]),
             'population' => $inline['population'],
+            'subjectCoverage' => $inline['subjectCoverage'],
         ];
     }
 

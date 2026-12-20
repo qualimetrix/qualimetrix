@@ -241,14 +241,17 @@
   # — Coupling —
   # Docs: https://qualimetrix.dev/rules/coupling/
 
-  # CBO — Coupling Between Objects.
+  # CBO — Coupling Between Objects. Only classes are checked by default.
+  # Put class-only limits under class. Rule-level limits reach both levels.
   # coupling.cbo:
   #   class:
   #     warning: 14              # default: 14
   #     error: 20
   #   namespace:
+  #     enabled: true            # opt in; writing limits or min_class_count also opts in
   #     warning: 14
   #     error: 20
+  #     min_class_count: 3       # classes declared directly in this namespace
 
   # Instability (Ce / (Ca + Ce)). Range 0.0–1.0.
   # coupling.instability:
@@ -284,7 +287,16 @@
   # `architecture:` key (see below). Short-circuits when no layers are declared.
   # architecture.layer-violation:
   #   enabled: true              # default: true
-  #   severity: warning          # warning | error
+  #   severity: warning          # info | warning | error
+
+  # Keep both checks enabled to see every allowed use in a group cycle.
+  # Targets outside exposes stay under internal-access, even in a cycle.
+  # architecture.internal-access:
+  #   enabled: true
+  #   severity: warning          # info | warning | error
+  # architecture.group-cycle:
+  #   enabled: true
+  #   severity: warning          # info | warning | error
 
   # — Code Smells —
   # Docs: https://qualimetrix.dev/rules/code-smell/
@@ -380,6 +392,10 @@
 # Declare your layers and the allowed inter-layer dependencies. The
 # `architecture.layer-violation` rule flags any dependency edge whose source
 # layer is not permitted to reach its target layer.
+# By default exact allow cycles fail at load time. During analysis, actual
+# allowed dependencies also count when permissions use globs or captures.
+# For intentional mutual ports, set acyclic: false in a named view under
+# architecture.views. Class cycles are checked independently.
 #
 # Layers are an ordered list — first match wins. Vendor namespaces are
 # first-class layers (declare them and they participate in policy like any
@@ -425,5 +441,5 @@
 #       - target: doctrine
 #         relations: [implements, extends, type_reference]
 #
-#   coverage-gap: ignore                 # ignore (default) | warn | error
+#   coverage: ignore                 # ignore (default) | warn | error
 #   max_expanded_layers: 500             # cumulative cap for template expansion

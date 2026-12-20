@@ -27,8 +27,42 @@ final readonly class DirectiveMeasurability
         private ChannelDeclarationRegistryInterface $declarations,
     ) {}
 
+    /**
+     * @param non-empty-list<Suppression> $group
+     */
+    public function miss(
+        string $file,
+        array $group,
+        LevelActivity $activity,
+        SubjectCoverageFacts $subjectCoverage,
+    ): ?DirectiveUnmeasurableReason {
+        if ($subjectCoverage->hasEvidenceGaps() && $this->reachesGap($file, $group, $subjectCoverage)) {
+            return DirectiveUnmeasurableReason::ScopeUnmeasured;
+        }
+        return $this->unmeasurableReason($file, $group, $activity, $subjectCoverage);
+    }
+
     /** @param non-empty-list<Suppression> $group */
-    public function unmeasurableReason(
+    private function reachesGap(string $file, array $group, SubjectCoverageFacts $subjectCoverage): bool
+    {
+        $levels = DirectiveLevels::ofGroup($group);
+        $target = $group[0]->target();
+        $path = RelativePath::fromString($file);
+        foreach ($subjectCoverage->incompleteChannels() as $code) {
+            if ($subjectCoverage->canProveAbsence($code, $path)) {
+                continue;
+            }
+            foreach ($this->identity->levelsOf($code) as $level) {
+                if (($levels === [] || \in_array($level, $levels, true)) && $target->matches($code, $level)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** @param non-empty-list<Suppression> $group */
+    private function unmeasurableReason(
         string $file,
         array $group,
         LevelActivity $activity,

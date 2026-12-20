@@ -10,8 +10,11 @@ use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclarationRegistryInte
 
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelShape;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
+use Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts;
+use Qualimetrix\Analysis\Policy\Baseline\Ceiling\BaselineCeilingStage;
 use Qualimetrix\Analysis\Policy\Baseline\Ceiling\GroupAcceptance;
 use Qualimetrix\Analysis\Policy\Baseline\Ceiling\GroupMeasurement;
+use Qualimetrix\Analysis\Policy\Baseline\Ceiling\SubjectRegion;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\CeilingOutcome;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineEntry;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineEntryMode;
@@ -19,7 +22,16 @@ use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineEntryMode;
 /** Tightens one existing entry against the shared ceiling verdict. */
 final readonly class BaselineEntryTightening
 {
-    public function __construct(private ChannelDeclarationRegistryInterface $declarations) {}
+    public function __construct(
+        private ChannelDeclarationRegistryInterface $declarations,
+        private BaselineCeilingStage $ceiling,
+        private SubjectCoverageFacts $subjectCoverage,
+    ) {}
+
+    public function hasEvidenceGap(BaselineEntry $entry): bool
+    {
+        return SubjectRegion::hasEvidenceGap($entry->identity, $this->subjectCoverage);
+    }
 
     /**
      * @param ?non-empty-list<Finding> $group
@@ -69,11 +81,7 @@ final readonly class BaselineEntryTightening
             ];
         }
 
-        // The channel's own shape moved to the producer (ADR 0031);
-        // `$declaration->direction` is null exactly when the producer
-        // declared `occurrence`, since registry assembly refuses any other
-        // combination. Comparing nullability against the entry's
-        // self-derived shape is the same check as before.
+        // An aggregate site's direction is null even when its producer measures a magnitude.
         $declarationIsOccurrence = $declaration->direction === null;
 
         if ($declarationIsOccurrence !== ($entry->shape() === ChannelShape::Occurrence)) {
@@ -81,7 +89,7 @@ final readonly class BaselineEntryTightening
         }
 
         return $declarationIsOccurrence
-            ? $this->reconcileOccurrence($entry, $group)
+            ? $this->reconcileOccurrence($entry, $declaration, $group)
             : $this->reconcileMagnitude($entry, $declaration, $group);
     }
 
@@ -93,12 +101,24 @@ final readonly class BaselineEntryTightening
      *
      * @return array{BaselineEntry, BaselineEntryUpdateOutcome}
      */
-    private function reconcileOccurrence(BaselineEntry $entry, array $group): array
+    private function reconcileOccurrence(BaselineEntry $entry, ChannelDeclaration $declaration, array $group): array
     {
         $currentCount = GroupMeasurement::fromFindings($group, ChannelShape::Occurrence)->count;
 
         if (!GroupAcceptance::countWithin($currentCount, $entry->count)) {
             return [$entry, BaselineEntryUpdateOutcome::refused($entry->identity, self::worsenedReason($entry))];
+        }
+
+        if ($currentCount < $entry->count && $this->hasEvidenceGap($entry)) {
+            return [$entry, BaselineEntryUpdateOutcome::notCompared($entry->identity, 'analysis-incomplete')];
+        }
+
+        // The source file can prove a visible edge, but omitted target declarations can lower its count.
+        if ($currentCount < $entry->count && $entry->identity->edge !== null && $declaration->readsRunEvidence) {
+            $reason = $this->ceiling->wholeRunIncomparabilityReason();
+            if ($reason !== null) {
+                return [$entry, BaselineEntryUpdateOutcome::notCompared($entry->identity, $reason)];
+            }
         }
 
         $written = new BaselineEntry($entry->identity, null, $currentCount, $entry->mode);

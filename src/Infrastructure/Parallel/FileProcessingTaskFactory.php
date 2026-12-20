@@ -12,25 +12,30 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\DerivedCollectorInterface
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricCollectorInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionDocumentFormsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleDefinitionInterface;
+use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Core\Path\AbsolutePath;
 use RuntimeException;
 
 /** Creates serializable tasks with compile-time metadata and current runtime configuration. */
-final readonly class FileProcessingTaskFactory
+final class FileProcessingTaskFactory
 {
+    private CollectionMode $mode = CollectionMode::Full;
+
     /**
      * @param class-string<DependencyTraversalParticipantInterface> $dependencyTraversalParticipantClass
      * @param list<class-string<MetricCollectorInterface>> $collectorClasses
      * @param list<class-string<DerivedCollectorInterface>> $derivedCollectorClasses
      * @param list<class-string<RuleDefinitionInterface>> $ruleClasses
+     * @param list<class-string<MetricCollectorInterface>> $compositionSources
      */
     public function __construct(
-        private LcomCollectionConfigurationStoreInterface $lcomConfigurationStore,
-        private RuleOptionDocumentFormsInterface $documentForms,
-        private string $dependencyTraversalParticipantClass,
-        private array $collectorClasses = [],
-        private array $derivedCollectorClasses = [],
-        private array $ruleClasses = [],
+        private readonly LcomCollectionConfigurationStoreInterface $lcomConfigurationStore,
+        private readonly RuleOptionDocumentFormsInterface $documentForms,
+        private readonly string $dependencyTraversalParticipantClass,
+        private readonly array $collectorClasses = [],
+        private readonly array $derivedCollectorClasses = [],
+        private readonly array $ruleClasses = [],
+        private readonly array $compositionSources = [],
     ) {
         if (!class_exists($dependencyTraversalParticipantClass)
             || !is_subclass_of($dependencyTraversalParticipantClass, DependencyTraversalParticipantInterface::class)
@@ -43,6 +48,20 @@ final readonly class FileProcessingTaskFactory
         }
     }
 
+    public function forMode(CollectionMode $mode): self
+    {
+        if ($mode === $this->mode) {
+            return $this;
+        }
+        if ($mode === CollectionMode::Declarations && $this->compositionSources === []) {
+            throw new LogicException('Declaration workers require registered trait composition sources');
+        }
+        $factory = clone $this;
+        $factory->mode = $mode;
+
+        return $factory;
+    }
+
     public function create(
         AbsolutePath $filePath,
         AbsolutePath $projectRoot,
@@ -51,12 +70,7 @@ final readonly class FileProcessingTaskFactory
         return new FileProcessingTask(
             filePath: $filePath,
             projectRoot: $projectRoot,
-            composition: new WorkerComposition(
-                collectorClasses: $this->collectorClasses,
-                dependencyTraversalParticipantClass: $this->dependencyTraversalParticipantClass,
-                derivedCollectorClasses: $this->derivedCollectorClasses,
-                ruleClasses: $this->ruleClasses,
-            ),
+            composition: $this->composition(),
             documentForms: $this->documentForms,
             // Read per task rather than once: the coordinator applies the
             // run's limit after the container that built this factory.
@@ -68,7 +82,15 @@ final readonly class FileProcessingTaskFactory
 
     public function composition(): WorkerComposition
     {
-        return new WorkerComposition($this->collectorClasses, $this->dependencyTraversalParticipantClass, $this->derivedCollectorClasses, $this->ruleClasses);
+        $full = $this->mode === CollectionMode::Full;
+
+        return new WorkerComposition(
+            $full ? $this->collectorClasses : $this->compositionSources,
+            $this->dependencyTraversalParticipantClass,
+            $full ? $this->derivedCollectorClasses : [],
+            $this->ruleClasses,
+            $this->mode,
+        );
     }
 
     public function assertWorkerComposition(): void
@@ -87,6 +109,6 @@ final readonly class FileProcessingTaskFactory
 
     public function hasCollectors(): bool
     {
-        return $this->collectorClasses !== [];
+        return $this->composition()->collectorClasses !== [];
     }
 }

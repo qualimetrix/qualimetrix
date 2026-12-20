@@ -48,7 +48,7 @@ final class UnassignedClassLayerRequirementTest extends TestCase
     {
         $configuration = self::ready([
             ['source' => 'preset', 'values' => ['rules' => [UnassignedClassRule::NAME => ['mode' => 'error']]]],
-            ['source' => 'config', 'values' => ['architecture' => ['coverage-gap' => 'ignore']]],
+            ['source' => 'config', 'values' => ['architecture' => ['coverage' => 'ignore']]],
         ]);
         try {
             (new UnassignedClassLayerRequirement())->assertSatisfied($configuration);

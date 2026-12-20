@@ -13,7 +13,7 @@ computed_metrics:
   health.maintainability: { enabled: false }
   health.overall: { enabled: false }
 architecture:
-  coverage-gap: ignore
+  coverage: ignore
   layers:
     - name: public
       patterns: ['Corpus\Utf8\Public\**']

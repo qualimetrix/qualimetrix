@@ -53,7 +53,7 @@ use RuntimeException;
  */
 final class OccurrenceKindFreezeGuardTest extends TestCase
 {
-    private const int EXPECTED_FROZEN_COUNT = 13;
+    private const int EXPECTED_FROZEN_COUNT = 21;
 
     /**
      * The frozen spelling itself, pinned by literal rather than derived from
@@ -75,8 +75,16 @@ final class OccurrenceKindFreezeGuardTest extends TestCase
         HardcodedCredentialsRule::class => 'security.hardcoded-credentials',
         SensitiveParameterRule::class => 'security.sensitive-parameter',
         CycleFinding::class => 'architecture.circular-dependency',
+        \Qualimetrix\Analysis\Evidence\CircularDependency\Edge\SiteFinding::class => 'architecture.cycle-edge',
         IdenticalSubExpressionRule::class => 'code-smell.identical-subexpression',
         CodeDuplicationRule::class => 'duplication.code-duplication',
+        \Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleFinding::class => 'architecture.group-cycle',
+        \Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessFinding::class => 'architecture.internal-access',
+        \Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\DeclaredLayerReachability::class => 'architecture.layer-declaration',
+        \Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\DoubtedAssignmentDiagnostic::class => 'architecture.doubted-assignment',
+        \Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\PotentialShadowDiagnostic::class => 'architecture.potential-shadow',
+        \Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\ViewRefinementDiagnostic::class => 'architecture.view-refinement',
+        \Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassSummary::class => 'architecture.unassigned-class',
         LayerViolationFinding::class => 'architecture.layer-violation',
         // These pins do not spell a channel code.
         // Three of them belong to producers whose finding carries the value

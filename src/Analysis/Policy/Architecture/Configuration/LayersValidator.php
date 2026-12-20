@@ -148,9 +148,10 @@ final class LayersValidator
                     exclude: $exclude,
                     namedTypes: $criteria['named_types'],
                 ),
+                exposedPatterns: $entry->child('exposes')->value(),
             );
         } catch (InvalidArgumentException $e) {
-            throw $entry->refusal(\sprintf('architecture.layers[%d] ("%s"): %s', $index, $nameTemplate, $e->getMessage()));
+            throw $entry->refusal(\sprintf('%s ("%s"): %s', $entry->displayLayerEntry($index), $nameTemplate, $e->getMessage()));
         }
     }
 
@@ -199,9 +200,10 @@ final class LayersValidator
                     namedTypes: $criteria['named_types'],
                 ),
                 lifecycle: $lifecycle,
+                exposedPatterns: $entry->child('exposes')->value(),
             );
         } catch (InvalidLayerDefinitionException | InvalidArgumentException $e) {
-            throw $entry->refusal(\sprintf('architecture.layers[%d] ("%s"): %s', $index, $name, $e->getMessage()));
+            throw $entry->refusal(\sprintf('%s ("%s"): %s', $entry->displayLayerEntry($index), $name, $e->getMessage()));
         }
     }
 
@@ -216,8 +218,8 @@ final class LayersValidator
 
         throw $entry->refusal(
             \sprintf(
-                'architecture.layers[%d] ("%s"): must declare at least one of "patterns", "suffix", "attributes", "member_attributes", "implements" or "extends".',
-                $index,
+                '%s ("%s"): must declare at least one of "patterns", "suffix", "attributes", "member_attributes", "implements" or "extends".',
+                $entry->displayLayerEntry($index),
                 $name,
             ),
         );
@@ -268,13 +270,13 @@ final class LayersValidator
 
         throw $entry->refusal(
             \sprintf(
-                'architecture.layers[%d] ("%s"): %s cannot be combined with "match: any" on a template layer. '
+                '%s ("%s"): %s cannot be combined with "match: any" on a template layer. '
                 . 'Only "patterns" carry the capture variables, so %s would be copied into every expanded layer '
                 . 'unchanged and, OR-ed with the substituted pattern, would make every instance claim the same '
                 . 'classes project-wide — the instance that wins one is then decided by binding-value order rather '
                 . 'than by the declaration. Add "match: all" so the criterion narrows each instance, or declare a '
                 . 'static layer if the criterion really is meant to apply project-wide.',
-                $index,
+                $entry->displayLayerEntry($index),
                 $nameTemplate,
                 self::quoteList($declared),
                 \count($declared) === 1 ? 'it' : 'they',
@@ -296,8 +298,8 @@ final class LayersValidator
 
             throw (\is_array($spot->value()) ? $spot->child($patternIndex) : $spot)->refusal(
                 \sprintf(
-                    'architecture.layers[%d] ("%s"): pattern "%s" contains a capture variable, but static layers have no binding target. Add the variable to the layer name or remove the capture.',
-                    $index,
+                    '%s ("%s"): pattern "%s" contains a capture variable, but static layers have no binding target. Add the variable to the layer name or remove the capture.',
+                    $spot->displayLayerEntry($index),
                     $name,
                     $pattern,
                 ),
@@ -326,8 +328,8 @@ final class LayersValidator
 
             throw (\is_array($spot->value()) ? $spot->child($patternIndex) : $spot)->refusal(
                 \sprintf(
-                    'architecture.layers[%d] ("%s"): captureless pattern "%s" cannot be combined with "match: any" on a template layer. Add "match: all" so the pattern narrows each instance.',
-                    $index,
+                    '%s ("%s"): captureless pattern "%s" cannot be combined with "match: any" on a template layer. Add "match: all" so the pattern narrows each instance.',
+                    $spot->displayLayerEntry($index),
                     $name,
                     $pattern,
                 ),
@@ -355,8 +357,8 @@ final class LayersValidator
 
         throw $entry->child('name')->refusal(
             \sprintf(
-                'architecture.layers[%d]: duplicate layer name "%s" — each layer must have a unique identifier.',
-                $index,
+                '%s: duplicate layer name "%s" — each layer must have a unique identifier.',
+                $entry->displayLayerEntry($index),
                 $name,
             ),
         );

@@ -1,9 +1,24 @@
 # Circular-dependency evidence
 
-`Analysis\\Evidence\\CircularDependency` owns the SCC detector, immutable cycle
+`Analysis\\Evidence\\CircularDependency` owns class cycle detection, immutable cycle
 values, `architecture.circular-dependency`, and its per-run prepared result.
+`CircularDependencyPreparationInterface::GRAPH_ONLY_PRODUCERS` declares
+that the cycle producer needs graph evidence without numeric metrics.
 It is independent from declared-layer policy, which lives in
 [`Analysis\\Policy\\Architecture`](../../Policy/Architecture/README.md).
+
+When a recommendation suggests dependency inversion, the consumer owns
+the interface and the provider implements it. The displayed path identifies
+one cycle within the component; other paths can remain after a change.
+
+`architecture.cycle-edge` counts all internal sites by exact source
+declaration, logical target and kind. Multiple sites on one line count
+separately. The detector revisits each member's outgoing dependencies
+with the same filter and retains references to admitted internal records.
+Self-loops and edges leaving the component are excluded. The summary
+includes identity and site counts even when `report-edges: false` mutes
+the class level. Both levels apply the same size ceiling and severity.
+Only the project summary contributes remediation minutes.
 
 ## Boundary and lifecycle
 
@@ -19,13 +34,14 @@ payloads, serialization, or cache entries. `prepare()` is the analysis's only
 source of cycles; tests hand it exact cycles through a detector double, never
 through a setter on the product class.
 
-`CircularDependencyDetector` walks the graph with Tarjan's algorithm over an
-explicit stack of frames, not the call stack: the walk is as deep as the
-longest dependency chain, and a recursive walk hit Xdebug's nesting limit on a
-chain of a few hundred classes. The displayed cycle path is a breadth-first
-search that keeps each node's predecessor rather than a copy of its path, so a
-long cycle is found in linear rather than quadratic time. Neither change moves
-the output: members, representative, path and order are what they were.
+`CircularDependencyDetector` supplies canonical class keys and reads admitted
+dependency targets on demand. The graph and symbol lookup stay local to
+`detect()`. `Core\Graph\StronglyConnectedComponents::of()` returns components
+in representative order, with the smallest key first in each component.
+The detector skips singletons and restricts `Core\Graph\ShortestCycle::through()`
+to the current component. Core deduplicates and orders neighbours to break
+ties between shortest paths through the representative. The detector resolves
+both the full membership and the displayed path back to `SymbolPath` values.
 
 `ignore-relations` lists dependency kinds, or the aliases layer `relations:`
 accepts, whose records do not form cycles. The preparation reads it from the
@@ -54,6 +70,10 @@ CircularDependency/
 ├── CycleEdgeFilter.php          # Which dependency records may form a cycle
 ├── CycleFinding.php             # Cycle message, recommendation and occurrence projection
 ├── CycleMemberLabels.php
+├── Edge/
+│   ├── InternalSites.php        # All admitted internal records
+│   ├── SiteExplanation.php      # One heading and recommendation shared by all sites in the component
+│   └── SiteFinding.php          # Exact occurrence identity and location
 ├── CircularDependencyOptions.php
 └── CircularDependencyRule.php
 ```

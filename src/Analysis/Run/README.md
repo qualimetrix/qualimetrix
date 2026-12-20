@@ -21,6 +21,7 @@ and emits the generic
 Run/
 ├── Contract/
 │   ├── Collection/             # collection inputs and wire-safe outputs
+│   │   ├── CollectionMode.php  # full measurement or declaration evidence
 │   ├── Configuration/          # mandatory RunConfiguration, captured universe, current measurement and reasons
 │   ├── Coverage/               # terminal file coverage, failures and incomplete-run refusal
 │   ├── DependencyGraph/        # graph-analysis entry point and result
@@ -40,6 +41,8 @@ Run/
 ├── ExcludeBinding/             # per-walk selector facts and audit publication
 ├── FileSetInspection/          # rule-selected composite
 ├── Measurement/                # repository creation and completed graph measurement
+│   ├── CollectionDemand.php
+│   ├── CollectionDemandResolver.php
 │   ├── RunMeasurement.php
 │   └── CompletedMeasurements.php
 ├── Preparation/                # discovery, collection retries and the shared measured rule context
@@ -179,9 +182,18 @@ suppressions and threshold overrides separately; the raw
 collection output and its dependency list are released immediately after graph
 construction, before capability preparation or measurement aggregation.
 Console publishes final measurement rather than the pre-discovery target state.
-The pipeline creates Finding's `SubjectCoverageFacts` once after collection.
-`PreparedRun` and `MeasuredRunResult` share that instance; merging measured
-results builds one index from their combined coverage and selected judgement.
+`RunPreparation` builds Finding's `SubjectCoverageFacts` after execution.
+A data gap in the selected `architecture.group-cycle` population prevents
+absence proofs across all files and views: a missing edge can complete a
+distant cycle. Ordinary population exclusions leave that proof available.
+Inline judges misses against these facts in both audit sweeps. During normal
+analysis it also returns every affected directive site file, even beyond the
+population example limit. `InlineDirectiveRun` adds those file exceptions for
+`annotation.unused-directive` to the final `MeasuredRunResult`. Merging runs
+unions both kinds of gaps and rebuilds the file index from combined coverage
+and the selected judgement. Neither gap changes terminal file coverage.
+`AnalysisPipelineTest`, `DirectiveUsageTest` and `AnalysisResultTest` cover
+the transport, site reach and merge respectively.
 An omitted empty directory need not narrow final paths: observed missing PHP does.
 Git reporting changes publication while preserving analysis paths and universe.
 
@@ -255,7 +267,10 @@ duration negative.
 
 ## Contracts and consumers
 
-- `AnalysisPipelineInterface` is the public run entry point for adapters.
+- `AnalysisPipelineInterface::analyze(RunConfiguration, MetricRequirement $requirement = MetricRequirement::Required)`
+  collects full metrics by default. Implementations and wrappers must accept
+  and forward the optional argument. Passing `MetricRequirement::Optional` lets Run decide whether
+  declaration evidence suffices. Directive audit always collects full metrics.
 - `DependencyGraphAnalyzerInterface` and `DirectiveAuditInterface` publish the
   graph-export and directive-audit operations without enlarging the main
   analysis pipeline surface.
@@ -264,6 +279,10 @@ duration negative.
   discovery, analysis and reporting.
 - `ProjectFilesInterface`, `CollectionOrchestratorInterface`, and
   `FileProcessorInterface` describe Run-owned mechanics.
+  `CollectionMode` travels with the project root on every attempt. Declaration
+  collection keeps callable bindings local to source-control extraction and
+  verifies both owners' completion records and the exact class roster before
+  registering a successful result. It skips derived numeric metrics.
 - `ExecutionStrategyInterface` runs the selected file processor. The strategy
   selector chooses sequential or parallel execution; the parallel adapter
   checks process capability and probes worker startup during execution.
@@ -434,8 +453,9 @@ and whole-project verdict remain the authority. Selection does not manufacture
 complete coverage or turn a partial run into a project-wide absence statement.
 DoD preserves reset/prepare ordering, independent either-producer participants
 and zero inspection for an inactive producer. Architecture preparation consults
-all three `ArchitectureChannels::PRODUCERS`: forbidden edges, declaration
-diagnostics and unassigned classes; each producer retains its own gate.
+`ArchitectureChannels::PRODUCERS` for forbidden edges, internal access,
+group cycles, declaration diagnostics and unassigned classes; each producer
+retains its own gate.
 
 ## Population transport
 
@@ -466,11 +486,30 @@ files; its parse failure keeps coverage incomplete (exit 4). Other files and
 their findings are published. Invalid input pays for recollection; successful
 runs retain one collection pass.
 
+`Measurement/CollectionDemand` decides whether an output with optional metrics
+can rely on declaration evidence. It requires a direct architecture selection,
+checks every executing producer against owner declarations, and keeps full
+evaluation for user formulas. An indirect Inline follower may still run.
+`CollectionDemandResolver::mode()` reads the effective rule configuration and
+formula catalog for each optional request. `AnalysisPipeline::analyze()`
+selects the mode once before discovery and retains it through trait retries.
+The internal `prepare()` still accepts an explicit mode for parity tests and
+defaults to full for audit.
+
 `Measurement/RunMeasurement` starts each attempt's repository and completes
 measurement aggregation before computed-metric evaluation. Its
-`CompletedMeasurements` value carries the namespace tree and evaluation summary.
+`CompletedMeasurements` value travels intact as `PreparedRun::$measurements`
+with the namespace tree, completed mode and evaluation summary.
+`MeasuredRunResult::$metricsNotCollectedReason` is null for full measurement
+and carries `CollectionDemand::reason()` for declaration collection, even on
+empty input. The repository still supplies namespace membership in that mode.
+Merge preserves matching reasons and refuses mismatches.
 `Preparation/RunPreparation` owns discovery, trait-failure recollection, graph
 preparation and the first rule execution over one measured context. Its
+architecture preparation takes one canonical logical class per name from
+the graph's named declarations, including isolated declarations. External
+edge endpoints cannot instantiate template layers. Exact declaration paths
+remain distinct for findings. Its
 `discover()` and `collectWithTraitRetry()` operations return named immutable
 phase results, keeping the successful path short while preserving one retry
 authority. `DiscoveryResult` reconciles later collection and inspection terminal

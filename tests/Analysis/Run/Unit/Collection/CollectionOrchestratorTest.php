@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Run\Unit\Collection;
 
+use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\Stub;
@@ -88,6 +89,37 @@ final class CollectionOrchestratorTest extends TestCase
 
         self::assertFalse($parameters[3]->isDefaultValueAvailable());
         self::assertFalse($parameters[4]->isDefaultValueAvailable());
+    }
+
+    #[Test]
+    public function itClosesProgressAndProfilingWhenWorkerEvidenceIsRefused(): void
+    {
+        $this->strategy->method('execute')->willReturn([
+            FileProcessingResult::success(
+                filePath: RelativePath::fromString('a.php'),
+                payload: new SuccessfulFileProcessing(fileBag: new MetricBag(), classLikeDeclarations: []),
+            ),
+        ]);
+        $progress = $this->createMock(ProgressReporterInterface::class);
+        $progress->expects(self::once())->method('finish');
+        $profiler = $this->createMock(ProfilerInterface::class);
+        $profiler->expects(self::exactly(2))->method('stop');
+        $orchestrator = new CollectionOrchestrator(
+            $this->fileProcessor,
+            $this->strategySelector,
+            $this->derivedMetricExtractor,
+            $progress,
+            $profiler,
+            $this->logger,
+        );
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Incomplete collection evidence for a.php');
+        $orchestrator->collect(
+            [new SplFileInfo('/tmp/a.php')],
+            $this->repository(),
+            AbsolutePath::fromString('/tmp'),
+            \Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode::Declarations,
+        );
     }
 
     #[Test]

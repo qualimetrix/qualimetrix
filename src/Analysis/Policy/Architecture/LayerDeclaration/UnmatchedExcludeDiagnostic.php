@@ -19,6 +19,7 @@ use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ExcludeSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidence;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolLevel;
@@ -136,6 +137,11 @@ final class UnmatchedExcludeDiagnostic
      */
     private static function clauses(LayerEvidence $evidence, AnalysisContext $context, ChannelDeclaration $populationDeclaration): array
     {
+        $admitted = self::admittedClauses($evidence, $context, $populationDeclaration);
+        if ($admitted === []) {
+            return [];
+        }
+
         $matchedCounts = $evidence->matchedCounts();
         $excludedCounts = $evidence->excludedCounts();
         $unansweredCounts = $evidence->unansweredExcludeCounts();
@@ -144,11 +150,11 @@ final class UnmatchedExcludeDiagnostic
         $clauses = [];
 
         foreach ($evidence->architecture->registry()->definitions() as $definition) {
-            if ($definition->membership()->exclude === null) {
+            $declaration = $definition->declarationName();
+            if (!isset($admitted[$declaration])) {
                 continue;
             }
 
-            $declaration = $definition->declarationName();
             $layerName = $definition->name();
 
             $clauses[$declaration] ??= ['definition' => $definition, 'matched' => 0, 'excluded' => 0, 'unanswered' => 0, 'instances' => 0];
@@ -158,15 +164,39 @@ final class UnmatchedExcludeDiagnostic
             ++$clauses[$declaration]['instances'];
         }
 
-        foreach ($clauses as $name => $clause) {
-            if (!$context->admit(ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME, new FindingChannel(ArchitectureChannels::UNMATCHED_EXCLUDE_DIAGNOSTIC_NAME), SymbolLevel::Project, PopulationIdentity::clause($name), $populationDeclaration, (static function () use ($context, $clause): Generator {
-                yield GateInput::context('namespaceClaimsJudged', $context->projectScope->judgesNamespaceClaims());
-                yield GateInput::context('excludeClauseActive', !$clause['definition']->lifecycle->isPending());
-            })())) {
-                unset($clauses[$name]);
+        return $clauses;
+    }
+
+    /**
+     * An empty template still declares a clause. Only static layers can be pending.
+     *
+     * @return array<string, true>
+     */
+    private static function admittedClauses(LayerEvidence $evidence, AnalysisContext $context, ChannelDeclaration $populationDeclaration): array
+    {
+        $admitted = [];
+        foreach ($evidence->architecture->entries() as $entry) {
+            if ($entry->membership()->exclude === null) {
+                continue;
+            }
+
+            $name = $entry instanceof TemplateLayerDefinition ? $entry->nameTemplate() : $entry->declarationName();
+            if ($context->admit(
+                ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME,
+                new FindingChannel(ArchitectureChannels::UNMATCHED_EXCLUDE_DIAGNOSTIC_NAME),
+                SymbolLevel::Project,
+                PopulationIdentity::clause($evidence->architecture->name() . ':' . $name),
+                $populationDeclaration,
+                (static function () use ($context, $entry): Generator {
+                    yield GateInput::context('namespaceClaimsJudged', $context->projectScope->judgesNamespaceClaims());
+                    yield GateInput::context('excludeClauseActive', $entry instanceof TemplateLayerDefinition || !$entry->lifecycle->isPending());
+                })(),
+            )) {
+                $admitted[$name] = true;
             }
         }
-        return $clauses;
+
+        return $admitted;
     }
 
     /** @return list<PopulationGate> */
@@ -202,7 +232,7 @@ final class UnmatchedExcludeDiagnostic
             symbolPath: SymbolPath::forProject(),
             ruleName: $channelName,
             code: $channelName,
-            message: \sprintf(
+            message: $evidence->message(\sprintf(
                 'The "exclude" clause of layer "%s" (%s) removed no class from %s, while the layer\'s own criteria (%s) matched %d symbol(s). The layer is therefore wider than the declaration asks for, and every verdict about it is drawn from that wider set.%s',
                 $declaration,
                 self::describe($exclude, $evidence),
@@ -212,13 +242,13 @@ final class UnmatchedExcludeDiagnostic
                 $definition->membership()->describe(),
                 $clause['matched'],
                 $evidence->architecture->layerWritersSentence(),
-            ),
+            )),
             severity: self::SEVERITY,
             recommendation: \sprintf(
                 'Check the exclude criteria against the classes layer "%s" actually holds — "qmx debug:layer-assignment <class>" shows what a given class matched. Correct the criteria, or drop the "exclude" clause if the classes it was written for are gone.',
                 $declaration,
             ),
-            occurrenceKey: OccurrenceKey::semantic(self::OCCURRENCE_KIND, ['declaration' => $declaration]),
+            occurrenceKey: OccurrenceKey::semantic(self::OCCURRENCE_KIND, ['view' => $evidence->architecture->name(), 'declaration' => $declaration]),
         );
     }
 

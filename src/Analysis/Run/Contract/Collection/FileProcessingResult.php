@@ -7,6 +7,7 @@ namespace Qualimetrix\Analysis\Run\Contract\Collection;
 use LogicException;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\CallableWithMetrics;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionOwner;
 use Qualimetrix\Analysis\Finding\Contract\Threshold\ThresholdOverride;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\Suppression;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Threshold\ThresholdDiagnostic;
@@ -22,6 +23,7 @@ final readonly class FileProcessingResult
         private ?SuccessfulFileProcessing $success,
         private ?FileProcessingFailureKind $failureKind,
         private ?string $error,
+        private CollectionMode $mode = CollectionMode::Full,
     ) {
         $completeSuccess = $this->success !== null && $this->failureKind === null && $this->error === null;
         $completeFailure = $this->success === null && $this->failureKind !== null && $this->error !== null;
@@ -30,9 +32,9 @@ final readonly class FileProcessingResult
         }
     }
 
-    public static function success(RelativePath $filePath, SuccessfulFileProcessing $payload): self
+    public static function success(RelativePath $filePath, SuccessfulFileProcessing $payload, CollectionMode $mode = CollectionMode::Full): self
     {
-        return new self($filePath, $payload, null, null);
+        return new self($filePath, $payload, null, null, $mode);
     }
 
     public static function failure(
@@ -46,6 +48,38 @@ final readonly class FileProcessingResult
     public function isSuccessful(): bool
     {
         return $this->success !== null;
+    }
+
+    public function assertMode(CollectionMode $mode): void
+    {
+        $payload = $this->successfulPayload();
+        $expected = [];
+        if ($mode === CollectionMode::Declarations) {
+            foreach (TraitCompositionOwner::cases() as $owner) {
+                $expected[] = ['owner' => $owner->value, 'file' => $this->filePath->value()];
+            }
+        }
+        if ($this->mode !== $mode || $payload->fileBag->entries(TraitCompositionOwner::FILE_COMPLETION) !== $expected) {
+            throw new LogicException('Incomplete collection evidence for ' . $this->filePath->value());
+        }
+        if ($mode === CollectionMode::Declarations) {
+            $this->verifyDeclarations($payload);
+        }
+    }
+
+    private function verifyDeclarations(SuccessfulFileProcessing $payload): void
+    {
+        $roster = [];
+        foreach ($payload->classLikeDeclarations as $class) {
+            $key = MetricSubject::declaration($class->declaration)->toCanonical();
+            if (!$class->declaration->file->equals($this->filePath) || isset($roster[$key]) || !isset($payload->classMetrics[$key]) || $payload->classMetrics[$key]['subject']->toCanonical() !== $key) {
+                throw new LogicException("Invalid declaration evidence: $key");
+            }
+            $roster[$key] = true;
+        }
+        if (\count($roster) !== \count($payload->classMetrics) || $payload->callableMetrics !== []) {
+            throw new LogicException('Unexpected declaration evidence for ' . $this->filePath->value());
+        }
     }
 
     public function fileBag(): MetricBag

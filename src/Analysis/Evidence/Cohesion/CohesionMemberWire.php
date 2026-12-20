@@ -17,6 +17,68 @@ final class CohesionMemberWire
 
     public const string REFERENCE = 'reference';
 
+    /** @return list<array<string, scalar>> */
+    public static function declarationRows(CohesionDeclarationData $data, string $key, string $kind): array
+    {
+        $uses = $data->traitUses();
+        $members = $kind === 'trait' || $uses !== []
+            ? self::compositionRows($data->methods(), $uses)
+            : [];
+
+        return [
+            ['tag' => 'declaration', 'key' => $key, 'kind' => $kind, 'rowCount' => 1 + \count($members)],
+            ...$members,
+        ];
+    }
+
+    /** @param list<array<string, scalar>> $rows */
+    public static function compositionMembers(string $name, array $rows): CohesionDeclarationData
+    {
+        $data = new CohesionDeclarationData($name);
+        $traitRows = [];
+        foreach ($rows as $row) {
+            if (($row['tag'] ?? null) === 'declaredMethod') {
+                self::addDeclaredMethod($data, $row);
+            } else {
+                self::checkTraitRow($row);
+                $traitRows[] = $row;
+            }
+        }
+        foreach (CohesionTraitUses::fromRows($traitRows) as $use) {
+            if ($use->traits === []) {
+                throw new LogicException('Cohesion adaptation without a trait use');
+            }
+            $data->addTraitUse($use);
+        }
+
+        return $data;
+    }
+
+    /** @param array<string, scalar> $row */
+    private static function checkTraitRow(array $row): void
+    {
+        $fields = match ($row['tag'] ?? null) {
+            'trait' => ['name' => false],
+            'alias' => ['trait' => true, 'method' => false, 'alias' => true, 'visibility' => true],
+            'precedence' => ['trait' => false, 'method' => false, 'excluded' => false],
+            default => throw new LogicException('Unknown Cohesion composition fact row'),
+        };
+        self::checkFields($row, $fields);
+    }
+
+    /**
+     * @param array<string, scalar> $row
+     * @param array<string, bool> $fields
+     */
+    private static function checkFields(array $row, array $fields): void
+    {
+        foreach ($fields as $field => $allowsEmpty) {
+            if (!\is_string($row[$field] ?? null) || (!$allowsEmpty && $row[$field] === '')) {
+                throw new LogicException('Invalid Cohesion trait fact field: ' . $field);
+            }
+        }
+    }
+
     /**
      * @param array<string, TraitMethodSource> $declaredMethods
      * @param list<TraitUseFacts> $traitUses
@@ -25,6 +87,20 @@ final class CohesionMemberWire
      */
     public static function rows(array $declaredMethods, array $traitUses, int $instancePropertyCount): array
     {
+        $rows = self::compositionRows($declaredMethods, $traitUses);
+        $rows[] = ['tag' => 'instancePropertyCount', 'count' => $instancePropertyCount];
+
+        return $rows;
+    }
+
+    /**
+     * @param array<string, TraitMethodSource> $declaredMethods
+     * @param list<TraitUseFacts> $traitUses
+     *
+     * @return list<array<string, scalar>>
+     */
+    private static function compositionRows(array $declaredMethods, array $traitUses): array
+    {
         $rows = [];
         foreach ($declaredMethods as $source) {
             $rows[] = ['tag' => 'declaredMethod', 'name' => $source->originalMethod, 'visibility' => $source->visibility, 'abstract' => $source->isAbstract];
@@ -32,7 +108,6 @@ final class CohesionMemberWire
         foreach (CohesionTraitUses::rows($traitUses) as $row) {
             $rows[] = $row;
         }
-        $rows[] = ['tag' => 'instancePropertyCount', 'count' => $instancePropertyCount];
 
         return $rows;
     }
@@ -42,7 +117,7 @@ final class CohesionMemberWire
     {
         switch ($row['tag'] ?? null) {
             case 'declaredMethod':
-                self::addDeclaredMethod($data, $row);
+                self::addDeclaredMethod($data->declaration(), $row);
                 break;
             case 'instancePropertyCount':
                 self::addInstancePropertyCount($data, $row);
@@ -62,13 +137,17 @@ final class CohesionMemberWire
     }
 
     /** @param array<string, scalar> $row */
-    private static function addDeclaredMethod(LcomClassData $data, array $row): void
+    private static function addDeclaredMethod(CohesionDeclarationData $data, array $row): void
     {
         $abstract = $row['abstract'] ?? null;
         if (!\is_bool($abstract)) {
             throw new LogicException('LCOM declared method fact must contain a boolean abstract flag');
         }
-        $data->declaration()->declareMethod((string) $row['name'], self::visibility($row['visibility'] ?? null), $abstract);
+        $name = $row['name'] ?? null;
+        if (!\is_string($name) || $name === '') {
+            throw new LogicException('Invalid Cohesion method name');
+        }
+        $data->declareMethod($name, self::visibility($row['visibility'] ?? null), $abstract);
     }
 
     /** @param array<string, scalar> $row */

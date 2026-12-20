@@ -322,7 +322,7 @@ When documenting deviations: use `!!! info "Deviation from original spec"` block
   rejects unlisted exact imports even when a coarse qmx owner edge permits them.
 - The generated `qmx.architecture.yaml`, which `qmx.yaml` imports, contains
   one semantic-owner layer per owner, no singleton enforcement seams and final
-  `external`; `coverage-gap: error` keeps isolated and edge-connected project
+  `external`; `coverage: error` keeps isolated and edge-connected project
   declarations fail-closed. The qmx graph is coarse and does not replace the
   manifest checker.
 

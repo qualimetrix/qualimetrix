@@ -8,6 +8,12 @@ bin/qmx check src/ --format=<format>
 
 ---
 
+## Architecture view attribution
+
+Native finding records (including rankings, suppressed findings, out-of-scope identities and HTML data) carry `view`: a name such as `default`, or `null` outside layer policy. SARIF uses `results[].properties.view`. GitHub, GitLab and Checkstyle keep rule IDs and prefix layer messages with `View "default": ` or the named equivalent. Ordinary messages omit this prefix only for a sole `default` view.
+
+With evidence, ordinary layer rule populations count each native unit per view: dependency events for each active edge rule, logical classes for unassigned counts, precedence pairs for overlap, authored exclusions and named types, and one doubt summary per view. Missing evidence yields one abstention per affected channel for the invocation. An empty graph contributes zero dependency events.
+
 ## summary (default)
 
 Health-oriented overview showing project health scores, worst offenders, and violation summary. This is the default CLI output designed for quick project assessment.
@@ -76,7 +82,7 @@ Top issues by impact
          complexity.ccn: Cyclomatic complexity: 13 (threshold: 10) — too many code paths (OrderRepository::findByCriteria)
 82 violations (19 errors, 63 warnings) | Tech debt: 6h 20min (54.3 min/kLOC to fix)
 
-Hints: --detail to list violations (up to 200; --detail=all for every one) | --namespace='subtree:App\Billing\Invoice' to drill down | --format=html -o report.html for full report
+Hints: --detail to list violations (up to 200; --detail=all for every one) | --namespace='subtree:App\Billing\Invoice' to drill down | declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
 Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
 ```
 
@@ -153,7 +159,13 @@ findings fall back to place. `--detail=0` equals `--detail=all`; invalid values
 refuse with exit 3 before analysis. `--top` controls the separate impact list.
 
 !!! note
-    `--detail` is auto-enabled when using `--namespace` or `--class`. It also works with `--format=text` to append a grouped violation list after the one-line-per-violation output.
+    `--namespace` and `--class` enable detail automatically. With `--format=text`, detail replaces the compact lines.
+
+**[Class-cycle sites](../rules/architecture.md#cycle-edge).** By default, text and detailed summary group visible `architecture.cycle-edge` references by component, even when the project summary is absent. A heading adds no finding. Explicit `--group-by` overrides this grouping. JSON keeps a separate record per site.
+
+**[Group cycles](../rules/architecture.md#group-cycle) in text and summary.** Compact `text` keeps one line per finding. It gathers allowed cycles at the first visible site of each component, numbers components within the report and lists members on the first row only. Each row gives the view, direction and distinct class-pair count. Use detail for observed return paths.
+
+With `--detail`, ordinary findings (including forbidden edges) appear by file. Allowed components follow, with one heading and shared advice per component. Each site keeps its full location and any internal-access advice. The heading counts visible findings; membership and pair counts describe the whole component even under Git filtering or a cap. Grouping never adds hidden sites or changes top-issue ranking. Explicit `--group-by` (even `none`) takes precedence in both modes; explicit grouping in detail repeats the recommendation per site. JSON keeps individual records with the explanation in `recommendation`.
 
 ---
 
@@ -191,7 +203,28 @@ Machine-readable JSON output. Summary-oriented format with health scores, worst 
 
 **When to use:** Custom scripts, dashboards, programmatic processing.
 
-**Top-level keys:** `meta`, `summary`, `outOfScope`, `coverage`, `projectScope` (see [Project scope in every format](#project-scope-in-every-format)), `configurationDiagnostics`, `computedMetricOutcomes`, `abstentions`, `inheritanceDepthOutcomes`, `health`, `worstNamespaces`, `worstClasses`, `topIssues`, `violations`, `violationsMeta`, plus `violationGroups` when `--group-by` is passed — without it, the key is absent entirely, not an empty object.
+**Top-level keys:** `meta`, `summary`, `outOfScope`, `coverage`, `projectScope` (see [Project scope in every format](#project-scope-in-every-format)), `configurationDiagnostics`, `computedMetricOutcomes`, `abstentions`, `inheritanceDepthOutcomes`, `health`, `worstNamespaces`, `worstClasses`, `topIssues`, `violations`, `violationsMeta`, plus `metrics` and `metricsNotCollectedReason` only when measurement was skipped, and `violationGroups` when `--group-by` is passed.
+
+An architecture-only check such as `bin/qmx check src --only-rule='architecture.*' --format=json`
+can skip numeric metrics. Look for these two extra fields before reading rankings:
+
+```json
+{
+    "metrics": null,
+    "metricsNotCollectedReason": "only architecture rules were selected"
+}
+```
+
+In this case `health` and `summary.debtPer1kLoc` are null. Empty offender,
+`topIssues`, inheritance depth and computed outcome lists mean these results
+are unavailable. Findings, coverage and `summary.techDebtMinutes` remain
+available. Summary and text print the reason once.
+
+Use `--top=10` to request full measurement with the usual ranking length.
+Explicit ranking options, finite finding limits, class or namespace selection,
+`--show-suppressed`, custom formulas and formats other than summary, text
+and JSON require full measurement. In JSON, `--format-opt=limit=0` shows
+everything; `--format-opt=violations=0` requests an empty slice.
 
 `configurationDiagnostics` lists the warnings about the configuration the run accepted — the same ones `check` prints on stderr — and is `[]` when there are none. Each entry is `{"message": "…", "source": [{"kind": "preset", "name": "…", "imported_by": null}, …]}`: `source` names every layer the warning is about, lowest precedence first, in the form a configuration error's `source` uses. For example, `only_rules: []` in `qmx.yaml` over a preset that filters the rules is lawful, and draws one entry naming both.
 
@@ -342,6 +375,7 @@ formats also publish under quiet and silent; file targets keep their format.
             "subject": "declaration:callable:App\\Service\\UserService::calculate@src/Service/UserService.php",
             "symbol": "App\\Service\\UserService::calculate",
             "channel": "complexity.ccn",
+            "view": null,
             "occurrence": null,
             "edge": null,
             "namespace": "App\\Service",
@@ -369,6 +403,7 @@ formats also publish under quiet and silent; file targets keep their format.
             "subject": "declaration:callable:App\\Service\\UserService::calculate@src/Service/UserService.php",
             "symbol": "App\\Service\\UserService::calculate",
             "channel": "complexity.ccn",
+            "view": null,
             "occurrence": null,
             "edge": null,
             "namespace": "App\\Service",
@@ -462,7 +497,7 @@ formats count repaired fields. These counts need not be equal across formats.
 
 
 `json.violations`, `json.topIssues` and HTML use the same finding record keys:
-`file`, `line`, `symbol`, `channel`, `subject`, `occurrence`, `edge`, `namespace`, `namespaces`,
+`file`, `line`, `symbol`, `channel`, `subject`, `view`, `occurrence`, `edge`, `namespace`, `namespaces`,
 `rule`, `code`, `severity`, `message`, `recommendation`, `metricValue`, `threshold`,
 `techDebtMinutes`, `acceptedLevel`, `baselineVerdict`, `baselineReason`.
 HTML readers must use `rule/code/symbol` instead of
@@ -480,7 +515,7 @@ or `null` for multiple names and project findings. A multi-namespace file
 finding belongs to one sorted group and is not duplicated.
 
 `outOfScope` adds `identities`, an occurrence-preserving multiset of
-`channel`, `subject`, `occurrence`, `edge` and `severity`. JSON and metrics use
+`channel`, `subject`, `view`, `occurrence`, `edge` and `severity`. JSON and metrics use
 `violationCount/errorCount/warningCount/infoCount`. SARIF carries identities
 in its notification; GitHub retains its `::notice`. Health prints selected
 and outside counts even when no health scores are available.
@@ -703,7 +738,7 @@ SARIF (Static Analysis Results Interchange Format) 2.1.0. A standard for static 
 
 **When to use:** GitHub Security tab, VS Code (with SARIF Viewer extension), JetBrains IDEs, Azure DevOps.
 
-SARIF 2.1.0 spec — `runs[].results[]` entries with `ruleId`, `ruleIndex` (position of the rule in `tool.driver.rules`), `level` (error/warning/note), `message.text`, `partialFingerprints.primaryLocationLineHash`, and `locations[].physicalLocation.{artifactLocation.{uri,uriBaseId}, region.{startLine,startColumn}}`. `locations` is not present on every result: a project-level finding with no source position (e.g. `architecture.unreachable-layer`) has no `locations` array at all.
+SARIF 2.1.0 spec — `runs[].results[]` entries with `ruleId`, `ruleIndex` (position of the rule in `tool.driver.rules`), `level` (error/warning/note), `message.text`, `properties.view`, `partialFingerprints.primaryLocationLineHash`, and `locations[].physicalLocation.{artifactLocation.{uri,uriBaseId}, region.{startLine,startColumn}}`. `locations` is not present on every result: a project-level finding with no source position (e.g. `architecture.unreachable-layer`) has no `locations` array at all.
 
 `runs[].invocations[0]` reports `executionSuccessful` (see the coverage table below), and `runs[].originalUriBaseIds` declares the `%SRCROOT%` base referenced by every `artifactLocation.uriBaseId`, resolving it to the analyzed project root as a `file://` URI. Every `artifactLocation.uri` is a percent-encoded relative reference (a space is `%20`, `#` is `%23`), encoded the same way as that base. A related location without a file carries its `message` and no `physicalLocation`.
 
@@ -754,6 +789,9 @@ fingerprint is stable between runs.
                     "level": "error",
                     "message": {
                         "text": "Cyclomatic complexity is 15, max allowed is 10"
+                    },
+                    "properties": {
+                        "view": null
                     },
                     "partialFingerprints": {
                         "primaryLocationLineHash": "complexity.ccn:declaration:callable:App\\Service\\UserService::calculate@src/Service/UserService.php:4e6e45ba70fb46d4"
@@ -1025,7 +1063,7 @@ always present), `byMechanism` (count per mechanism, including zero),
 `suppressed` (the multiset), `neverMatched`, and `notRun` (producer metadata).
 
 Each `suppressed` entry carries the identity `json` publishes — `channel`
-(here the finding's code), `subject`, `occurrence`, `edge` — so it can be
+(here the finding's code), `subject`, `view`, `occurrence`, `edge` — so it can be
 joined to a `json` record by machine, and the finding's `message` and
 `recommendation` under the same keys as `json`. It does not carry `metricValue`,
 `threshold`, `techDebtMinutes` or `acceptedLevel`: the format audits what held
@@ -1080,6 +1118,7 @@ a finding back, and the identity leads to the finding's own record.
             "suppressor": "src/Infrastructure/Ast/CachedFileParser.php:15",
             "rule": "code-smell.empty-catch",
             "channel": "code-smell.empty-catch",
+            "view": null,
             "subject": "aggregate:file:src/Infrastructure/Ast/CachedFileParser.php",
             "occurrence": "6f1c0e9b2a4d7e35",
             "edge": null,
@@ -1095,6 +1134,7 @@ a finding back, and the identity leads to the finding's own record.
             "suppressor": "code-smell.constructor-overinjection",
             "rule": "code-smell.constructor-overinjection",
             "channel": "code-smell.constructor-overinjection",
+            "view": null,
             "subject": "declaration:callable:Qualimetrix\\Analysis\\Run\\Contract\\Collection\\SuccessfulFileProcessing::__construct@src/Analysis/Run/Contract/Collection/SuccessfulFileProcessing.php",
             "occurrence": null,
             "edge": null,
@@ -1456,9 +1496,12 @@ only these multiset entries, never the producers that did not run.
 
 `notRun` is always an array. Each entry has `producer`, `reason` (`disabled` or
 `filtered`), the decisive `statement`, and its `layer` description. A skipped
-producer contributes no fabricated finding or suppression count. A disabled
-channel may still have a live sibling, so producer notRun and channel removal
-are separate outcomes. The standard suppressed identity and multiset rules stay
+rule appears as `filtered` if any channel at any level would run without
+`only_rules` or `--only-rule`. For example, `--only-rule=complexity.ccn` filters
+out `coupling.cbo` because class checks are active even when namespace checks
+are off. `disabled` means every channel is inactive at every level.
+If any level runs, the rule has no `notRun` entry. Skipped rules add nothing
+to suppression counts. The standard suppressed identity and multiset rules stay
 unchanged; drill-down and formatter truncation remain presentation, not selection.
 
 Directive JSON keeps `selection.only` and `selection.disabled` as string lists.

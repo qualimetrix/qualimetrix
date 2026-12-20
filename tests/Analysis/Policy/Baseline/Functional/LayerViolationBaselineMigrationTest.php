@@ -239,7 +239,7 @@ final class LayerViolationBaselineMigrationTest extends TestCase
                   allow:
                     application: []
                     domain: []
-                  coverage-gap: ignore
+                  coverage: ignore
                 rules:
                   complexity.ccn:
                     callable:

@@ -25,9 +25,9 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureFactoryResult;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureSection;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\LongFormAllowEntryNormalizer;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\SectionSpot;
+use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
 
 /**
@@ -45,6 +45,118 @@ final class ArchitectureSectionTest extends TestCase
         ['name' => 'domain', 'patterns' => ['App\\Domain']],
         ['name' => 'infra', 'patterns' => ['App\\Infra']],
     ];
+
+    #[Test]
+    public function itMergesNamedViewsInOrderWithLocalAllowSources(): void
+    {
+        $document = ArchitectureDocument::stacked(['views' => [
+            'roles' => ['coverage' => 'warn', 'layers' => [self::LAYERS[0]]],
+        ]], ['views' => [
+            'roles' => ['layers' => self::LAYERS, 'allow' => ['infra' => ['domain']]],
+            'contexts' => ['layers' => [['name' => 'orders', 'patterns' => ['App\\Orders']]]],
+        ]]);
+        $views = self::configure($document)->views;
+        self::assertSame(['roles', 'contexts'], array_map(static fn($view) => $view->name(), $views->all()));
+        self::assertSame(CoverageMode::Warn, $views->get('roles')->coverage());
+        self::assertTrue($views->get('roles')->acyclic());
+        self::assertSame('orders', $views->get('contexts')->layers()[0]->name());
+    }
+
+    #[Test]
+    public function itResolvesForwardRefinementsAndMutualPortsOnlyInTheirOwnView(): void
+    {
+        $views = self::configure(ArchitectureDocument::stacked(
+            ['views' => ['child' => ['refines' => 'parent', 'allow' => ['domain' => ['infra']]]]],
+            ['views' => [
+                'parent' => ['layers' => self::LAYERS],
+                'child' => [
+                    'layers' => [
+                        self::LAYERS[0] + ['exposes' => ['App\Domain\Api']],
+                        self::LAYERS[1] + ['exposes' => []],
+                    ],
+                    'allow' => ['infra' => ['domain']],
+                    'acyclic' => false,
+                ],
+            ]],
+        ))->views;
+
+        $child = $views->get('child');
+        self::assertSame('parent', $child->refines());
+        self::assertFalse($child->acyclic());
+        self::assertTrue($child->policy()->isAllowed('domain', 'infra'));
+        self::assertTrue($child->policy()->isAllowed('infra', 'domain'));
+        self::assertTrue($child->layers()[0]->exposesClass('App\Domain\Api\Entry'));
+        self::assertFalse($child->layers()[0]->exposesClass('App\Domain\PrivateType'));
+        self::assertFalse($child->layers()[1]->exposesClass('App\Infra\Adapter'));
+        self::assertTrue($views->get('parent')->layers()[1]->exposesClass('App\Infra\Adapter'));
+        self::assertFalse($views->get('parent')->policy()->isAllowed('infra', 'domain'));
+    }
+
+    #[Test]
+    public function itNamesOnlyTheEffectiveWritersOfTheRefinementCycleAfterAnAcyclicPrefix(): void
+    {
+        $error = self::refusal(static fn() => self::configure(ArchitectureDocument::compose(
+            ArchitectureDocument::fileLayer(['views' => [
+                'detail' => ['layers' => self::LAYERS, 'refines' => 'roles'],
+                'roles' => ['layers' => self::LAYERS, 'refines' => 'detail'],
+            ]], '/project/base.yaml'),
+            ArchitectureDocument::fileLayer(['views' => [
+                'areas' => ['layers' => self::LAYERS, 'refines' => 'roles'],
+            ]], '/project/areas.yaml'),
+            ArchitectureDocument::fileLayer(['views' => [
+                'roles' => ['refines' => 'ports'],
+            ]], '/project/roles.yaml'),
+            ArchitectureDocument::fileLayer(['views' => [
+                'ports' => ['layers' => self::LAYERS, 'refines' => 'areas'],
+            ]], '/project/ports.yaml'),
+        )));
+
+        self::assertStringContainsString('refinement cycle: roles -> ports -> areas -> roles.', $error->summary());
+        self::assertSame(
+            ['/project/areas.yaml', '/project/roles.yaml', '/project/ports.yaml'],
+            array_map(static fn(ConfigurationOrigin $origin): ?string => $origin->locator(), $error->sources()),
+        );
+        self::assertSame(['architecture', 'views', 'ports', 'refines'], $error->position()?->segments);
+    }
+
+    #[Test]
+    public function itNamesBothSourcesOfAMixedViewDeclaration(): void
+    {
+        $error = self::refusal(static fn() => self::configure(ArchitectureDocument::stacked(
+            ['layers' => self::LAYERS],
+            ['views' => ['roles' => ['layers' => self::LAYERS]]],
+        )));
+        self::assertCount(2, $error->sources());
+        self::assertStringContainsString('architecture.layers', $error->getMessage());
+        self::assertStringContainsString('architecture.views', $error->getMessage());
+    }
+
+    /** @return iterable<string, array{array<string,mixed>, string}> */
+    public static function refusedViews(): iterable
+    {
+        $one = ['layers' => self::LAYERS];
+        yield 'empty map' => [['views' => []], 'views'];
+        yield 'bare name' => [['views' => ['roles' => null]], 'roles'];
+        yield 'empty named layers' => [['views' => ['roles' => ['layers' => []]]], 'roles'];
+        yield 'invalid name' => [['views' => ['Bad' => $one]], 'Bad'];
+        yield 'both forms' => [['views' => ['roles' => $one], ...$one], 'architecture.layers'];
+        yield 'unknown parent' => [['views' => ['roles' => $one + ['refines' => 'missing']]], 'missing'];
+        yield 'cycle' => [['views' => ['roles' => $one + ['refines' => 'areas'], 'areas' => $one + ['refines' => 'roles']]], 'refines'];
+        yield 'retired key' => [['coverage-gap' => null], 'coverage'];
+        yield 'nested retired key' => [['views' => ['roles' => $one + ['coverageGap' => 'warn']]], 'coverage'];
+        yield 'unknown local source' => [['views' => [
+            'roles' => $one, 'areas' => ['layers' => [['name' => 'app', 'patterns' => ['App']]], 'allow' => ['domain' => []]],
+        ]], 'domain'];
+    }
+
+    /** @param array<string,mixed> $section */
+    #[Test]
+    #[DataProvider('refusedViews')]
+    public function itRefusesInvalidViews(array $section, string $reason): void
+    {
+        $error = self::refusal(static fn() => self::configure(ArchitectureDocument::file($section)));
+        self::assertStringContainsString($reason, $error->getMessage());
+    }
 
     /**
      * Each was accepted before whenever its value was `~`: the null-valued key
@@ -129,7 +241,7 @@ final class ArchitectureSectionTest extends TestCase
             'allow' => [$source => ['domain']],
         ]));
 
-        self::assertTrue($result->configuration->policy()->isAllowed('app-billing', 'domain'));
+        self::assertTrue($result->views->get('default')->policy()->isAllowed('app-billing', 'domain'));
     }
 
     #[Test]
@@ -152,7 +264,7 @@ final class ArchitectureSectionTest extends TestCase
             ArchitectureDocument::fileLayer(['allow' => ['infra' => null]]),
         ));
 
-        self::assertTrue($result->configuration->policy()->isAllowed('infra', 'domain'));
+        self::assertTrue($result->views->get('default')->policy()->isAllowed('infra', 'domain'));
     }
 
     #[Test]
@@ -167,7 +279,7 @@ final class ArchitectureSectionTest extends TestCase
             'allow' => ['app-*' => ['shared']],
         ]));
 
-        self::assertTrue($result->configuration->policy()->isAllowed('app-b', 'shared'));
+        self::assertTrue($result->views->get('default')->policy()->isAllowed('app-b', 'shared'));
     }
 
     #[Test]
@@ -181,7 +293,7 @@ final class ArchitectureSectionTest extends TestCase
             ArchitectureDocument::fileLayer(['allow' => ['infra' => ['app']]]),
         ));
 
-        $policy = $result->configuration->policy();
+        $policy = $result->views->get('default')->policy();
         self::assertTrue($policy->isAllowed('infra', 'app'));
         self::assertFalse($policy->isAllowed('infra', 'domain'));
         self::assertTrue($policy->isAllowed('app', 'domain'));
@@ -195,7 +307,7 @@ final class ArchitectureSectionTest extends TestCase
             ArchitectureDocument::fileLayer(['allow' => []]),
         ));
 
-        self::assertTrue($result->configuration->policy()->isAllowed('infra', 'domain'));
+        self::assertTrue($result->views->get('default')->policy()->isAllowed('infra', 'domain'));
     }
 
     #[Test]
@@ -211,7 +323,7 @@ final class ArchitectureSectionTest extends TestCase
             ArchitectureDocument::fileLayer(['allow' => ['infra' => [['target' => 'domain', 'relations' => null]]]]),
         ));
 
-        self::assertTrue($result->configuration->policy()->isAllowed('infra', 'domain', DependencyType::StaticCall));
+        self::assertTrue($result->views->get('default')->policy()->isAllowed('infra', 'domain', DependencyType::StaticCall));
     }
 
     #[Test]
@@ -274,9 +386,9 @@ final class ArchitectureSectionTest extends TestCase
     public static function provideMalformedValuesAHigherLayerReplaces(): iterable
     {
         yield 'coverage mode word' => [
-            ['coverage-gap' => 'bogus'],
-            ['coverage-gap' => 'ignore'],
-            ['architecture', 'coverage-gap'],
+            ['coverage' => 'bogus'],
+            ['coverage' => 'ignore'],
+            ['architecture', 'coverage'],
         ];
         yield 'zero expansion ceiling' => [
             ['max_expanded_layers' => 0],
@@ -424,7 +536,7 @@ final class ArchitectureSectionTest extends TestCase
             ArchitectureDocument::fileLayer(['allow' => ['infra' => ['domain']]]),
         ));
 
-        self::assertTrue($result->configuration->policy()->isAllowed('infra', 'domain', DependencyType::StaticCall));
+        self::assertTrue($result->views->get('default')->policy()->isAllowed('infra', 'domain', DependencyType::StaticCall));
     }
 
     #[Test]
@@ -432,7 +544,7 @@ final class ArchitectureSectionTest extends TestCase
     {
         $refusal = self::refusal(static fn() => self::configure(ArchitectureDocument::compose(
             ArchitectureDocument::presetLayer(['layers' => [['name' => 'broken', 'patterns' => ['App\\[bad']]]], 'strict'),
-            ArchitectureDocument::fileLayer(['coverage-gap' => 'warn']),
+            ArchitectureDocument::fileLayer(['coverage' => 'warn']),
         )));
 
         self::assertSame([ConfigurationSource::Preset], self::kinds($refusal));
@@ -511,7 +623,7 @@ final class ArchitectureSectionTest extends TestCase
             'layers' => [['name' => 'domain', 'patterns' => ['App\\Domain\\**'], 'exclude' => $exclude]],
         ]));
 
-        self::assertSame(['domain'], $result->configuration->registry()->layerNames());
+        self::assertSame(['domain'], $result->views->get('default')->registry()->layerNames());
     }
 
     #[Test]
@@ -525,7 +637,7 @@ final class ArchitectureSectionTest extends TestCase
             ]],
         ]));
 
-        $membership = $result->configuration->registry()->definitions()[0]->membership();
+        $membership = $result->views->get('default')->registry()->definitions()[0]->membership();
         self::assertSame(['App\\Route'], $membership->memberAttributes);
         self::assertSame(['App\\InternalRoute'], $membership->exclude?->memberAttributes);
     }
@@ -544,7 +656,7 @@ final class ArchitectureSectionTest extends TestCase
     public function itNamesBothWritersOfACoverageModeLeftWithNoLayers(): void
     {
         $refusal = self::refusal(static fn() => self::configure(ArchitectureDocument::compose(
-            ArchitectureDocument::presetLayer(['layers' => self::LAYERS, 'coverage-gap' => 'error']),
+            ArchitectureDocument::presetLayer(['layers' => self::LAYERS, 'coverage' => 'error']),
             ArchitectureDocument::fileLayer(['layers' => []]),
         )));
 
@@ -558,14 +670,14 @@ final class ArchitectureSectionTest extends TestCase
     {
         $result = self::configure(ArchitectureDocument::file([
             'layers' => [['name' => 'app-{m}', 'patterns' => ['App\\{m}\\**']], ['name' => 'lib-{m}', 'patterns' => ['Lib\\{m}\\**']]],
-            'coverageGap' => 'warn',
+            'coverage' => 'warn',
             'max-expanded-layers' => 7,
             'allow' => ['app-{m}' => [['target' => 'lib-{m}', 'allow-cross-instance' => true]]],
         ]));
 
-        self::assertSame(CoverageMode::Warn, $result->configuration->coverage());
-        self::assertSame(7, $result->configuration->maxExpandedLayers());
-        self::assertTrue($result->configuration->policy()->isAllowed('app-Order', 'lib-Billing'));
+        self::assertSame(CoverageMode::Warn, $result->views->get('default')->coverage());
+        self::assertSame(7, $result->views->maxExpandedLayers);
+        self::assertTrue($result->views->get('default')->policy()->isAllowed('app-Order', 'lib-Billing'));
     }
 
     #[Test]
@@ -583,7 +695,7 @@ final class ArchitectureSectionTest extends TestCase
     #[Test]
     public function itReadsANeverWrittenSectionAsNoPolicy(): void
     {
-        self::assertTrue(self::configure(DocumentComposer::compose(new DocumentSchema([new ArchitectureSection()]), []))->configuration->isEmpty());
+        self::assertSame([], self::configure(DocumentComposer::compose(new DocumentSchema([new ArchitectureSection()]), []))->views->all());
     }
 
     #[Test]

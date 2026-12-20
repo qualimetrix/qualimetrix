@@ -12,9 +12,9 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\CoverageValidator;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\SectionSpot;
+use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
 
 #[CoversClass(CoverageValidator::class)]
@@ -30,54 +30,54 @@ final class CoverageValidatorTest extends TestCase
     #[Test]
     public function itDefaultsToIgnoreWhenValueIsNull(): void
     {
-        self::assertSame(CoverageMode::Ignore, $this->validator->validate(ArchitectureDocument::spot(['coverage-gap' => null], 'coverage-gap')));
+        self::assertSame(CoverageMode::Ignore, $this->validator->validate(ArchitectureDocument::spot(['coverage' => null], 'coverage')));
     }
 
     #[Test]
     public function itParsesIgnore(): void
     {
-        self::assertSame(CoverageMode::Ignore, $this->validator->validate(ArchitectureDocument::spot(['coverage-gap' => 'ignore'], 'coverage-gap')));
+        self::assertSame(CoverageMode::Ignore, $this->validator->validate(ArchitectureDocument::spot(['coverage' => 'ignore'], 'coverage')));
     }
 
     #[Test]
     public function itParsesWarn(): void
     {
-        self::assertSame(CoverageMode::Warn, $this->validator->validate(ArchitectureDocument::spot(['coverage-gap' => 'warn'], 'coverage-gap')));
+        self::assertSame(CoverageMode::Warn, $this->validator->validate(ArchitectureDocument::spot(['coverage' => 'warn'], 'coverage')));
     }
 
     #[Test]
     public function itParsesError(): void
     {
-        self::assertSame(CoverageMode::Error, $this->validator->validate(ArchitectureDocument::spot(['coverage-gap' => 'error'], 'coverage-gap')));
+        self::assertSame(CoverageMode::Error, $this->validator->validate(ArchitectureDocument::spot(['coverage' => 'error'], 'coverage')));
     }
 
     #[Test]
     public function itParsesCoverageValuesCaseInsensitively(): void
     {
-        self::assertSame(CoverageMode::Error, $this->validator->validate(ArchitectureDocument::spot(['coverage-gap' => 'ERROR'], 'coverage-gap')));
-        self::assertSame(CoverageMode::Warn, $this->validator->validate(ArchitectureDocument::spot(['coverage-gap' => 'Warn'], 'coverage-gap')));
+        self::assertSame(CoverageMode::Error, $this->validator->validate(ArchitectureDocument::spot(['coverage' => 'ERROR'], 'coverage')));
+        self::assertSame(CoverageMode::Warn, $this->validator->validate(ArchitectureDocument::spot(['coverage' => 'Warn'], 'coverage')));
     }
 
     #[Test]
     public function itRejectsAnUnknownCoverageValue(): void
     {
         $this->expectException(ConfigurationRefusal::class);
-        $this->expectExceptionMessage('architecture.coverage-gap');
+        $this->expectExceptionMessage('architecture.coverage');
 
-        $this->validator->validate(ArchitectureDocument::spot(['coverage-gap' => 'verbose'], 'coverage-gap'));
+        $this->validator->validate(ArchitectureDocument::spot(['coverage' => 'verbose'], 'coverage'));
     }
 
     #[Test]
     public function itRefusesAnUnknownCoverageValueAtAClosedPosition(): void
     {
         try {
-            $this->validator->validate(ArchitectureDocument::spot(['coverage-gap' => 'Verbose'], 'coverage-gap'));
+            $this->validator->validate(ArchitectureDocument::spot(['coverage' => 'Verbose'], 'coverage'));
             self::fail('Expected ConfigurationRefusal');
         } catch (ConfigurationRefusal $e) {
             self::assertStringContainsString('must be one of ignore, warn, error, got "Verbose".', $e->summary());
             $position = $e->position();
             self::assertNotNull($position);
-            self::assertSame(['architecture', 'coverage-gap'], $position->segments);
+            self::assertSame(['architecture', 'coverage'], $position->segments);
             self::assertSame('Verbose', $position->written);
             self::assertSame(['ignore', 'warn', 'error'], $position->accepted);
             self::assertTrue($position->closed);
@@ -88,9 +88,9 @@ final class CoverageValidatorTest extends TestCase
     public function itRejectsACoverageValueOfTheWrongType(): void
     {
         $this->expectException(ConfigurationRefusal::class);
-        $this->expectExceptionMessage('architecture.coverage-gap');
+        $this->expectExceptionMessage('architecture.coverage');
 
-        $this->validator->validate(ArchitectureDocument::spot(['coverage-gap' => 42], 'coverage-gap'));
+        $this->validator->validate(ArchitectureDocument::spot(['coverage' => 42], 'coverage'));
     }
 
     #[Test]
@@ -103,7 +103,7 @@ final class CoverageValidatorTest extends TestCase
 
         $this->expectException(LogicException::class);
 
-        $this->validator->validate(SectionSpot::node(['architecture', 'coverage-gap'], $value));
+        $this->validator->validate(SectionSpot::node(['architecture', 'coverage'], $value));
     }
 
     #[Test]
@@ -112,14 +112,14 @@ final class CoverageValidatorTest extends TestCase
         $this->expectException(ConfigurationRefusal::class);
         $this->expectExceptionMessageMatches('/got bool/');
 
-        $this->validator->validate(ArchitectureDocument::spot(['coverage-gap' => true], 'coverage-gap'));
+        $this->validator->validate(ArchitectureDocument::spot(['coverage' => true], 'coverage'));
     }
 
     #[Test]
     public function itNamesTheWritingFileForEveryError(): void
     {
         try {
-            $this->validator->validate(ArchitectureDocument::spot(['coverage-gap' => 'verbose'], 'coverage-gap'));
+            $this->validator->validate(ArchitectureDocument::spot(['coverage' => 'verbose'], 'coverage'));
             self::fail('Expected ConfigurationRefusal');
         } catch (ConfigurationRefusal $e) {
             self::assertCount(1, $e->sources());

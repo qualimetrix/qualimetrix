@@ -52,11 +52,16 @@ final readonly class InlineDirectiveRun
     /**
      * @param list<Finding> $produced
      *
-     * @return array{findings: list<Finding>, population: JudgedPopulation}
+     * @return array{findings: list<Finding>, population: JudgedPopulation, subjectCoverage: SubjectCoverageFacts}
      */
     public function usageResult(array $produced, LevelActivity $activity, SubjectCoverageFacts $subjectCoverage, ChannelPublication $publication): array
     {
-        return $this->policy->auditDirectiveUsage($produced, $activity, $subjectCoverage, $publication);
+        $usage = $this->policy->auditDirectiveUsage($produced, $activity, $subjectCoverage, $publication);
+        return [
+            'findings' => $usage['findings'],
+            'population' => $usage['population'],
+            'subjectCoverage' => $subjectCoverage->withFileGaps(InlineDirectivePolicyInterface::UNUSED_DIRECTIVE_NAME, $usage['unmeasuredFiles']),
+        ];
     }
 
     /**

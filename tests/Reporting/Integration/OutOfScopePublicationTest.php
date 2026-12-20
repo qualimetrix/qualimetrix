@@ -20,6 +20,7 @@ use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
+use Qualimetrix\Reporting\Contract\Formatting\FormatterInterface;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterRegistryInterface;
 use Qualimetrix\Reporting\Coverage\ReportCoverage;
 use Qualimetrix\Reporting\DrillDown\OutOfScopeFindings;
@@ -107,6 +108,15 @@ final class OutOfScopePublicationTest extends TestCase
     }
 
     #[Test]
+    public function itPublishesTheViewOfTheOmittedFinding(): void
+    {
+        $project = SymbolPath::forProject();
+        $finding = new Finding(Location::none(), MetricSubject::aggregate($project), $project, 'architecture.layer-overlap', 'architecture.layer-overlap', 'Overlap', Severity::Warning, occurrenceKey: \Qualimetrix\Analysis\Finding\Contract\OccurrenceKey::semantic('overlap', ['view' => 'subjects']));
+        $outside = OutOfScopeFindings::between([$finding], []);
+        self::assertSame('subjects', $outside->published()['identities'][0]['view']);
+    }
+
+    #[Test]
     public function itSubtractsSelectedIdentityInstancesWithoutDroppingRepeatedOutsideFindings(): void
     {
         $finding = self::finding();
@@ -116,7 +126,7 @@ final class OutOfScopePublicationTest extends TestCase
         self::assertSame(2, $outside->errorCount);
         self::assertCount(2, $outside->identities);
         self::assertSame($outside->identities[0]->published(), $outside->identities[1]->published());
-        self::assertSame(['channel', 'subject', 'occurrence', 'edge', 'severity'], array_keys($outside->identities[0]->published()));
+        self::assertSame(['channel', 'subject', 'view', 'occurrence', 'edge', 'severity'], array_keys($outside->identities[0]->published()));
         self::assertSame(0, OutOfScopeFindings::between($run, [clone $finding, clone $finding, clone $finding])->total());
     }
 
@@ -221,7 +231,7 @@ final class OutOfScopePublicationTest extends TestCase
     /** @return iterable<string, array{string}> */
     public static function formatsWithoutAPlace(): iterable
     {
-        foreach (OutOfScopeFindings::FORMATS_WITHOUT_A_PLACE as $format) {
+        foreach (FormatterInterface::FORMATS_WITHOUT_PARTIAL_VIEW_NOTICE as $format) {
             yield $format => [$format];
         }
     }

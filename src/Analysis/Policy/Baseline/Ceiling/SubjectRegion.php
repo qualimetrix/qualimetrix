@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Baseline\Ceiling;
 
 use Qualimetrix\Analysis\Finding\Contract\Finding;
+use Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts;
 use Qualimetrix\Analysis\Finding\Contract\ValueReach;
 use Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\BaselineIdentity;
 use Qualimetrix\Core\Path\RelativePath;
@@ -32,6 +33,12 @@ final readonly class SubjectRegion
         }
 
         return self::namespaceRegion(substr($subject, 3), $psr4Roots, $observed);
+    }
+
+    /** A file gap affects its own identities; without file provenance the whole channel must be complete. */
+    public static function hasEvidenceGap(BaselineIdentity $identity, SubjectCoverageFacts $coverage): bool
+    {
+        return !$coverage->canProveAbsence($identity->channel->code, self::subjectFile($identity));
     }
 
     public static function subjectFile(BaselineIdentity $identity): ?RelativePath

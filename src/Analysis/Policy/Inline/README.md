@@ -4,8 +4,14 @@
 binding, threshold validation, annotation suppression, and the report on the
 directives themselves. Run parses and measures a file, then calls the
 Inline-owned extraction contract once; it owns no annotation policy state.
+`GRAPH_ONLY_FOLLOWERS` allows the directive producer to follow architecture
+rules without measuring metrics. A direct directive selection requires full evidence.
 
 ## Layout
+
+`SourceControlExtractorInterface::needsCallableBindings()` applies the same
+candidate grammar as suppression extraction to the captured file bytes.
+Declaration collection can omit local callable metadata on a negative answer.
 
 ```text
 Inline/
@@ -232,7 +238,9 @@ Effective/Inert against the real produced findings, while matching continues
 to exclude those banned channels and configuration errors.
 
 There are five effects: Effective, Overrun, Inert, Unmeasured and Refused.
-Unmeasured is restricted to a disabled producer or a masked threshold.
+Disabled producers, incomplete subject coverage and masked thresholds can
+leave sites unmeasured. An unmeasured suppression prevents a smaller unused
+count from being inferred for its file, including on filtered runs.
 `directives` exit 4 for incomplete analysis dominates exit 2 for a publishable
 refusal or an Inert verdict with an observable boundary; otherwise it returns 0.
 Sites remain visible when annotation publication is disabled; the exit reads
@@ -241,12 +249,23 @@ address, exactly as publication does.
 
 ### State and attribution
 
+When uncertain membership could hide a group cycle, a missed suppression
+addressing its class channel is unmeasured. This includes prefix and blanket
+selectors where the binding reaches classes. A method-only binding can still
+be judged. Usage reporting returns every affected file so the baseline keeps
+its unused-directive ceiling until the missing evidence is available.
+
 `InlineDirectivePolicy::prepare()` replaces the previous run's complete
 authored state and severity gate; no separate reset exists.
 `DirectiveUsage` is injected pure accounting over prepared suppressions,
 produced findings and the recorded `LevelActivity`. Usage judges what rules
 produced, before report exclusions and selection, rather than re-deriving
 producer activity from configuration.
+Each evaluation indexes candidates only for requested subjects, files and
+next-line locations. Whole declarations may have findings presented in
+another file. The filter checks each candidate's selector and reach;
+overlapping directives can all receive credit. Repeated misses within
+one heavily shared key can still scan that key's entire list each time.
 `DirectiveMeasurability` judges addressed producer and subject coverage before
 that accounting. An enabled but uncovered channel takes precedence over a
 disabled producer; unknown coverage cannot establish an inert directive.
@@ -312,6 +331,10 @@ coverage; the numeric/message boundary split and audit lifecycle do not change.
 This README is part of the subject boundary: keep its production code, tests, fixtures, support, and documentation with the named owner. External consumers use declared contracts only; mutable runtime state has one owner, reset point, and typed readers. Composition-only access to a private declaration requires a reviewed exact binding, not a generic qmx permission.
 
 ## The threshold half
+
+For a structured cycle recommendation, `ExecutionFingerprint` compares
+the explanation's bounded comparison key in the boundary fields. Keeping
+full reverse paths in the audit tally would retain quadratic text on a ring.
 
 A `@qmx-threshold` publishes nothing about itself. No rule reports the boundary
 it decided with, and the rule layer has no single notion of a boundary to ask

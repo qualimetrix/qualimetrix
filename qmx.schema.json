@@ -16,22 +16,30 @@
             "maxItems": 0,
             "properties": {
                 "layers": {
-                    "type": [
-                        "array",
-                        "object",
-                        "null"
-                    ],
-                    "items": {
-                        "$ref": "#/definitions/f9ef972ac3ae"
-                    },
-                    "patternProperties": {
-                        "^(?:0|-?[1-9][0-9]*)$": {
-                            "$ref": "#/definitions/f9ef972ac3ae"
-                        }
-                    },
-                    "additionalProperties": false
+                    "$ref": "#/definitions/a60aeb9393c0"
                 },
                 "allow": {
+                    "$ref": "#/definitions/c9fd30425235"
+                },
+                "coverage": {
+                    "type": [
+                        "string",
+                        "null"
+                    ],
+                    "anyOf": [
+                        {
+                            "enum": [
+                                "ignore",
+                                "warn",
+                                "error"
+                            ]
+                        },
+                        {
+                            "pattern": "^(?:[iI][gG][nN][oO][rR][eE]|[wW][aA][rR][nN]|[eE][rR][rR][oO][rR])$"
+                        }
+                    ]
+                },
+                "views": {
                     "type": [
                         "object",
                         "array",
@@ -43,38 +51,59 @@
                     },
                     "additionalProperties": {
                         "type": [
-                            "array",
                             "object",
+                            "array",
                             "null"
                         ],
-                        "items": {
-                            "description": "The form of this value is judged by its owner."
+                        "maxItems": 0,
+                        "properties": {
+                            "layers": {
+                                "$ref": "#/definitions/a60aeb9393c0"
+                            },
+                            "allow": {
+                                "$ref": "#/definitions/c9fd30425235"
+                            },
+                            "coverage": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "anyOf": [
+                                    {
+                                        "enum": [
+                                            "ignore",
+                                            "warn",
+                                            "error"
+                                        ]
+                                    },
+                                    {
+                                        "pattern": "^(?:[iI][gG][nN][oO][rR][eE]|[wW][aA][rR][nN]|[eE][rR][rR][oO][rR])$"
+                                    }
+                                ]
+                            },
+                            "acyclic": {
+                                "type": [
+                                    "boolean",
+                                    "null"
+                                ]
+                            },
+                            "refines": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "pattern": "[^ \t\n\r\u0000\u000b]"
+                            }
                         },
                         "patternProperties": {
-                            "^(?:0|-?[1-9][0-9]*)$": {
-                                "description": "The form of this value is judged by its owner."
-                            }
+                            "^(?:coverage_gap|coverage-gap|coverageGap)$": {
+                                "description": "Use \"coverage\" instead of \"coverage-gap\". The channel remains architecture.coverage-gap.",
+                                "not": {}
+                            },
+                            "^<<$": true
                         },
                         "additionalProperties": false
                     }
-                },
-                "coverage-gap": {
-                    "type": [
-                        "string",
-                        "null"
-                    ],
-                    "anyOf": [
-                        {
-                            "enum": [
-                                "ignore",
-                                "warn",
-                                "error"
-                            ]
-                        },
-                        {
-                            "pattern": "^(?:[iI][gG][nN][oO][rR][eE]|[wW][aA][rR][nN]|[eE][rR][rR][oO][rR])$"
-                        }
-                    ]
                 },
                 "max_expanded_layers": {
                     "type": [
@@ -84,29 +113,15 @@
                 }
             },
             "patternProperties": {
-                "^(?:coverage_gap|coverageGap)$": {
-                    "type": [
-                        "string",
-                        "null"
-                    ],
-                    "anyOf": [
-                        {
-                            "enum": [
-                                "ignore",
-                                "warn",
-                                "error"
-                            ]
-                        },
-                        {
-                            "pattern": "^(?:[iI][gG][nN][oO][rR][eE]|[wW][aA][rR][nN]|[eE][rR][rR][oO][rR])$"
-                        }
-                    ]
-                },
                 "^(?:max-expanded-layers|maxExpandedLayers)$": {
                     "type": [
                         "integer",
                         "null"
                     ]
+                },
+                "^(?:coverage_gap|coverage-gap|coverageGap)$": {
+                    "description": "Use \"coverage\" instead of \"coverage-gap\". The channel remains architecture.coverage-gap.",
+                    "not": {}
                 },
                 "^<<$": true
             },
@@ -361,7 +376,7 @@
                     "additionalProperties": false
                 },
                 "architecture.circular-dependency": {
-                    "description": "Detects circular dependencies between classes",
+                    "description": "Detects circular dependencies between classes. For declared layer boundaries, see architecture.layer-violation.",
                     "type": [
                         "object",
                         "boolean",
@@ -385,6 +400,12 @@
                                 "null"
                             ],
                             "minimum": 0
+                        },
+                        "report-edges": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
                         },
                         "enabled": {
                             "type": [
@@ -419,6 +440,12 @@
                             ],
                             "minimum": 0
                         },
+                        "^(?:report_edges|reportEdges)$": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
                         "^(?:suppress_namespace_channels|suppressNamespaceChannels)$": {
                             "$ref": "#/definitions/d363cd54a18a"
                         },
@@ -444,6 +471,22 @@
                     },
                     "additionalProperties": false
                 },
+                "architecture.group-cycle": {
+                    "description": "Reports allowed dependencies that form cycles between layers in an acyclic view.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/e107290c7b4b"
+                        }
+                    ]
+                },
+                "architecture.internal-access": {
+                    "description": "Checks that allowed cross-layer dependencies use classes exposed by the target layer.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/e107290c7b4b"
+                        }
+                    ]
+                },
                 "architecture.layer-declaration": {
                     "description": "Reports declared layer criteria whose observed effects differ from the declaration.",
                     "allOf": [
@@ -453,7 +496,7 @@
                     ]
                 },
                 "architecture.layer-violation": {
-                    "description": "Detects dependencies between layers that are not explicitly allowed by the architecture policy.",
+                    "description": "Checks dependencies between declared layers against the allow list. For class cycles, see architecture.circular-dependency.",
                     "type": [
                         "object",
                         "boolean",
@@ -507,15 +550,15 @@
                             "$ref": "#/definitions/d78a16cb78ae"
                         },
                         "^(?:empty_template_severity|empty-template-severity|emptyTemplateSeverity)$": {
-                            "description": "Option \"empty_template_severity\" for rule \"architecture.layer-violation\" no longer exists. The channel it configured reports a configuration error, which always fails the run regardless of \"fail_on\" and can never be accepted by a baseline, so its severity was not a behaviour setting. Remove the key; to decline the coverage diagnostic itself, set \"coverage-gap: ignore\" in the architecture section.",
+                            "description": "Option \"empty_template_severity\" for rule \"architecture.layer-violation\" no longer exists. The channel it configured reports a configuration error, which always fails the run regardless of \"fail_on\" and can never be accepted by a baseline, so its severity was not a behaviour setting. Remove the key; to decline the coverage diagnostic itself, set \"coverage: ignore\" in the architecture section.",
                             "not": {}
                         },
                         "^(?:potential_shadow_severity|potential-shadow-severity|potentialShadowSeverity)$": {
-                            "description": "Option \"potential_shadow_severity\" for rule \"architecture.layer-violation\" no longer exists. The channel it configured reports a configuration error, which always fails the run regardless of \"fail_on\" and can never be accepted by a baseline, so its severity was not a behaviour setting. Remove the key; to decline the coverage diagnostic itself, set \"coverage-gap: ignore\" in the architecture section.",
+                            "description": "Option \"potential_shadow_severity\" for rule \"architecture.layer-violation\" no longer exists. The channel it configured reports a configuration error, which always fails the run regardless of \"fail_on\" and can never be accepted by a baseline, so its severity was not a behaviour setting. Remove the key; to decline the coverage diagnostic itself, set \"coverage: ignore\" in the architecture section.",
                             "not": {}
                         },
                         "^(?:unreachable_layer_severity|unreachable-layer-severity|unreachableLayerSeverity)$": {
-                            "description": "Option \"unreachable_layer_severity\" for rule \"architecture.layer-violation\" no longer exists. The channel it configured reports a configuration error, which always fails the run regardless of \"fail_on\" and can never be accepted by a baseline, so its severity was not a behaviour setting. Remove the key; to decline the coverage diagnostic itself, set \"coverage-gap: ignore\" in the architecture section.",
+                            "description": "Option \"unreachable_layer_severity\" for rule \"architecture.layer-violation\" no longer exists. The channel it configured reports a configuration error, which always fails the run regardless of \"fail_on\" and can never be accepted by a baseline, so its severity was not a behaviour setting. Remove the key; to decline the coverage diagnostic itself, set \"coverage: ignore\" in the architecture section.",
                             "not": {}
                         },
                         "^(?:exclude_namespace_channels|exclude-namespace-channels|excludeNamespaceChannels)$": {
@@ -1408,7 +1451,7 @@
                     ]
                 },
                 "coupling.cbo": {
-                    "description": "Checks CBO (Coupling Between Objects) at class and namespace levels",
+                    "description": "Checks CBO (Coupling Between Objects) for classes by default and namespaces on request",
                     "type": [
                         "object",
                         "boolean",
@@ -4679,6 +4722,102 @@
             },
             "additionalProperties": false
         },
+        "4a49705c4f27": {
+            "type": [
+                "object",
+                "array"
+            ],
+            "maxItems": 0,
+            "properties": {
+                "name": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "patterns": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "suffix": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "attributes": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "member_attributes": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "implements": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "extends": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "match": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "pending": {
+                    "type": [
+                        "boolean",
+                        "null"
+                    ]
+                },
+                "exclude": {
+                    "type": [
+                        "object",
+                        "array",
+                        "null"
+                    ],
+                    "maxItems": 0,
+                    "properties": {
+                        "patterns": {
+                            "description": "The form of this value is judged by its owner."
+                        },
+                        "suffix": {
+                            "description": "The form of this value is judged by its owner."
+                        },
+                        "attributes": {
+                            "description": "The form of this value is judged by its owner."
+                        },
+                        "member_attributes": {
+                            "description": "The form of this value is judged by its owner."
+                        },
+                        "implements": {
+                            "description": "The form of this value is judged by its owner."
+                        },
+                        "extends": {
+                            "description": "The form of this value is judged by its owner."
+                        },
+                        "match": {
+                            "type": [
+                                "string",
+                                "null"
+                            ]
+                        }
+                    },
+                    "patternProperties": {
+                        "^(?:member-attributes|memberAttributes)$": {
+                            "description": "The form of this value is judged by its owner."
+                        },
+                        "^<<$": true
+                    },
+                    "additionalProperties": false
+                },
+                "exposes": {
+                    "$ref": "#/definitions/7a60024335a3"
+                }
+            },
+            "patternProperties": {
+                "^(?:member-attributes|memberAttributes)$": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "^<<$": true
+            },
+            "additionalProperties": false
+        },
         "570ca24ecf9d": {
             "type": [
                 "array",
@@ -5347,6 +5486,22 @@
                 }
             ]
         },
+        "a60aeb9393c0": {
+            "type": [
+                "array",
+                "object",
+                "null"
+            ],
+            "items": {
+                "$ref": "#/definitions/4a49705c4f27"
+            },
+            "patternProperties": {
+                "^(?:0|-?[1-9][0-9]*)$": {
+                    "$ref": "#/definitions/4a49705c4f27"
+                }
+            },
+            "additionalProperties": false
+        },
         "c000cd445bb5": {
             "type": [
                 "object",
@@ -5462,6 +5617,33 @@
                     }
                 }
             ]
+        },
+        "c9fd30425235": {
+            "type": [
+                "object",
+                "array",
+                "null"
+            ],
+            "maxItems": 0,
+            "patternProperties": {
+                "^<<$": true
+            },
+            "additionalProperties": {
+                "type": [
+                    "array",
+                    "object",
+                    "null"
+                ],
+                "items": {
+                    "description": "The form of this value is judged by its owner."
+                },
+                "patternProperties": {
+                    "^(?:0|-?[1-9][0-9]*)$": {
+                        "description": "The form of this value is judged by its owner."
+                    }
+                },
+                "additionalProperties": false
+            }
         },
         "cbed5cb328c4": {
             "type": [
@@ -5695,94 +5877,70 @@
             },
             "additionalProperties": false
         },
-        "f9ef972ac3ae": {
+        "e107290c7b4b": {
             "type": [
                 "object",
-                "array"
+                "boolean",
+                "array",
+                "null"
             ],
             "maxItems": 0,
             "properties": {
-                "name": {
+                "severity": {
                     "type": [
                         "string",
                         "null"
+                    ],
+                    "anyOf": [
+                        {
+                            "enum": [
+                                "info",
+                                "warning",
+                                "error"
+                            ]
+                        },
+                        {
+                            "pattern": "^(?:[iI][nN][fF][oO]|[wW][aA][rR][nN][iI][nN][gG]|[eE][rR][rR][oO][rR])$"
+                        }
                     ]
                 },
-                "patterns": {
-                    "description": "The form of this value is judged by its owner."
-                },
-                "suffix": {
-                    "description": "The form of this value is judged by its owner."
-                },
-                "attributes": {
-                    "description": "The form of this value is judged by its owner."
-                },
-                "member_attributes": {
-                    "description": "The form of this value is judged by its owner."
-                },
-                "implements": {
-                    "description": "The form of this value is judged by its owner."
-                },
-                "extends": {
-                    "description": "The form of this value is judged by its owner."
-                },
-                "match": {
-                    "type": [
-                        "string",
-                        "null"
-                    ]
-                },
-                "pending": {
+                "enabled": {
                     "type": [
                         "boolean",
                         "null"
                     ]
                 },
-                "exclude": {
-                    "type": [
-                        "object",
-                        "array",
-                        "null"
-                    ],
-                    "maxItems": 0,
-                    "properties": {
-                        "patterns": {
-                            "description": "The form of this value is judged by its owner."
-                        },
-                        "suffix": {
-                            "description": "The form of this value is judged by its owner."
-                        },
-                        "attributes": {
-                            "description": "The form of this value is judged by its owner."
-                        },
-                        "member_attributes": {
-                            "description": "The form of this value is judged by its owner."
-                        },
-                        "implements": {
-                            "description": "The form of this value is judged by its owner."
-                        },
-                        "extends": {
-                            "description": "The form of this value is judged by its owner."
-                        },
-                        "match": {
-                            "type": [
-                                "string",
-                                "null"
-                            ]
-                        }
-                    },
-                    "patternProperties": {
-                        "^(?:member-attributes|memberAttributes)$": {
-                            "description": "The form of this value is judged by its owner."
-                        },
-                        "^<<$": true
-                    },
-                    "additionalProperties": false
+                "suppress-namespace-channels": {
+                    "$ref": "#/definitions/d363cd54a18a"
+                },
+                "suppress-namespaces": {
+                    "$ref": "#/definitions/d78a16cb78ae"
+                },
+                "suppress-paths": {
+                    "$ref": "#/definitions/d78a16cb78ae"
                 }
             },
             "patternProperties": {
-                "^(?:member-attributes|memberAttributes)$": {
-                    "description": "The form of this value is judged by its owner."
+                "^(?:suppress_namespace_channels|suppressNamespaceChannels)$": {
+                    "$ref": "#/definitions/d363cd54a18a"
+                },
+                "^(?:suppress_namespaces|suppressNamespaces)$": {
+                    "$ref": "#/definitions/d78a16cb78ae"
+                },
+                "^(?:suppress_paths|suppressPaths)$": {
+                    "$ref": "#/definitions/d78a16cb78ae"
+                },
+                "^(?:exclude_namespace_channels|exclude-namespace-channels|excludeNamespaceChannels)$": {
+                    "description": "The \"exclude-namespace-channels\" option was retired. To suppress findings the analysis already produces, use \"suppress-namespace-channels\". To exclude files from analysis entirely (the finding is never produced), use the \"exclude\" option instead — it is a different mechanism, not a renamed one.",
+                    "not": {}
+                },
+                "^(?:exclude_namespaces|exclude-namespaces|excludeNamespaces)$": {
+                    "description": "The \"exclude-namespaces\" option was retired. To suppress findings the analysis already produces, use \"suppress-namespaces\". To exclude files from analysis entirely (the finding is never produced), use the \"exclude\" option instead — it is a different mechanism, not a renamed one.",
+                    "not": {}
+                },
+                "^(?:exclude_paths|exclude-paths|excludePaths)$": {
+                    "description": "The \"exclude-paths\" option was retired. To suppress findings the analysis already produces, use \"suppress-paths\". To exclude files from analysis entirely (the finding is never produced), use the \"exclude\" option instead — it is a different mechanism, not a renamed one.",
+                    "not": {}
                 },
                 "^<<$": true
             },

@@ -30,10 +30,15 @@ trait DeclarationIndexAwareTrait
     /**
      * Keeps the position that identifies the declaration and the position it
      * was collected at from ever being taken from two different places.
+     *
+     * @param MetricBag|(callable(string): MetricBag) $metrics Facts may need the exact key in their header.
      */
-    private function classWithMetrics(SymbolPath $logical, RelativePath $file, int $startFilePos, int $line, MetricBag $metrics): ClassWithMetrics
+    private function classWithMetrics(SymbolPath $logical, RelativePath $file, int $startFilePos, int $line, MetricBag|callable $metrics): ClassWithMetrics
     {
-        return new ClassWithMetrics($this->declarationPathOf($logical, $file, $startFilePos), $startFilePos, $line, $metrics);
+        $path = $this->declarationPathOf($logical, $file, $startFilePos);
+        $bag = $metrics instanceof MetricBag ? $metrics : $metrics($path->toCanonical());
+
+        return new ClassWithMetrics($path, $startFilePos, $line, $bag);
     }
 
     private function declarationPathOf(SymbolPath $logical, RelativePath $file, int $startFilePos): DeclarationPath

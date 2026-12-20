@@ -1,0 +1,51 @@
+--- candidate
++++ reference (mapped)
+@@ -1,35 +1,13 @@
+-visible 1291
+-<?xml version="1.0" encoding="UTF-8"?>
+-<checkstyle version="3.0">
+-  <file name=".">
+-    <error line="1" severity="warning" message="Circular dependency (3 classes): A → B → C → A. architecture.cycle-edge: 5 identities, 5 sites." source="qmx.architecture.circular-dependency"/>
+-  </file>
+-  <file name="src/A.php">
+-    <error line="7" severity="warning" message="Dependency inside a class cycle: Corpus\Cycle\A → Corpus\Cycle\B (uses as property type)" source="qmx.architecture.cycle-edge"/>
+-  </file>
+-  <file name="src/B.php">
+-    <error line="7" severity="warning" message="Dependency inside a class cycle: Corpus\Cycle\B → Corpus\Cycle\C (uses as property type)" source="qmx.architecture.cycle-edge"/>
+-  </file>
+-  <file name="src/C.php">
+-    <error line="12" severity="warning" message="Dependency inside a class cycle: Corpus\Cycle\C → Corpus\Cycle\A (uses as type hint)" source="qmx.architecture.cycle-edge"/>
+-    <error line="14" severity="warning" message="Dependency inside a class cycle: Corpus\Cycle\C → Corpus\Cycle\A (instantiates)" source="qmx.architecture.cycle-edge"/>
+-    <error line="14" severity="warning" message="Dependency inside a class cycle: Corpus\Cycle\C → Corpus\Cycle\B (instantiates)" source="qmx.architecture.cycle-edge"/>
+-  </file>
+-</checkstyle>
+-
+-invocation-format:checkstyle 1291
+-<?xml version="1.0" encoding="UTF-8"?>
+-<checkstyle version="3.0">
+-  <file name=".">
+-    <error line="1" severity="warning" message="Circular dependency (3 classes): A → B → C → A. architecture.cycle-edge: 5 identities, 5 sites." source="qmx.architecture.circular-dependency"/>
+-  </file>
+-  <file name="src/A.php">
+-    <error line="7" severity="warning" message="Dependency inside a class cycle: Corpus\Cycle\A → Corpus\Cycle\B (uses as property type)" source="qmx.architecture.cycle-edge"/>
+-  </file>
+-  <file name="src/B.php">
+-    <error line="7" severity="warning" message="Dependency inside a class cycle: Corpus\Cycle\B → Corpus\Cycle\C (uses as property type)" source="qmx.architecture.cycle-edge"/>
+-  </file>
+-  <file name="src/C.php">
+-    <error line="12" severity="warning" message="Dependency inside a class cycle: Corpus\Cycle\C → Corpus\Cycle\A (uses as type hint)" source="qmx.architecture.cycle-edge"/>
+-    <error line="14" severity="warning" message="Dependency inside a class cycle: Corpus\Cycle\C → Corpus\Cycle\A (instantiates)" source="qmx.architecture.cycle-edge"/>
+-    <error line="14" severity="warning" message="Dependency inside a class cycle: Corpus\Cycle\C → Corpus\Cycle\B (instantiates)" source="qmx.architecture.cycle-edge"/>
++visible 258
++<?xml version="1.0" encoding="UTF-8"?>
++<checkstyle version="3.0">
++  <file name=".">
++    <error line="1" severity="warning" message="Circular dependency (3 classes): A → B → C → A" source="qmx.architecture.circular-dependency"/>
++  </file>
++</checkstyle>
++
++invocation-format:checkstyle 258
++<?xml version="1.0" encoding="UTF-8"?>
++<checkstyle version="3.0">
++  <file name=".">
++    <error line="1" severity="warning" message="Circular dependency (3 classes): A → B → C → A" source="qmx.architecture.circular-dependency"/>

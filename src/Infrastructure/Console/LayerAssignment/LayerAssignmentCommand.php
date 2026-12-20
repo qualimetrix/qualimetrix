@@ -11,7 +11,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignment;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignments;
 use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandDefinition\AnalysisReportCommandDefinition;
@@ -19,12 +19,11 @@ use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Qualimetrix\Infrastructure\Console\Invocation\Configuration\Diagnostics\AnalysisPreflightProfile;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisPreflight;
-use Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
-use Symfony\Component\Console\Output\BufferedOutput;
+use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
@@ -93,12 +92,13 @@ final class LayerAssignmentCommand extends Command
         );
 
         AnalysisReportCommandDefinition::addOptions($this)
+            ->addOption('view', null, InputOption::VALUE_REQUIRED, 'Show only this architecture view (default: all views)')
             ->setHelp(
                 'Reports the layer the given class is assigned to under the project'
-                . "\n" . 'architecture configuration, plus every other layer whose criteria'
+                . "\n" . 'architecture configuration in each view, plus every other layer whose criteria'
                 . "\n" . 'would have matched the class (would have been the assignment if'
                 . "\n" . 'declared earlier).' . "\n\n"
-                . 'Layer evaluation follows declaration order: the first layer whose'
+                . 'Within each view, evaluation follows declaration order: the first layer whose'
                 . "\n" . 'criteria match wins. Reorder layers in qmx.yaml or tighten broad'
                 . "\n" . 'patterns to resolve unwanted shadowing.' . "\n\n"
                 . 'The class must be observed in a declaration or at a dependency-graph end.'
@@ -167,7 +167,7 @@ final class LayerAssignmentCommand extends Command
 
         $symbol = SymbolPath::fromClassFqn($rawFqn);
         try {
-            $assignment = $this->resolveAssignment($input, $output, $symbol);
+            [$assignment, $active] = $this->resolveAssignment($input, $output, $symbol);
         } catch (RefusalInterface $refusal) {
             return $this->refusalPresenter->refusal($output, $format, $refusal);
         } catch (InvalidArgumentException $e) {
@@ -182,28 +182,40 @@ final class LayerAssignmentCommand extends Command
             return $this->refusalPresenter->unhandled($output, $format, $e);
         }
 
-        $declaredSpelling = $assignment->declaredSpelling
-            ?? throw new LogicException('A resolved layer assignment requires an observed declaration spelling.');
-        if ($format === 'json') {
-            (new LayerAssignmentJsonPresenter($output))->render($assignment);
-        } else {
-            $buffer = new BufferedOutput(OutputInterface::VERBOSITY_NORMAL, $output->isDecorated(), $output->getFormatter());
-            (new LayerAssignmentTextPresenter($buffer))->render($declaredSpelling, $assignment);
-            OutputHelper::write($output, $buffer->fetch());
-        }
+        $this->renderAssignment($output, $format, $assignment, $active);
 
         return self::SUCCESS;
     }
 
-    private function resolveAssignment(InputInterface $input, OutputInterface $output, SymbolPath $symbol): LayerAssignment
+    /** @param array<int, string> $active */
+    private function renderAssignment(OutputInterface $output, string $format, LayerAssignments $assignment, array $active): void
+    {
+        // Shadow diagnostics visit analysed declarations only, even when the graph knows the target.
+        $declarationRuns = !$assignment->edgeEndOnly
+            && \in_array(ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME, $active, true);
+        $declaredSpelling = $assignment->declaredSpelling
+            ?? throw new LogicException('A resolved layer assignment requires an observed declaration spelling.');
+        if ($format === 'json') {
+            (new LayerAssignmentJsonPresenter($output, $declarationRuns))->render($assignment);
+        } else {
+            (new LayerAssignmentTextPresenter($output, $declarationRuns))->render($declaredSpelling, $assignment);
+        }
+    }
+
+    /** @return array{LayerAssignments, array<int, string>} */
+    private function resolveAssignment(InputInterface $input, OutputInterface $output, SymbolPath $symbol): array
     {
         $prepared = $this->preflight->resolve($input, $output, $this->preflightProfile);
+        $active = self::activeProducers($prepared->findingConfiguration);
 
-        return $this->layerAssignmentResolver->resolve(
+        $assignment = $this->layerAssignmentResolver->resolve(
             $prepared->runConfiguration,
             $symbol,
-            self::policyDisabled($prepared->findingConfiguration),
+            $active === [],
+            CommandLineSpelling::option($input, 'view'),
         );
+
+        return [$assignment, $active];
     }
 
     /** Rejects only an empty spelling; collected identities judge every other input. */
@@ -221,20 +233,13 @@ final class LayerAssignmentCommand extends Command
         return null;
     }
 
-    private static function policyDisabled(?FindingConfiguration $configuration): bool
+    /** @return array<int, string> */
+    private static function activeProducers(?FindingConfiguration $configuration): array
     {
-        if ($configuration === null) {
-            throw new LogicException('debug:layer-assignment requires analysis preflight with completed finding enablement.');
-        }
         $enablement = $configuration->enablement
             ?? throw new LogicException('debug:layer-assignment requires analysis preflight with completed finding enablement.');
-        foreach (ArchitectureChannels::PRODUCERS as $producer) {
-            if ($enablement->runs($producer)) {
-                return false;
-            }
-        }
 
-        return true;
+        return array_filter(ArchitectureChannels::PRODUCERS, $enablement->runs(...));
     }
 
 }

@@ -18,7 +18,7 @@ vendor/bin/qmx baseline:cleanup <file> [paths]          # list/remove baseline e
 vendor/bin/qmx baseline:explain <file> <subject>        # show a metric subject's effective boundary and its source
 vendor/bin/qmx baseline:rename-channels <file> <map>    # rewrite baseline channel names along a declared rename map
 vendor/bin/qmx directives [paths]                       # audit inline @qmx-* directives for stale/inert ones
-vendor/bin/qmx debug:layer-assignment <fqn>             # show which architecture layer a class would be assigned to
+vendor/bin/qmx debug:layer-assignment <fqn> [--view=NAME] # inspect assignments in all views or one view
 vendor/bin/qmx hook:install                             # install git pre-commit hook
 vendor/bin/qmx hook:uninstall                           # uninstall git pre-commit hook
 vendor/bin/qmx hook:status                              # show git pre-commit hook status
@@ -37,6 +37,7 @@ vendor/bin/qmx check src/ --report=git:main..HEAD      # violations from changed
 vendor/bin/qmx check src/ --namespace='subtree:App\Service'    # drill down into namespace
 vendor/bin/qmx check src/ --disable-rule=complexity.*   # disable a rule group (star required)
 vendor/bin/qmx check src/ --only-rule=coupling.cbo     # run specific rule
+vendor/bin/qmx check src/ --only-rule='architecture.*' --format=json  # check metricsNotCollectedReason before interpreting rankings; add --top=10 for full metrics
 vendor/bin/qmx check src/ --baseline=baseline.json     # ignore known violations
 vendor/bin/qmx check src/ --preset=strict              # built-in preset (also: legacy, ci; composable: --preset=strict,ci)
 vendor/bin/qmx check src/ --fail-on=warning            # exit code threshold for CI (none|warning|error, default: error)
@@ -48,6 +49,10 @@ Presets: `strict` (greenfield, tight thresholds), `legacy` (relaxed thresholds),
 
 Rule groups: `complexity`, `coupling`, `size`, `design`, `maintainability`, `cohesion`, `architecture`, `duplication`, `code-smell`, `security`. Full rule list with IDs, thresholds, and options: `qmx rules`.
 
+Declare `architecture.views` in one config for independent policies and baseline identities. Single-view `architecture.layers` means `default`. Use `coverage`, not the retired `coverage-gap` key.
+
+In acyclic views (default), exact allow cycles fail at load time. Check actual allowed group cycles with both `architecture.group-cycle` (public targets) and `architecture.internal-access` (private targets). Use `--format=text --detail` for component advice and observed return paths on `architecture.layer-violation`. Class cycles are independent. `architecture.circular-dependency` reports project summaries and, by default, `architecture.cycle-edge` sites. Review these separately on upgrade; see [Baseline](https://qualimetrix.dev/usage/baseline/#class-cycle-sites).
+
 Configuration: `qmx.yaml` (auto-discovered) or `--config=path`. Root keys: `imports`, `paths`, `exclude`, `format`, `rules`, `disabledRules`, `onlyRules`, `suppressPaths`, `suppressNamespaces`, `failOn`, `cache`, `parallel`, `coupling`, `includeGenerated`, `includeAutoloadDev`, `memoryLimit`, `architecture`, `computed_metrics`, `exclude_health`.
 
 Suppression: Tags start a physical comment line after decoration: `@qmx-ignore` has bounded declaration/member reach, `@qmx-ignore-next-line` targets the line after the comment, and `@qmx-ignore-file` covers the file. `@qmx-threshold` retains whole-declaration binding. See [Inline syntax](https://qualimetrix.dev/usage/baseline/#inline-suppression) and [Annotation rules](https://qualimetrix.dev/rules/annotation/).
@@ -57,6 +62,8 @@ Suppression: Tags start a physical comment line after decoration: `@qmx-ignore` 
 - [llms-full.txt](https://qualimetrix.dev/llms-full.txt): Complete documentation in a single file — all rules, CLI options, configuration, output formats
 - [Quick Start](https://qualimetrix.dev/getting-started/quick-start/): Installation, first analysis, pre-commit hook, GitHub Action, Docker
 - [Configuration](https://qualimetrix.dev/getting-started/configuration/): YAML config format, rule options, exclude paths
+- [Modular Monolith Boundaries](https://qualimetrix.dev/guides/modular-monolith-boundaries/): Module cycles, public contracts, internal access and baseline drift
+- [Architecture Investigation](https://qualimetrix.dev/guides/architecture-investigation/): Inspect layer assignments, coupling and dependency graphs
 - [CLI Options](https://qualimetrix.dev/usage/cli-options/): All command-line flags and options
 - [Rules Overview](https://qualimetrix.dev/rules/): All rules with IDs, default thresholds, and descriptions
 - [Output Formats](https://qualimetrix.dev/usage/output-formats/): Format details, examples, and formatter-specific options
@@ -73,7 +80,7 @@ Suppression: Tags start a physical comment line after decoration: `@qmx-ignore` 
 - [Design Rules](https://qualimetrix.dev/rules/design/): DIT, NOC, type coverage
 - [Maintainability Rules](https://qualimetrix.dev/rules/maintainability/): Maintainability Index
 - [Cohesion](https://qualimetrix.dev/rules/cohesion/): LCOM rule, TCC/LCC metrics
-- [Architecture Rules](https://qualimetrix.dev/rules/architecture/): Declared-layer policy, declaration diagnostics and circular dependency detection
+- [Architecture Rules](https://qualimetrix.dev/rules/architecture/): Named architecture views, coverage, exposes, internal access, refinement, group and class cycles
 - [Code Smell Rules](https://qualimetrix.dev/rules/code-smell/): Boolean args, eval, goto, god class, data class, unused private, etc.
 - [Security Rules](https://qualimetrix.dev/rules/security/): SQL injection, XSS, command injection, hardcoded credentials
 - [Duplication Rules](https://qualimetrix.dev/rules/duplication/): Code duplication detection

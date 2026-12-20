@@ -13,11 +13,15 @@ final readonly class SubjectCoverageFacts
 {
     /** @param array<string, true> $analyzed
      * @param array<string, true> $failed
+     * @param array<string, true> $channelGaps
+     * @param array<string, array<string, true>> $fileGaps
      */
     private function __construct(
         private ProjectScopeJudgement $scope,
         private array $analyzed,
         private array $failed,
+        private array $channelGaps = [],
+        private array $fileGaps = [],
     ) {}
 
     /** @param list<RelativePath> $analyzedFiles
@@ -35,6 +39,58 @@ final readonly class SubjectCoverageFacts
         }
 
         return new self($scope, $analyzed, $failed);
+    }
+
+    public function withChannelGap(string $channel): self
+    {
+        return new self($this->scope, $this->analyzed, $this->failed, $this->channelGaps + [$channel => true], $this->fileGaps);
+    }
+
+    /** @param list<RelativePath> $files */
+    public function withFileGaps(string $channel, array $files): self
+    {
+        if ($files === []) {
+            return $this;
+        }
+        $gaps = $this->fileGaps;
+        foreach ($files as $file) {
+            $gaps[$channel][$file->value()] = true;
+        }
+        return new self($this->scope, $this->analyzed, $this->failed, $this->channelGaps, $gaps);
+    }
+
+    public function withGapsFrom(self $other): self
+    {
+        $gaps = $this->fileGaps;
+        foreach ($other->fileGaps as $channel => $files) {
+            $gaps[$channel] = ($gaps[$channel] ?? []) + $files;
+        }
+        return new self($this->scope, $this->analyzed, $this->failed, $this->channelGaps + $other->channelGaps, $gaps);
+    }
+
+    /** Evidence only; callers still check producer activity and subject coverage. */
+    public function canProveAbsence(string $channel, ?RelativePath $file = null): bool
+    {
+        if (isset($this->channelGaps[$channel])) {
+            return false;
+        }
+        return $file === null ? !isset($this->fileGaps[$channel]) : !isset($this->fileGaps[$channel][$file->value()]);
+    }
+
+    public function hasChannelWideGaps(): bool
+    {
+        return $this->channelGaps !== [];
+    }
+
+    public function hasEvidenceGaps(): bool
+    {
+        return $this->channelGaps !== [] || $this->fileGaps !== [];
+    }
+
+    /** @return list<string> */
+    public function incompleteChannels(): array
+    {
+        return array_keys($this->channelGaps + $this->fileGaps);
     }
 
     public function covers(ValueReach $reach, SymbolLevel $level, SubjectCoverageObservation $observation): bool

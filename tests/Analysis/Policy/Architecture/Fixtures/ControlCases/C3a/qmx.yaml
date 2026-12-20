@@ -1,0 +1,12 @@
+paths: [src]
+cache: { enabled: false }
+parallel: { workers: 0 }
+architecture:
+  coverage: ignore
+  layers:
+    - name: "returns"
+      patterns: ['App\Orders\Returns', 'App\Orders\Refunds']
+    - name: "codes"
+      patterns: ['App\Orders\Codes']
+    - name: "orders"
+      patterns: ['App\Orders']

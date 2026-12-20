@@ -1,0 +1,5 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-32 published string(s) contained invalid UTF-8 from the analysed source; invalid bytes were percent-escaped as %XX.
++20 published string(s) contained invalid UTF-8 from the analysed source; invalid bytes were percent-escaped as %XX.

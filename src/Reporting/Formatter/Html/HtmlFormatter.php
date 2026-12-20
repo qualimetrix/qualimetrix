@@ -34,7 +34,7 @@ final class HtmlFormatter implements FormatterInterface, FormatOptionKeysInterfa
 
     public function format(Report $report, FormatterContext $context): FormattedReport
     {
-        $data = $this->treeBuilder->build($report, $context, $context->scopedReporting);
+        $data = $this->treeBuilder->build($report, $context, $context->run->scopedReporting);
         $data['hints'] = $this->hintProjector->project();
         $data['coverage'] = $report->coverage?->toArray();
         $data['inheritanceDepthOutcomes'] = $report->inheritanceDepth->outcomes;
@@ -132,6 +132,11 @@ final class HtmlFormatter implements FormatterInterface, FormatOptionKeysInterfa
         }
 
         return $rendered;
+    }
+
+    public function needsMetrics(): bool
+    {
+        return true;
     }
 
     public function publicationKind(): PublicationKind

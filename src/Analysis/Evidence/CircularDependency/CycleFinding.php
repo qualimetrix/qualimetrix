@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\CircularDependency;
 
 use Qualimetrix\Analysis\Evidence\CircularDependency\Contract\CircularDependencyPreparationInterface;
+use Qualimetrix\Analysis\Evidence\CircularDependency\Edge\SiteFinding;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Finding\Contract\OccurrenceKey;
@@ -31,10 +32,16 @@ final class CycleFinding
             ? $cycle->toTruncatedShortString(5)
             : $cycle->toShortString();
 
+        $identities = [];
+        foreach ($cycle->sites as $site) {
+            $identities[SiteFinding::identity($site)->value] = true;
+        }
         $message = \sprintf(
-            'Circular dependency (%d classes): %s',
+            'Circular dependency (%d classes): %s. architecture.cycle-edge: %d identities, %d sites.',
             $size,
             $pathDisplay,
+            \count($identities),
+            \count($cycle->sites),
         );
 
         $recommendation = self::recommendation($cycle, $category);
@@ -62,7 +69,7 @@ final class CycleFinding
     ): string {
         $guidance = match ($category) {
             'small' => \sprintf(
-                'Cycle path: %s (%d classes). Break by introducing an interface to invert one dependency.',
+                'Cycle path: %s (%d classes). To invert one dependency, let the consumer own the interface and the provider implement it.',
                 $cycle->toShortString(),
                 $cycle->getSize(),
             ),
@@ -73,7 +80,7 @@ final class CycleFinding
             ),
             'large' => \sprintf(
                 'Large cycle (%d classes) — focus on the entry-point classes: %s. '
-                . 'Break the cycle incrementally by introducing interfaces at key boundaries.',
+                . 'Invert one dependency at a time using interfaces owned by their consumers.',
                 $cycle->getSize(),
                 $cycle->toTruncatedShortString(3),
             ),

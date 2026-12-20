@@ -8,11 +8,13 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\DocumentSectionSchemaInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NameVocabulary;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\NodeSchema;
+use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\RefusedName;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\ScalarForm;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\SchemaWordSet;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\SectionDeclaration;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\InvalidSelectorException;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\LayerSelectorParser;
+use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
 
 /**
  * The `architecture:` section as the configuration document declares it:
@@ -40,6 +42,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Allow\LayerSelectorParser;
 final readonly class ArchitectureSection implements DocumentSectionSchemaInterface
 {
     public const string KEY = 'architecture';
+    private const array RETIRED = ['coverage-gap' => 'Use "coverage" instead of "coverage-gap". The channel remains architecture.coverage-gap.'];
 
     public function declaration(): SectionDeclaration
     {
@@ -53,12 +56,13 @@ final readonly class ArchitectureSection implements DocumentSectionSchemaInterfa
             'match' => NodeSchema::scalar(ScalarForm::String),
         ];
 
-        return new SectionDeclaration(self::KEY, NodeSchema::map([
+        $partition = [
             'layers' => NodeSchema::list(NodeSchema::map([
                 'name' => NodeSchema::scalar(ScalarForm::String),
                 ...$criteria,
                 'pending' => NodeSchema::scalar(ScalarForm::Boolean),
                 'exclude' => NodeSchema::map($criteria),
+                'exposes' => NodeSchema::list(NodeSchema::scalar(ScalarForm::String)->nonEmpty()),
             ])->judgedInEachLayer(LayerCriterionNormalizer::ofLayerEntry(...)))->judgedInEachLayer(
                 static function (ResolvedValueInterface $layers, array $path): void {
                     (new LayersValidator())->validate(SectionSpot::node($path, $layers));
@@ -72,12 +76,44 @@ final readonly class ArchitectureSection implements DocumentSectionSchemaInterfa
                 )),
                 NameVocabulary::fromSibling('layers', self::layerNames(...), self::refersToALayer(...)),
             )->judgedInEachLayer(CarriedValueForm::ofAllowMap(...)),
-            'coverage-gap' => NodeSchema::scalar(ScalarForm::String)->words(SchemaWordSet::foldingCase(...array_map(
+            'coverage' => NodeSchema::scalar(ScalarForm::String)->words(SchemaWordSet::foldingCase(...array_map(
                 static fn(CoverageMode $mode): string => $mode->value,
                 CoverageMode::cases(),
             ))),
+        ];
+        $view = NodeSchema::map([
+            ...$partition,
+            'acyclic' => NodeSchema::scalar(ScalarForm::Boolean),
+            'refines' => NodeSchema::scalar(ScalarForm::String)->nonEmpty()->judgedInEachLayer(
+                static function (ResolvedValueInterface $value, array $path): void {
+                    $spot = SectionSpot::node($path, $value);
+                    $error = self::invalidName((string) $spot->value());
+                    if ($error !== null) {
+                        throw $spot->refusal($error->summary);
+                    }
+                },
+            ),
+        ])->retiring(self::RETIRED);
+
+        return new SectionDeclaration(self::KEY, NodeSchema::map([
+            ...$partition,
+            'views' => NodeSchema::namedMap($view, NameVocabulary::predicate(self::invalidName(...)))->judgedInEachLayer(
+                static function (ResolvedValueInterface $value, array $path): void {
+                    $spot = SectionSpot::node($path, $value);
+                    if ($spot->keys() === []) {
+                        throw $spot->refusal('architecture.views requires at least one named view.');
+                    }
+                },
+            ),
             'max_expanded_layers' => NodeSchema::scalar(ScalarForm::Integer)->judgedInEachLayer(CarriedValueForm::ofExpansionCeiling(...)),
-        ]));
+        ])->retiring(self::RETIRED));
+    }
+
+    private static function invalidName(string $name): ?RefusedName
+    {
+        return preg_match('/\A[a-z][a-z0-9-]*\z/', $name) === 1
+            ? null
+            : RefusedName::open(\sprintf('Invalid architecture view "%s": expected [a-z][a-z0-9-]*.', $name));
     }
 
     /**

@@ -96,10 +96,11 @@ final readonly class ExecutionFingerprint
         $tally = [];
         $identity = [];
         $channel = [];
+        $advice = [];
 
         foreach ($findings as $finding) {
             $identityKey = self::identityOf($finding);
-            $key = $identityKey . "\0" . self::boundaryOf($finding);
+            $key = $identityKey . "\0" . self::boundaryOf($finding, $advice);
 
             $tally[$key] = ($tally[$key] ?? 0) + 1;
             $identity[$key] = $identityKey;
@@ -138,16 +139,25 @@ final readonly class ExecutionFingerprint
             $finding->acceptedLevel?->describe() ?? '',
             $finding->uncomparedReason ?? '',
             $finding->occurrenceKey->value ?? '',
+            $finding->occurrenceKey->view ?? '',
         ]);
     }
 
-    /** The boundary a finding names, in both places a rule may name it. */
-    private static function boundaryOf(Finding $finding): string
+    /** @param array<string, string> $advice One digest per distinct routing list in this sweep. */
+    private static function boundaryOf(Finding $finding, array &$advice): string
     {
+        $cycle = $finding->cycleExplanation();
+        $text = $finding->recommendation;
+        $key = match (true) {
+            $cycle !== null => 'cycle:' . $cycle->comparisonKey(),
+            $text === null => 'none',
+            default => $advice[$text] ??= 'text:' . hash('sha256', $text),
+        };
+
         return implode("\0", [
             self::number($finding->threshold),
             $finding->message,
-            $finding->recommendation ?? '',
+            $key,
         ]);
     }
 

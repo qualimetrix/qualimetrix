@@ -25,7 +25,7 @@ final class WorkerPoolTest extends TestCase
     public function itPublishesTheOriginalTaskMessageWithoutTheTransportTrace(): void
     {
         $notes = new WorkerNotes(new ErrorStream());
-        $contexts = new WorkerContextFactory(new WorkerRequest(2), $notes);
+        $contexts = new WorkerContextFactory(new WorkerRequest(2), $notes, new \Psr\Log\NullLogger());
         $pool = WorkerPool::open(2, new NullLogger(), $contexts, $notes);
         try {
             $failure = new TaskFailureException(RuntimeException::class, 'task-original-cause', 0, __FILE__, 1, []);
@@ -46,7 +46,7 @@ final class WorkerPoolTest extends TestCase
 require $argv[1];
 $request = new \Qualimetrix\Infrastructure\Parallel\WorkerRequest(2, '--workers=2');
 $notes = new \Qualimetrix\Infrastructure\Parallel\WorkerNotes(new \Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream());
-$factory = new \Qualimetrix\Infrastructure\Parallel\WorkerContextFactory($request, $notes, [PHP_BINARY, '-d', 'auto_prepend_file=' . $argv[2]]);
+$factory = new \Qualimetrix\Infrastructure\Parallel\WorkerContextFactory($request, $notes, new \Psr\Log\NullLogger(), [PHP_BINARY, '-d', 'auto_prepend_file=' . $argv[2]]);
 $directory = (new \ReflectionProperty($factory, 'directory'))->getValue($factory);
 $record = ['code' => 0, 'message' => '', 'closed' => false];
 try {
@@ -65,7 +65,7 @@ PHP;
 require $argv[1];
 $request = new \Qualimetrix\Infrastructure\Parallel\WorkerRequest(2, '--workers=2');
 $notes = new \Qualimetrix\Infrastructure\Parallel\WorkerNotes(new \Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream());
-$contexts = new \Qualimetrix\Infrastructure\Parallel\WorkerContextFactory($request, $notes, [PHP_BINARY, '-d', 'auto_prepend_file=' . $argv[2]]);
+$contexts = new \Qualimetrix\Infrastructure\Parallel\WorkerContextFactory($request, $notes, new \Psr\Log\NullLogger(), [PHP_BINARY, '-d', 'auto_prepend_file=' . $argv[2]]);
 $pool = \Qualimetrix\Infrastructure\Parallel\WorkerPool::open(2, new \Psr\Log\NullLogger(), $contexts, $notes);
 $factory = new \Qualimetrix\Infrastructure\Parallel\FileProcessingTaskFactory(new \Qualimetrix\Analysis\Evidence\Cohesion\Runtime\LcomCollectionConfigurationStore(),new \Qualimetrix\Analysis\Finding\RuleConfiguration\OptionForms\RuleOptionDocumentForms(),\Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyVisitor::class,[\Qualimetrix\Analysis\Evidence\Size\LocCollector::class]);
 $directory = (new \ReflectionProperty($contexts, 'directory'))->getValue($contexts);

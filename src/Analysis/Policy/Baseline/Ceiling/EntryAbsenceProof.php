@@ -33,6 +33,9 @@ final readonly class EntryAbsenceProof
         if ($refusal !== null) {
             return $refusal;
         }
+        if (SubjectRegion::hasEvidenceGap($entry->identity, $this->coverage->subjectCoverage)) {
+            return Absence::notCompared(IncomparabilityReason::AnalysisIncomplete);
+        }
 
         $level = MetricSubject::levelOfCanonical($entry->identity->subjectKey);
         $reach = $this->declarations->reachAt($entry->identity->channel, $level);

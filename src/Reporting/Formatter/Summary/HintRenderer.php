@@ -40,6 +40,11 @@ final class HintRenderer
             $hints[] = $drillDownHint;
         }
 
+        $architectureHint = $this->architectureHint($report, $context);
+        if ($architectureHint !== null) {
+            $hints[] = $architectureHint;
+        }
+
         $hints[] = '--format=html -o report.html for full report';
 
         $lines[] = $color->dim('Hints: ' . implode(' | ', $hints));
@@ -47,6 +52,22 @@ final class HintRenderer
         // Own line, not another hint: a documentation address is not an action,
         // and folding it into the already-long Hints line would bury both.
         $lines[] = $color->dim(ProductIdentity::pointerText());
+    }
+
+    private function architectureHint(Report $report, FormatterContext $context): ?string
+    {
+        if (!$context->run->hasDeclaredLayers) {
+            return 'declare architecture views to check module boundaries: '
+                . ProductIdentity::docsPageUrl('guides/modular-monolith-boundaries.md');
+        }
+
+        foreach ($report->findings as $finding) {
+            if (str_starts_with($finding->code, 'architecture.')) {
+                return 'qmx debug:layer-assignment <FQN> to explain a class assignment';
+            }
+        }
+
+        return null;
     }
 
     private function buildDetailHint(Report $report, FormatterContext $context): ?string
@@ -60,7 +81,7 @@ final class HintRenderer
 
     private function buildScopeHint(FormatterContext $context): ?string
     {
-        if (!$context->scopedReporting) {
+        if (!$context->run->scopedReporting) {
             return null;
         }
 

@@ -95,9 +95,16 @@ This page lists every rule's base estimate side by side, so a reader can ask whe
 | Rule                          | ID                                 | Minutes |
 | ----------------------------- | ---------------------------------- | ------- |
 | Circular Dependencies         | `architecture.circular-dependency` | 120     |
+| Class-cycle sites             | `architecture.cycle-edge`          | 0       |
 | Layer Violations              | `architecture.layer-violation`     | 15      |
+| Internal Access               | `architecture.internal-access`     | 15      |
+| Group cycles                  | `architecture.group-cycle`         | 15      |
 | Layer Declaration Diagnostics | `architecture.layer-declaration`   | 15      |
 | Unassigned Classes            | `architecture.unassigned-class`    | 15      |
+
+The component estimate covers all internal references. Each `architecture.cycle-edge` counts as a finding and can fail CI, but adds zero minutes and has zero impact score even when the summary is hidden.
+
+`architecture.view-refinement` uses the 15-minute estimate of `architecture.layer-declaration`.
 
 ## Discovery Rules
 

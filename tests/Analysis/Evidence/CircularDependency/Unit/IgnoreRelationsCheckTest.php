@@ -62,7 +62,7 @@ final class IgnoreRelationsCheckTest extends TestCase
         [$exit, $report] = $this->check();
 
         self::assertSame(2, $exit);
-        self::assertSame(['Circular dependency (2 classes): E → Repo → E'], self::cycleMessages($report));
+        self::assertSame(['Circular dependency (2 classes): E → Repo → E. architecture.cycle-edge: 3 identities, 3 sites.'], self::cycleMessages($report));
     }
 
     #[Test]
@@ -89,7 +89,7 @@ final class IgnoreRelationsCheckTest extends TestCase
         [$exit, $report] = $this->check("rules:\n  architecture.circular-dependency:\n    ignore_relations: [inheritance, attribute]\n");
 
         self::assertSame(2, $exit);
-        self::assertSame(['Circular dependency (2 classes): E → Repo → E'], self::cycleMessages($report));
+        self::assertSame(['Circular dependency (2 classes): E → Repo → E. architecture.cycle-edge: 3 identities, 3 sites.'], self::cycleMessages($report));
     }
 
     #[Test]

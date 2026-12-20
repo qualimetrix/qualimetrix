@@ -18,6 +18,7 @@ use Qualimetrix\Analysis\Finding\Contract\OccurrenceKey;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Core\Symbol\MetricSubject;
+use Qualimetrix\Core\Symbol\SymbolLevel;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGraphBuilder;
 use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\CycleRuleConfiguration;
@@ -237,7 +238,9 @@ final class CircularDependencyRuleTest extends TestCase
         ];
 
         $this->prepare($cycles);
-        $rule = $this->rule(new CircularDependencyOptions(enabled: false));
+        $disabled = new CircularDependencyOptions(enabled: false);
+        self::assertNull($disabled->getSeverity(2));
+        $rule = $this->rule($disabled);
 
         $context = new AnalysisContext(
             metrics: new InMemoryMetricRepository(),
@@ -289,11 +292,15 @@ final class CircularDependencyRuleTest extends TestCase
             'enabled' => true,
             'max_cycle_size' => 5,
             'direct_as_error' => false,
+            'report_edges' => false,
         ]));
 
         self::assertTrue($options->enabled);
         self::assertSame(5, $options->maxCycleSize);
         self::assertFalse($options->directAsError);
+        self::assertFalse($options->reportEdges);
+        self::assertSame(['key' => 'report-edges', 'enabled' => false], $options->levelSwitch(SymbolLevel::Class_));
+        self::assertTrue($options->isEnabled());
     }
 
     #[Test]
@@ -303,11 +310,36 @@ final class CircularDependencyRuleTest extends TestCase
             'enabled' => true,
             'maxCycleSize' => 3,
             'directAsError' => true,
+            'reportEdges' => false,
         ]));
 
         self::assertTrue($options->enabled);
         self::assertSame(3, $options->maxCycleSize);
         self::assertTrue($options->directAsError);
+        self::assertFalse($options->reportEdges);
+    }
+
+    #[Test]
+    public function itReportsEdgesByDefaultAndOnlyGatesTheClassLevel(): void
+    {
+        foreach ([[], ['report-edges' => null], ['report-edges' => true]] as $values) {
+            $options = CircularDependencyOptions::fromResolved(ResolvedOptionsFixture::values(CircularDependencyOptions::class, $values));
+            self::assertTrue($options->reportEdges);
+            foreach (SymbolLevel::cases() as $level) {
+                self::assertSame(
+                    $level === SymbolLevel::Class_ ? ['key' => 'report-edges', 'enabled' => true] : null,
+                    $options->levelSwitch($level),
+                );
+            }
+        }
+    }
+
+    #[Test]
+    public function itRefusesANonBooleanEdgeSwitch(): void
+    {
+        self::expectException(\Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal::class);
+        self::expectExceptionMessage('rules.fixture.report-edges');
+        ResolvedOptionsFixture::values(CircularDependencyOptions::class, ['report-edges' => 'sometimes']);
     }
 
     #[Test]
@@ -402,7 +434,7 @@ final class CircularDependencyRuleTest extends TestCase
 
         self::assertCount(1, $findings);
         self::assertNotNull($findings[0]->recommendation);
-        self::assertStringContainsString('Break by introducing an interface', $findings[0]->recommendation);
+        self::assertStringEndsWith('To invert one dependency, let the consumer own the interface and the provider implement it.', $findings[0]->recommendation);
     }
 
     #[Test]
@@ -454,6 +486,7 @@ final class CircularDependencyRuleTest extends TestCase
         self::assertSame(Severity::Warning, $findings[0]->severity);
         self::assertNotNull($findings[0]->recommendation);
         self::assertStringContainsString('focus on the entry-point classes', $findings[0]->recommendation);
+        self::assertStringEndsWith('Invert one dependency at a time using interfaces owned by their consumers.', $findings[0]->recommendation);
     }
 
     #[Test]
@@ -504,7 +537,7 @@ final class CircularDependencyRuleTest extends TestCase
 
         // The message used to read "Service → Service → Service".
         self::assertSame(
-            'Circular dependency (2 classes): Billing\\Service → Orders\\Service → Billing\\Service',
+            'Circular dependency (2 classes): Billing\\Service → Orders\\Service → Billing\\Service. architecture.cycle-edge: 0 identities, 0 sites.',
             $findings[0]->message,
         );
 

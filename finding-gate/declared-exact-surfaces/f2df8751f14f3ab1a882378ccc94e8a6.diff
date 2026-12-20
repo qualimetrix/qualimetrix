@@ -1,0 +1,14 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 16535
++visible 16521
+@@ -9,1 +9,1 @@
+-    options: direct-as-error, ignore-relations, max-cycle-size, report-edges
++    options: direct-as-error, ignore-relations, max-cycle-size
+@@ -234,1 +234,1 @@
+-invocation-rules 16535
++invocation-rules 16521
+@@ -242,1 +242,1 @@
+-    options: direct-as-error, ignore-relations, max-cycle-size, report-edges
++    options: direct-as-error, ignore-relations, max-cycle-size

@@ -50,6 +50,7 @@ Coupling/
 │   ├── RfcBodyResponses.php
 │   ├── RfcClassFacts.php
 │   ├── RfcCollector.php
+│   ├── RfcCompositionRows.php
 │   ├── RfcDeclarationFacts.php
 │   ├── RfcDeclarationIndex.php
 │   ├── RfcEffectiveMembers.php
@@ -58,6 +59,7 @@ Coupling/
 │   ├── RfcPropertyTypes.php
 │   ├── RfcReceiverTypes.php
 │   ├── RfcResponseResolver.php
+│   ├── RfcTraitUseRows.php
 │   └── RfcVisitor.php
 ├── UnmatchedFramework/
 │   ├── UnmatchedFrameworkFinding.php
@@ -138,7 +140,7 @@ a type the run analysed)
 > as the class ones but measure this different quantity; they were not
 > calibrated separately.
 
-> **Note:** `CboRule` judges a namespace on `coupling.cbo-own`, the same
+> **Note:** When enabled, `CboRule` judges a namespace on `coupling.cbo-own`, the same
 > count over the classes it declares itself, where a sub-namespace is a
 > namespace like any other (`CoupledNamespaces::ownCountFor()`). The subtree
 > value grows with the subtree, and its region depends on which sub-namespaces
@@ -303,12 +305,28 @@ class or consuming-trait context. `RfcResponseResolver` resolves direct targets
 and response membership. Namespace and project
 sum/average/max/p95/count aggregates sample the final declarations once.
 
+`RfcCollector::forComposition()` creates a fresh visitor for declaration-only
+checks. Every named class, interface, enum and trait contributes an exact
+header, even without imports: all four kinds affect unique trait lookup.
+Only traits and consumers retain direct method headers. An anonymous ancestor
+prevents callable ownership, so nested named declarations keep their imports
+and adaptations but contribute no methods. Bodies, properties and hooks are
+never scanned for responses in this mode.
+
+`RfcGlobalCollector::prepareCompositionCheck()` checks the complete graph
+roster and `RfcCompositionRows` validates identity, kind, row count and row
+shapes before any source refusal. Validated method rows supply admission
+without a callable join. The returned operation composes consumers in the
+same graph order as full RFC, without resolving responses or publishing metrics.
+
 ```text
 Coupling/
 └── Rfc/
     ├── RfcCollector.php          # entry-only per-file facts
     ├── RfcVisitor.php            # exact named declaration traversal
     ├── RfcClassFacts.php         # scalar row extraction
+    ├── RfcTraitUseRows.php       # ordered imports and adaptations for both projections
+    ├── RfcCompositionRows.php    # compact header and row validation
     ├── RfcBodyResponses.php      # invocation traversal
     ├── RfcReceiverTypes.php      # declared/local receiver type evidence
     ├── RfcLocalFlow.php          # local invalidation across uncertain control flow
@@ -616,6 +634,19 @@ class GodClass  // Ca = 20, Ce = 0 — everything depends on it
 
 ## Declared options and effective bands
 
+Class CBO is active by default. `NamespaceCboOptions` defaults to inactive
+without changing either namespace measurement in a full run. An explicit
+resolved `namespace.enabled` wins, including inherited `false`. Otherwise a
+written namespace `warning`, `error`, `threshold` or `min_class_count` enables
+the check even at its default value. Rule-level bands reach both levels;
+`scope`, class settings, an empty map and root `enabled: true` alone do not
+activate the namespace. Root `enabled: false` disables both levels.
+
+The namespace fallback is 14/20 with at least three own classes. `strict`
+and `legacy` set only class CBO bands. Both boundaries are validated even
+when disabled. Selection and inline overrides cannot activate an inactive
+level. See [ADR 0149](../../../../docs/adr/0149-namespace-cbo-opt-in.md).
+
 CBO and instability declare their class/namespace forms and bands. A top-level
 band shorthand spreads to both levels in its own layer before winners are chosen;
 explicit writes to the same expanded leaves conflict in that layer. Independent
@@ -652,3 +683,6 @@ builder receives the same full declaration used by its invocation.
 Invalid trait method composition carries the exact declaration through
 `TraitCompositionFailure`; Run refuses that source file and publishes the rest
 of the analysis with incomplete coverage.
+RFC resolves trait consumers in graph declaration order before inspecting
+calls. Both passes use the same effective-member cache. A call to a later
+consumer cannot cause its file to be refused first.

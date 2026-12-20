@@ -1,0 +1,12 @@
+paths: [src]
+cache: { enabled: false }
+parallel: { workers: 0 }
+architecture:
+  views:
+    roles:
+      coverage: ignore
+      layers:
+        - name: "domain"
+          patterns: ['App\Commerce\*\Domain\**']
+        - name: "api"
+          patterns: ['App\Commerce\*\Api\**']

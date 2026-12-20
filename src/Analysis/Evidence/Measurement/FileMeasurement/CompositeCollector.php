@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\Measurement\FileMeasurement;
 
+use Closure;
+use LogicException;
 use PhpParser\Node;
 use PhpParser\NodeTraverser;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyTraversalParticipantInterface;
@@ -16,6 +18,8 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricCollectorInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\SourceMeasuringCollectorInterface;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionOwner;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionSourceInterface;
 use Qualimetrix\Core\Ast\CaptureMarking;
 use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Core\Path\RelativePath;
@@ -32,6 +36,9 @@ final class CompositeCollector implements FileMeasurementCollectorInterface
     private readonly array $derivedCollectors;
 
     private readonly DerivedCollectorRunner $derivedCollectorRunner;
+
+    /** @var array<int, TraitCompositionOwner> */
+    private array $compositionOwners = [];
 
     /**
      * The registrar factory is required, not optional: this constructor is also
@@ -88,6 +95,37 @@ final class CompositeCollector implements FileMeasurementCollectorInterface
         );
     }
 
+    public function forDeclarations(Closure $needsCallableBindings): self
+    {
+        $sources = [];
+        foreach ($this->collectors as $collector) {
+            if (!$collector instanceof TraitCompositionSourceInterface) {
+                continue;
+            }
+            $key = $collector->owner()->value;
+            if (isset($sources[$key])) {
+                throw new LogicException("Duplicate trait composition source: $key");
+            }
+            $sources[$key] = $collector->forComposition();
+        }
+
+        $collectors = [new DeclarationBindings($needsCallableBindings)];
+        $owners = [];
+        foreach (TraitCompositionOwner::cases() as $owner) {
+            $owners[\count($collectors)] = $owner;
+            $collectors[] = $sources[$owner->value] ?? throw new LogicException("Missing trait composition source: $owner->value");
+        }
+
+        $projection = new self(
+            $collectors,
+            $this->declarationRegistrarFactory,
+            dependencyTraversalParticipant: $this->dependencyTraversalParticipant ?? throw new LogicException('Declaration collection requires dependency traversal'),
+        );
+        $projection->compositionOwners = $owners;
+
+        return $projection;
+    }
+
     /**
      * Resets all collectors between files.
      */
@@ -138,7 +176,9 @@ final class CompositeCollector implements FileMeasurementCollectorInterface
         foreach ($this->collectors as $collector) {
             $visitor = $collector->getVisitor();
             self::deliverDeclarationIndex($collector, $index);
-            self::deliverDeclarationIndex($visitor, $index);
+            if ($visitor !== $collector) {
+                self::deliverDeclarationIndex($visitor, $index);
+            }
             $traverser->addVisitor($visitor);
         }
 
@@ -159,8 +199,20 @@ final class CompositeCollector implements FileMeasurementCollectorInterface
     private function collectMetrics(SplFileInfo $file, array $ast, RelativePath $filePath): MetricBag
     {
         $result = new MetricBag();
-        foreach ($this->collectors as $collector) {
+        foreach ($this->collectors as $position => $collector) {
+            if ($collector instanceof DeclarationBindings) {
+                foreach ($collector->callableNamespaces() as $namespace) {
+                    $result = $result->withEntry(FileNamespaceIndex::CALLABLE_NAMESPACE_ENTRY, ['namespace' => $namespace]);
+                }
+                continue;
+            }
             $result = $result->merge($collector->collect($file, $ast));
+            if (isset($this->compositionOwners[$position])) {
+                $result = $result->withEntry(TraitCompositionOwner::FILE_COMPLETION, [
+                    'owner' => $this->compositionOwners[$position]->value,
+                    'file' => $filePath->value(),
+                ]);
+            }
         }
 
         if ($this->derivedCollectors === []) {

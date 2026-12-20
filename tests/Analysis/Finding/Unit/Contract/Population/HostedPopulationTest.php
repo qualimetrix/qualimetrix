@@ -47,10 +47,8 @@ final class HostedPopulationTest extends TestCase
         $unknown = ExcludeSelectorVerdict::fromMeasuredFacts($pattern, [$origin], [], [], null, null, [], false);
         $publication = self::publication(UnmatchedExcludeRule::NAME, UnmatchedExcludeRule::channelDeclarations());
         $audit = new UnmatchedExcludeAudit(new UnmatchedExcludeOptions());
-        $channel = new FindingChannel(UnmatchedExcludeRule::NAME);
-        $declaration = UnmatchedExcludeRule::channelDeclarations()[UnmatchedExcludeRule::NAME];
-        $judged = $audit->population(new ProjectScopeJudgement(excludeSelectors: [$healthy]), $publication, $channel, $declaration);
-        $unjudged = $audit->population(new ProjectScopeJudgement(selectorsWithheldBy: [ProjectScopeDoor::UnknownUniverse], excludeSelectors: [$unknown]), $publication, $channel, $declaration);
+        $judged = $audit->population(new ProjectScopeJudgement(excludeSelectors: [$healthy]), $publication);
+        $unjudged = $audit->population(new ProjectScopeJudgement(selectorsWithheldBy: [ProjectScopeDoor::UnknownUniverse], excludeSelectors: [$unknown]), $publication);
         self::assertSame(1, $judged->judgedCount());
         self::assertSame([], $judged->abstentions());
         self::assertSame(1, $unjudged->unjudgedCount());
@@ -65,10 +63,10 @@ final class HostedPopulationTest extends TestCase
         $blocked = ExcludeSelectorVerdict::fromMeasuredFacts($pattern, [$origin], [], [], null, 'vendor', [], true);
         $coalesced = ExcludeSelectorVerdict::fromMeasuredFacts($pattern, [$origin, $preset], ['vendor/A.php'], ['vendor/A.php'], 'php-file', null, [], true);
         $all = new ProjectScopeJudgement(excludeSelectors: [$coalesced, $same, $other, $unmatched, $blocked]);
-        $measured = $audit->population($all, $publication, $channel, $declaration);
+        $measured = $audit->population($all, $publication);
         self::assertSame(3, $measured->judgedCount());
         self::assertSame(2, $measured->unjudgedCount());
-        self::assertTrue($audit->population($all, self::publication(UnmatchedExcludeRule::NAME, UnmatchedExcludeRule::channelDeclarations(), false), $channel, $declaration)->isEmpty());
+        self::assertTrue($audit->population($all, self::publication(UnmatchedExcludeRule::NAME, UnmatchedExcludeRule::channelDeclarations(), false))->isEmpty());
     }
 
     #[Test]
@@ -117,8 +115,10 @@ final class HostedPopulationTest extends TestCase
         self::assertSame(2, $result['population']->judgedCount());
         self::assertSame(1, $result['population']->unjudgedCount());
         self::assertSame('directive-site', $result['population']->abstentions()[0]->unit);
+        self::assertEquals([$file], $result['unmeasuredFiles'], 'A disabled producer leaves the file count incomplete.');
         $disabled = $usage->usageResult([$file->value() => $directives], [$finding], \Qualimetrix\Analysis\Finding\Contract\Severity::Warning, \Qualimetrix\Analysis\Finding\Contract\Channel\LevelActivity::empty(), $coverage, self::publication(\Qualimetrix\Analysis\Policy\Inline\Directive\UnusedDirectiveRule::NAME, $declarations, false));
         self::assertSame([], $disabled['findings']);
+        self::assertSame([], $disabled['unmeasuredFiles']);
         self::assertTrue($disabled['population']->isEmpty());
     }
 
@@ -152,17 +152,18 @@ final class HostedPopulationTest extends TestCase
     }
 
     #[Test]
-    public function itSeparatesUnknownGraphFromKnownEmptyNativeArchitectureAndUnavailablePreparation(): void
+    public function itSeparatesAnUnknownGraphFromAnEmptyGraphAndAnEmptyPolicy(): void
     {
         $repository = new \Qualimetrix\Analysis\Evidence\Measurement\Repository\InMemoryMetricRepository();
         $graph = (new \Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraphBuilder(new \Qualimetrix\Analysis\Evidence\DependencyModel\UnplacedExternalClassSpelling()))->build([], [])->graph;
-        $configuration = new \Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration(new \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry([new \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition('app', new \Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec(patterns: ['App']))]), new \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy([]), \Qualimetrix\Analysis\Policy\Architecture\Configuration\CoverageMode::Ignore);
-        foreach ([[$configuration, null, 1, 1], [$configuration, $graph, 1, 0], [\Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ProcessorBuilder::empty(), $graph, 0, 0]] as [$config, $contextGraph, $judged, $unjudged]) {
+        $configuration = new \Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition(new \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry([new \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition('app', new \Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec(patterns: ['App']))]), new \Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy([]), \Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode::Ignore);
+        $empty = \Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ProcessorBuilder::empty();
+        foreach ([[$configuration, null, 1, 1], [$configuration, $graph, 1, 0], [$empty, $graph, 0, 0], [$empty, null, 0, 0]] as [$config, $contextGraph, $judged, $unjudged]) {
             $processor = \Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ProcessorBuilder::prepared($config, $graph, $repository);
             $lv = new \Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationOptions();
             $ua = new \Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassOptions(\Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassMode::Warn);
             $ld = new \Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationOptions();
-            $collector = new \Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidenceCollector($lv, $ua, $ld, $processor);
+            $collector = new \Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidenceCollector(static fn() => $lv, static fn() => $ua, static fn() => $ld, $processor, static fn() => new \Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessOptions(enabled: false), static fn() => new \Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleOptions(enabled: false));
             $rules = [new \Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule($lv, $collector), new \Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassRule($ua, $collector), new \Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule($ld, $collector)];
             $decisions = [];
             foreach ($rules as $rule) {

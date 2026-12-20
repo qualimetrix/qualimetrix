@@ -146,7 +146,7 @@ final class UnmatchedLayerExcludeIntegrationTest extends TestCase
               allow:
                 controller: []
                 nothing: []
-              coverage-gap: ignore
+              coverage: ignore
             YAML;
 
         $tester = $this->check($yaml);
@@ -173,7 +173,7 @@ final class UnmatchedLayerExcludeIntegrationTest extends TestCase
                     patterns: ['Sample\Controller\NoSuchSubtree\**']
               allow:
                 controller: []
-              coverage-gap: ignore
+              coverage: ignore
             YAML;
 
         self::assertSame(
@@ -295,10 +295,10 @@ final class UnmatchedLayerExcludeIntegrationTest extends TestCase
     }
 
     #[Test]
-    public function itBuildsDeclarationEvidenceWhenBothOtherConsumerOptionsAreDisabled(): void
+    public function itBuildsDeclarationEvidenceWhenAllOtherConsumerOptionsAreDisabled(): void
     {
-        $yaml = str_replace('coverage-gap: ignore', 'coverage-gap: error', $this->config("        patterns: ['Sample\\Controller\\NoSuchSubtree\\**']"));
-        $yaml .= "\nrules:\n  architecture.layer-violation:\n    enabled: false\n  architecture.unassigned-class:\n    enabled: false\n";
+        $yaml = str_replace('coverage: ignore', 'coverage: error', $this->config("        patterns: ['Sample\\Controller\\NoSuchSubtree\\**']"));
+        $yaml .= "\nrules:\n  architecture.layer-violation:\n    enabled: false\n  architecture.internal-access:\n    enabled: false\n  architecture.unassigned-class:\n    enabled: false\n";
         $tester = $this->check($yaml);
         self::assertSame(2, $tester->getStatusCode());
         self::assertCount(1, $this->findingsOn($tester, ArchitectureChannels::COVERAGE_DIAGNOSTIC_NAME));
@@ -309,7 +309,7 @@ final class UnmatchedLayerExcludeIntegrationTest extends TestCase
     public function itKeepsTheUnassignedClassMaterialisationOnItsOwnOptionsService(): void
     {
         $yaml = $this->config("        patterns: ['Sample\\Controller\\NoSuchSubtree\\**']");
-        $yaml .= "\nrules:\n  architecture.layer-violation:\n    enabled: false\n  architecture.layer-declaration:\n    enabled: false\n  architecture.unassigned-class:\n    mode: warn\n";
+        $yaml .= "\nrules:\n  architecture.layer-violation:\n    enabled: false\n  architecture.internal-access:\n    enabled: false\n  architecture.layer-declaration:\n    enabled: false\n  architecture.unassigned-class:\n    mode: warn\n";
         $tester = $this->check($yaml);
         self::assertCount(1, $this->findingsOn($tester, ArchitectureChannels::UNASSIGNED_CLASS_DIAGNOSTIC_NAME));
         self::assertSame([], $this->findingsOn($tester, ArchitectureChannels::UNMATCHED_EXCLUDE_DIAGNOSTIC_NAME));
@@ -326,7 +326,7 @@ final class UnmatchedLayerExcludeIntegrationTest extends TestCase
                     suffix: ['{$suffix}']
                 - name: controller
                   patterns: ['Sample\\Controller\\**']
-              coverage-gap: ignore
+              coverage: ignore
             YAML;
     }
 
@@ -341,7 +341,7 @@ final class UnmatchedLayerExcludeIntegrationTest extends TestCase
             {$excludePatternsLine}
               allow:
                 controller: []
-              coverage-gap: ignore
+              coverage: ignore
             YAML;
     }
 

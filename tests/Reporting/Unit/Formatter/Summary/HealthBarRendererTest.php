@@ -511,9 +511,9 @@ final class HealthBarRendererTest extends TestCase
             filesSkipped: 0,
             duration: 1.0,
             metrics: $metrics,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: [
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([
                 'overall' => new HealthScore('overall', $overallScore, 'Acceptable', 60.0, 30.0, HealthCoverage::notApplicable('fixture: this test is not about coverage')),
-            ]),
+            ], [], [])),
         );
 
         $context = new FormatterContext(namespace: \Qualimetrix\Tests\Core\Unit\Pattern\NamespacePatternStub::exact('App\\Service'));
@@ -575,7 +575,7 @@ final class HealthBarRendererTest extends TestCase
             filesAnalyzed: 10,
             filesSkipped: 0,
             duration: 1.0,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: $healthScores),
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary($healthScores, [], [])),
         );
     }
 

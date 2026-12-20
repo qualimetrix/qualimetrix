@@ -30,8 +30,35 @@ final class CboOptionsTest extends TestCase
     {
         $options = CboOptions::fromResolved(ResolvedOptionsFixture::values(CboOptions::class, []));
 
-        // Empty sub-configs: class defaults enabled, namespace defaults disabled
         self::assertTrue($options->class->isEnabled());
+        self::assertFalse($options->namespace->isEnabled());
+    }
+
+    #[Test]
+    public function itActivatesNamespaceLimitsOnlyForAnExplicitPolicy(): void
+    {
+        foreach ([
+            [['enabled' => true], false],
+            [['class' => ['threshold' => 10]], false],
+            [['scope' => 'application'], false],
+            [['namespace' => []], false],
+            [['namespace' => ['warning' => null, 'min-class-count' => null]], false],
+            [['namespace' => ['enabled' => true]], true],
+            [['namespace' => ['warning' => 14]], true],
+            [['namespace' => ['error' => 20]], true],
+            [['namespace' => ['threshold' => 14]], true],
+            [['namespace' => ['min-class-count' => 3]], true],
+            [['warning' => 14], true],
+            [['error' => 20], true],
+            [['threshold' => 14], true],
+            [['threshold' => 14, 'namespace' => ['enabled' => false]], false],
+            [['enabled' => false, 'namespace' => ['enabled' => true]], false],
+        ] as [$values, $expected]) {
+            $options = CboOptions::fromResolved(ResolvedOptionsFixture::values(CboOptions::class, $values));
+
+            self::assertSame($expected, $options->namespace->isEnabled(), json_encode($values, \JSON_THROW_ON_ERROR));
+            self::assertSame($values['enabled'] ?? true, $options->class->isEnabled());
+        }
     }
 
     #[Test]

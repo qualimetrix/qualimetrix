@@ -66,19 +66,22 @@ final readonly class TemplateLayerDefinition
     public array $variables;
 
     /**
+     * @param list<string>|null $exposedPatterns References existing bindings only.
+     *
      * @throws InvalidArgumentException If the name template is empty, the
      *                                  membership references no capture
      *                                  variables (templates must be
      *                                  parameterised), a variable appears
      *                                  in the name but in no
      *                                  capture-producing pattern, or the
-     *                                  exclude clause references a variable
+     *                                  exclude or exposes clause references a variable
      *                                  not declared by the template's
      *                                  name/pattern variables.
      */
     public function __construct(
         public string $nameTemplate,
         public MembershipSpec $membership,
+        public ?array $exposedPatterns = null,
     ) {
         if ($nameTemplate === '') {
             throw new InvalidArgumentException(
@@ -94,7 +97,7 @@ final readonly class TemplateLayerDefinition
             ));
         }
 
-        $patternVariables = self::collectCaptureProducingPatternVariables($membership->patterns);
+        $patternVariables = self::collectPatternVariables($membership->patterns, 'pattern');
         $multiSegmentPatternVariables = self::collectMultiSegmentPatternVariables($membership->patterns);
 
         $missingFromPatterns = array_values(array_diff($nameVariables, $patternVariables));
@@ -122,7 +125,11 @@ final readonly class TemplateLayerDefinition
         $this->variables = $allVariables;
 
         if ($membership->exclude !== null) {
-            self::validateExcludeVariables($nameTemplate, $allVariables, $membership->exclude);
+            $this->validateReferences('exclude', $membership->exclude->patterns);
+        }
+        if ($exposedPatterns !== null) {
+            CriterionListValidator::validate(self::class, 'exposes', $exposedPatterns);
+            $this->validateReferences('exposes', $exposedPatterns);
         }
     }
 
@@ -180,19 +187,15 @@ final readonly class TemplateLayerDefinition
     }
 
     /**
-     * Walks the membership's pattern list and collects every variable name
-     * declared by patterns that contain at least one capture. Patterns
-     * without captures are ignored — they act as non-capturing filters.
-     *
      * @param list<string> $patterns
      *
      * @return list<string>
      */
-    private static function collectCaptureProducingPatternVariables(array $patterns): array
+    private static function collectPatternVariables(array $patterns, string $label): array
     {
         $collected = [];
         foreach ($patterns as $pattern) {
-            $vars = self::collectVariablesFromString($pattern, 'pattern');
+            $vars = self::collectVariablesFromString($pattern, $label);
             foreach ($vars as $var) {
                 $collected[$var] = true;
             }
@@ -219,43 +222,25 @@ final readonly class TemplateLayerDefinition
     }
 
     /**
-     * Enforces the Step F invariant: every variable referenced in the
-     * exclude clause's patterns must already be declared by the template's
-     * name or capture-producing patterns. Exclude cannot introduce new
-     * variables — it has no binding source of its own, so an unknown
-     * variable in exclude would never substitute and the rule would silently
-     * misbehave.
+     * Only positive membership patterns supply bindings for these clauses.
      *
-     * Captures are accepted only in {@see ExcludeSpec::$patterns}; the
-     * other criterion kinds (suffix/attributes/implements/extends) are
-     * fixed strings, mirroring the positive-criteria carve-out documented
-     * above.
-     *
-     * @param list<string> $templateVariables Sorted union of name + capture-producing pattern variables.
+     * @param list<string> $patterns
      */
-    private static function validateExcludeVariables(string $nameTemplate, array $templateVariables, ExcludeSpec $exclude): void
+    private function validateReferences(string $clause, array $patterns): void
     {
-        $excludeVariables = [];
-        foreach ($exclude->patterns as $pattern) {
-            foreach (self::collectVariablesFromString($pattern, 'exclude pattern') as $var) {
-                $excludeVariables[$var] = true;
-            }
-        }
-
-        if ($excludeVariables === []) {
-            return;
-        }
-
-        $unknown = array_values(array_diff(array_keys($excludeVariables), $templateVariables));
+        $references = self::collectPatternVariables($patterns, $clause . ' pattern');
+        $unknown = array_diff($references, $this->variables);
         if ($unknown === []) {
             return;
         }
 
         throw new InvalidArgumentException(\sprintf(
-            'TemplateLayerDefinition: exclude clause references undeclared variable(s) "%s" not bound by the template "%s" (declared variables: "%s"). Exclude can only refer to variables already declared in the name template or capture-producing patterns.',
+            'TemplateLayerDefinition: %s clause references undeclared variable(s) "%s" not bound by the template "%s" (declared variables: "%s"). %s can only refer to variables already declared in the name template or capture-producing patterns.',
+            $clause,
             implode('", "', $unknown),
-            $nameTemplate,
-            $templateVariables === [] ? '' : implode('", "', $templateVariables),
+            $this->nameTemplate,
+            implode('", "', $this->variables),
+            ucfirst($clause),
         ));
     }
 }

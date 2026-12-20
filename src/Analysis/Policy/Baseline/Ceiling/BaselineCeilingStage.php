@@ -28,6 +28,12 @@ final readonly class BaselineCeilingStage implements FindingFilterStageInterface
         private array $ruleGaps,
     ) {}
 
+    /** A visible source can prove an edge without proving its entire target population. */
+    public function wholeRunIncomparabilityReason(): ?string
+    {
+        return EntryComparability::wholeRun($this->baseline, $this->coverage)->reason?->value;
+    }
+
     public function stage(): FindingFilterStage
     {
         return FindingFilterStage::Baseline;

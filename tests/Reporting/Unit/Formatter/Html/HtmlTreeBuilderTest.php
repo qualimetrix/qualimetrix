@@ -627,10 +627,10 @@ final class HtmlTreeBuilderTest extends TestCase
             filesSkipped: 0,
             duration: 0.5,
             metrics: $metrics,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: [
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary([
                 'cohesion' => new HealthScore('cohesion', 82.9, 'Excellent', 60.0, 30.0, HealthCoverage::over(3, 12, CoverageUnit::Classes, 'cohesion.tcc.count')),
                 'overall' => new HealthScore('overall', 75.3, 'Acceptable', 50.0, 30.0, HealthCoverage::notApplicable('composes the other dimensions')),
-            ]),
+            ], [], [])),
         );
 
         $coverage = (array) $this->builder->build($report, new FormatterContext())['summary']['healthCoverage'];
@@ -1172,7 +1172,7 @@ final class HtmlTreeBuilderTest extends TestCase
             filesAnalyzed: 1,
             filesSkipped: 0,
             duration: 0.0,
-            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(healthScores: ['cohesion' => $score]),
+            health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(summary: new \Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Summary\HealthSummary(['cohesion' => $score], [], [])),
         ), new FormatterContext());
         $data = json_decode(json_encode($payload, \JSON_THROW_ON_ERROR), true, 512, \JSON_THROW_ON_ERROR);
         self::assertArrayHasKey('health.cohesion', $data['summary']['healthScores']);

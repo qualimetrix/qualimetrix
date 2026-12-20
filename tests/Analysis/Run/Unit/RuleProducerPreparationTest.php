@@ -30,6 +30,10 @@ use Qualimetrix\Analysis\Finding\RuleConfiguration\RuleOptionsRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\UnmatchedTypeWarningInterface;
+use Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleOptions;
+use Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleRule;
+use Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessOptions;
+use Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessRule;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationOptions;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationValidator;
@@ -121,7 +125,6 @@ final class RuleProducerPreparationTest extends TestCase
             disabled: ArchitectureChannels::PRODUCERS,
         )->prepareArchitecture(
             self::createStub(DependencyGraphInterface::class),
-            [],
             $profiler,
         );
     }
@@ -131,9 +134,11 @@ final class RuleProducerPreparationTest extends TestCase
      */
     #[Test]
     #[TestWith([[ArchitectureChannels::PRODUCER_RULE_NAME]])]
+    #[TestWith([[ArchitectureChannels::INTERNAL_ACCESS]])]
+    #[TestWith([[ArchitectureChannels::GROUP_CYCLE]])]
     #[TestWith([[ArchitectureChannels::UNASSIGNED_CLASS_DIAGNOSTIC_NAME]])]
     #[TestWith([[ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME]])]
-    public function itPreparesArchitecturePolicyForEitherOfItsProducersAlone(array $only): void
+    public function itPreparesArchitecturePolicyForEachOfItsProducersAlone(array $only): void
     {
         $graph = self::createStub(DependencyGraphInterface::class);
         $architecture = $this->architectureMock();
@@ -144,7 +149,7 @@ final class RuleProducerPreparationTest extends TestCase
             architecture: $architecture,
             only: $only,
             ruleOptions: [ArchitectureChannels::UNASSIGNED_CLASS_DIAGNOSTIC_NAME => ['mode' => 'warn']],
-        )->prepareArchitecture($graph, [], self::createStub(ProfilerInterface::class));
+        )->prepareArchitecture($graph, self::createStub(ProfilerInterface::class));
     }
 
     #[Test]
@@ -158,7 +163,7 @@ final class RuleProducerPreparationTest extends TestCase
         $profiler->expects(self::once())->method('start')->with('architecture-prepare', 'pipeline');
         $profiler->expects(self::once())->method('stop')->with('architecture-prepare');
 
-        $this->preparation(architecture: $architecture)->prepareArchitecture($graph, [], $profiler);
+        $this->preparation(architecture: $architecture)->prepareArchitecture($graph, $profiler);
     }
 
     #[Test]
@@ -209,15 +214,19 @@ final class RuleProducerPreparationTest extends TestCase
     #[Test]
     #[TestWith([[
         ArchitectureChannels::PRODUCER_RULE_NAME => ['enabled' => false],
+        ArchitectureChannels::INTERNAL_ACCESS => false,
+        ArchitectureChannels::GROUP_CYCLE => false,
         ArchitectureChannels::UNASSIGNED_CLASS_DIAGNOSTIC_NAME => false,
         ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME => false,
     ]])]
     #[TestWith([[
         ArchitectureChannels::PRODUCER_RULE_NAME => false,
+        ArchitectureChannels::INTERNAL_ACCESS => ['enabled' => false],
+        ArchitectureChannels::GROUP_CYCLE => ['enabled' => false],
         ArchitectureChannels::UNASSIGNED_CLASS_DIAGNOSTIC_NAME => ['enabled' => false],
         ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME => ['enabled' => false],
     ]])]
-    public function itSkipsArchitecturePreparationWhenAllThreeProducersAreSwitchedOffByTheirOptions(array $ruleOptions): void
+    public function itSkipsArchitecturePreparationWhenAllLayerProducersAreSwitchedOffByTheirOptions(array $ruleOptions): void
     {
         $architecture = $this->architectureMock();
         $architecture->expects(self::never())->method('prepare');
@@ -227,7 +236,6 @@ final class RuleProducerPreparationTest extends TestCase
 
         $this->preparation(architecture: $architecture, ruleOptions: $ruleOptions)->prepareArchitecture(
             self::createStub(DependencyGraphInterface::class),
-            [],
             $profiler,
         );
     }
@@ -244,7 +252,6 @@ final class RuleProducerPreparationTest extends TestCase
             ruleOptions: [ArchitectureChannels::PRODUCER_RULE_NAME => ['enabled' => false]],
         )->prepareArchitecture(
             self::createStub(DependencyGraphInterface::class),
-            [],
             self::createStub(ProfilerInterface::class),
         );
     }
@@ -296,7 +303,6 @@ final class RuleProducerPreparationTest extends TestCase
             only: ['architecture.coverage-gap'],
         )->prepareArchitecture(
             self::createStub(DependencyGraphInterface::class),
-            [],
             self::createStub(ProfilerInterface::class),
         );
     }
@@ -357,12 +363,16 @@ final class RuleProducerPreparationTest extends TestCase
         $metadata = [
             new RuleMetadata(ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME, LayerDeclarationOptions::class, '', [], false),
             new RuleMetadata(ArchitectureChannels::PRODUCER_RULE_NAME, LayerViolationOptions::class, '', [], false),
+            new RuleMetadata(ArchitectureChannels::INTERNAL_ACCESS, InternalAccessOptions::class, '', [], false),
+            new RuleMetadata(ArchitectureChannels::GROUP_CYCLE, GroupCycleOptions::class, '', [], false),
             new RuleMetadata(ArchitectureChannels::UNASSIGNED_CLASS_DIAGNOSTIC_NAME, UnassignedClassOptions::class, '', [], false),
             new RuleMetadata(CircularDependencyPreparationInterface::PRODUCER_RULE_NAME, CircularDependencyOptions::class, '', [], false),
             new RuleMetadata('duplication.clone', CodeDuplicationOptions::class, '', [], false),
         ];
         $channelsByProducer = [
             ArchitectureChannels::PRODUCER_RULE_NAME => LayerViolationRule::channelDeclarations(),
+            ArchitectureChannels::INTERNAL_ACCESS => InternalAccessRule::channelDeclarations(),
+            ArchitectureChannels::GROUP_CYCLE => GroupCycleRule::channelDeclarations(),
             ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME => [
                 ...LayerDeclarationRule::channelDeclarations(),
                 ...LayerDeclarationValidator::channelDeclarations(),

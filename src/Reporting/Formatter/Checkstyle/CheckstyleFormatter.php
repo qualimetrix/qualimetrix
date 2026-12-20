@@ -61,6 +61,11 @@ final class CheckstyleFormatter implements FormatterInterface
         return new FormattedReport($xml->outputMemory(), $repairs);
     }
 
+    public function needsMetrics(): bool
+    {
+        return true;
+    }
+
     public function publicationKind(): PublicationKind
     {
         return PublicationKind::XmlDocument;
@@ -117,7 +122,7 @@ final class CheckstyleFormatter implements FormatterInterface
         $xml->writeAttribute('line', (string) ($finding->location->line ?? 1));
 
         $xml->writeAttribute('severity', $this->severityToString($finding->severity));
-        self::attribute($xml, 'message', PublishedFinding::locatedMessage($finding), $repairs);
+        self::attribute($xml, 'message', PublishedFinding::interchangeMessage($finding), $repairs);
         $xml->writeAttribute('source', 'qmx.' . $finding->code);
 
         $xml->endElement(); // error

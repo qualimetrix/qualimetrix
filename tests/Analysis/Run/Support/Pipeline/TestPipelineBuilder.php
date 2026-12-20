@@ -22,10 +22,10 @@ use Qualimetrix\Analysis\Finding\FindingPublication;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\RuleOptionsRegistry;
 use Qualimetrix\Analysis\Finding\RuleMaterialization;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureFactoryResult;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\UnmatchedTypeWarningInterface;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\InlineDirectivePolicyInterface;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\ThresholdDirectiveAuditInput;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\ThresholdDirectiveAuditInterface;
@@ -51,14 +51,14 @@ use Qualimetrix\Tests\Analysis\Finding\Support\ResolvedOptionsFixture;
  * Fluent builder for {@see AnalysisPipeline} instances in tests.
  *
  * Production wiring (RuntimeConfigurator) configures an
- * {@see ArchitectureConfiguration} on the policy before
+ * {@see ViewDefinition} on the policy before
  * {@code AnalysisPipeline::analyze()} runs, satisfying the ADR 0008, section 3
  * fail-fast invariant (bind → prepare).
  *
  * Tests that construct an {@code AnalysisPipeline} directly bypass that
  * wiring, so they must hand the pipeline an already-configured policy. This
  * builder centralises that concern: by default it constructs a real
- * {@see ArchitecturePolicy} and binds {@see ArchitectureConfiguration::empty()},
+ * {@see ArchitecturePolicy} and binds {@see ViewDefinition::empty()},
  * which is sufficient for every test that does not exercise architecture
  * rules. Tests that need a non-empty configuration can supply one through
  * {@see self::withArchitectureConfiguration()} or inject a custom preparation
@@ -91,7 +91,7 @@ final class TestPipelineBuilder
 
     private (LayerPolicyPreparationInterface&UnmatchedTypeWarningInterface)|null $layerPolicyPreparation = null;
 
-    private ?ArchitectureConfiguration $architectureConfiguration = null;
+    private ?ViewDefinition $architectureConfiguration = null;
 
     private ?MetricRepositoryFactoryInterface $repositoryFactory = null;
 
@@ -198,11 +198,11 @@ final class TestPipelineBuilder
 
     /**
      * Use the default {@see ArchitecturePolicy}, but bind it to a specific
-     * configuration instead of {@see ArchitectureConfiguration::empty()}.
+     * configuration instead of {@see ViewDefinition::empty()}.
      * Useful for tests that exercise architecture rules with real layer
      * definitions.
      */
-    public function withArchitectureConfiguration(ArchitectureConfiguration $configuration): self
+    public function withArchitectureConfiguration(ViewDefinition $configuration): self
     {
         $this->architectureConfiguration = $configuration;
 
@@ -276,6 +276,7 @@ final class TestPipelineBuilder
             $this->thresholdDirectiveAudit ?? self::inertThresholdAudit(),
         );
         $pipelineLogger = $this->logger ?? new NullLogger();
+        $catalog = new ResolvedComputedMetricDefinitions([]);
         $runPreparation = new \Qualimetrix\Analysis\Run\Preparation\RunPreparation(
             projectFiles: $this->projectFiles ?? throw new LogicException(
                 'TestPipelineBuilder: projectFiles is required (call withProjectFiles())',
@@ -311,11 +312,12 @@ final class TestPipelineBuilder
                 $this->measurementAggregation instanceof MetricDefinitionCatalogInterface
                     ? $this->measurementAggregation
                     : throw new LogicException('TestPipelineBuilder: measurement aggregation must supply finite definitions'),
-                new ResolvedComputedMetricDefinitions([]),
+                $catalog,
                 new DefaultMetricRepositoryFactory(),
             )),
         );
         return new AnalysisPipeline(
+            demand: new \Qualimetrix\Analysis\Run\Measurement\CollectionDemandResolver($configuration, $catalog),
             preparation: $runPreparation,
             ruleExecutor: $execution,
             rulePublication: $pipelinePublication,
@@ -357,7 +359,7 @@ final class TestPipelineBuilder
 
         $processor = new ArchitecturePolicy();
         $processor->replace(new ArchitectureFactoryResult(
-            $this->architectureConfiguration ?? ArchitectureConfiguration::empty(),
+            new \Qualimetrix\Analysis\Policy\Architecture\View\ViewSet($this->architectureConfiguration === null ? [] : [$this->architectureConfiguration]),
         ));
 
         return $processor;

@@ -57,6 +57,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 /** @qmx-threshold coupling.instability 0.904763 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies. */
 final class BaselineGenerateCommand extends BaselineCommand
 {
+    private const int EXIT_ANALYSIS_INCOMPLETE = 4;
     private const string MODE_RATCHET = 'ratchet';
     private const string MODE_SUPPRESS = 'suppress';
 
@@ -127,6 +128,12 @@ final class BaselineGenerateCommand extends BaselineCommand
 
         return $this->withPreparedTarget($destination['target'], function ($prepared, $guard) use ($input, $output, $mode, $destination, $baselinePath): int {
             $context = $this->baselineRun->measure($input, $output, self::refusingInputFile($destination['target']));
+            if ($context->coverage->subjectCoverage->hasChannelWideGaps()) {
+                $this->errorStream->write($output, '<error>Group cycle evidence is incomplete. Resolve uncertain layer assignments before generating a baseline.</error>');
+
+                return self::EXIT_ANALYSIS_INCOMPLETE;
+            }
+
             $capture = $this->generator->generate(
                 $context->findings(),
                 $context->scope->paths(),

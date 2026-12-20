@@ -249,6 +249,40 @@ final class ChannelRenameTsvGateAgreementTest extends TestCase
     }
 
     #[Test]
+    public function itRefusesAmbiguousArchitectureSelectorsOnlyForPotentiallyAffectedSymbols(): void
+    {
+        $document = <<<'YAML'
+architecture:
+  views:
+    roles:
+      layers:
+        - name: library
+          patterns:
+            - App\Next
+          exposes:
+            - 'Other\**'
+YAML;
+        $maps = RenameMaps::fromPairs([
+            ['old' => 'App\\Past', 'new' => 'App\\Next', 'source' => RenameMaps::SYMBOLS],
+        ]);
+        self::assertSame(str_replace('App\\Next', 'App\\Past', $document), $maps->reverseYaml($document));
+        $paths = RenameMaps::fromPairs([
+            ['old' => 'src/Past.php', 'new' => 'src/Next.php', 'source' => RenameMaps::SYMBOLS],
+        ]);
+        foreach (['App\\N?xt', 'App\\Pa*', 'App\\{type}', '**'] as $pattern) {
+            $input = str_replace('Other\\**', $pattern, $document);
+            self::assertSame($input, $paths->reverseYaml($input));
+            self::assertSame($input, RenameMaps::fromPairs([])->reverseYaml($input));
+            try {
+                $maps->reverseYaml($input);
+                self::fail('Accepted selector ' . $pattern);
+            } catch (GateError $error) {
+                self::assertStringContainsString('reach rewriting', $error->getMessage());
+            }
+        }
+    }
+
+    #[Test]
     public function itTranslatesOnlyNamedYamlSymbolAndComposerAutoloadPositions(): void
     {
         $maps = RenameMaps::fromPairs([
@@ -269,11 +303,26 @@ note: 'App\New prose remains'
 YAML;
         $expected = str_replace(["- 'App\\New'", '- App\\New'], ["- 'App\\Old'", '- App\\Old'], $yaml);
         self::assertSame($expected, $maps->reverseYaml($yaml));
+        $named = <<<'YAML'
+architecture:
+  views:
+    roles-2:
+      layers:
+        - name: a
+          patterns:
+            - App\New
+          exposes:
+            - App\New
+          exclude:
+            extends:
+              - App\New
+YAML;
+        self::assertSame(str_replace('App\\New', 'App\\Old', $named), $maps->reverseYaml($named));
         $composer = '{ "description": "unchanged", "ratio": 1.50, "autoload": {"psr-4": {"App\\\\New\\\\": ["src/New.php"]}, "files": ["src/New.php"]}, "autoload-dev": {"classmap": ["src/New.php"]}, "neighbour": "App\\\\NewNeighbour" }';
         $expected = str_replace(['App\\\\New\\\\', 'src/New.php'], ['App\\\\Old\\\\', 'src/Old.php'], $composer);
         self::assertSame($expected, $maps->reverseComposer($composer));
         self::assertSame([], $maps->staleRows());
-        foreach (["architecture:\n  layers:\n    - name: a\n      extends: ['App\\New']\n", "architecture:\n  layers:\n    - name: a\n      patterns: ['App\\New\\**']\n", "note: 'App\\New'\n"] as $unknown) {
+        foreach ([str_replace('roles-2', 'Bad', $named), str_replace('extends:', 'exposes:', $named), "architecture:\n  layers:\n    - name: a\n      extends: ['App\\New']\n", "architecture:\n  layers:\n    - name: a\n      patterns: ['App\\New\\**']\n", "note: 'App\\New'\n"] as $unknown) {
             try {
                 $maps->reverseYaml($unknown);
                 self::fail('An unsupported YAML symbol position was accepted.');

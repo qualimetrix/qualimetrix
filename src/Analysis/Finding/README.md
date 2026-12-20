@@ -10,6 +10,7 @@ Finding/
 │   ├── Channel/          # channel identity, declaration, publication and presentation
 │   │   ├── AcceptedLevel.php
 │   │   ├── ChannelDeclaration.php
+│   │   ├── ChannelPurpose.php # Independent finding, aggregate site or configuration error
 │   │   ├── ChannelDeclarationRegistryInterface.php
 │   │   ├── ChannelIdentityInterface.php
 │   │   ├── ChannelPresentation.php
@@ -23,6 +24,8 @@ Finding/
 │   │   ├── LevelActivity.php
 │   │   ├── OptionActivity.php
 │   │   └── ProducerDeclaration.php
+│   ├── Cycle/
+│   │   └── CycleExplanationInterface.php # Shared component, optional edge label and advice
 │   ├── ThresholdCrossing.php # Raw value against selected effective threshold
 │   ├── RulePublicationInterface.php # External selection and activity projection
 │   ├── GlobalValueWriters.php # Who wrote each global suppress_paths / suppress_namespaces value
@@ -63,6 +66,7 @@ Finding/
 │   │   ├── ThresholdOptionQueries.php # direction-aware severity and override queries
 │   │   ├── EnablementOptionsTrait.php # enabled-only construction and queries
 │   │   ├── HierarchicalOptionsQueries.php # typed metric-owned level slots
+│   │   ├── LevelGatedOptionsInterface.php # boolean option controlling a producer level
 │   │   ├── OptionLanguage/
 │   │   │   ├── BandDirection.php
 │   │   │   ├── FrameworkOptionKeys.php
@@ -180,6 +184,9 @@ The selection half is in `$selection`: retained produced findings removed by
 channel selection carry their deciding statement. Reporting accounts for them
 under mechanism `selection`. A producer skipped before execution created no
 findings; its reason is separate `notRun` metadata, never an invented removal.
+For a skipped producer, any live channel/level cell makes the effective `only_rules`
+filter decisive. If every cell is inactive, `notRun()` reports `disabled` with
+the first cell's cause. A producer that runs has no `notRun` entry.
 Selection has no stale-suppression count because it states what this invocation
 asks to publish rather than a premise about accepted code debt.
 
@@ -249,7 +256,14 @@ are refused. Run supplies facts, and readers ask their own question.
 Settled `Removed` and named inaccessible evidence survive withheld selector
 completeness. See [ADR 0093](../../../docs/adr/0093-measured-run-scope-and-project-tree-queries.md).
 
+`AnalysisContext::requiresEvidence()` lets shared collectors skip work outside
+the executing producer restriction and selected channel levels. Without an
+execution session it conservatively requests evidence. Hosted population
+accounting continues to use the publication address independently.
+
 `SubjectCoverageFacts` indexes the measured run's analyzed and failed files once.
+`hasChannelWideGaps()` distinguishes missing graph evidence from incomplete
+per-file counts. Both restrict absence proofs for the affected identities.
 Its `covers(ValueReach, SymbolLevel, SubjectCoverageObservation)` query separates
 an analyzed local file, a positively verified absent file and a nonlocal region.
 Local member evidence can survive an unrelated failed file; a nonlocal absence
@@ -492,21 +506,38 @@ comes from each `ComputedMetricDefinition`'s own `inverted` flag at run time, so
 one producer answers both `higher` and `lower` depending on the channel, while
 its shape is uniformly `magnitude`. `ChannelDeclarationCompilerPass` checks two
 things registry assembly alone can: that a producer's declared shape agrees
-with whether its own channels carry a direction, and that a validator agrees
+with whether its independent channels carry a direction, and that a validator agrees
 with the rule whose name it borrows.
+
+`ChannelDeclaration::aggregateSite()` describes a class-level occurrence
+within a project magnitude. The compiler requires a distinct channel name
+and a primary project magnitude declared by the same rule. A site has its
+own count ceiling and no additional remediation minutes. It always reads
+run evidence and never uses the aggregate's warning threshold.
+
+`LevelGatedOptionsInterface` identifies the boolean option and effective
+state controlling all channels of a producer at one level. A null result
+leaves the level active. `OptionActivityResolution` retains the last
+effective writer and rejects competing mode or hierarchical switches.
+`CircularDependencyOptions` implements this contract for `report-edges`.
+The same capability's `Edge\SiteExplanation` implements `CycleExplanationInterface`
+to share advice across the sites of one class cycle.
 
 `isConfigurationError()`: whether the channel's findings report a mistake in the
 configuration rather than debt in the code — such a finding is refused by every
 baseline path and fails the run without consulting `fail_on`. **It is not
 authored.** `ConfigurationValidatorInterface` is the second kind of finding
 producer, and a channel is a configuration error exactly when a validator
-declared it. `ChannelDeclaration`'s constructor is private, its two factories
-both yield `false`, and `asConfigurationError()` is applied in one place — the
+declared it. `ChannelDeclaration`'s constructor is private, its public factories
+yield `false`, and `asConfigurationError()` is applied in one place — the
 channel-registry assembly in `ChannelDeclarationCompilerPass`, where the
 declaring type is still known. `ConfigurationErrorClassificationTopologyTest`
 counts that place, and pins that no other production file even names the wither, so
-an indirect call cannot hide from the count. Today the five layer-declaration verdicts and the three
-inline-directive errors carry it.
+an indirect call cannot hide from the count. Today the six layer-declaration verdicts and the three
+inline-directive errors carry it. Layer-policy findings preserve their nullable
+`view` attribution across copies. `OccurrenceKey::semantic()` retains string
+evidence named `view` alongside its digest. `Finding` derives the published
+name from that key so it cannot contradict the accepted occurrence.
 
 A validator is not free-standing: `producerRuleName()` names the rule it belongs
 to, and that name is what registers its channels, what `--disable-rule`,
@@ -669,6 +700,12 @@ one judge. Occurrence keys do not include writers.
 This README is part of the subject boundary: keep its production code, tests, fixtures, support, and documentation with the named owner. External consumers use declared contracts only; mutable runtime state has one owner, reset point, and typed readers. Composition-only access to a private declaration requires a reviewed exact binding, not a generic qmx permission.
 
 ## Stored acceptance and current verdict
+
+`Finding::explainedRecommendation()` supplies publication text for both
+standalone advice and structured cycles. `cycleExplanation()` exposes the
+parts needed to group selected findings without expanding hidden paths.
+Both baseline reconstructions retain the explanation object. Its contents
+do not contribute to occurrence identity.
 
 `Finding::$acceptedLevel` is stored acceptance, not a breach predicate.
 `baselineVerdict` is `breached`, `not-compared` or null; `baselineReason` is a

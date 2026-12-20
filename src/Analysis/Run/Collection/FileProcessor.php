@@ -13,6 +13,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\FileMeasurementCollectorI
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\NamespaceMetricProviderInterface;
 use Qualimetrix\Analysis\Policy\Inline\Contract\SourceControlExtractorInterface;
+use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingFailureKind;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessorInterface;
@@ -37,12 +38,16 @@ final class FileProcessor implements FileProcessorInterface
 {
     private ?AbsolutePath $projectRoot = null;
     private readonly SourceReader $sourceReader;
+    private readonly FileMeasurementCollectorInterface $fullCollector;
+    private CollectionMode $mode = CollectionMode::Full;
+
     public function __construct(
         private readonly FileParserInterface $parser,
-        private readonly FileMeasurementCollectorInterface $collector,
+        private FileMeasurementCollectorInterface $collector,
         private readonly SourceControlExtractorInterface $sourceControlExtractor,
     ) {
         $this->sourceReader = new SourceReader();
+        $this->fullCollector = $collector;
     }
 
     /**
@@ -51,8 +56,13 @@ final class FileProcessor implements FileProcessorInterface
      * this before invoking {@see process()} so projectRoot isn't carried as a
      * cross-namespace constructor dependency.
      */
-    public function setProjectRoot(AbsolutePath $projectRoot): void
+    public function setProjectRoot(AbsolutePath $projectRoot, CollectionMode $mode = CollectionMode::Full): void
     {
+        $this->collector = match ($mode) {
+            CollectionMode::Full => $this->fullCollector,
+            CollectionMode::Declarations => $this->fullCollector->forDeclarations($this->sourceControlExtractor->needsCallableBindings(...)),
+        };
+        $this->mode = $mode;
         $this->projectRoot = $projectRoot;
     }
 
@@ -78,7 +88,7 @@ final class FileProcessor implements FileProcessorInterface
             return self::parseFailure($relativePath, $e->getMessage());
         }
 
-        return FileProcessingResult::success(filePath: $relativePath, payload: $payload);
+        return FileProcessingResult::success(filePath: $relativePath, payload: $payload, mode: $this->mode);
     }
 
     private static function parseFailure(RelativePath $filePath, string $error): FileProcessingResult
@@ -101,23 +111,26 @@ final class FileProcessor implements FileProcessorInterface
         $callableMetrics = $this->extractCallableMetrics($relativePath);
         $classMetrics = $this->extractClassMetrics($relativePath);
         $namespaceMetrics = $this->extractNamespaceMetrics();
-        $controls = $this->sourceControlExtractor->extract($ast, $source, $relativePath, $callableMetrics, $classMetrics);
+        $full = $this->mode === CollectionMode::Full;
+        $controls = $full || $this->sourceControlExtractor->needsCallableBindings($source)
+            ? $this->sourceControlExtractor->extract($ast, $source, $relativePath, $callableMetrics, $classMetrics)
+            : null;
 
         unset($ast, $source);
-        if (gc_enabled()) {
+        if ($full && gc_enabled()) {
             gc_collect_cycles();
         }
 
         return new SuccessfulFileProcessing(
             fileBag: $output->metrics,
             classLikeDeclarations: $output->classLikeDeclarations,
-            callableMetrics: $callableMetrics,
+            callableMetrics: $full ? $callableMetrics : [],
             classMetrics: $classMetrics,
             namespaceMetrics: $namespaceMetrics,
             dependencies: $output->dependencies,
-            suppressions: $controls->suppressions,
-            thresholdOverrides: $controls->thresholdOverrides,
-            thresholdDiagnostics: $controls->thresholdDiagnostics,
+            suppressions: $controls->suppressions ?? [],
+            thresholdOverrides: $controls->thresholdOverrides ?? [],
+            thresholdDiagnostics: $controls->thresholdDiagnostics ?? [],
         );
     }
 

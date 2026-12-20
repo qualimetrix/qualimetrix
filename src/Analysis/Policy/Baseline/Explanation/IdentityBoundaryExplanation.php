@@ -48,6 +48,7 @@ final readonly class IdentityBoundaryExplanation
                 static fn(Finding $finding): string => $finding->location->toString(),
                 array_filter($group, static fn(Finding $finding): bool => !$finding->location->isNone()),
             )),
+            currentView: $group === [] ? null : $group[0]->view(),
         );
     }
 

@@ -4,93 +4,78 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Observation;
 
+use Closure;
 use LogicException;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
-use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfiguration;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use WeakMap;
 
 /** Collects and memoizes one run's class-side and edge-side layer evidence. */
 final class LayerEvidenceCollector
 {
-    /** @var WeakMap<AnalysisContext, array{LayerEvidence|null}> */
+    /** @var WeakMap<AnalysisContext, array<string, LayerEvidence>> */
     private WeakMap $memo;
 
+    /**
+     * The collector outlives a command invocation. Resolve its inputs on each
+     * new context so a previous invocation cannot mute a newly enabled rule.
+     *
+     * @param Closure(): RuleOptionsInterface $layerViolation
+     * @param Closure(): RuleOptionsInterface $unassignedClass
+     * @param Closure(): RuleOptionsInterface $layerDeclaration
+     * @param Closure(): RuleOptionsInterface $internalAccess
+     * @param Closure(): RuleOptionsInterface $groupCycle
+     */
     public function __construct(
-        private readonly RuleOptionsInterface $layerViolation,
-        private readonly RuleOptionsInterface $unassignedClass,
-        private readonly RuleOptionsInterface $layerDeclaration,
+        private readonly Closure $layerViolation,
+        private readonly Closure $unassignedClass,
+        private readonly Closure $layerDeclaration,
         private readonly ArchitecturePolicy $processor,
+        private readonly Closure $internalAccess,
+        private readonly Closure $groupCycle,
     ) {
         $this->memo = new WeakMap();
     }
 
-    public function collect(AnalysisContext $context): ?LayerEvidence
+    /** @return array<string, LayerEvidence> */
+    public function collect(AnalysisContext $context): array
     {
-        $memoized = $this->memo[$context] ?? null;
-        if ($memoized !== null) {
-            return $memoized[0];
-        }
-
-        $evidence = $this->walk($context);
-        $this->memo[$context] = [$evidence];
-
-        return $evidence;
+        return $this->memo[$context] ??= $this->walk($context);
     }
 
-    private function walk(AnalysisContext $context): ?LayerEvidence
+    /** @return array<string, LayerEvidence> */
+    private function walk(AnalysisContext $context): array
     {
-        if (!$this->hasEnabledConsumer()) {
-            return null;
+        $unassigned = ($this->unassignedClass)();
+        $producers = array_keys(array_filter([
+            ArchitectureChannels::PRODUCER_RULE_NAME => ($this->layerViolation)()->isEnabled(),
+            ArchitectureChannels::INTERNAL_ACCESS => ($this->internalAccess)()->isEnabled(),
+            ArchitectureChannels::GROUP_CYCLE => ($this->groupCycle)()->isEnabled(),
+        ]));
+        if ($producers === [] && !$unassigned->isEnabled() && !($this->layerDeclaration)()->isEnabled()) {
+            return [];
         }
         $architecture = $this->preparedArchitecture();
-        if ($architecture->isEmpty()) {
-            return null;
+        $views = $architecture->all();
+        $edges = (new EdgeEvidenceWalk($architecture, $context, $producers))->collect();
+        if ($views === []) {
+            return [];
         }
 
-        $classWalk = (new ClassEvidenceWalk($architecture, $context, $this->unassignedClass))->collect();
-        $edgeWalk = (new EdgeEvidenceWalk($architecture, $context))->collect();
-        $coverageState = $edgeWalk->coverageState;
-        $coverageState['classes'] += $classWalk->uncoveredClasses;
-        $coverageState['undecidableOutsidePaths'] = array_diff_key(
-            $coverageState['undecidable'],
-            $classWalk->undecidableClasses,
-        );
-        $coverageState['undecidable'] += $classWalk->undecidableClasses;
-        $coverageState['doubtedOutsidePaths'] = array_diff_key(
-            $coverageState['doubted'],
-            $classWalk->doubtedClasses,
-        );
-        $coverageState['doubted'] += $classWalk->doubtedClasses;
-
-        $symbolSets = $classWalk->symbolSets;
-        foreach ($symbolSets as $column => $sets) {
-            $symbolSets[$column] = LayerEvidenceTally::mergeSymbols($sets, $edgeWalk->symbolSets[$column]);
+        $classes = (new ClassEvidenceWalk($architecture, $context, $unassigned))->collect();
+        $results = [];
+        foreach ($views as $view) {
+            $key = $view->name();
+            $results[$key] = new LayerEvidence($view, $classes[$key], $edges[$key], \count($views));
         }
 
-        return new LayerEvidence(
-            architecture: $architecture,
-            forbiddenEdges: $edgeWalk->forbiddenEdges,
-            assignedHits: LayerEvidenceTally::mergeHits($classWalk->assignedHits, $edgeWalk->assignedHits),
-            symbolSets: $symbolSets,
-            shadowEvidence: $classWalk->shadowEvidence,
-            unassigned: ['classes' => $classWalk->uncoveredClasses, 'analysed' => $classWalk->analysedDeclarations],
-            coverageState: $coverageState,
-            excludedNames: $classWalk->excludedNames + $edgeWalk->excludedNames,
-            precedenceEvidence: $classWalk->precedenceEvidence,
-            assignedClassHits: $classWalk->assignedHits,
-        );
+        return $results;
     }
 
-    private function hasEnabledConsumer(): bool
-    {
-        return $this->layerViolation->isEnabled()
-            || $this->unassignedClass->isEnabled()
-            || $this->layerDeclaration->isEnabled();
-    }
-
-    private function preparedArchitecture(): ArchitectureConfiguration
+    private function preparedArchitecture(): ViewSet
     {
         return $this->processor->getPreparedConfiguration()
             ?? throw new LogicException(

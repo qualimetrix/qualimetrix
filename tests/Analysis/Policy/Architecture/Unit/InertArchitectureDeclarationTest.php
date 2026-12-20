@@ -157,8 +157,8 @@ final class InertArchitectureDeclarationTest extends TestCase
      */
     public static function provideLayerlessSections(): iterable
     {
-        yield 'no layers key at all' => [['coverage-gap' => 'error']];
-        yield 'layers declared empty' => [['layers' => [], 'coverage-gap' => 'warn']];
+        yield 'no layers key at all' => [['coverage' => 'error']];
+        yield 'layers declared empty' => [['layers' => [], 'coverage' => 'warn']];
     }
 
     /** @param array<string, mixed> $section */
@@ -176,12 +176,10 @@ final class InertArchitectureDeclarationTest extends TestCase
     }
 
     #[Test]
-    public function itAcceptsALayerlessSectionThatAsksForNothing(): void
+    public function itRefusesAnExplicitEmptyDefaultViewEvenWhenCoverageIsIgnored(): void
     {
-        // The control: `ignore` is the default and declares no policy, so an
-        // empty `layers:` beside it is not a contradiction.
-        $result = (new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file(['layers' => [], 'coverage-gap' => 'ignore']));
-
-        self::assertTrue($result->configuration->isEmpty());
+        $this->expectException(ConfigurationRefusal::class);
+        $this->expectExceptionMessage('architecture.layers requires at least one layer');
+        (new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file(['layers' => [], 'coverage' => 'ignore']));
     }
 }
