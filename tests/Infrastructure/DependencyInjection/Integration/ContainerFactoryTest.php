@@ -428,12 +428,19 @@ final class ContainerFactoryTest extends TestCase
         $container->getAlias(AnalysedInstallAnchorInterface::class)->setPublic(true);
         $container->getAlias(ComparisonInstallInterface::class)->setPublic(true);
         $container->getDefinition('movement.previous_graph_builder')->setPublic(true);
+        $container->getDefinition('movement.previous_reader')->setPublic(true);
         self::assertFalse($container->getDefinition('movement.previous_reader')->isShared());
         $container->compile();
         $anchor = $container->get(AnalysedInstallAnchorInterface::class);
         $comparison = $container->get(ComparisonInstallInterface::class);
         $head = $container->get(DependencyGraphBuilderInterface::class);
         $previous = $container->get('movement.previous_graph_builder');
+        $currentReader = $container->get(ExternalSupertypeSourceInterface::class);
+        $previousReader = $container->get('movement.previous_reader');
+        self::assertInstanceOf(DeclaredSupertypeReader::class, $currentReader);
+        self::assertInstanceOf(DeclaredSupertypeReader::class, $previousReader);
+        self::assertNull($currentReader->finishObservation());
+        self::assertNull($previousReader->finishObservation());
         self::assertInstanceOf(AnalysedInstallAnchorInterface::class, $anchor);
         self::assertInstanceOf(ComparisonInstallInterface::class, $comparison);
         self::assertInstanceOf(ObservedGraphBuilderInterface::class, $head);
@@ -452,6 +459,7 @@ final class ContainerFactoryTest extends TestCase
             new Location($source->file, 1),
         )];
         foreach ([true, false] as $masked) {
+            $currentReader->beginObservation(4);
             $comparison->begin();
             try {
                 $comparison->mask(AbsolutePath::fromString($this->tempDir), $masked ? [RelativePath::fromString('src/Thing.php')] : []);
@@ -468,7 +476,12 @@ final class ContainerFactoryTest extends TestCase
             } finally {
                 $comparison->end();
             }
+            self::assertNull($currentReader->finishObservation());
         }
+        $currentReader->beginObservation(2);
+        $head->buildObserved($edges, $declarations);
+        self::assertSame('Vendor\THING', $currentReader->supertypesOf('Vendor\Thing')->declaredSpelling);
+        self::assertCount(2, $currentReader->finishObservation()['events'] ?? []);
     }
 
     #[Test]

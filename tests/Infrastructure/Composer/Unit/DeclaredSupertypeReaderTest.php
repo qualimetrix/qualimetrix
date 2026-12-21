@@ -10,6 +10,7 @@ use PhpParser\ParserFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
@@ -19,13 +20,18 @@ use Qualimetrix\Infrastructure\Composer\Comparison\PreviousSupertypes;
 use Qualimetrix\Infrastructure\Composer\Comparison\SourceMask;
 use Qualimetrix\Infrastructure\Composer\ComposerAutoloadMap;
 use Qualimetrix\Infrastructure\Composer\ComposerManifestReader;
+use Qualimetrix\Infrastructure\Composer\Declaration\DeclarationJournal;
+use Qualimetrix\Infrastructure\Composer\Declaration\DeclarationRead;
 use Qualimetrix\Infrastructure\Composer\Declaration\DeclaredClassLikeFactExtractor;
 use Qualimetrix\Infrastructure\Composer\Declaration\DeclaredSupertypeReader;
 use Qualimetrix\Infrastructure\Composer\Declaration\InstalledExternalClassSpelling;
+use ReflectionClass;
 use RuntimeException;
 use WeakReference;
 
 #[CoversClass(DeclaredSupertypeReader::class)]
+#[CoversClass(DeclarationJournal::class)]
+#[CoversClass(DeclarationRead::class)]
 #[CoversClass(DeclaredClassLikeFactExtractor::class)]
 #[CoversClass(ComparedInstall::class)]
 #[CoversClass(PreviousSupertypes::class)]
@@ -449,6 +455,364 @@ final class DeclaredSupertypeReaderTest extends TestCase
         } finally {
             $comparison->end();
         }
+    }
+
+    #[Test]
+    public function itCapturesTheExactParserInputAndOrderedQuestionsWithoutReopening(): void
+    {
+        $bytes = "<?php\r\nnamespace Fixture; class Child extends First {}\r\n";
+        $this->write('src/Child.php', $bytes);
+        $parser = $this->createMock(Parser::class);
+        $parser->expects(self::once())->method('parse')->willReturnCallback(function (string $input) {
+            $this->write('src/Child.php', '<?php namespace Fixture; class Child extends Second {}');
+
+            return (new ParserFactory())->createForHostVersion()->parse($input);
+        });
+        $map = $this->map();
+        $reader = new DeclaredSupertypeReader($map, $parser);
+        $weak = WeakReference::create($map);
+        $reader->beginObservation(3);
+        self::assertTrue($reader->isConfigured());
+        $answer = $reader->supertypesOf('\Fixture\Child');
+        self::assertSame('Fixture\First', $answer->parent);
+        $miss = $reader->supertypesOf('Fixture\CHILD');
+        $journal = $reader->finishObservation();
+        self::assertNotNull($journal);
+        self::assertTrue($journal['configured']);
+        self::assertCount(3, $journal['events']);
+        [$configured, $hit, $absent] = $journal['events'];
+        self::assertTrue($configured);
+        self::assertInstanceOf(DeclarationRead::class, $hit);
+        self::assertSame('\Fixture\Child', $hit->request);
+        self::assertSame($answer, $hit->answer);
+        self::assertSame(realpath($this->root . '/src/Child.php'), $hit->path);
+        self::assertSame(hash('sha256', $bytes), $hit->digest);
+        self::assertSame(\strlen($bytes), $hit->length);
+        self::assertInstanceOf(DeclarationRead::class, $absent);
+        self::assertSame('Fixture\CHILD', $absent->request);
+        self::assertSame($miss, $absent->answer);
+        self::assertFalse($miss->placed);
+        self::assertNull($absent->path);
+        self::assertNull($absent->digest);
+        self::assertNull($reader->finishObservation());
+        unset($reader, $map);
+        self::assertNull($weak->get());
+    }
+
+    #[Test]
+    #[TestWith([''])]
+    #[TestWith(['<?php namespace Fixture; class Child {'])]
+    #[TestWith(['<?php namespace Fixture; class Other {}'])]
+    #[TestWith(['<?php namespace Fixture; if (true) { class Child {} }'])]
+    public function itBindsBytesEvenWhenDeclarationExtractionFails(string $bytes): void
+    {
+        $this->write('src/Child.php', $bytes);
+        $reader = $this->reader();
+        $reader->beginObservation(1);
+        $answer = $reader->supertypesOf('Fixture\Child');
+        self::assertNotNull($answer->unreadable);
+        $event = $reader->finishObservation()['events'][0] ?? null;
+        self::assertInstanceOf(DeclarationRead::class, $event);
+        self::assertSame($answer, $event->answer);
+        self::assertSame(hash('sha256', $bytes), $event->digest);
+        self::assertSame(\strlen($bytes), $event->length);
+    }
+
+    #[Test]
+    public function itKeepsThePlacementButNoDigestForAFailedOpen(): void
+    {
+        $this->write('src/Child.php', '<?php namespace Fixture; class Child {}');
+        $file = $this->root . '/src/Child.php';
+        self::assertTrue(chmod($file, 0o000));
+        try {
+            clearstatcache();
+            if (is_readable($file)) {
+                self::markTestSkipped('This account bypasses file permissions.');
+            }
+            $reader = $this->reader();
+            $reader->beginObservation(1);
+            $answer = $reader->supertypesOf('Fixture\Child');
+            self::assertTrue($answer->placed);
+            self::assertNotNull($answer->unreadable);
+            $event = $reader->finishObservation()['events'][0] ?? null;
+            self::assertInstanceOf(DeclarationRead::class, $event);
+            self::assertSame(realpath($file), $event->path);
+            self::assertNull($event->digest);
+            self::assertNull($event->length);
+        } finally {
+            chmod($file, 0o600);
+        }
+    }
+
+    #[Test]
+    public function itRecordsTheAnchorEvenWithoutAConfigurationQuestion(): void
+    {
+        $map = new ComposerAutoloadMap(new ComposerManifestReader());
+        $reader = new DeclaredSupertypeReader($map);
+        $reader->beginObservation(1);
+        $name = "Fixture\\None\xff";
+        self::assertFalse($reader->supertypesOf($name)->placed);
+        $journal = $reader->finishObservation();
+        self::assertNotNull($journal);
+        self::assertFalse($journal['configured']);
+        self::assertCount(1, $journal['events']);
+        self::assertInstanceOf(DeclarationRead::class, $journal['events'][0]);
+        self::assertSame($name, $journal['events'][0]->request);
+        $reader->beginObservation(1);
+        self::assertFalse($reader->isConfigured());
+        self::assertSame(['configured' => false, 'events' => [false]], $reader->finishObservation());
+        $map->pointAt($this->root, []);
+        $reader->beginObservation(1);
+        $map->pointAt($this->root, []);
+        self::assertNull($reader->finishObservation());
+        $reader->beginObservation(1);
+        self::assertSame(['configured' => true, 'events' => []], $reader->finishObservation());
+    }
+
+    #[Test]
+    public function itDoesNotShareMutablePlacementOrActiveIntervalsThroughCloning(): void
+    {
+        $map = $this->map();
+        self::assertNotSame($map->anchor, $this->map()->anchor);
+        self::assertFalse((new ReflectionClass($map))->isCloneable());
+        self::assertFalse((new ReflectionClass(DeclaredSupertypeReader::class))->isCloneable());
+    }
+
+    #[Test]
+    #[TestWith(['First', ' '])]
+    #[TestWith(['Second', ''])]
+    public function itRejectsConflictsWithoutFreezingOrdinaryAnswers(string $parent, string $suffix): void
+    {
+        $this->write('src/Child.php', '<?php namespace Fixture; class Child extends First {}');
+        $reader = $this->reader();
+        $reader->beginObservation(2);
+        self::assertSame('Fixture\Child', (new InstalledExternalClassSpelling($reader))->declaredSpelling('Fixture\Child'));
+        $this->write('src/Child.php', '<?php namespace Fixture; class Child extends ' . $parent . ' {}' . $suffix);
+        self::assertSame('Fixture\\' . $parent, $reader->supertypesOf('Fixture\Child')->parent);
+        self::assertNull($reader->finishObservation());
+        $reader->beginObservation(2);
+        $first = $reader->supertypesOf('Fixture\Child');
+        $second = $reader->supertypesOf('Fixture\Child');
+        self::assertNotSame($first, $second);
+        self::assertCount(2, $reader->finishObservation()['events'] ?? []);
+    }
+
+    #[Test]
+    public function itRefusesDifferentTypedAnswersEvenWithIdenticalParserInput(): void
+    {
+        $bytes = '<?php namespace Fixture; class Child extends First {}';
+        $this->write('src/Child.php', $bytes);
+        $real = (new ParserFactory())->createForHostVersion();
+        $parser = $this->createMock(Parser::class);
+        $parser->expects(self::exactly(2))->method('parse')->with($bytes)->willReturn(
+            $real->parse($bytes),
+            $real->parse(str_replace('First', 'Second', $bytes)),
+        );
+        $reader = new DeclaredSupertypeReader($this->map(), $parser);
+        $reader->beginObservation(2);
+        self::assertSame('Fixture\First', $reader->supertypesOf('Fixture\Child')->parent);
+        self::assertSame('Fixture\Second', $reader->supertypesOf('Fixture\Child')->parent);
+        self::assertNull($reader->finishObservation());
+    }
+
+    #[Test]
+    public function itSeparatesExactRequestsWhileCheckingSharedSourceBytes(): void
+    {
+        $this->write('vendor/composer/autoload_classmap.php', <<<'PHP'
+            <?php
+            return array(
+                'Fixture\\A' => $baseDir . '/src/Pair.php',
+                'Fixture\\B' => $baseDir . '/src/Pair.php',
+                'Fixture\\Dir' => $baseDir . '/src',
+            );
+            PHP);
+        $bytes = '<?php namespace Fixture; class A {} class B {}';
+        $this->write('src/Pair.php', $bytes);
+        $reader = $this->reader();
+        $reader->beginObservation(3);
+        self::assertSame('Fixture\A', $reader->supertypesOf('Fixture\A')->declaredSpelling);
+        self::assertSame('Fixture\B', $reader->supertypesOf('Fixture\B')->declaredSpelling);
+        self::assertNotNull($reader->supertypesOf('Fixture\Dir')->unreadable);
+        $events = $reader->finishObservation()['events'] ?? [];
+        self::assertCount(3, $events);
+        self::assertInstanceOf(DeclarationRead::class, $events[2]);
+        self::assertSame(realpath($this->root . '/src'), $events[2]->path);
+        self::assertContains($events[2]->digest, [null, hash('sha256', '')]);
+        $reader->beginObservation(2);
+        $reader->supertypesOf('Fixture\A');
+        $this->write('src/Pair.php', $bytes . ' ');
+        $reader->supertypesOf('Fixture\B');
+        self::assertNull($reader->finishObservation());
+    }
+
+    #[Test]
+    public function itRejectsOverflowAndReleasesDiscardedAttempts(): void
+    {
+        $reader = $this->reader();
+        $reader->beginObservation(1);
+        $weak = WeakReference::create($reader->supertypesOf('Fixture\None'));
+        self::assertNotNull($weak->get());
+        self::assertTrue($reader->isConfigured());
+        self::assertNull($weak->get());
+        self::assertNull($reader->finishObservation());
+        $reader->beginObservation(1);
+        $reader->isConfigured();
+        $reader->discardObservation();
+        $reader->discardObservation();
+        self::assertNull($reader->finishObservation());
+        $reader->beginObservation(1);
+        $this->expectException(LogicException::class);
+        try {
+            $reader->beginObservation(2);
+        } finally {
+            self::assertSame(['configured' => true, 'events' => []], $reader->finishObservation());
+        }
+    }
+
+    #[Test]
+    public function itExcludesEvenComparisonsEntirelyBetweenReads(): void
+    {
+        [$comparison, $head, $previous] = $this->sources();
+        $head->beginObservation(1);
+        $comparison->begin();
+        self::assertNull($head->finishObservation());
+        $head->beginObservation(2);
+        self::assertTrue($head->isConfigured());
+        $comparison->mask(AbsolutePath::fromString($this->root), []);
+        self::assertSame($head->supertypesOf('Fixture\None'), $previous->supertypesOf('Fixture\None'));
+        $comparison->end();
+        self::assertNull($head->finishObservation());
+        $head->beginObservation(1);
+        $head->isConfigured();
+        $comparison->begin();
+        $comparison->end();
+        self::assertNull($head->finishObservation());
+        $head->beginObservation(1);
+        self::assertNotNull($head->finishObservation());
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itCannotStartAnIntervalInsideAnIdleOrOverflowedLookup(bool $overflow): void
+    {
+        $this->write('src/Child.php', '<?php namespace Fixture; class Child {}');
+        $parser = self::createStub(Parser::class);
+        $reader = new DeclaredSupertypeReader($this->map(), $parser);
+        $parser->method('parse')->willReturnCallback(static function () use ($reader): array {
+            $reader->discardObservation();
+            $reader->beginObservation(1);
+
+            return [];
+        });
+        if ($overflow) {
+            $reader->beginObservation(1);
+            $reader->isConfigured();
+        }
+        try {
+            $reader->supertypesOf('Fixture\Child');
+            self::fail('Opening an interval during a lookup must fail.');
+        } catch (LogicException $error) {
+            self::assertStringContainsString('idle reader', $error->getMessage());
+        }
+        self::assertNull($reader->finishObservation());
+        $reader->beginObservation(1);
+        self::assertNotNull($reader->finishObservation());
+    }
+
+    #[Test]
+    #[TestWith(['0'])]
+    #[TestWith(['1'])]
+    public function itReleasesTheInstallWhileTheParserExceptionIsHeld(string $ignore): void
+    {
+        $this->write('src/Child.php', '<?php namespace Fixture; class Child {}');
+        $parser = self::createStub(Parser::class);
+        $parser->method('parse')->willReturnCallback(static function (): never {
+            throw new RuntimeException('Unexpected parser failure');
+        });
+        $map = $this->map();
+        $comparison = new ComparedInstall($map);
+        $reader = new DeclaredSupertypeReader($map, $parser, $comparison);
+        $weakMap = WeakReference::create($map);
+        $weakComparison = WeakReference::create($comparison);
+        $old = ini_set('zend.exception_ignore_args', $ignore);
+        self::assertNotFalse($old);
+        try {
+            $reader->beginObservation(1);
+            $reader->supertypesOf('Fixture\Child');
+            self::fail('The exception must propagate.');
+        } catch (RuntimeException $held) {
+            $reader->discardObservation();
+            unset($reader, $comparison, $map);
+            self::assertNull($weakMap->get());
+            self::assertNull($weakComparison->get());
+            self::assertSame('Unexpected parser failure', $held->getMessage());
+        } finally {
+            ini_set('zend.exception_ignore_args', $old);
+        }
+    }
+
+    #[Test]
+    #[TestWith(['anchor'])]
+    #[TestWith(['comparison'])]
+    public function itDropsPriorAnswersImmediatelyWhenTheInstallChangesDuringParse(string $change): void
+    {
+        $this->write('src/Child.php', '<?php namespace Fixture; class Child {}');
+        $map = $this->map();
+        $comparison = new ComparedInstall($map);
+        $parser = self::createStub(Parser::class);
+        $parser->method('parse')->willReturnCallback(function () use ($change, $map, $comparison): array {
+            if ($change === 'anchor') {
+                $map->pointAt($this->root, []);
+            } else {
+                $comparison->begin();
+                $comparison->end();
+            }
+
+            return [];
+        });
+        $reader = new DeclaredSupertypeReader($map, $parser, $comparison);
+        $reader->beginObservation(2);
+        $first = WeakReference::create($reader->supertypesOf('Fixture\Missing'));
+        self::assertNotNull($first->get());
+        self::assertNotNull($reader->supertypesOf('Fixture\Child')->unreadable);
+        self::assertNull($first->get());
+        self::assertNull($reader->finishObservation());
+    }
+
+    #[Test]
+    #[TestWith(['throw'])]
+    #[TestWith(['reenter'])]
+    #[TestWith(['nestedLookup'])]
+    #[TestWith(['finish'])]
+    public function itCannotSealAnInterruptedRead(string $action): void
+    {
+        $this->write('src/Child.php', '<?php namespace Fixture; class Child {}');
+        $parser = self::createStub(Parser::class);
+        $reader = new DeclaredSupertypeReader($this->map(), $parser);
+        $failure = new RuntimeException('Unexpected parser failure');
+        $parser->method('parse')->willReturnCallback(static function () use ($action, $reader, $failure): array {
+            if ($action === 'throw') {
+                throw $failure;
+            }
+            if ($action === 'reenter') {
+                self::assertTrue($reader->isConfigured());
+            } elseif ($action === 'nestedLookup') {
+                self::assertFalse($reader->supertypesOf('Fixture\Missing')->placed);
+            } else {
+                self::assertNull($reader->finishObservation());
+            }
+
+            return [];
+        });
+        $reader->beginObservation(4);
+        try {
+            self::assertNotNull($reader->supertypesOf('Fixture\Child')->unreadable);
+            self::assertNotSame('throw', $action);
+        } catch (RuntimeException $error) {
+            self::assertSame($failure, $error);
+        }
+        self::assertNull($reader->finishObservation());
     }
 
     /** @return array{ComparedInstall, DeclaredSupertypeReader, PreviousSupertypes} */

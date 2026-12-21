@@ -18,6 +18,7 @@ use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Core\Symbol\ClassNameSpelling;
 use Qualimetrix\Infrastructure\Composer\Comparison\ComparedInstall;
 use Qualimetrix\Infrastructure\Composer\ComposerAutoloadMap;
+use Throwable;
 
 /**
  * Reads class-like facts from source files placed by the analysed Composer install.
@@ -25,43 +26,91 @@ use Qualimetrix\Infrastructure\Composer\ComposerAutoloadMap;
  * During movement, both readers share exact placement and declaration answers.
  * Ordinary lookups use the current map directly.
  */
-final readonly class DeclaredSupertypeReader implements ExternalSupertypeSourceInterface
+final class DeclaredSupertypeReader implements ExternalSupertypeSourceInterface
 {
-    private Parser $parser;
-    private DeclaredClassLikeFactExtractor $factExtractor;
+    private readonly Parser $parser;
+    private readonly DeclaredClassLikeFactExtractor $factExtractor;
+    private ?DeclarationJournal $journal = null;
+    private int $lookupDepth = 0;
+
+    private function __clone() {}
 
     public function __construct(
-        private ComposerAutoloadMap $map,
+        private readonly ComposerAutoloadMap $map,
         ?Parser $parser = null,
-        private ?ComparedInstall $comparison = null,
+        private readonly ?ComparedInstall $comparison = null,
     ) {
         $this->parser = $parser ?? (new ParserFactory())->createForHostVersion();
         $this->factExtractor = new DeclaredClassLikeFactExtractor();
     }
 
+    public function beginObservation(int $limit): void
+    {
+        if ($limit < 1 || $this->journal !== null || $this->lookupDepth !== 0) {
+            throw new LogicException('Declaration observation requires an idle reader and a positive limit.');
+        }
+        $this->journal = new DeclarationJournal($this->map, $this->comparison, $limit);
+    }
+
+    /** @return array{configured: bool, events: list<bool|DeclarationRead>}|null */
+    public function finishObservation(): ?array
+    {
+        $result = $this->journal?->seal();
+        $this->discardObservation();
+
+        return $result;
+    }
+
+    public function discardObservation(): void
+    {
+        $this->journal = null;
+    }
+
     public function isConfigured(): bool
     {
+        $this->journal?->recordConfiguration();
+
         return $this->map->isConfigured();
     }
 
     public function supertypesOf(string $fqcn): ExternalSupertypes
     {
-        if ($this->comparison?->active() === true) {
-            return $this->comparison->lookup($this, $fqcn, $this->read(...));
+        // Keep the journal off argument lists: retained exception traces can own their arguments.
+        ++$this->lookupDepth;
+        try {
+            $this->journal?->enter();
+            if ($this->comparison?->active() === true) {
+                return $this->comparison->lookup($this, $fqcn, $this->read(...));
+            }
+
+            return $this->read($this->map->fileFor($fqcn), $fqcn);
+        } catch (Throwable $failure) {
+            $this->journal?->invalidate();
+
+            throw $failure;
+        } finally {
+            $this->journal?->leave();
+            --$this->lookupDepth;
         }
-
-        $file = $this->map->fileFor($fqcn);
-
-        return $file === null ? ExternalSupertypes::notPlaced() : $this->read($file, $fqcn);
     }
 
-    private function read(string $file, string $fqcn): ExternalSupertypes
+    private function read(?string $file, string $fqcn): ExternalSupertypes
     {
-        $source = @file_get_contents($file);
-        if ($source === false) {
-            return ExternalSupertypes::unreadable('the mapped source file could not be read');
+        $source = $file === null ? false : @file_get_contents($file);
+        $answer = match (true) {
+            $file === null => ExternalSupertypes::notPlaced(),
+            $source === false => ExternalSupertypes::unreadable('the mapped source file could not be read'),
+            default => $this->parse($source, $fqcn),
+        };
+        if ($this->journal?->current() === true) {
+            $this->journal->record(new DeclarationRead($fqcn, $answer, $file, $source));
         }
 
+        return $answer;
+    }
+
+    private function parse(string $source, string $fqcn): ExternalSupertypes
+    {
         try {
             $ast = $this->parser->parse($source) ?? [];
             NameResolution::resolve($ast, new Throwing());
