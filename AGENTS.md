@@ -84,6 +84,19 @@ A green aggregate can miss an unregistered root or ship its files.
 - Audit `.dockerignore` and `scripts/init-environment.sh`. Each directory
   key in `TOOLING_TEST_ROOT_OWNERS` needs its own final matching exclusion.
 
+## Key Features
+
+Keep this list current when adding, changing or removing rules. Check
+`bin/qmx rules` for registered IDs and the [rules overview](website/docs/rules/index.md)
+for descriptions and thresholds.
+
+- Metrics and rules: complexity, maintainability, coupling, cohesion, size,
+  design, duplication, code smells, security, layer policy and dependency cycles.
+- Analysis: computed metrics and health, debt and impact ranking, presets,
+  parallel collection, AST caching and profiling.
+- Workflow: baseline ceilings, inline directives and audits, Git reports and
+  hooks, dependency graph export, HTML and machine-readable reports.
+
 ## Backward Compatibility Policy
 
 Prefer architecture and correctness to compatibility. Change outward contracts
@@ -187,7 +200,9 @@ objects out of service scans.
   path, result key, root type). Use the constant in consumers and handle
   the value in its owning resolver or adapter. Keep cross-owner runtime
   fields out of Configuration.
-- **Rules:** co-locate each rule and its `RuleOptionsInterface` implementation.
+- **Rules:** name each concrete rule file `*Rule.php`; discovery and the
+  registration drift check both filter by this suffix. Keep the rule and
+  its `RuleOptionsInterface` implementation in the owning capability.
   Implement the executable rule contract or extend `AbstractRule`. Register
   rules lazily without autowiring in the owning configurator. Keep executable
   construction and registries internal to Finding and Infrastructure.
