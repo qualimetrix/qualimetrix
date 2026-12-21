@@ -8,6 +8,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerExpansionResult;
@@ -223,6 +225,70 @@ final class LayerExpansionStageTest extends TestCase
     // -------------------------------------------------------------------------
 
     #[Test]
+    public function itStopsReadingContextsAtTheFirstDistinctBindingOverBudget(): void
+    {
+        $source = new class implements ExternalSupertypeSourceInterface {
+            /** @var list<string> */
+            private array $asked = [];
+
+            public function isConfigured(): bool
+            {
+                return true;
+            }
+
+            public function supertypesOf(string $fqcn): ExternalSupertypes
+            {
+                $this->asked[] = $fqcn;
+
+                return ExternalSupertypes::notPlaced();
+            }
+
+            /** @return list<string> */
+            public function requests(): array
+            {
+                return $this->asked;
+            }
+        };
+        $factory = new ClassContextFactory();
+        $factory->bindExternalSupertypeSource($source);
+        $factory->bindGraph(AdjacencyGraphBuilder::empty(), []);
+        $names = ['App\First\A', 'App\First\B', 'App\Over\A', 'App\Sentinel\C'];
+        $classes = new ClassSet(array_map(SymbolPath::fromClassFqn(...), $names), $factory);
+        $template = new TemplateLayerDefinition('domain-{module}', new MembershipSpec(['App\{module}\**']));
+        self::assertSame([], $source->requests());
+        try {
+            $this->expandDefault([$template], $classes, 1);
+            self::fail('The second distinct binding exceeded the ceiling.');
+        } catch (ConfigurationRefusal $error) {
+            self::assertSame(['App\First\A', 'App\First\B', 'App\Over\A'], $source->requests());
+            self::assertStringContainsString('reached distinct binding 2 (cumulative 2', $error->getMessage());
+        }
+
+        self::assertCount(3, $this->expandDefault([$template], $classes, 3)->expandedLayers);
+        self::assertSame($names, $source->requests());
+    }
+
+    #[Test]
+    public function itReportsOnlyTheObservedPrefixAcrossViewsWithWarmContexts(): void
+    {
+        $first = new TemplateLayerDefinition('first-{module}', new MembershipSpec(['App\{module}\First\**']));
+        $second = new TemplateLayerDefinition('second-{module}', new MembershipSpec(['App\{module}\Second\**']));
+        $classes = self::classSet(['App\A\First\X', 'App\A\Second\X', 'App\B\Second\X', 'App\C\Second\X']);
+        $views = [
+            'one' => ['entries' => [$first], 'path' => 'architecture.views.one.layers'],
+            'two' => ['entries' => [$first, $second], 'path' => 'architecture.views.two.layers'],
+            'three' => ['entries' => [$first], 'path' => 'architecture.views.three.layers'],
+        ];
+        try {
+            $this->stage->expand($views, $classes, 3);
+            self::fail('The fourth binding exceeded the cumulative ceiling.');
+        } catch (ConfigurationRefusal $error) {
+            self::assertStringContainsString('"second-{module}" reached distinct binding 2 (cumulative 4', $error->getMessage());
+            self::assertStringContainsString('one=1, two=3, three=unprocessed', $error->getMessage());
+        }
+    }
+
+    #[Test]
     public function itFailsWithAnActionableMessageOnCartesianBlowupPastTheCeiling(): void
     {
         $template = new TemplateLayerDefinition(
@@ -270,7 +336,7 @@ final class LayerExpansionStageTest extends TestCase
         } catch (ConfigurationRefusal $e) {
             $message = $e->getMessage();
             self::assertStringContainsString('"second-{module}"', $message);
-            self::assertStringContainsString('added 2 layers', $message);
+            self::assertStringContainsString('reached distinct binding 2', $message);
             self::assertStringContainsString('cumulative 4', $message);
             self::assertStringContainsString('ceiling of 3', $message);
         }

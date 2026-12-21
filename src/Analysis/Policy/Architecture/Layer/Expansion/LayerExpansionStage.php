@@ -107,21 +107,21 @@ final class LayerExpansionStage
         $total = 0;
         foreach ($entriesByView as $view => $input) {
             $counts[$view] = 0;
-            $results[$view] = $this->expandView($input['entries'], $classes, $view, $input['path'], static function (string $template, int $count) use (&$counts, &$total, $view, $maxExpansion): void {
-                $counts[$view] = ($counts[$view] ?? 0) + $count;
-                $total += $count;
+            $results[$view] = $this->expandView($input['entries'], $classes, $view, $input['path'], static function (string $template, int $templateOrdinal) use (&$counts, &$total, $view, $maxExpansion): void {
+                $counts[$view] = ($counts[$view] ?? 0) + 1;
+                ++$total;
                 if ($total > $maxExpansion) {
                     $details = [];
                     foreach ($counts as $name => $observed) {
                         $details[] = $name . '=' . ($observed ?? 'unprocessed');
                     }
                     self::refuse('architecture.max_expanded_layers', \sprintf(
-                        'LayerExpansionStage: template "%s" added %d layers (cumulative %d across all templates), '
-                        . 'exceeding the architecture.max_expanded_layers ceiling of %d. Observed through view "%s": %s. '
+                        'LayerExpansionStage: template "%s" reached distinct binding %d (cumulative %d across all templates), '
+                        . 'exceeding the architecture.max_expanded_layers ceiling of %d. Stopped at the first excess. Observed through view "%s": %s. '
                         . 'Raise the ceiling via architecture.max_expanded_layers in your config, '
                         . 'or tighten the template patterns to reduce the observed binding set.',
                         $template,
-                        $count,
+                        $templateOrdinal,
                         $total,
                         $maxExpansion,
                         $view,
@@ -136,9 +136,9 @@ final class LayerExpansionStage
 
     /**
      * @param list<LayerDefinition|TemplateLayerDefinition> $entries
-     * @param Closure(string, int): void $reserve
+     * @param Closure(string, int): void $reserveOne
      */
-    private function expandView(array $entries, ClassSet $classes, string $view, string $path, Closure $reserve): LayerExpansionResult
+    private function expandView(array $entries, ClassSet $classes, string $view, string $path, Closure $reserveOne): LayerExpansionResult
     {
         $expandedLayers = [];
         $emptyTemplates = [];
@@ -154,7 +154,7 @@ final class LayerExpansionStage
                 continue;
             }
 
-            ['tuples' => $tuples, 'hasProvisionalTuples' => $provisional] = $this->tupleExtractor->collect($entry, $classes);
+            ['tuples' => $tuples, 'hasProvisionalTuples' => $provisional] = $this->tupleExtractor->collect($entry, $classes, $reserveOne);
             $hasProvisionalTuples = $hasProvisionalTuples || $provisional;
 
             if ($tuples === []) {
@@ -162,8 +162,6 @@ final class LayerExpansionStage
 
                 continue;
             }
-
-            $reserve($entry->nameTemplate(), \count($tuples));
 
             foreach ($tuples as $tuple) {
                 $concreteLayer = $this->layerInstantiator->instantiate($entry, $tuple, $path);

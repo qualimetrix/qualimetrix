@@ -638,7 +638,7 @@ self-shaped entries remain legal and retain the warning described above.
 
 #### Expansion limits
 
-Cumulative expansion across all templates in all views is bounded by `architecture.max_expanded_layers` (default **500**). Pathological broad templates that would exceed the ceiling reject at expansion with an actionable error (the template, the resulting count, the current ceiling). Raise the ceiling explicitly when a monorepo legitimately has more bounded contexts than the default allows:
+`architecture.max_expanded_layers` limits expansion across all templates in all views (default **500**). Expansion stops at the first instance over the limit. The error names the template, gives the limit and includes that instance in the counts. Later views appear as `unprocessed`. If the project needs more layers, raise the limit:
 
 ```yaml
 architecture:

@@ -73,6 +73,7 @@ final class ArchitectureCeilingRefusalTest extends TestCase
         $envelope = json_decode($tester->getDisplay(), true, flags: \JSON_THROW_ON_ERROR);
         self::assertIsArray($envelope);
         self::assertSame(3, $envelope['exit_code']);
+        self::assertStringContainsString('cumulative 2 across all templates', (string) $envelope['error']);
         self::assertStringContainsString('architecture.max_expanded_layers ceiling of 1', (string) $envelope['error']);
     }
 
@@ -100,6 +101,7 @@ final class ArchitectureCeilingRefusalTest extends TestCase
 
         self::assertSame(3, $tester->getStatusCode());
         self::assertSame('', $tester->getDisplay());
+        self::assertStringContainsString('Stopped at the first excess.', $tester->getErrorOutput());
         self::assertStringContainsString(
             'architecture.max_expanded_layers ceiling of 1',
             $tester->getErrorOutput(),

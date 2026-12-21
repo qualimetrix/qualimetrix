@@ -9904,8 +9904,10 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itRejectsAnInvalidMaxExpansionCeiling
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itRejectsTwoTemplatesProducingTheSameName
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itReportsBothTheContributionAndTheCumulativeCountOnCeilingOverflow
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itReportsOnlyTheObservedPrefixAcrossViewsWithWarmContexts
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itRequiresAllCaptureProducingPatternsToAgreeUnderMatchAll
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itReturnsStaticLayersUnchangedWhenThereAreNoTemplates
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itStopsReadingContextsAtTheFirstDistinctBindingOverBudget
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itTriggersCeilingOverflowFromLiberalNonPatternCriteriaUnderMatchAny
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerInstantiatorTest::itPreservesAnExplicitlyEmptyExposure
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerInstantiatorTest::itPreservesNonPatternCriteriaVerbatim
@@ -10103,6 +10105,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itRefusesToScopeCriteriaThatAreNotNamespaceSubtrees"unexpanded capture"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Comparison\ComparisonTest::itComparesAnUnchangedClassWhenOnlyADeletedTemplateWitnessChanged
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Comparison\ComparisonTest::itDoesNotAdmitAHeadWithoutDeclaredLayers
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Comparison\ComparisonTest::itIsolatesPreviousExpansionOverflowAtTheFirstBindingOfTheNextTemplate
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Comparison\ComparisonTest::itKeepsHeadExpansionRefusalsFatalAndIsolatesPreviousRefusals
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Comparison\ComparisonTest::itLimitsAssignmentDoubtToSelectedPopulationsAndCountsAmbiguousOriginsOnce
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Comparison\ComparisonTest::itPairsOriginalNamesButMatchesTheLogicalSpellingOnEachSide

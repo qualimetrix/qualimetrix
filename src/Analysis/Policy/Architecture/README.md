@@ -299,6 +299,12 @@ membership registry, expansion, permission policy, caches and evidence.
 they cannot coexist with `architecture.views` across the resolved document.
 Names match `[a-z][a-z0-9-]*`. Every declared view needs a nonempty layer
 list. `max_expanded_layers` counts template instances across views only.
+`TupleExtractor` asks `LayerExpansionStage` to reserve each distinct binding
+before storing it. Repeated witnesses can still establish certainty at the
+limit. On the first excess, expansion stops before sorting or instantiating
+that template. Counts include the rejected binding; later views are marked
+`unprocessed`. The limit does not bound graph preparation or the number of
+classes examined for repeated bindings.
 `acyclic: false` skips the exact allow cycle refusal and runtime cycle checks for that view.
 `refines` links must resolve without cycles after merging.
 See [ADR 0148](../../../../docs/adr/0148-architecture-views.md).
