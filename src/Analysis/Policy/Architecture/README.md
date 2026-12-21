@@ -165,6 +165,7 @@ Architecture/
 │   │   ├── Ancestry.php
 │   │   ├── ClassContext.php
 │   │   ├── ClassContextFactory.php
+│   │   ├── ContextCoverage.php
 │   │   ├── DeclarationRelationIndex.php
 │   │   ├── DeclarationRelations.php
 │   │   ├── ImplicitStringability.php
@@ -648,6 +649,20 @@ context. `ClassContextFactory::cachedObserved()` rejects invalid spellings and
 returns null for a cold entry. Resolving a cold class here could change later
 ancestry and implicit `Stringable` answers. Rebinding clears the cache; an
 existing explanation retains the immutable layer and context it inspected.
+
+`ViewBinding::bindForAssignments()` builds an independent reference. After
+template expansion it visits the source and target of each ordinary edge in
+order, then completes the remaining names in first identity order, using the
+winning observed spelling as the cache key even for builtins. With no views,
+skip completion and comparison. Discard the private binding on failure.
+
+`coversResolved()` uses `ContextCoverage` to compare all previously resolved contexts on the same graph
+without warming either factory. Compare after the last live consumer and retire
+the binding before another lookup. Diagnostics can change external facts before
+the edge walk; a spelling winner change can also reorder the metric class walk.
+The reference has no caller-supplied schedule. A disagreement rules out using
+it for the run. Agreement alone proves neither external provenance nor parity
+of the policy, expansion or run configuration. Ordinary checks use `bind()`.
 
 The explanation preserves the runtime membership decision and separately reports
 the positive and exclusion outcomes, including an exclusion skipped at runtime.

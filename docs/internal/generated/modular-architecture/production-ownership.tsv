@@ -831,6 +831,7 @@ src/Analysis/Policy/Architecture/Layer/ClassContext/AnalysedDeclarations.php	Qua
 src/Analysis/Policy/Architecture/Layer/ClassContext/Ancestry.php	Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Ancestry	class	Analysis.Policy.Architecture	internal	[]
 src/Analysis/Policy/Architecture/Layer/ClassContext/ClassContext.php	Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext	class	Analysis.Policy.Architecture	internal	[]
 src/Analysis/Policy/Architecture/Layer/ClassContext/ClassContextFactory.php	Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory	class	Analysis.Policy.Architecture	internal	[]
+src/Analysis/Policy/Architecture/Layer/ClassContext/ContextCoverage.php	Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ContextCoverage	class	Analysis.Policy.Architecture	internal	[]
 src/Analysis/Policy/Architecture/Layer/ClassContext/DeclarationRelationIndex.php	Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\DeclarationRelationIndex	class	Analysis.Policy.Architecture	internal	[]
 src/Analysis/Policy/Architecture/Layer/ClassContext/DeclarationRelations.php	Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\DeclarationRelations	class	Analysis.Policy.Architecture	internal	[]
 src/Analysis/Policy/Architecture/Layer/ClassContext/ImplicitStringability.php	Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ImplicitStringability	class	Analysis.Policy.Architecture	internal	[]
