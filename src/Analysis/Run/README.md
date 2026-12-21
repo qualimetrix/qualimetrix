@@ -54,6 +54,8 @@ Run/
 │   ├── RunMeasurement.php
 │   └── CompletedMeasurements.php
 ├── Preparation/                # discovery, collection retries and the shared measured rule context
+│   ├── CollectionAttempts.php
+│   ├── CollectionEvidence.php
 │   ├── CollectionResult.php
 │   ├── DiscoveryResult.php
 │   ├── RunPreparation.php
@@ -587,6 +589,17 @@ with the namespace tree, completed mode and evaluation summary.
 and carries `CollectionDemand::reason()` for declaration collection, even on
 empty input. The repository still supplies namespace membership in that mode.
 Merge preserves matching reasons and refuses mismatches.
+`RunPreparation::prepare(shouldObserveSources: true)` requests parser evidence
+for this invocation. `CollectionAttempts` checks each attempt against discovery
+and releases rejected survivors before recollection. `PreparedRun::collectionEvidence`
+is null when disabled or inconsistent. An empty verified roster has a value.
+`CollectionEvidence` retains the last observation of every eligible path in
+discovery order, the trait removal order and inspection failure paths before
+coverage folding. Slot ordinals are local to each attempt. A parse failure may
+have complete byte evidence. Any retry, missing proof or inspection failure
+prevents certification. Discovery stability and external inputs are separate
+checks. These private paths and bindings must stay out of reports. See ADR 0158.
+
 `Preparation/RunPreparation` owns discovery, trait-failure recollection, graph
 preparation and the first rule execution over one measured context. Its
 architecture preparation takes one canonical logical class per name from

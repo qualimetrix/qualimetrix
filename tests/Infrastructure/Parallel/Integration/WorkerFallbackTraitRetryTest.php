@@ -143,7 +143,17 @@ final class WorkerFallbackTraitRetryTest extends TestCase
             $preparation = $fixture->container()->get(RunPreparation::class);
             self::assertInstanceOf(RunPreparation::class, $preparation);
             $request = $versions === [] ? null : new MovementRequest(MovementSelection::Both, self::createStub(BaseSourceInterface::class), []);
-            [$run] = $preparation->prepare($fixture->prepared()->runConfiguration->withSourceVersions($versions), $mode, $request);
+            [$run] = $preparation->prepare($fixture->prepared()->runConfiguration->withSourceVersions($versions), $mode, $request, shouldObserveSources: $versions !== []);
+            if ($versions !== []) {
+                $evidence = $run->collectionEvidence;
+                self::assertNotNull($evidence);
+                self::assertSame(['A.php', 'B.php'], $evidence->removedPaths);
+                self::assertFalse($evidence->hasCompleteProof());
+                self::assertCount(3, $evidence->outcomes);
+                self::assertNotNull($evidence->outcomes[0]->proof);
+                self::assertNotNull($evidence->outcomes[1]->proof);
+                self::assertSame($expectedMatches !== [], $evidence->outcomes[2]->proof !== null);
+            }
             self::assertSame($request === null ? null : ['incomplete-head' => 2], $run->sourceEvidence['movement']?->status->reasons);
             self::assertSame($expectedMatches, $run->sourceEvidence['versions']);
             return $run->coverage;
@@ -182,7 +192,8 @@ final class WorkerFallbackTraitRetryTest extends TestCase
                 $request = $resolve($name, $expected);
                 self::assertNotNull($request);
                 self::assertSame($file, $request->version?->key());
-                self::assertNull($request->slot);
+                self::assertSame($index, $request->slot?->ordinal);
+                self::assertSame($name, $request->slot->lexicalPath->value());
                 $executions[] = [
                     'path' => AbsolutePath::fromString($name),
                     'expected' => $expected,

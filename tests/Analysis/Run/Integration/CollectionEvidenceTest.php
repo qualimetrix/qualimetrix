@@ -1,0 +1,209 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Tests\Analysis\Run\Integration;
+
+use Closure;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface;
+use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
+use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
+use Qualimetrix\Analysis\Run\Contract\Collection\CollectionPhaseOutput;
+use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingFailureKind;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceSlot;
+use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailureKind;
+use Qualimetrix\Analysis\Run\Preparation\CollectionAttempts;
+use Qualimetrix\Analysis\Run\Preparation\CollectionEvidence;
+use Qualimetrix\Analysis\Run\Preparation\DiscoveryResult;
+use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
+use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\Filesystem\Filesystem;
+use WeakReference;
+
+#[CoversClass(CollectionAttempts::class)]
+#[CoversClass(CollectionEvidence::class)]
+#[CoversClass(DiscoveryResult::class)]
+#[CoversClass(RunPreparation::class)]
+final class CollectionEvidenceTest extends TestCase
+{
+    private string $directory;
+    private PreparedAnalysis $fixture;
+    private RunPreparation $preparation;
+    private AttemptProbe $probe;
+
+    protected function setUp(): void
+    {
+        $this->directory = realpath(sys_get_temp_dir()) . '/qmx-attempt-' . bin2hex(random_bytes(8));
+        mkdir($this->directory);
+        $root = AbsolutePath::fromString($this->directory);
+        $probe = $this->probe = new AttemptProbe();
+        $this->fixture = PreparedAnalysis::start($root, [$root], [
+            'only_rules' => ['duplication.clone', 'architecture.layer-violation'],
+            'architecture' => ['layers' => [['name' => 'all', 'patterns' => ['**']]]],
+        ], static function (ContainerBuilder $container) use ($probe): void {
+            $container->getAlias(CollectionOrchestratorInterface::class)->setPublic(true);
+            $container->getDefinition(RunPreparation::class)->setArgument(2, $probe);
+        });
+        $inner = $this->fixture->container()->get(CollectionOrchestratorInterface::class);
+        self::assertInstanceOf(CollectionOrchestratorInterface::class, $inner);
+        $probe->inner = $inner;
+        $preparation = $this->fixture->container()->get(RunPreparation::class);
+        self::assertInstanceOf(RunPreparation::class, $preparation);
+        $this->preparation = $preparation;
+    }
+
+    protected function tearDown(): void
+    {
+        if (isset($this->fixture)) {
+            $this->fixture->close();
+        }
+        (new Filesystem())->remove($this->directory);
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itKeepsLateFailuresEvenWhenCoverageMasksThem(bool $parse): void
+    {
+        $file = $this->directory . '/Lost.php';
+        $bytes = $parse ? '<?php function (' : '<?php class Lost extends ParentClass {}';
+        file_put_contents($file, $bytes);
+        $configuration = $this->fixture->prepared()->runConfiguration;
+        [$stable] = $this->preparation->prepare($configuration, shouldObserveSources: true);
+        self::assertTrue($stable->collectionEvidence?->hasCompleteProof());
+        $this->probe->after = static function (CollectionPhaseOutput $output) use ($file): CollectionPhaseOutput {
+            unlink($file);
+
+            return $output;
+        };
+        [$late] = $this->preparation->prepare($configuration, shouldObserveSources: true);
+        $evidence = $late->collectionEvidence;
+        self::assertNotNull($evidence);
+        self::assertFalse($evidence->hasCompleteProof());
+        self::assertSame(['Lost.php'], $evidence->inspectionFailures);
+        self::assertSame(hash('sha256', $bytes), $evidence->outcomes[0]->proof?->sha256);
+        self::assertCount(1, $late->coverage->failures);
+        self::assertSame($parse ? AnalysisFailureKind::Parse : AnalysisFailureKind::UnreadableFile, $late->coverage->failures[0]->kind);
+        if (!$parse) {
+            self::assertNotNull($late->context->dependencyGraph);
+            self::assertNotEmpty(iterator_to_array($late->context->dependencyGraph->getAllDependencies()));
+        }
+        $this->probe->after = null;
+        [$empty] = $this->preparation->prepare($configuration, shouldObserveSources: true);
+        self::assertSame([], $empty->collectionEvidence?->outcomes);
+        self::assertTrue($empty->collectionEvidence->hasCompleteProof());
+    }
+
+    #[Test]
+    public function itWithholdsInconsistentEvidenceWithoutLosingCoverage(): void
+    {
+        file_put_contents($this->directory . '/A.php', '<?php');
+        file_put_contents($this->directory . '/B.php', '<?php');
+        $configuration = $this->fixture->prepared()->runConfiguration;
+        [$ordinary] = $this->preparation->prepare($configuration);
+        self::assertNull($ordinary->collectionEvidence);
+        foreach (['missing', 'short', 'order', 'mixed', 'terminal', 'unproved'] as $fault) {
+            $this->probe->after = static function (CollectionPhaseOutput $output) use ($fault): CollectionPhaseOutput {
+                $rows = $output->observations;
+                self::assertNotNull($rows);
+                $slot = $rows[1]->slot;
+                $other = new SourceSlot(random_bytes(16), 1, $slot->lexicalPath, $slot->publishedPath, $slot->binding);
+                $replacement = match ($fault) {
+                    'mixed' => SourceOutcome::forResult($other, null, $rows[1]->proof),
+                    'terminal' => SourceOutcome::forResult($slot, FileProcessingFailureKind::Parse, $rows[1]->proof),
+                    'unproved' => SourceOutcome::forResult($slot, null, null),
+                    default => $rows[1],
+                };
+                self::assertNotNull($replacement);
+
+                return match ($fault) {
+                    'missing' => new CollectionPhaseOutput($output->analyzedFiles, [], []),
+                    'short' => $output->withObservations([$rows[0]]),
+                    'order' => $output->withObservations(array_reverse($rows)),
+                    default => $output->withObservations([$rows[0], $replacement]),
+                };
+            };
+            [$run] = $this->preparation->prepare($configuration, shouldObserveSources: true);
+            self::assertEquals($ordinary->coverage, $run->coverage);
+            if ($fault === 'unproved') {
+                self::assertNotNull($run->collectionEvidence);
+                self::assertFalse($run->collectionEvidence->hasCompleteProof());
+            } else {
+                self::assertNull($run->collectionEvidence, $fault);
+            }
+        }
+    }
+
+    #[Test]
+    #[TestWith(['0'])]
+    #[TestWith(['1'])]
+    public function itDropsRejectedSurvivorsBeforeCapturingTheirReplacement(string $ignore): void
+    {
+        $broken = '<?php trait T {} enum Broken { use T { x as y; } }';
+        file_put_contents($this->directory . '/Broken.php', $broken);
+        $file = $this->directory . '/Survivor.php';
+        file_put_contents($file, '<?php class OldVersion {}');
+        $new = '<?php class NewVersion extends BaseClass {}';
+        $prior = null;
+        $this->probe->after = static function (CollectionPhaseOutput $output) use (&$prior): CollectionPhaseOutput {
+            if ($output->totalFiles() === 2) {
+                self::assertNotNull($output->observations);
+                $prior = WeakReference::create($output->observations[1]);
+            }
+
+            return $output;
+        };
+        $this->probe->before = static function (int $count) use (&$prior, $file, $new): void {
+            if ($count === 1) {
+                self::assertNotNull($prior);
+                self::assertNull($prior->get());
+                file_put_contents($file, $new);
+            }
+        };
+        $old = ini_set('zend.exception_ignore_args', $ignore);
+        self::assertNotFalse($old);
+        try {
+            $configuration = $this->fixture->prepared()->runConfiguration;
+            [$run] = $this->preparation->prepare($configuration, shouldObserveSources: true);
+            $evidence = $run->collectionEvidence;
+            self::assertNotNull($evidence);
+            self::assertSame(['Broken.php'], $evidence->removedPaths);
+            self::assertSame(hash('sha256', $broken), $evidence->outcomes[0]->proof?->sha256);
+            self::assertSame(hash('sha256', $new), $evidence->outcomes[1]->proof?->sha256);
+            self::assertFalse($evidence->hasCompleteProof());
+            $this->probe->before = null;
+            unlink($file);
+            [$none] = $this->preparation->prepare($configuration, shouldObserveSources: true);
+            self::assertSame(['Broken.php'], $none->collectionEvidence?->removedPaths);
+            self::assertCount(1, $none->collectionEvidence->outcomes);
+            self::assertFalse($none->collectionEvidence->hasCompleteProof());
+        } finally {
+            ini_set('zend.exception_ignore_args', $old);
+        }
+    }
+}
+
+/** A mock's invocation history would retain the rejected repository. */
+final class AttemptProbe implements CollectionOrchestratorInterface
+{
+    public CollectionOrchestratorInterface $inner;
+    public ?Closure $before = null;
+    public ?Closure $after = null;
+
+    public function collect(array $files, MetricRepositoryInterface $repository, AbsolutePath $projectRoot, CollectionMode $mode = CollectionMode::Full, array $sourceVersions = [], bool $shouldObserveSources = false): CollectionPhaseOutput
+    {
+        if ($this->before !== null) {
+            ($this->before)(\count($files));
+        }
+        $output = $this->inner->collect($files, $repository, $projectRoot, $mode, $sourceVersions, $shouldObserveSources);
+
+        return $this->after === null ? $output : ($this->after)($output);
+    }
+}

@@ -207,6 +207,7 @@ What follows from the decision: trade-offs, constraints, and implications.
 - [0155 — Streamed publication and diagnostic channels](0155-streamed-publication.md) — separate commit state, safe error delivery and temporary file ownership.
 - [0156 — Documented type dependencies](0156-documented-type-dependencies.md) — include PHPDoc type references in architecture while preserving native metric populations.
 - [0157 — Observing parser inputs](0157-observing-parser-inputs.md) — bind optional source evidence to a single collection attempt across workers and fallback.
+- [0158 — Collection evidence across retries](0158-collection-evidence-across-retries.md) — retain removed inputs and final survivors while keeping late failures distinct.
 
 ## Superseded history
 

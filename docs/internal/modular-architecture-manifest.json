@@ -19574,6 +19574,20 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Analysis\\Run\\Preparation\\CollectionAttempts": {
+      "path": "src/Analysis/Run/Preparation/CollectionAttempts.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Preparation\\CollectionEvidence": {
+      "path": "src/Analysis/Run/Preparation/CollectionEvidence.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Analysis\\Run\\Preparation\\CollectionResult": {
       "path": "src/Analysis/Run/Preparation/CollectionResult.php",
       "kind": "class",

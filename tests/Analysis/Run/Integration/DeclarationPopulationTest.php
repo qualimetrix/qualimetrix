@@ -181,20 +181,28 @@ final class DeclarationPopulationTest extends TestCase
                     self::assertInstanceOf(RunPreparation::class, $preparation);
                     $configuration = $fixture->prepared()->runConfiguration->withSourceVersions(['Valid.php' => $version]);
                     $request = new MovementRequest(MovementSelection::Both, self::createStub(BaseSourceInterface::class), []);
-                    [$run] = $preparation->prepare($configuration, $mode, $request);
+                    [$run] = $preparation->prepare($configuration, $mode, $request, shouldObserveSources: true);
+                    $evidence = $run->collectionEvidence;
+                    self::assertNotNull($evidence);
+                    self::assertFalse($evidence->hasCompleteProof());
+                    self::assertSame(['Broken.php'], $evidence->removedPaths);
+                    self::assertSame(hash_file('sha256', $directory . '/Broken.php'), $evidence->outcomes[0]->proof?->sha256);
+                    self::assertNull($evidence->outcomes[1]->proof);
+                    self::assertNotSame($evidence->outcomes[0]->slot->correlation, $evidence->outcomes[1]->slot->correlation);
                     self::assertSame(['Broken: Unknown trait alias method x'], array_column($run->coverage->failures, 'message'));
                     self::assertSame([[2, []], [1, [false, false]]], \array_slice($attempts, 0, 2));
                     self::assertSame([], $run->sourceEvidence['versions']);
                     self::assertSame(['incomplete-head' => 1], $run->sourceEvidence['movement']?->status->reasons);
                     unset($run);
                     try {
-                        $preparation->prepare($configuration, $mode, $request);
+                        $preparation->prepare($configuration, $mode, $request, shouldObserveSources: true);
                         self::fail('The second retry should have been interrupted.');
                     } catch (LogicException $exception) {
                         self::assertSame('Retry interrupted before graph preparation.', $exception->getMessage());
                     }
                     self::assertSame([1, [false, false]], $attempts[3]);
                     [$ordinary] = $preparation->prepare($configuration, $mode);
+                    self::assertNull($ordinary->collectionEvidence);
                     self::assertNull($ordinary->sourceEvidence['movement']);
                     self::assertSame([1, [false, false]], $attempts[5]);
                 } finally {
@@ -347,7 +355,12 @@ final class DeclarationPopulationTest extends TestCase
                 $logger->records = [];
                 $configuration = $fixture->prepared()->runConfiguration->withSourceVersions($index === 2 ? [] : $versions);
                 $request = $index === 1 ? null : new MovementRequest(MovementSelection::Both, self::createStub(BaseSourceInterface::class), []);
-                [$run] = $preparation->prepare($configuration, $mode, $request);
+                [$run] = $preparation->prepare($configuration, $mode, $request, shouldObserveSources: $index !== 0);
+                if ($index !== 0) {
+                    self::assertNotNull($run->collectionEvidence);
+                    self::assertSame(['Broken.php'], $run->collectionEvidence->removedPaths);
+                    self::assertCount(101, $run->collectionEvidence->outcomes);
+                }
                 self::assertSame($index === 1 ? null : ['incomplete-head' => 1], $run->sourceEvidence['movement']?->status->reasons);
                 $observed = $run->sourceEvidence['versions'];
                 ksort($observed);
@@ -378,6 +391,19 @@ final class DeclarationPopulationTest extends TestCase
                 self::assertEquals($reference->ruleExecution->produced, $run->ruleExecution->produced);
                 self::assertEquals($reference->ruleExecution->published, $run->ruleExecution->published);
             }
+            for ($i = 93; $i < 493; ++$i) {
+                file_put_contents($directory . "/{$i}.php", '<?php');
+            }
+            $logger->records = [];
+            [$large] = $preparation->prepare($fixture->prepared()->runConfiguration, CollectionMode::Declarations, shouldObserveSources: true);
+            self::assertParallelRetry($logger, 500);
+            self::assertNotNull($large->collectionEvidence);
+            self::assertCount(501, $large->collectionEvidence->outcomes);
+            self::assertSame(['Broken.php'], $large->collectionEvidence->removedPaths);
+            self::assertFalse($large->collectionEvidence->hasCompleteProof());
+            foreach ($large->collectionEvidence->outcomes as $row) {
+                self::assertSame(hash_file('sha256', $row->slot->lexicalPath->value()), $row->proof?->sha256);
+            }
         } finally {
             if (isset($fixture)) {
                 $fixture->close();
@@ -401,7 +427,7 @@ final class DeclarationPopulationTest extends TestCase
         self::assertSame(['A', 'B', 'Z'], FindingNamespaces::of($finding, $index));
     }
 
-    private static function assertParallelRetry(RecordingLogger $logger): void
+    private static function assertParallelRetry(RecordingLogger $logger, int $survivors = 100): void
     {
         $starts = [];
         $connections = 0;
@@ -419,7 +445,7 @@ final class DeclarationPopulationTest extends TestCase
                 $starts[] = [$record['context']['files_count'], $record['context']['workers']];
             }
         }
-        self::assertSame([[101, 2], [100, 2]], $starts);
+        self::assertSame([[$survivors + 1, 2], [$survivors, 2]], $starts);
         // Five imported aliases on the successful attempt must share a process even
         // if all four connections across both attempts were available to it.
         self::assertLessThanOrEqual(4, $connections);

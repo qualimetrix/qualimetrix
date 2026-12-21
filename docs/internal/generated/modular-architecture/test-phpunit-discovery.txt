@@ -11543,6 +11543,11 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itPublishesTheActualMeasurementOnEachInvocation"custom formula"
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itPublishesTheActualMeasurementOnEachInvocation"mixed"
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itRequiresMeasurementBeforePreflight
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itDropsRejectedSurvivorsBeforeCapturingTheirReplacement#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itDropsRejectedSurvivorsBeforeCapturingTheirReplacement#1
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itKeepsLateFailuresEvenWhenCoverageMasksThem#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itKeepsLateFailuresEvenWhenCoverageMasksThem#1
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itWithholdsInconsistentEvidenceWithoutLosingCoverage
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionObservationTest::itFoldsWorkerMatchesWithAndWithoutOrderedObservations
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionObservationTest::itKeepsTheOriginalRosterAndGitMatchesAcrossCollectionModes
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itJudgesADeadSelectorWhileRemovedPhpClosesNamespaceClaims

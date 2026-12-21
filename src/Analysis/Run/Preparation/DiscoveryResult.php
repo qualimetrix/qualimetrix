@@ -7,10 +7,12 @@ namespace Qualimetrix\Analysis\Run\Preparation;
 use LogicException;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingFailureKind;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement;
+use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisCoverage;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailure;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailureKind;
 use Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles;
+use Qualimetrix\Analysis\Run\Contract\Discovery\SkippedEntry;
 use Qualimetrix\Core\Path\RelativePath;
 
 /** The path and scope facts established by one discovery pass. */
@@ -28,6 +30,29 @@ final readonly class DiscoveryResult
         public array $skippedFailures,
         public DiscoveredProjectFiles $discoveredFiles,
     ) {}
+
+    /**
+     * @param list<RelativePath> $eligiblePaths
+     * @param array<string, RelativePath> $publishedByInput
+     */
+    public static function fromDiscovery(
+        RunConfiguration $configuration,
+        ProjectScopeMeasurement $measuredScope,
+        DiscoveredProjectFiles $discoveredFiles,
+        array $eligiblePaths,
+        array $publishedByInput,
+    ): self {
+        $skipped = array_map(
+            static fn(SkippedEntry $skip): AnalysisFailure => new AnalysisFailure(
+                $skip->relativeTo($configuration->projectRoot),
+                $skip->reason,
+                $skip->detail,
+            ),
+            $discoveredFiles->skippedEntries,
+        );
+
+        return new self($measuredScope, $eligiblePaths, $publishedByInput, $skipped, $discoveredFiles);
+    }
 
     /**
      * @param list<RelativePath> $analyzedFiles
