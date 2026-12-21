@@ -210,6 +210,24 @@ final class PreparedSelectionTest extends TestCase
     }
 
     #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itRefusesTheOtherPolicyEvenForAnOrdinaryFile(bool $include): void
+    {
+        $run = $this->configure(include: $include);
+        [$prepared, $scope] = $this->preparation->prepare($run, shouldObserveSources: true);
+        $collection = $prepared->observations?->collection;
+        self::assertNotNull($collection);
+        self::assertFalse($collection->outcomes[0]->proof?->generated);
+        $pair = $this->files->discoverObserved($run);
+        $result = DiscoveryResult::fromDiscovery($run, $scope, $pair->files, [$collection->outcomes[0]->slot->publishedPath], []);
+        $other = $include ? GeneratedFilePolicy::Exclude : GeneratedFilePolicy::Include;
+        $refused = PreparedSelection::reconcile($other, $pair->evidence, $result, $collection, null);
+        self::assertSame('inconsistent-collection', $refused->problem);
+        self::assertSame($pair->evidence->candidates, $refused->candidates);
+    }
+
+    #[Test]
     public function itCompactsOnlyACompleteMatchingRoster(): void
     {
         file_put_contents($this->dir . '/src/B.php', '<?php class B {}');

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Run\Integration;
 
+use Closure;
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\CircularDependency\Contract\CircularDependencyPreparationInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
@@ -51,6 +53,61 @@ use WeakReference;
 #[CoversClass(RunPreparation::class)]
 final class DeclarationPopulationTest extends TestCase
 {
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itPreservesMovementReplayAcrossGeneratedTransitions(bool $include): void
+    {
+        $directory = sys_get_temp_dir() . '/qmx-replay-' . bin2hex(random_bytes(8));
+        mkdir($directory);
+        try {
+            $plain = '<?php class A {}';
+            $generated = "<?php\n// @generated\nclass G {}";
+            $previous = ['A.php' => $generated, 'G.php' => $plain];
+            $version = static fn(string $bytes): BlobVersion => new BlobVersion(hash('sha256', 'blob ' . \strlen($bytes) . "\0" . $bytes));
+            $versions = $changes = [];
+            foreach (['A.php' => $plain, 'G.php' => $generated] as $name => $bytes) {
+                file_put_contents($directory . '/' . $name, $bytes);
+                $path = RelativePath::fromString($name);
+                $versions[$name] = $version($bytes);
+                $changes[] = new SourceChange(new SourceSide($path, $version($previous[$name]), true), new SourceSide($path, $versions[$name], true), false);
+            }
+            $root = AbsolutePath::fromString($directory)->canonicalize();
+            $fixture = PreparedAnalysis::start($root, [$root], [
+                'include_generated' => $include,
+                'only_rules' => ['architecture.layer-violation'],
+                'architecture' => ['layers' => [['name' => 'all', 'patterns' => ['**']]]],
+            ]);
+            $preparation = $fixture->container()->get(RunPreparation::class);
+            self::assertInstanceOf(RunPreparation::class, $preparation);
+            $source = $this->createMock(BaseSourceInterface::class);
+            $source->expects(self::exactly(2))->method('read')->willReturnCallback(static function (array $requested, Closure $accept) use ($previous): void {
+                foreach (array_keys($requested) as $name) {
+                    $accept($name, $previous[$name]);
+                }
+            });
+            $request = new MovementRequest(MovementSelection::Both, $source, $changes);
+            $run = $fixture->prepared()->runConfiguration->withSourceVersions($versions);
+            [$ordinary] = $preparation->prepare($run, movement: $request);
+            [$observed] = $preparation->prepare($run, movement: $request, shouldObserveSources: true);
+            self::assertSame([], $observed->sourceEvidence['movement']?->status->reasons);
+            self::assertEquals($ordinary->sourceEvidence, $observed->sourceEvidence);
+            self::assertEquals($ordinary->coverage, $observed->coverage);
+            self::assertEquals($ordinary->ruleExecution->published, $observed->ruleExecution->published);
+            $selection = $observed->observations?->selection;
+            self::assertNotNull($selection);
+            self::assertNull($selection->problem);
+            self::assertSame($include ? [0, 1] : [0], array_values(array_filter($selection->candidates, 'is_int')));
+        } finally {
+            if (isset($fixture)) {
+                $fixture->close();
+            }
+            unlink($directory . '/A.php');
+            unlink($directory . '/G.php');
+            rmdir($directory);
+        }
+    }
+
     #[Test]
     public function itClosesTheInstallAfterMaskFailureAndSkipsTheMaskForAnEmptyDelta(): void
     {

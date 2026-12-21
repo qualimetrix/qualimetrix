@@ -11577,6 +11577,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.new-declaration"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.unassigned-class"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesCollectionModeAndInlineEvidenceAcrossWorkerRetries
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesMovementReplayAcrossGeneratedTransitions#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesMovementReplayAcrossGeneratedTransitions#1
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itReleasesTheRejectedMeasurementBeforeCollectingSurvivors
  - Qualimetrix\Tests\Analysis\Run\Integration\DirectiveAuditPipelineTest::itMergesRefusedSitesOnceWithMeasuredVerdicts
  - Qualimetrix\Tests\Analysis\Run\Integration\DirectiveAuditPipelineTest::itReportsWhatTheRunMeasuredAlongsideTheVerdicts
@@ -11699,6 +11701,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itKeepsRawVerdictsBesideTheInstalledWriterJudgement
  - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itPreservesRawJudgementWhenMeasurementWithdrawsIt
  - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itRefusesReboundNamedRootsAndNarrowedInventories
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itRefusesTheOtherPolicyEvenForAnOrdinaryFile#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itRefusesTheOtherPolicyEvenForAnOrdinaryFile#1
  - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itUsesOrdinaryDiscoveryOnceWhenObservationIsUnsupported
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionObservationTest::itRechecksWorkerProofAfterDeserialization
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionObservationTest::itRejectsAnEntireRosterOnAnyMissingOrForeignResult
