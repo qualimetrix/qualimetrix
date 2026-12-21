@@ -514,6 +514,7 @@ PHP);
             'Lib\ParentType' => new ExternalSupertypes(true, 'Lib\ParentType', ClassType::Class_, null, [], ['Lib\T'], false, true, null),
             'Lib\T' => self::externalFacts('Lib\T', ClassType::Trait_),
         ]);
+        $ordinary = null;
         foreach (['ordinary', 'lookup', 'warm'] as $mode) {
             $factory = new ClassContextFactory();
             $factory->bindExternalSupertypeSource($source);
@@ -531,6 +532,11 @@ PHP);
             }
             self::assertNull($registry->resolveLayer($child));
             $answer = LayerExplanation::forLayer($registry, 0, 'App\ChildType');
+            if ($mode === 'ordinary') {
+                $ordinary = $answer;
+            } elseif ($mode === 'lookup') {
+                self::assertEquals($ordinary, $answer);
+            }
             self::assertSame($mode !== 'warm', $answer->context->implicitStringableKnown);
             self::assertSame($mode === 'warm', $answer->membership->undecided);
             self::assertSame($mode === 'warm' ? ['test'] : [], $registry->undecidedLayers($child));

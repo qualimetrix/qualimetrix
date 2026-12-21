@@ -182,10 +182,17 @@ final class LayerCriteriaMatcher
      */
     public static function excludeOutcome(ClassContext $context, ExcludeSpec $exclude, array $patterns): CriterionOutcome
     {
+        return self::evaluateExclusion($context, $exclude, $patterns)->outcome($exclude->mode);
+    }
+
+    /** @param list<string> $patterns */
+    public static function evaluateExclusion(ClassContext $context, ExcludeSpec $exclude, array $patterns): CriteriaEvaluation
+    {
         if (\count($patterns) !== \count($exclude->patterns)) {
             throw new LogicException('Exclusion substitution must preserve every pattern.');
         }
-        $evaluation = self::evaluate(
+
+        return self::evaluate(
             $context,
             $patterns,
             $exclude->suffix,
@@ -194,8 +201,6 @@ final class LayerCriteriaMatcher
             $exclude->implements,
             $exclude->extends,
         );
-
-        return $evaluation->outcome($exclude->mode);
     }
 
     /**

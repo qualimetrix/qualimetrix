@@ -8,6 +8,7 @@ use Generator;
 use LogicException;
 use OutOfBoundsException;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\CriteriaEvaluation;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CriterionOutcome;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerCriteriaMatcher;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
@@ -18,6 +19,8 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipResult;
 final readonly class LayerExplanation
 {
     public MembershipResult $membership;
+    public CriteriaEvaluation $positiveCriteria;
+    public ?CriteriaEvaluation $exclusionCriteria;
     public CriterionOutcome $positive;
     public ?CriterionOutcome $exclusion;
     public bool $exclusionApplied;
@@ -27,10 +30,12 @@ final readonly class LayerExplanation
     {
         $this->membership = $layer->matches($context);
         $spec = $layer->membership;
-        $this->positive = LayerCriteriaMatcher::evaluateMembership($context, $spec)->outcome($spec->mode);
+        $this->positiveCriteria = LayerCriteriaMatcher::evaluateMembership($context, $spec);
+        $this->positive = $this->positiveCriteria->outcome($spec->mode);
         $exclude = $spec->exclude;
-        $this->exclusion = $exclude === null ? null : LayerCriteriaMatcher::excludeOutcome($context, $exclude, $exclude->patterns);
-        $this->exclusionApplied = $exclude !== null && $this->positive === CriterionOutcome::Matches;
+        $this->exclusionCriteria = $exclude === null ? null : LayerCriteriaMatcher::evaluateExclusion($context, $exclude, $exclude->patterns);
+        $this->exclusion = $exclude === null ? null : $this->exclusionCriteria?->outcome($exclude->mode);
+        $this->exclusionApplied = $exclude !== null && ($this->membership->matched || $this->membership->isExcluded());
         $this->exposed = $layer->exposesClass($context->fqn);
     }
 

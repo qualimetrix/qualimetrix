@@ -651,6 +651,8 @@ existing explanation retains the immutable layer and context it inspected.
 
 The explanation preserves the runtime membership decision and separately reports
 the positive and exclusion outcomes, including an exclusion skipped at runtime.
+Both evaluations retain the first hit per kind and the undecidable kinds even
+when the final membership result carries no matching criteria.
 `LayerCriteriaMatcher` counts nonempty kinds during evaluation, including definite
 misses. `CriteriaEvaluation` uses that count to combine them under the selected
 mode. `CriterionAlternatives` evaluates each resolved value in isolation in the

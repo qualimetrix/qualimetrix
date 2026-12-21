@@ -46,6 +46,10 @@ final class LayerExplanationTest extends TestCase
         ), exposedPatterns: ['App', 'Other', 'App']);
         $why = self::explain($layer);
         self::assertTrue($why->membership->isExcluded());
+        self::assertSame([], $why->membership->matchedCriteria);
+        self::assertSame(['App', 'Service'], array_column($why->positiveCriteria->matched, 'value'));
+        self::assertNotNull($why->exclusionCriteria);
+        self::assertSame(['App'], array_column($why->exclusionCriteria->matched, 'value'));
         self::assertTrue($why->exclusionApplied);
         self::assertSame(CriterionOutcome::Matches, $why->positive);
         self::assertSame(CriterionOutcome::Matches, $why->exclusion);
@@ -69,6 +73,7 @@ final class LayerExplanationTest extends TestCase
             exclude: $exclude,
         )), false);
         self::assertSame(CriterionOutcome::Undecidable, $unknown->positive);
+        self::assertSame([MatchedCriterionKind::Extends], $unknown->positiveCriteria->undecidable);
         self::assertTrue($unknown->membership->undecided);
         self::assertSame(CriterionOutcome::Matches, $unknown->exclusion);
         self::assertFalse($unknown->exclusionApplied);
@@ -82,6 +87,11 @@ final class LayerExplanationTest extends TestCase
         self::assertTrue($doubt->membership->matched);
         self::assertTrue($doubt->membership->undecided);
         self::assertSame(CriterionOutcome::Undecidable, $doubt->exclusion);
+        self::assertSame([MatchedCriterionKind::Attribute], $doubt->exclusionCriteria?->undecidable);
+        $allowed = self::explain(new LayerDefinition('app', new MembershipSpec(['App'], exclude: new ExcludeSpec(patterns: ['Other']))));
+        self::assertTrue($allowed->membership->matched);
+        self::assertTrue($allowed->exclusionApplied);
+        self::assertSame(CriterionOutcome::DoesNotMatch, $allowed->exclusion);
     }
 
     #[Test]
@@ -111,11 +121,14 @@ final class LayerExplanationTest extends TestCase
                             $answers = array_values(array_filter($rows, static fn(array $row): bool => $row['kind'] === $kind));
                             self::assertSame($lists[$index], array_column($answers, 'value'));
                             $outcomes = array_column($answers, 'outcome');
-                            if ($complete && ($kind === MatchedCriterionKind::Implements || $kind === MatchedCriterionKind::Extends)) {
-                                $miss = CriterionOutcome::DoesNotMatch;
+                            if (\in_array($kind, [MatchedCriterionKind::MemberAttribute, MatchedCriterionKind::Implements, MatchedCriterionKind::Extends], true)) {
+                                $miss = $complete ? CriterionOutcome::DoesNotMatch : CriterionOutcome::Undecidable;
                                 $known = $hits[$index] === 'Absent' ? $miss : CriterionOutcome::Matches;
-                                $doubt = CriterionOutcome::Undecidable;
-                                self::assertSame($first ? [$known, $miss, $known, $doubt] : [$miss, $known, $known, $doubt], $outcomes);
+                                $expected = $first ? [$known, $miss, $known] : [$miss, $known, $known];
+                                if ($kind !== MatchedCriterionKind::MemberAttribute) {
+                                    $expected[] = CriterionOutcome::Undecidable;
+                                }
+                                self::assertSame($expected, $outcomes);
                             }
                             $hit = array_search(CriterionOutcome::Matches, $outcomes, true);
                             $match = array_find($aggregate->matched, static fn($match): bool => $match->kind === $kind);
@@ -171,6 +184,8 @@ final class LayerExplanationTest extends TestCase
         $why = LayerExplanation::forLayer($registry, 0, self::NAME);
         self::assertSame($calls, $source->calls());
         self::assertNull($why->exclusion);
+        self::assertNull($why->exclusionCriteria);
+        self::assertFalse($why->exclusionApplied);
         self::assertTrue($why->exposed);
         $registry->bindGraph(AdjacencyGraphBuilder::empty(), [$class]);
         self::assertNull($registry->contextFactory()->cachedObserved(self::NAME));

@@ -492,6 +492,9 @@ final class UndecidableMembershipTest extends TestCase
             $partial = LayerCriteriaMatcher::evaluate($unknown, ...$hits);
             self::assertSame(($mask & 60) === 0 ? $hit : $doubt, $partial->outcome(MatchMode::All));
             self::assertSame(($mask & 3) !== 0 ? $hit : ($mask === 0 ? $miss : $doubt), $partial->outcome(MatchMode::Any));
+            $mixed = LayerCriteriaMatcher::evaluate($unknown, ...$misses);
+            self::assertSame(($mask & 3) !== 0 ? $miss : ($mask === 0 ? $hit : $doubt), $mixed->outcome(MatchMode::All));
+            self::assertSame(($mask & 60) === 0 ? $miss : $doubt, $mixed->outcome(MatchMode::Any));
         }
     }
 
