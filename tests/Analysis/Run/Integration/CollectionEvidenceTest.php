@@ -17,12 +17,21 @@ use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingFailureKind;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceSlot;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailureKind;
+use Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles;
+use Qualimetrix\Analysis\Run\Discovery\ScopeFacts;
+use Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection;
 use Qualimetrix\Analysis\Run\Preparation\CollectionAttempts;
 use Qualimetrix\Analysis\Run\Preparation\CollectionEvidence;
 use Qualimetrix\Analysis\Run\Preparation\DiscoveryResult;
 use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
 use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Core\Path\RelativePath;
+use Qualimetrix\Core\Symbol\DeclarationOrdinal;
+use Qualimetrix\Core\Symbol\DeclarationPath;
+use Qualimetrix\Core\Symbol\SymbolPath;
+use Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitCompositionFailure;
 use Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis;
+use SplFileInfo;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\Filesystem\Filesystem;
 use WeakReference;
@@ -65,6 +74,87 @@ final class CollectionEvidenceTest extends TestCase
             $this->fixture->close();
         }
         (new Filesystem())->remove($this->directory);
+    }
+
+    #[Test]
+    public function itRequiresOriginalDiscoveryNamesAndOneResultPerAttempt(): void
+    {
+        $absolute = $this->directory . '/A.php';
+        file_put_contents($absolute, '<?php class A {}');
+        $configuration = $this->fixture->prepared()->runConfiguration;
+        $phase = null;
+        $this->probe->after = static function (CollectionPhaseOutput $output) use (&$phase): CollectionPhaseOutput {
+            return $phase = $output;
+        };
+        $this->preparation->prepare($configuration, shouldObserveSources: true);
+        self::assertInstanceOf(CollectionPhaseOutput::class, $phase);
+        $path = RelativePath::fromString('A.php');
+        $tracker = static function (string ...$names) use ($absolute, $configuration, $path): CollectionAttempts {
+            $files = new DiscoveredProjectFiles(
+                array_map(static fn(string $name): SplFileInfo => new SplFileInfo($name), array_values($names)),
+                [],
+                [],
+                [],
+                [],
+                new ScopeFacts([], [], [], false),
+                CandidateSelection::unavailable(\count($names)),
+            );
+
+            return new CollectionAttempts(new DiscoveryResult(
+                $configuration->projectScope,
+                array_fill(0, \count($names), $path),
+                [$absolute => $path],
+                [],
+                $files,
+            ));
+        };
+        $control = $tracker($absolute);
+        $control->record($phase);
+        self::assertTrue($control->finish([])?->hasCompleteProof());
+        self::assertNull($control->finish([]));
+        foreach ([$tracker('A.php'), $tracker('./A.php'), $tracker($absolute, $absolute)] as $invalid) {
+            $invalid->record($phase);
+            self::assertNull($invalid->finish([]));
+        }
+        $early = $tracker($absolute);
+        self::assertNull($early->finish([]));
+        $double = $tracker($absolute);
+        $double->record($phase);
+        $double->record($phase);
+        self::assertNull($double->finish([]));
+        $missing = $tracker($absolute);
+        $missing->reject('A.php');
+        $missing->record($phase);
+        self::assertNull($missing->finish([]));
+        file_put_contents($absolute, '<?php function (');
+        $this->preparation->prepare($configuration, shouldObserveSources: true);
+        self::assertSame(1, $phase->filesSkipped);
+        $failed = $tracker($absolute);
+        $failed->record($phase);
+        $failed->reject('A.php');
+        $failed->record((new CollectionPhaseOutput([], [], []))->withObservations([]));
+        self::assertNull($failed->finish([]));
+    }
+
+    #[Test]
+    public function itCannotRecoverEvidenceAfterAnAttemptFailsBeforeDelivery(): void
+    {
+        file_put_contents($this->directory . '/A.php', '<?php trait T {} enum A { use T { x as y; } }');
+        file_put_contents($this->directory . '/B.php', '<?php class B {}');
+        file_put_contents($this->directory . '/C.php', '<?php class C {}');
+        $this->probe->before = static function (int $count): void {
+            if ($count === 2) {
+                throw new TraitCompositionFailure('interrupted', DeclarationPath::of(
+                    SymbolPath::forClass('', 'B'),
+                    RelativePath::fromString('B.php'),
+                    DeclarationOrdinal::fromRank(0),
+                ));
+            }
+        };
+        [$run] = $this->preparation->prepare($this->fixture->prepared()->runConfiguration, shouldObserveSources: true);
+        self::assertNull($run->collectionEvidence);
+        self::assertSame(['A: Unknown trait alias method x', 'B: interrupted'], array_column($run->coverage->failures, 'message'));
+        self::assertEquals([RelativePath::fromString('C.php')], $run->coverage->analyzedFiles);
     }
 
     #[Test]

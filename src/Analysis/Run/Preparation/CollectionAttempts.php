@@ -23,10 +23,18 @@ final class CollectionAttempts
 
     public function __construct(DiscoveryResult $discovery)
     {
-        foreach ($discovery->publishedByInput as $input => $path) {
+        foreach ($discovery->discoveredFiles->eligibleFiles as $index => $file) {
+            $input = $file->getPathname();
+            $path = $discovery->publishedByInput[$input] ?? null;
+            if ($path === null || !isset($discovery->eligiblePaths[$index]) || !$path->equals($discovery->eligiblePaths[$index])) {
+                $this->valid = false;
+
+                return;
+            }
             $this->inputs[$path->value()] = $input;
         }
-        $this->valid = \count($this->inputs) === \count($discovery->eligiblePaths);
+        $count = \count($this->inputs);
+        $this->valid = $count === \count($discovery->eligiblePaths) && $count === \count($discovery->publishedByInput);
     }
 
     public function record(CollectionPhaseOutput $output): void

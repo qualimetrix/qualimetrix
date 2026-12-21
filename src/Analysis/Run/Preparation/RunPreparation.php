@@ -114,6 +114,9 @@ final class RunPreparation
             );
 
             $evidence = $attempts?->finish($inspection['failures']);
+            if ($shouldObserveSources) {
+                $this->logger->debug('Collection evidence reconciliation completed', ['roster_verified' => $evidence !== null]);
+            }
             unset($attempts);
             $coverage = $discovery->coverage(
                 analyzedFiles: $collection->sourceOutcomes['files'],

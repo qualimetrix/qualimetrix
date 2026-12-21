@@ -32,7 +32,8 @@ by other participants. Missing proof cannot establish freshness.
 Run owns three finite warning limits until a full `src/` measurement
 without the baseline clears each one:
 
-- `Run\Contract\Collection` distance 0.538084: the request, slot, binding,
+- `Run\Contract\Collection` distance initially 0.538084 (see [ADR 0158](0158-collection-evidence-across-retries.md)
+  for the current limit): the request, slot, binding,
   proof and outcome are concrete values shared across worker transport and
   registration. The namespace also enforces terminal states and validates
   declaration rosters. It is not exclusively a value vocabulary: keep
