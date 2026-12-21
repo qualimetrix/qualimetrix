@@ -9352,17 +9352,21 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itBuildsAMinimalContextForANamespacePathEvenWithABoundGraph
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itBuildsAMinimalContextWithoutABoundGraph
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itCollectsDirectAttributesInterfacesAndParentFromTheGraph
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itComparesIsolatesByKeyWhenTheMetricSpellingWinnerMovesToTheEnd
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itCompletesAllObservedNamesAfterExpansionWithoutWarmingTheAcceptedBinding
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itCountsAnUnreadInterfaceAnInterfaceExtendsAndSaysWhereItStopped
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itCountsEveryInterfaceUpAChainTheProjectWrites
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itCountsTheInterfacesAnInterfaceExtendsAmongItsInterfaces
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itCutsEachExternalInheritanceBranchAtTheDepthLimit
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itDeduplicatesRepeatedAttributeAndRelationEdges
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itDerivesImplicitStringableFromDeclarationsTraitsParentsAndInterfaces
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itDetectsAnswersChangedByEarlyDiagnosticReads
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itDoesNotTreatACompleteBuiltinParentAsAnImplicitStringableDoubt
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itDoesNotTreatReadableExternalSupertypesAsAnAnalysedDeclarationHeader
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itDoesNotWarmAnExternalParentDuringAColdContextLookup
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itDropsExternalFactsWhenANewRunIsBound
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itExcludesAnonymousMemberAttributesExtractedFromSource
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itFollowsTheLiveEndpointOrderEvenWhenAnExternalParentIsUsedFirst
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itIgnoresDependencyTypesOtherThanExtendsImplementsAndAttribute
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itIncludesInterfacesInheritedFromAParentClass
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itKeepsAClassAndTheNamespaceOfItsOwnNameApart
@@ -9375,6 +9379,9 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itPlacesImplicitStringableByTheExternalDeclarationKind
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itReadsDirectSelfInheritanceAsABoundedDeclarationFactWithoutCoupling
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itReadsOnlyCachedContextsWithTheExactObservedName
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itRejectsSubstitutedKeysUnbackedFactsAndReorderedAnswers
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itReplaysWithAClosedInstallAndRefusesAnOmittedParent
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itRequiresExactGraphAndNameCoverageEvenForColdBindings
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itResetsCachedContextsWhenTheGraphIsRebound
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itSuggestsDocumentedPrefixesWithoutChangingClassSpellingOrAncestry
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itSwitchesBackToAMinimalContextWhenTheGraphIsUnbound

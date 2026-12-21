@@ -31,9 +31,9 @@ External owners use only the contracts in `Contract/`:
 - `UnassignedClassLayerRequirementInterface` judges completed Finding options and
   enablement before Console discovers files. Its implementation and mode semantics
   stay in `UnassignedClass/`.
-- `UnmatchedTypeWarningInterface` answers Run's post-execution query with one
-  nullable explanation when authored layer types could not be judged. Run asks
-  only after final publication selects the exact unmatched-type project channel.
+- `UnmatchedTypeWarningInterface` explains when authored layer types could not
+  be judged. If publication selects the exact unmatched-type project channel,
+  Run asks before rule execution and logs any warning after execution.
 - `ShadowExemption` names established first-match exemptions for inspection.
 - `LayerAssignmentInspectorInterface::hasDeclaredLayers()` reads configured
   entries even if preparation is disabled or templates expand to no layers.
@@ -165,6 +165,7 @@ Architecture/
 │   │   ├── Ancestry.php
 │   │   ├── ClassContext.php
 │   │   ├── ClassContextFactory.php
+│   │   ├── ContextCoverage.php
 │   │   ├── DeclarationRelationIndex.php
 │   │   ├── DeclarationRelations.php
 │   │   ├── ImplicitStringability.php
@@ -648,6 +649,28 @@ context. `ClassContextFactory::cachedObserved()` rejects invalid spellings and
 returns null for a cold entry. Resolving a cold class here could change later
 ancestry and implicit `Stringable` answers. Rebinding clears the cache; an
 existing explanation retains the immutable layer and context it inspected.
+
+`ViewBinding::bindForAssignments()` builds an independent reference. After
+template expansion it visits the source and target of each ordinary edge in
+order, then completes the remaining names in first identity order, using the
+winning observed spelling as the cache key even for builtins. With no views,
+skip completion and comparison. Discard the private binding on failure.
+
+`coversResolved()` uses `ContextCoverage` to compare all previously resolved contexts on the same graph
+without warming either factory. Compare after the last live consumer and retire
+the binding before another lookup. Diagnostics can change external facts before
+the edge walk; a spelling winner change can also reorder the metric class walk.
+The reference has no caller-supplied schedule. A disagreement rules out using
+it for the run. Agreement alone proves neither external provenance nor parity
+of the policy, expansion or run configuration. Ordinary checks use `bind()`.
+
+Only `bindForAssignments()` may complete a fresh binding. Never complete the
+accepted factory: even a failed attempt can change subsequent lookups. Before
+integrating a writer, verify exclusive handoff after diagnostics and reuse
+exact external answers within the same install generation and attempt. A full
+second read parsed 1,168 files again on a 4,710-file sample. Budget both edge
+visits and retained ancestry: 5,000 classes with 32 interfaces each exceeded
+the 100 ms and 16 MiB investigation thresholds even with saved answers.
 
 The explanation preserves the runtime membership decision and separately reports
 the positive and exclusion outcomes, including an exclusion skipped at runtime.

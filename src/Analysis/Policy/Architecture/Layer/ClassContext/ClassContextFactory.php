@@ -89,6 +89,30 @@ final class ClassContextFactory
         return $this->contextCache[SymbolPath::fromClassFqn($observedFqn)->toCanonical()] ?? null;
     }
 
+    /** Only for a fresh assignment binding, after template observation. */
+    public function completeObserved(): void
+    {
+        $graph = $this->graph ?? throw new LogicException('Context completion requires a bound graph.');
+        $spellings = $this->nameSpellings;
+        \assert($spellings !== null);
+
+        // The first use of an external parent can affect later Stringable answers.
+        foreach ($spellings->assignmentPaths($graph) as $path) {
+            $this->build($path);
+        }
+        if (!(new ContextCoverage($spellings, $this->contextCache))->isComplete()) {
+            throw new LogicException('Assignment contexts do not cover exactly the observed names.');
+        }
+    }
+
+    /** Compare only the answers already used by the accepted run, without warming either side. */
+    public function coversResolved(self $accepted): bool
+    {
+        return $this->graph === $accepted->graph
+            && (new ContextCoverage($this->nameSpellings, $this->contextCache))
+                ->covers(new ContextCoverage($accepted->nameSpellings, $accepted->contextCache));
+    }
+
     public function build(SymbolPath $class): ClassContext
     {
         $fqn = self::fqnFor($class);

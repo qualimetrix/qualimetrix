@@ -20,6 +20,26 @@ final readonly class ViewBinding
     ) {}
 
     /**
+     * Independent reference calculation. Discard the binding on any failure.
+     *
+     * @param iterable<SymbolPath> $classUniverse
+     *
+     * @return array{ClassSet, ViewSet, array<string, true>}
+     */
+    public function bindForAssignments(
+        DependencyGraphInterface $graph,
+        iterable $classUniverse,
+        ?ExternalSupertypeSourceInterface $install,
+    ): array {
+        $binding = $this->bind($graph, $classUniverse, $install);
+        if ($binding[1]->all() !== []) {
+            $binding[0]->contextFactory->completeObserved();
+        }
+
+        return $binding;
+    }
+
+    /**
      * @param iterable<SymbolPath> $classUniverse
      *
      * @return array{ClassSet, ViewSet, array<string, true>}

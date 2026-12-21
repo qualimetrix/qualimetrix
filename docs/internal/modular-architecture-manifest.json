@@ -15836,6 +15836,13 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\ClassContext\\ContextCoverage": {
+      "path": "src/Analysis/Policy/Architecture/Layer/ClassContext/ContextCoverage.php",
+      "kind": "class",
+      "owner": "Analysis.Policy.Architecture",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\ClassContext\\DeclarationRelationIndex": {
       "path": "src/Analysis/Policy/Architecture/Layer/ClassContext/DeclarationRelationIndex.php",
       "kind": "class",

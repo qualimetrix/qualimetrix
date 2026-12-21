@@ -8,11 +8,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterf
 use Qualimetrix\Core\Symbol\ClassNameSpelling;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
-/**
- * Canonical observed spelling for each PHP class-name identity in one run.
- *
- * @qmx-threshold health.cohesion 40.0 -- Independent immutable observations or stateless declaration operations intentionally have no shared instance-field graph; this finite class boundary keeps a further cohesion loss visible.
- */
+/** Canonical observed spelling for each PHP class-name identity in one run. */
 final readonly class NameSpellingIndex
 {
     /** @var array<string, string> folded identity => spelling */
@@ -88,6 +84,45 @@ final readonly class NameSpellingIndex
         }
 
         return $spellings;
+    }
+
+    /** @return list<string> Winning spellings in first identity encounter order. */
+    public function observedNames(): array
+    {
+        return array_values($this->spellings);
+    }
+
+    /**
+     * Visit each exact endpoint once, then the remaining observed spellings.
+     * Deduplicate before building escaped cache keys, without folding case.
+     *
+     * @return iterable<SymbolPath>
+     */
+    public function assignmentPaths(DependencyGraphInterface $graph): iterable
+    {
+        $seen = [];
+        foreach ($graph->getAllDependencies() as $dependency) {
+            foreach ([$dependency->sourceLogical(), $dependency->targetLogical()] as $path) {
+                if (!isset($seen[$path->namespace][$path->type])) {
+                    $seen[$path->namespace][$path->type] = true;
+                    yield $path;
+                }
+            }
+        }
+        foreach ($this->spellings as $name) {
+            $path = SymbolPath::fromClassFqn($name);
+            if (!isset($seen[$path->namespace][$path->type])) {
+                yield $path;
+            }
+        }
+    }
+
+    /** @return iterable<string> */
+    public function observedKeys(): iterable
+    {
+        foreach ($this->spellings as $name) {
+            yield SymbolPath::fromClassFqn($name)->toCanonical();
+        }
     }
 
     public function spellingOf(string $name): ?string

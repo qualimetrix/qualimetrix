@@ -21,12 +21,19 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraphBuilder;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyVisitor;
 use Qualimetrix\Analysis\Evidence\DependencyModel\UnplacedExternalClassSpelling;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
+use Qualimetrix\Analysis\Evidence\Measurement\Repository\InMemoryMetricRepository;
 use Qualimetrix\Analysis\Finding\Contract\Location;
+use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
+use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
+use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
+use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Ancestry;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ContextCoverage;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\DeclarationRelationIndex;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\DeclarationRelations;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ImplicitStringability;
@@ -36,6 +43,9 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\LayerExplanation;
+use Qualimetrix\Analysis\Policy\Architecture\Observation\EdgeEvidenceWalk;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\ClassType;
@@ -44,8 +54,10 @@ use Qualimetrix\Core\Symbol\DeclarationPath;
 use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory;
+use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
 
 #[CoversClass(ClassContextFactory::class)]
+#[CoversClass(ContextCoverage::class)]
 #[CoversClass(ClassContext::class)]
 #[CoversClass(DeclarationRelationIndex::class)]
 #[CoversClass(DeclarationRelations::class)]
@@ -53,9 +65,264 @@ use Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory;
 #[CoversClass(ImplicitStringability::class)]
 #[CoversClass(KnownTypes::class)]
 #[CoversClass(NameSpellingIndex::class)]
+#[CoversClass(ViewBinding::class)]
 final class ClassContextFactoryTest extends TestCase
 {
     private const bool INTERFACE_EXTENDS = true;
+
+    #[Test]
+    public function itComparesIsolatesByKeyWhenTheMetricSpellingWinnerMovesToTheEnd(): void
+    {
+        $lower = SymbolPath::fromClassFqn('App\alpha');
+        $a = SymbolPath::fromClassFqn('App\Alpha');
+        $b = SymbolPath::fromClassFqn('App\Beta');
+        $metrics = new InMemoryMetricRepository();
+        $declarations = [];
+        foreach ([$lower, $b, $a] as $symbol) {
+            $declarations[] = self::declaration($symbol, ClassType::Class_);
+            $metrics->add($symbol, new MetricBag(), null, null);
+        }
+        $graph = (new DependencyGraphBuilder(new UnplacedExternalClassSpelling()))->build([], $declarations)->graph;
+        $reference = new ClassContextFactory();
+        $reference->bindGraph($graph, [$a, $b]);
+        $reference->completeObserved();
+        $accepted = new ClassContextFactory();
+        $accepted->bindGraph($graph, [$a, $b]);
+        $names = [];
+        foreach ($metrics->allLogicalClasses() as $info) {
+            $names[] = $accepted->build($info->symbolPath)->fqn;
+        }
+        self::assertSame(['App\Beta', 'App\Alpha'], $names);
+        self::assertTrue($reference->coversResolved($accepted));
+        $accepted->build($lower);
+        self::assertFalse($reference->coversResolved($accepted));
+        $this->expectException(LogicException::class);
+        $accepted->completeObserved();
+    }
+
+    #[Test]
+    public function itRequiresExactGraphAndNameCoverageEvenForColdBindings(): void
+    {
+        $reference = new ClassContextFactory();
+        $accepted = new ClassContextFactory();
+        self::assertFalse($reference->coversResolved($accepted));
+        $graph = self::graphWith([]);
+        $a = SymbolPath::fromClassFqn('App\A');
+        $reference->bindGraph($graph, [$a]);
+        $accepted->bindGraph($graph, [$a]);
+        self::assertFalse($reference->coversResolved($accepted));
+        $reference->completeObserved();
+        self::assertTrue($reference->coversResolved($accepted));
+        self::assertNull($accepted->cachedObserved('App\A'));
+        $accepted->bindGraph(self::graphWith([]), [$a]);
+        self::assertFalse($reference->coversResolved($accepted));
+        $accepted->bindGraph($graph, []);
+        self::assertFalse($reference->coversResolved($accepted));
+        $reference->bindGraph(null);
+        $this->expectException(LogicException::class);
+        $reference->completeObserved();
+    }
+
+    #[Test]
+    public function itRejectsSubstitutedKeysUnbackedFactsAndReorderedAnswers(): void
+    {
+        $a = SymbolPath::fromClassFqn('App\A');
+        $index = new NameSpellingIndex(self::graphWith([]), [$a]);
+        $key = $a->toCanonical();
+        $context = new ClassContext('App\A', 'A', interfaces: ['I', 'J']);
+        $reference = new ContextCoverage($index, [$key => $context]);
+        self::assertTrue($reference->covers(new ContextCoverage($index, [$key => clone $context])));
+        self::assertFalse((new ContextCoverage($index, ['wrong' => $context]))->isComplete());
+        self::assertFalse((new ContextCoverage($index, [$key => new ClassContext('App\A', 'A', graphBacked: false)]))->isComplete());
+        self::assertFalse($reference->covers(new ContextCoverage($index, [$key => new ClassContext('App\A', 'A', interfaces: ['J', 'I'])])));
+    }
+
+    #[Test]
+    public function itReplaysWithAClosedInstallAndRefusesAnOmittedParent(): void
+    {
+        $a = SymbolPath::fromClassFqn('App\A');
+        $base = SymbolPath::fromClassFqn('Lib\Base');
+        $graph = self::graphWith([[$a, $base, DependencyType::Extends]], [self::declaration($a, ClassType::Class_)]);
+        $facts = [
+            'Lib\Base' => self::externalFacts('Lib\Base', ClassType::Class_, 'Lib\ParentType'),
+            'Lib\ParentType' => self::externalFacts('Lib\ParentType', ClassType::Class_),
+        ];
+        $source = new class ($facts) implements ExternalSupertypeSourceInterface {
+            public int $calls = 0;
+
+            /** @param array<string, ExternalSupertypes> $facts */
+            public function __construct(public array $facts) {}
+
+            public function isConfigured(): bool
+            {
+                ++$this->calls;
+
+                return true;
+            }
+
+            public function supertypesOf(string $fqcn): ExternalSupertypes
+            {
+                ++$this->calls;
+
+                return $this->facts[$fqcn] ?? throw new LogicException('Missing answer: ' . $fqcn);
+            }
+        };
+        $binding = new ViewBinding((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file([
+            'layers' => [['name' => 'api', 'extends' => ['Lib\ParentType']]],
+        ]))->views);
+        [$live] = $binding->bind($graph, [$a], self::externalSource($facts));
+        $live->contextFor($a);
+        [$reference] = $binding->bindForAssignments($graph, [$a], $source);
+        $calls = $source->calls;
+        self::assertTrue($reference->contextFactory->coversResolved($live->contextFactory));
+        self::assertSame($calls, $source->calls);
+        unset($source->facts['Lib\ParentType']);
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Missing answer: Lib\ParentType');
+        $binding->bindForAssignments($graph, [$a], $source);
+    }
+
+    #[Test]
+    public function itCompletesAllObservedNamesAfterExpansionWithoutWarmingTheAcceptedBinding(): void
+    {
+        $a = SymbolPath::fromClassFqn('App\Alpha');
+        $b = SymbolPath::fromClassFqn('App\Beta');
+        $doc = SymbolPath::fromClassFqn('Docs\Only');
+        $builtin = SymbolPath::fromClassFqn('countable');
+        $decl = [
+            self::declaration(SymbolPath::fromClassFqn('App\alpha'), ClassType::Class_),
+            self::declaration($b, ClassType::Class_),
+            self::declaration($a, ClassType::Class_),
+        ];
+        $deps = self::graphWith([[$a, $doc, DependencyType::Docblock], [$a, $builtin, DependencyType::Implements]])->getAllDependencies();
+        $graph = (new DependencyGraphBuilder(new UnplacedExternalClassSpelling()))->build(array_values($deps), $decl)->graph;
+        $configured = (new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file(['views' => [
+            'modules' => ['layers' => [['name' => 'module-{module}', 'patterns' => ['Missing\{module}\**']]]],
+            'roles' => ['layers' => [['name' => 'other', 'suffix' => ['Only']]]],
+        ]]))->views;
+        $binding = new ViewBinding($configured);
+        [$live] = $binding->bind($graph, [$a, $b], null);
+        $accepted = $live->contextFactory;
+        self::assertNotNull($accepted->cachedObserved('App\Alpha'));
+        self::assertNull($accepted->cachedObserved('Docs\Only'));
+        [$classes, $views, $provisional] = $binding->bindForAssignments($graph, (static function () use ($a, $b) {
+            yield $a;
+            yield $b;
+        })(), null);
+        $reference = $classes->contextFactory;
+        self::assertSame([$a, $b], $classes->classes());
+        self::assertSame([], $provisional);
+        self::assertSame(['module-{module}'], $views->get('modules')->emptyTemplateNames());
+        foreach ($views->all() as $view) {
+            self::assertSame($reference, $view->registry()->contextFactory());
+        }
+        self::assertSame(['App\Alpha', 'App\Beta', 'Docs\Only', 'countable'], (new NameSpellingIndex($graph, [$a, $b]))->observedNames());
+        self::assertSame('Countable', $reference->cachedObserved('countable')?->fqn);
+        self::assertSame('Docs\Only', $reference->cachedObserved('Docs\Only')?->fqn);
+        self::assertTrue($reference->coversResolved($accepted));
+        self::assertFalse($accepted->coversResolved($reference));
+        self::assertNull($accepted->cachedObserved('Docs\Only'));
+        self::assertNull($accepted->cachedObserved('countable'));
+        $unconfigured = $this->createMock(ExternalSupertypeSourceInterface::class);
+        $unconfigured->method('isConfigured')->willReturn(false);
+        $unconfigured->expects(self::never())->method('supertypesOf');
+        [$withoutInstall] = $binding->bindForAssignments($graph, [$a, $b], $unconfigured);
+        self::assertTrue($reference->coversResolved($withoutInstall->contextFactory));
+        [$none] = (new ViewBinding(new ViewSet([])))->bindForAssignments($graph, [$a, $b], null);
+        self::assertNull($none->contextFactory->cachedObserved('Docs\Only'));
+    }
+
+    #[Test]
+    public function itFollowsTheLiveEndpointOrderEvenWhenAnExternalParentIsUsedFirst(): void
+    {
+        $a = SymbolPath::fromClassFqn('App\A');
+        $b = SymbolPath::fromClassFqn('App\B');
+        $p = SymbolPath::fromClassFqn('Lib\P');
+        $decl = [self::declaration($a, ClassType::Class_, true), self::declaration($b, ClassType::Class_, true)];
+        $source = self::externalSource([
+            'Lib\P' => new ExternalSupertypes(true, 'Lib\P', ClassType::Class_, null, [], ['Lib\T'], false, true, null),
+            'Lib\T' => self::externalFacts('Lib\T', ClassType::Trait_),
+        ]);
+        $binding = new ViewBinding((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file([
+            'layers' => [['name' => 'stringable', 'extends' => ['\Stringable']]],
+        ]))->views);
+        $edges = [[$a, $p, DependencyType::Extends], [$b, $p, DependencyType::TypeHint]];
+        foreach ([$edges, array_reverse($edges)] as $order => $pair) {
+            foreach ([1, 2, 4] as $copies) {
+                $deps = self::graphWith([...array_fill(0, $copies, $pair[0]), $pair[1]])->getAllDependencies();
+                $graph = (new DependencyGraphBuilder(new UnplacedExternalClassSpelling()))->build(array_values($deps), $decl)->graph;
+                $paths = (new NameSpellingIndex($graph, [$a, $b]))->assignmentPaths($graph);
+                self::assertEquals($order === 0 ? [$a, $p, $b] : [$b, $p, $a], iterator_to_array($paths, false));
+                [$live, $views] = $binding->bind($graph, [$a, $b], $source);
+                (new EdgeEvidenceWalk($views, new AnalysisContext(new InMemoryMetricRepository(), $graph), []))->collect();
+                [$reference] = $binding->bindForAssignments($graph, [$a, $b], $source);
+                self::assertSame($order === 0 ? [] : ['stringable'], $views->get('default')->registry()->undecidedLayers($a));
+                self::assertTrue($reference->contextFactory->coversResolved($live->contextFactory));
+                [$early] = $binding->bind($graph, [$a, $b], $source);
+                $early->contextFor($p);
+                $early->contextFor($a);
+                self::assertSame($order === 1, $reference->contextFactory->coversResolved($early->contextFactory));
+            }
+        }
+
+        // Even a template with no witnesses resolves A before the first edge reaches P.
+        $templated = new ViewBinding((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file([
+            'layers' => [
+                ['name' => 'stringable', 'extends' => ['\Stringable']],
+                ['name' => 'module-{module}', 'patterns' => ['Missing\{module}\**']],
+            ],
+        ]))->views);
+        $reversed = self::graphWith(array_reverse($edges))->getAllDependencies();
+        $graph = (new DependencyGraphBuilder(new UnplacedExternalClassSpelling()))->build(array_values($reversed), $decl)->graph;
+        [$live, $views] = $templated->bind($graph, [$a, $b], $source);
+        (new EdgeEvidenceWalk($views, new AnalysisContext(new InMemoryMetricRepository(), $graph), []))->collect();
+        self::assertSame([], $views->get('default')->registry()->undecidedLayers($a));
+        [$reference] = $templated->bindForAssignments($graph, [$a, $b], $source);
+        self::assertTrue($reference->contextFactory->coversResolved($live->contextFactory));
+    }
+
+    #[Test]
+    public function itDetectsAnswersChangedByEarlyDiagnosticReads(): void
+    {
+        $a = SymbolPath::fromClassFqn('App\A');
+        $d = SymbolPath::fromClassFqn('Docs\Only');
+        $deps = self::graphWith([[$a, $d, DependencyType::Docblock]])->getAllDependencies();
+        $graph = (new DependencyGraphBuilder(new UnplacedExternalClassSpelling()))->build(array_values($deps), [self::declaration($a, ClassType::Class_)])->graph;
+        $policy = (new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file(['layers' => [
+            ['name' => 'api', 'implements' => ['Lib\I']],
+            ['name' => 'other', 'extends' => ['Lib\X']],
+        ]]));
+        foreach ([ClassType::Interface_, ClassType::Class_] as $type) {
+            $source = self::externalSource([
+                'Docs\Only' => self::externalFacts('Docs\Only', ClassType::Class_, null, ['Lib\X'], [], true),
+                'Lib\X' => self::externalFacts('Lib\X', $type, null, ['Lib\I']),
+                'Lib\I' => self::externalFacts('Lib\I', ClassType::Interface_),
+            ]);
+            [$reference] = (new ViewBinding($policy->views))->bindForAssignments($graph, [$a], $source);
+            foreach (['none', 'met', 'spelling', 'warning', 'late'] as $probe) {
+                $live = new ArchitecturePolicy(install: $source);
+                $live->replace($policy);
+                $live->prepare($graph, [$a]);
+                $views = $live->getPreparedConfiguration();
+                self::assertNotNull($views);
+                $registry = $views->get('default')->registry();
+                $accepted = $registry->contextFactory();
+                match ($probe) {
+                    'met' => $accepted->knownTypes()->met('Lib\X'),
+                    'spelling' => $accepted->knownTypes()->suggestedSpelling('Lib\X'),
+                    'warning' => $live->notJudgedWarning(new ProjectScopeJudgement()),
+                    default => null,
+                };
+                (new EdgeEvidenceWalk($views, new AnalysisContext(new InMemoryMetricRepository(), $graph), []))->collect();
+                if ($probe === 'late') {
+                    $live->notJudgedWarning(new ProjectScopeJudgement());
+                }
+                $early = $probe !== 'none' && $probe !== 'late';
+                self::assertSame($type === ClassType::Interface_ || $early ? 'api' : null, $registry->resolveLayer($d));
+                self::assertSame($type === ClassType::Interface_ || !$early, $reference->contextFactory->coversResolved($accepted));
+            }
+        }
+    }
 
     #[Test]
     public function itSuggestsDocumentedPrefixesWithoutChangingClassSpellingOrAncestry(): void
