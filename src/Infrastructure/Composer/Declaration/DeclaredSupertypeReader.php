@@ -19,6 +19,7 @@ use Qualimetrix\Core\Symbol\ClassNameSpelling;
 use Qualimetrix\Infrastructure\Composer\Comparison\ComparedInstall;
 use Qualimetrix\Infrastructure\Composer\ComposerAutoloadMap;
 use Throwable;
+use WeakReference;
 
 /**
  * Reads class-like facts from source files placed by the analysed Composer install.
@@ -49,20 +50,26 @@ final class DeclaredSupertypeReader implements ExternalSupertypeSourceInterface
         if ($limit < 1 || $this->journal !== null || $this->lookupDepth !== 0) {
             throw new LogicException('Declaration observation requires an idle reader and a positive limit.');
         }
-        $this->journal = new DeclarationJournal($this->map, $this->comparison, $limit);
+        $this->journal = new DeclarationJournal($this->map, $this->comparison, $limit, WeakReference::create($this));
     }
 
-    /** @return array{configured: bool, events: list<bool|DeclarationRead>}|null */
+    public function referenceSource(): ReferenceDeclarations
+    {
+        return new ReferenceDeclarations(WeakReference::create($this->journal ?? throw new DeclarationObservationUnavailable()));
+    }
+
+    /** @return array{configured: bool, events: list<bool|DeclarationRead>, referenceDemands: list<bool|string>}|null */
     public function finishObservation(): ?array
     {
         $result = $this->journal?->seal();
-        $this->discardObservation();
+        $this->journal = null;
 
         return $result;
     }
 
     public function discardObservation(): void
     {
+        $this->journal?->invalidate();
         $this->journal = null;
     }
 

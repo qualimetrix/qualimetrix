@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Composer\Declaration;
 
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Infrastructure\Composer\Comparison\ComparedInstall;
 use Qualimetrix\Infrastructure\Composer\ComposerAutoloadMap;
+use WeakReference;
 
 /** One ordinary interval. Repeated reads must agree, but never serve as a cache. */
 final class DeclarationJournal
@@ -19,16 +21,21 @@ final class DeclarationJournal
     /** @var list<bool|DeclarationRead> */
     private array $events = [];
 
+    /** @var list<bool|string> */
+    private array $referenceDemands = [];
+
     /** @var array<string, DeclarationRead> */
     private array $requests = [];
 
     /** @var array<string, DeclarationRead> */
     private array $sources = [];
 
+    /** @param WeakReference<ExternalSupertypeSourceInterface> $reader */
     public function __construct(
         private readonly ComposerAutoloadMap $map,
         private readonly ?ComparedInstall $comparison,
         private readonly int $limit,
+        private readonly WeakReference $reader,
     ) {
         $this->anchor = $map->anchor;
         $this->configured = $map->isConfigured();
@@ -38,7 +45,7 @@ final class DeclarationJournal
 
     public function enter(): bool
     {
-        if ($this->reading || \count($this->events) >= $this->limit || !$this->current()) {
+        if ($this->reading || $this->remaining() < 1 || !$this->current()) {
             $this->invalidate();
 
             return false;
@@ -57,6 +64,7 @@ final class DeclarationJournal
     public function invalidate(): void
     {
         $this->valid = false;
+        $this->referenceDemands = [];
         $this->events = $this->requests = $this->sources = [];
     }
 
@@ -104,10 +112,56 @@ final class DeclarationJournal
         return $previous === $event || $previous->agreesWith($event);
     }
 
-    /** @return array{configured: bool, events: list<bool|DeclarationRead>}|null */
+    private function remaining(): int
+    {
+        return $this->limit - \count($this->events) - \count($this->referenceDemands);
+    }
+
+    public function requireAvailable(int $cost = 0): void
+    {
+        if ($this->reading || !$this->current() || $this->reader->get() === null || $this->remaining() < $cost) {
+            $this->invalidate();
+
+            throw new DeclarationObservationUnavailable();
+        }
+    }
+
+    public function referenceConfigured(): bool
+    {
+        $this->requireAvailable(1);
+        $this->referenceDemands[] = $this->configured;
+
+        return $this->configured;
+    }
+
+    public function referenceRead(string $request): DeclarationRead
+    {
+        $known = $this->requests[$request] ?? null;
+        $this->requireAvailable($known === null ? 2 : 1);
+        $this->referenceDemands[] = $request;
+        if ($known !== null) {
+            return $known;
+        }
+
+        $this->owner()->supertypesOf($request);
+        $this->requireAvailable();
+
+        return $this->requests[$request] ?? throw new DeclarationObservationUnavailable();
+    }
+
+    private function owner(): ExternalSupertypeSourceInterface
+    {
+        return $this->reader->get() ?? throw new DeclarationObservationUnavailable();
+    }
+
+    /** @return array{configured: bool, events: list<bool|DeclarationRead>, referenceDemands: list<bool|string>}|null */
     public function seal(): ?array
     {
-        $result = !$this->reading && $this->current() ? ['configured' => $this->configured, 'events' => $this->events] : null;
+        $result = !$this->reading && $this->current() ? [
+            'configured' => $this->configured,
+            'events' => $this->events,
+            'referenceDemands' => $this->referenceDemands,
+        ] : null;
         $this->invalidate();
 
         return $result;

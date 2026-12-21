@@ -282,7 +282,7 @@ final class ClassContextFactoryTest extends TestCase
         $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file([
             'layers' => [['name' => 'stringable', 'extends' => ['\Stringable']]],
         ])));
-        $bulk = $policy->assignmentReference($graph, [$a, $b]);
+        $bulk = $policy->assignmentReference($graph, [$a, $b], $source);
         $first = iterator_to_array($bulk->assignments(), false)[0];
         self::assertSame('App\A', $first->observedName);
         self::assertSame(['stringable'], $first->undecided);

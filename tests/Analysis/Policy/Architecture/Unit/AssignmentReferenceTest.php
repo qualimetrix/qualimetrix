@@ -74,7 +74,7 @@ final class AssignmentReferenceTest extends TestCase
         $reference = $policy->assignmentReference($graph, (static function () use ($a, $b) {
             yield $a;
             yield $b;
-        })());
+        })(), $source);
         $source->closed = true;
         self::assertNull($policy->getPreparedConfiguration());
         self::assertTrue($reference->coversResolved($classes->contextFactory));
@@ -133,7 +133,7 @@ final class AssignmentReferenceTest extends TestCase
         $policy = new ArchitecturePolicy();
         $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file([])));
         $classes = $withName ? [SymbolPath::fromClassFqn('App\A')] : [];
-        $reference = $policy->assignmentReference(AdjacencyGraphBuilder::empty(), $classes);
+        $reference = $policy->assignmentReference(AdjacencyGraphBuilder::empty(), $classes, null);
         self::assertSame([], $reference->viewNames());
         self::assertSame($withName ? ['App\A'] : [], $reference->observedNames());
         self::assertSame([], iterator_to_array($reference->assignments()));
@@ -153,7 +153,7 @@ final class AssignmentReferenceTest extends TestCase
         $policy->prepare($head, [SymbolPath::fromClassFqn('App\Sales\Order')]);
         $prepared = $policy->getPreparedConfiguration();
         self::assertNotNull($prepared);
-        $reference = $policy->assignmentReference(AdjacencyGraphBuilder::empty(), []);
+        $reference = $policy->assignmentReference(AdjacencyGraphBuilder::empty(), [], null);
         self::assertSame([], iterator_to_array($reference->assignments()));
         self::assertSame([
             'hasDeclaredEntries' => true,
@@ -184,7 +184,7 @@ final class AssignmentReferenceTest extends TestCase
         ])));
         $graph = AdjacencyGraphBuilder::empty();
         $classes = array_map(SymbolPath::fromClassFqn(...), ['App\order', 'App\Other', 'App\Order']);
-        $reference = $policy->assignmentReference($graph, $classes);
+        $reference = $policy->assignmentReference($graph, $classes, null);
         self::assertSame(['App\Order', 'App\Other'], $reference->observedNames());
         $debug = $policy->inspect($graph, $classes, $classes[0], $disabled)->byView['default'];
         self::assertSame($disabled, $debug->policyDisabled);
@@ -237,7 +237,7 @@ final class AssignmentReferenceTest extends TestCase
             $fault = $classes->contextFactory;
             $reference = new AssignmentReference($fault, $views, $provisional);
         } else {
-            $reference = $policy->assignmentReference($graph, [$a]);
+            $reference = $policy->assignmentReference($graph, [$a], $install);
         }
         self::assertContains('App\B', $requests);
         $before = $requests;
@@ -305,7 +305,7 @@ final class AssignmentReferenceTest extends TestCase
                 yield SymbolPath::fromClassFqn('App\A');
 
                 throw new LogicException('Incomplete input');
-            })());
+            })(), null);
             self::fail('Expected binding to fail.');
         } catch (LogicException $e) {
             self::assertSame('Incomplete input', $e->getMessage());
@@ -339,7 +339,7 @@ final class AssignmentReferenceTest extends TestCase
         $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file([
             'layers' => [['name' => 'app', 'patterns' => ['App\**']]],
         ])));
-        $reference = $policy->assignmentReference(AdjacencyGraphBuilder::empty(), [SymbolPath::fromClassFqn('App\A')]);
+        $reference = $policy->assignmentReference(AdjacencyGraphBuilder::empty(), [SymbolPath::fromClassFqn('App\A')], null);
         $this->expectException($exception);
         $reference->explain($name, $view, $index);
     }

@@ -560,13 +560,13 @@ final class DeclaredSupertypeReaderTest extends TestCase
         self::assertSame($name, $journal['events'][0]->request);
         $reader->beginObservation(1);
         self::assertFalse($reader->isConfigured());
-        self::assertSame(['configured' => false, 'events' => [false]], $reader->finishObservation());
+        self::assertSame(['configured' => false, 'events' => [false], 'referenceDemands' => []], $reader->finishObservation());
         $map->pointAt($this->root, []);
         $reader->beginObservation(1);
         $map->pointAt($this->root, []);
         self::assertNull($reader->finishObservation());
         $reader->beginObservation(1);
-        self::assertSame(['configured' => true, 'events' => []], $reader->finishObservation());
+        self::assertSame(['configured' => true, 'events' => [], 'referenceDemands' => []], $reader->finishObservation());
     }
 
     #[Test]
@@ -665,7 +665,7 @@ final class DeclaredSupertypeReaderTest extends TestCase
         try {
             $reader->beginObservation(2);
         } finally {
-            self::assertSame(['configured' => true, 'events' => []], $reader->finishObservation());
+            self::assertSame(['configured' => true, 'events' => [], 'referenceDemands' => []], $reader->finishObservation());
         }
     }
 

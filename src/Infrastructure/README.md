@@ -402,6 +402,20 @@ Only the event count is bounded. Keep observations private and inactive until
 invocation and retry ownership, resource limits and physical input verification
 are established. An interval cannot establish freshness on its own.
 
+After the last ordinary consumer, `referenceSource()` lends a `ReferenceDeclarations`
+source for the current interval. It reuses the first consistent answer to each
+exact request, including misses. A cold request goes through the ordinary reader.
+Its directory cache can hide later additions, so retire this anchor after the
+reference calculation and verify placement independently for freshness.
+
+`referenceDemands` records configuration answers and exact names in request
+order. `events` records ordinary questions and reads, including cold reads made
+for the reference. The two lists have no shared timeline or caller attribution.
+Both count against one limit: a cold type request costs two entries, plus one
+if the consumer first asks whether the install is configured. A stale, invalid
+or over-budget source throws `DeclarationObservationUnavailable`. Bindings can
+retain this source without retaining the journal or reaching a later interval.
+
 ## Definition of Done
 
 ### Core Infrastructure
