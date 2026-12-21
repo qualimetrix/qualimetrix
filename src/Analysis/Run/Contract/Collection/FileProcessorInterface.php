@@ -17,7 +17,8 @@ use SplFileInfo;
 interface FileProcessorInterface
 {
     /**
-     * Sets the project root used to relativize result paths. Must be called
+     * Sets the project root used to resolve relative inputs and relativize
+     * result paths. Must be called
      * before {@see process()}; called from {@see CollectionOrchestrator::collect()}
      * (sequential side) and from {@see \Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerBootstrap}
      * (parallel side).
@@ -29,7 +30,7 @@ interface FileProcessorInterface
      *
      * Both metrics and dependencies are collected in a single AST traversal.
      *
-     * @param SplFileInfo $file The file to process
+     * @param SplFileInfo $file Absolute or relative to the configured project root, including during fallback
      *
      * @return FileProcessingResult Result containing metrics, dependencies, or error
      */
