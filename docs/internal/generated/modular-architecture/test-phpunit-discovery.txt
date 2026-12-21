@@ -11654,10 +11654,14 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\TraversalPathAgreementTest::itGivesEdgeSourcesTheSameDeclarationPathOnBothPaths
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\TraversalPathAgreementTest::itPreservesOrderedNativeAndDocumentedOccurrencesOnEveryPath
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\TraversalPathAgreementTest::itStillReportsInvalidPhpAsAParseFailure
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionObservationTest::itRechecksWorkerProofAfterDeserialization
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionObservationTest::itRejectsAnEntireRosterOnAnyMissingOrForeignResult
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionObservationTest::itSeparatesEmptyRostersFromAmbiguousInputsAndRefusesReuse
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionOrchestratorTest::itClosesProgressAndProfilingWhenWorkerEvidenceIsRefused
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionOrchestratorTest::itCollectsDependenciesFromResults
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionOrchestratorTest::itCollectsMetricsFromFiles
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionOrchestratorTest::itConvertsUnexpectedSequentialExceptionsToTypedPerFileFailures
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionOrchestratorTest::itDiscardsRejectedWorkerEvidenceFromEveryFailureList
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionOrchestratorTest::itFoldsSuccessfulPayloadsAndTypedFailuresWithoutLosingControls
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionOrchestratorTest::itHandlesAllFilesFailingProcessing
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionOrchestratorTest::itHandlesDerivedMetricsWithoutNamespace
@@ -11723,20 +11727,17 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\FileProcessorTest::itSeparatesExactByteMatchesFromLineCompatibility#3
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\FileProcessorTest::itSeparatesExactByteMatchesFromLineCompatibility#4
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\FileProcessorTest::itThrowsLogicExceptionWhenProcessCalledBeforeSetProjectRoot
- - Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation\CollectionObservationTest::itRechecksWorkerProofAfterDeserialization
- - Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation\CollectionObservationTest::itRejectsAnEntireRosterOnAnyMissingOrForeignResult
- - Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation\CollectionObservationTest::itSeparatesEmptyRostersFromAmbiguousInputsAndRefusesReuse
- - Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation\SourceReaderTest::itChecksTheDispatchedNameEvenWhenBothNamesStillReachTheSameInode
- - Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation\SourceReaderTest::itClosesTheStreamOnFailureAndPropagatesInterruptions
- - Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation\SourceReaderTest::itComparesTheCapturedIdentityByValueAcrossSerialization
- - Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation\SourceReaderTest::itEvictsParentLinksChangedIndependentlyBeforeOpeningAndAfterReading
- - Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation\SourceReaderTest::itKeepsBytesWhenTheNameDisappearsDuringReading
- - Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation\SourceReaderTest::itKeepsReadRefusalsIdenticalWithAndWithoutObservation
- - Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation\SourceReaderTest::itOpensTheCurrentTargetWhenAParentChangesAfterTheReadabilityCheck
- - Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation\SourceReaderTest::itProvesOnlyObservedBytesAndUsesTheDiscoveryHeaderBoundary
- - Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation\SourceReaderTest::itRejectsAnEqualSizeReplacementAndAModifiedTimestamp
- - Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation\SourceReaderTest::itRequiresBothEofAndTheAdvertisedSizeEvenForAValidPhpPrefix
- - Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation\SourceReaderTest::itWithholdsProofOnAReadWarningEvenWithAllBytesAtEof
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\ObservedSourceReaderTest::itChecksTheDispatchedNameEvenWhenBothNamesStillReachTheSameInode
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\ObservedSourceReaderTest::itClosesTheStreamOnFailureAndPropagatesInterruptions
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\ObservedSourceReaderTest::itComparesTheCapturedIdentityByValueAcrossSerialization
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\ObservedSourceReaderTest::itEvictsParentLinksChangedIndependentlyBeforeOpeningAndAfterReading
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\ObservedSourceReaderTest::itKeepsBytesWhenTheNameDisappearsDuringReading
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\ObservedSourceReaderTest::itKeepsReadRefusalsIdenticalWithAndWithoutObservation
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\ObservedSourceReaderTest::itOpensTheCurrentTargetWhenAParentChangesAfterTheReadabilityCheck
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\ObservedSourceReaderTest::itProvesOnlyObservedBytesAndUsesTheDiscoveryHeaderBoundary
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\ObservedSourceReaderTest::itRejectsAnEqualSizeReplacementAndAModifiedTimestamp
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\ObservedSourceReaderTest::itRequiresBothEofAndTheAdvertisedSizeEvenForAValidPhpPrefix
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\ObservedSourceReaderTest::itWithholdsProofOnAReadWarningEvenWithAllBytesAtEof
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\SourceReaderTest::itRefusesMissingAndDirectoryEntriesBeforeParsing
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\SourceReaderTest::itReturnsTheExactSourceBytesIncludingAnEmptyFile
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\DefaultPathsMatchScopeDenominatorTest::itDoesNotAskAWrittenRunToCoverATargetUnderAPrunedDirectory

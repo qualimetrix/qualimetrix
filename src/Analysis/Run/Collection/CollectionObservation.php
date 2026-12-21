@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Collection;
 
+use Exception;
 use LogicException;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceSlot;
 use Qualimetrix\Core\Path\AbsolutePath;
-use Random\RandomException;
 use SplFileInfo;
 
 /** One-shot coordinator state. A null result means the roster could not be verified. */
@@ -35,7 +35,7 @@ final class CollectionObservation
         $this->started = true;
         try {
             $correlation = random_bytes(16);
-        } catch (RandomException) {
+        } catch (Exception) {
             return null;
         }
         $slots = [];

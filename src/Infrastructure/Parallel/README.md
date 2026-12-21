@@ -68,7 +68,9 @@ the former version map. For version matching or source observation, supply
 Run's optional resolver as the third argument to `execute()`. At dispatch
 `AmphpParallelStrategy` passes the original `getPathname()` and the judged
 relative path to that resolver. Run looks up the slot by original name and
-the version by published path. Only the resulting per-file `SourceRequest`
+the version by published path. The strategy forwards the request through
+the callable surface of `ExecutionStrategyInterface`; the task factory and
+task declare the native parameter type. Only the per-file `SourceRequest`
 crosses IPC. It replaces the version argument to `FileProcessingTaskFactory::create()`,
 `FileProcessingTask` and `process()`. Files with no demand use `null`.
 

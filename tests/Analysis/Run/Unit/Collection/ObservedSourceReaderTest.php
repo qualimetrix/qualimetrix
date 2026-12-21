@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation;
+namespace Qualimetrix\Tests\Analysis\Run\Unit\Collection;
 
 use Closure;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -22,6 +22,8 @@ use RuntimeException;
 use SplFileInfo;
 use Symfony\Component\Filesystem\Filesystem;
 
+require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
+
 #[CoversClass(SourceReader::class)]
 #[CoversClass(SourceBinding::class)]
 #[CoversClass(SourceProof::class)]
@@ -29,7 +31,7 @@ use Symfony\Component\Filesystem\Filesystem;
 #[CoversClass(SourceStat::class)]
 #[CoversClass(SourceStream::class)]
 #[CoversClass(GeneratedHeader::class)]
-final class SourceReaderTest extends TestCase
+final class ObservedSourceReaderTest extends TestCase
 {
     private string $root;
     private string $path;

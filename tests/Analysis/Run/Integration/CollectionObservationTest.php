@@ -42,7 +42,7 @@ final class CollectionObservationTest extends TestCase
                 $content = "<?php class Example{$index} {}";
                 $path = $root->value() . '/' . $name;
                 file_put_contents($path, $content);
-                $files[] = new SplFileInfo($path);
+                $files[] = new SplFileInfo('./' . $name);
                 $versions[$name] = new ChildSourceVersion($parent, hash('sha256', $content));
             }
             $fixture = PreparedAnalysis::start($root, [$root], [], static function (ContainerBuilder $container): void {
@@ -71,7 +71,7 @@ final class CollectionObservationTest extends TestCase
                 self::assertCount(100, $result->observations);
                 foreach ($result->observations as $ordinal => $row) {
                     self::assertSame($ordinal, $row->slot->ordinal);
-                    self::assertSame($files[$ordinal]->getPathname(), $row->slot->lexicalPath->value());
+                    self::assertSame($root->value() . '/' . $files[$ordinal]->getFilename(), $row->slot->lexicalPath->value());
                     self::assertSame($versions[$files[$ordinal]->getFilename()]->key(), $row->proof?->sha256);
                 }
             }
@@ -80,7 +80,7 @@ final class CollectionObservationTest extends TestCase
                 $fixture->close();
             }
             foreach ($files as $file) {
-                unlink($file->getPathname());
+                unlink($root->value() . '/' . $file->getFilename());
             }
             rmdir($directory);
         }
@@ -105,7 +105,7 @@ final class CollectionObservationTest extends TestCase
             $measurement = $fixture->container()->get(RunMeasurement::class);
             self::assertInstanceOf(CollectionOrchestratorInterface::class, $orchestrator);
             self::assertInstanceOf(RunMeasurement::class, $measurement);
-            $files = array_map(static fn(string $name): SplFileInfo => new SplFileInfo($root->value() . '/' . $name), ['Z.php', 'Missing.php', 'A.php']);
+            $files = array_map(static fn(string $name): SplFileInfo => new SplFileInfo('./' . $name), ['Z.php', 'Missing.php', 'A.php']);
             $version = self::createStub(SourceVersionInterface::class);
             $version->method('key')->willReturn('git-version');
             $version->method('matches')->willReturnCallback(static fn(string $bytes): bool => $bytes === $valid);
@@ -115,6 +115,7 @@ final class CollectionObservationTest extends TestCase
                 $plain = $orchestrator->collect($files, $measurement->startRepository(), $root, $mode, $versions);
                 self::assertSame(1, $result->filesAnalyzed);
                 self::assertSame(2, $result->filesSkipped);
+                self::assertNull($result->failures[1]->observation);
                 self::assertSame('git-version', $result->versionMatches['Z.php']->key);
                 self::assertEquals($plain->versionMatches, $result->versionMatches);
                 self::assertEquals($plain->classLikeDeclarations, $result->classLikeDeclarations);

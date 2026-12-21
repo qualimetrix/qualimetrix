@@ -52,7 +52,7 @@ final class CollectionPhaseFold
     public function absorb(FileProcessingResult $result): void
     {
         if (!$result->isSuccessful()) {
-            $this->failures[] = $result;
+            $this->failures[] = self::publishedFailure($result);
 
             return;
         }
@@ -77,6 +77,14 @@ final class CollectionPhaseFold
         if ($result->thresholdDiagnostics() !== []) {
             $this->thresholdDiagnostics[$filePathKey] = $result->thresholdDiagnostics();
         }
+    }
+
+    /** Only the verified roster may publish transport evidence. */
+    private static function publishedFailure(FileProcessingResult $result): FileProcessingResult
+    {
+        return $result->observation === null
+            ? $result
+            : FileProcessingResult::failure($result->filePath, $result->error(), $result->failureKind());
     }
 
     public function output(): CollectionPhaseOutput

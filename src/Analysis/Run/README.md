@@ -300,6 +300,9 @@ names, missing, foreign or reordered slots invalidate the roster
 (`CollectionPhaseOutput::$observations` is null, as when disabled). A
 verified empty roster is an empty list. `SourceOutcome` retains only the slot,
 failure kind and optional `SourceProof`, without measurement payloads or errors.
+Only `observations` publishes this evidence. Ordinary failure lists omit it
+even when the roster passes validation. Relative filenames are resolved
+against the project root in both strategies and during fallback.
 
 Proof requires a complete regular-file read, matching length and stable
 descriptor and path samples from slot creation through reading. Full PHP

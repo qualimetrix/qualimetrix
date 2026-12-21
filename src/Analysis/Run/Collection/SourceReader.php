@@ -22,6 +22,15 @@ final class SourceReader
     /** @param (Closure(resource): (string|false))|null $readStream */
     public function __construct(private readonly ?Closure $readStream = null) {}
 
+    /** Relative inputs in the parent and fallback must use the worker's project root. */
+    public static function projectFile(SplFileInfo $file, AbsolutePath $root): SplFileInfo
+    {
+        $name = $file->getPathname();
+        $absolute = PathFactory::fromCliArgument($name, $root)->value();
+
+        return $name === $absolute ? $file : new SplFileInfo($absolute);
+    }
+
     public static function publishedPath(SplFileInfo $file, AbsolutePath $root): RelativePath
     {
         return PathFactory::published(PathFactory::fromCliArgument($file->getPathname(), $root), $root);

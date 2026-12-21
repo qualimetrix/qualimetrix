@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation;
+namespace Qualimetrix\Tests\Analysis\Run\Unit\Collection;
 
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;

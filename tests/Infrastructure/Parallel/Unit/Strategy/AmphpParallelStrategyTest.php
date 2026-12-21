@@ -524,8 +524,8 @@ $correlation = random_bytes(16);
 foreach (range(0, 19) as $index) {
     $name = $root->value() . "/$index.php";
     file_put_contents($name, '<?php');
-    $files[] = $file = new SplFileInfo($name);
-    $slots[$name] = SourceReader::capture($correlation, $index, $file, $root);
+    $files[] = $file = new SplFileInfo("./$index.php");
+    $slots[$file->getPathname()] = SourceReader::capture($correlation, $index, $file, $root);
 }
 $processor = WorkerBootstrap::getFileProcessor(new WorkerSettings(
     $root, $factory->composition(), new \Qualimetrix\Analysis\Finding\RuleConfiguration\OptionForms\RuleOptionDocumentForms(),

@@ -27,6 +27,7 @@ use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\Suppression;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\SuppressionType;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Threshold\ThresholdDiagnostic;
 use Qualimetrix\Analysis\Run\Collection\CollectionOrchestrator;
+use Qualimetrix\Analysis\Run\Collection\SourceReader;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingFailureKind;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessorInterface;
@@ -67,6 +68,31 @@ final class CollectionOrchestratorTest extends TestCase
         $this->progress = self::createStub(ProgressReporterInterface::class);
         $this->logger = self::createStub(LoggerInterface::class);
         $this->derivedMetricExtractor = new DerivedMetricExtractor(new CompositeCollector([], new DeclarationRegistrarFactory()));
+    }
+
+    #[Test]
+    public function itDiscardsRejectedWorkerEvidenceFromEveryFailureList(): void
+    {
+        $this->strategy->method('execute')->willReturnCallback(static function (array $files, callable $process, callable $resolve): array {
+            $path = RelativePath::fromString(basename(__FILE__));
+            $request = $resolve(__FILE__, $path);
+            (new SourceReader())->read($files[0], $request->slot, $proof);
+            self::assertNotNull($proof);
+            $failure = FileProcessingResult::failure($path, 'parse', FileProcessingFailureKind::Parse, $request, $proof);
+
+            return [unserialize(str_replace($proof->sha256, str_repeat('z', 64), serialize($failure)))];
+        });
+        $output = $this->createOrchestrator()->collect(
+            [new SplFileInfo(__FILE__)],
+            $this->repository(),
+            AbsolutePath::fromString(__DIR__),
+            shouldObserveSources: true,
+        );
+        self::assertNull($output->observations);
+        self::assertSame(FileProcessingFailureKind::Parse, $output->failures[0]->failureKind());
+        self::assertSame('parse', $output->failures[0]->error());
+        self::assertNull($output->failures[0]->observation);
+        self::assertNull($output->sourceOutcomes([])['failures'][0]->observation);
     }
 
     #[Test]
