@@ -10105,6 +10105,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Layer\PatternScopeTest::itRefusesToScopeCriteriaThatAreNotNamespaceSubtrees"unexpanded capture"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Comparison\ComparisonTest::itComparesAnUnchangedClassWhenOnlyADeletedTemplateWitnessChanged
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Comparison\ComparisonTest::itDoesNotAdmitAHeadWithoutDeclaredLayers
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Comparison\ComparisonTest::itIsolatesPreviousExpansionOverflowAtTheFirstBindingOfTheNextTemplate
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Comparison\ComparisonTest::itKeepsHeadExpansionRefusalsFatalAndIsolatesPreviousRefusals
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Comparison\ComparisonTest::itLimitsAssignmentDoubtToSelectedPopulationsAndCountsAmbiguousOriginsOnce
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\Movement\Comparison\ComparisonTest::itPairsOriginalNamesButMatchesTheLogicalSpellingOnEachSide

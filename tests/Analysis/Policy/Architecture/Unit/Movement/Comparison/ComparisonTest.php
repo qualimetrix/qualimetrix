@@ -248,6 +248,32 @@ final class ComparisonTest extends TestCase
     }
 
     #[Test]
+    public function itIsolatesPreviousExpansionOverflowAtTheFirstBindingOfTheNextTemplate(): void
+    {
+        $kept = self::fact('App\order\Domain\Item', 'Item.php');
+        $deleted = self::fact('App\order\Api\Controller', 'Controller.php');
+        $head = $this->graph([$kept]);
+        $base = $this->graph([$kept, $deleted]);
+        $policy = $this->prepare($head, [
+            'max_expanded_layers' => 1,
+            'layers' => [
+                ['name' => '{module}-domain', 'patterns' => ['App\{module}\Domain\**']],
+                ['name' => '{module}-api', 'patterns' => ['App\{module}\Api\**']],
+            ],
+        ]);
+        $prepared = $policy->getPreparedConfiguration();
+        $status = $this->movement->compare($base, $head, [], MovementSelection::Both);
+        self::assertSame('unavailable', $status->status);
+        self::assertSame(['base-expansion-refused' => 1], $status->reasons);
+        self::assertSame($prepared, $policy->getPreparedConfiguration());
+        self::assertSame([], $this->current()->moves);
+
+        $this->expectException(ConfigurationRefusal::class);
+        $this->expectExceptionMessage('"{module}-api" reached distinct binding 1 (cumulative 2');
+        $policy->prepare($base, [$kept->logical->symbolPath, $deleted->logical->symbolPath]);
+    }
+
+    #[Test]
     public function itKeepsHeadExpansionRefusalsFatalAndIsolatesPreviousRefusals(): void
     {
         $head = $this->graph([]);

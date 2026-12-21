@@ -116,7 +116,7 @@ final class LayerExpansionStage
                         $details[] = $name . '=' . ($observed ?? 'unprocessed');
                     }
                     self::refuse('architecture.max_expanded_layers', \sprintf(
-                        'LayerExpansionStage: template "%s" added %d layers (cumulative %d across all templates), '
+                        'LayerExpansionStage: template "%s" reached distinct binding %d (cumulative %d across all templates), '
                         . 'exceeding the architecture.max_expanded_layers ceiling of %d. Stopped at the first excess. Observed through view "%s": %s. '
                         . 'Raise the ceiling via architecture.max_expanded_layers in your config, '
                         . 'or tighten the template patterns to reduce the observed binding set.',

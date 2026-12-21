@@ -261,7 +261,7 @@ final class LayerExpansionStageTest extends TestCase
             self::fail('The second distinct binding exceeded the ceiling.');
         } catch (ConfigurationRefusal $error) {
             self::assertSame(['App\First\A', 'App\First\B', 'App\Over\A'], $source->requests());
-            self::assertStringContainsString('added 2 layers (cumulative 2', $error->getMessage());
+            self::assertStringContainsString('reached distinct binding 2 (cumulative 2', $error->getMessage());
         }
 
         self::assertCount(3, $this->expandDefault([$template], $classes, 3)->expandedLayers);
@@ -283,7 +283,7 @@ final class LayerExpansionStageTest extends TestCase
             $this->stage->expand($views, $classes, 3);
             self::fail('The fourth binding exceeded the cumulative ceiling.');
         } catch (ConfigurationRefusal $error) {
-            self::assertStringContainsString('"second-{module}" added 2 layers (cumulative 4', $error->getMessage());
+            self::assertStringContainsString('"second-{module}" reached distinct binding 2 (cumulative 4', $error->getMessage());
             self::assertStringContainsString('one=1, two=3, three=unprocessed', $error->getMessage());
         }
     }
@@ -336,7 +336,7 @@ final class LayerExpansionStageTest extends TestCase
         } catch (ConfigurationRefusal $e) {
             $message = $e->getMessage();
             self::assertStringContainsString('"second-{module}"', $message);
-            self::assertStringContainsString('added 2 layers', $message);
+            self::assertStringContainsString('reached distinct binding 2', $message);
             self::assertStringContainsString('cumulative 4', $message);
             self::assertStringContainsString('ceiling of 3', $message);
         }
