@@ -669,7 +669,7 @@ bin/qmx check --help
 **Before implementation:** read README.md in the corresponding `src/` directory
 
 **Project-specific steps** (in addition to the global workflow):
-- **Validation**: use focused checks before review and require `composer check` before merge (see below). A direct `bin/qmx check` does not run the exact manifest policy. When modifying `html-report/`, also run `composer build:js`.
+- **Validation**: follow the [validation order](#efficient-validation-order). When modifying `html-report/`, also run `composer build:js`.
 - **Gate captures**: `composer check:gate` is required when changing `scripts/finding-gate*` or `finding-gate/`. It runs separately from `composer check`, on every pull request and on pushes to `main`.
 - **Documentation**: Update `README.md` in the affected `src/` directory (add new files, fix outdated info). Update website documentation (see [Website Documentation](#website-documentation) section below)
 
@@ -711,39 +711,32 @@ and `$_SERVER`, and use the same cleanup. The window judges only `<root>/cwd`.
 
 1. Before review, inspect the diff and run applicable lint, style, regression
    and integration tests plus static analysis across affected consumers.
-   Run full PHPStan if you cannot bound the consumers. Confirm unexpected
-   errors in untouched files with `vendor/bin/phpstan analyse --debug --memory-limit=1G`
+   For new or changed checks, demonstrate rejection and acceptance. Expand
+   coverage when impact is unclear; run full PHPStan if you cannot identify
+   all affected PHP consumers. Confirm unexpected errors in untouched files
+   with `vendor/bin/phpstan analyse --debug --memory-limit=1G`
    (no result cache); use the cold result.
 2. Check affected generated artifacts and test ownership early. For production
-   PHP, manifest or self-analysis configuration changes run `composer selfcheck`
-   (ownership and imports, then the warning ratchet).
-   Keep the separate reference comparison below when required. Neither Gate
-   captures nor PHAR parity against HEAD compares product revisions.
-3. Start review after focused checks pass. Report scope and gaps. After fixes
-   rerun invalidated checks and affected integration tests. Run `composer check`
-   locally if impact is unclear, the harness changes, a failure needs the
-   aggregate, or the final PR cannot provide it. Time it for changes likely
-   to affect the eight-minute budget. Check platform-specific behavior on
-   the affected platform and run the local private-term scan when configured.
-4. Before merging into a protected base verify successful CI for the final PR head and current base,
-   including the tested merge revision, full PHP matrix, Gate captures and
-   required jobs. Check workflow triggers: a task branch push or stacked PR
-   may lack the matrix. Track deferred checks through the final integration PR;
-   local success never replaces required CI.
-
-`composer check` is four groups plus the leak scan, and each group is named by
-what invalidates it, so a change that touched one thing pays for one group:
-`check:code` (style, static analysis, PHP and JS tests), `check:docs` (strict mkdocs),
-`check:artifacts` (manifest and every generated artifact against a fresh
-measurement) and `check:self` (the qmx ratchet and the inline-directive audit).
-Gate end-to-end captures have their own `check:gate` group and pull-request CI
-job. The routine check previously took 220s locally and 419s on Linux CI. The
-gate's cost is reported separately from the routine check budget; the CI job
-deadline is 30 minutes.
-`architecture:check`
-deliberately runs in both `check:artifacts` and — as its first half —
-`selfcheck`: the ratchet may not judge a tree whose generated artifacts are
-stale. A green group is evidence only about that group.
+   PHP, manifest or self-analysis configuration changes, run `composer selfcheck`
+   locally (exact ownership, imports and freshness before the warning ratchet).
+   In `composer check`, `check:artifacts` supplies this prerequisite for
+   `check:self`. Neither `check:self` alone nor direct `bin/qmx check` verifies
+   the manifest. Keep the separate reference comparison below when required:
+   Gate captures and PHAR parity against HEAD cannot compare product revisions.
+3. Start review after focused checks pass and run full CI in parallel.
+   Report scope and gaps. After fixes rerun invalidated checks and affected
+   integration tests. Cover CI gaps locally, including platform-specific
+   behavior and the private-term scan when configured. Run `composer check`
+   locally for validation harness changes, unresolved uncertainty about
+   impact or failures requiring the aggregate. Time it when the change
+   could affect the eight-minute budget; measure `check:gate` separately.
+4. Before merging into `main`, verify that CI tested the final PR head
+   merged with the current base. Require successful `composer check` and
+   Action smoke tests across the full PHP matrix, commit message checks,
+   Docker, PHAR, Gate captures, benchmark and any additional required jobs.
+   Check workflow triggers: a branch push or a PR targeting a feature branch
+   can omit the matrix. Track deferred checks through the integration PR.
+   Missing required CI blocks the merge even if local checks pass.
 
 Subagents own focused package gates; the root orchestrator owns full aggregate
 gates. For every long-running or redirected command, persist its output under
