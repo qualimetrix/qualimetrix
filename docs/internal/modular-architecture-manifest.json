@@ -15414,6 +15414,10 @@
       "consumers": [
         {
           "owner": "Infrastructure.Composer",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\Declaration\\DeclarationRead"
+        },
+        {
+          "owner": "Infrastructure.Composer",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\Declaration\\DeclaredSupertypeReader"
         },
         {
@@ -25519,6 +25523,20 @@
           "carrier_fqcn": "Qualimetrix\\Infrastructure\\Composer\\Contract\\AnalysedInstallAnchorInterface"
         }
       ]
+    },
+    "Qualimetrix\\Infrastructure\\Composer\\Declaration\\DeclarationJournal": {
+      "path": "src/Infrastructure/Composer/Declaration/DeclarationJournal.php",
+      "kind": "class",
+      "owner": "Infrastructure.Composer",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Composer\\Declaration\\DeclarationRead": {
+      "path": "src/Infrastructure/Composer/Declaration/DeclarationRead.php",
+      "kind": "class",
+      "owner": "Infrastructure.Composer",
+      "visibility": "internal",
+      "consumers": []
     },
     "Qualimetrix\\Infrastructure\\Composer\\Declaration\\DeclaredClassLikeFactExtractor": {
       "path": "src/Infrastructure/Composer/Declaration/DeclaredClassLikeFactExtractor.php",

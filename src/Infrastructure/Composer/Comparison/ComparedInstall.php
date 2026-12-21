@@ -16,6 +16,8 @@ use Qualimetrix\Infrastructure\Composer\ComposerAutoloadMap;
 /** First placement and unmasked facts for each exact request in one comparison. */
 final class ComparedInstall implements ComparisonInstallInterface
 {
+    public private(set) int $generation = 0;
+
     private bool $active = false;
     private ?SourceMask $mask = null;
     private ?ExternalSupertypeSourceInterface $previous = null;
@@ -34,6 +36,7 @@ final class ComparedInstall implements ComparisonInstallInterface
         if ($this->active) {
             throw new LogicException('An install comparison is already active.');
         }
+        ++$this->generation;
         $this->active = true;
     }
 

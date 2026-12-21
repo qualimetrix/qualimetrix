@@ -1438,6 +1438,8 @@ architecture:
         - 'Qualimetrix\Infrastructure\Composer\ComposerManifestReader'
         - 'Qualimetrix\Infrastructure\Composer\Contract\AnalysedInstallAnchorInterface'
         - 'Qualimetrix\Infrastructure\Composer\Contract\ComposerRootOmission'
+        - 'Qualimetrix\Infrastructure\Composer\Declaration\DeclarationJournal'
+        - 'Qualimetrix\Infrastructure\Composer\Declaration\DeclarationRead'
         - 'Qualimetrix\Infrastructure\Composer\Declaration\DeclaredClassLikeFactExtractor'
         - 'Qualimetrix\Infrastructure\Composer\Declaration\DeclaredParentReader'
         - 'Qualimetrix\Infrastructure\Composer\Declaration\DeclaredSupertypeReader'

@@ -10,6 +10,7 @@ use Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestReaderInterfac
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Composer\Contract\AnalysedInstallAnchorInterface;
 use Qualimetrix\Infrastructure\Composer\Contract\ComposerRootOmission;
+use stdClass;
 
 /**
  * Where the analysed project's install says its classes live.
@@ -22,6 +23,10 @@ use Qualimetrix\Infrastructure\Composer\Contract\ComposerRootOmission;
  */
 final class ComposerAutoloadMap implements AnalysedInstallAnchorInterface
 {
+    public private(set) object $anchor;
+
+    private function __clone() {}
+
     /** @var array<string, list<string>> prefix => directories */
     private array $psr4 = [];
 
@@ -48,6 +53,7 @@ final class ComposerAutoloadMap implements AnalysedInstallAnchorInterface
         // the signature cannot see another parameter.
         $this->generatedClassmap = $generatedClassmap ?? new GeneratedClassmap(logger: $this->logger);
         $this->classPathLookup = new ComposerClassPathLookup();
+        $this->anchor = new stdClass();
     }
 
     /**
@@ -55,6 +61,7 @@ final class ComposerAutoloadMap implements AnalysedInstallAnchorInterface
      */
     public function pointAt(string $projectRoot, array $analysedPaths): void
     {
+        $this->anchor = new stdClass();
         $located = $this->locator->rootsFor($projectRoot, $analysedPaths);
         $this->omissions = $located->omissions;
         $this->psr4 = [];

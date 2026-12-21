@@ -13513,11 +13513,22 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredParentReaderTest::itRefusesToPlaceANameNoFileDeclares
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredParentReaderTest::itResolvesAParentImportedUnderAnAlias
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredParentReaderTest::itResolvesAParentWrittenWithoutItsNamespace
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itBindsBytesEvenWhenDeclarationExtractionFails#0
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itBindsBytesEvenWhenDeclarationExtractionFails#1
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itBindsBytesEvenWhenDeclarationExtractionFails#2
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itBindsBytesEvenWhenDeclarationExtractionFails#3
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itCannotSealAnInterruptedRead#0
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itCannotSealAnInterruptedRead#1
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itCannotSealAnInterruptedRead#2
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itCapturesTheExactParserInputAndOrderedQuestionsWithoutReopening
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itDistinguishesNotPlacedUnreadableAndConditionalDeclarations
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itDoesNotShareMutablePlacementOrActiveIntervalsThroughCloning
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itEnumeratesEachSurvivingParentOnce"1 deletions"
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itEnumeratesEachSurvivingParentOnce"1000 deletions"
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itEnumeratesEachSurvivingParentOnce"10000 deletions"
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itExcludesEvenComparisonsEntirelyBetweenReads
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itKeepsInterfaceKindForImplicitStringableSemantics
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itKeepsThePlacementButNoDigestForAFailedOpen
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itMasksOnlyTheReplacementDirectoryAndProvesAbsenceBelowARegularFile
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itMasksTheFirstPlacementWithoutTryingAnotherRoot"head first"
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itMasksTheFirstPlacementWithoutTryingAnotherRoot"previous first"
@@ -13530,12 +13541,18 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itReadsImplicitEnumInterfacesAlongsideAuthoredInterfaces"unit"
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itReadsResolvedClassFactsWithoutLoadingTheDeclaration
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itReadsTheCurrentTreeAfterTheMapIsReanchored
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itRecordsTheAnchorEvenWithoutAConfigurationQuestion
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itRefusesAnInaccessibleParent
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itRefusesAnUnreadableListingOrAnUnresolvedNameStillInTheListing
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itRefusesAnUnresolvedAliasAndResetsConflictsBetweenComparisons
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itRefusesDifferentTypedAnswersEvenWithIdenticalParserInput
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itRefusesMissingDescendantsOfBrokenLinks
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itRefusesPreviousReadsUntilTheMaskIsKnown
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itRejectsConflictsWithoutFreezingOrdinaryAnswers#0
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itRejectsConflictsWithoutFreezingOrdinaryAnswers#1
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itRejectsOverflowAndReleasesDiscardedAttempts
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itReleasesThePreviousReaderAndParserEvenAfterAnException
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itSeparatesExactRequestsWhileCheckingSharedSourceBytes
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itSharesExactAnswersIncludingMissesAndParserFailures"head first"
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itSharesExactAnswersIncludingMissesAndParserFailures"previous first"
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstalledExternalClassSpellingTest::itCanonicalizesMixedExternalNamesAndKeepsTheOnlyUnplacedSpelling
