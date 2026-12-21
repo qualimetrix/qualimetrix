@@ -29,6 +29,7 @@ boundaries.
 | [`Policy/Baseline`](Policy/Baseline/README.md)                         | accepted-finding ceiling lifecycle                                        | file contract and fail-safe application                 |
 | [`Policy/Inline`](Policy/Inline/README.md)                             | source annotation extraction and suppression controls                     | extraction and suppression contracts                    |
 | [`Run`](Run/README.md)                                                 | discovery, collection, phase ordering, coverage, and run results          | Pipeline and FileSet inspection contracts               |
+| [`Snapshot`](Snapshot/README.md)                                       | analysis snapshot history                                                 | retention actions and publication order                 |
 
 The accepted capability boundaries distribute the former Metrics and Rules
 role buckets among the evidence leaves listed above. Architecture, Baseline,

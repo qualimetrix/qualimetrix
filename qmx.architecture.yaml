@@ -1227,6 +1227,12 @@ architecture:
         - 'Qualimetrix\Analysis\Run\Preparation\PreparedRun'
         - 'Qualimetrix\Analysis\Run\Preparation\RunPreparation'
         - 'Qualimetrix\Analysis\Run\RuleProducerPreparation'
+    - name: analysis-snapshot
+      patterns:
+        - 'Qualimetrix\Analysis\Snapshot\Retention\HistoryAction'
+        - 'Qualimetrix\Analysis\Snapshot\Retention\HistoryCategory'
+        - 'Qualimetrix\Analysis\Snapshot\Retention\HistoryEntry'
+        - 'Qualimetrix\Analysis\Snapshot\Retention\HistoryRetention'
     - name: core-environment
       patterns:
         - 'Qualimetrix\Core\Environment\EnvironmentFailureInterface'
@@ -1977,6 +1983,8 @@ architecture:
       - core-path
       - core-profiler
       - core-symbol
+      - external
+    analysis-snapshot:
       - external
     core-environment:
       - external

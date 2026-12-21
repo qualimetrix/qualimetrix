@@ -57,6 +57,7 @@
             <directory>tests/Analysis/Evidence/ComputedMetrics/Unit</directory>
             <directory>tests/Analysis/Evidence/ComputedMetrics/Health/Unit</directory>
             <directory>tests/Analysis/Run/Unit</directory>
+            <directory>tests/Analysis/Snapshot/Unit</directory>
             <directory>tests/Reporting/GraphProjection/Unit</directory>
             <directory>tests/Reporting/Unit</directory>
         </testsuite>

@@ -12168,6 +12168,18 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itSkipsCircularDependencyPreparationWhenItsOwnOptionsSwitchTheRuleOff#1
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itSkipsFileSetInspectionWhenTheParticipantsOwnOptionsSwitchTheProducerOff
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itSkipsPreparationWithoutAGitComparisonWhenHeadProducersAreDisabled
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\HistoryRetentionTest::itAcceptsEmptyHistory
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\HistoryRetentionTest::itCountsEachScopeByPublicationOrderAcrossPermutations
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\HistoryRetentionTest::itExpiresByIndividualTimestampEvenAfterClockRollback
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\HistoryRetentionTest::itPrunesOldExplicitEntries
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\HistoryRetentionTest::itRejectsInvalidEntries#0
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\HistoryRetentionTest::itRejectsInvalidEntries#1
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\HistoryRetentionTest::itRejectsInvalidEntries#2
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\HistoryRetentionTest::itRejectsInvalidInventory"duplicate across scopes"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\HistoryRetentionTest::itRejectsInvalidInventory"invalid tail"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\HistoryRetentionTest::itRejectsInvalidInventory"negative time"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\HistoryRetentionTest::itRejectsInvalidInventory"sparse list"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\HistoryRetentionTest::itSeparatesExplicitPruneFromAutomaticTrim
  - Qualimetrix\Tests\Core\FileTarget\Unit\PrivateGroup\NativePrivateGroupMembershipTest::itAcceptsASolePrimaryUserWithNoSupplementaryMembers
  - Qualimetrix\Tests\Core\FileTarget\Unit\PrivateGroup\NativePrivateGroupMembershipTest::itAcceptsTheDocumentedFilesAndSystemdSourcesAfterEnumeratingBoth
  - Qualimetrix\Tests\Core\FileTarget\Unit\PrivateGroup\NativePrivateGroupMembershipTest::itDoesNotTrustACombinedRosterWhenAnUnknownSourceCouldHideUsers

@@ -23,6 +23,7 @@
     "Analysis.Policy.Inline",
     "Analysis.ProjectManifest",
     "Analysis.Run",
+    "Analysis.Snapshot",
     "Core.Environment",
     "Core.FileTarget",
     "Core.Neutral",
@@ -30943,6 +30944,34 @@
       "path": "src/Infrastructure/Ast/Docblock/TypeReferences.php",
       "owner": "Infrastructure.Ast",
       "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Snapshot\\Retention\\HistoryAction": {
+      "path": "src/Analysis/Snapshot/Retention/HistoryAction.php",
+      "kind": "enum",
+      "owner": "Analysis.Snapshot",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Snapshot\\Retention\\HistoryCategory": {
+      "path": "src/Analysis/Snapshot/Retention/HistoryCategory.php",
+      "kind": "enum",
+      "owner": "Analysis.Snapshot",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Snapshot\\Retention\\HistoryEntry": {
+      "path": "src/Analysis/Snapshot/Retention/HistoryEntry.php",
+      "kind": "class",
+      "owner": "Analysis.Snapshot",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Snapshot\\Retention\\HistoryRetention": {
+      "path": "src/Analysis/Snapshot/Retention/HistoryRetention.php",
+      "kind": "class",
+      "owner": "Analysis.Snapshot",
       "visibility": "internal",
       "consumers": []
     }
