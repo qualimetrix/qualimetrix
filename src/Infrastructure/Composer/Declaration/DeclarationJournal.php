@@ -14,7 +14,7 @@ final class DeclarationJournal
     private readonly ?int $comparisonGeneration;
     private readonly bool $configured;
     private bool $valid;
-    public private(set) bool $reading = false;
+    private bool $reading = false;
 
     /** @var list<bool|DeclarationRead> */
     private array $events = [];
@@ -62,10 +62,15 @@ final class DeclarationJournal
 
     public function current(): bool
     {
-        return $this->valid && $this->map->anchor === $this->anchor
-            && $this->comparison?->generation === $this->comparisonGeneration
-            && $this->comparison?->active() !== true
-            && $this->map->isConfigured() === $this->configured;
+        if ($this->map->anchor !== $this->anchor
+            || $this->comparison?->generation !== $this->comparisonGeneration
+            || $this->comparison?->active() === true
+            || $this->map->isConfigured() !== $this->configured
+        ) {
+            $this->invalidate();
+        }
+
+        return $this->valid;
     }
 
     public function recordConfiguration(): void
@@ -78,7 +83,7 @@ final class DeclarationJournal
 
     public function record(DeclarationRead $event): void
     {
-        if (!$this->current() || !$this->consistent($event)) {
+        if (!$this->reading || !$this->valid || !$this->consistent($event)) {
             $this->invalidate();
 
             return;

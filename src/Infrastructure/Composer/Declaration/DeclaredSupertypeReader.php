@@ -31,6 +31,7 @@ final class DeclaredSupertypeReader implements ExternalSupertypeSourceInterface
     private readonly Parser $parser;
     private readonly DeclaredClassLikeFactExtractor $factExtractor;
     private ?DeclarationJournal $journal = null;
+    private int $lookupDepth = 0;
 
     private function __clone() {}
 
@@ -45,7 +46,7 @@ final class DeclaredSupertypeReader implements ExternalSupertypeSourceInterface
 
     public function beginObservation(int $limit): void
     {
-        if ($limit < 1 || $this->journal !== null) {
+        if ($limit < 1 || $this->journal !== null || $this->lookupDepth !== 0) {
             throw new LogicException('Declaration observation requires an idle reader and a positive limit.');
         }
         $this->journal = new DeclarationJournal($this->map, $this->comparison, $limit);
@@ -62,11 +63,6 @@ final class DeclaredSupertypeReader implements ExternalSupertypeSourceInterface
 
     public function discardObservation(): void
     {
-        if ($this->journal?->reading === true) {
-            $this->journal->invalidate();
-
-            return;
-        }
         $this->journal = null;
     }
 
@@ -79,46 +75,35 @@ final class DeclaredSupertypeReader implements ExternalSupertypeSourceInterface
 
     public function supertypesOf(string $fqcn): ExternalSupertypes
     {
-        $journal = $this->journal;
-        if ($journal?->enter() === true) {
-            try {
-                return $this->ordinary($fqcn, $journal);
-            } catch (Throwable $failure) {
-                $journal->invalidate();
-
-                throw $failure;
-            } finally {
-                $journal->leave();
+        // Keep the journal off argument lists: retained exception traces can own their arguments.
+        ++$this->lookupDepth;
+        try {
+            $this->journal?->enter();
+            if ($this->comparison?->active() === true) {
+                return $this->comparison->lookup($this, $fqcn, $this->read(...));
             }
-        }
-        if ($this->comparison?->active() === true) {
-            return $this->comparison->lookup($this, $fqcn, $this->read(...));
-        }
 
-        return $this->ordinary($fqcn, null);
+            return $this->read($this->map->fileFor($fqcn), $fqcn);
+        } catch (Throwable $failure) {
+            $this->journal?->invalidate();
+
+            throw $failure;
+        } finally {
+            $this->journal?->leave();
+            --$this->lookupDepth;
+        }
     }
 
-    private function ordinary(string $fqcn, ?DeclarationJournal $journal): ExternalSupertypes
+    private function read(?string $file, string $fqcn): ExternalSupertypes
     {
-        $file = $this->map->fileFor($fqcn);
-        if ($file !== null) {
-            return $this->read($file, $fqcn, $journal);
-        }
-
-        $answer = ExternalSupertypes::notPlaced();
-        $journal?->record(new DeclarationRead($fqcn, $answer));
-
-        return $answer;
-    }
-
-    private function read(string $file, string $fqcn, ?DeclarationJournal $journal = null): ExternalSupertypes
-    {
-        $source = @file_get_contents($file);
-        $answer = $source === false
-            ? ExternalSupertypes::unreadable('the mapped source file could not be read')
-            : $this->parse($source, $fqcn);
-        if ($journal?->current() === true) {
-            $journal->record(new DeclarationRead($fqcn, $answer, $file, $source));
+        $source = $file === null ? false : @file_get_contents($file);
+        $answer = match (true) {
+            $file === null => ExternalSupertypes::notPlaced(),
+            $source === false => ExternalSupertypes::unreadable('the mapped source file could not be read'),
+            default => $this->parse($source, $fqcn),
+        };
+        if ($this->journal?->current() === true) {
+            $this->journal->record(new DeclarationRead($fqcn, $answer, $file, $source));
         }
 
         return $answer;

@@ -550,11 +550,14 @@ final class DeclaredSupertypeReaderTest extends TestCase
         $map = new ComposerAutoloadMap(new ComposerManifestReader());
         $reader = new DeclaredSupertypeReader($map);
         $reader->beginObservation(1);
-        self::assertFalse($reader->supertypesOf('Fixture\None')->placed);
+        $name = "Fixture\\None\xff";
+        self::assertFalse($reader->supertypesOf($name)->placed);
         $journal = $reader->finishObservation();
         self::assertNotNull($journal);
         self::assertFalse($journal['configured']);
         self::assertCount(1, $journal['events']);
+        self::assertInstanceOf(DeclarationRead::class, $journal['events'][0]);
+        self::assertSame($name, $journal['events'][0]->request);
         $reader->beginObservation(1);
         self::assertFalse($reader->isConfigured());
         self::assertSame(['configured' => false, 'events' => [false]], $reader->finishObservation());
@@ -686,6 +689,95 @@ final class DeclaredSupertypeReaderTest extends TestCase
         self::assertNull($head->finishObservation());
         $head->beginObservation(1);
         self::assertNotNull($head->finishObservation());
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itCannotStartAnIntervalInsideAnIdleOrOverflowedLookup(bool $overflow): void
+    {
+        $this->write('src/Child.php', '<?php namespace Fixture; class Child {}');
+        $parser = self::createStub(Parser::class);
+        $reader = new DeclaredSupertypeReader($this->map(), $parser);
+        $parser->method('parse')->willReturnCallback(static function () use ($reader): array {
+            $reader->discardObservation();
+            $reader->beginObservation(1);
+
+            return [];
+        });
+        if ($overflow) {
+            $reader->beginObservation(1);
+            $reader->isConfigured();
+        }
+        try {
+            $reader->supertypesOf('Fixture\Child');
+            self::fail('Opening an interval during a lookup must fail.');
+        } catch (LogicException $error) {
+            self::assertStringContainsString('idle reader', $error->getMessage());
+        }
+        self::assertNull($reader->finishObservation());
+        $reader->beginObservation(1);
+        self::assertNotNull($reader->finishObservation());
+    }
+
+    #[Test]
+    #[TestWith(['0'])]
+    #[TestWith(['1'])]
+    public function itReleasesTheInstallWhileTheParserExceptionIsHeld(string $ignore): void
+    {
+        $this->write('src/Child.php', '<?php namespace Fixture; class Child {}');
+        $parser = self::createStub(Parser::class);
+        $parser->method('parse')->willReturnCallback(static function (): never {
+            throw new RuntimeException('Unexpected parser failure');
+        });
+        $map = $this->map();
+        $comparison = new ComparedInstall($map);
+        $reader = new DeclaredSupertypeReader($map, $parser, $comparison);
+        $weakMap = WeakReference::create($map);
+        $weakComparison = WeakReference::create($comparison);
+        $old = ini_set('zend.exception_ignore_args', $ignore);
+        self::assertNotFalse($old);
+        try {
+            $reader->beginObservation(1);
+            $reader->supertypesOf('Fixture\Child');
+            self::fail('The exception must propagate.');
+        } catch (RuntimeException $held) {
+            $reader->discardObservation();
+            unset($reader, $comparison, $map);
+            self::assertNull($weakMap->get());
+            self::assertNull($weakComparison->get());
+            self::assertSame('Unexpected parser failure', $held->getMessage());
+        } finally {
+            ini_set('zend.exception_ignore_args', $old);
+        }
+    }
+
+    #[Test]
+    #[TestWith(['anchor'])]
+    #[TestWith(['comparison'])]
+    public function itDropsPriorAnswersImmediatelyWhenTheInstallChangesDuringParse(string $change): void
+    {
+        $this->write('src/Child.php', '<?php namespace Fixture; class Child {}');
+        $map = $this->map();
+        $comparison = new ComparedInstall($map);
+        $parser = self::createStub(Parser::class);
+        $parser->method('parse')->willReturnCallback(function () use ($change, $map, $comparison): array {
+            if ($change === 'anchor') {
+                $map->pointAt($this->root, []);
+            } else {
+                $comparison->begin();
+                $comparison->end();
+            }
+
+            return [];
+        });
+        $reader = new DeclaredSupertypeReader($map, $parser, $comparison);
+        $reader->beginObservation(2);
+        $first = WeakReference::create($reader->supertypesOf('Fixture\Missing'));
+        self::assertNotNull($first->get());
+        self::assertNotNull($reader->supertypesOf('Fixture\Child')->unreadable);
+        self::assertNull($first->get());
+        self::assertNull($reader->finishObservation());
     }
 
     #[Test]

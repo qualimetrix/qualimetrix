@@ -13520,9 +13520,13 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itCannotSealAnInterruptedRead#0
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itCannotSealAnInterruptedRead#1
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itCannotSealAnInterruptedRead#2
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itCannotStartAnIntervalInsideAnIdleOrOverflowedLookup#0
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itCannotStartAnIntervalInsideAnIdleOrOverflowedLookup#1
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itCapturesTheExactParserInputAndOrderedQuestionsWithoutReopening
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itDistinguishesNotPlacedUnreadableAndConditionalDeclarations
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itDoesNotShareMutablePlacementOrActiveIntervalsThroughCloning
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itDropsPriorAnswersImmediatelyWhenTheInstallChangesDuringParse#0
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itDropsPriorAnswersImmediatelyWhenTheInstallChangesDuringParse#1
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itEnumeratesEachSurvivingParentOnce"1 deletions"
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itEnumeratesEachSurvivingParentOnce"1000 deletions"
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itEnumeratesEachSurvivingParentOnce"10000 deletions"
@@ -13551,6 +13555,8 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itRejectsConflictsWithoutFreezingOrdinaryAnswers#0
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itRejectsConflictsWithoutFreezingOrdinaryAnswers#1
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itRejectsOverflowAndReleasesDiscardedAttempts
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itReleasesTheInstallWhileTheParserExceptionIsHeld#0
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itReleasesTheInstallWhileTheParserExceptionIsHeld#1
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itReleasesThePreviousReaderAndParserEvenAfterAnException
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itSeparatesExactRequestsWhileCheckingSharedSourceBytes
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itSharesExactAnswersIncludingMissesAndParserFailures"head first"
