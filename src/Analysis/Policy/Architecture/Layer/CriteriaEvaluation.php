@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer;
 
+use LogicException;
+
 /**
  * The outcome of walking one criterion spec against one class: which kinds
  * fired, and which kinds could not be answered at all.
@@ -35,7 +37,12 @@ final readonly class CriteriaEvaluation
     public function __construct(
         public array $matched,
         public array $undecidable,
-    ) {}
+        private int $declaredKinds,
+    ) {
+        if ($declaredKinds < \count($matched) + \count($undecidable) || $declaredKinds > 6) {
+            throw new LogicException('Invalid number of declared criterion kinds.');
+        }
+    }
 
     /**
      * Combines the per-kind outcomes under the spec's own mode, three-valued.
@@ -46,15 +53,8 @@ final readonly class CriteriaEvaluation
      * {@see MatchMode::All} is Kleene AND, mirrored: one kind that definitively
      * did not fire decides, and every declared kind must fire before the spec
      * may answer {@see CriterionOutcome::Matches}.
-     *
-     * @param int $declaredKinds Number of criterion kinds the spec declares a
-     *                           non-empty list for, per
-     *                           {@see LayerCriteriaMatcher::declaredKindCount()}.
-     *                           Kinds left empty are trivially satisfied under
-     *                           {@see MatchMode::All} and contribute to neither
-     *                           list.
      */
-    public function outcome(MatchMode $mode, int $declaredKinds): CriterionOutcome
+    public function outcome(MatchMode $mode): CriterionOutcome
     {
         if ($mode === MatchMode::Any) {
             if ($this->matched !== []) {
@@ -65,13 +65,13 @@ final readonly class CriteriaEvaluation
         }
 
         $decided = \count($this->matched);
-        if ($decided === $declaredKinds) {
+        if ($decided === $this->declaredKinds) {
             return CriterionOutcome::Matches;
         }
 
         // Every declared kind is either a hit or unanswerable: the ones left
         // would decide the spec, and the run cannot say which way.
-        if ($this->undecidable !== [] && $decided + \count($this->undecidable) === $declaredKinds) {
+        if ($this->undecidable !== [] && $decided + \count($this->undecidable) === $this->declaredKinds) {
             return CriterionOutcome::Undecidable;
         }
 

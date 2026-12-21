@@ -254,18 +254,8 @@ final readonly class LayerDefinition
             return MembershipResult::noMatch();
         }
 
-        $evaluation = self::evaluateMembership($context, $this->membership);
-        $outcome = $evaluation->outcome(
-            $this->membership->mode,
-            LayerCriteriaMatcher::declaredKindCount(
-                $this->membership->patterns,
-                $this->membership->suffix,
-                $this->membership->attributes,
-                $this->membership->memberAttributes,
-                $this->membership->implements,
-                $this->membership->extends,
-            ),
-        );
+        $evaluation = LayerCriteriaMatcher::evaluateMembership($context, $this->membership);
+        $outcome = $evaluation->outcome($this->membership->mode);
 
         if ($outcome !== CriterionOutcome::Matches) {
             return $outcome === CriterionOutcome::Undecidable
@@ -283,68 +273,13 @@ final readonly class LayerDefinition
         };
     }
 
-    /**
-     * Evaluates the positive criteria of an arbitrary membership spec.
-     *
-     * Public because template observation asks the same question of the same
-     * spec before any concrete layer exists, and a second implementation of it
-     * is how observation and matching drifted apart once already.
-     *
-     * @internal Consumed by {@see \Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\TupleExtractor}.
-     */
-    public static function evaluateMembership(ClassContext $context, MembershipSpec $membership): CriteriaEvaluation
-    {
-        return LayerCriteriaMatcher::evaluate(
-            $context,
-            $membership->patterns,
-            $membership->suffix,
-            $membership->attributes,
-            $membership->memberAttributes,
-            $membership->implements,
-            $membership->extends,
-        );
-    }
-
-    /**
-     * Whether the exclude clause fires, does not fire, or cannot be told
-     * apart.
-     *
-     * @param list<string> $patterns Exclude patterns as the caller wants them
-     *                               evaluated. Template observation passes the
-     *                               substituted forms; a concrete layer passes
-     *                               what the spec carries.
-     *
-     * @internal Consumed by {@see \Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\TupleExtractor}.
-     */
-    public static function excludeOutcome(ClassContext $context, ExcludeSpec $exclude, array $patterns): CriterionOutcome
-    {
-        $evaluation = LayerCriteriaMatcher::evaluate(
-            $context,
-            $patterns,
-            $exclude->suffix,
-            $exclude->attributes,
-            $exclude->memberAttributes,
-            $exclude->implements,
-            $exclude->extends,
-        );
-
-        return $evaluation->outcome($exclude->mode, LayerCriteriaMatcher::declaredKindCount(
-            $exclude->patterns,
-            $exclude->suffix,
-            $exclude->attributes,
-            $exclude->memberAttributes,
-            $exclude->implements,
-            $exclude->extends,
-        ));
-    }
-
     private function exclusionOutcome(ClassContext $context): CriterionOutcome
     {
         $exclude = $this->membership->exclude;
 
         return $exclude === null
             ? CriterionOutcome::DoesNotMatch
-            : self::excludeOutcome($context, $exclude, $exclude->patterns);
+            : LayerCriteriaMatcher::excludeOutcome($context, $exclude, $exclude->patterns);
     }
 
     private static function validateName(string $name, bool $expanded): void

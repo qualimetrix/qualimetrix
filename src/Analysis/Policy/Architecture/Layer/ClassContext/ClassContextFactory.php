@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext;
 
 use Closure;
+use InvalidArgumentException;
+use LogicException;
 
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\AnalysedDeclarations;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\KnownTypes;
 use Qualimetrix\Core\Symbol\PhpBuiltinClassHierarchy;
 use Qualimetrix\Core\Symbol\SymbolPath;
@@ -75,6 +76,17 @@ final class ClassContextFactory
             : AnalysedDeclarations::of($analysedList);
         $this->nameSpellings = $graph === null ? null : new NameSpellingIndex($graph, $analysedList ?? []);
         $this->rebuildDerivedFacts();
+    }
+
+    /** A cold lookup must not change the order in which ancestry facts are learned. */
+    public function cachedObserved(string $observedFqn): ?ClassContext
+    {
+        $spellings = $this->nameSpellings ?? throw new LogicException('A bound graph is required for context lookup.');
+        if ($observedFqn === '' || $spellings->spellingOf($observedFqn) !== $observedFqn) {
+            throw new InvalidArgumentException('Expected an exact observed class name.');
+        }
+
+        return $this->contextCache[SymbolPath::fromClassFqn($observedFqn)->toCanonical()] ?? null;
     }
 
     public function build(SymbolPath $class): ClassContext

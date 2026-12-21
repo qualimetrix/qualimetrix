@@ -12,7 +12,6 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CriterionOutcome;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ExcludeSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerCriteriaMatcher;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MatchMode;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
@@ -231,14 +230,7 @@ final class TupleExtractor
             $membership->extends,
         );
 
-        return $evaluation->outcome(MatchMode::All, LayerCriteriaMatcher::declaredKindCount(
-            [],
-            $membership->suffix,
-            $membership->attributes,
-            $membership->memberAttributes,
-            $membership->implements,
-            $membership->extends,
-        ));
+        return $evaluation->outcome(MatchMode::All);
     }
 
     /**
@@ -247,7 +239,7 @@ final class TupleExtractor
      *
      * Exclude patterns may reference the same capture variables as the template
      * name; substitution happens here and the concrete criteria then go through
-     * {@see LayerDefinition::excludeOutcome()}, the same entry point runtime
+     * {@see LayerCriteriaMatcher::excludeOutcome()}, the same entry point runtime
      * membership uses, mode combination included. Non-pattern criteria on
      * exclude do not support captures and pass through verbatim.
      *
@@ -263,7 +255,7 @@ final class TupleExtractor
             $exclude->patterns,
         );
 
-        return LayerDefinition::excludeOutcome($context, $exclude, $substitutedPatterns);
+        return LayerCriteriaMatcher::excludeOutcome($context, $exclude, $substitutedPatterns);
     }
 
     /**

@@ -15682,8 +15682,22 @@
         }
       ]
     },
+    "Qualimetrix\\Analysis\\Policy\\Architecture\\LayerAssignment\\CriterionAlternatives": {
+      "path": "src/Analysis/Policy/Architecture/LayerAssignment/CriterionAlternatives.php",
+      "kind": "class",
+      "owner": "Analysis.Policy.Architecture",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Analysis\\Policy\\Architecture\\LayerAssignment\\LayerAssignmentProjection": {
       "path": "src/Analysis/Policy/Architecture/LayerAssignment/LayerAssignmentProjection.php",
+      "kind": "class",
+      "owner": "Analysis.Policy.Architecture",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Policy\\Architecture\\LayerAssignment\\LayerExplanation": {
+      "path": "src/Analysis/Policy/Architecture/LayerAssignment/LayerExplanation.php",
       "kind": "class",
       "owner": "Analysis.Policy.Architecture",
       "visibility": "internal",
@@ -15780,13 +15794,6 @@
       "visibility": "internal",
       "consumers": []
     },
-    "Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\AnalysedDeclarations": {
-      "path": "src/Analysis/Policy/Architecture/Layer/AnalysedDeclarations.php",
-      "kind": "class",
-      "owner": "Analysis.Policy.Architecture",
-      "visibility": "internal",
-      "consumers": []
-    },
     "Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\CapturePattern": {
       "path": "src/Analysis/Policy/Architecture/Layer/CapturePattern.php",
       "kind": "class",
@@ -15796,6 +15803,13 @@
     },
     "Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\CapturePatternCompiler": {
       "path": "src/Analysis/Policy/Architecture/Layer/CapturePatternCompiler.php",
+      "kind": "class",
+      "owner": "Analysis.Policy.Architecture",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\ClassContext\\AnalysedDeclarations": {
+      "path": "src/Analysis/Policy/Architecture/Layer/ClassContext/AnalysedDeclarations.php",
       "kind": "class",
       "owner": "Analysis.Policy.Architecture",
       "visibility": "internal",
@@ -24451,7 +24465,7 @@
         },
         {
           "owner": "Analysis.Policy.Architecture",
-          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\AnalysedDeclarations"
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\ClassContext\\AnalysedDeclarations"
         },
         {
           "owner": "Analysis.Policy.Architecture",

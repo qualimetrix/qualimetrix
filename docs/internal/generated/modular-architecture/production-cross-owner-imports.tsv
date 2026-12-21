@@ -1931,7 +1931,7 @@ Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationOptions	An
 Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationOptions	Analysis.Policy.Architecture	Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionWordSet	Analysis.Finding	contract
 Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationOptions	Analysis.Policy.Architecture	Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface	Analysis.Finding	contract
 Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule	Analysis.Policy.Architecture	Qualimetrix\Analysis\Finding\Contract\Rule\Attribute\CliAlias	Analysis.Finding	contract
-Qualimetrix\Analysis\Policy\Architecture\Layer\AnalysedDeclarations	Analysis.Policy.Architecture	Qualimetrix\Core\Symbol\SymbolPath	Core.Symbol	contract
+Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\AnalysedDeclarations	Analysis.Policy.Architecture	Qualimetrix\Core\Symbol\SymbolPath	Core.Symbol	contract
 Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Ancestry	Analysis.Policy.Architecture	Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration	Analysis.Evidence.DependencyModel	contract
 Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Ancestry	Analysis.Policy.Architecture	Qualimetrix\Core\Symbol\ClassNameSpelling	Core.Symbol	contract
 Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Ancestry	Analysis.Policy.Architecture	Qualimetrix\Core\Symbol\ClassType	Core.Symbol	contract

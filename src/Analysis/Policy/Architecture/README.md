@@ -161,6 +161,7 @@ Architecture/
 │   └── InternalAccessRule.php
 ├── Layer/
 │   ├── ClassContext/
+│   │   ├── AnalysedDeclarations.php
 │   │   ├── Ancestry.php
 │   │   ├── ClassContext.php
 │   │   ├── ClassContextFactory.php
@@ -173,7 +174,6 @@ Architecture/
 │   │   ├── LayerExpansionStage.php
 │   │   ├── LayerInstantiator.php
 │   │   └── TupleExtractor.php
-│   ├── AnalysedDeclarations.php
 │   ├── CapturePattern.php
 │   ├── CapturePatternCompiler.php
 │   ├── ClassSet.php
@@ -202,7 +202,9 @@ Architecture/
 │   ├── UnmatchedTypeJudgement.php
 │   └── UnmatchedTypeOccurrence.php
 ├── LayerAssignment/
-│   └── LayerAssignmentProjection.php
+│   ├── CriterionAlternatives.php
+│   ├── LayerAssignmentProjection.php
+│   └── LayerExplanation.php
 ├── LayerDeclaration/
 │   ├── DeclaredLayerReachability.php
 │   ├── DoubtedAssignmentDiagnostic.php
@@ -639,6 +641,26 @@ class context into the public debug value's assignment, contender and typed
 shadow facts. `ArchitecturePolicy` supplies only the final producer-enablement
 fact and owns the public inspection lifecycle; the projection does not publish
 findings or duplicate Console rendering.
+
+`LayerExplanation::forLayer()` inspects one concrete layer by registry index.
+It requires the exact observed class spelling and an already resolved, graph-backed
+context. `ClassContextFactory::cachedObserved()` rejects invalid spellings and
+returns null for a cold entry. Resolving a cold class here could change later
+ancestry and implicit `Stringable` answers. Rebinding clears the cache; an
+existing explanation retains the immutable layer and context it inspected.
+
+The explanation preserves the runtime membership decision and separately reports
+the positive and exclusion outcomes, including an exclusion skipped at runtime.
+`LayerCriteriaMatcher` counts nonempty kinds during evaluation, including definite
+misses. `CriteriaEvaluation` uses that count to combine them under the selected
+mode. `CriterionAlternatives` evaluates each resolved value in isolation in the
+same matcher, preserving duplicates and positions. Exposure uses the context FQN
+and does not imply ownership. Neither iterator runs during ordinary checks.
+
+Callers must bound the work and buffer results until both requested streams finish.
+A late pattern failure invalidates the whole explanation. Compiled patterns may
+remain cached across queries. A future query adapter must contain native warnings
+and keep raw exception text out of diagnostics.
 
 `LayerViolation/` owns only forbidden-edge findings. `LayerViolationRule` emits
 `architecture.layer-violation` per forbidden edge; its CLI aliases and severity

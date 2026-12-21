@@ -805,13 +805,13 @@
       {
         "channel": "coupling.distance",
         "magnitudes": [
-          0.6666666666666667
+          0.6578947368421053
         ]
       },
       {
         "channel": "size.class-count",
         "magnitudes": [
-          24
+          23
         ]
       }
     ],

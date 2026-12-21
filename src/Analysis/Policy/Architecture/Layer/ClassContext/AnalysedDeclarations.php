@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Policy\Architecture\Layer;
+namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext;
 
 use Qualimetrix\Core\Symbol\SymbolPath;
 

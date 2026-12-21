@@ -27,8 +27,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
  * therefore compile through {@see CapturePattern}, not the Core selector
  * language.
  *
- * @internal Consumed by {@see LayerDefinition} and
- * {@see \Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\TupleExtractor}.
+ * @internal Shared by concrete layers, template observation and assignment explanations.
  */
 final class LayerCriteriaMatcher
 {
@@ -83,21 +82,26 @@ final class LayerCriteriaMatcher
             [self::matchExtends($context, $extends), $extends, $parentChainKnown, MatchedCriterionKind::Extends],
         ];
 
+        $declaredKinds = 0;
         $matched = [];
         $undecidable = [];
         foreach ($kinds as [$criterion, $declared, $decidable, $kind]) {
+            if ($declared === []) {
+                continue;
+            }
+            ++$declaredKinds;
             if ($criterion !== null) {
                 $matched[] = $criterion;
 
                 continue;
             }
 
-            if ($declared !== [] && !$decidable) {
+            if (!$decidable) {
                 $undecidable[] = $kind;
             }
         }
 
-        return new CriteriaEvaluation($matched, $undecidable);
+        return new CriteriaEvaluation($matched, $undecidable, $declaredKinds);
     }
 
     /**
@@ -153,48 +157,45 @@ final class LayerCriteriaMatcher
         ));
     }
 
-    /**
-     * Counts criterion kinds that actually declare entries (non-empty
-     * lists). Used by {@see MatchMode::All} to enforce "every declared
-     * kind must match" — empty kinds are trivially satisfied and excluded
-     * from both the declared count and the matched count.
-     *
-     * @param list<string> $patterns
-     * @param list<string> $suffix
-     * @param list<string> $attributes
-     * @param list<string> $memberAttributes
-     * @param list<string> $implements
-     * @param list<string> $extends
-     */
-    public static function declaredKindCount(
-        array $patterns,
-        array $suffix,
-        array $attributes,
-        array $memberAttributes,
-        array $implements,
-        array $extends,
-    ): int {
-        $count = 0;
-        if ($patterns !== []) {
-            $count++;
-        }
-        if ($suffix !== []) {
-            $count++;
-        }
-        if ($attributes !== []) {
-            $count++;
-        }
-        if ($memberAttributes !== []) {
-            $count++;
-        }
-        if ($implements !== []) {
-            $count++;
-        }
-        if ($extends !== []) {
-            $count++;
-        }
+    /** Evaluate the complete positive side of a concrete layer. */
+    public static function evaluateMembership(ClassContext $context, MembershipSpec $membership): CriteriaEvaluation
+    {
+        return self::evaluate(
+            $context,
+            $membership->patterns,
+            $membership->suffix,
+            $membership->attributes,
+            $membership->memberAttributes,
+            $membership->implements,
+            $membership->extends,
+        );
+    }
 
-        return $count;
+    /**
+     * Whether the exclude clause fires, does not fire, or cannot be told
+     * apart.
+     *
+     * @param list<string> $patterns Exclude patterns as the caller wants them
+     *                               evaluated. Template observation passes the
+     *                               substituted forms; a concrete layer passes
+     *                               what the spec carries.
+     */
+    public static function excludeOutcome(ClassContext $context, ExcludeSpec $exclude, array $patterns): CriterionOutcome
+    {
+        if (\count($patterns) !== \count($exclude->patterns)) {
+            throw new LogicException('Exclusion substitution must preserve every pattern.');
+        }
+        $evaluation = self::evaluate(
+            $context,
+            $patterns,
+            $exclude->suffix,
+            $exclude->attributes,
+            $exclude->memberAttributes,
+            $exclude->implements,
+            $exclude->extends,
+        );
+
+        return $evaluation->outcome($exclude->mode);
     }
 
     /**
