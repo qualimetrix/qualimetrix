@@ -26,7 +26,6 @@ use Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGraphBuilder;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
-use RuntimeException;
 use Throwable;
 
 #[CoversClass(AssignmentReference::class)]
@@ -218,9 +217,10 @@ final class AssignmentReferenceTest extends TestCase
             return ExternalSupertypes::notPlaced();
         });
         $policy = new ArchitecturePolicy(install: $install, movement: $movement);
-        $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file([
-            'layers' => [['name' => 'app', 'patterns' => ['App\**', str_repeat('A', 100000)]]],
-        ])));
+        $config = (new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file([
+            'layers' => [['name' => 'app', 'patterns' => ['App\**']]],
+        ]));
+        $policy->replace($config);
         $head = AdjacencyGraphBuilder::empty();
         $a = SymbolPath::fromClassFqn('App\A');
         $policy->prepare($head, [$a]);
@@ -229,22 +229,28 @@ final class AssignmentReferenceTest extends TestCase
         $registry = $accepted->get('default')->registry();
         $matches = $registry->resolveAll($a);
         self::assertCount(1, $matches);
-        $target = $failLate ? 'Other\B' : 'App\B';
-        $reference = $policy->assignmentReference(AdjacencyGraphBuilder::build(['App\A' => [$target]]), [$a]);
-        self::assertContains($target, $requests);
+        $graph = AdjacencyGraphBuilder::build(['App\A' => ['App\B']]);
+        $fault = null;
+        if ($failLate) {
+            // Retain the private factory only to invalidate the second lookup deterministically.
+            [$classes, $views, $provisional] = (new ViewBinding($config->views))->bindForAssignments($graph, [$a], $install);
+            $fault = $classes->contextFactory;
+            $reference = new AssignmentReference($fault, $views, $provisional);
+        } else {
+            $reference = $policy->assignmentReference($graph, [$a]);
+        }
+        self::assertContains('App\B', $requests);
         $before = $requests;
         $seen = [];
-        set_error_handler(static fn(int $level, string $message): bool => str_contains($message, 'preg_match()'), \E_WARNING);
         try {
             foreach ($reference->assignments() as $row) {
                 $seen[] = $row->observedName;
+                $fault?->bindExternalSupertypeSource(null);
             }
             self::assertFalse($failLate);
-        } catch (RuntimeException $error) {
+        } catch (LogicException $error) {
             self::assertTrue($failLate);
-            self::assertStringContainsString('PCRE compile/match failure', $error->getMessage());
-        } finally {
-            restore_error_handler();
+            self::assertSame('Assignment requires an already resolved class context.', $error->getMessage());
         }
         self::assertSame($failLate ? ['App\A'] : ['App\A', 'App\B'], $seen);
         self::assertSame($before, $requests);
