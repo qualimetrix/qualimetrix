@@ -31,6 +31,7 @@ use Qualimetrix\Core\Symbol\DeclarationPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitCompositionFailure;
 use Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis;
+use Qualimetrix\Tests\TestSupport\Logging\Support\RecordingLogger;
 use SplFileInfo;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\Filesystem\Filesystem;
@@ -46,6 +47,7 @@ final class CollectionEvidenceTest extends TestCase
     private PreparedAnalysis $fixture;
     private RunPreparation $preparation;
     private AttemptProbe $probe;
+    private RecordingLogger $logger;
 
     protected function setUp(): void
     {
@@ -53,12 +55,13 @@ final class CollectionEvidenceTest extends TestCase
         mkdir($this->directory);
         $root = AbsolutePath::fromString($this->directory);
         $probe = $this->probe = new AttemptProbe();
+        $logger = $this->logger = new RecordingLogger();
         $this->fixture = PreparedAnalysis::start($root, [$root], [
             'only_rules' => ['duplication.clone', 'architecture.layer-violation'],
             'architecture' => ['layers' => [['name' => 'all', 'patterns' => ['**']]]],
-        ], static function (ContainerBuilder $container) use ($probe): void {
+        ], static function (ContainerBuilder $container) use ($probe, $logger): void {
             $container->getAlias(CollectionOrchestratorInterface::class)->setPublic(true);
-            $container->getDefinition(RunPreparation::class)->setArgument(2, $probe);
+            $container->getDefinition(RunPreparation::class)->setArgument(2, $probe)->setArgument(10, $logger);
         });
         $inner = $this->fixture->container()->get(CollectionOrchestratorInterface::class);
         self::assertInstanceOf(CollectionOrchestratorInterface::class, $inner);
@@ -199,7 +202,10 @@ final class CollectionEvidenceTest extends TestCase
         $configuration = $this->fixture->prepared()->runConfiguration;
         [$ordinary] = $this->preparation->prepare($configuration);
         self::assertNull($ordinary->collectionEvidence);
+        $message = 'Collection evidence reconciliation completed';
+        self::assertNotContains($message, array_column($this->logger->records, 'message'));
         foreach (['missing', 'short', 'order', 'mixed', 'terminal', 'unproved'] as $fault) {
+            $this->logger->records = [];
             $this->probe->after = static function (CollectionPhaseOutput $output) use ($fault): CollectionPhaseOutput {
                 $rows = $output->observations;
                 self::assertNotNull($rows);
@@ -222,6 +228,12 @@ final class CollectionEvidenceTest extends TestCase
             };
             [$run] = $this->preparation->prepare($configuration, shouldObserveSources: true);
             self::assertEquals($ordinary->coverage, $run->coverage);
+            $records = array_filter($this->logger->records, static fn(array $record): bool => $record['message'] === $message);
+            self::assertSame([[
+                'level' => 'debug',
+                'message' => $message,
+                'context' => ['roster_verified' => $fault === 'unproved'],
+            ]], array_values($records));
             if ($fault === 'unproved') {
                 self::assertNotNull($run->collectionEvidence);
                 self::assertFalse($run->collectionEvidence->hasCompleteProof());
