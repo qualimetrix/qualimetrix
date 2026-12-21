@@ -18,12 +18,10 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  * that state into an empty set instead would turn a plain unit-test registry
  * into one where no criterion can be decided at all.
  *
- * Named rather than left as a nullable array on
- * {@see ClassContextFactory}: "the declarations this run read" is the subject,
- * and the two questions asked of it — build the index, test one FQN — are its
- * whole surface.
+ * Metric paths require positive evidence. {@see explicitlyContains()} returns
+ * false for an unknown set even when {@see contains()} assumes membership.
  *
- * @internal Metric walk validation requires positive evidence even when ordinary lookup assumes membership.
+ * @internal Shared by class contexts, ancestry, known types and assignment projections.
  */
 final readonly class AnalysedDeclarations
 {
