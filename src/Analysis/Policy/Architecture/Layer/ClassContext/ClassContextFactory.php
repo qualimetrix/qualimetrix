@@ -97,12 +97,8 @@ final class ClassContextFactory
         \assert($spellings !== null);
 
         // The first use of an external parent can affect later Stringable answers.
-        foreach ($graph->getAllDependencies() as $dependency) {
-            $this->build($dependency->sourceLogical());
-            $this->build($dependency->targetLogical());
-        }
-        foreach ($spellings->observedNames() as $name) {
-            $this->build(SymbolPath::fromClassFqn($name));
+        foreach ($spellings->assignmentPaths($graph) as $path) {
+            $this->build($path);
         }
         if (!(new ContextCoverage($spellings, $this->contextCache))->isComplete()) {
             throw new LogicException('Assignment contexts do not cover exactly the observed names.');

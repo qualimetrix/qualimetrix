@@ -92,6 +92,31 @@ final readonly class NameSpellingIndex
         return array_values($this->spellings);
     }
 
+    /**
+     * Visit each exact endpoint once, then the remaining observed spellings.
+     * Deduplicate before building escaped cache keys, without folding case.
+     *
+     * @return iterable<SymbolPath>
+     */
+    public function assignmentPaths(DependencyGraphInterface $graph): iterable
+    {
+        $seen = [];
+        foreach ($graph->getAllDependencies() as $dependency) {
+            foreach ([$dependency->sourceLogical(), $dependency->targetLogical()] as $path) {
+                if (!isset($seen[$path->namespace][$path->type])) {
+                    $seen[$path->namespace][$path->type] = true;
+                    yield $path;
+                }
+            }
+        }
+        foreach ($this->spellings as $name) {
+            $path = SymbolPath::fromClassFqn($name);
+            if (!isset($seen[$path->namespace][$path->type])) {
+                yield $path;
+            }
+        }
+    }
+
     /** @return iterable<string> */
     public function observedKeys(): iterable
     {

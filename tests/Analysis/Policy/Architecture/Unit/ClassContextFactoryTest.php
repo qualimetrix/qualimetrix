@@ -223,6 +223,11 @@ final class ClassContextFactoryTest extends TestCase
         self::assertFalse($accepted->coversResolved($reference));
         self::assertNull($accepted->cachedObserved('Docs\Only'));
         self::assertNull($accepted->cachedObserved('countable'));
+        $unconfigured = $this->createMock(ExternalSupertypeSourceInterface::class);
+        $unconfigured->method('isConfigured')->willReturn(false);
+        $unconfigured->expects(self::never())->method('supertypesOf');
+        [$withoutInstall] = $binding->bindForAssignments($graph, [$a, $b], $unconfigured);
+        self::assertTrue($reference->coversResolved($withoutInstall->contextFactory));
         [$none] = (new ViewBinding(new ViewSet([])))->bindForAssignments($graph, [$a, $b], null);
         self::assertNull($none->contextFactory->cachedObserved('Docs\Only'));
     }
@@ -246,6 +251,8 @@ final class ClassContextFactoryTest extends TestCase
             foreach ([1, 2, 4] as $copies) {
                 $deps = self::graphWith([...array_fill(0, $copies, $pair[0]), $pair[1]])->getAllDependencies();
                 $graph = (new DependencyGraphBuilder(new UnplacedExternalClassSpelling()))->build(array_values($deps), $decl)->graph;
+                $paths = (new NameSpellingIndex($graph, [$a, $b]))->assignmentPaths($graph);
+                self::assertEquals($order === 0 ? [$a, $p, $b] : [$b, $p, $a], iterator_to_array($paths, false));
                 [$live, $views] = $binding->bind($graph, [$a, $b], $source);
                 (new EdgeEvidenceWalk($views, new AnalysisContext(new InMemoryMetricRepository(), $graph), []))->collect();
                 [$reference] = $binding->bindForAssignments($graph, [$a, $b], $source);
@@ -257,6 +264,21 @@ final class ClassContextFactoryTest extends TestCase
                 self::assertSame($order === 1, $reference->contextFactory->coversResolved($early->contextFactory));
             }
         }
+
+        // Even a template with no witnesses resolves A before the first edge reaches P.
+        $templated = new ViewBinding((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file([
+            'layers' => [
+                ['name' => 'stringable', 'extends' => ['\Stringable']],
+                ['name' => 'module-{module}', 'patterns' => ['Missing\{module}\**']],
+            ],
+        ]))->views);
+        $reversed = self::graphWith(array_reverse($edges))->getAllDependencies();
+        $graph = (new DependencyGraphBuilder(new UnplacedExternalClassSpelling()))->build(array_values($reversed), $decl)->graph;
+        [$live, $views] = $templated->bind($graph, [$a, $b], $source);
+        (new EdgeEvidenceWalk($views, new AnalysisContext(new InMemoryMetricRepository(), $graph), []))->collect();
+        self::assertSame([], $views->get('default')->registry()->undecidedLayers($a));
+        [$reference] = $templated->bindForAssignments($graph, [$a, $b], $source);
+        self::assertTrue($reference->contextFactory->coversResolved($live->contextFactory));
     }
 
     #[Test]
