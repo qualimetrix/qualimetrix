@@ -122,7 +122,9 @@ vendor/bin/phpunit -c phpunit.xml.dist --no-coverage \
 ```
 
 This is a focused check. It omits other consumers, governance and static
-analysis. Run `composer check` before review. For Finding Gate or corpus
+analysis. Follow the [validation order](https://github.com/qualimetrix/qualimetrix/blob/main/AGENTS.md#efficient-validation-order)
+for affected consumers and local checks. Review can start while CI runs
+`composer check` on the integration PR. For Finding Gate or corpus
 changes, also run `composer check:gate`; see the [gate guide](finding-gate/README.md)
 for comparisons against a reference revision.
 
