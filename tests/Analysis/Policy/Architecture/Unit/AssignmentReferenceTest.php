@@ -26,6 +26,7 @@ use Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGraphBuilder;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
+use RuntimeException;
 use Throwable;
 
 #[CoversClass(AssignmentReference::class)]
@@ -83,7 +84,7 @@ final class AssignmentReferenceTest extends TestCase
         self::assertSame('Countable', $reference->context('countable')->fqn);
         self::assertTrue($reference->context('countable')->declarationAnalysed);
         self::assertSame([
-            'hasLayers' => true,
+            'hasDeclaredEntries' => true,
             'emptyTemplates' => ['missing-{module}'],
             'layers' => ['module-Sales'],
             'provisional' => true,
@@ -156,7 +157,7 @@ final class AssignmentReferenceTest extends TestCase
         $reference = $policy->assignmentReference(AdjacencyGraphBuilder::empty(), []);
         self::assertSame([], iterator_to_array($reference->assignments()));
         self::assertSame([
-            'hasLayers' => true,
+            'hasDeclaredEntries' => true,
             'emptyTemplates' => ['module-{m}'],
             'layers' => [],
             'provisional' => false,
@@ -170,13 +171,15 @@ final class AssignmentReferenceTest extends TestCase
     }
 
     #[Test]
-    public function itAgreesWithLazyInspectionForOrderIndependentSpellingAndShadows(): void
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itAgreesWithLazyInspectionForOrderIndependentSpellingAndShadows(bool $disabled): void
     {
         $policy = new ArchitecturePolicy();
         $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file([
             'layers' => [
-                ['name' => 'orders', 'suffix' => ['Order']],
                 ['name' => 'app', 'patterns' => ['App\**']],
+                ['name' => 'orders', 'patterns' => ['App\Order']],
                 ['name' => 'rest', 'patterns' => ['**']],
             ],
         ])));
@@ -184,17 +187,100 @@ final class AssignmentReferenceTest extends TestCase
         $classes = array_map(SymbolPath::fromClassFqn(...), ['App\order', 'App\Other', 'App\Order']);
         $reference = $policy->assignmentReference($graph, $classes);
         self::assertSame(['App\Order', 'App\Other'], $reference->observedNames());
-        $debug = $policy->inspect($graph, $classes, $classes[0], false)->byView['default'];
+        $debug = $policy->inspect($graph, $classes, $classes[0], $disabled)->byView['default'];
+        self::assertSame($disabled, $debug->policyDisabled);
         $row = iterator_to_array($reference->assignments(), false)[0];
         self::assertSame($debug->declaredSpelling, $row->observedName);
         self::assertSame($debug->edgeEndOnly, $row->edgeEndOnly);
         self::assertSame($debug->firstEstablished, $row->established[0]->layerName);
         self::assertSame(array_column($debug->matches, 'layerName'), array_column($row->matches, 'layerName'));
         self::assertCount(2, $row->shadowVerdicts);
+        self::assertNull($row->shadowVerdicts[0]->exemption);
+        self::assertNotNull($row->shadowVerdicts[1]->exemption);
         foreach ($row->shadowVerdicts as $i => $verdict) {
             self::assertSame($debug->shadowVerdicts[$i]->match->layerName, $verdict->later->layerName);
             self::assertSame($debug->shadowVerdicts[$i]->exemption, $verdict->exemption);
         }
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itPreservesTheAcceptedHeadAcrossTraversalAndLateFailure(bool $failLate): void
+    {
+        $movement = new MovementPreparation();
+        $install = self::createStub(ExternalSupertypeSourceInterface::class);
+        $install->method('isConfigured')->willReturn(true);
+        $requests = [];
+        $install->method('supertypesOf')->willReturnCallback(static function (string $name) use (&$requests): ExternalSupertypes {
+            $requests[] = $name;
+
+            return ExternalSupertypes::notPlaced();
+        });
+        $policy = new ArchitecturePolicy(install: $install, movement: $movement);
+        $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file([
+            'layers' => [['name' => 'app', 'patterns' => ['App\**', str_repeat('A', 100000)]]],
+        ])));
+        $head = AdjacencyGraphBuilder::empty();
+        $a = SymbolPath::fromClassFqn('App\A');
+        $policy->prepare($head, [$a]);
+        $accepted = $policy->getPreparedConfiguration();
+        self::assertNotNull($accepted);
+        $registry = $accepted->get('default')->registry();
+        $matches = $registry->resolveAll($a);
+        self::assertCount(1, $matches);
+        $target = $failLate ? 'Other\B' : 'App\B';
+        $reference = $policy->assignmentReference(AdjacencyGraphBuilder::build(['App\A' => [$target]]), [$a]);
+        self::assertContains($target, $requests);
+        $before = $requests;
+        $seen = [];
+        set_error_handler(static fn(int $level, string $message): bool => str_contains($message, 'preg_match()'), \E_WARNING);
+        try {
+            foreach ($reference->assignments() as $row) {
+                $seen[] = $row->observedName;
+            }
+            self::assertFalse($failLate);
+        } catch (RuntimeException $error) {
+            self::assertTrue($failLate);
+            self::assertStringContainsString('PCRE compile/match failure', $error->getMessage());
+        } finally {
+            restore_error_handler();
+        }
+        self::assertSame($failLate ? ['App\A'] : ['App\A', 'App\B'], $seen);
+        self::assertSame($before, $requests);
+        self::assertSame($accepted, $policy->getPreparedConfiguration());
+        self::assertSame($matches, $registry->resolveAll($a));
+        self::assertTrue($movement->compare($head, $head, [], MovementSelection::Both)->isComplete());
+    }
+
+    #[Test]
+    #[TestWith(['foreign'])]
+    #[TestWith(['provisional'])]
+    #[TestWith(['valid'])]
+    public function itRequiresConsistentBindingsAndReleasesMatchesBeforeYield(string $scenario): void
+    {
+        $binding = new ViewBinding((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file([
+            'layers' => [['name' => 'app', 'patterns' => ['App\**']]],
+        ]))->views);
+        $a = SymbolPath::fromClassFqn('App\A');
+        $graph = AdjacencyGraphBuilder::empty();
+        [$classes, $views] = $binding->bindForAssignments($graph, [$a], null);
+        if ($scenario === 'foreign') {
+            [, $views] = $binding->bindForAssignments($graph, [$a], null);
+            $this->expectException(LogicException::class);
+            $this->expectExceptionMessage('share the completed assignment binding');
+        } elseif ($scenario === 'provisional') {
+            $this->expectException(LogicException::class);
+            $this->expectExceptionMessage('Unknown provisional view');
+        }
+        $reference = new AssignmentReference($classes->contextFactory, $views, $scenario === 'provisional' ? ['missing' => true] : []);
+        $registry = $views->get('default')->registry();
+        foreach ($reference->assignments() as $row) {
+            self::assertNotSame($row->matches[0], $registry->resolveAll($a)[0]);
+
+            return;
+        }
+        self::fail('Expected an assignment.');
     }
 
     #[Test]

@@ -50,13 +50,13 @@ final readonly class AssignmentReference
         return array_map(static fn($view): string => $view->name(), $this->views->all());
     }
 
-    /** @return array{hasLayers: bool, emptyTemplates: list<string>, layers: list<string>, provisional: bool} */
+    /** @return array{hasDeclaredEntries: bool, emptyTemplates: list<string>, layers: list<string>, provisional: bool} */
     public function metadata(string $viewName): array
     {
         $view = $this->views->get($viewName);
 
         return [
-            'hasLayers' => !$view->isEmpty(),
+            'hasDeclaredEntries' => !$view->isEmpty(),
             'emptyTemplates' => $view->emptyTemplateNames(),
             'layers' => $view->registry()->layerNames(),
             'provisional' => isset($this->provisional[$viewName]),
