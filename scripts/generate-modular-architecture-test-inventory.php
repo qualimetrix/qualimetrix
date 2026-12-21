@@ -1234,6 +1234,7 @@ function testSuitePrefixTable(): array
         ['prefix' => 'tests/Analysis/ProjectManifest/Unit/', 'suite' => 'Unit'],
         ['prefix' => 'tests/Analysis/Finding/Unit/', 'suite' => 'Unit'],
         ['prefix' => 'tests/Analysis/Run/Unit/', 'suite' => 'Unit'],
+        ['prefix' => 'tests/Analysis/Snapshot/Unit/', 'suite' => 'Unit'],
         ['prefix' => 'tests/Reporting/GraphProjection/Unit/', 'suite' => 'Unit'],
         ['prefix' => 'tests/Reporting/Unit/', 'suite' => 'Unit'],
         ['prefix' => 'tests/Core/FileTarget/Unit/', 'suite' => 'Unit'],
