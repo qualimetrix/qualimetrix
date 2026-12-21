@@ -99,7 +99,7 @@ final class RunPreparation
 
             // Phase 5: Circular dependency preparation.
             $this->ruleProducerPreparation->prepareCircularDependencies(
-                $collection->graph,
+                $collection->graphBuild->graph,
                 $profiler,
             );
 
@@ -135,7 +135,7 @@ final class RunPreparation
 
             $context = new AnalysisContext(
                 metrics: $collection->repository,
-                dependencyGraph: $collection->graph,
+                dependencyGraph: $collection->graphBuild->graph,
                 namespaceTree: $collection->measurements->namespaceTree,
                 thresholdOverrides: $collection->thresholdOverrides,
                 projectScope: $discovery->measuredScope->judgement(),
@@ -178,7 +178,7 @@ final class RunPreparation
                 $populationPublication,
             ),
             sourceEvidence: ['versions' => $inspection['matchedVersions'], 'movement' => $outcome],
-            observations: $selection?->finish($discovery, $evidence),
+            observations: $selection === null ? null : $collection->observations($selection->finish($discovery, $evidence)),
         ), $discovery->measuredScope];
     }
 
@@ -290,10 +290,8 @@ final class RunPreparation
         ]);
         $comparison?->begin($collectionResult);
         $this->profiler->start('dependency', 'pipeline');
-        $graphBuild = $this->graphBuilder->build(
-            $collectionResult->dependencies,
-            $collectionResult->classLikeDeclarations,
-        );
+        $graphBuild = $attempts?->tryObservedBuild($this->graphBuilder, $collectionResult)
+            ?? $this->graphBuilder->build($collectionResult->dependencies, $collectionResult->classLikeDeclarations);
         $graph = $graphBuild->graph;
         $this->profiler->stop('dependency');
         $this->reportMixedSpellings([...$repository->mixedSpellings(), ...$graphBuild->mixedSpellings]);
@@ -311,7 +309,7 @@ final class RunPreparation
 
         return new CollectionResult(
             repository: $repository,
-            graph: $graph,
+            graphBuild: $graphBuild,
             measurements: $measurements,
             sourceOutcomes: ['inputs' => $files, ...$sourceOutcomes],
             suppressions: $suppressions,

@@ -174,7 +174,9 @@ final class PreparedSelectionTest extends TestCase
         unlink($this->dir . '/lib');
         symlink($early ? 'one' : 'two', $this->dir . '/lib');
         $result = DiscoveryResult::fromDiscovery($run, $run->projectScope->withDiscoveredFiles($files), $files, [], []);
-        self::assertSame('changed-configuration', $join->finish($result, null)->selection?->problem);
+        $selection = $join->finish($result, null);
+        self::assertInstanceOf(PreparedSelection::class, $selection);
+        self::assertSame('changed-configuration', $selection->problem);
         self::assertSame($early, ProjectScopeCoverage::matches($run));
         mkdir($this->dir . '/missing');
         self::assertFalse(ProjectScopeCoverage::matches($run));
@@ -204,9 +206,7 @@ final class PreparedSelectionTest extends TestCase
         self::assertSame($files, $join->discover($provider));
         $result = DiscoveryResult::fromDiscovery($run, $run->projectScope->withDiscoveredFiles($files), $files, [], []);
         $collection = new CollectionEvidence([], [], []);
-        $observations = $join->finish($result, $collection);
-        self::assertNull($observations->selection);
-        self::assertSame($collection, $observations->collection);
+        self::assertSame($collection, $join->finish($result, $collection));
     }
 
     #[Test]

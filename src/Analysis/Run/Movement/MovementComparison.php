@@ -102,7 +102,7 @@ final class MovementComparison
             return $this->policy->emptyComparison();
         }
 
-        $status = $this->policy->compare($result->graph, $collection->graph, $result->changed, $request->selection);
+        $status = $this->policy->compare($result->graph, $collection->graphBuild->graph, $result->changed, $request->selection);
 
         return $this->install->comparable()
             ? $status

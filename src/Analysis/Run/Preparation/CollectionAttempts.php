@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Preparation;
 
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuild;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ObservedGraphBuilderInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionPhaseOutput;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailure;
@@ -46,6 +49,16 @@ final class CollectionAttempts
         }
         $this->pending = $this->reconcile($output, $output->observations);
         $this->valid = $this->pending !== null;
+    }
+
+    /** Called with the output just recorded in the same attempt. Do not retain it across retries. */
+    public function tryObservedBuild(DependencyGraphBuilderInterface $builder, CollectionPhaseOutput $output): ?DependencyGraphBuild
+    {
+        if (!$this->valid || $this->pending === null || !$builder instanceof ObservedGraphBuilderInterface) {
+            return null;
+        }
+
+        return $builder->buildObserved($output->dependencies, $output->classLikeDeclarations);
     }
 
     public function reject(string $path): void

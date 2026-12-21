@@ -639,9 +639,14 @@ recollecting survivors the retry loop records the refusal, releases the
 exception chain and clears the prepared layer policy that holds the rejected
 graph. The configured layers remain available for the next attempt.
 `DiscoveryResult` reconciles later collection and inspection terminal
-states with its captured input roster; `CollectionResult` releases dependency
-inputs while retaining the successful collection observations by name. `PreparedRun`
-retains the resulting observation for analysis and directive audit.
+states with its captured input roster. `CollectionResult` carries the accepted
+graph build through preparation. Only an observed run with a verified roster
+and a capable builder retains its original inputs in `PreparedObservations::graphInput`.
+`CollectionAttempts` checks eligibility immediately after recording the same
+output. An empty roster qualifies; an inconsistent one requires ordinary
+construction. A graph exception propagates without a second build. Recollection
+discards the rejected build, and Movement always builds the previous side
+without observation. Graph inputs alone cannot establish source freshness.
 `Pipeline/AnalysisPipeline`
 selects normal publication or directive audit over the shared preparation.
 These are concrete internal operations, not new lifecycle ports.

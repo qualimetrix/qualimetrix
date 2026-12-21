@@ -376,6 +376,8 @@ architecture:
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DocumentedTypeSyntaxInterface'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface'
+        - 'Qualimetrix\Analysis\Evidence\DependencyModel\Contract\GraphInputEvidence'
+        - 'Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ObservedGraphBuilderInterface'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Contract\TypeShape'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\DeclarationEvidence'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraph'
@@ -405,6 +407,7 @@ architecture:
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\NamespaceCouplings'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Projection\NativeGraph'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Projection\OrdinaryGraph'
+        - 'Qualimetrix\Analysis\Evidence\DependencyModel\SpellingObservation'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\StringSet'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\UnplacedExternalClassSpelling'
     - name: analysis-evidence-design

@@ -13,5 +13,6 @@ final readonly class DependencyGraphBuild
     public function __construct(
         public DependencyGraphInterface $graph,
         public array $mixedSpellings,
+        public ?GraphInputEvidence $input = null,
     ) {}
 }

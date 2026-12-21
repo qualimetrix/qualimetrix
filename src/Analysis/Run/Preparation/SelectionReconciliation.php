@@ -32,12 +32,12 @@ final class SelectionReconciliation
         return $pair->files;
     }
 
-    public function finish(DiscoveryResult $result, ?CollectionEvidence $collection): PreparedObservations
+    public function finish(DiscoveryResult $result, ?CollectionEvidence $collection): PreparedSelection|CollectionEvidence|null
     {
         $selection = $this->selection;
         $this->selection = null;
         if ($selection === null) {
-            return new PreparedObservations($collection);
+            return $collection;
         }
         $problem = $selection->problem;
         if (!$this->initialAgreement || !ProjectScopeCoverage::matches($this->run)) {
@@ -49,6 +49,6 @@ final class SelectionReconciliation
         }
         $problem ??= (new SelectionChecks())->recheck($selection, $this->run->projectRoot, $this->run->paths, $names);
 
-        return new PreparedObservations(PreparedSelection::reconcile($this->run->generatedFilePolicy, $selection, $result, $collection, $problem));
+        return PreparedSelection::reconcile($this->run->generatedFilePolicy, $selection, $result, $collection, $problem);
     }
 }

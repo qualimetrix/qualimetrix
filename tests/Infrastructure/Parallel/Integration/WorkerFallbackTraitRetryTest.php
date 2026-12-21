@@ -146,6 +146,11 @@ final class WorkerFallbackTraitRetryTest extends TestCase
             [$run] = $preparation->prepare($fixture->prepared()->runConfiguration->withSourceVersions($versions), $mode, $request, shouldObserveSources: $versions !== []);
             if ($versions !== []) {
                 self::assertNotNull($run->observations);
+                $input = $run->observations->graphInput;
+                self::assertNotNull($input);
+                self::assertCount(1, $input->declarations);
+                self::assertSame('Caller', $input->declarations[0]->logical->symbolPath->toString());
+                self::assertSame([['B', null]], $input->lookups);
                 self::assertSame($expectedMatches === [] ? 'changed-candidate' : 'incomplete-collection', $run->observations->selection?->problem);
                 $evidence = $run->observations->collection;
                 self::assertNotNull($evidence);

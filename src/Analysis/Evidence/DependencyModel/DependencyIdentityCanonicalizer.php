@@ -46,6 +46,7 @@ final readonly class DependencyIdentityCanonicalizer
             $this->canonicalDependencies($dependencies, $canonicalByFold, $declarations),
             $canonicalDeclarations,
             $mixed,
+            $canonicalByFold,
         );
     }
 
