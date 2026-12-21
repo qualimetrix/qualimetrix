@@ -11582,17 +11582,32 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\DirectiveAuditUniverseTest::itJudgesASuppressionByTheFindingsRulesProducedRatherThanThosePublished
  - Qualimetrix\Tests\Analysis\Run\Integration\DirectiveAuditUniverseTest::itStillReportsASuppressionThatCoveredNothingProduced
  - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itCapturesTheFundedSurveyBeyondTheGeneratedHeader
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itChecksRoutesAfterFiltering#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itChecksRoutesAfterFiltering#1
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itChecksRoutesAfterFiltering#2
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itChecksRoutesAfterFiltering#3
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itChecksRoutesAfterFiltering#4
  - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itChecksWalkPublicationAndBothPasses#0
  - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itChecksWalkPublicationAndBothPasses#1
  - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itDistinguishesSpecialFilesAndTheirLinksWithoutOpeningThem
  - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itKeepsNumericSkipNamesAndRefusesDanglingLinks
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itKeepsTheOriginalSampleAfterTheRouteChanges
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itPreservesOverlappingRootsThroughADirectoryAlias
  - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itReadsEachHeaderAtMostOnceAndPreservesRefusals#0
  - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itReadsEachHeaderAtMostOnceAndPreservesRefusals#1
  - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itRefusesARegularFileReplacedByALinkDuringFiltering
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itRejectsIncompleteOrReorderedObservations#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itRejectsIncompleteOrReorderedObservations#1
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itRejectsIncompleteOrReorderedObservations#2
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itRejectsIncompleteOrReorderedObservations#3
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itRejectsIncompleteOrReorderedObservations#4
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itRejectsIncompleteOrReorderedObservations#5
  - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itRetainsDecisionsButReleasesReplayAndInputs
  - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itRetainsDiscardedNamedLinks#0
  - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itRetainsDiscardedNamedLinks#1
  - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itWithholdsSkipEvidenceWhenItsParentDisappearsDuringFiltering
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itWithholdsUnreadableWalkDecisions#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itWithholdsUnreadableWalkDecisions#1
  - Qualimetrix\Tests\Analysis\Run\Integration\ExcludeBinding\UnmatchedDiscoveryExcludeIntegrationTest::itDoesNotDoubleReportAcrossOverlappingRoots
  - Qualimetrix\Tests\Analysis\Run\Integration\ExcludeBinding\UnmatchedDiscoveryExcludeIntegrationTest::itExplainsTheForeignExcludeThatWithheldASelector
  - Qualimetrix\Tests\Analysis\Run\Integration\ExcludeBinding\UnmatchedDiscoveryExcludeIntegrationTest::itFailsTheRunUnderFailOnWarning

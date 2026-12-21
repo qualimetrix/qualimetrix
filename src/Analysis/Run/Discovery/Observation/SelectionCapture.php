@@ -7,7 +7,6 @@ namespace Qualimetrix\Analysis\Run\Discovery\Observation;
 use LogicException;
 use Qualimetrix\Analysis\Run\Discovery\EntryKind;
 use Qualimetrix\Analysis\Run\Discovery\WalkedEntryOutcome;
-use Qualimetrix\Analysis\Run\Source\SourceStat;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 
@@ -17,7 +16,7 @@ final class SelectionCapture
     /** @var list<array{string, EntryKind}> */
     public private(set) array $roots = [];
 
-    /** @var array<string, EntryKind> */
+    /** @var array<int|string, EntryKind> */
     public private(set) array $skips = [];
 
     /** @var list<string>|null */
@@ -99,7 +98,7 @@ final class SelectionCapture
         foreach ($this->first as $i => [$path, $link, $target]) {
             [$name, $secondLink, $secondTarget] = $this->second[$i];
             $decision = $this->discarded[$i] ?? $this->classes[$name] ?? 'missing';
-            $row = new SelectedCandidate($path, $names[$i], $name, [$link, $secondLink], $link ? $secondTarget : $target, $decision, SourceStat::capture($path));
+            $row = new SelectedCandidate($path, $names[$i], $name, [$link, $secondLink], [$target, $secondTarget], $decision);
             $problem ??= $row->problem();
             $rows[] = $row;
         }

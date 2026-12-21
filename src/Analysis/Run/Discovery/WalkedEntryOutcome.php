@@ -34,7 +34,7 @@ final class WalkedEntryOutcome
 
     private ?AbsolutePath $unlistableOutsideRoot = null;
 
-    /** @var array<string, EntryKind>|null */
+    /** @var array<int|string, EntryKind>|null */
     private ?array $skipKinds = null;
 
     public function __construct(private readonly ExcludeSelectorLedger $ledger) {}
@@ -44,7 +44,7 @@ final class WalkedEntryOutcome
         $this->skipKinds = [];
     }
 
-    /** @return array{list<string>, array<string, EntryKind>} */
+    /** @return array{list<string>, array<int|string, EntryKind>} */
     public function decisions(): array
     {
         return [array_keys($this->candidates), $this->skipKinds ?? []];

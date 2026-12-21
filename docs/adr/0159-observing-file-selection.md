@@ -28,6 +28,15 @@ candidate selection. The observation directory groups this short-lived
 recording, the final checks and the values that survive them. The live
 pair must be released to drop the movement ledger and file objects.
 
+Discovery and Selection already import each other's internal types.
+Observation joins this namespace cycle: selection reports decisions to
+the recorder, and checks reuse the walk's kinds and root addresses. All
+three share the same Run owner and discovery lifetime. Revisit these
+edges if selection becomes independently reusable. Keep the class graph
+acyclic. Use the native inspector for the physical check independently
+of the walk's reported kind. Keep both pass targets even on disagreement;
+the candidate's verdict uses only the sample taken after filtering.
+
 Check deterministic skips by published name and entry kind. Retain the
 link flag separately because links to special files and special files
 share a kind. A dangling target cannot be confirmed, even when stable.
@@ -54,3 +63,5 @@ incoming coupling from five to six; outgoing coupling stays at three.
 Copying the stat logic would split the definition of a stable sample.
 Restore the earlier limit when measured distance permits, and remove this
 entry below 0.50. Reassess when movement shares source observations.
+With three outgoing dependencies, a seventh reader would reach the 0.70
+error threshold. Keep candidate sampling and rechecks in one place.

@@ -13,29 +13,35 @@ use Qualimetrix\Analysis\Run\Source\SourceStat;
  */
 final readonly class SelectedCandidate
 {
+    /** @var Sample|null */
+    public ?array $binding;
+    private bool $sampledLink;
+
     /**
      * @param array{bool, bool} $linkFlags Observed leaf type in each pass
-     * @param Sample|null $binding
+     * @param array{string|false, string|false} $targets Regular target in pass one, link target in pass two
      */
     public function __construct(
         public string $input,
         public string $walkName,
         public string $published,
         public array $linkFlags,
-        public string|false $target,
+        public array $targets,
         public string $decision,
-        public ?array $binding,
-    ) {}
+    ) {
+        $this->binding = SourceStat::capture($input);
+        $this->sampledLink = is_link($input);
+    }
 
     public function problem(): ?string
     {
         if ($this->walkName !== $this->published) {
             return 'changed-publication';
         }
-        if ($this->linkFlags[0] !== $this->linkFlags[1] || $this->linkFlags[1] !== is_link($this->input)) {
+        if ($this->linkFlags[0] !== $this->linkFlags[1] || $this->linkFlags[1] !== $this->sampledLink) {
             return 'changed-link';
         }
-        if ($this->binding === null || $this->target !== $this->binding['canonicalPath']) {
+        if ($this->binding === null || $this->targets[(int) $this->sampledLink] !== $this->binding['canonicalPath']) {
             return 'changed-target';
         }
 
