@@ -439,8 +439,9 @@ final class ContainerFactoryTest extends TestCase
         $previousReader = $container->get('movement.previous_reader');
         self::assertInstanceOf(DeclaredSupertypeReader::class, $currentReader);
         self::assertInstanceOf(DeclaredSupertypeReader::class, $previousReader);
-        self::assertNull($currentReader->finishObservation());
-        self::assertNull($previousReader->finishObservation());
+        $previousAttempts = $previousReader->declarationAttempts(1);
+        self::assertTrue($previousAttempts->begin());
+        $previousAttempts->abort();
         self::assertInstanceOf(AnalysedInstallAnchorInterface::class, $anchor);
         self::assertInstanceOf(ComparisonInstallInterface::class, $comparison);
         self::assertInstanceOf(ObservedGraphBuilderInterface::class, $head);
@@ -459,7 +460,8 @@ final class ContainerFactoryTest extends TestCase
             new Location($source->file, 1),
         )];
         foreach ([true, false] as $masked) {
-            $currentReader->beginObservation(4);
+            $attempts = $currentReader->declarationAttempts(4);
+            self::assertTrue($attempts->begin());
             $comparison->begin();
             try {
                 $comparison->mask(AbsolutePath::fromString($this->tempDir), $masked ? [RelativePath::fromString('src/Thing.php')] : []);
@@ -476,12 +478,13 @@ final class ContainerFactoryTest extends TestCase
             } finally {
                 $comparison->end();
             }
-            self::assertNull($currentReader->finishObservation());
+            self::assertNull($attempts->finish());
         }
-        $currentReader->beginObservation(2);
+        $attempts = $currentReader->declarationAttempts(2);
+        self::assertTrue($attempts->begin());
         $head->buildObserved($edges, $declarations);
         self::assertSame('Vendor\THING', $currentReader->supertypesOf('Vendor\Thing')->declaredSpelling);
-        self::assertCount(2, $currentReader->finishObservation()['events'] ?? []);
+        self::assertCount(2, $attempts->finish()['events'] ?? []);
     }
 
     #[Test]

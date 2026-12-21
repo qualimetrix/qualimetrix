@@ -11585,6 +11585,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itPublishesTheActualMeasurementOnEachInvocation"custom formula"
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itPublishesTheActualMeasurementOnEachInvocation"mixed"
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itRequiresMeasurementBeforePreflight
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itAbortsDeclarationObservationOnAFailureAfterGraphConstruction
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itBuildsOnceEvenWhenObservationIsUnsupportedOrThrows#0
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itBuildsOnceEvenWhenObservationIsUnsupportedOrThrows#1
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itCannotRecoverEvidenceAfterAnAttemptFailsBeforeDelivery
@@ -11595,6 +11596,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itRechecksUncollectedRoutesAtHandoff#0
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itRechecksUncollectedRoutesAtHandoff#1
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itRequiresOriginalDiscoveryNamesAndOneResultPerAttempt
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itStopsBeforeRecollectionWhenTheDeclarationIntervalWasReplaced
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itWithholdsInconsistentEvidenceWithoutLosingCoverage
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionObservationTest::itFoldsWorkerMatchesWithAndWithoutOrderedObservations
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionObservationTest::itKeepsTheOriginalRosterAndGitMatchesAcrossCollectionModes
@@ -11607,6 +11609,14 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itMarksAnUnansweredSelectorOnlyAnInstalledFileWroteAndNamesTheFileOnce
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itUsesObservedOutsidePhpToClosePathsEvenWhenInitialTargetsLookCovered
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itWithholdsNamespaceClaimsForUnlistableRemovedCodeWithoutClosingSelectors
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationAttemptsTest::itAbortsTheFailingAttemptAndPreservesTheException#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationAttemptsTest::itAbortsTheFailingAttemptAndPreservesTheException#1
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationAttemptsTest::itDeclinesBeforeCollectionWithoutChangingOrdinaryPreparation
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationAttemptsTest::itKeepsOnlyTheAcceptedInstallAnswers#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationAttemptsTest::itKeepsOnlyTheAcceptedInstallAnswers#1
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationAttemptsTest::itKeepsOnlyTheAcceptedInstallAnswers#2
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationAttemptsTest::itKeepsOnlyTheAcceptedInstallAnswers#3
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationAttemptsTest::itRejectsControllerReuseAndCloning
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itClosesTheInstallAfterMaskFailureAndSkipsTheMaskForAnEmptyDelta
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itDoesNotRetainMethodBodyFactsInArchitectureClassBags
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itObservesTheFullMetricPopulationInGraphDeclarations"cycles"
@@ -15669,6 +15679,8 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Parallel\Integration\InheritedDescriptorLimitTest::itStartsWorkersWhenAnInheritedDescriptorExceedsTheSoftLimit
  - Qualimetrix\Tests\Infrastructure\Parallel\Integration\WorkerFallbackTraitRetryTest::itPreservesTraitRefusalOrderAndProgressAcrossWorkerFallbackAndRecollection#0
  - Qualimetrix\Tests\Infrastructure\Parallel\Integration\WorkerFallbackTraitRetryTest::itPreservesTraitRefusalOrderAndProgressAcrossWorkerFallbackAndRecollection#1
+ - Qualimetrix\Tests\Infrastructure\Parallel\Integration\WorkerFallbackTraitRetryTest::itRotatesOnlyForTraitRejectionAfterUnversionedBatchFallback#0
+ - Qualimetrix\Tests\Infrastructure\Parallel\Integration\WorkerFallbackTraitRetryTest::itRotatesOnlyForTraitRejectionAfterUnversionedBatchFallback#1
  - Qualimetrix\Tests\Infrastructure\Parallel\Integration\WorkerMemoryLimitTest::itFailsTheFileInTheWorkerWhenTheResolvedLimitIsTooSmallAndNamesTheLimit
  - Qualimetrix\Tests\Infrastructure\Parallel\Integration\WorkerMemoryLimitTest::itLetsTheWorkerUseALimitLargerThanPhpIni
  - Qualimetrix\Tests\Infrastructure\Parallel\Integration\WorkerSourceObservationTest::itKeepsLexicalSlotsSeparateFromPublishedVersionsAcrossWorkerInvocations

@@ -10417,6 +10417,10 @@
       "visibility": "contract",
       "consumers": [
         {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\RuleProducerPreparation"
+        },
+        {
           "owner": "Analysis.Policy.Baseline",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\EntryBinding\\UnusedEntryAudit"
         },
@@ -15346,10 +15350,6 @@
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Measurement\\CollectionDemand"
         },
         {
-          "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Preparation\\RunPreparation"
-        },
-        {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\CheckScope\\Movement\\MovementDemand"
         }
@@ -15386,11 +15386,15 @@
       "consumers": [
         {
           "owner": "Infrastructure.Composer",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\Declaration\\DeclarationJournal"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\Declaration\\Observation\\DeclarationObservation"
         },
         {
           "owner": "Infrastructure.Composer",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\Declaration\\ReferenceDeclarations"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\Declaration\\Observation\\DeclarationJournal"
+        },
+        {
+          "owner": "Infrastructure.Composer",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\Declaration\\Observation\\ReferenceDeclarations"
         },
         {
           "owner": "Infrastructure.Composer",
@@ -15422,11 +15426,11 @@
       "consumers": [
         {
           "owner": "Infrastructure.Composer",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\Declaration\\ReferenceDeclarations"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\Declaration\\Observation\\ReferenceDeclarations"
         },
         {
           "owner": "Infrastructure.Composer",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\Declaration\\DeclarationRead"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\Declaration\\Observation\\DeclarationRead"
         },
         {
           "owner": "Infrastructure.Composer",
@@ -25536,22 +25540,36 @@
         }
       ]
     },
-    "Qualimetrix\\Infrastructure\\Composer\\Declaration\\DeclarationJournal": {
-      "path": "src/Infrastructure/Composer/Declaration/DeclarationJournal.php",
+    "Qualimetrix\\Infrastructure\\Composer\\Declaration\\Observation\\DeclarationAttempts": {
+      "path": "src/Infrastructure/Composer/Declaration/Observation/DeclarationAttempts.php",
       "kind": "class",
       "owner": "Infrastructure.Composer",
       "visibility": "internal",
       "consumers": []
     },
-    "Qualimetrix\\Infrastructure\\Composer\\Declaration\\DeclarationObservationUnavailable": {
-      "path": "src/Infrastructure/Composer/Declaration/DeclarationObservationUnavailable.php",
+    "Qualimetrix\\Infrastructure\\Composer\\Declaration\\Observation\\DeclarationJournal": {
+      "path": "src/Infrastructure/Composer/Declaration/Observation/DeclarationJournal.php",
       "kind": "class",
       "owner": "Infrastructure.Composer",
       "visibility": "internal",
       "consumers": []
     },
-    "Qualimetrix\\Infrastructure\\Composer\\Declaration\\DeclarationRead": {
-      "path": "src/Infrastructure/Composer/Declaration/DeclarationRead.php",
+    "Qualimetrix\\Infrastructure\\Composer\\Declaration\\Observation\\DeclarationObservation": {
+      "path": "src/Infrastructure/Composer/Declaration/Observation/DeclarationObservation.php",
+      "kind": "class",
+      "owner": "Infrastructure.Composer",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Composer\\Declaration\\Observation\\DeclarationObservationUnavailable": {
+      "path": "src/Infrastructure/Composer/Declaration/Observation/DeclarationObservationUnavailable.php",
+      "kind": "class",
+      "owner": "Infrastructure.Composer",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Composer\\Declaration\\Observation\\DeclarationRead": {
+      "path": "src/Infrastructure/Composer/Declaration/Observation/DeclarationRead.php",
       "kind": "class",
       "owner": "Infrastructure.Composer",
       "visibility": "internal",
@@ -25612,8 +25630,8 @@
       "visibility": "internal",
       "consumers": []
     },
-    "Qualimetrix\\Infrastructure\\Composer\\Declaration\\ReferenceDeclarations": {
-      "path": "src/Infrastructure/Composer/Declaration/ReferenceDeclarations.php",
+    "Qualimetrix\\Infrastructure\\Composer\\Declaration\\Observation\\ReferenceDeclarations": {
+      "path": "src/Infrastructure/Composer/Declaration/Observation/ReferenceDeclarations.php",
       "kind": "class",
       "owner": "Infrastructure.Composer",
       "visibility": "internal",
@@ -30275,6 +30293,18 @@
       "owner": "Analysis.Policy.Architecture",
       "visibility": "internal",
       "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Contract\\Observation\\DeclarationAttemptsInterface": {
+      "path": "src/Analysis/Run/Contract/Observation/DeclarationAttemptsInterface.php",
+      "kind": "interface",
+      "owner": "Analysis.Run",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Composer",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\Declaration\\Observation\\DeclarationAttempts"
+        }
+      ]
     },
     "Qualimetrix\\Analysis\\Run\\Contract\\Movement\\ComparisonInstallInterface": {
       "path": "src/Analysis/Run/Contract/Movement/ComparisonInstallInterface.php",

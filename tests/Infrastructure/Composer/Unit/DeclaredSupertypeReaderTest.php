@@ -20,11 +20,11 @@ use Qualimetrix\Infrastructure\Composer\Comparison\PreviousSupertypes;
 use Qualimetrix\Infrastructure\Composer\Comparison\SourceMask;
 use Qualimetrix\Infrastructure\Composer\ComposerAutoloadMap;
 use Qualimetrix\Infrastructure\Composer\ComposerManifestReader;
-use Qualimetrix\Infrastructure\Composer\Declaration\DeclarationJournal;
-use Qualimetrix\Infrastructure\Composer\Declaration\DeclarationRead;
 use Qualimetrix\Infrastructure\Composer\Declaration\DeclaredClassLikeFactExtractor;
 use Qualimetrix\Infrastructure\Composer\Declaration\DeclaredSupertypeReader;
 use Qualimetrix\Infrastructure\Composer\Declaration\InstalledExternalClassSpelling;
+use Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationJournal;
+use Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationRead;
 use ReflectionClass;
 use RuntimeException;
 use WeakReference;
@@ -471,12 +471,13 @@ final class DeclaredSupertypeReaderTest extends TestCase
         $map = $this->map();
         $reader = new DeclaredSupertypeReader($map, $parser);
         $weak = WeakReference::create($map);
-        $reader->beginObservation(3);
+        $attempts = $reader->declarationAttempts(3);
+        self::assertTrue($attempts->begin());
         self::assertTrue($reader->isConfigured());
         $answer = $reader->supertypesOf('\Fixture\Child');
         self::assertSame('Fixture\First', $answer->parent);
         $miss = $reader->supertypesOf('Fixture\CHILD');
-        $journal = $reader->finishObservation();
+        $journal = $attempts->finish();
         self::assertNotNull($journal);
         self::assertTrue($journal['configured']);
         self::assertCount(3, $journal['events']);
@@ -494,7 +495,7 @@ final class DeclaredSupertypeReaderTest extends TestCase
         self::assertFalse($miss->placed);
         self::assertNull($absent->path);
         self::assertNull($absent->digest);
-        self::assertNull($reader->finishObservation());
+        self::assertNull($attempts->finish());
         unset($reader, $map);
         self::assertNull($weak->get());
     }
@@ -508,10 +509,11 @@ final class DeclaredSupertypeReaderTest extends TestCase
     {
         $this->write('src/Child.php', $bytes);
         $reader = $this->reader();
-        $reader->beginObservation(1);
+        $attempts = $reader->declarationAttempts(1);
+        self::assertTrue($attempts->begin());
         $answer = $reader->supertypesOf('Fixture\Child');
         self::assertNotNull($answer->unreadable);
-        $event = $reader->finishObservation()['events'][0] ?? null;
+        $event = $attempts->finish()['events'][0] ?? null;
         self::assertInstanceOf(DeclarationRead::class, $event);
         self::assertSame($answer, $event->answer);
         self::assertSame(hash('sha256', $bytes), $event->digest);
@@ -530,11 +532,12 @@ final class DeclaredSupertypeReaderTest extends TestCase
                 self::markTestSkipped('This account bypasses file permissions.');
             }
             $reader = $this->reader();
-            $reader->beginObservation(1);
+            $attempts = $reader->declarationAttempts(1);
+            self::assertTrue($attempts->begin());
             $answer = $reader->supertypesOf('Fixture\Child');
             self::assertTrue($answer->placed);
             self::assertNotNull($answer->unreadable);
-            $event = $reader->finishObservation()['events'][0] ?? null;
+            $event = $attempts->finish()['events'][0] ?? null;
             self::assertInstanceOf(DeclarationRead::class, $event);
             self::assertSame(realpath($file), $event->path);
             self::assertNull($event->digest);
@@ -549,24 +552,28 @@ final class DeclaredSupertypeReaderTest extends TestCase
     {
         $map = new ComposerAutoloadMap(new ComposerManifestReader());
         $reader = new DeclaredSupertypeReader($map);
-        $reader->beginObservation(1);
+        $attempts = $reader->declarationAttempts(1);
+        self::assertTrue($attempts->begin());
         $name = "Fixture\\None\xff";
         self::assertFalse($reader->supertypesOf($name)->placed);
-        $journal = $reader->finishObservation();
+        $journal = $attempts->finish();
         self::assertNotNull($journal);
         self::assertFalse($journal['configured']);
         self::assertCount(1, $journal['events']);
         self::assertInstanceOf(DeclarationRead::class, $journal['events'][0]);
         self::assertSame($name, $journal['events'][0]->request);
-        $reader->beginObservation(1);
+        $attempts = $reader->declarationAttempts(1);
+        self::assertTrue($attempts->begin());
         self::assertFalse($reader->isConfigured());
-        self::assertSame(['configured' => false, 'events' => [false], 'referenceDemands' => []], $reader->finishObservation());
+        self::assertSame(['configured' => false, 'events' => [false], 'referenceDemands' => []], $attempts->finish());
         $map->pointAt($this->root, []);
-        $reader->beginObservation(1);
+        $attempts = $reader->declarationAttempts(1);
+        self::assertTrue($attempts->begin());
         $map->pointAt($this->root, []);
-        self::assertNull($reader->finishObservation());
-        $reader->beginObservation(1);
-        self::assertSame(['configured' => true, 'events' => [], 'referenceDemands' => []], $reader->finishObservation());
+        self::assertNull($attempts->finish());
+        $attempts = $reader->declarationAttempts(1);
+        self::assertTrue($attempts->begin());
+        self::assertSame(['configured' => true, 'events' => [], 'referenceDemands' => []], $attempts->finish());
     }
 
     #[Test]
@@ -585,16 +592,18 @@ final class DeclaredSupertypeReaderTest extends TestCase
     {
         $this->write('src/Child.php', '<?php namespace Fixture; class Child extends First {}');
         $reader = $this->reader();
-        $reader->beginObservation(2);
+        $attempts = $reader->declarationAttempts(2);
+        self::assertTrue($attempts->begin());
         self::assertSame('Fixture\Child', (new InstalledExternalClassSpelling($reader))->declaredSpelling('Fixture\Child'));
         $this->write('src/Child.php', '<?php namespace Fixture; class Child extends ' . $parent . ' {}' . $suffix);
         self::assertSame('Fixture\\' . $parent, $reader->supertypesOf('Fixture\Child')->parent);
-        self::assertNull($reader->finishObservation());
-        $reader->beginObservation(2);
+        self::assertNull($attempts->finish());
+        $attempts = $reader->declarationAttempts(2);
+        self::assertTrue($attempts->begin());
         $first = $reader->supertypesOf('Fixture\Child');
         $second = $reader->supertypesOf('Fixture\Child');
         self::assertNotSame($first, $second);
-        self::assertCount(2, $reader->finishObservation()['events'] ?? []);
+        self::assertCount(2, $attempts->finish()['events'] ?? []);
     }
 
     #[Test]
@@ -609,10 +618,11 @@ final class DeclaredSupertypeReaderTest extends TestCase
             $real->parse(str_replace('First', 'Second', $bytes)),
         );
         $reader = new DeclaredSupertypeReader($this->map(), $parser);
-        $reader->beginObservation(2);
+        $attempts = $reader->declarationAttempts(2);
+        self::assertTrue($attempts->begin());
         self::assertSame('Fixture\First', $reader->supertypesOf('Fixture\Child')->parent);
         self::assertSame('Fixture\Second', $reader->supertypesOf('Fixture\Child')->parent);
-        self::assertNull($reader->finishObservation());
+        self::assertNull($attempts->finish());
     }
 
     #[Test]
@@ -629,43 +639,48 @@ final class DeclaredSupertypeReaderTest extends TestCase
         $bytes = '<?php namespace Fixture; class A {} class B {}';
         $this->write('src/Pair.php', $bytes);
         $reader = $this->reader();
-        $reader->beginObservation(3);
+        $attempts = $reader->declarationAttempts(3);
+        self::assertTrue($attempts->begin());
         self::assertSame('Fixture\A', $reader->supertypesOf('Fixture\A')->declaredSpelling);
         self::assertSame('Fixture\B', $reader->supertypesOf('Fixture\B')->declaredSpelling);
         self::assertNotNull($reader->supertypesOf('Fixture\Dir')->unreadable);
-        $events = $reader->finishObservation()['events'] ?? [];
+        $events = $attempts->finish()['events'] ?? [];
         self::assertCount(3, $events);
         self::assertInstanceOf(DeclarationRead::class, $events[2]);
         self::assertSame(realpath($this->root . '/src'), $events[2]->path);
         self::assertContains($events[2]->digest, [null, hash('sha256', '')]);
-        $reader->beginObservation(2);
+        $attempts = $reader->declarationAttempts(2);
+        self::assertTrue($attempts->begin());
         $reader->supertypesOf('Fixture\A');
         $this->write('src/Pair.php', $bytes . ' ');
         $reader->supertypesOf('Fixture\B');
-        self::assertNull($reader->finishObservation());
+        self::assertNull($attempts->finish());
     }
 
     #[Test]
     public function itRejectsOverflowAndReleasesDiscardedAttempts(): void
     {
         $reader = $this->reader();
-        $reader->beginObservation(1);
+        $attempts = $reader->declarationAttempts(1);
+        self::assertTrue($attempts->begin());
         $weak = WeakReference::create($reader->supertypesOf('Fixture\None'));
         self::assertNotNull($weak->get());
         self::assertTrue($reader->isConfigured());
         self::assertNull($weak->get());
-        self::assertNull($reader->finishObservation());
-        $reader->beginObservation(1);
+        self::assertNull($attempts->finish());
+        $attempts = $reader->declarationAttempts(1);
+        self::assertTrue($attempts->begin());
         $reader->isConfigured();
-        $reader->discardObservation();
-        $reader->discardObservation();
-        self::assertNull($reader->finishObservation());
-        $reader->beginObservation(1);
+        $attempts->abort();
+        $attempts->abort();
+        self::assertNull($attempts->finish());
+        $attempts = $reader->declarationAttempts(1);
+        self::assertTrue($attempts->begin());
         $this->expectException(LogicException::class);
         try {
-            $reader->beginObservation(2);
+            $reader->declarationAttempts(2)->begin();
         } finally {
-            self::assertSame(['configured' => true, 'events' => [], 'referenceDemands' => []], $reader->finishObservation());
+            self::assertSame(['configured' => true, 'events' => [], 'referenceDemands' => []], $attempts->finish());
         }
     }
 
@@ -673,22 +688,26 @@ final class DeclaredSupertypeReaderTest extends TestCase
     public function itExcludesEvenComparisonsEntirelyBetweenReads(): void
     {
         [$comparison, $head, $previous] = $this->sources();
-        $head->beginObservation(1);
+        $attempts = $head->declarationAttempts(1);
+        self::assertTrue($attempts->begin());
         $comparison->begin();
-        self::assertNull($head->finishObservation());
-        $head->beginObservation(2);
+        self::assertNull($attempts->finish());
+        $attempts = $head->declarationAttempts(2);
+        self::assertTrue($attempts->begin());
         self::assertTrue($head->isConfigured());
         $comparison->mask(AbsolutePath::fromString($this->root), []);
         self::assertSame($head->supertypesOf('Fixture\None'), $previous->supertypesOf('Fixture\None'));
         $comparison->end();
-        self::assertNull($head->finishObservation());
-        $head->beginObservation(1);
+        self::assertNull($attempts->finish());
+        $attempts = $head->declarationAttempts(1);
+        self::assertTrue($attempts->begin());
         $head->isConfigured();
         $comparison->begin();
         $comparison->end();
-        self::assertNull($head->finishObservation());
-        $head->beginObservation(1);
-        self::assertNotNull($head->finishObservation());
+        self::assertNull($attempts->finish());
+        $attempts = $head->declarationAttempts(1);
+        self::assertTrue($attempts->begin());
+        self::assertNotNull($attempts->finish());
     }
 
     #[Test]
@@ -699,14 +718,21 @@ final class DeclaredSupertypeReaderTest extends TestCase
         $this->write('src/Child.php', '<?php namespace Fixture; class Child {}');
         $parser = self::createStub(Parser::class);
         $reader = new DeclaredSupertypeReader($this->map(), $parser);
-        $parser->method('parse')->willReturnCallback(static function () use ($reader): array {
-            $reader->discardObservation();
-            $reader->beginObservation(1);
+        $attempts = $reader->declarationAttempts(1);
+        $parser->method('parse')->willReturnCallback(static function () use ($reader, $attempts): array {
+            $attempts->abort();
+            try {
+                $reader->declarationAttempts(0)->begin();
+                self::fail('A budget refusal must not hide an active lookup.');
+            } catch (LogicException $error) {
+                self::assertStringContainsString('idle reader', $error->getMessage());
+            }
+            $reader->declarationAttempts(1)->begin();
 
             return [];
         });
         if ($overflow) {
-            $reader->beginObservation(1);
+            self::assertTrue($attempts->begin());
             $reader->isConfigured();
         }
         try {
@@ -715,9 +741,10 @@ final class DeclaredSupertypeReaderTest extends TestCase
         } catch (LogicException $error) {
             self::assertStringContainsString('idle reader', $error->getMessage());
         }
-        self::assertNull($reader->finishObservation());
-        $reader->beginObservation(1);
-        self::assertNotNull($reader->finishObservation());
+        self::assertNull($attempts->finish());
+        $attempts = $reader->declarationAttempts(1);
+        self::assertTrue($attempts->begin());
+        self::assertNotNull($attempts->finish());
     }
 
     #[Test]
@@ -738,11 +765,12 @@ final class DeclaredSupertypeReaderTest extends TestCase
         $old = ini_set('zend.exception_ignore_args', $ignore);
         self::assertNotFalse($old);
         try {
-            $reader->beginObservation(1);
+            $attempts = $reader->declarationAttempts(1);
+            self::assertTrue($attempts->begin());
             $reader->supertypesOf('Fixture\Child');
             self::fail('The exception must propagate.');
         } catch (RuntimeException $held) {
-            $reader->discardObservation();
+            $attempts->abort();
             unset($reader, $comparison, $map);
             self::assertNull($weakMap->get());
             self::assertNull($weakComparison->get());
@@ -772,12 +800,13 @@ final class DeclaredSupertypeReaderTest extends TestCase
             return [];
         });
         $reader = new DeclaredSupertypeReader($map, $parser, $comparison);
-        $reader->beginObservation(2);
+        $attempts = $reader->declarationAttempts(2);
+        self::assertTrue($attempts->begin());
         $first = WeakReference::create($reader->supertypesOf('Fixture\Missing'));
         self::assertNotNull($first->get());
         self::assertNotNull($reader->supertypesOf('Fixture\Child')->unreadable);
         self::assertNull($first->get());
-        self::assertNull($reader->finishObservation());
+        self::assertNull($attempts->finish());
     }
 
     #[Test]
@@ -791,7 +820,8 @@ final class DeclaredSupertypeReaderTest extends TestCase
         $parser = self::createStub(Parser::class);
         $reader = new DeclaredSupertypeReader($this->map(), $parser);
         $failure = new RuntimeException('Unexpected parser failure');
-        $parser->method('parse')->willReturnCallback(static function () use ($action, $reader, $failure): array {
+        $attempts = $reader->declarationAttempts(4);
+        $parser->method('parse')->willReturnCallback(static function () use ($action, $reader, $failure, $attempts): array {
             if ($action === 'throw') {
                 throw $failure;
             }
@@ -800,19 +830,19 @@ final class DeclaredSupertypeReaderTest extends TestCase
             } elseif ($action === 'nestedLookup') {
                 self::assertFalse($reader->supertypesOf('Fixture\Missing')->placed);
             } else {
-                self::assertNull($reader->finishObservation());
+                self::assertNull($attempts->finish());
             }
 
             return [];
         });
-        $reader->beginObservation(4);
+        self::assertTrue($attempts->begin());
         try {
             self::assertNotNull($reader->supertypesOf('Fixture\Child')->unreadable);
             self::assertNotSame('throw', $action);
         } catch (RuntimeException $error) {
             self::assertSame($failure, $error);
         }
-        self::assertNull($reader->finishObservation());
+        self::assertNull($attempts->finish());
     }
 
     /** @return array{ComparedInstall, DeclaredSupertypeReader, PreviousSupertypes} */

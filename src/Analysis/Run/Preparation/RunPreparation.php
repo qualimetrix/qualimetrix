@@ -12,7 +12,6 @@ use Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface;
 use Qualimetrix\Analysis\Finding\Contract\RulePublicationInterface;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingFailureKind;
@@ -20,6 +19,7 @@ use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface;
 use Qualimetrix\Analysis\Run\Contract\Movement\MovementRequest;
+use Qualimetrix\Analysis\Run\Contract\Observation\DeclarationAttemptsInterface;
 use Qualimetrix\Analysis\Run\ExcludeBinding\UnmatchedExcludeAudit;
 use Qualimetrix\Analysis\Run\InlineDirectiveRun;
 use Qualimetrix\Analysis\Run\Measurement\RunMeasurement;
@@ -78,6 +78,36 @@ final class RunPreparation
      */
     public function prepare(RunConfiguration $configuration, CollectionMode $mode = CollectionMode::Full, ?MovementRequest $movement = null, bool $shouldObserveSources = false): array
     {
+        return $this->run($configuration, $mode, $movement, $shouldObserveSources, null);
+    }
+
+    /**
+     * Success leaves the accepted interval open for the caller's final reference reads.
+     * Null means no work started. The caller must finish or abort after a successful return.
+     *
+     * @return array{PreparedRun, \Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement}|null
+     */
+    public function prepareObserved(RunConfiguration $configuration, CollectionMode $mode, DeclarationAttemptsInterface $declarations): ?array
+    {
+        if ($configuration->sourceVersions !== []) {
+            throw new LogicException('Declaration observation excludes versioned source requests.');
+        }
+        if (!$declarations->begin()) {
+            return null;
+        }
+
+        try {
+            return $this->run($configuration, $mode, null, true, $declarations);
+        } catch (Throwable $failure) {
+            $declarations->abort();
+
+            throw $failure;
+        }
+    }
+
+    /** @return array{PreparedRun, \Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement} */
+    private function run(RunConfiguration $configuration, CollectionMode $mode, ?MovementRequest $movement, bool $shouldObserveSources, ?DeclarationAttemptsInterface $declarations): array
+    {
         $profiler = $this->profiler;
         $comparison = $this->requestedComparison($movement);
 
@@ -95,7 +125,7 @@ final class RunPreparation
                 $discovery->measuredScope->judgement(),
                 $populationPublication,
             );
-            $collection = $this->collectWithTraitRetry($discovery->discoveredFiles->eligibleFiles, $discovery->publishedByInput, $configuration, $mode, $comparison, $attempts);
+            $collection = $this->collectWithTraitRetry($discovery->discoveredFiles->eligibleFiles, $discovery->publishedByInput, $configuration, $mode, $comparison, $attempts, $declarations);
 
             // Phase 5: Circular dependency preparation.
             $this->ruleProducerPreparation->prepareCircularDependencies(
@@ -159,7 +189,7 @@ final class RunPreparation
             $coverage->analyzedFiles,
             $coverage->failurePaths(),
         );
-        foreach ($ruleExecution->population->channelsWithDataGaps(ArchitectureChannels::RETURN_PATH_CHANNELS) as $channel) {
+        foreach ($this->ruleProducerPreparation->architectureGaps($ruleExecution->population) as $channel) {
             $subjectCoverage = $subjectCoverage->withChannelGap($channel);
         }
 
@@ -225,7 +255,7 @@ final class RunPreparation
      * @param list<SplFileInfo> $files
      * @param array<string, RelativePath> $publishedByInput
      */
-    private function collectWithTraitRetry(array $files, array $publishedByInput, RunConfiguration $configuration, CollectionMode $mode, ?MovementComparison $comparison, ?CollectionAttempts $attempts): CollectionResult
+    private function collectWithTraitRetry(array $files, array $publishedByInput, RunConfiguration $configuration, CollectionMode $mode, ?MovementComparison $comparison, ?CollectionAttempts $attempts, ?DeclarationAttemptsInterface $declarations): CollectionResult
     {
         $compositionFailures = [];
         while (true) {
@@ -256,6 +286,7 @@ final class RunPreparation
                 // The exception chain can retain the repository through trace arguments.
                 unset($failure);
                 $this->ruleProducerPreparation->discardArchitecture();
+                $declarations?->retryAfterTraitFailure();
                 $files = $remaining;
             }
         }

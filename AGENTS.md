@@ -137,6 +137,8 @@ When documenting deviations: use `!!! info "Deviation from original spec"` block
   (see `src/Core/README.md`).
 - **Analysis\Run phase ports** are limited to the FileSet inspection
   participant. Graph preparation and metric derivation remain unapproved ports.
+  Pass external declaration attempts explicitly to `prepareObserved`; keep
+  their retry protocol out of phase registration and worker payloads.
 - **Infrastructure** may depend on capabilities for delivery/composition;
   capabilities do not depend on framework adapters.
 - The internal manifest is the current exact owner/visibility/import authority.

@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementSelection;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
@@ -24,6 +25,7 @@ use Qualimetrix\Analysis\Run\Contract\Progress\ProgressReporterInterface;
 use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
+use Qualimetrix\Infrastructure\Composer\Declaration\DeclaredSupertypeReader;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
 use Qualimetrix\Infrastructure\Parallel\Strategy\AmphpParallelStrategy;
 use Qualimetrix\Infrastructure\Parallel\Strategy\SequentialStrategy;
@@ -36,6 +38,7 @@ use Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis;
 use ReflectionMethod;
 use SplFileInfo;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\Filesystem\Filesystem;
 
 #[CoversClass(AmphpParallelStrategy::class)]
 #[CoversClass(RunPreparation::class)]
@@ -43,6 +46,61 @@ final class WorkerFallbackTraitRetryTest extends TestCase
 {
     /** @var list<int|string> */
     private array $events = [];
+
+    #[Test]
+    #[TestWith([CollectionMode::Full])]
+    #[TestWith([CollectionMode::Declarations])]
+    public function itRotatesOnlyForTraitRejectionAfterUnversionedBatchFallback(CollectionMode $mode): void
+    {
+        $directory = realpath(sys_get_temp_dir()) . '/qmx-external-fallback-' . bin2hex(random_bytes(8));
+        mkdir($directory);
+        try {
+            file_put_contents($directory . '/A.php', '<?php enum A { use T { x as y; } }');
+            file_put_contents($directory . '/B.php', '<?php trait T {} enum B { use T { x as y; } }');
+            file_put_contents($directory . '/Caller.php', '<?php class Caller extends ExternalBase {}');
+            $root = AbsolutePath::fromString($directory);
+            $selector = self::createStub(StrategySelectorInterface::class);
+            $fixture = PreparedAnalysis::start($root, [$root], [
+                'only_rules' => ['architecture.circular-dependency'],
+            ], static function (ContainerBuilder $container) use ($selector): void {
+                $container->getDefinition(AmphpParallelStrategy::class)->setPublic(true);
+                $container->getDefinition(SequentialStrategy::class)->setPublic(true);
+                $container->findDefinition(CollectionOrchestratorInterface::class)->setArgument(1, $selector);
+            });
+            $parallel = $fixture->container()->get(AmphpParallelStrategy::class);
+            $sequential = $fixture->container()->get(SequentialStrategy::class);
+            self::assertInstanceOf(AmphpParallelStrategy::class, $parallel);
+            self::assertInstanceOf(SequentialStrategy::class, $sequential);
+            $strategy = $this->createMock(ExecutionStrategyInterface::class);
+            $strategy->expects(self::exactly(3))->method('execute')->willReturnCallback(
+                function (array $files, callable $processor, ?callable $resolve = null) use ($parallel, $sequential): array {
+                    self::assertNotNull($resolve);
+                    self::assertIsList($files);
+                    self::assertContainsOnlyInstancesOf(SplFileInfo::class, $files);
+
+                    return \count($files) === 3
+                        ? $this->interruptBatch($parallel, $files, $processor, $resolve, false)
+                        : $sequential->execute($files, $processor, $resolve);
+                },
+            );
+            $selector->method('select')->willReturn($strategy);
+            $reader = $fixture->container()->get(ExternalSupertypeSourceInterface::class);
+            $preparation = $fixture->container()->get(RunPreparation::class);
+            self::assertInstanceOf(DeclaredSupertypeReader::class, $reader);
+            self::assertInstanceOf(RunPreparation::class, $preparation);
+            $attempts = $reader->declarationAttempts(20);
+            $pair = $preparation->prepareObserved($fixture->prepared()->runConfiguration, $mode, $attempts);
+            self::assertNotNull($pair);
+            self::assertSame(['A.php', 'B.php'], $pair[0]->observations?->collection?->removedPaths);
+            self::assertSame(2, $attempts->retries);
+            self::assertSame(['ExternalBase'], array_column($attempts->finish()['events'] ?? [], 'request'));
+        } finally {
+            if (isset($fixture)) {
+                $fixture->close();
+            }
+            (new Filesystem())->remove($directory);
+        }
+    }
 
     #[Test]
     #[TestWith([false])]
@@ -187,7 +245,7 @@ final class WorkerFallbackTraitRetryTest extends TestCase
      *
      * @return list<FileProcessingResult>
      */
-    private function interruptBatch(AmphpParallelStrategy $parallel, array $files, callable $processor, callable $resolve): array
+    private function interruptBatch(AmphpParallelStrategy $parallel, array $files, callable $processor, callable $resolve, bool $versioned = true): array
     {
         $notes = new WorkerNotes(new ErrorStream());
         $pool = WorkerPool::open(2, new NullLogger(), new WorkerContextFactory(new WorkerRequest(2), $notes, new \Psr\Log\NullLogger()), $notes);
@@ -198,7 +256,7 @@ final class WorkerFallbackTraitRetryTest extends TestCase
                 $expected = RelativePath::fromString($file);
                 $request = $resolve($name, $expected);
                 self::assertNotNull($request);
-                self::assertSame($file, $request->version?->key());
+                self::assertSame($versioned ? $file : null, $request->version?->key());
                 self::assertSame($index, $request->slot?->ordinal);
                 self::assertSame($name, $request->slot->lexicalPath->value());
                 $executions[] = [

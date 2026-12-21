@@ -163,7 +163,7 @@ Qualimetrix\Analysis\Finding\Contract\OccurrenceKey	Analysis.Finding	27	9
 Qualimetrix\Analysis\Finding\Contract\Population\ContextGuard	Analysis.Finding	8	4
 Qualimetrix\Analysis\Finding\Contract\Population\FlagExcludes	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Population\GateInput	Analysis.Finding	31	12
-Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation	Analysis.Finding	16	5
+Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation	Analysis.Finding	17	5
 Qualimetrix\Analysis\Finding\Contract\Population\KeyPresent	Analysis.Finding	2	2
 Qualimetrix\Analysis\Finding\Contract\Population\KeyThreshold	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Population\KindIn	Analysis.Finding	1	1
@@ -251,9 +251,9 @@ Qualimetrix\Analysis\Finding\RuleConfiguration\Selection\RuleNameJudge	Analysis.
 Qualimetrix\Analysis\Finding\Rule\AbstractRule	Analysis.Finding	39	15
 Qualimetrix\Analysis\Finding\SuppressionBinding\UnboundSuppressionAudit	Analysis.Finding	2	1
 Qualimetrix\Analysis\Finding\SuppressionBinding\ValueScopeJudgement	Analysis.Finding	2	2
-Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels	Analysis.Policy.Architecture	6	3
+Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels	Analysis.Policy.Architecture	5	3
 Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitecturePolicyConfiguratorInterface	Analysis.Policy.Architecture	2	2
-Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface	Analysis.Policy.Architecture	7	2
+Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface	Analysis.Policy.Architecture	8	2
 Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes	Analysis.Policy.Architecture	6	1
 Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignment	Analysis.Policy.Architecture	2	1
 Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentInspectorInterface	Analysis.Policy.Architecture	4	2
@@ -365,6 +365,7 @@ Qualimetrix\Analysis\Run\Contract\Movement\ComparisonInstallInterface	Analysis.R
 Qualimetrix\Analysis\Run\Contract\Movement\MovementRequest	Analysis.Run	4	2
 Qualimetrix\Analysis\Run\Contract\Movement\SourceChange	Analysis.Run	1	1
 Qualimetrix\Analysis\Run\Contract\Movement\SourceSide	Analysis.Run	1	1
+Qualimetrix\Analysis\Run\Contract\Observation\DeclarationAttemptsInterface	Analysis.Run	1	1
 Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface	Analysis.Run	3	2
 Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult	Analysis.Run	9	1
 Qualimetrix\Analysis\Run\Contract\Pipeline\MeasuredRunResult	Analysis.Run	1	1

@@ -2,16 +2,18 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Infrastructure\Composer\Declaration;
+namespace Qualimetrix\Infrastructure\Composer\Declaration\Observation;
 
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Infrastructure\Composer\Comparison\ComparedInstall;
 use Qualimetrix\Infrastructure\Composer\ComposerAutoloadMap;
+use stdClass;
 use WeakReference;
 
 /** One ordinary interval. Repeated reads must agree, but never serve as a cache. */
 final class DeclarationJournal
 {
+    public readonly object $identity;
     private readonly object $anchor;
     private readonly ?int $comparisonGeneration;
     private readonly bool $configured;
@@ -30,17 +32,24 @@ final class DeclarationJournal
     /** @var array<string, DeclarationRead> */
     private array $sources = [];
 
-    /** @param WeakReference<ExternalSupertypeSourceInterface> $reader */
+    /**
+     * @param WeakReference<ComposerAutoloadMap> $map
+     * @param WeakReference<ComparedInstall>|null $comparison
+     * @param WeakReference<ExternalSupertypeSourceInterface> $reader
+     */
     public function __construct(
-        private readonly ComposerAutoloadMap $map,
-        private readonly ?ComparedInstall $comparison,
+        private readonly WeakReference $map,
+        private readonly ?WeakReference $comparison,
         private readonly int $limit,
         private readonly WeakReference $reader,
     ) {
-        $this->anchor = $map->anchor;
-        $this->configured = $map->isConfigured();
-        $this->comparisonGeneration = $comparison?->generation;
-        $this->valid = $comparison?->active() !== true;
+        $this->identity = new stdClass();
+        $install = $map->get() ?? throw new DeclarationObservationUnavailable();
+        $this->anchor = $install->anchor;
+        $this->configured = $install->isConfigured();
+        $window = $comparison?->get();
+        $this->comparisonGeneration = $window?->generation;
+        $this->valid = $window?->active() !== true;
     }
 
     public function enter(): bool
@@ -70,10 +79,11 @@ final class DeclarationJournal
 
     public function current(): bool
     {
-        if ($this->map->anchor !== $this->anchor
-            || $this->comparison?->generation !== $this->comparisonGeneration
-            || $this->comparison?->active() === true
-            || $this->map->isConfigured() !== $this->configured
+        $map = $this->map->get();
+        if ($map?->anchor !== $this->anchor
+            || $this->comparison?->get()?->generation !== $this->comparisonGeneration
+            || $this->reader->get() === null
+            || $map->isConfigured() !== $this->configured
         ) {
             $this->invalidate();
         }
@@ -119,7 +129,7 @@ final class DeclarationJournal
 
     public function requireAvailable(int $cost = 0): void
     {
-        if ($this->reading || !$this->current() || $this->reader->get() === null || $this->remaining() < $cost) {
+        if ($this->reading || !$this->current() || $this->remaining() < $cost) {
             $this->invalidate();
 
             throw new DeclarationObservationUnavailable();

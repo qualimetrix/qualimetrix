@@ -37,7 +37,8 @@ Infrastructure/
 ├── Composer/
 │   ├── Comparison/            # ComparedInstall, PreviousSupertypes, SourceMask
 │   ├── Contract/
-│   └── Declaration/           # Installed spelling, ancestry and declaration read evidence
+│   └── Declaration/           # Installed spelling and ancestry
+│       └── Observation/       # Declaration attempts, journal, read evidence and reference access
 ├── Console/
 │   ├── Application/
 │   ├── BaselineCommand/
@@ -385,7 +386,16 @@ Factory with runtime configuration awareness.
 
 ## Composer declaration observations
 
-`DeclaredSupertypeReader` can observe one explicit interval on the current reader.
+`DeclaredSupertypeReader::declarationAttempts()` lends a single-use
+`DeclarationAttempts` controller for the current reader. Only the reader can
+record actual reads through its private `DeclarationObservation` slot.
+The observation group has its own lifecycle because an analysis may retry
+after reading external facts. Keep the protocol together while it serves
+one reader. Control and reference access use weak links. The caller must
+keep the reader alive and use it exclusively throughout preparation.
+An occupied interval or active lookup is a lifecycle error even with a
+zero budget. Before activation, verify reader identity across the controller,
+installed spelling and Architecture as required by ADR 0161.
 Ordinary calls still resolve and parse every placement. `DeclarationJournal`
 records configuration questions and `DeclarationRead` results in order, preserving
 the exact request, typed answer, private resolved path and digest and length of
@@ -396,10 +406,10 @@ the digest alone proves neither a regular file nor a complete read.
 
 Finish once or discard on abort. A changed map anchor, any intervening Movement
 comparison, conflicting answers or bytes, reentry, exceptions and overflow
-invalidate the interval. `finishObservation()` returns null for an invalid or
+invalidate the interval. `DeclarationAttempts::finish()` returns null for an invalid or
 absent interval. An interval started during Movement is invalid from the outset.
 Only the event count is bounded. Keep observations private and inactive until
-invocation and retry ownership, resource limits and physical input verification
+invocation ownership, resource limits and physical input verification
 are established. An interval cannot establish freshness on its own.
 
 After the last ordinary consumer, `referenceSource()` lends a `ReferenceDeclarations`

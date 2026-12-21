@@ -18,6 +18,9 @@ use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Core\Symbol\ClassNameSpelling;
 use Qualimetrix\Infrastructure\Composer\Comparison\ComparedInstall;
 use Qualimetrix\Infrastructure\Composer\ComposerAutoloadMap;
+use Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationAttempts;
+use Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationObservation;
+use Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationRead;
 use Throwable;
 use WeakReference;
 
@@ -31,8 +34,7 @@ final class DeclaredSupertypeReader implements ExternalSupertypeSourceInterface
 {
     private readonly Parser $parser;
     private readonly DeclaredClassLikeFactExtractor $factExtractor;
-    private ?DeclarationJournal $journal = null;
-    private int $lookupDepth = 0;
+    private readonly DeclarationObservation $observation;
 
     private function __clone() {}
 
@@ -43,39 +45,17 @@ final class DeclaredSupertypeReader implements ExternalSupertypeSourceInterface
     ) {
         $this->parser = $parser ?? (new ParserFactory())->createForHostVersion();
         $this->factExtractor = new DeclaredClassLikeFactExtractor();
+        $this->observation = new DeclarationObservation($this, $map, $comparison);
     }
 
-    public function beginObservation(int $limit): void
+    public function declarationAttempts(int $limit): DeclarationAttempts
     {
-        if ($limit < 1 || $this->journal !== null || $this->lookupDepth !== 0) {
-            throw new LogicException('Declaration observation requires an idle reader and a positive limit.');
-        }
-        $this->journal = new DeclarationJournal($this->map, $this->comparison, $limit, WeakReference::create($this));
-    }
-
-    public function referenceSource(): ReferenceDeclarations
-    {
-        return new ReferenceDeclarations(WeakReference::create($this->journal ?? throw new DeclarationObservationUnavailable()));
-    }
-
-    /** @return array{configured: bool, events: list<bool|DeclarationRead>, referenceDemands: list<bool|string>}|null */
-    public function finishObservation(): ?array
-    {
-        $result = $this->journal?->seal();
-        $this->journal = null;
-
-        return $result;
-    }
-
-    public function discardObservation(): void
-    {
-        $this->journal?->invalidate();
-        $this->journal = null;
+        return new DeclarationAttempts(WeakReference::create($this->observation), $limit);
     }
 
     public function isConfigured(): bool
     {
-        $this->journal?->recordConfiguration();
+        $this->observation->configurationQuestion();
 
         return $this->map->isConfigured();
     }
@@ -83,21 +63,19 @@ final class DeclaredSupertypeReader implements ExternalSupertypeSourceInterface
     public function supertypesOf(string $fqcn): ExternalSupertypes
     {
         // Keep the journal off argument lists: retained exception traces can own their arguments.
-        ++$this->lookupDepth;
         try {
-            $this->journal?->enter();
+            $this->observation->enter();
             if ($this->comparison?->active() === true) {
                 return $this->comparison->lookup($this, $fqcn, $this->read(...));
             }
 
             return $this->read($this->map->fileFor($fqcn), $fqcn);
         } catch (Throwable $failure) {
-            $this->journal?->invalidate();
+            $this->observation->invalidate();
 
             throw $failure;
         } finally {
-            $this->journal?->leave();
-            --$this->lookupDepth;
+            $this->observation->leave();
         }
     }
 
@@ -109,8 +87,8 @@ final class DeclaredSupertypeReader implements ExternalSupertypeSourceInterface
             $source === false => ExternalSupertypes::unreadable('the mapped source file could not be read'),
             default => $this->parse($source, $fqcn),
         };
-        if ($this->journal?->current() === true) {
-            $this->journal->record(new DeclarationRead($fqcn, $answer, $file, $source));
+        if ($this->observation->recording()) {
+            $this->observation->record(new DeclarationRead($fqcn, $answer, $file, $source));
         }
 
         return $answer;

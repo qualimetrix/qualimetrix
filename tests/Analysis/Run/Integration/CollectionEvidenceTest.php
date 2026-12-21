@@ -14,6 +14,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuild;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ObservedGraphBuilderInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionPhaseOutput;
@@ -34,8 +35,11 @@ use Qualimetrix\Core\Symbol\DeclarationOrdinal;
 use Qualimetrix\Core\Symbol\DeclarationPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitCompositionFailure;
+use Qualimetrix\Infrastructure\Composer\Declaration\DeclaredSupertypeReader;
+use Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationObservation;
 use Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis;
 use Qualimetrix\Tests\TestSupport\Logging\Support\RecordingLogger;
+use ReflectionProperty;
 use SplFileInfo;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\Filesystem\Filesystem;
@@ -87,6 +91,56 @@ final class CollectionEvidenceTest extends TestCase
             $this->fixture->close();
         }
         (new Filesystem())->remove($this->directory);
+    }
+
+    #[Test]
+    public function itAbortsDeclarationObservationOnAFailureAfterGraphConstruction(): void
+    {
+        file_put_contents($this->directory . '/Valid.php', '<?php class Valid extends Other {}');
+        $reader = $this->fixture->container()->get(ExternalSupertypeSourceInterface::class);
+        self::assertInstanceOf(DeclaredSupertypeReader::class, $reader);
+        $attempts = $reader->declarationAttempts(50);
+        $failure = new LogicException('After graph construction');
+        $this->graphs->afterBuild = static fn(): never => throw $failure;
+        try {
+            $this->preparation->prepareObserved($this->fixture->prepared()->runConfiguration, CollectionMode::Declarations, $attempts);
+            self::fail('Graph exception must propagate.');
+        } catch (LogicException $error) {
+            self::assertSame($failure, $error);
+        }
+        $next = $reader->declarationAttempts(1);
+        self::assertTrue($next->begin());
+        self::assertNull($attempts->finish());
+        self::assertNotNull($next->finish());
+    }
+
+    #[Test]
+    public function itStopsBeforeRecollectionWhenTheDeclarationIntervalWasReplaced(): void
+    {
+        file_put_contents($this->directory . '/Broken.php', '<?php trait T {} enum Broken { use T { x as y; } }');
+        file_put_contents($this->directory . '/Valid.php', '<?php class Valid extends Other {}');
+        $reader = $this->fixture->container()->get(ExternalSupertypeSourceInterface::class);
+        self::assertInstanceOf(DeclaredSupertypeReader::class, $reader);
+        $attempts = $reader->declarationAttempts(50);
+        $foreign = $reader->declarationAttempts(50);
+        $slot = (new ReflectionProperty($reader, 'observation'))->getValue($reader);
+        self::assertInstanceOf(DeclarationObservation::class, $slot);
+        $this->graphs->afterBuild = static function () use ($foreign, $slot): void {
+            $slot->discard();
+            self::assertTrue($foreign->begin());
+        };
+        $this->probe->before = static function (int $count): void {
+            self::assertSame(2, $count, 'Survivors must never use the foreign journal.');
+        };
+        try {
+            $this->preparation->prepareObserved($this->fixture->prepared()->runConfiguration, CollectionMode::Full, $attempts);
+            self::fail('Expected ownership loss to interrupt the retry.');
+        } catch (LogicException $error) {
+            self::assertStringContainsString('Lost the declaration interval', $error->getMessage());
+        }
+        self::assertSame(['observed'], $this->graphs->calls);
+        self::assertNull($attempts->finish());
+        self::assertNotNull($foreign->finish());
     }
 
     #[Test]
@@ -423,6 +477,7 @@ final class CollectionEvidenceTest extends TestCase
 final class AttemptGraphProbe implements ObservedGraphBuilderInterface
 {
     public ObservedGraphBuilderInterface $inner;
+    public ?Closure $afterBuild = null;
     /** @var list<string> */
     public array $calls = [];
     /** @var WeakReference<object> */
@@ -443,6 +498,9 @@ final class AttemptGraphProbe implements ObservedGraphBuilderInterface
     {
         $this->calls[] = 'observed';
         $build = $this->inner->buildObserved($dependencies, $classLikeDeclarations);
+        if ($this->afterBuild !== null) {
+            ($this->afterBuild)();
+        }
         $this->graph = WeakReference::create($build->graph);
         if ($build->input !== null) {
             $this->input = WeakReference::create($build->input);
