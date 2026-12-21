@@ -3,10 +3,9 @@
 ## Subject and boundary
 
 `Analysis.Snapshot` owns the lifecycle of analysis observations under
-`src/Analysis/Snapshot/` and `tests/Analysis/Snapshot/`. The current policy
-selects records for removal within one project. Root quota decisions are
-outside this policy. Infrastructure owns physical storage, locking and CLI
-delivery.
+`src/Analysis/Snapshot/` and `tests/Analysis/Snapshot/`. Retention acts on
+one project's history. Admission applies project and root quotas together.
+Infrastructure owns physical storage, locking and CLI delivery.
 
 Private leaf; no external contract. There are no project dependencies,
 extension registrations or composition bindings. Each invocation uses
@@ -20,7 +19,8 @@ The caller supplies a nonnegative Unix time in seconds. Orders are unique
 positive integers within the project. Scope identities are opaque strings.
 
 `HistoryCategory` distinguishes automatic publications, explicit creations
-and pins. Pins survive every `HistoryAction` and consume no count allowance.
+and pins. Pins survive every `HistoryAction` and do not count toward the
+five-entry retention windows. They still consume admission capacity.
 
 | Action | Removal rule                                                         |
 | ------ | -------------------------------------------------------------------- |
@@ -33,10 +33,45 @@ Publication order determines which entries count as newest. Age uses each
 publication's own timestamp. After clock rollback even the highest order can
 expire first. Future timestamps survive the age sweep.
 
+## Admission under pressure
+
+`Retention/Admission/Admission` judges a sealed `Proposal` against the
+`ProjectUsage` list and `Limits`. Its `Decision` contains either a `Refusal`
+with no removals or an ordered sequence of project keys and publication
+orders plus the directories to reclaim. Execute removals only after a
+confirmed publication under the same catalog lock. Recheck physical identities
+before deletion. This policy performs no I/O.
+
+Each `Charge` consumes one entry and a positive byte count at both levels.
+A `Record` contributes its length. Each other pending `Reservation`
+contributes its maximum length until committed. Exclude the proposal's own
+reservation. A committed record awaiting cleanup counts once; mark its
+directory unreclaimable until cleanup finishes. Reconcile interrupted
+maintenance before admission. Physical staging and turnover need separate
+space beyond the steady `Budget` for each project and the root.
+
+Explicit records and pins share protected limits for entries, bytes and
+occupied projects. They are never pressure victims. `Pressure/Usage` checks
+integer totals, `ProjectQueue` tracks automatic records by publication order,
+and `Selection` credits each removal once in the following sequence:
+
+1. Apply automatic trim to the publishing project on automatic publication.
+2. Resolve remaining project pressure in increasing publication order.
+3. Reclaim whole eligible foreign directories, empty first, then by the
+   timestamp of their highest publication order, breaking ties by project key.
+4. Resolve root pressure by comparing only the oldest remaining order of each
+   project, by timestamp then bytewise key. A clock rollback cannot move a
+   later record ahead of its own queue head.
+
+Phase order takes precedence over publication order across phases. A trim in
+one scope can precede removal of a lower order from another scope.
+
 ## Test ownership and definition of done
 
 `tests/Analysis/Snapshot/Unit/Retention/` covers all four actions, invalid
-inventories, scope isolation and clock rollback. Run
+inventories, scope isolation and clock rollback. Admission tests compare
+the selection against an independent model that recounts surviving charges.
+Refusals must leave both removal lists empty. Run
 `vendor/bin/phpunit tests/Analysis/Snapshot/Unit` and `composer selfcheck`
 to verify behavior, registered test discovery and ownership. Changes must
 preserve pins, input-order independence and idempotence at a fixed time.

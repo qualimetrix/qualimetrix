@@ -12168,6 +12168,57 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itSkipsCircularDependencyPreparationWhenItsOwnOptionsSwitchTheRuleOff#1
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itSkipsFileSetInspectionWhenTheParticipantsOwnOptionsSwitchTheProducerOff
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itSkipsPreparationWithoutAGitComparisonWhenHeadProducersAreDisabled
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itDetachesValidatedChargesFromCallerReferences
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsAmbiguousOrUnrepresentableUsage"duplicate order in another project"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsAmbiguousOrUnrepresentableUsage"duplicate project"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsAmbiguousOrUnrepresentableUsage"equal proposal order"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsAmbiguousOrUnrepresentableUsage"invalid project tail"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsAmbiguousOrUnrepresentableUsage"older proposal order"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsAmbiguousOrUnrepresentableUsage"project overflow on proposal"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsAmbiguousOrUnrepresentableUsage"root overflow across projects"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsAmbiguousOrUnrepresentableUsage"root overflow on proposal"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsAmbiguousOrUnrepresentableUsage"sparse projects"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"byte hierarchy"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"empty project"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"empty publisher"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"empty record"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"empty reservation"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"entry hierarchy"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"invalid record tail"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"invalid reservation tail"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"negative protected bytes"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"negative protected directories"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"negative protected entries"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"negative record"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"negative reservation"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"no automatic bytes"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"no automatic directory"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"no automatic slot"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"project automatic margin"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"protected byte hierarchy"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"protected entry hierarchy"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"root automatic margin"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"sparse records"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"sparse reservations"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"zero bytes"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"zero directories"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"zero entries"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"zero record size"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionModelTest::itAgreesOnCleanupTransitionsAndBothPublisherPresentations
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionModelTest::itAgreesWhenTrimPrecedesAnOlderPressureVictim
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionModelTest::itAgreesWithRecountingAcrossSmallPopulations
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionTest::itBreaksTimeTiesBytewiseEvenForNumericKeys
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionTest::itChargesAPinExactlyOnceDuringCommitAndCleanup
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionTest::itComparesOnlyExposedHeadsAcrossClockRollback
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionTest::itCountsProtectedProjectsOnceAndPreservesBothKindsOfProtection
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionTest::itCreditsTrimOnceBeforeProjectAndRootPressure
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionTest::itKeepsCleanupExclusionSeparateFromAutomaticRecordEligibility
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionTest::itKeepsTheEarliestAutomaticInAPinnedProjectUnderSlotPressureAlone
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionTest::itNeverSpendsReservationsOrLeaksPartialVictimsOnRefusal
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionTest::itSelectsEntireDirectoriesByLastOrderAndCreditsThemBeforeRootPressure
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionTest::itSpendsCountDeficitsLocallyThenGloballyWithoutBytePressure
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionTest::itSupportsExactLargeTotalsAndLargerHistoricalRecords
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionTest::itTrimsOnlyThePublishingProjectOnAutomaticPublication
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\HistoryRetentionTest::itAcceptsEmptyHistory
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\HistoryRetentionTest::itCountsEachScopeByPublicationOrderAcrossPermutations
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\HistoryRetentionTest::itExpiresByIndividualTimestampEvenAfterClockRollback
