@@ -71,14 +71,24 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
      * Only after live consumers finish and outside any Movement install comparison.
      *
      * @param iterable<SymbolPath> $classUniverse
+     * @param ProjectScopeJudgement|null $unmatchedTypeScope Null only when the early query did not run.
+     * @param iterable<SymbolPath> $metricClasses Logical classes in the accepted walk's order.
      */
     public function assignmentReference(
         DependencyGraphInterface $graph,
         iterable $classUniverse,
         ?ExternalSupertypeSourceInterface $source,
+        ?ProjectScopeJudgement $unmatchedTypeScope,
+        iterable $metricClasses,
     ): AssignmentReference {
         $configured = $this->configured ?? throw new LogicException('Assignment reference requires a configured policy.');
-        [$classes, $views, $provisional] = (new ViewBinding($configured))->bindForAssignments($graph, $classUniverse, $source);
+        [$classes, $views, $provisional] = (new ViewBinding($configured))->bindForAssignments(
+            $graph,
+            $classUniverse,
+            $source,
+            $unmatchedTypeScope,
+            $metricClasses,
+        );
 
         return new AssignmentReference($classes->contextFactory, $views, $provisional);
     }

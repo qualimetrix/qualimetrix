@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\View;
 
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
+use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
@@ -23,6 +24,7 @@ final readonly class ViewBinding
      * Independent reference calculation. Discard the binding on any failure.
      *
      * @param iterable<SymbolPath> $classUniverse
+     * @param iterable<SymbolPath> $metricClasses
      *
      * @return array{ClassSet, ViewSet, array<string, true>}
      */
@@ -30,13 +32,19 @@ final readonly class ViewBinding
         DependencyGraphInterface $graph,
         iterable $classUniverse,
         ?ExternalSupertypeSourceInterface $install,
+        ?ProjectScopeJudgement $unmatchedTypeScope,
+        iterable $metricClasses,
     ): array {
-        $binding = $this->bind($graph, $classUniverse, $install);
-        if ($binding[1]->all() !== []) {
-            $binding[0]->contextFactory->completeObserved();
+        [$classes, $views, $provisional] = $this->bind($graph, $classUniverse, $install);
+        if ($views->all() !== []) {
+            // Even a query that emits no warning can teach ancestry about installed types.
+            if ($unmatchedTypeScope !== null) {
+                $views->unmatchedTypes($unmatchedTypeScope);
+            }
+            $classes->contextFactory->completeObserved($metricClasses);
         }
 
-        return $binding;
+        return [$classes, $views, $provisional];
     }
 
     /**

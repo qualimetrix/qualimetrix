@@ -342,7 +342,7 @@ final class ReferenceDeclarationsTest extends TestCase
         if ($scenario === 'short') {
             $this->expectException(DeclarationObservationUnavailable::class);
         }
-        $binding = $policy->assignmentReference($graph, [$a], $scenario === 'ordinary' ? $reader : $attempts->referenceSource());
+        $binding = $policy->assignmentReference($graph, [$a], $scenario === 'ordinary' ? $reader : $attempts->referenceSource(), null, []);
         $result = $attempts->finish();
         self::assertNotNull($result);
         if ($scenario === 'ordinary') {

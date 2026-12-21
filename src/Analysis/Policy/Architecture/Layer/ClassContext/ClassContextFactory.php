@@ -97,15 +97,19 @@ final class ClassContextFactory
         return $this->contextCache[SymbolPath::fromClassFqn($observedFqn)->toCanonical()] ?? null;
     }
 
-    /** Only for a fresh assignment binding, after template observation. */
-    public function completeObserved(): void
+    /**
+     * Only for a fresh assignment binding after expansion and any early diagnostic.
+     *
+     * @param iterable<SymbolPath> $metricClasses
+     */
+    public function completeObserved(iterable $metricClasses): void
     {
         $graph = $this->graph ?? throw new LogicException('Context completion requires a bound graph.');
         $spellings = $this->nameSpellings;
         \assert($spellings !== null);
 
         // The first use of an external parent can affect later Stringable answers.
-        foreach ($spellings->assignmentPaths($graph) as $path) {
+        foreach ($spellings->assignmentPaths($graph, $metricClasses, $this->analysed) as $path) {
             $this->build($path);
         }
         if (!(new ContextCoverage($spellings, $this->contextCache))->isComplete()) {
