@@ -30974,6 +30974,97 @@
       "owner": "Analysis.Snapshot",
       "visibility": "internal",
       "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Snapshot\\Retention\\Admission\\Admission": {
+      "path": "src/Analysis/Snapshot/Retention/Admission/Admission.php",
+      "kind": "class",
+      "owner": "Analysis.Snapshot",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Snapshot\\Retention\\Admission\\Budget": {
+      "path": "src/Analysis/Snapshot/Retention/Admission/Budget.php",
+      "kind": "class",
+      "owner": "Analysis.Snapshot",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Snapshot\\Retention\\Admission\\Charge": {
+      "path": "src/Analysis/Snapshot/Retention/Admission/Charge.php",
+      "kind": "class",
+      "owner": "Analysis.Snapshot",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Snapshot\\Retention\\Admission\\Decision": {
+      "path": "src/Analysis/Snapshot/Retention/Admission/Decision.php",
+      "kind": "class",
+      "owner": "Analysis.Snapshot",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Snapshot\\Retention\\Admission\\Limits": {
+      "path": "src/Analysis/Snapshot/Retention/Admission/Limits.php",
+      "kind": "class",
+      "owner": "Analysis.Snapshot",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Snapshot\\Retention\\Admission\\Pressure\\ProjectQueue": {
+      "path": "src/Analysis/Snapshot/Retention/Admission/Pressure/ProjectQueue.php",
+      "kind": "class",
+      "owner": "Analysis.Snapshot",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Snapshot\\Retention\\Admission\\Pressure\\Selection": {
+      "path": "src/Analysis/Snapshot/Retention/Admission/Pressure/Selection.php",
+      "kind": "class",
+      "owner": "Analysis.Snapshot",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Snapshot\\Retention\\Admission\\Pressure\\Usage": {
+      "path": "src/Analysis/Snapshot/Retention/Admission/Pressure/Usage.php",
+      "kind": "class",
+      "owner": "Analysis.Snapshot",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Snapshot\\Retention\\Admission\\ProjectUsage": {
+      "path": "src/Analysis/Snapshot/Retention/Admission/ProjectUsage.php",
+      "kind": "class",
+      "owner": "Analysis.Snapshot",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Snapshot\\Retention\\Admission\\Proposal": {
+      "path": "src/Analysis/Snapshot/Retention/Admission/Proposal.php",
+      "kind": "class",
+      "owner": "Analysis.Snapshot",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Snapshot\\Retention\\Admission\\Record": {
+      "path": "src/Analysis/Snapshot/Retention/Admission/Record.php",
+      "kind": "class",
+      "owner": "Analysis.Snapshot",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Snapshot\\Retention\\Admission\\Refusal": {
+      "path": "src/Analysis/Snapshot/Retention/Admission/Refusal.php",
+      "kind": "enum",
+      "owner": "Analysis.Snapshot",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Snapshot\\Retention\\Admission\\Reservation": {
+      "path": "src/Analysis/Snapshot/Retention/Admission/Reservation.php",
+      "kind": "class",
+      "owner": "Analysis.Snapshot",
+      "visibility": "internal",
+      "consumers": []
     }
   },
   "enforcement_seams": {}
