@@ -11581,6 +11581,18 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\DirectiveAuditPipelineTest::itSeparatesTheLiveDirectiveFromTheDeadOneOnOneAnchor
  - Qualimetrix\Tests\Analysis\Run\Integration\DirectiveAuditUniverseTest::itJudgesASuppressionByTheFindingsRulesProducedRatherThanThosePublished
  - Qualimetrix\Tests\Analysis\Run\Integration\DirectiveAuditUniverseTest::itStillReportsASuppressionThatCoveredNothingProduced
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itCapturesTheFundedSurveyBeyondTheGeneratedHeader
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itChecksWalkPublicationAndBothPasses#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itChecksWalkPublicationAndBothPasses#1
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itDistinguishesSpecialFilesAndTheirLinksWithoutOpeningThem
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itKeepsNumericSkipNamesAndRefusesDanglingLinks
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itReadsEachHeaderAtMostOnceAndPreservesRefusals#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itReadsEachHeaderAtMostOnceAndPreservesRefusals#1
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itRefusesARegularFileReplacedByALinkDuringFiltering
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itRetainsDecisionsButReleasesReplayAndInputs
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itRetainsDiscardedNamedLinks#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itRetainsDiscardedNamedLinks#1
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itWithholdsSkipEvidenceWhenItsParentDisappearsDuringFiltering
  - Qualimetrix\Tests\Analysis\Run\Integration\ExcludeBinding\UnmatchedDiscoveryExcludeIntegrationTest::itDoesNotDoubleReportAcrossOverlappingRoots
  - Qualimetrix\Tests\Analysis\Run\Integration\ExcludeBinding\UnmatchedDiscoveryExcludeIntegrationTest::itExplainsTheForeignExcludeThatWithheldASelector
  - Qualimetrix\Tests\Analysis\Run\Integration\ExcludeBinding\UnmatchedDiscoveryExcludeIntegrationTest::itFailsTheRunUnderFailOnWarning

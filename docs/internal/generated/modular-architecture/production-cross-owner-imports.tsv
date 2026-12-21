@@ -2512,6 +2512,7 @@ Qualimetrix\Analysis\Run\Contract\Pipeline\MeasuredRunResult	Analysis.Run	Qualim
 Qualimetrix\Analysis\Run\Contract\Pipeline\MeasuredRunResult	Analysis.Run	Qualimetrix\Analysis\Evidence\Measurement\Contract\NamespaceTree	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Run\Contract\Pipeline\MeasuredRunResult	Analysis.Run	Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement	Analysis.Finding	contract
 Qualimetrix\Analysis\Run\Contract\Pipeline\MeasuredRunResult	Analysis.Run	Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts	Analysis.Finding	contract
+Qualimetrix\Analysis\Run\Discovery\Observation\SelectionChecks	Analysis.Run	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Analysis\Run\Discovery\ProjectFiles	Analysis.Run	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Analysis\Run\Discovery\ProjectFiles	Analysis.Run	Qualimetrix\Core\Path\RelativePath	Core.Path	contract
 Qualimetrix\Analysis\Run\Discovery\ProjectTree	Analysis.Run	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract

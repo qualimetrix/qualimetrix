@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Discovery\Selection;
 
+use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionCapture;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\PathFactory;
 use Qualimetrix\Core\Path\RelativePath;
@@ -27,28 +28,67 @@ final readonly class CandidateSelection
      *
      * @return array{array<string, SplFileInfo>, self}
      */
-    public static function capture(array $candidates, AbsolutePath $root, ?SelectionRoots $roots): array
+    public static function capture(array $candidates, AbsolutePath $root, ?SelectionRoots $roots, ?SelectionCapture $capture = null): array
     {
-        $regularTargets = self::regularTargets($candidates);
+        $regularTargets = self::regularTargets($candidates, $capture);
         $files = [];
         $aliases = [];
         $linkTargets = [];
-        foreach ($candidates as $file) {
+        foreach ($candidates as $index => $file) {
             $relative = self::relative($file, $root);
-            if ($file->isLink()) {
-                $target = realpath($file->getPathname());
-                $aliases[$relative->value()] = isset($aliases[$relative->value()]) ? false : $target;
-                if ($target !== false) {
-                    if (isset($regularTargets[$target]) || isset($linkTargets[$target])) {
-                        continue;
-                    }
-                    $linkTargets[$target] = true;
+            $target = self::alias($file, $relative, $aliases);
+            $capture?->published($index, [$relative->value(), $target !== null, $target ?? false]);
+            if ($target !== null) {
+                $loss = self::claimLink($regularTargets, $linkTargets, $target);
+                if ($loss !== null) {
+                    $capture?->discard($index, $loss);
+                    continue;
                 }
             }
-            $files[$relative->value()] ??= $file;
+            if (isset($files[$relative->value()])) {
+                $capture?->discard($index, 'published-collision');
+                continue;
+            }
+            $files[$relative->value()] = $file;
         }
 
         return [$files, new self(\count($files), SelectedSources::capture($roots, $files, $aliases))];
+    }
+
+    /**
+     * @param array<string, string|false> $aliases
+     *
+     * @return string|false|null Null for a regular route, false for an unresolved link.
+     */
+    private static function alias(SplFileInfo $file, RelativePath $relative, array &$aliases): string|false|null
+    {
+        if (!$file->isLink()) {
+            return null;
+        }
+        $target = realpath($file->getPathname());
+        $aliases[$relative->value()] = isset($aliases[$relative->value()]) ? false : $target;
+
+        return $target;
+    }
+
+    /**
+     * @param array<string, true> $regular
+     * @param array<string, true> $links
+     */
+    private static function claimLink(array $regular, array &$links, string|false $target): ?string
+    {
+        if ($target === false) {
+            return null;
+        }
+        if (isset($regular[$target])) {
+            return 'regular-target';
+        }
+        if (isset($links[$target])) {
+            return 'earlier-link';
+        }
+        $links[$target] = true;
+
+        return null;
     }
 
     /**
@@ -56,14 +96,13 @@ final readonly class CandidateSelection
      *
      * @return array<string, true>
      */
-    private static function regularTargets(array $candidates): array
+    private static function regularTargets(array $candidates, ?SelectionCapture $capture): array
     {
         $targets = [];
         foreach ($candidates as $file) {
-            if ($file->isLink() || !$file->isFile()) {
-                continue;
-            }
-            $target = realpath($file->getPathname());
+            $link = $file->isLink();
+            $target = !$link && $file->isFile() ? realpath($file->getPathname()) : false;
+            $capture?->candidate([$file->getPathname(), $link, $target]);
             if ($target !== false) {
                 $targets[$target] = true;
             }

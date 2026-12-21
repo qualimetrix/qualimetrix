@@ -21226,6 +21226,10 @@
         {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Source\\SourceStream"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\Observation\\SelectionChecks"
         }
       ]
     },
@@ -30218,6 +30222,48 @@
       "path": "src/Infrastructure/Composer/Comparison/SourceMask.php",
       "kind": "class",
       "owner": "Infrastructure.Composer",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Discovery\\Observation\\ObservedProjectFilesInterface": {
+      "path": "src/Analysis/Run/Discovery/Observation/ObservedProjectFilesInterface.php",
+      "kind": "interface",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Discovery\\Observation\\ObservedSelection": {
+      "path": "src/Analysis/Run/Discovery/Observation/ObservedSelection.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Discovery\\Observation\\SelectedCandidate": {
+      "path": "src/Analysis/Run/Discovery/Observation/SelectedCandidate.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Discovery\\Observation\\SelectionCapture": {
+      "path": "src/Analysis/Run/Discovery/Observation/SelectionCapture.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Discovery\\Observation\\SelectionChecks": {
+      "path": "src/Analysis/Run/Discovery/Observation/SelectionChecks.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Discovery\\Observation\\SelectionEvidence": {
+      "path": "src/Analysis/Run/Discovery/Observation/SelectionEvidence.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
       "visibility": "internal",
       "consumers": []
     },

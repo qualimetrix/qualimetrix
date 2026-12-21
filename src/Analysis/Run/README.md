@@ -43,6 +43,7 @@ Run/
 │                               # InstalledConfigurationSources for which file sources
 │                               # Composer installed, and one project scope measurement
 ├── Discovery/                  # ProjectFiles, one walk/inspector and metadata queries
+│   ├── Observation/            # opt-in walk, deduplication and filter evidence
 │   └── Selection/              # CandidateSelection, RootCapture, RootAddresses, FileAliases, SelectionRoots and SelectedSources
 ├── ExcludeBinding/             # per-walk selector facts and audit publication
 │   └── ExcludeAuditResult.php  # findings, population and its exact publication
@@ -178,6 +179,17 @@ from the coverage denominator.
 `select(RunConfiguration)` returns the files the same walk selects — eligible or
 generated — before the generated-file filter reads any of them; a command asks
 it to refuse writing over a source file.
+
+Inside Run, `ObservedProjectFilesInterface::discoverObserved()` returns an
+`ObservedSelection` pairing those live files with `SelectionEvidence` from
+the same invocation. `SelectionCapture` records walk names before the keys
+are discarded, both deduplication decisions for each `SelectedCandidate`
+and the generated filter outcome. `SelectionChecks` checks physical routes
+after filtering. Retain only the evidence after consuming the live files:
+the pair still owns movement replay. Its paths and samples are private.
+A null `problem` means these observations agree; parser bytes, configuration
+and later filesystem changes require separate checks (ADR 0159).
+
 One `ProjectWalk` and `EntryInspector` own entry inspection and listing. Eligible
 files, generated exclusions, named authored exclusions, skips, scope facts and
 selector facts travel together. Binding happens before pruning for all matching

@@ -2790,6 +2790,7 @@ Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Contract\D
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Contract\FileSetInspectionFailure	Analysis.Run	src/Analysis/Run/Contract/FileSetInspectionFailure.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Contract\FileSetInspectionParticipantInterface	Analysis.Run	src/Analysis/Run/Contract/FileSetInspectionParticipantInterface.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Contract\Movement\ComparisonInstallInterface	Analysis.Run	src/Analysis/Run/Contract/Movement/ComparisonInstallInterface.php	ast-name
+Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Discovery\Observation\SelectionChecks	Analysis.Run	src/Analysis/Run/Discovery/Observation/SelectionChecks.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Discovery\ProjectFiles	Analysis.Run	src/Analysis/Run/Discovery/ProjectFiles.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Discovery\ProjectTree	Analysis.Run	src/Analysis/Run/Discovery/ProjectTree.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Discovery\ProjectWalk	Analysis.Run	src/Analysis/Run/Discovery/ProjectWalk.php	ast-name

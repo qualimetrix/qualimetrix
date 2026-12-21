@@ -38,7 +38,8 @@ without the baseline clears each one:
   registration. The namespace also enforces terminal states and validates
   declaration rosters. It is not exclusively a value vocabulary: keep
   measuring additional dependencies. Remove the limit below 0.50.
-- `Run\Source` distance 0.625: discovery, movement and collection use the
+- `Run\Source` distance initially 0.625 (see [ADR 0159](0159-observing-file-selection.md)
+  for the current limit): discovery, movement and collection use the
   same generated-header predicate. Putting it back in Discovery would make
   Collection depend on both Discovery and Source (measured namespace CBO
   17, up from 16). Putting it in Collection would make Discovery depend on
