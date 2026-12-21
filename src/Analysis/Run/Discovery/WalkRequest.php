@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Run\Discovery;
 
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
+use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionCapture;
 
 /**
  * Captured run policy used by every zone of one walk, and the survey the walk
@@ -15,5 +16,6 @@ final readonly class WalkRequest
     public function __construct(
         public RunConfiguration $run,
         public RemovedNamespaceSurvey $removedNamespaces = new RemovedNamespaceSurvey(),
+        public ?SelectionCapture $capture = null,
     ) {}
 }

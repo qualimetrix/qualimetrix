@@ -1556,6 +1556,10 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Movement\\MovementPreparation"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Configuration\\ProjectScopeCoverage"
         }
       ]
     },
@@ -21226,6 +21230,22 @@
         {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Source\\SourceStream"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\Observation\\SelectionChecks"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\Selection\\CandidateAddress"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\Observation\\SelectionEvidence"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\Observation\\SelectionFacts"
         }
       ]
     },
@@ -21304,12 +21324,12 @@
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Preparation\\RunPreparation"
         },
         {
-          "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\Selection\\CandidateSelection"
-        },
-        {
           "owner": "Infrastructure.Git",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Git\\Comparison\\MovementSources"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\Selection\\CandidateAddress"
         }
       ]
     },
@@ -21790,6 +21810,10 @@
         {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Collection\\SuccessfulFileProcessing"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\Selection\\CandidateAddress"
         }
       ]
     },
@@ -30221,6 +30245,48 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Analysis\\Run\\Discovery\\Observation\\ObservedProjectFilesInterface": {
+      "path": "src/Analysis/Run/Discovery/Observation/ObservedProjectFilesInterface.php",
+      "kind": "interface",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Discovery\\Observation\\ObservedSelection": {
+      "path": "src/Analysis/Run/Discovery/Observation/ObservedSelection.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Discovery\\Observation\\SelectedCandidate": {
+      "path": "src/Analysis/Run/Discovery/Observation/SelectedCandidate.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Discovery\\Observation\\SelectionCapture": {
+      "path": "src/Analysis/Run/Discovery/Observation/SelectionCapture.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Discovery\\Observation\\SelectionChecks": {
+      "path": "src/Analysis/Run/Discovery/Observation/SelectionChecks.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Discovery\\Observation\\SelectionEvidence": {
+      "path": "src/Analysis/Run/Discovery/Observation/SelectionEvidence.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Analysis\\Run\\Discovery\\Selection\\RootCapture": {
       "path": "src/Analysis/Run/Discovery/Selection/RootCapture.php",
       "kind": "class",
@@ -31218,6 +31284,41 @@
           "carrier_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Collection\\FileProcessingResult"
         }
       ]
+    },
+    "Qualimetrix\\Analysis\\Run\\Discovery\\Observation\\SelectionFacts": {
+      "path": "src/Analysis/Run/Discovery/Observation/SelectionFacts.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Preparation\\PreparedSelection": {
+      "path": "src/Analysis/Run/Preparation/PreparedSelection.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Preparation\\SelectionReconciliation": {
+      "path": "src/Analysis/Run/Preparation/SelectionReconciliation.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Discovery\\Selection\\CandidateAddress": {
+      "path": "src/Analysis/Run/Discovery/Selection/CandidateAddress.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Preparation\\PreparedObservations": {
+      "path": "src/Analysis/Run/Preparation/PreparedObservations.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
     }
   },
   "enforcement_seams": {}

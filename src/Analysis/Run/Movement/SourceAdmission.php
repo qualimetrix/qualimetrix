@@ -128,7 +128,7 @@ final class SourceAdmission
         $match = $this->head->versionMatches[$path] ?? null;
         if ($match === null || $match->key !== $version->key()) {
             $this->failures->record('current-version-mismatch', $path);
-        } elseif ($this->configuration->generatedFilePolicy === GeneratedFilePolicy::Exclude && $match->generated) {
+        } elseif (!$this->configuration->generatedFilePolicy->accepts($match->generated)) {
             $this->failures->record('generated-policy-mismatch', $path);
         } else {
             $this->current[$path] = $change;

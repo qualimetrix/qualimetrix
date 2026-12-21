@@ -145,7 +145,9 @@ final class WorkerFallbackTraitRetryTest extends TestCase
             $request = $versions === [] ? null : new MovementRequest(MovementSelection::Both, self::createStub(BaseSourceInterface::class), []);
             [$run] = $preparation->prepare($fixture->prepared()->runConfiguration->withSourceVersions($versions), $mode, $request, shouldObserveSources: $versions !== []);
             if ($versions !== []) {
-                $evidence = $run->collectionEvidence;
+                self::assertNotNull($run->observations);
+                self::assertSame($expectedMatches === [] ? 'changed-candidate' : 'incomplete-collection', $run->observations->selection?->problem);
+                $evidence = $run->observations->collection;
                 self::assertNotNull($evidence);
                 self::assertSame(['A.php', 'B.php'], $evidence->removedPaths);
                 self::assertFalse($evidence->hasCompleteProof());

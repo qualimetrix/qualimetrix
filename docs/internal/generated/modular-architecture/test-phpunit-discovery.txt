@@ -11548,6 +11548,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itDropsRejectedSurvivorsBeforeCapturingTheirReplacement#1
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itKeepsLateFailuresEvenWhenCoverageMasksThem#0
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itKeepsLateFailuresEvenWhenCoverageMasksThem#1
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itRechecksUncollectedRoutesAtHandoff#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itRechecksUncollectedRoutesAtHandoff#1
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itRequiresOriginalDiscoveryNamesAndOneResultPerAttempt
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itWithholdsInconsistentEvidenceWithoutLosingCoverage
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionObservationTest::itFoldsWorkerMatchesWithAndWithoutOrderedObservations
@@ -11575,12 +11577,41 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.new-declaration"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesArchitectureEvidenceWithoutMeasuringBodies"architecture.unassigned-class"
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesCollectionModeAndInlineEvidenceAcrossWorkerRetries
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesMovementReplayAcrossGeneratedTransitions#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesMovementReplayAcrossGeneratedTransitions#1
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itReleasesTheRejectedMeasurementBeforeCollectingSurvivors
  - Qualimetrix\Tests\Analysis\Run\Integration\DirectiveAuditPipelineTest::itMergesRefusedSitesOnceWithMeasuredVerdicts
  - Qualimetrix\Tests\Analysis\Run\Integration\DirectiveAuditPipelineTest::itReportsWhatTheRunMeasuredAlongsideTheVerdicts
  - Qualimetrix\Tests\Analysis\Run\Integration\DirectiveAuditPipelineTest::itSeparatesTheLiveDirectiveFromTheDeadOneOnOneAnchor
  - Qualimetrix\Tests\Analysis\Run\Integration\DirectiveAuditUniverseTest::itJudgesASuppressionByTheFindingsRulesProducedRatherThanThosePublished
  - Qualimetrix\Tests\Analysis\Run\Integration\DirectiveAuditUniverseTest::itStillReportsASuppressionThatCoveredNothingProduced
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itCapturesTheFundedSurveyBeyondTheGeneratedHeader
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itChecksRoutesAfterFiltering#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itChecksRoutesAfterFiltering#1
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itChecksRoutesAfterFiltering#2
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itChecksRoutesAfterFiltering#3
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itChecksRoutesAfterFiltering#4
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itChecksWalkPublicationAndBothPasses#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itChecksWalkPublicationAndBothPasses#1
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itDistinguishesSpecialFilesAndTheirLinksWithoutOpeningThem
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itKeepsNumericSkipNamesAndRefusesDanglingLinks
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itKeepsTheOriginalSampleAfterTheRouteChanges
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itPreservesOverlappingRootsThroughADirectoryAlias
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itReadsEachHeaderAtMostOnceAndPreservesRefusals#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itReadsEachHeaderAtMostOnceAndPreservesRefusals#1
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itRefusesARegularFileReplacedByALinkDuringFiltering
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itRejectsIncompleteOrReorderedObservations#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itRejectsIncompleteOrReorderedObservations#1
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itRejectsIncompleteOrReorderedObservations#2
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itRejectsIncompleteOrReorderedObservations#3
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itRejectsIncompleteOrReorderedObservations#4
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itRejectsIncompleteOrReorderedObservations#5
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itRetainsDecisionsButReleasesReplayAndInputs
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itRetainsDiscardedNamedLinks#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itRetainsDiscardedNamedLinks#1
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itWithholdsSkipEvidenceWhenItsParentDisappearsDuringFiltering
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itWithholdsUnreadableWalkDecisions#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itWithholdsUnreadableWalkDecisions#1
  - Qualimetrix\Tests\Analysis\Run\Integration\ExcludeBinding\UnmatchedDiscoveryExcludeIntegrationTest::itDoesNotDoubleReportAcrossOverlappingRoots
  - Qualimetrix\Tests\Analysis\Run\Integration\ExcludeBinding\UnmatchedDiscoveryExcludeIntegrationTest::itExplainsTheForeignExcludeThatWithheldASelector
  - Qualimetrix\Tests\Analysis\Run\Integration\ExcludeBinding\UnmatchedDiscoveryExcludeIntegrationTest::itFailsTheRunUnderFailOnWarning
@@ -11661,6 +11692,18 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\TraversalPathAgreementTest::itGivesEdgeSourcesTheSameDeclarationPathOnBothPaths
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\TraversalPathAgreementTest::itPreservesOrderedNativeAndDocumentedOccurrencesOnEveryPath
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\TraversalPathAgreementTest::itStillReportsInvalidPhpAsAParseFailure
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itChecksOutsideDenominatorBeforeAndAfterDiscovery#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itChecksOutsideDenominatorBeforeAndAfterDiscovery#1
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itChecksWalkOrderAndActualSkipNamesIndependentlyOfResolutionOrder
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itCompactsOnlyACompleteMatchingRoster
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itIndexesOnlyAdmittedWinnersAndKeepsPolicyAndScope#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itIndexesOnlyAdmittedWinnersAndKeepsPolicyAndScope#1
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itKeepsRawVerdictsBesideTheInstalledWriterJudgement
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itPreservesRawJudgementWhenMeasurementWithdrawsIt
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itRefusesReboundNamedRootsAndNarrowedInventories
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itRefusesTheOtherPolicyEvenForAnOrdinaryFile#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itRefusesTheOtherPolicyEvenForAnOrdinaryFile#1
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itUsesOrdinaryDiscoveryOnceWhenObservationIsUnsupported
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionObservationTest::itRechecksWorkerProofAfterDeserialization
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionObservationTest::itRejectsAnEntireRosterOnAnyMissingOrForeignResult
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionObservationTest::itSeparatesEmptyRostersFromAmbiguousInputsAndRefusesReuse

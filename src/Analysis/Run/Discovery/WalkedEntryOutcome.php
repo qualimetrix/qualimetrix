@@ -34,7 +34,21 @@ final class WalkedEntryOutcome
 
     private ?AbsolutePath $unlistableOutsideRoot = null;
 
+    /** @var array<int|string, EntryKind>|null */
+    private ?array $skipKinds = null;
+
     public function __construct(private readonly ExcludeSelectorLedger $ledger) {}
+
+    public function observeSkips(): void
+    {
+        $this->skipKinds = [];
+    }
+
+    /** @return array{list<string>, array<int|string, EntryKind>} */
+    public function decisions(): array
+    {
+        return [array_keys($this->candidates), $this->skipKinds ?? []];
+    }
 
     public function namedExcluded(RelativePath $relative): void
     {
@@ -86,11 +100,11 @@ final class WalkedEntryOutcome
             return;
         }
         if ($kind === EntryKind::DirectoryLink) {
-            $this->skip($relative, SkippedEntry::directorySymlink($path, 'Symbolic link to a directory is not traversed'));
+            $this->skip($relative, SkippedEntry::directorySymlink($path, 'Symbolic link to a directory is not traversed'), $kind);
             return;
         }
         if ($this->isPhp($path)) {
-            $this->skip($relative, $this->skippedLeaf($path, $kind));
+            $this->skip($relative, $this->skippedLeaf($path, $kind), $kind);
         }
     }
 
@@ -115,7 +129,7 @@ final class WalkedEntryOutcome
         } elseif ($zone === 'run') {
             $this->skip($relative, $kind === EntryKind::StatFailed
                 ? SkippedEntry::unreadableEntry($path, 'Entry cannot be inspected or listed')
-                : SkippedEntry::unreadableDirectory($path, 'Entry cannot be inspected or listed'));
+                : SkippedEntry::unreadableDirectory($path, 'Entry cannot be inspected or listed'), $kind);
         }
     }
 
@@ -130,8 +144,11 @@ final class WalkedEntryOutcome
         throw new RuntimeException(\sprintf('Project root "%s" cannot be inspected or listed', $path->value()));
     }
 
-    private function skip(RelativePath $relative, SkippedEntry $skip): void
+    private function skip(RelativePath $relative, SkippedEntry $skip, EntryKind $kind): void
     {
+        if ($this->skipKinds !== null) {
+            $this->skipKinds[$relative->value()] ??= $kind;
+        }
         $this->skipped[$relative->value()] ??= $skip;
     }
 

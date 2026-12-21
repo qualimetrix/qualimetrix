@@ -22,6 +22,12 @@ final readonly class SelectionRoots
         private RootAddresses $addresses,
     ) {}
 
+    /** Retain the immutable route checks without the selector ledger. */
+    public function addresses(): RootAddresses
+    {
+        return $this->addresses;
+    }
+
     /** @param array<string, string|false> $aliases */
     public function confirmedBy(array $aliases): bool
     {

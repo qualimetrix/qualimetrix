@@ -208,6 +208,8 @@ What follows from the decision: trade-offs, constraints, and implications.
 - [0156 — Documented type dependencies](0156-documented-type-dependencies.md) — include PHPDoc type references in architecture while preserving native metric populations.
 - [0157 — Observing parser inputs](0157-observing-parser-inputs.md) — bind optional source evidence to a single collection attempt across workers and fallback.
 - [0158 — Collection evidence across retries](0158-collection-evidence-across-retries.md) — retain removed inputs and final survivors while keeping late failures distinct.
+- [0159 — Observing file selection](0159-observing-file-selection.md) — preserve the decisions of one walk before checking physical routes.
+- [0160 — Reconciling source selection](0160-reconciling-source-selection.md) — bind discovery to the accepted parser inputs and measured scope.
 
 ## Superseded history
 

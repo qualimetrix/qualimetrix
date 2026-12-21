@@ -28,7 +28,7 @@ Qualimetrix\Analysis\Configuration\Contract\Pipeline\CommandLinePathWrite	Analys
 Qualimetrix\Analysis\Configuration\Contract\Pipeline\ConfigurationPipelineInterface	Analysis.Configuration	2	2
 Qualimetrix\Analysis\Configuration\Contract\Pipeline\ConfigurationResolutionRequest	Analysis.Configuration	1	1
 Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin	Analysis.Configuration	13	6
-Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	55	8
+Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	56	8
 Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource	Analysis.Configuration	10	5
 Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface	Analysis.Configuration	9	1
 Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition	Analysis.Configuration	15	4
@@ -397,9 +397,9 @@ Qualimetrix\Core\FileTarget\TemporarySibling	Core.FileTarget	2	1
 Qualimetrix\Core\Graph\ShortestCycle	Core.Neutral	1	1
 Qualimetrix\Core\Graph\StronglyConnectedComponents	Core.Neutral	2	2
 Qualimetrix\Core\Observation\WorseDirection	Core.Neutral	10	8
-Qualimetrix\Core\Path\AbsolutePath	Core.Path	116	14
+Qualimetrix\Core\Path\AbsolutePath	Core.Path	120	14
 Qualimetrix\Core\Path\PathFactory	Core.Path	19	7
-Qualimetrix\Core\Path\RelativePath	Core.Path	118	24
+Qualimetrix\Core\Path\RelativePath	Core.Path	119	24
 Qualimetrix\Core\Pattern\NamespaceMatcher	Core.Neutral	9	4
 Qualimetrix\Core\Pattern\NamespacePattern	Core.Neutral	22	7
 Qualimetrix\Core\Pattern\PathMatcher	Core.Neutral	4	2

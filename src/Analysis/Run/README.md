@@ -43,7 +43,8 @@ Run/
 │                               # InstalledConfigurationSources for which file sources
 │                               # Composer installed, and one project scope measurement
 ├── Discovery/                  # ProjectFiles, one walk/inspector and metadata queries
-│   └── Selection/              # CandidateSelection, RootCapture, RootAddresses, FileAliases, SelectionRoots and SelectedSources
+│   ├── Observation/            # opt-in walk, deduplication and filter evidence
+│   └── Selection/              # CandidateAddress, CandidateSelection, RootCapture, RootAddresses, FileAliases, SelectionRoots and SelectedSources
 ├── ExcludeBinding/             # per-walk selector facts and audit publication
 │   └── ExcludeAuditResult.php  # findings, population and its exact publication
 ├── FileSetInspection/          # rule-selected composite
@@ -58,6 +59,9 @@ Run/
 │   ├── CollectionEvidence.php
 │   ├── CollectionResult.php
 │   ├── DiscoveryResult.php
+│   ├── PreparedObservations.php
+│   ├── PreparedSelection.php
+│   ├── SelectionReconciliation.php
 │   ├── RunPreparation.php
 │   └── PreparedRun.php
 ├── Pipeline/                   # report and audit entry points over one prepared run
@@ -178,6 +182,17 @@ from the coverage denominator.
 `select(RunConfiguration)` returns the files the same walk selects — eligible or
 generated — before the generated-file filter reads any of them; a command asks
 it to refuse writing over a source file.
+
+Inside Run, `ObservedProjectFilesInterface::discoverObserved()` returns an
+`ObservedSelection` pairing those live files with `SelectionEvidence` from
+the same invocation. `SelectionCapture` records walk names before the keys
+are discarded, both deduplication decisions for each `SelectedCandidate`
+and the generated filter outcome. `SelectionChecks` checks physical routes
+after filtering. Retain only the evidence after consuming the live files:
+the pair still owns movement replay. Its paths and samples are private.
+A null `problem` means these observations agree; parser bytes, configuration
+and later filesystem changes require separate checks (ADR 0159).
+
 One `ProjectWalk` and `EntryInspector` own entry inspection and listing. Eligible
 files, generated exclusions, named authored exclusions, skips, scope facts and
 selector facts travel together. Binding happens before pruning for all matching
@@ -591,14 +606,25 @@ empty input. The repository still supplies namespace membership in that mode.
 Merge preserves matching reasons and refuses mismatches.
 `RunPreparation::prepare(shouldObserveSources: true)` requests parser evidence
 for this invocation. `CollectionAttempts` checks each attempt against discovery
-and releases rejected survivors before recollection. `PreparedRun::collectionEvidence`
-is null when disabled or inconsistent. An empty verified roster has a value.
+and releases rejected survivors before recollection. `PreparedRun::observations`
+is null when disabled. Its `PreparedObservations::collection` is null for an
+inconsistent roster. An empty verified roster has a value.
 `CollectionEvidence` retains the last observation of every eligible path in
 discovery order, the trait removal order and inspection failure paths before
 coverage folding. Slot ordinals are local to each attempt. A parse failure may
 have complete byte evidence. Any retry, missing proof or inspection failure
 prevents certification. Discovery stability and external inputs are separate
 checks. These private paths and bindings must stay out of reports. See ADR 0158.
+
+`SelectionReconciliation` requests observed discovery only from a capable
+provider. `ProjectScopeCoverage::matches()` replays path resolution with
+the captured manifest before discovery and at handoff. `SelectionChecks`
+rechecks the physical routes. `PreparedSelection` retains `SelectionFacts`
+and replaces admitted candidates with indices into the same collection
+only on complete agreement. `GeneratedFilePolicy::accepts()` judges the
+parser header and both Git sides. Keep the final scope measurement returned
+by the same preparation alongside the raw selector decisions. The agreement
+does not establish freshness or permit reuse on its own (ADR 0160).
 
 `Preparation/RunPreparation` owns discovery, trait-failure recollection, graph
 preparation and the first rule execution over one measured context. Its

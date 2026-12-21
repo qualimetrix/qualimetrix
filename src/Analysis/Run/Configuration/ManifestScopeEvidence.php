@@ -17,7 +17,7 @@ use Qualimetrix\Core\Path\AbsolutePath;
 /** Interprets the captured Composer universe under the selected autoload policy, without IO. */
 final readonly class ManifestScopeEvidence
 {
-    public function __construct(private ComposerManifestFacts $facts, private AutoloadDevPolicy $autoloadDev) {}
+    public function __construct(public ComposerManifestFacts $facts, private AutoloadDevPolicy $autoloadDev) {}
 
     /** @return list<string> */
     public function targets(): array

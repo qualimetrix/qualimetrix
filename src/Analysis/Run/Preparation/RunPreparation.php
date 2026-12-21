@@ -90,12 +90,11 @@ final class RunPreparation
             ]);
 
             $populationPublication = $this->rulePublication->publication();
-            $discovery = $this->discover($configuration, $movement);
+            [$discovery, $selection, $attempts] = $this->discover($configuration, $movement, $shouldObserveSources);
             $discoveryPopulation = $this->unmatchedExcludeAudit->population(
                 $discovery->measuredScope->judgement(),
                 $populationPublication,
             );
-            $attempts = $shouldObserveSources ? new CollectionAttempts($discovery) : null;
             $collection = $this->collectWithTraitRetry($discovery->discoveredFiles->eligibleFiles, $discovery->publishedByInput, $configuration, $mode, $comparison, $attempts);
 
             // Phase 5: Circular dependency preparation.
@@ -179,7 +178,7 @@ final class RunPreparation
                 $populationPublication,
             ),
             sourceEvidence: ['versions' => $inspection['matchedVersions'], 'movement' => $outcome],
-            collectionEvidence: $evidence,
+            observations: $selection?->finish($discovery, $evidence),
         ), $discovery->measuredScope];
     }
 
@@ -193,10 +192,12 @@ final class RunPreparation
             ?? throw new LogicException('Movement comparison is not configured.');
     }
 
-    private function discover(RunConfiguration $configuration, ?MovementRequest $movement): DiscoveryResult
+    /** @return array{DiscoveryResult, ?SelectionReconciliation, ?CollectionAttempts} */
+    private function discover(RunConfiguration $configuration, ?MovementRequest $movement, bool $shouldObserveSources): array
     {
         $this->profiler->start('discovery', 'pipeline');
-        $discoveredFiles = $this->projectFiles->discover($configuration);
+        $selection = $shouldObserveSources ? new SelectionReconciliation($configuration) : null;
+        $discoveredFiles = $selection?->discover($this->projectFiles) ?? $this->projectFiles->discover($configuration);
         if (($movement->changes ?? []) === []) {
             $discoveredFiles = $discoveredFiles->withoutReplay();
         }
@@ -217,7 +218,7 @@ final class RunPreparation
             $this->logger->info('Skipped @generated files', ['count' => \count($discoveredFiles->generatedExcludedFiles)]);
         }
 
-        return $result;
+        return [$result, $selection, $shouldObserveSources ? new CollectionAttempts($result) : null];
     }
 
     /**

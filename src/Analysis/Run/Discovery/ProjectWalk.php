@@ -25,6 +25,9 @@ final class ProjectWalk
         $root = $run->projectScope->universe->projectRoot;
         $ledger = new ExcludeSelectorLedger($run->authoredPathExcludes);
         $outcome = new WalkedEntryOutcome($ledger);
+        if ($request->capture !== null) {
+            $outcome->observeSkips();
+        }
         $runDirectories = [];
         $runFiles = [];
         $selection = new WalkedEntrySelection(
@@ -38,6 +41,7 @@ final class ProjectWalk
             },
         );
         $roots = $this->namedRoots($request, $selection);
+        $request->capture?->roots($roots);
         $namedFilesOnly = $this->scanRunRoots($roots, $selection, $runDirectories, $runFiles);
 
         foreach ($run->projectScope->universe->denominator as $target) {
@@ -49,6 +53,8 @@ final class ProjectWalk
         if ($ledger->unsettled() && $knownUniverse) {
             $selection->scanProject($root);
         }
+
+        $request->capture?->walked($outcome);
 
         return $outcome->result($namedFilesOnly, $knownUniverse)->withRoots($selection->roots($roots));
     }
