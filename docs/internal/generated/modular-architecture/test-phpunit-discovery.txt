@@ -9140,6 +9140,11 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ArchitectureConfigurationWarningIntegrationTest::itProducesNoWarningsForACleanLayerConfiguration
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ArchitectureConfigurationWarningIntegrationTest::itRejectsAForeignTokenAndDiscardsPreparedStateWhileKeepingTheInstalledPolicy
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\ArchitectureConfigurationWarningIntegrationTest::itWarnsOnAWildcardLayerAllowedToDependOnItself
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AssignmentOrderTest::itReplaysThePublishedQueryBeforeResolvingAnyEndpoint#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AssignmentOrderTest::itReplaysThePublishedQueryBeforeResolvingAnyEndpoint#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AssignmentOrderTest::itReplaysThePublishedQueryBeforeResolvingAnyEndpoint#2
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AssignmentOrderTest::itReplaysThePublishedQueryBeforeResolvingAnyEndpoint#3
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\AssignmentOrderTest::itReplaysThePublishedQueryBeforeResolvingAnyEndpoint#4
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\BuiltinNameSpellingIntegrationTest::itAssignsABuiltinSubtypeWhateverCaseEitherSideSpellsTheName"criteria in lower case"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\BuiltinNameSpellingIntegrationTest::itAssignsABuiltinSubtypeWhateverCaseEitherSideSpellsTheName"criteria in the registry spelling"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Integration\CaptureBindingIntegrationTest::itKeepsAllowCrossInstanceIntactThroughYamlConfigLoaderNormalization
@@ -9357,6 +9362,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itPreservesTheAcceptedHeadAcrossTraversalAndLateFailure#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itPreservesTheAcceptedHeadAcrossTraversalAndLateFailure#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itProjectsEachObservedNameInEveryViewWithoutReadingTheInstallAgain
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itPropagatesALateMetricFailureEvenAfterAnEmptyExpansion
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itRefusesComparisonWithoutViews#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itRefusesComparisonWithoutViews#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itRefusesInvalidExplanationCoordinates#0
@@ -9371,6 +9377,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itCollectsDirectAttributesInterfacesAndParentFromTheGraph
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itComparesIsolatesByKeyWhenTheMetricSpellingWinnerMovesToTheEnd
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itCompletesAllObservedNamesAfterExpansionWithoutWarmingTheAcceptedBinding
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itCompletesMetricClassesAfterEndpointsBeforeTheRemainingNames
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itCountsAnUnreadInterfaceAnInterfaceExtendsAndSaysWhereItStopped
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itCountsEveryInterfaceUpAChainTheProjectWrites
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itCountsTheInterfacesAnInterfaceExtendsAmongItsInterfaces

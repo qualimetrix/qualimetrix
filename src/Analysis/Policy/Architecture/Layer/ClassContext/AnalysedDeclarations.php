@@ -18,12 +18,10 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  * that state into an empty set instead would turn a plain unit-test registry
  * into one where no criterion can be decided at all.
  *
- * Named rather than left as a nullable array on
- * {@see ClassContextFactory}: "the declarations this run read" is the subject,
- * and the two questions asked of it — build the index, test one FQN — are its
- * whole surface.
+ * Metric paths require positive evidence. {@see explicitlyContains()} returns
+ * false for an unknown set even when {@see contains()} assumes membership.
  *
- * @internal Consumed by {@see ClassContextFactory}.
+ * @internal Shared by class contexts, ancestry, known types and assignment projections.
  */
 final readonly class AnalysedDeclarations
 {
@@ -61,6 +59,11 @@ final readonly class AnalysedDeclarations
     public function contains(string $fqn): bool
     {
         return $this->fqns === null || isset($this->fqns[$fqn]);
+    }
+
+    public function explicitlyContains(string $fqn): bool
+    {
+        return isset($this->fqns[$fqn]);
     }
 
     private static function fqnFor(SymbolPath $class): ?string

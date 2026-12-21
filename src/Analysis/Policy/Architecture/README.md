@@ -673,18 +673,25 @@ ancestry and implicit `Stringable` answers. Rebinding clears the cache; an
 existing explanation retains the immutable layer and context it inspected.
 
 `ViewBinding::bindForAssignments()` builds an independent reference. After
-template expansion it visits the source and target of each ordinary edge in
-order, then completes the remaining names in first identity order, using the
-winning observed spelling as the cache key even for builtins. With no views,
-skip completion and comparison. Discard the private binding on failure.
+template expansion it repeats the unmatched-type query across all views if
+given a measured scope, including a narrowed scope. Null means the query did
+not run. Then it visits the source and target of each ordinary edge in order,
+the supplied logical metric classes in walk order and the remaining names in
+first identity order. Each metric path must identify an analysed class with
+its exact winning spelling, even for an endpoint visited earlier. With no
+views, skip the query, metric iteration, validation and comparison. An empty
+expansion still has a view. Discard the private binding on failure.
 
 `coversResolved()` uses `ContextCoverage` to compare all previously resolved contexts on the same graph
 without warming either factory. Compare after the last live consumer and retire
 the binding before another lookup. Diagnostics can change external facts before
 the edge walk; a spelling winner change can also reorder the metric class walk.
-The reference has no caller-supplied schedule. A disagreement rules out using
-it for the run. Agreement alone proves neither external provenance nor parity
-of the policy, expansion or run configuration. Ordinary checks use `bind()`.
+Preserving metric order makes traversal deterministic; the isolated class
+examples showed no membership difference. A disagreement rules out using the
+reference for the run. Agreement alone cannot establish schedule provenance,
+external provenance or parity of policy, expansion and configuration. Exclude
+Git runs because Movement can resolve head assignments earlier (ADR 0162).
+Ordinary checks use `bind()`.
 
 Only `bindForAssignments()` may complete a fresh binding. Never complete the
 accepted factory: even a failed attempt can change subsequent lookups. Before
@@ -811,7 +818,8 @@ remain valid on the measured slice. Selection does not manufacture scope.
 
 `unmatched-type` also asks the declaration-absence question and requires the
 project Composer install to have been read. Withheld scope or an unread install
-produces no finding; after execution Run prints one warning naming the reasons,
+produces no finding. Run computes the warning before rule execution, which
+can populate the installed type index. After execution it prints the reasons
 only if the exact channel is published and unresolved authored types remain.
 Rules and preparation do not log, queue messages or alter the execution result.
 The policy's query reads already prepared state and fails before preparation.

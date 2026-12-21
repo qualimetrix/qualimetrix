@@ -211,6 +211,7 @@ What follows from the decision: trade-offs, constraints, and implications.
 - [0159 — Observing file selection](0159-observing-file-selection.md) — preserve the decisions of one walk before checking physical routes.
 - [0160 — Reconciling source selection](0160-reconciling-source-selection.md) — bind discovery to the accepted parser inputs and measured scope.
 - [0161 — External declarations across retries](0161-external-declarations-across-retries.md) — keep only the accepted attempt's external declaration answers.
+- [0162 — Assignment evaluation order](0162-assignment-evaluation-order.md) — reproduce the early diagnostic query and class walk on an independent binding.
 
 ## Superseded history
 

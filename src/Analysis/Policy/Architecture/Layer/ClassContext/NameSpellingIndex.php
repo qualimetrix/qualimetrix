@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext;
 
+use InvalidArgumentException;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Core\Symbol\ClassNameSpelling;
 use Qualimetrix\Core\Symbol\SymbolPath;
@@ -93,12 +94,14 @@ final readonly class NameSpellingIndex
     }
 
     /**
-     * Visit each exact endpoint once, then the remaining observed spellings.
+     * Visit exact endpoints, then the metric walk, then remaining observed spellings.
      * Deduplicate before building escaped cache keys, without folding case.
+     *
+     * @param iterable<SymbolPath> $metricClasses
      *
      * @return iterable<SymbolPath>
      */
-    public function assignmentPaths(DependencyGraphInterface $graph): iterable
+    public function assignmentPaths(DependencyGraphInterface $graph, iterable $metricClasses, AnalysedDeclarations $analysed): iterable
     {
         $seen = [];
         foreach ($graph->getAllDependencies() as $dependency) {
@@ -107,6 +110,15 @@ final readonly class NameSpellingIndex
                     $seen[$path->namespace][$path->type] = true;
                     yield $path;
                 }
+            }
+        }
+        foreach ($metricClasses as $path) {
+            if (!$this->isMetricClass($path, $analysed)) {
+                throw new InvalidArgumentException('Expected an exact analysed metric class.');
+            }
+            if (!isset($seen[$path->namespace][$path->type])) {
+                $seen[$path->namespace][$path->type] = true;
+                yield $path;
             }
         }
         foreach ($this->spellings as $name) {
@@ -123,6 +135,19 @@ final readonly class NameSpellingIndex
         foreach ($this->spellings as $name) {
             yield SymbolPath::fromClassFqn($name)->toCanonical();
         }
+    }
+
+    private function isMetricClass(SymbolPath $path, AnalysedDeclarations $analysed): bool
+    {
+        $name = self::fqn($path);
+        if ($name === null || $this->spellingOf($name) !== $name || !$analysed->explicitlyContains($name)) {
+            return false;
+        }
+        $expected = SymbolPath::fromClassFqn($name);
+
+        return $path->getType() === $expected->getType()
+            && $path->namespace === $expected->namespace
+            && $path->type === $expected->type;
     }
 
     public function spellingOf(string $name): ?string

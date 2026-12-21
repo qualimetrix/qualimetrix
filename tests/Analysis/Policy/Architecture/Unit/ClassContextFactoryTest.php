@@ -30,6 +30,7 @@ use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\AnalysedDeclarations;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Ancestry;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
@@ -86,7 +87,7 @@ final class ClassContextFactoryTest extends TestCase
         $graph = (new DependencyGraphBuilder(new UnplacedExternalClassSpelling()))->build([], $declarations)->graph;
         $reference = new ClassContextFactory();
         $reference->bindGraph($graph, [$a, $b]);
-        $reference->completeObserved();
+        $reference->completeObserved([]);
         $accepted = new ClassContextFactory();
         $accepted->bindGraph($graph, [$a, $b]);
         $names = [];
@@ -98,7 +99,7 @@ final class ClassContextFactoryTest extends TestCase
         $accepted->build($lower);
         self::assertFalse($reference->coversResolved($accepted));
         $this->expectException(LogicException::class);
-        $accepted->completeObserved();
+        $accepted->completeObserved([]);
     }
 
     #[Test]
@@ -112,7 +113,7 @@ final class ClassContextFactoryTest extends TestCase
         $reference->bindGraph($graph, [$a]);
         $accepted->bindGraph($graph, [$a]);
         self::assertFalse($reference->coversResolved($accepted));
-        $reference->completeObserved();
+        $reference->completeObserved([]);
         self::assertTrue($reference->coversResolved($accepted));
         self::assertNull($accepted->cachedObserved('App\A'));
         $accepted->bindGraph(self::graphWith([]), [$a]);
@@ -121,7 +122,7 @@ final class ClassContextFactoryTest extends TestCase
         self::assertFalse($reference->coversResolved($accepted));
         $reference->bindGraph(null);
         $this->expectException(LogicException::class);
-        $reference->completeObserved();
+        $reference->completeObserved([]);
     }
 
     #[Test]
@@ -173,14 +174,14 @@ final class ClassContextFactoryTest extends TestCase
         ]))->views);
         [$live] = $binding->bind($graph, [$a], self::externalSource($facts));
         $live->contextFor($a);
-        [$reference] = $binding->bindForAssignments($graph, [$a], $source);
+        [$reference] = $binding->bindForAssignments($graph, [$a], $source, null, []);
         $calls = $source->calls;
         self::assertTrue($reference->contextFactory->coversResolved($live->contextFactory));
         self::assertSame($calls, $source->calls);
         unset($source->facts['Lib\ParentType']);
         $this->expectException(LogicException::class);
         $this->expectExceptionMessage('Missing answer: Lib\ParentType');
-        $binding->bindForAssignments($graph, [$a], $source);
+        $binding->bindForAssignments($graph, [$a], $source, null, []);
     }
 
     #[Test]
@@ -209,7 +210,7 @@ final class ClassContextFactoryTest extends TestCase
         [$classes, $views, $provisional] = $binding->bindForAssignments($graph, (static function () use ($a, $b) {
             yield $a;
             yield $b;
-        })(), null);
+        })(), null, null, []);
         $reference = $classes->contextFactory;
         self::assertSame([$a, $b], $classes->classes());
         self::assertSame([], $provisional);
@@ -227,9 +228,9 @@ final class ClassContextFactoryTest extends TestCase
         $unconfigured = $this->createMock(ExternalSupertypeSourceInterface::class);
         $unconfigured->method('isConfigured')->willReturn(false);
         $unconfigured->expects(self::never())->method('supertypesOf');
-        [$withoutInstall] = $binding->bindForAssignments($graph, [$a, $b], $unconfigured);
+        [$withoutInstall] = $binding->bindForAssignments($graph, [$a, $b], $unconfigured, null, []);
         self::assertTrue($reference->coversResolved($withoutInstall->contextFactory));
-        [$none] = (new ViewBinding(new ViewSet([])))->bindForAssignments($graph, [$a, $b], null);
+        [$none] = (new ViewBinding(new ViewSet([])))->bindForAssignments($graph, [$a, $b], null, null, []);
         self::assertNull($none->contextFactory->cachedObserved('Docs\Only'));
     }
 
@@ -252,11 +253,11 @@ final class ClassContextFactoryTest extends TestCase
             foreach ([1, 2, 4] as $copies) {
                 $deps = self::graphWith([...array_fill(0, $copies, $pair[0]), $pair[1]])->getAllDependencies();
                 $graph = (new DependencyGraphBuilder(new UnplacedExternalClassSpelling()))->build(array_values($deps), $decl)->graph;
-                $paths = (new NameSpellingIndex($graph, [$a, $b]))->assignmentPaths($graph);
+                $paths = (new NameSpellingIndex($graph, [$a, $b]))->assignmentPaths($graph, [], AnalysedDeclarations::of([$a, $b]));
                 self::assertEquals($order === 0 ? [$a, $p, $b] : [$b, $p, $a], iterator_to_array($paths, false));
                 [$live, $views] = $binding->bind($graph, [$a, $b], $source);
                 (new EdgeEvidenceWalk($views, new AnalysisContext(new InMemoryMetricRepository(), $graph), []))->collect();
-                [$reference] = $binding->bindForAssignments($graph, [$a, $b], $source);
+                [$reference] = $binding->bindForAssignments($graph, [$a, $b], $source, null, []);
                 self::assertSame($order === 0 ? [] : ['stringable'], $views->get('default')->registry()->undecidedLayers($a));
                 self::assertTrue($reference->contextFactory->coversResolved($live->contextFactory));
                 [$early] = $binding->bind($graph, [$a, $b], $source);
@@ -282,7 +283,7 @@ final class ClassContextFactoryTest extends TestCase
         $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file([
             'layers' => [['name' => 'stringable', 'extends' => ['\Stringable']]],
         ])));
-        $bulk = $policy->assignmentReference($graph, [$a, $b], $source);
+        $bulk = $policy->assignmentReference($graph, [$a, $b], $source, null, []);
         $first = iterator_to_array($bulk->assignments(), false)[0];
         self::assertSame('App\A', $first->observedName);
         self::assertSame(['stringable'], $first->undecided);
@@ -290,8 +291,56 @@ final class ClassContextFactoryTest extends TestCase
         [$live, $views] = $templated->bind($graph, [$a, $b], $source);
         (new EdgeEvidenceWalk($views, new AnalysisContext(new InMemoryMetricRepository(), $graph), []))->collect();
         self::assertSame([], $views->get('default')->registry()->undecidedLayers($a));
-        [$reference] = $templated->bindForAssignments($graph, [$a, $b], $source);
+        [$reference] = $templated->bindForAssignments($graph, [$a, $b], $source, null, []);
         self::assertTrue($reference->contextFactory->coversResolved($live->contextFactory));
+    }
+
+    #[Test]
+    public function itCompletesMetricClassesAfterEndpointsBeforeTheRemainingNames(): void
+    {
+        $a = SymbolPath::fromClassFqn('App\A');
+        $b = SymbolPath::fromClassFqn('App\B');
+        $c = SymbolPath::fromClassFqn('App\C');
+        $d = SymbolPath::fromClassFqn('App\D');
+        $external = SymbolPath::fromClassFqn('Lib\External');
+        $classes = [$a, $b, $c, $d];
+        $graph = self::graphWith([[$c, $external, DependencyType::Docblock]]);
+        $index = new NameSpellingIndex($graph, $classes);
+        $analysed = AnalysedDeclarations::of($classes);
+        $metrics = (static function () use ($b, $c, $a) {
+            yield $b;
+            yield $c;
+            yield $a;
+        })();
+        self::assertEquals([$c, $external, $b, $a, $d], iterator_to_array($index->assignmentPaths($graph, $metrics, $analysed), false));
+        self::assertSame(['App\A', 'App\B', 'App\C', 'App\D', 'Lib\External'], $index->observedNames());
+        $factory = new ClassContextFactory();
+        $factory->bindGraph($graph, $classes);
+        $factory->completeObserved((static function () use ($factory, $b, $a) {
+            self::assertNotNull($factory->cachedObserved('Lib\External'));
+            self::assertNull($factory->cachedObserved('App\B'));
+            yield $b;
+            self::assertNotNull($factory->cachedObserved('App\B'));
+            self::assertNull($factory->cachedObserved('App\A'));
+            yield $a;
+        })());
+        self::assertNotNull($factory->cachedObserved('App\D'));
+        $unknown = new ClassContextFactory();
+        $unknown->bindGraph($graph);
+        try {
+            $unknown->completeObserved([$external]);
+            self::fail('An unknown declaration set cannot attest to metric class membership.');
+        } catch (InvalidArgumentException $error) {
+            self::assertStringContainsString('metric class', $error->getMessage());
+        }
+        foreach ([$external, SymbolPath::fromClassFqn('App\Missing'), SymbolPath::fromClassFqn('App\c'), SymbolPath::forMethod('App', 'C', 'run'), SymbolPath::forClass('', 'App\C')] as $invalid) {
+            try {
+                iterator_to_array($index->assignmentPaths($graph, [$b, $invalid], $analysed));
+                self::fail('Invalid class paths must fail even for visited endpoints.');
+            } catch (InvalidArgumentException $error) {
+                self::assertStringContainsString('metric class', $error->getMessage());
+            }
+        }
     }
 
     #[Test]
@@ -311,7 +360,7 @@ final class ClassContextFactoryTest extends TestCase
                 'Lib\X' => self::externalFacts('Lib\X', $type, null, ['Lib\I']),
                 'Lib\I' => self::externalFacts('Lib\I', ClassType::Interface_),
             ]);
-            [$reference] = (new ViewBinding($policy->views))->bindForAssignments($graph, [$a], $source);
+            [$reference] = (new ViewBinding($policy->views))->bindForAssignments($graph, [$a], $source, null, []);
             foreach (['none', 'met', 'spelling', 'warning', 'late'] as $probe) {
                 $live = new ArchitecturePolicy(install: $source);
                 $live->replace($policy);
@@ -333,6 +382,10 @@ final class ClassContextFactoryTest extends TestCase
                 $early = $probe !== 'none' && $probe !== 'late';
                 self::assertSame($type === ClassType::Interface_ || $early ? 'api' : null, $registry->resolveLayer($d));
                 self::assertSame($type === ClassType::Interface_ || !$early, $reference->contextFactory->coversResolved($accepted));
+                if ($probe === 'warning') {
+                    $scheduled = $live->assignmentReference($graph, [$a], $source, new ProjectScopeJudgement(), [$a]);
+                    self::assertTrue($scheduled->coversResolved($accepted));
+                }
             }
         }
     }
