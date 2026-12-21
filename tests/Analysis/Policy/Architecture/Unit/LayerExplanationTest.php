@@ -88,7 +88,16 @@ final class LayerExplanationTest extends TestCase
         self::assertTrue($doubt->membership->undecided);
         self::assertSame(CriterionOutcome::Undecidable, $doubt->exclusion);
         self::assertSame([MatchedCriterionKind::Attribute], $doubt->exclusionCriteria?->undecidable);
-        $allowed = self::explain(new LayerDefinition('app', new MembershipSpec(['App'], exclude: new ExcludeSpec(patterns: ['Other']))));
+        $allowed = self::explain(new LayerDefinition('app', new MembershipSpec(
+            patterns: ['App'],
+            suffix: ['Controller'],
+            mode: MatchMode::Any,
+            exclude: new ExcludeSpec(patterns: ['Other'], suffix: ['Service'], mode: MatchMode::All),
+        )));
+        self::assertSame(CriterionOutcome::Matches, $allowed->positive);
+        self::assertSame(['App'], array_column($allowed->positiveCriteria->matched, 'value'));
+        self::assertNotNull($allowed->exclusionCriteria);
+        self::assertSame(['Service'], array_column($allowed->exclusionCriteria->matched, 'value'));
         self::assertTrue($allowed->membership->matched);
         self::assertTrue($allowed->exclusionApplied);
         self::assertSame(CriterionOutcome::DoesNotMatch, $allowed->exclusion);
