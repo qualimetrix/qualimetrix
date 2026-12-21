@@ -47,3 +47,20 @@ reader even when its journal seals successfully.
 Trace arguments may retain the controller without retaining its services.
 The final answers support incomplete fixed observations. A retry still prevents
 current reuse under [ADR 0158](0158-collection-evidence-across-retries.md).
+
+## Resource limits
+
+On PHP 8.6, five alternating runs of 10,000 repeated lookups of one installed
+class retained about 12.54 MB with observation enabled (1.25 kB per event
+on average). The median lookup time rose from 791 ms to 852 ms. For 10,000
+configuration questions alone the median rose from 0.40 ms to 0.48 ms with
+the idle slot and to 2.12 ms with recording.
+
+Across seven alternating rounds of full preparation on 250 classes with
+distinct installed parents, median time was 306 ms on the previous revision,
+311 ms with the idle slot and 327 ms with source and declaration observation.
+Peak memory above the starting allocation rose from 16.36 to 17.54 MB.
+All runs published the same 250 findings. These measurements exclude
+snapshot encoding and publication. Paths, names and supertype lists vary
+in size. An event limit cannot bound memory; set a separate byte budget
+before enabling capture.
