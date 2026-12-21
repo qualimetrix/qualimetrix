@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Run\Contract\Collection;
 
 use Qualimetrix\Analysis\Run\Collection\CollectionOrchestrator;
-
 use Qualimetrix\Core\Path\AbsolutePath;
 use SplFileInfo;
 
@@ -34,5 +33,5 @@ interface FileProcessorInterface
      *
      * @return FileProcessingResult Result containing metrics, dependencies, or error
      */
-    public function process(SplFileInfo $file, ?SourceVersionInterface $version = null): FileProcessingResult;
+    public function process(SplFileInfo $file, ?SourceRequest $request = null): FileProcessingResult;
 }

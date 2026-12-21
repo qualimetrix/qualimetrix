@@ -22,6 +22,8 @@ Run/
 ├── Contract/
 │   ├── Collection/             # collection inputs and wire-safe outputs
 │   │   ├── CollectionMode.php  # full measurement or declaration evidence
+│   │   ├── SourceRequest.php   # per-file version and observation slot
+│   │   ├── SourceOutcome.php   # SourceSlot, failure kind and optional SourceProof
 │   │   └── SourceVersionInterface.php
 │   ├── Configuration/          # mandatory RunConfiguration, captured universe, current measurement and reasons
 │   ├── Coverage/               # terminal file coverage, failures and incomplete-run refusal
@@ -32,8 +34,9 @@ Run/
 │   ├── Pipeline/               # main analysis entry point and measured/final results
 │   └── FileSetInspectionParticipantInterface.php
 ├── Collection/                 # per-file processing, DeclarationTraversal, MatchedSourceVersion and private SourceReader;
-│                               # CollectionPhaseFold assembles per-file
-│                               # results into the phase output
+│                               # SequentialProcessor resolves requests for both strategies;
+│                               # CollectionPhaseFold and CollectionObservation validate results
+├── Source/                     # SourceStat, SourceStream and GeneratedHeader
 ├── Configuration/              # run resolution, PathsSection, PathsNormalizer,
 │                               # ProjectScopePaths, ProjectScopeDefaults,
 │                               # ManifestScopeEvidence for captured Composer interpretation,
@@ -286,13 +289,34 @@ traversal; only LOC implements Measurement's narrow
 inspection and Duplication retain separate reads, so this is not an all-source
 read-once promise.
 
+`collect(shouldObserveSources: true)` creates a private `CollectionObservation`
+for one attempt. Each `SourceSlot` carries a per-call correlation value, the
+original ordinal, lexical and published names, and a nullable `SourceBinding`.
+`SequentialProcessor` resolves a `SourceRequest` by original name for the slot
+and published path for the Git version. Parallel sends only that request per
+task. After successful registration the coordinator checks the list order,
+returned slots by value, failure kinds and proof consistency. Duplicate input
+names, missing, foreign or reordered slots invalidate the roster
+(`CollectionPhaseOutput::$observations` is null, as when disabled). A
+verified empty roster is an empty list. `SourceOutcome` retains only the slot,
+failure kind and optional `SourceProof`, without measurement payloads or errors.
+
+Proof requires a complete regular-file read, matching length and stable
+descriptor and path samples from slot creation through reading. Full PHP
+realpath cache invalidation is process-wide and can reveal changes to later
+lookups. These samples do not establish atomicity or cover earlier discovery.
+Success and parse failure can retain SHA-256, byte length and generated-header
+classification. An unreadable or processing failure keeps its slot without
+proof. Missing proof does not discard other files or authorize reuse. No
+snapshot is written by collection.
+
 `RunConfiguration::withSourceVersions()` binds optional serializable expectations
 to published paths. Full and declaration collection check the parser input on
-success, including cache hits. With no expectation the processor skips both
+success, including cache hits. With no expectation or observation the processor skips both
 the digest and the line scan. A mismatch leaves collection successful.
 `CollectionPhaseOutput::$versionMatches` and `CollectionResult::$sourceOutcomes['matches']`
 retain the matched keys, generated header classification and line compatibility
-from the final attempt only. `GeneratedFileFilter::matchesHeader()` applies the
+from the final attempt only. `GeneratedHeader::matches()` applies the
 same 2 KiB predicate as discovery to the collected bytes.
 
 `FileSetSourceRecheck` starts with matches whose line breaks are LF or CRLF.

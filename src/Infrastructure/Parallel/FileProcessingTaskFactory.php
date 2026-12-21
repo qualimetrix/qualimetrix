@@ -13,7 +13,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricCollectorInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionDocumentFormsInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleDefinitionInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
-use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceRequest;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerComposition;
 use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerSettings;
@@ -69,7 +69,7 @@ final class FileProcessingTaskFactory
         AbsolutePath $filePath,
         AbsolutePath $projectRoot,
         ?AbsolutePath $cacheDir,
-        ?SourceVersionInterface $version = null,
+        ?SourceRequest $request = null,
     ): FileProcessingTask {
         return new FileProcessingTask(
             filePath: $filePath,
@@ -77,7 +77,7 @@ final class FileProcessingTaskFactory
             // Read per task rather than once: the coordinator applies the
             // run's limit after the container that built this factory.
             memoryLimit: (string) \ini_get('memory_limit'),
-            version: $version,
+            request: $request,
         );
     }
 

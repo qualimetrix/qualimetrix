@@ -59,17 +59,25 @@ Finding interpretation; workers import only its public interface. The task
 factory builds `WorkerSettings` for each task and probe. Both pass the settings
 to `WorkerBootstrap::getFileProcessor()`. `WorkerSettings::cacheKey()` uses the
 project root, cache directory, `WorkerComposition`, document forms and LCOM
-configuration. The file path, version and memory limit stay outside the key.
+configuration. The file path, source request and memory limit stay outside the key.
 `WorkerComposition` validates its own collector and traversal class names
 before startup; bootstrap applies the same checks when rebuilding a processor.
 
-`StrategySelector` replaces optional source versions on each selection.
-`AmphpParallelStrategy` looks up the published task path and sends only that
-file's `SourceVersionInterface` value through `FileProcessingTaskFactory`.
-Probes, worker composition and processor cache identity remain independent
-of these values. The coordinator clears the map on return or failure.
-Startup and partial fallback use Run's sequential callback with the same
-expectations. Run verifies returned version keys before registering metrics.
+**Source requests.** Call `StrategySelector::select($root, $mode)` without
+the former version map. For version matching or source observation, supply
+Run's optional resolver as the third argument to `execute()`. At dispatch
+`AmphpParallelStrategy` passes the original `getPathname()` and the judged
+relative path to that resolver. Run looks up the slot by original name and
+the version by published path. Only the resulting per-file `SourceRequest`
+crosses IPC. It replaces the version argument to `FileProcessingTaskFactory::create()`,
+`FileProcessingTask` and `process()`. Files with no demand use `null`.
+
+The coordinator retains the submitted request to recover its slot on task
+failure. The resolver stays local to the invocation. Startup and partial
+fallback use Run's one-argument callback, which resolves the same request
+even when pending files are reindexed. Run verifies versions and observations
+on receipt. Probes, worker settings and cached processors remain independent
+of these requests.
 
 **Worker startup.** `WorkerRequest` keeps the accepted count and whether it was
 explicitly requested. Before collecting files, `WorkerPool` runs a
@@ -77,7 +85,6 @@ explicitly requested. Before collecting files, `WorkerPool` runs a
 Only process workers are supported; `ext-parallel` threads and forks are not
 alternative transports.
 `WorkerRequest` owns the shared ten-second startup and diagnostic-drain bound.
-The Run-owned execution strategy port only accepts files and a processor.
 `AmphpParallelStrategy` checks process capability and probes the current
 worker pool before submitting file tasks. Explicit requests refuse startup
 failure; automatic requests warn and collect in-process.

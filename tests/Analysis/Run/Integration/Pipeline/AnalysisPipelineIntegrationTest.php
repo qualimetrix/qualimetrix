@@ -68,11 +68,13 @@ use Qualimetrix\Analysis\Policy\Inline\Threshold\RuleValidatorMapFactory;
 use Qualimetrix\Analysis\Policy\Inline\Threshold\ThresholdOverrideExtractor;
 use Qualimetrix\Analysis\Run\Collection\CollectionOrchestrator;
 use Qualimetrix\Analysis\Run\Collection\FileProcessor;
+use Qualimetrix\Analysis\Run\Collection\SourceReader;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionPhaseOutput;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingFailureKind;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessorInterface;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceRequest;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
 use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
@@ -1165,6 +1167,9 @@ PHP);
 
             self::assertSame('cached', $miss->matchedVersion?->key);
             self::assertSame('cached', $hit->matchedVersion?->key);
+            self::assertSame(hash('sha256', $bytes), $miss->observation?->proof?->sha256);
+            self::assertEquals($miss->observation->proof, $hit->observation?->proof);
+            self::assertNull($fresh->observation);
             self::assertNull($fresh->matchedVersion);
             self::assertSame(1, $inner->parsed, 'the second cached run must not parse');
             self::assertSame(
@@ -1198,7 +1203,10 @@ PHP);
         );
         $processor->setProjectRoot($root);
 
-        return $processor->process(new SplFileInfo($path), $version);
+        $file = new SplFileInfo($path);
+        $request = $version === null ? null : new SourceRequest($version, SourceReader::capture(random_bytes(16), 0, $file, $root));
+
+        return $processor->process($file, $request);
     }
 
     /**
@@ -1510,11 +1518,11 @@ PHP);
                 $this->delegate->setProjectRoot($projectRoot, $mode);
             }
 
-            public function process(SplFileInfo $file, ?SourceVersionInterface $version = null): \Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult
+            public function process(SplFileInfo $file, ?SourceRequest $request = null): \Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult
             {
                 ++$this->processCalls;
 
-                return $this->delegate->process($file, $version);
+                return $this->delegate->process($file, $request);
             }
         };
 

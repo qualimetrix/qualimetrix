@@ -6,7 +6,7 @@ namespace Qualimetrix\Analysis\Run\Collection;
 
 use LogicException;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
-use Qualimetrix\Analysis\Run\Discovery\GeneratedFileFilter;
+use Qualimetrix\Analysis\Run\Source\GeneratedHeader;
 use Qualimetrix\Core\Path\RelativePath;
 
 /** Facts about the exact bytes that reached the parser. */
@@ -27,7 +27,7 @@ final readonly class MatchedSourceVersion
         return new self(
             $version->key(),
             preg_match('/\r(?!\n)/', $source) === 0,
-            GeneratedFileFilter::matchesHeader($source),
+            GeneratedHeader::matches($source),
         );
     }
 

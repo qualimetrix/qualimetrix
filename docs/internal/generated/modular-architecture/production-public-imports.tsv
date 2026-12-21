@@ -916,7 +916,7 @@ Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitComposi
 Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionOwner	Analysis.Evidence.Measurement	Qualimetrix\Analysis\Evidence\Cohesion\LcomCollector	Analysis.Evidence.Cohesion	src/Analysis/Evidence/Cohesion/LcomCollector.php	ast-name
 Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionOwner	Analysis.Evidence.Measurement	Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcCollector	Analysis.Evidence.Coupling	src/Analysis/Evidence/Coupling/Rfc/RfcCollector.php	ast-name
 Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionOwner	Analysis.Evidence.Measurement	Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcGlobalCollector	Analysis.Evidence.Coupling	src/Analysis/Evidence/Coupling/Rfc/RfcGlobalCollector.php	ast-name
-Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionOwner	Analysis.Evidence.Measurement	Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult	Analysis.Run	src/Analysis/Run/Contract/Collection/FileProcessingResult.php	ast-name
+Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionOwner	Analysis.Evidence.Measurement	Qualimetrix\Analysis\Run\Contract\Collection\SuccessfulFileProcessing	Analysis.Run	src/Analysis/Run/Contract/Collection/SuccessfulFileProcessing.php	ast-name
 Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionSourceInterface	Analysis.Evidence.Measurement	Qualimetrix\Analysis\Evidence\Cohesion\LcomCollector	Analysis.Evidence.Cohesion	src/Analysis/Evidence/Cohesion/LcomCollector.php	ast-name
 Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionSourceInterface	Analysis.Evidence.Measurement	Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcCollector	Analysis.Evidence.Coupling	src/Analysis/Evidence/Coupling/Rfc/RfcCollector.php	ast-name
 Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionSourceInterface	Analysis.Evidence.Measurement	Qualimetrix\Infrastructure\DependencyInjection\Parallel\ParallelCollectorClassesCompilerPass	Infrastructure.DependencyInjection	src/Infrastructure/DependencyInjection/Parallel/ParallelCollectorClassesCompilerPass.php	ast-name
@@ -2451,10 +2451,10 @@ Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult	Analysis.Run	Q
 Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult	Analysis.Run	Qualimetrix\Infrastructure\Parallel\WorkerPool	Infrastructure.Parallel	src/Infrastructure/Parallel/WorkerPool.php	ast-name
 Qualimetrix\Analysis\Run\Contract\Collection\FileProcessorInterface	Analysis.Run	Qualimetrix\Infrastructure\DependencyInjection\Run\AnalysisConfigurator	Infrastructure.DependencyInjection	src/Infrastructure/DependencyInjection/Run/AnalysisConfigurator.php	ast-name
 Qualimetrix\Analysis\Run\Contract\Collection\FileProcessorInterface	Analysis.Run	Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerBootstrap	Infrastructure.Parallel	src/Infrastructure/Parallel/Bootstrap/WorkerBootstrap.php	ast-name
+Qualimetrix\Analysis\Run\Contract\Collection\SourceRequest	Analysis.Run	Qualimetrix\Infrastructure\Parallel\FileProcessingTask	Infrastructure.Parallel	src/Infrastructure/Parallel/FileProcessingTask.php	ast-name
+Qualimetrix\Analysis\Run\Contract\Collection\SourceRequest	Analysis.Run	Qualimetrix\Infrastructure\Parallel\FileProcessingTaskFactory	Infrastructure.Parallel	src/Infrastructure/Parallel/FileProcessingTaskFactory.php	ast-name
 Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface	Analysis.Run	Qualimetrix\Infrastructure\Git\Base\BlobBatch	Infrastructure.Git	src/Infrastructure/Git/Base/BlobBatch.php	ast-name
 Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface	Analysis.Run	Qualimetrix\Infrastructure\Git\Comparison\BlobVersion	Infrastructure.Git	src/Infrastructure/Git/Comparison/BlobVersion.php	ast-name
-Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface	Analysis.Run	Qualimetrix\Infrastructure\Parallel\FileProcessingTask	Infrastructure.Parallel	src/Infrastructure/Parallel/FileProcessingTask.php	ast-name
-Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface	Analysis.Run	Qualimetrix\Infrastructure\Parallel\FileProcessingTaskFactory	Infrastructure.Parallel	src/Infrastructure/Parallel/FileProcessingTaskFactory.php	ast-name
 Qualimetrix\Analysis\Run\Contract\Collection\Strategy\ExecutionStrategyInterface	Analysis.Run	Qualimetrix\Infrastructure\Parallel\Strategy\AmphpParallelStrategy	Infrastructure.Parallel	src/Infrastructure/Parallel/Strategy/AmphpParallelStrategy.php	ast-name
 Qualimetrix\Analysis\Run\Contract\Collection\Strategy\ExecutionStrategyInterface	Analysis.Run	Qualimetrix\Infrastructure\Parallel\Strategy\SequentialStrategy	Infrastructure.Parallel	src/Infrastructure/Parallel/Strategy/SequentialStrategy.php	ast-name
 Qualimetrix\Analysis\Run\Contract\Collection\Strategy\ExecutionStrategyInterface	Analysis.Run	Qualimetrix\Infrastructure\Parallel\Strategy\StrategySelector	Infrastructure.Parallel	src/Infrastructure/Parallel/Strategy/StrategySelector.php	ast-name
@@ -2645,6 +2645,7 @@ Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	Qualimetrix\Analysis\Co
 Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	Qualimetrix\Analysis\Configuration\Pipeline\ConfigurationLayer	Analysis.Configuration	src/Analysis/Configuration/Pipeline/ConfigurationLayer.php	ast-name
 Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	Qualimetrix\Analysis\Configuration\Pipeline\Stage\ComposerDiscoveryStage	Analysis.Configuration	src/Analysis/Configuration/Pipeline/Stage/ComposerDiscoveryStage.php	ast-name
 Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader	Analysis.Policy.Baseline	src/Analysis/Policy/Baseline/DocumentAccess/BaselineDocumentReader.php	ast-name
+Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	Qualimetrix\Analysis\Run\Source\SourceStat	Analysis.Run	src/Analysis/Run/Source/SourceStat.php	ast-name
 Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	Qualimetrix\Infrastructure\Console\Hook\HookEntryAccess	Infrastructure.Console	src/Infrastructure/Console/Hook/HookEntryAccess.php	ast-name
 Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	Qualimetrix\Infrastructure\Console\Publication\AnswerChannel	Infrastructure.Console	src/Infrastructure/Console/Publication/AnswerChannel.php	ast-name
 Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	Qualimetrix\Infrastructure\Console\Publication\InvocationChannels	Infrastructure.Console	src/Infrastructure/Console/Publication/InvocationChannels.php	ast-name
@@ -2683,6 +2684,8 @@ Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Analysis\Conf
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Analysis\Configuration\Loader\YamlConfigLoader	Analysis.Configuration	src/Analysis/Configuration/Loader/YamlConfigLoader.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Analysis\Configuration\Pipeline\Stage\ComposerDiscoveryStage	Analysis.Configuration	src/Analysis/Configuration/Pipeline/Stage/ComposerDiscoveryStage.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader	Analysis.Policy.Baseline	src/Analysis/Policy/Baseline/DocumentAccess/BaselineDocumentReader.php	ast-name
+Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Analysis\Run\Source\SourceStat	Analysis.Run	src/Analysis/Run/Source/SourceStat.php	ast-name
+Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Analysis\Run\Source\SourceStream	Analysis.Run	src/Analysis/Run/Source/SourceStream.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Cache\CacheLayout	Infrastructure.Cache	src/Infrastructure/Cache/CacheLayout.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Composer\Comparison\SourceMask	Infrastructure.Composer	src/Infrastructure/Composer/Comparison/SourceMask.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Console\RunSetup\Execution\RunConfigurationPreparation	Infrastructure.Console	src/Infrastructure/Console/RunSetup/Execution/RunConfigurationPreparation.php	ast-name
@@ -2766,8 +2769,10 @@ Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Policy\Baselin
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestDecoder	Analysis.ProjectManifest	src/Analysis/ProjectManifest/Contract/ComposerManifestDecoder.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestFacts	Analysis.ProjectManifest	src/Analysis/ProjectManifest/Contract/ComposerManifestFacts.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestReaderInterface	Analysis.ProjectManifest	src/Analysis/ProjectManifest/Contract/ComposerManifestReaderInterface.php	ast-name
+Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Collection\CollectionObservation	Analysis.Run	src/Analysis/Run/Collection/CollectionObservation.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Collection\CollectionOrchestrator	Analysis.Run	src/Analysis/Run/Collection/CollectionOrchestrator.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Collection\FileProcessor	Analysis.Run	src/Analysis/Run/Collection/FileProcessor.php	ast-name
+Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Collection\SequentialProcessor	Analysis.Run	src/Analysis/Run/Collection/SequentialProcessor.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Collection\SourceReader	Analysis.Run	src/Analysis/Run/Collection/SourceReader.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Configuration\PathsNormalizer	Analysis.Run	src/Analysis/Run/Configuration/PathsNormalizer.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Configuration\ProjectScopeCoverage	Analysis.Run	src/Analysis/Run/Configuration/ProjectScopeCoverage.php	ast-name
@@ -2775,6 +2780,7 @@ Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Configurat
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Configuration\RunPathSelection	Analysis.Run	src/Analysis/Run/Configuration/RunPathSelection.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface	Analysis.Run	src/Analysis/Run/Contract/Collection/CollectionOrchestratorInterface.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Contract\Collection\FileProcessorInterface	Analysis.Run	src/Analysis/Run/Contract/Collection/FileProcessorInterface.php	ast-name
+Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Contract\Collection\SourceSlot	Analysis.Run	src/Analysis/Run/Contract/Collection/SourceSlot.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Contract\Collection\Strategy\StrategySelectorInterface	Analysis.Run	src/Analysis/Run/Contract/Collection/Strategy/StrategySelectorInterface.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement	Analysis.Run	src/Analysis/Run/Contract/Configuration/ProjectScopeMeasurement.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeUniverse	Analysis.Run	src/Analysis/Run/Contract/Configuration/ProjectScopeUniverse.php	ast-name
@@ -2801,6 +2807,7 @@ Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\ExcludeBin
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\FileSetInspection\FileSetInspectionComposite	Analysis.Run	src/Analysis/Run/FileSetInspection/FileSetInspectionComposite.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Preparation\RunPreparation	Analysis.Run	src/Analysis/Run/Preparation/RunPreparation.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\RuleProducerPreparation	Analysis.Run	src/Analysis/Run/RuleProducerPreparation.php	ast-name
+Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Source\SourceStream	Analysis.Run	src/Analysis/Run/Source/SourceStream.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Core\Ast\ParseException	Core.Neutral	src/Core/Ast/ParseException.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Core\FileTarget\PrivateGroup\ProcessOwner	Core.FileTarget	src/Core/FileTarget/PrivateGroup/ProcessOwner.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Core\FileTarget\Publication\FileReplacement	Core.FileTarget	src/Core/FileTarget/Publication/FileReplacement.php	ast-name
@@ -2969,9 +2976,12 @@ Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Analysis\Policy\Inline\
 Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Analysis\Policy\Inline\Suppression\SuppressionFilter	Analysis.Policy.Inline	src/Analysis/Policy/Inline/Suppression/SuppressionFilter.php	ast-name
 Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Analysis\Run\Collection\DeclarationTraversal	Analysis.Run	src/Analysis/Run/Collection/DeclarationTraversal.php	ast-name
 Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Analysis\Run\Collection\FileProcessor	Analysis.Run	src/Analysis/Run/Collection/FileProcessor.php	ast-name
+Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Analysis\Run\Collection\SequentialProcessor	Analysis.Run	src/Analysis/Run/Collection/SequentialProcessor.php	ast-name
 Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Analysis\Run\Collection\SourceReader	Analysis.Run	src/Analysis/Run/Collection/SourceReader.php	ast-name
 Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Analysis\Run\Contract\Collection\CollectionPhaseOutput	Analysis.Run	src/Analysis/Run/Contract/Collection/CollectionPhaseOutput.php	ast-name
 Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult	Analysis.Run	src/Analysis/Run/Contract/Collection/FileProcessingResult.php	ast-name
+Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Analysis\Run\Contract\Collection\SourceSlot	Analysis.Run	src/Analysis/Run/Contract/Collection/SourceSlot.php	ast-name
+Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Analysis\Run\Contract\Collection\SuccessfulFileProcessing	Analysis.Run	src/Analysis/Run/Contract/Collection/SuccessfulFileProcessing.php	ast-name
 Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisCoverage	Analysis.Run	src/Analysis/Run/Contract/Coverage/AnalysisCoverage.php	ast-name
 Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailure	Analysis.Run	src/Analysis/Run/Contract/Coverage/AnalysisFailure.php	ast-name
 Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Analysis\Run\Contract\Discovery\ProjectTreeQueryInterface	Analysis.Run	src/Analysis/Run/Contract/Discovery/ProjectTreeQueryInterface.php	ast-name
@@ -3312,7 +3322,7 @@ Qualimetrix\Core\Symbol\MetricSubject	Core.Symbol	Qualimetrix\Analysis\Policy\In
 Qualimetrix\Core\Symbol\MetricSubject	Core.Symbol	Qualimetrix\Analysis\Policy\Inline\Extraction\DeclarationRanges	Analysis.Policy.Inline	src/Analysis/Policy/Inline/Extraction/DeclarationRanges.php	ast-name
 Qualimetrix\Core\Symbol\MetricSubject	Core.Symbol	Qualimetrix\Analysis\Policy\Inline\Threshold\DeclaredOverrideForms	Analysis.Policy.Inline	src/Analysis/Policy/Inline/Threshold/DeclaredOverrideForms.php	ast-name
 Qualimetrix\Core\Symbol\MetricSubject	Core.Symbol	Qualimetrix\Analysis\Policy\Inline\Threshold\ThresholdOverrideExtractor	Analysis.Policy.Inline	src/Analysis/Policy/Inline/Threshold/ThresholdOverrideExtractor.php	ast-name
-Qualimetrix\Core\Symbol\MetricSubject	Core.Symbol	Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult	Analysis.Run	src/Analysis/Run/Contract/Collection/FileProcessingResult.php	ast-name
+Qualimetrix\Core\Symbol\MetricSubject	Core.Symbol	Qualimetrix\Analysis\Run\Contract\Collection\SuccessfulFileProcessing	Analysis.Run	src/Analysis/Run/Contract/Collection/SuccessfulFileProcessing.php	ast-name
 Qualimetrix\Core\Symbol\MetricSubject	Core.Symbol	Qualimetrix\Analysis\Run\ExcludeBinding\UnjudgedExcludeFinding	Analysis.Run	src/Analysis/Run/ExcludeBinding/UnjudgedExcludeFinding.php	ast-name
 Qualimetrix\Core\Symbol\MetricSubject	Core.Symbol	Qualimetrix\Analysis\Run\ExcludeBinding\UnmatchedExcludeFinding	Analysis.Run	src/Analysis/Run/ExcludeBinding/UnmatchedExcludeFinding.php	ast-name
 Qualimetrix\Core\Symbol\MetricSubject	Core.Symbol	Qualimetrix\Reporting\Formatter\Html\HtmlFindingPartitioner	Reporting	src/Reporting/Formatter/Html/HtmlFindingPartitioner.php	ast-name

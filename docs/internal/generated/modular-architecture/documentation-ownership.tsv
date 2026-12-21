@@ -148,6 +148,7 @@ docs/adr/0153-git-layer-membership.md	Analysis.Policy.Architecture	"Move or upda
 docs/adr/0154-git-change-events.md	Analysis.Finding	"Move or update atomically with the named subject owner."
 docs/adr/0155-streamed-publication.md	Core.FileTarget	"Move or update atomically with the named subject owner."
 docs/adr/0156-documented-type-dependencies.md	Analysis.Evidence.DependencyModel	"Move or update atomically with the named subject owner."
+docs/adr/0157-observing-parser-inputs.md	Analysis.Run	"Move or update atomically with the named subject owner."
 docs/adr/README.md	Architecture.Governance	"Repository-wide governance documentation; review with the manifest and generated topology."
 docs/internal/CLI_CONVENTIONS.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."
 docs/internal/COMPETITOR_COMPARISON.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."

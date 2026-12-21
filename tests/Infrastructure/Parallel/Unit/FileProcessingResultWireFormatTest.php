@@ -24,6 +24,7 @@ use Qualimetrix\Analysis\Policy\Inline\Contract\Threshold\ThresholdDiagnostic;
 use Qualimetrix\Analysis\Run\Collection\MatchedSourceVersion;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingFailureKind;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceRequest;
 use Qualimetrix\Analysis\Run\Contract\Collection\SuccessfulFileProcessing;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
@@ -67,8 +68,11 @@ final class FileProcessingResultWireFormatTest extends TestCase
 
         $version = new BlobVersion(str_repeat('b', 40));
         $path = AbsolutePath::fromString('/tmp/x.php');
-        $payload = serialize(new FileProcessingTask($path, $settings, '256M', $version));
-        self::assertStringNotContainsString($version->key(), serialize(new FileProcessingTask($path, $settings, '256M')));
+        $request = new SourceRequest($version);
+        $payload = serialize(new FileProcessingTask($path, $settings, '256M', $request));
+        $ordinary = serialize(new FileProcessingTask($path, $settings, '256M'));
+        self::assertStringNotContainsString($version->key(), $ordinary);
+        self::assertStringNotContainsString(SourceRequest::class, $ordinary);
 
         // Pin the VO wire shape: AbsolutePath / RelativePath serialize as
         // ['value' => '...'] via __serialize. Renaming the private property
@@ -78,7 +82,7 @@ final class FileProcessingResultWireFormatTest extends TestCase
         $restored = unserialize($payload);
 
         self::assertInstanceOf(FileProcessingTask::class, $restored);
-        self::assertEquals($version, (new ReflectionProperty($restored, 'version'))->getValue($restored));
+        self::assertEquals($request, (new ReflectionProperty($restored, 'request'))->getValue($restored));
 
         $filePathProperty = new ReflectionProperty($restored, 'filePath');
         $filePath = $filePathProperty->getValue($restored);

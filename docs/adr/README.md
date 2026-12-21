@@ -206,6 +206,7 @@ What follows from the decision: trade-offs, constraints, and implications.
 - [0154 — Publish Git changes as comparison events](0154-git-change-events.md) — keep direct and indirect assignment changes outside durable debt and changed-file filtering.
 - [0155 — Streamed publication and diagnostic channels](0155-streamed-publication.md) — separate commit state, safe error delivery and temporary file ownership.
 - [0156 — Documented type dependencies](0156-documented-type-dependencies.md) — include PHPDoc type references in architecture while preserving native metric populations.
+- [0157 — Observing parser inputs](0157-observing-parser-inputs.md) — bind optional source evidence to a single collection attempt across workers and fallback.
 
 ## Superseded history
 

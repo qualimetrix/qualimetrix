@@ -33,6 +33,7 @@ use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\SuppressionType;
 use Qualimetrix\Analysis\Policy\Inline\Extraction\SourceControlExtractor;
 use Qualimetrix\Analysis\Run\Collection\FileProcessor;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingFailureKind;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceRequest;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
 use Qualimetrix\Core\Ast\FileParserInterface;
 use Qualimetrix\Core\Ast\ParseException;
@@ -144,7 +145,7 @@ final class FileProcessorTest extends TestCase
         $version->expects(self::once())->method('matches')->with($source)->willReturn(true);
         $version->method('key')->willReturn('parsed');
         $result = $this->makeProcessor(new CompositeCollector([new LocCollector()], new DeclarationRegistrarFactory()))
-            ->process(new SplFileInfo($this->root . '/test.php'), $version);
+            ->process(new SplFileInfo($this->root . '/test.php'), new SourceRequest($version));
 
         self::assertSame('parsed', $result->matchedVersion?->key);
         self::assertSame([$source], $parsed);
@@ -170,14 +171,14 @@ final class FileProcessorTest extends TestCase
         $version = self::createStub(SourceVersionInterface::class);
         $version->method('matches')->willReturnCallback(static fn(string $bytes): bool => $bytes === $source);
         $version->method('key')->willReturn('expected');
-        $match = $processor->process($file, $version)->matchedVersion;
+        $match = $processor->process($file, new SourceRequest($version))->matchedVersion;
         self::assertNotNull($match);
         self::assertSame('expected', $match->key);
         self::assertSame($compatible, $match->lineCompatible);
         self::assertSame($generated, $match->generated);
 
         file_put_contents($file->getPathname(), str_repeat(' ', max(1, \strlen($source))));
-        $edited = $processor->process($file, $version);
+        $edited = $processor->process($file, new SourceRequest($version));
         self::assertTrue($edited->isSuccessful());
         self::assertNull($edited->matchedVersion);
     }
@@ -197,7 +198,7 @@ final class FileProcessorTest extends TestCase
         $version = $this->createMock(SourceVersionInterface::class);
         $version->expects(self::never())->method('matches');
         $result = $this->makeProcessor(new CompositeCollector([], new DeclarationRegistrarFactory()))
-            ->process(new SplFileInfo($this->root . '/missing.php'), $version);
+            ->process(new SplFileInfo($this->root . '/missing.php'), new SourceRequest($version));
 
         self::assertNull($result->matchedVersion);
         self::assertFalse($result->isSuccessful());
@@ -220,7 +221,7 @@ final class FileProcessorTest extends TestCase
         $processor = $this->makeProcessor($compositeCollector);
         $version = $this->createMock(SourceVersionInterface::class);
         $version->expects(self::never())->method('matches');
-        $result = $processor->process($file, $version);
+        $result = $processor->process($file, new SourceRequest($version));
 
         self::assertNull($result->matchedVersion);
         self::assertFalse($result->isSuccessful());

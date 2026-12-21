@@ -11543,6 +11543,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itPublishesTheActualMeasurementOnEachInvocation"custom formula"
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itPublishesTheActualMeasurementOnEachInvocation"mixed"
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itRequiresMeasurementBeforePreflight
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionObservationTest::itFoldsWorkerMatchesWithAndWithoutOrderedObservations
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionObservationTest::itKeepsTheOriginalRosterAndGitMatchesAcrossCollectionModes
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itJudgesADeadSelectorWhileRemovedPhpClosesNamespaceClaims
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itJudgesASelectorAProjectFileAlsoWroteAndGivesNoReason
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itJudgesEverySelectorWhenNothingIsEstablishedAsInstalled
@@ -11670,6 +11672,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionOrchestratorTest::itIgnoresNonDerivedMetricsWithColonFormat
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionOrchestratorTest::itMergesDependenciesFromMultipleFiles
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionOrchestratorTest::itPassesCallableToExecutionStrategy
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionOrchestratorTest::itRecordsTheOriginalSlotWhenSequentialProcessingThrows
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionOrchestratorTest::itRegistersClassDerivedMetricsForDistinctExactDeclarationsWithTheSameLogicalName
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionOrchestratorTest::itRegistersClassMetrics
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionOrchestratorTest::itRegistersDerivedMetricsForMethods
@@ -11720,6 +11723,20 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\FileProcessorTest::itSeparatesExactByteMatchesFromLineCompatibility#3
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\FileProcessorTest::itSeparatesExactByteMatchesFromLineCompatibility#4
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\FileProcessorTest::itThrowsLogicExceptionWhenProcessCalledBeforeSetProjectRoot
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation\CollectionObservationTest::itRechecksWorkerProofAfterDeserialization
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation\CollectionObservationTest::itRejectsAnEntireRosterOnAnyMissingOrForeignResult
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation\CollectionObservationTest::itSeparatesEmptyRostersFromAmbiguousInputsAndRefusesReuse
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation\SourceReaderTest::itChecksTheDispatchedNameEvenWhenBothNamesStillReachTheSameInode
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation\SourceReaderTest::itClosesTheStreamOnFailureAndPropagatesInterruptions
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation\SourceReaderTest::itComparesTheCapturedIdentityByValueAcrossSerialization
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation\SourceReaderTest::itEvictsParentLinksChangedIndependentlyBeforeOpeningAndAfterReading
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation\SourceReaderTest::itKeepsBytesWhenTheNameDisappearsDuringReading
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation\SourceReaderTest::itKeepsReadRefusalsIdenticalWithAndWithoutObservation
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation\SourceReaderTest::itOpensTheCurrentTargetWhenAParentChangesAfterTheReadabilityCheck
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation\SourceReaderTest::itProvesOnlyObservedBytesAndUsesTheDiscoveryHeaderBoundary
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation\SourceReaderTest::itRejectsAnEqualSizeReplacementAndAModifiedTimestamp
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation\SourceReaderTest::itRequiresBothEofAndTheAdvertisedSizeEvenForAValidPhpPrefix
+ - Qualimetrix\Tests\Analysis\Run\Unit\Collection\Observation\SourceReaderTest::itWithholdsProofOnAReadWarningEvenWithAllBytesAtEof
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\SourceReaderTest::itRefusesMissingAndDirectoryEntriesBeforeParsing
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\SourceReaderTest::itReturnsTheExactSourceBytesIncludingAnEmptyFile
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\DefaultPathsMatchScopeDenominatorTest::itDoesNotAskAWrittenRunToCoverATargetUnderAPrunedDirectory
@@ -15512,6 +15529,10 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Parallel\Integration\WorkerFallbackTraitRetryTest::itPreservesTraitRefusalOrderAndProgressAcrossWorkerFallbackAndRecollection#1
  - Qualimetrix\Tests\Infrastructure\Parallel\Integration\WorkerMemoryLimitTest::itFailsTheFileInTheWorkerWhenTheResolvedLimitIsTooSmallAndNamesTheLimit
  - Qualimetrix\Tests\Infrastructure\Parallel\Integration\WorkerMemoryLimitTest::itLetsTheWorkerUseALimitLargerThanPhpIni
+ - Qualimetrix\Tests\Infrastructure\Parallel\Integration\WorkerSourceObservationTest::itKeepsLexicalSlotsSeparateFromPublishedVersionsAcrossWorkerInvocations
+ - Qualimetrix\Tests\Infrastructure\Parallel\Integration\WorkerSourceObservationTest::itPreservesTheCallbackBelowThresholdAndForSequentialSelections
+ - Qualimetrix\Tests\Infrastructure\Parallel\Integration\WorkerSourceObservationTest::itRecoversOnlyHolesAndTheUnsubmittedTailOfAnObservedBatch
+ - Qualimetrix\Tests\Infrastructure\Parallel\Integration\WorkerSourceObservationTest::itWithholdsProofWhenTheLexicalTargetChangesBeforeDispatch
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Bootstrap\WorkerBootstrapTest::itCachesProcessorEvenWithComplexConfiguration
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Bootstrap\WorkerBootstrapTest::itCachesProcessorForRepeatedCallsWithSameParameters
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\Bootstrap\WorkerBootstrapTest::itChangesTheCacheKeyWhenTheTraversalParticipantClassChanges
@@ -15541,7 +15562,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\FileProcessingTaskFactoryTest::itCreatesATaskWithCollectorDerivedCollectorAndRuleMetadata
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\FileProcessingTaskFactoryTest::itReadsRuntimeCollectorConfigurationForEveryTaskCreation
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\FileProcessingTaskFactoryTest::itRejectsAnInvalidTraversalParticipantClass
- - Qualimetrix\Tests\Infrastructure\Parallel\Unit\FileProcessingTaskTest::itChecksOnlyTheCurrentTaskVersionOnAReusedProcessor
+ - Qualimetrix\Tests\Infrastructure\Parallel\Unit\FileProcessingTaskTest::itChecksOnlyTheCurrentTaskVersionAndSlotOnAReusedProcessor
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\FileProcessingTaskTest::itRunsUnderTheMemoryLimitItCarries
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\ParallelConfigurationResolverTest::itPreservesTheAuthorWhenRejectingAStringWorkerCount
  - Qualimetrix\Tests\Infrastructure\Parallel\Unit\ParallelConfigurationResolverTest::itRefusesANegativeCountEvenWhenTheCommandLineOverridesIt

@@ -38,6 +38,7 @@ use Qualimetrix\Analysis\Run\Discovery\ProjectFiles;
 use Qualimetrix\Analysis\Run\Discovery\ProjectWalk;
 use Qualimetrix\Analysis\Run\Movement\PreviousGraph;
 use Qualimetrix\Analysis\Run\Movement\PreviousGraphResult;
+use Qualimetrix\Analysis\Run\Source\GeneratedHeader;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Pattern\PathPattern;
@@ -371,7 +372,7 @@ final class PreviousGraphTest extends TestCase
         foreach ($collected as $name => $bytes) {
             $path = RelativePath::fromString($name);
             $paths[] = $path;
-            $matches[$name] = new MatchedSourceVersion($bytes, false, GeneratedFileFilter::matchesHeader($bytes));
+            $matches[$name] = new MatchedSourceVersion($bytes, false, GeneratedHeader::matches($bytes));
             $facts = self::traversal()->traverse(new SplFileInfo($this->root . '/' . $name), $bytes, $path);
             $declarations = [...$declarations, ...$facts['declarations']];
             $dependencies = [...$dependencies, ...$facts['dependencies']];

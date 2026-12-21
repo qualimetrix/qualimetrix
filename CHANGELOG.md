@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking
 
+- Collection adapters now pass Git expectations and optional source observations per invocation. Remove the version map from `StrategySelectorInterface::select()` and calls to `AmphpParallelStrategy::setSourceVersions()`. Add `?callable $resolve = null` to `ExecutionStrategyInterface::execute()` and resolve each worker request from its original pathname and published `RelativePath`. Replace the version argument to `FileProcessorInterface::process()`, `FileProcessingResult::fromMeasurement()`, `FileProcessingTaskFactory::create()` and `FileProcessingTask` with a nullable `SourceRequest` (`new SourceRequest($version)`). Add `bool $shouldObserveSources = false` to `CollectionOrchestratorInterface::collect()` implementations.
+
 - Update production dependencies with the executable: documented types require `phpstan/phpdoc-parser` `^2.6`.
 
 - `check` now uses the last bound `--format` and then the resolved format (including YAML) for subsequent refusals and memory exhaustion. Consumers expecting text errors with a JSON configuration should read the JSON error envelope on stdout.

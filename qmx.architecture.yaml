@@ -1112,11 +1112,13 @@ architecture:
         - 'Qualimetrix\Analysis\ProjectManifest\Contract\ManifestSnapshotControlInterface'
     - name: analysis-run
       patterns:
+        - 'Qualimetrix\Analysis\Run\Collection\CollectionObservation'
         - 'Qualimetrix\Analysis\Run\Collection\CollectionOrchestrator'
         - 'Qualimetrix\Analysis\Run\Collection\CollectionPhaseFold'
         - 'Qualimetrix\Analysis\Run\Collection\DeclarationTraversal'
         - 'Qualimetrix\Analysis\Run\Collection\FileProcessor'
         - 'Qualimetrix\Analysis\Run\Collection\MatchedSourceVersion'
+        - 'Qualimetrix\Analysis\Run\Collection\SequentialProcessor'
         - 'Qualimetrix\Analysis\Run\Collection\SourceReader'
         - 'Qualimetrix\Analysis\Run\Collection\UnreadableSource'
         - 'Qualimetrix\Analysis\Run\Configuration\InstalledConfigurationSources'
@@ -1134,6 +1136,11 @@ architecture:
         - 'Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingFailureKind'
         - 'Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult'
         - 'Qualimetrix\Analysis\Run\Contract\Collection\FileProcessorInterface'
+        - 'Qualimetrix\Analysis\Run\Contract\Collection\SourceBinding'
+        - 'Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome'
+        - 'Qualimetrix\Analysis\Run\Contract\Collection\SourceProof'
+        - 'Qualimetrix\Analysis\Run\Contract\Collection\SourceRequest'
+        - 'Qualimetrix\Analysis\Run\Contract\Collection\SourceSlot'
         - 'Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface'
         - 'Qualimetrix\Analysis\Run\Contract\Collection\Strategy\ExecutionStrategyInterface'
         - 'Qualimetrix\Analysis\Run\Contract\Collection\Strategy\StrategySelectorInterface'
@@ -1227,6 +1234,9 @@ architecture:
         - 'Qualimetrix\Analysis\Run\Preparation\PreparedRun'
         - 'Qualimetrix\Analysis\Run\Preparation\RunPreparation'
         - 'Qualimetrix\Analysis\Run\RuleProducerPreparation'
+        - 'Qualimetrix\Analysis\Run\Source\GeneratedHeader'
+        - 'Qualimetrix\Analysis\Run\Source\SourceStat'
+        - 'Qualimetrix\Analysis\Run\Source\SourceStream'
     - name: analysis-snapshot
       patterns:
         - 'Qualimetrix\Analysis\Snapshot\Retention\Admission\Admission'
@@ -1992,6 +2002,7 @@ architecture:
       - analysis-policy-architecture
       - analysis-policy-inline
       - analysis-projectmanifest
+      - core-filetarget
       - core-neutral
       - core-path
       - core-profiler

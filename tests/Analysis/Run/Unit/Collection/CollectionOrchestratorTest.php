@@ -70,6 +70,26 @@ final class CollectionOrchestratorTest extends TestCase
     }
 
     #[Test]
+    public function itRecordsTheOriginalSlotWhenSequentialProcessingThrows(): void
+    {
+        $this->strategy->method('execute')->willReturnCallback(static fn(array $files, callable $process): array => array_map($process, $files));
+        $this->fileProcessor->method('process')->willThrowException(new RuntimeException('private cause'));
+        $result = $this->createOrchestrator()->collect(
+            [new SplFileInfo(__FILE__)],
+            $this->repository(),
+            AbsolutePath::fromString(__DIR__),
+            shouldObserveSources: true,
+        );
+
+        self::assertSame(1, $result->filesSkipped);
+        self::assertNotNull($result->observations);
+        self::assertSame(0, $result->observations[0]->slot->ordinal);
+        self::assertSame(FileProcessingFailureKind::Processing, $result->observations[0]->failure);
+        self::assertNull($result->observations[0]->proof);
+        self::assertStringNotContainsString('private cause', serialize($result->observations));
+    }
+
+    #[Test]
     public function itHandlesEmptyFileList(): void
     {
         $orchestrator = $this->createOrchestrator();
@@ -119,6 +139,7 @@ final class CollectionOrchestratorTest extends TestCase
             $this->repository(),
             AbsolutePath::fromString('/tmp'),
             \Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode::Declarations,
+            shouldObserveSources: true,
         );
     }
 
@@ -730,7 +751,8 @@ final class CollectionOrchestratorTest extends TestCase
                 self::isCallable(),
             )
             ->willReturnCallback(static function (...$arguments): array {
-                self::assertCount(2, $arguments);
+                self::assertCount(3, $arguments);
+                self::assertNull($arguments[2]);
 
                 return [
                     FileProcessingResult::success(

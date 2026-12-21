@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Run\Contract\Collection\Strategy;
 
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
-use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
 use Qualimetrix\Core\Path\AbsolutePath;
 
 /**
@@ -22,8 +21,6 @@ interface StrategySelectorInterface
      *
      * This method should be called lazily (when strategy is needed),
      * not at service construction time.
-     *
-     * @param array<string, SourceVersionInterface> $sourceVersions
      */
-    public function select(AbsolutePath $projectRoot, CollectionMode $mode = CollectionMode::Full, array $sourceVersions = []): ExecutionStrategyInterface;
+    public function select(AbsolutePath $projectRoot, CollectionMode $mode = CollectionMode::Full): ExecutionStrategyInterface;
 }

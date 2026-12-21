@@ -19,6 +19,9 @@ final class CollectionPhaseOutput
     /** @var array<string, MatchedSourceVersion> */
     public private(set) array $versionMatches = [];
 
+    /** @var list<SourceOutcome>|null */
+    public private(set) ?array $observations = null;
+
     public readonly int $filesAnalyzed;
     public readonly int $filesSkipped;
 
@@ -52,6 +55,18 @@ final class CollectionPhaseOutput
         }
         $this->filesAnalyzed = \count($this->analyzedFiles);
         $this->filesSkipped = \count($this->failures);
+    }
+
+    /** @param list<SourceOutcome>|null $observations */
+    public function withObservations(?array $observations): self
+    {
+        if ($observations === null) {
+            return $this;
+        }
+        $copy = clone $this;
+        $copy->observations = $observations;
+
+        return $copy;
     }
 
     /** @param array<string, MatchedSourceVersion> $versionMatches */
