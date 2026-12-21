@@ -326,6 +326,12 @@ final class LayerRegistry
         return $this->walk($class)['established'];
     }
 
+    /** @return list<LayerShadowVerdict> */
+    public function shadowVerdicts(SymbolPath $class): array
+    {
+        return LayerShadowing::verdicts($this->establishedMatches($class));
+    }
+
     /**
      * Returns where the class's inheritance chain stopped because the run did
      * not read the declaration there — the subject's own FQN when it was not

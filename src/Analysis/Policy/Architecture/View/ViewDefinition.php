@@ -209,8 +209,8 @@ final readonly class ViewDefinition
 
     /**
      * Returns true when no entries are declared. Architecture-aware rules
-     * should skip work in that case. Invariant: empty entries iff
-     * empty registry.
+     * should skip work in that case. A declared template with no witnesses
+     * can leave the expanded registry empty even when entries exist.
      */
     public function isEmpty(): bool
     {

@@ -203,9 +203,11 @@ Architecture/
 │   ├── UnmatchedTypeJudgement.php
 │   └── UnmatchedTypeOccurrence.php
 ├── LayerAssignment/
+│   ├── AssignmentReference.php
 │   ├── CriterionAlternatives.php
 │   ├── LayerAssignmentProjection.php
-│   └── LayerExplanation.php
+│   ├── LayerExplanation.php
+│   └── ViewAssignment.php
 ├── LayerDeclaration/
 │   ├── DeclaredLayerReachability.php
 │   ├── DoubtedAssignmentDiagnostic.php
@@ -642,6 +644,23 @@ class context into the public debug value's assignment, contender and typed
 shadow facts. `ArchitecturePolicy` supplies only the final producer-enablement
 fact and owns the public inspection lifecycle; the projection does not publish
 findings or duplicate Console rendering.
+
+`ArchitecturePolicy::assignmentReference()` creates a fresh `AssignmentReference`
+without replacing the prepared policy. Call it only after live consumers finish,
+outside Movement: a shared install can affect an active comparison. It exposes
+ordered names and view metadata even when there are no assignment rows.
+Declared templates count as entries even when expansion produces no layers.
+`assignments()` yields one immutable `ViewAssignment` per observed name and
+view, in that order. Each row uses the exact observed spelling to look up
+analysed declarations, independently of builtin normalization. `context()` returns
+the immutable context separately for each observed name. The private
+registry releases its match cache before yielding. Only established matches
+participate in shadow verdicts, regardless of which match won.
+
+Lookups after binding require no install reads. With no views, skip comparison:
+`coversResolved()` refuses even an empty graph. A consumer staging results must
+discard the entire attempt on failure, including failures in later explanations.
+Keep layer objects and their configuration origins private.
 
 `LayerExplanation::forLayer()` inspects one concrete layer by registry index.
 It requires the exact observed class spelling and an already resolved, graph-backed

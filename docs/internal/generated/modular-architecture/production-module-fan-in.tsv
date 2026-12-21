@@ -428,7 +428,7 @@ Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry	Core.Symbol	6	3
 Qualimetrix\Core\Symbol\SymbolInfo	Core.Symbol	32	12
 Qualimetrix\Core\Symbol\SymbolLevel	Core.Symbol	172	22
 Qualimetrix\Core\Symbol\SymbolLevelProjection	Core.Symbol	6	4
-Qualimetrix\Core\Symbol\SymbolPath	Core.Symbol	96	21
+Qualimetrix\Core\Symbol\SymbolPath	Core.Symbol	97	21
 Qualimetrix\Core\Symbol\SymbolType	Core.Symbol	43	13
 Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitCompositionFailure	Core.Symbol	3	3
 Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitCompositionResult	Core.Symbol	2	2

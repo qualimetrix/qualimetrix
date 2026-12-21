@@ -17,6 +17,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInte
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ResolvedArchitecturePolicyInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\UnmatchedTypeWarningInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentReference;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\LayerAssignmentProjection;
 use Qualimetrix\Analysis\Policy\Architecture\Movement\MovementPreparation;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding;
@@ -64,6 +65,19 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
     public function prepare(DependencyGraphInterface $graph, iterable $classUniverse): void
     {
         $this->prepareClasses($graph, $classUniverse);
+    }
+
+    /**
+     * Only after live consumers finish and outside any Movement install comparison.
+     *
+     * @param iterable<SymbolPath> $classUniverse
+     */
+    public function assignmentReference(DependencyGraphInterface $graph, iterable $classUniverse): AssignmentReference
+    {
+        $configured = $this->configured ?? throw new LogicException('Assignment reference requires a configured policy.');
+        [$classes, $views, $provisional] = (new ViewBinding($configured))->bindForAssignments($graph, $classUniverse, $this->install);
+
+        return new AssignmentReference($classes->contextFactory, $views, $provisional);
     }
 
     /**

@@ -9349,6 +9349,23 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itThrowsWhenInspectIsCalledBeforeReplace
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itThrowsWhenPrepareIsCalledBeforeReplace
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itUsesTheLastPolicyWhenReplaceIsCalledTwice
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itAgreesWithLazyInspectionForOrderIndependentSpellingAndShadows#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itAgreesWithLazyInspectionForOrderIndependentSpellingAndShadows#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itInvalidatesCompletionOnRebinding
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itKeepsThePreparedHeadWhenTheReferenceHasNoWitnesses
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itLeavesTheAcceptedBindingAloneOnFailedPreparation
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itPreservesTheAcceptedHeadAcrossTraversalAndLateFailure#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itPreservesTheAcceptedHeadAcrossTraversalAndLateFailure#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itProjectsEachObservedNameInEveryViewWithoutReadingTheInstallAgain
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itRefusesComparisonWithoutViews#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itRefusesComparisonWithoutViews#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itRefusesInvalidExplanationCoordinates#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itRefusesInvalidExplanationCoordinates#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itRefusesInvalidExplanationCoordinates#2
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itRefusesInvalidExplanationCoordinates#3
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itRequiresConsistentBindingsAndReleasesMatchesBeforeYield#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itRequiresConsistentBindingsAndReleasesMatchesBeforeYield#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itRequiresConsistentBindingsAndReleasesMatchesBeforeYield#2
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itBuildsAMinimalContextForANamespacePathEvenWithABoundGraph
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itBuildsAMinimalContextWithoutABoundGraph
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itCollectsDirectAttributesInterfacesAndParentFromTheGraph
