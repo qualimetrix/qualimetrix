@@ -49,9 +49,9 @@ final readonly class NpathComplexityOptions implements HierarchicalRuleOptionsIn
 
     public static function acceptedOptionKeys(): RuleOptionKeySet
     {
-        return RuleOptionKeySet::of([
+        return self::hierarchicalKeys([
             'threshold' => RuleOptionShape::integer()->orNull(),
-        ])->withLevelSlots(self::levelOptionsClasses())->spreadingInto('threshold', ['callable.threshold']);
+        ])->spreadingInto('threshold', ['callable.threshold']);
     }
 
     /**

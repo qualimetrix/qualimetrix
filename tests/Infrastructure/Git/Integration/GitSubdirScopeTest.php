@@ -6,12 +6,14 @@ namespace Qualimetrix\Tests\Infrastructure\Git\Integration;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Git\ChangeListing\ChangedFile;
 use Qualimetrix\Infrastructure\Git\ChangeListing\ChangeStatus;
 use Qualimetrix\Infrastructure\Git\GitClient;
+use Qualimetrix\Infrastructure\Git\GitReportOptions;
 use RuntimeException;
 use Stringable;
 use Symfony\Component\Process\Process;
@@ -90,6 +92,126 @@ final class GitSubdirScopeTest extends TestCase
         self::assertStringContainsString('Skipped 1 changed file(s)', $warnings[0]);
         self::assertStringContainsString('did not resolve inside the project root', $warnings[0]);
         self::assertStringContainsString('Outsider.php', $warnings[0]);
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itUsesTheIndexReportedByGitFromTheListingDirectory(bool $absolute): void
+    {
+        file_put_contents($this->projectRoot . '/Base.php', "<?php\n");
+        $this->exec('git add project/Base.php', $this->gitToplevel);
+        $this->exec('git commit -qm base', $this->gitToplevel);
+        $primary = $this->gitToplevel . '/.git/index';
+        $alternate = $this->gitToplevel . "/alt \n";
+        $decoy = $this->projectRoot . "/alt \n";
+        $input = basename($alternate);
+        if ($absolute) {
+            mkdir($this->gitToplevel . '/storage/deep', 0700, true);
+            symlink('storage/deep', $this->gitToplevel . '/via');
+            $input = $this->gitToplevel . "/via/../alt \n";
+            $decoy = $alternate;
+            $alternate = $this->gitToplevel . "/storage/alt \n";
+        }
+        copy($primary, $alternate);
+        file_put_contents($decoy, 'invalid index');
+        file_put_contents($this->projectRoot . '/Extra.php', "<?php\nclass Extra {}\n");
+        $client = new GitClient(AbsolutePath::fromString($this->projectRoot));
+        $saved = $_ENV;
+        try {
+            $_ENV['GIT_INDEX_FILE'] = $alternate;
+            $this->exec('git add project/Extra.php', $this->gitToplevel);
+            $_ENV['GIT_INDEX_FILE'] = $input;
+            $reported = $this->commandOutput('git rev-parse --git-path index', $this->projectRoot);
+            self::assertStringEndsWith("\n", $reported);
+            $name = substr($reported, 0, -1);
+            $resolved = realpath(str_starts_with($name, '/') ? $name : $this->projectRoot . '/' . $name);
+            if (!$absolute && $resolved === $decoy) {
+                // Follow the installed Git's spelling relative to the listing cwd.
+                copy($alternate, $decoy);
+                file_put_contents($alternate, 'invalid index');
+                [$alternate, $decoy] = [$decoy, $alternate];
+            }
+            self::assertSame($alternate, $resolved);
+            touch($this->projectRoot . '/Base.php', time() - 600);
+            $before = $this->indexStates($primary, $alternate, $decoy);
+            $files = $client->getChangedFiles('HEAD');
+            self::assertSame($before, $this->indexStates($primary, $alternate, $decoy));
+            self::assertCount(1, $files);
+            self::assertSame('Extra.php', $files[0]->path->value());
+            self::assertSame(ChangeStatus::Added, $files[0]->status);
+            $comparison = $client->compare('HEAD', new GitReportOptions(movement: true, lines: true));
+            self::assertSame($before, $this->indexStates($primary, $alternate, $decoy));
+            self::assertEquals($files, $comparison->files);
+            self::assertCount(1, $comparison->movement ?? []);
+            self::assertSame([[1, 2]], $comparison->sites['project/Extra.php']->addedLines);
+            self::assertSame($input, $_ENV['GIT_INDEX_FILE']);
+        } finally {
+            $_ENV = $saved;
+        }
+    }
+
+    /** @return array<string, array{string, int, int}> */
+    private function indexStates(string ...$paths): array
+    {
+        clearstatcache();
+        $states = [];
+        foreach ($paths as $path) {
+            $stat = stat($path);
+            $bytes = file_get_contents($path);
+            self::assertNotFalse($stat);
+            self::assertNotFalse($bytes);
+            $states[$path] = [$bytes, $stat['ino'], $stat['mtime']];
+        }
+
+        return $states;
+    }
+
+    #[Test]
+    public function itRequestsOnlyLocalDestinationsAndTheirGlobalRenameSources(): void
+    {
+        file_put_contents($this->gitToplevel . '/source.txt', "<?php\n// unchanged header\nclass Incoming {}\n");
+        file_put_contents($this->projectRoot . '/out.php', "<?php\nclass Outgoing {}\n");
+        $this->exec('git add -A', $this->gitToplevel);
+        $this->exec('git commit -qm base', $this->gitToplevel);
+        file_put_contents($this->gitToplevel . '/other.php', "<?php\nclass Other {}\n");
+        $this->exec('git add other.php', $this->gitToplevel);
+        $root = AbsolutePath::fromString($this->projectRoot);
+        $client = new GitClient($root);
+        $trace = $this->gitToplevel . '/.git/trace';
+        $saved = $_ENV;
+        try {
+            $_ENV['GIT_TRACE'] = $trace;
+            $outside = $client->compare('staged', new GitReportOptions(lines: true));
+            self::assertSame([], $outside->files);
+            self::assertSame([], $outside->sites);
+            self::assertFileExists($trace);
+            self::assertStringContainsString('--name-status', (string) file_get_contents($trace));
+            self::assertStringNotContainsString('--raw', (string) file_get_contents($trace));
+
+            $this->exec('git mv source.txt project/in.php', $this->gitToplevel);
+            $this->exec('git mv project/out.php outbound.php', $this->gitToplevel);
+            file_put_contents($this->projectRoot . '/in.php', "// added\n", \FILE_APPEND);
+            $this->exec('git add project/in.php', $this->gitToplevel);
+            file_put_contents($trace, '');
+            $comparison = $client->compare('staged', new GitReportOptions(movement: true, lines: true));
+        } finally {
+            $_ENV = $saved;
+        }
+
+        self::assertCount(3, $comparison->movement ?? []);
+        self::assertCount(1, $comparison->files);
+        self::assertSame('in.php', $comparison->files[0]->path->value());
+        self::assertNull($comparison->files[0]->oldPath);
+        self::assertSame(['project/in.php'], array_keys($comparison->sites));
+        self::assertSame('source.txt', $comparison->sites['project/in.php']->left?->path);
+        self::assertSame([[4, 4]], $comparison->request($root)->candidates['in.php']['lines']);
+        $commands = (string) file_get_contents($trace);
+        self::assertStringContainsString(':(top,literal)project/in.php', $commands);
+        self::assertStringContainsString(':(top,literal)source.txt', $commands);
+        self::assertStringNotContainsString('other.php', $commands);
+        self::assertStringNotContainsString('outbound.php', $commands);
+        self::assertStringNotContainsString('project/out.php', $commands);
     }
 
     #[Test]

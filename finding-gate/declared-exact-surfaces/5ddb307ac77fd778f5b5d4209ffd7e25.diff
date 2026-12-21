@@ -1,0 +1,14 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 500
++visible 505
+@@ -8,1 +8,1 @@
+-10 violations (6 errors, 4 warnings) | Tech debt: 3h
++6 violations (4 errors, 2 warnings) | Tech debt: 2h 30min
+@@ -13,1 +13,1 @@
+-invocation-format:summary 500
++invocation-format:summary 505
+@@ -20,1 +20,1 @@
+-10 violations (6 errors, 4 warnings) | Tech debt: 3h
++6 violations (4 errors, 2 warnings) | Tech debt: 2h 30min

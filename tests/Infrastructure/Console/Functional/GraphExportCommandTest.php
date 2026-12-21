@@ -78,7 +78,7 @@ final class GraphExportCommandTest extends TestCase
             new DependencyGraphProjector(),
             $this->preflight(),
             new ErrorStream(),
-            new RunTargetSession(new RunTargets(new LoggerFactory(), \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register()), new RefusalPresenter(new ErrorStream())),
+            new RunTargetSession(new RunTargets(new LoggerFactory(), \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register()), new RefusalPresenter(new ErrorStream())),
             new NullLogger(),
         );
 
@@ -105,13 +105,21 @@ final class GraphExportCommandTest extends TestCase
     {
         file_put_contents($this->tempDir . '/First.php', '<?php namespace App; final class Service {}');
         file_put_contents($this->tempDir . '/Second.php', '<?php namespace app; final class service {}');
+        file_put_contents($this->tempDir . '/Docs.php', <<<'PHP'
+            <?php
+            namespace App;
+            final class Docs {
+                /** @return array{\Vendor\Deep\Thing, \vendor\deep\thing} */
+                public function items(): array { return []; }
+            }
+            PHP);
         $logger = new RecordingLogger();
         $command = new GraphExportCommand(
             $this->createAnalyzer(),
             new DependencyGraphProjector(),
             $this->preflight(),
             new ErrorStream(),
-            new RunTargetSession(new RunTargets(new LoggerFactory(), \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register()), new RefusalPresenter(new ErrorStream())),
+            new RunTargetSession(new RunTargets(new LoggerFactory(), \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register()), new RefusalPresenter(new ErrorStream())),
             $logger,
         );
         (new Application())->addCommand($command);
@@ -120,9 +128,11 @@ final class GraphExportCommandTest extends TestCase
         $exit = $tester->execute(['paths' => [$this->tempDir]]);
 
         self::assertSame(0, $exit);
+        $contexts = array_column($logger->records, 'context', 'message');
+        self::assertSame(['classes' => 3, 'namespaces' => 3, 'dependencies' => 2], $contexts['Dependency graph built']);
         $warnings = array_values(array_filter($logger->records, static fn(array $record): bool => $record['level'] === 'warning'));
         self::assertSame(
-            ['mixed spelling: App\\Service, app\\service → App\\Service'],
+            ['mixed spelling: App\\Service, app\\service → App\\Service', 'mixed spelling: Vendor\Deep\Thing, vendor\deep\thing → Vendor\Deep\Thing'],
             array_column($warnings, 'message'),
         );
     }
@@ -171,7 +181,7 @@ final class GraphExportCommandTest extends TestCase
             new DependencyGraphProjector(),
             $this->preflight(),
             new ErrorStream(),
-            new RunTargetSession(new RunTargets(new LoggerFactory(), \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register()), new RefusalPresenter(new ErrorStream())),
+            new RunTargetSession(new RunTargets(new LoggerFactory(), \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register()), new RefusalPresenter(new ErrorStream())),
             new NullLogger(),
         );
 
@@ -208,7 +218,7 @@ final class GraphExportCommandTest extends TestCase
             new DependencyGraphProjector(),
             $this->preflight(),
             new ErrorStream(),
-            new RunTargetSession(new RunTargets(new LoggerFactory(), \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register()), new RefusalPresenter(new ErrorStream())),
+            new RunTargetSession(new RunTargets(new LoggerFactory(), \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register()), new RefusalPresenter(new ErrorStream())),
             new NullLogger(),
         );
 
@@ -244,7 +254,7 @@ final class GraphExportCommandTest extends TestCase
             new DependencyGraphProjector(),
             $this->preflight(),
             new ErrorStream(),
-            new RunTargetSession(new RunTargets(new LoggerFactory(), \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register()), new RefusalPresenter(new ErrorStream())),
+            new RunTargetSession(new RunTargets(new LoggerFactory(), \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register()), new RefusalPresenter(new ErrorStream())),
             new NullLogger(),
         );
 
@@ -283,7 +293,7 @@ final class GraphExportCommandTest extends TestCase
             new DependencyGraphProjector(),
             $this->preflight(),
             new ErrorStream(),
-            new RunTargetSession(new RunTargets(new LoggerFactory(), \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register()), new RefusalPresenter(new ErrorStream())),
+            new RunTargetSession(new RunTargets(new LoggerFactory(), \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register()), new RefusalPresenter(new ErrorStream())),
             new NullLogger(),
         );
 
@@ -319,7 +329,7 @@ final class GraphExportCommandTest extends TestCase
             new DependencyGraphProjector(),
             $this->preflight(),
             new ErrorStream(),
-            new RunTargetSession(new RunTargets(new LoggerFactory(), \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register()), new RefusalPresenter(new ErrorStream())),
+            new RunTargetSession(new RunTargets(new LoggerFactory(), \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register()), new RefusalPresenter(new ErrorStream())),
             new NullLogger(),
         );
 
@@ -356,7 +366,7 @@ final class GraphExportCommandTest extends TestCase
             new DependencyGraphProjector(),
             $this->preflight(),
             new ErrorStream(),
-            new RunTargetSession(new RunTargets(new LoggerFactory(), \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register()), new RefusalPresenter(new ErrorStream())),
+            new RunTargetSession(new RunTargets(new LoggerFactory(), \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register()), new RefusalPresenter(new ErrorStream())),
             new NullLogger(),
         );
 
@@ -967,7 +977,7 @@ final class GraphExportCommandTest extends TestCase
             new DependencyGraphProjector(),
             $this->preflight(),
             new ErrorStream(),
-            new RunTargetSession(new RunTargets(new LoggerFactory(), \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register()), new RefusalPresenter(new ErrorStream())),
+            new RunTargetSession(new RunTargets(new LoggerFactory(), \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register()), new RefusalPresenter(new ErrorStream())),
             new NullLogger(),
         );
         $application = new Application();

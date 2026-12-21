@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Qualimetrix\Tests\Infrastructure\DependencyInjection\Integration;
 
 use Closure;
+use PhpParser\NodeTraverser;
+use PhpParser\ParserFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -63,8 +65,11 @@ use Qualimetrix\Analysis\Evidence\Coupling\Instability\InstabilityRule;
 use Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcCollector;
 use Qualimetrix\Analysis\Evidence\Coupling\Rfc\RfcGlobalCollector;
 use Qualimetrix\Analysis\Evidence\Coupling\UnmatchedFramework\UnmatchedFrameworkNamespaceRule;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyTraversalParticipantInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Evidence\Design\DataClass\DataClassRule;
 use Qualimetrix\Analysis\Evidence\Design\GodClass\GodClassRule;
 use Qualimetrix\Analysis\Evidence\Design\Inheritance\DitGlobalCollector;
@@ -81,6 +86,7 @@ use Qualimetrix\Analysis\Evidence\Maintainability\Halstead\HalsteadCollector;
 use Qualimetrix\Analysis\Evidence\Maintainability\MaintainabilityIndexCollector;
 use Qualimetrix\Analysis\Evidence\Maintainability\MaintainabilityRule;
 use Qualimetrix\Analysis\Evidence\Measurement\Aggregation\MeasurementAggregationService;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DerivedCollectorInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\FileMeasurementCollectorInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\GlobalContextCollectorInterface;
@@ -102,6 +108,7 @@ use Qualimetrix\Analysis\Evidence\Size\PropertyCount\PropertyCountRule;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclarationRegistryInterface;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelUniverseInterface;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\RuleOptionsBuild;
+use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Finding\Contract\RuleConfigurationInterface;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface;
 use Qualimetrix\Analysis\Finding\Contract\RulePublicationInterface;
@@ -114,6 +121,8 @@ use Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleRule;
 use Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessRule;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule;
 use Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule;
+use Qualimetrix\Analysis\Policy\Architecture\Movement\MembershipChangeRule;
+use Qualimetrix\Analysis\Policy\Architecture\Movement\NewDeclarationRule;
 use Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassRule;
 use Qualimetrix\Analysis\Policy\Baseline\EntryBinding\UnusedEntryRule;
 use Qualimetrix\Analysis\Policy\Inline\Contract\AnnotationSuppressionInterface;
@@ -121,22 +130,27 @@ use Qualimetrix\Analysis\Policy\Inline\Directive\UnusedDirectiveRule;
 use Qualimetrix\Analysis\Run\Collection\CollectionOrchestrator;
 use Qualimetrix\Analysis\Run\Collection\FileProcessor;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfigurationResolverInterface;
+use Qualimetrix\Analysis\Run\Contract\Movement\ComparisonInstallInterface;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface;
 use Qualimetrix\Analysis\Run\ExcludeBinding\UnmatchedExcludeRule;
 use Qualimetrix\Analysis\Run\Measurement\RunMeasurement;
 use Qualimetrix\Analysis\Run\Pipeline\AnalysisPipeline;
 use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
+use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
+use Qualimetrix\Core\Symbol\ClassType;
 use Qualimetrix\Core\Symbol\DeclarationOrdinal;
 use Qualimetrix\Core\Symbol\DeclarationPath;
+use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Infrastructure\Cache\CacheFactory;
 use Qualimetrix\Infrastructure\Cache\CacheInterface;
 use Qualimetrix\Infrastructure\Cache\Contract\CacheConfigurationResolverInterface;
-use Qualimetrix\Infrastructure\Composer\DeclaredSupertypeReader;
+use Qualimetrix\Infrastructure\Composer\Contract\AnalysedInstallAnchorInterface;
+use Qualimetrix\Infrastructure\Composer\Declaration\DeclaredSupertypeReader;
 use Qualimetrix\Infrastructure\Console\Baseline\Measurement\BaselineRun;
 use Qualimetrix\Infrastructure\Console\BaselineCommand\MeasuredFindingSet;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
@@ -149,6 +163,7 @@ use Qualimetrix\Infrastructure\Console\RunSetup\Finding\CheckConfigurationResolv
 use Qualimetrix\Infrastructure\Console\RunSetup\Finding\FindingConfigurationPreparation;
 use Qualimetrix\Infrastructure\Console\RunSetup\RuntimeConfigurator;
 use Qualimetrix\Infrastructure\DependencyInjection\CodeSmell\CodeSmellConfigurator;
+use Qualimetrix\Infrastructure\DependencyInjection\Composer\InstalledDeclarationsConfigurator;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Qualimetrix\Infrastructure\DependencyInjection\Registration\EvidenceRegistration;
 use Qualimetrix\Infrastructure\Logging\DelegatingLogger;
@@ -174,6 +189,7 @@ require_once \dirname(__DIR__, 4) . '/scripts/subprocess/ChildProcess.php';
 
 #[CoversClass(ContainerFactory::class)]
 #[CoversClass(CodeSmellConfigurator::class)]
+#[CoversClass(InstalledDeclarationsConfigurator::class)]
 #[CoversClass(EvidenceRegistration::class)]
 final class ContainerFactoryTest extends TestCase
 {
@@ -404,6 +420,53 @@ final class ContainerFactoryTest extends TestCase
     }
 
     #[Test]
+    public function itUsesTheSameInstallAndDistinctSpellingSourcesInBothCompiledBuilders(): void
+    {
+        $container = $this->factory->configure();
+        // Keep private movement inputs reachable until Run consumes them directly.
+        $container->getAlias(AnalysedInstallAnchorInterface::class)->setPublic(true);
+        $container->getAlias(ComparisonInstallInterface::class)->setPublic(true);
+        $container->getDefinition('movement.previous_graph_builder')->setPublic(true);
+        self::assertFalse($container->getDefinition('movement.previous_reader')->isShared());
+        $container->compile();
+        $anchor = $container->get(AnalysedInstallAnchorInterface::class);
+        $comparison = $container->get(ComparisonInstallInterface::class);
+        $head = $container->get(DependencyGraphBuilderInterface::class);
+        $previous = $container->get('movement.previous_graph_builder');
+        self::assertInstanceOf(AnalysedInstallAnchorInterface::class, $anchor);
+        self::assertInstanceOf(ComparisonInstallInterface::class, $comparison);
+        self::assertInstanceOf(DependencyGraphBuilderInterface::class, $head);
+        self::assertInstanceOf(DependencyGraphBuilderInterface::class, $previous);
+
+        mkdir($this->tempDir . '/src');
+        file_put_contents($this->tempDir . '/composer.json', '{"autoload":{"psr-4":{"Vendor\\\\":"src/"}}}');
+        file_put_contents($this->tempDir . '/src/Thing.php', '<?php namespace Vendor; class THING {}');
+        $anchor->pointAt($this->tempDir, [$this->tempDir . '/src']);
+        $source = DeclarationPath::of(SymbolPath::forClass('App', 'Client'), RelativePath::fromString('Client.php'), DeclarationOrdinal::fromRank(0));
+        $declarations = [ClassLikeDeclaration::of($source, ClassType::Class_, false, false)];
+        $edges = [Dependency::ofKind(
+            $source,
+            new LogicalClassPath(SymbolPath::fromClassFqn('Vendor\Thing')),
+            DependencyType::New_,
+            new Location($source->file, 1),
+        )];
+        foreach ([true, false] as $masked) {
+            $comparison->begin();
+            try {
+                $comparison->mask(AbsolutePath::fromString($this->tempDir), $masked ? [RelativePath::fromString('src/Thing.php')] : []);
+                $baseGraph = $previous->build($edges, $declarations)->graph;
+                self::assertSame($masked ? 'Vendor\Thing' : 'Vendor\THING', $baseGraph->getAllDependencies()[0]->targetLogical()->toString());
+                self::assertTrue($comparison->comparable());
+                $headGraph = $head->build($edges, $declarations)->graph;
+                self::assertSame('Vendor\THING', $headGraph->getAllDependencies()[0]->targetLogical()->toString());
+                self::assertSame(!$masked, $comparison->comparable());
+            } finally {
+                $comparison->end();
+            }
+        }
+    }
+
+    #[Test]
     public function itHasAnalysisPipeline(): void
     {
         $container = $this->factory->create();
@@ -569,6 +632,25 @@ PHP;
         );
 
         self::assertSame([], $resultProvider->all());
+    }
+
+    #[Test]
+    public function itResolvesDocumentedImportsThroughTheRegisteredTraversalParticipant(): void
+    {
+        $participant = $this->factory->create()->get(DependencyTraversalParticipantInterface::class);
+        self::assertInstanceOf(DependencyTraversalParticipantInterface::class, $participant);
+        $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse(
+            '<?php namespace App; use Vendor\Model as Alias; /** @return Alias */ class Example {}',
+        ) ?? [];
+        NameResolution::resolve($ast);
+        $registrar = (new DeclarationRegistrarFactory())->createForFile();
+        $participant->beginFile(RelativePath::fromString('Example.php'), $registrar->index());
+        (new NodeTraverser($registrar, $participant))->traverse($ast);
+
+        $edges = $participant->dependencies();
+        self::assertCount(1, $edges);
+        self::assertSame(DependencyType::Docblock, $edges[0]->type);
+        self::assertSame('Vendor\Model', $edges[0]->targetLogical()->toString());
     }
 
     #[Test]
@@ -1066,6 +1148,8 @@ PHP;
             DistanceRule::class,
             CircularDependencyRule::class,
             LayerViolationRule::class,
+            MembershipChangeRule::class,
+            NewDeclarationRule::class,
             GroupCycleRule::class,
             InternalAccessRule::class,
             LayerDeclarationRule::class,

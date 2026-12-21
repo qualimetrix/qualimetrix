@@ -98,6 +98,9 @@ enum DependencyType: string
      */
     case ConstantType = 'constant_type';
 
+    /** A class name in a documented type, located at the tag line. */
+    case Docblock = 'docblock';
+
     /**
      * Returns human-readable description of the dependency type.
      */
@@ -107,17 +110,28 @@ enum DependencyType: string
             self::Extends => 'extends class',
             self::Implements => 'implements interface',
             self::TraitUse => 'uses trait',
+            self::TypeHint => 'uses as type hint',
+            self::Attribute => 'uses attribute',
+            self::PropertyType => 'uses as property type',
+            self::ConstantType => 'uses as class constant type',
+            self::Docblock => 'references in PHPDoc',
+            default => self::expressionDescription($this),
+        };
+    }
+
+    /**
+     * @param self::New_|self::StaticCall|self::StaticPropertyFetch|self::ClassConstFetch|self::Catch_|self::Instanceof_|self::AttributeArgument $type
+     */
+    private static function expressionDescription(self $type): string
+    {
+        return match ($type) {
             self::New_ => 'instantiates',
             self::StaticCall => 'calls static method',
             self::StaticPropertyFetch => 'accesses static property',
             self::ClassConstFetch => 'accesses class constant',
-            self::TypeHint => 'uses as type hint',
             self::Catch_ => 'catches exception',
             self::Instanceof_ => 'checks instanceof',
-            self::Attribute => 'uses attribute',
             self::AttributeArgument => 'uses in attribute argument',
-            self::PropertyType => 'uses as property type',
-            self::ConstantType => 'uses as class constant type',
         };
     }
 

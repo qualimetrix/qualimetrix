@@ -44,25 +44,21 @@ final class TopIssuesRenderer
         $lines[] = $color->bold('Top issues by impact');
 
         foreach ($issues as $rank => $issue) {
-            $this->renderIssue($rank + 1, $issue, $context, $color, $lines);
+            $marker = $report->selection->changedSites->contains($issue->finding) ? ' [new]' : '';
+            $this->renderIssue($rank + 1, $issue, $context, $color, $lines, $marker);
         }
     }
 
     /**
      * @param list<string> $lines
      */
-    private function renderIssue(int $rank, RankedIssue $issue, FormatterContext $context, AnsiColor $color, array &$lines): void
+    private function renderIssue(int $rank, RankedIssue $issue, FormatterContext $context, AnsiColor $color, array &$lines, string $marker): void
     {
         $finding = $issue->finding;
-        $severity = match ($finding->severity) {
-            Severity::Error => 'ERR',
-            Severity::Warning => 'WRN',
-            Severity::Info => 'INF',
-        };
         $severityFormatted = match ($finding->severity) {
-            Severity::Error => $color->red($severity),
-            Severity::Warning => $color->yellow($severity),
-            Severity::Info => $color->cyan($severity),
+            Severity::Error => $color->red('ERR'),
+            Severity::Warning => $color->yellow('WRN'),
+            Severity::Info => $color->cyan('INF'),
         };
 
         $score = $this->formatScore($issue->impactScore);
@@ -81,7 +77,7 @@ final class TopIssuesRenderer
             $color->bold($score),
             $locationStr,
             $color->dim(\sprintf('[%s]', $debt)),
-        );
+        ) . $marker;
         $lines[] = \sprintf(
             '%s%s',
             $indent,

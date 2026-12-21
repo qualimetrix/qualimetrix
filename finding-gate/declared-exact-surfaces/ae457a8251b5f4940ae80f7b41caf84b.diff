@@ -1,8 +1,0 @@
---- candidate
-+++ reference (mapped)
-@@ -4,1 +4,1 @@
--Findings: 3 error(s), 6 warning(s), 0 info
-+Findings: 1 error(s), 6 warning(s), 0 info
-@@ -16,1 +16,1 @@
--Findings: 3 error(s), 6 warning(s), 0 info
-+Findings: 1 error(s), 6 warning(s), 0 info

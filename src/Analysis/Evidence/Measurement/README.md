@@ -123,9 +123,9 @@ declarations of one key met out of source order the same number.
 The factory is a required constructor dependency of `CompositeCollector`
 precisely because the parallel worker assembles that constructor positionally: a
 dependency that could be omitted would give workers that number files with no
-registrar and no error. Two traversal owners exist — `CompositeCollector` for
-the whole `check` analysis, and `DependencyGraphAnalyzer` for `graph:export` —
-and each owns an index per file.
+registrar and no error. `CompositeCollector` owns an index per file for
+ordinary collection. `DeclarationTraversal` creates a fresh index for every
+graph-only traversal, including each file supplied by `DependencyGraphAnalyzer`.
 
 `VisitorMethodContext` coordinates traversal and declaration numbering:
 `VisitorLexicalScope` knows where the traversal stands, `DeclarationNumbering`

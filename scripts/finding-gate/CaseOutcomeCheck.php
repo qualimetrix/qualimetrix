@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace QmxFindingGate;
 
+use Closure;
 use PhpParser\Error;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr\Array_;
@@ -115,27 +116,35 @@ final class CaseOutcomeCheck implements CaseCheck, RunCheck
         if (isset($this->envelopeFields[$side])) {
             return $this->envelopeFields[$side];
         }
-        $file = 'src/Infrastructure/Console/Refusal/RefusalPresenter.php';
+        $source = $this->refusalSource($side, 'RefusalPresenter');
+        $envelope = fn(): string => $this->refusalSource($side, 'RefusalEnvelope');
+
+        return $this->envelopeFields[$side] = self::deriveRefusalFields($source, $envelope);
+    }
+
+    private function refusalSource(string $side, string $publisher): string
+    {
+        $file = 'src/Infrastructure/Console/Refusal/' . $publisher . '.php';
         $root = $this->context?->options->candidateRoot ?? \dirname(__DIR__, 2);
         if ($side === 'reference' && $this->context !== null) {
             $result = Process::run(['git', 'show', $this->context->options->reference . ':' . $file], $root);
             if ($result['exit'] !== 0) {
                 throw new GateError('Cannot read the reference refusal publisher: ' . $result['stderr']);
             }
-            $source = $result['stdout'];
-        } else {
-            $source = Fs::read($root . '/' . $file);
+            return $result['stdout'];
         }
-        return $this->envelopeFields[$side] = self::deriveRefusalFields($source);
+        return Fs::read($root . '/' . $file);
     }
 
     /**
      * Reads one explicit array passed to the native or repairing JSON encoder.
      * Dynamic envelope construction is refused. PHP syntax belongs to php-parser.
      *
+     * @param (Closure(): string)|null $envelope
+     *
      * @return list<string>
      */
-    public static function deriveRefusalFields(string $source): array
+    public static function deriveRefusalFields(string $source, ?Closure $envelope = null): array
     {
         if (!class_exists(ParserFactory::class)) {
             require_once \dirname(__DIR__, 2) . '/vendor/autoload.php';
@@ -147,8 +156,23 @@ final class CaseOutcomeCheck implements CaseCheck, RunCheck
         }
         $finder = new NodeFinder();
         $methods = $finder->find($nodes, static fn($node): bool => $node instanceof ClassMethod && $node->name->toString() === 'writeEnvelope');
+        $delegates = $finder->find($nodes, static fn($node): bool => $node instanceof StaticCall && $node->class instanceof Name
+            && $node->class->toString() === 'RefusalEnvelope' && $node->name instanceof Identifier
+            && $node->name->toString() === 'encode' && !$node->isPartialFunctionApplication());
+        if ($delegates !== []) {
+            if ($methods !== [] || \count($delegates) !== 1 || $envelope === null) {
+                throw new GateError('The refusal publisher must select one envelope encoder.');
+            }
+            $document = $envelope();
+            try {
+                $nodes = (new ParserFactory())->createForNewestSupportedVersion()->parse($document) ?? [];
+            } catch (Error $error) {
+                throw new GateError('Cannot parse the refusal envelope: ' . $error->getMessage(), 0, $error);
+            }
+            $methods = $finder->find($nodes, static fn($node): bool => $node instanceof ClassMethod && $node->name->toString() === 'encode');
+        }
         if (\count($methods) !== 1) {
-            throw new GateError('The refusal publisher must declare one writeEnvelope method.');
+            throw new GateError('The refusal publisher must declare one envelope method.');
         }
         $calls = $finder->find($methods[0], static fn($node): bool => ($node instanceof FuncCall
             && $node->name instanceof Name && $node->name->toLowerString() === 'json_encode')

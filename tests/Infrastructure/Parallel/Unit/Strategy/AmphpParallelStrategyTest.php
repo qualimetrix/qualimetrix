@@ -22,6 +22,7 @@ use Qualimetrix\Analysis\Run\Contract\Collection\SuccessfulFileProcessing;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
+use Qualimetrix\Infrastructure\Git\Comparison\BlobVersion;
 use Qualimetrix\Infrastructure\Parallel\FileProcessingTaskFactory;
 use Qualimetrix\Infrastructure\Parallel\Strategy\AmphpParallelStrategy;
 use Qualimetrix\Infrastructure\Parallel\WorkerContextFactory;
@@ -33,6 +34,7 @@ use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use ReflectionMethod;
 use SplFileInfo;
+use WeakReference;
 
 #[CoversClass(AmphpParallelStrategy::class)]
 final class AmphpParallelStrategyTest extends TestCase
@@ -52,6 +54,23 @@ final class AmphpParallelStrategyTest extends TestCase
         if (is_dir($this->tempDir)) {
             $this->removeDirectory($this->tempDir);
         }
+    }
+
+    #[Test]
+    public function itReleasesVersionDemandEvenWhenSequentialFallbackFails(): void
+    {
+        $version = new BlobVersion(str_repeat('a', 40));
+        $reference = WeakReference::create($version);
+        $this->strategy->setSourceVersions(['A.php' => $version]);
+        unset($version);
+        try {
+            $this->strategy->execute($this->createTestFiles(1), static fn(): never => throw new LogicException('failed'));
+            self::fail('The fallback failure must propagate.');
+        } catch (LogicException $failure) {
+            self::assertSame('failed', $failure->getMessage());
+        }
+        gc_collect_cycles();
+        self::assertNull($reference->get());
     }
 
     #[Test]

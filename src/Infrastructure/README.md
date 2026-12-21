@@ -29,10 +29,13 @@ circular dependencies (see
 ```
 Infrastructure/
 ├── Ast/
+│   ├── DocumentedTypeSyntaxFactory.php
+│   └── Docblock/               # PHPDoc syntax and lexical name resolution
 ├── Cache/
 │   ├── Contract/
 │   └── Root/
 ├── Composer/
+│   ├── Comparison/            # ComparedInstall, PreviousSupertypes, SourceMask
 │   └── Contract/
 ├── Console/
 │   ├── Application/
@@ -41,6 +44,7 @@ Infrastructure/
 │   ├── Check/
 │   ├── CheckReport/
 │   ├── CheckScope/
+│   │   └── Movement/MovementDemand.php  # published Git event channels for declared views
 │   ├── Command/
 │   ├── Directives/
 │   ├── GraphExport/
@@ -78,6 +82,7 @@ Infrastructure/
 ├── Logging/
 │   └── Contract/
 ├── Parallel/
+│   ├── Bootstrap/           # worker assembly and process-local state
 │   ├── Configuration/
 │   ├── Contract/
 │   ├── Runtime/
@@ -122,7 +127,7 @@ Creates a unified Symfony DI ContainerBuilder without parameters. Delegates conf
 - `DependencyModelConfigurator` — graph/traversal contracts and extraction registration
 - `ComputedMetricsConfigurator` — private root/Health implementation tree, capability-owned rule, and four public contract aliases
 - `MeasurementConfigurator` — repository, aggregation, and worker reconstruction
-- `ParserConfigurator` — AST parser and caching
+- `ParserConfigurator` — AST parser and caching, including the non-shared uncached parser for previous Git sources
 - `CollectorConfigurator` — collector compiler-pass and parallel-class composition; it does not scan capability implementations
 - `RuleConfigurator` — rule registries, channels, selector, and compiler passes; it does not scan capability implementations
 - `CodeSmellConfigurator`, `CohesionConfigurator`, `ComplexityConfigurator`,
@@ -139,6 +144,7 @@ Creates a unified Symfony DI ContainerBuilder without parameters. Delegates conf
 - `DuplicationConfigurator` — internal Duplication detector/provider wiring and capability-owned rule registration; the detector is autoconfigured as a Run-owned FileSet participant
 - `DiscoveryConfigurator` — project scope coverage, filesystem roster and generated-file filtering
 - `AnalysisConfigurator` — Run pipeline, measurement demand, collection and strategy selection
+- `Run/Movement/MovementConfigurator` — comparison service and batch-local previous declaration traversal
 - `OutputConfigurator` — formatters, GraphProjection, and exact composition for Reporting finding projection, Inline annotation suppression, and the Git query adapter
 
 `Registration/EvidenceRegistration` supplies fresh loader and collector/rule
@@ -232,6 +238,7 @@ remain independent because configuration is keyed by producer rule name.
 - Rejects a channel declared by more than one producer, a validator that names a
   producer no rule answers to or declares no channels at all, and a tagged service
   whose definition names no class
+- `ChangeEventCostGuard` checks zero remediation cost against the complete producer and validator channel set.
 - Delegates single-source reach and judged-metric declaration checks to
   `JudgedMetricDeclarationGuard`, which is the only class on this side that reads the
   metric catalog: a declared judged key must exist in `MetricName` (an aggregate
@@ -328,8 +335,9 @@ Factory with runtime configuration awareness.
 - `CacheKeyGenerator $keyGenerator`
 - `CacheConfigurationStoreInterface $configurationStore`
 
-**Method:**
-- `create(): FileParserInterface` — returns `CachedFileParser` or `PhpFileParser` depending on the current Cache-owned configuration
+**Methods:**
+- `create(): FileParserInterface` — returns a `CachedFileParser` that checks cache configuration per parse.
+- `previousSource(): FileParserInterface` — creates an uncached parser for a historical batch. Run reports failures through the comparison status.
 
 ---
 

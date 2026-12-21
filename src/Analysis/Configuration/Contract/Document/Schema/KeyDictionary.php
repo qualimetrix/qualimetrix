@@ -8,13 +8,13 @@ use LogicException;
 use Qualimetrix\Analysis\Configuration\ConfigKeySpelling;
 
 /**
- * The keys one map declares: its fields, each with the schema of its value,
- * and the shorthands that stand for several of them.
+ * The fields and shorthands one map declares. Only deep maps have a child
+ * dictionary; a null value marks a declared terminal field.
  */
 final readonly class KeyDictionary
 {
     /**
-     * @param array<string, NodeSchema> $fields
+     * @param array<string, ?self> $fields
      * @param array<string, Shorthand> $shorthands shorthand key => shorthand
      */
     private function __construct(
@@ -28,7 +28,7 @@ final readonly class KeyDictionary
     }
 
     /**
-     * @param array<string, NodeSchema> $fields canonical key => schema
+     * @param array<string, ?self> $fields canonical key => child dictionary or terminal
      * @param list<Shorthand> $shorthands
      */
     public static function of(array $fields, array $shorthands): self
@@ -40,7 +40,7 @@ final readonly class KeyDictionary
         $byKey = [];
         foreach ($shorthands as $shorthand) {
             self::assertCanonical($shorthand->key);
-            if (isset($fields[$shorthand->key])) {
+            if (\array_key_exists($shorthand->key, $fields)) {
                 throw new LogicException(\sprintf('Shorthand "%s" is also declared as a key of the same map.', $shorthand->key));
             }
 
@@ -68,12 +68,6 @@ final readonly class KeyDictionary
         return [...array_keys($this->fields), ...array_keys($this->shorthands)];
     }
 
-    /** @return array<string, NodeSchema> */
-    public function fields(): array
-    {
-        return $this->fields;
-    }
-
     /** @return list<Shorthand> */
     public function shorthands(): array
     {
@@ -87,7 +81,7 @@ final readonly class KeyDictionary
 
     /**
      * @param array<string, string> $spreadTo target => the shorthand that spreads to it
-     * @param array<string, NodeSchema> $fields
+     * @param array<string, ?self> $fields
      * @param array<string, Shorthand> $shorthands
      *
      * @return array<string, string>
@@ -108,7 +102,7 @@ final readonly class KeyDictionary
     }
 
     /**
-     * @param array<string, NodeSchema> $fields
+     * @param array<string, ?self> $fields
      * @param array<string, Shorthand> $shorthands
      */
     private static function assertTargetPath(string $source, string $target, array $fields, array $shorthands): void
@@ -123,21 +117,18 @@ final readonly class KeyDictionary
                 }
                 break;
             }
-            $field = $fields[$segment] ?? null;
-            if ($field === null) {
+            if (!\array_key_exists($segment, $fields)) {
                 break;
             }
             if ($last) {
                 return;
             }
-            if ($field->policy !== MergePolicy::DeepMerge) {
+            $child = $fields[$segment];
+            if ($child === null) {
                 break;
             }
-            $fields = $field->map->keys->fields();
-            $shorthands = array_combine(
-                array_map(static fn(Shorthand $item): string => $item->key, $field->map->keys->shorthands()),
-                $field->map->keys->shorthands(),
-            );
+            $fields = $child->fields;
+            $shorthands = $child->shorthands;
         }
 
         throw new LogicException(\sprintf('Shorthand "%s" spreads to "%s", which the map does not declare.', $source, $target));

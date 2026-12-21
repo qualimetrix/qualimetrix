@@ -14,6 +14,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyVisitor;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory;
 use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Core\Path\RelativePath;
+use Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory;
 
 /**
  * The source of a dependency edge carries a non-zero ordinal.
@@ -45,7 +46,7 @@ final class DuplicateDeclarationEdgeSourceTest extends TestCase
         $ast = (new ParserFactory())->createForHostVersion()->parse($source) ?? [];
         NameResolution::resolve($ast);
 
-        $visitor = new DependencyVisitor();
+        $visitor = new DependencyVisitor(DocumentedTypeSyntaxFactory::create());
         $registrar = (new DeclarationRegistrarFactory())->createForFile();
         $traverser = new NodeTraverser();
         $traverser->addVisitor($registrar);

@@ -9,6 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking
 
+- Update production dependencies with the executable: documented types require `phpstan/phpdoc-parser` `^2.6`.
+
+- `check` now uses the last bound `--format` and then the resolved format (including YAML) for subsequent refusals and memory exhaustion. Consumers expecting text errors with a JSON configuration should read the JSON error envelope on stdout.
+
+- When `2>&1` combines a report and diagnostics in a pipe or file, `check` and `graph:export` can suppress warnings for structured documents and errors after publication. Keep stderr separate to retain them.
+- With a named report and `2>&1`, a refusal after diagnostics now stays textual. Keep stderr separate to receive the JSON error envelope on stdout.
+
+- Architecture checks and graph exports include PHPDoc type references as `docblock`. Review new sites before updating your baseline. Add `docblock` explicitly to allowed relations where appropriate; `type_reference` stays native-only.
+- Implement `getOrdinaryClasses()`, `getOrdinaryNamespaces()` and `getCycleDependencies()` on `DependencyGraphInterface`. Use these for export and cycles; keep `getAllClasses()`, `getAllNamespaces()` and coupling queries native.
+- Read child schemas from `NodeSchema::$fields`, `$element` and `$entry` or `entryForName()` instead of the key dictionary, collection and map facts. Pass ordered slot names to `withLevelSlots()` instead of a class map.
+- Pass a throwing `(level, summary): never` closure to `HealthFormulaExclusionInterface::applyExcludeHealth()` and update implementations to invoke it on refusal. See ADR 0156 for migration and rollback.
+- Pass a fresh `DocumentedTypeSyntaxInterface` as the first constructor argument to every `DependencyTraversalParticipantInterface` implementation, including `DependencyVisitor`. Use `DocumentedTypeSyntaxFactory::create()` in custom worker and container wiring.
+- `--report=git:HEAD` now exits with code 3 if it cannot prepare a private index copy. Set PHP's `sys_temp_dir` to a writable directory outside both the checkout and the directory containing the Git index. If you use `GIT_INDEX_FILE`, keep it in a separate subdirectory.
+- `check --report=git:…` with declared architecture views now compares membership by default. A move can fail `--fail-on=warning` even in an unchanged file under `--report-strict`. Partial or unavailable comparisons exit 4 even with `--fail-on=none`. Run against a clean right endpoint with its dependencies or pass `--disable-rule=architecture.membership-change` to retain the previous scope (leave new declarations off).
+- Pipeline implementations must accept and forward the optional third `?MovementRequest $movement = null` argument to `AnalysisPipelineInterface::analyze()`. Project a comparison result only with the original request; results carrying comparison evidence cannot be merged.
+- In `DiscoveredProjectFiles`, replace `int $discoveredCount` with `CandidateSelection $candidates` and read `$candidates->count`. Use `CandidateSelection::unavailable($count)` when discovery cannot prove selection for a previous revision. Replace `MeasuredRunResult::withMatchedVersions($versions)` with `withSourceEvidence($versions, $movement)`; omit the second argument outside comparisons.
+- When rolling back the CLI, also remove both new Git rule selectors and their configuration. Earlier versions reject unknown rule names.
+
 - `architecture.circular-dependency` now also reports `architecture.cycle-edge` at each internal dependency site by default. Existing v15 component entries still apply, but every unaccepted site can affect CI. On the verified pre-upgrade revision, review a full run with the new binary, run `bin/qmx baseline:update baseline.json src/ --accept-new=architecture.cycle-edge` with your full inputs and inspect the diff. For summaries alone, set `rules.architecture.circular-dependency.report-edges: false`.
 - `coupling.cbo` now checks only classes by default. Full runs retain namespace metrics. To restore namespace checks, set `rules.coupling.cbo.namespace.enabled: true` (14/20) before using `--only-rule=coupling.cbo:namespace`. Namespace limits, `min_class_count` and rule-level limits also opt in unless explicitly disabled. To retain `strict` or `legacy` limits, set both namespace `warning` and `error` (10/16 or 20/30 respectively). A single override can change severity or fail validation even when disabled.
 - Replace `architecture.coverage-gap` with `architecture.coverage` in YAML, including imports. Keep the `architecture.coverage-gap` finding code. Omit empty layer lists. The proposed `allow_same_layer` option was dropped; use a finer view to restrict dependencies inside a layer.
@@ -23,6 +41,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Git reports mark verified changed lines with `[new]` in text and summary and `changed: true` in JSON.
+- Git reports add a status on stderr and `movementComparison` in JSON when comparing layer assignments. Set `rules.architecture.new-declaration.report_new: true` for one informational finding per new declaration across all views. Neither Git event accepts a baseline or inline suppression.
+
+
 - `architecture.group-cycle` warns by default in acyclic views. One new return reference can flag every existing allowed public reference in the component. Keep `architecture.internal-access` enabled for private targets. `architecture.layer-violation` recommendations now show observed return paths. Review the full tree with `--format=text --detail=all` before accepting new findings.
 - Filtered baseline maintenance preserves unused-directive ceilings when a disabled rule leaves a file's count incomplete.
 - Check multiple architecture views in one run. Declare `exposes` to report `architecture.internal-access`, `refines` to enforce containment with `architecture.view-refinement`, and `acyclic: false` to permit mutual exact allows. Inspect one assignment with `debug:layer-assignment --view=NAME`.
@@ -32,6 +54,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Text reports show the recorded dependency line for `architecture.layer-violation`. Layer and class-cycle recommendations explain who should own a dependency or interface, and summary hints point to the module boundary guide or `debug:layer-assignment`.
 
 ### Fixed
+
+- Large JSON reports use less memory by expanding violations one at a time during encoding.
+
+- `check` and `graph:export` protect known inputs from redirected diagnostics, including when memory runs out during source discovery.
+- `directives`, `debug:layer-assignment` and `baseline:rename-channels` refuse JSON output redirected to a known input. Option errors also protect reports addressed by descriptor.
+- CLI delivery and cleanup failures no longer append a second JSON response. A failed cleanup diagnostic preserves the exit status of an interrupted run.
+- Lower peak memory use during parallel analysis and when retrying after an invalid trait adaptation.
+
+- Duplication now reports incomplete analysis (exit 4) if source bytes change between passes, preventing invalid clone locations and baseline writes.
 
 - Limited JSON and detailed reports retain the individual rank of repeated dependency sites.
 - Rule selection errors identify the command-line option that disabled the selected level.

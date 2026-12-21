@@ -146,7 +146,13 @@ final readonly class DirectiveAddressability
             );
         }
 
-        if ($this->identity->expand($selector->channel()) === []) {
+        return $this->problemWithResolvedSelector($raw, $selector);
+    }
+
+    private function problemWithResolvedSelector(string $raw, ChannelLevelSelector $selector): ?string
+    {
+        $channels = $this->identity->expand($selector->channel());
+        if ($channels === []) {
             return \sprintf(
                 'Suppression "%s" addresses no channel. %s Prose belongs after "%s".',
                 $raw,
@@ -155,7 +161,30 @@ final readonly class DirectiveAddressability
             );
         }
 
+        if (!$this->hasInlineCandidate($selector, $channels)) {
+            return \sprintf(
+                'Suppression "%s" targets only Git change events. Remove the directive or configure exclusions under "rules:".',
+                $raw,
+            );
+        }
+
         return $this->ban->problemWith($raw, $selector->channel());
+    }
+
+    /** @param list<FindingChannel> $channels */
+    private function hasInlineCandidate(ChannelLevelSelector $selector, array $channels): bool
+    {
+        $level = $selector->level();
+        foreach ($channels as $channel) {
+            if ($level !== null && !\in_array($level, $this->identity->levelsOf($channel->code), true)) {
+                continue;
+            }
+            if ($this->identity->declarationFor($channel)?->isChangeEvent() !== true) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

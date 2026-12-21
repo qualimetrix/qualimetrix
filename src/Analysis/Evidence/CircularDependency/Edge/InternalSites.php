@@ -24,7 +24,7 @@ final class InternalSites
         }
         $sites = [];
         foreach ($members as $source => $class) {
-            foreach ($graph->getClassDependencies($class) as $edge) {
+            foreach ($graph->getCycleDependencies($class) as $edge) {
                 $target = $edge->targetLogical()->toCanonical();
                 if ($source !== $target && isset($members[$target]) && $filter->admits($edge)) {
                     $sites[] = $edge;

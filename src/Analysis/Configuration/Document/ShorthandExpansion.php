@@ -74,7 +74,7 @@ final readonly class ShorthandExpansion
                     $leaf->writtenAt,
                 ), $nested);
             }
-            $field = $targetSchema->map->keys->fields()[$segment];
+            $field = $targetSchema->fields[$segment];
             $prefix[] = $segment;
             if ($last) {
                 $value = ($this->read)($field, $node, $writtenAt->atCanonicalPath([...$mapPath, ...$prefix]));
@@ -96,8 +96,8 @@ final readonly class ShorthandExpansion
         $leaves = [];
         foreach ($value->entries() as $key => $child) {
             $childSchema = $schema->policy === MergePolicy::ByName
-                ? ($schema->map->entryForName($key) ?? NodeSchema::opaque())
-                : ($schema->map->keys->fields()[$key] ?? NodeSchema::opaque());
+                ? ($schema->entryForName($key) ?? NodeSchema::opaque())
+                : ($schema->fields[$key] ?? NodeSchema::opaque());
             foreach (self::leaves($childSchema, [...$path, $key], $child, $writtenAt) as $leaf) {
                 $leaves[] = $leaf;
             }

@@ -27,7 +27,7 @@ const CACHE_UNIT_LOCAL_FIXTURES = [
 // group-measurement, subject-region, update-mode, unused-entry, file-lookup, layer-migration and environment-failure regressions.
 // Re-hash only against a diff of the path list; refreshing the digest without
 // checking that delta asserts nothing.
-const P6_C_BASELINE_PATHS_SHA256 = '54b0676d6fc667283d56742bf88e391e94db8f973c79ddb688dd0ad08d8137fc';
+const P6_C_BASELINE_PATHS_SHA256 = 'ca1e4d28004e8440e17dbdb5fb306144c3da526a82fc8120cef975ba3f302119';
 
 $arguments = $_SERVER['argv'] ?? [];
 $check = in_array('--check', $arguments, true);

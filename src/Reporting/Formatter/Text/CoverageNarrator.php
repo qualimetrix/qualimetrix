@@ -20,7 +20,11 @@ final readonly class CoverageNarrator
     {
         $lines = [];
         if ($report->coverage !== null) {
+            $movement = $report->coverage->incompleteMovementNote();
             $lines[] = self::describe($report->coverage);
+            if ($movement !== null) {
+                $lines[] = $movement;
+            }
             foreach (\array_slice($report->coverage->failures, 0, 10) as $failure) {
                 $lines[] = 'Failed file: ' . $failure->path;
             }
@@ -99,7 +103,8 @@ final readonly class CoverageNarrator
     private static function describeGeneratedExclusion(ReportCoverage $coverage): string
     {
         return \sprintf(
-            'Analysis complete: all %d discovered PHP file(s) were intentionally excluded as generated.',
+            '%s complete: all %d discovered PHP file(s) were intentionally excluded as generated.',
+            $coverage->executionComplete ? 'Analysis' : 'File coverage',
             $coverage->generatedExcluded,
         );
     }
@@ -107,7 +112,8 @@ final readonly class CoverageNarrator
     private static function describeComplete(ReportCoverage $coverage): string
     {
         return \sprintf(
-            'Analysis complete: %d analyzed, %d generated file(s) excluded%s.',
+            '%s complete: %d analyzed, %d generated file(s) excluded%s.',
+            $coverage->executionComplete ? 'Analysis' : 'File coverage',
             $coverage->analyzed,
             $coverage->generatedExcluded,
             $coverage->excluded > 0 ? \sprintf(', %d named path(s) left out by exclude patterns', $coverage->excluded) : '',

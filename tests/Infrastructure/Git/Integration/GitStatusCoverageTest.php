@@ -11,9 +11,11 @@ use Psr\Log\AbstractLogger;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Git\ChangeListing\ChangedFile;
 use Qualimetrix\Infrastructure\Git\ChangeListing\ChangeStatus;
+use Qualimetrix\Infrastructure\Git\ChangeListing\NameStatusRecord;
+use Qualimetrix\Infrastructure\Git\Comparison\DiffObservation;
 use Qualimetrix\Infrastructure\Git\GitClient;
+use Qualimetrix\Infrastructure\Git\GitReportOptions;
 use Qualimetrix\Infrastructure\Git\ReportingGitScopeQuery;
-use Qualimetrix\Reporting\FindingProjection\Contract\GitScopeRequest;
 use ReflectionMethod;
 use RuntimeException;
 use Stringable;
@@ -112,11 +114,9 @@ final class GitStatusCoverageTest extends TestCase
         );
         self::assertSame(ChangeStatus::TypeChanged, $changed[0]->status);
 
-        $result = (new ReportingGitScopeQuery())->resolve(new GitScopeRequest(
-            'staged',
-            AbsolutePath::fromString($this->repoRoot),
-            true,
-        ));
+        $root = AbsolutePath::fromString($this->repoRoot);
+        $comparison = (new GitClient($root))->compare('staged');
+        $result = (new ReportingGitScopeQuery())->resolve($comparison->request($root));
         self::assertSame(['a.php'], $result->paths);
         self::assertSame([], $result->namespaces, 'the link target must not supply namespace scope');
     }
@@ -132,16 +132,7 @@ final class GitStatusCoverageTest extends TestCase
     #[Test]
     public function itRefusesAnUnmergedEntryAndNamesIt(): void
     {
-        file_put_contents($this->repoRoot . '/c.php', "<?php\n\n// base\n");
-        $this->exec('git add -A');
-        $this->exec('git commit -m initial');
-        $this->exec('git checkout -b side');
-        file_put_contents($this->repoRoot . '/c.php', "<?php\n\n// side\n");
-        $this->exec('git commit -am side');
-        $this->exec('git checkout main');
-        file_put_contents($this->repoRoot . '/c.php', "<?php\n\n// main\n");
-        $this->exec('git commit -am main');
-        $this->execAllowingFailure('git merge side');
+        $this->leaveUnmergedEntry();
 
         $logger = new StatusRecordingLogger();
         $changed = (new GitClient(AbsolutePath::fromString($this->repoRoot), $logger))->getChangedFiles('staged');
@@ -153,6 +144,64 @@ final class GitStatusCoverageTest extends TestCase
         self::assertStringContainsString('Skipped 1 changed file(s)', $warnings[0]);
         self::assertStringContainsString('unmerged', $warnings[0]);
         self::assertStringContainsString('c.php', $warnings[0]);
+    }
+
+    #[Test]
+    public function itFiltersUnmergedRowsOnlyForLineAttribution(): void
+    {
+        $this->leaveUnmergedEntry();
+        $root = AbsolutePath::fromString($this->repoRoot);
+        $client = new GitClient($root);
+        $observation = new DiffObservation($root, $client->validateScope('staged'));
+        self::assertNull($observation->pairing());
+        self::assertNull($observation->metadata([]));
+        self::assertSame([], $observation->linePairing());
+        self::assertSame([], $observation->read([]));
+
+        file_put_contents($this->repoRoot . '/m.php', "// changed\n", \FILE_APPEND);
+        $this->exec('git add m.php');
+        $logger = new StatusRecordingLogger();
+        $modified = (new GitClient($root, $logger))->compare('staged', new GitReportOptions(lines: true));
+        self::assertSame(['m.php'], array_keys($modified->sites));
+        self::assertCount(1, $logger->warnings());
+        self::assertStringContainsString('unmerged', $logger->warnings()[0]);
+
+        $this->exec('git mv old.php renamed.php');
+        file_put_contents($this->repoRoot . '/renamed.php', "// extra\n", \FILE_APPEND);
+        file_put_contents($this->repoRoot . '/a.php', "<?php\nclass Added {}\n");
+        $this->exec('git add renamed.php a.php');
+        $updated = new DiffObservation($root, $client->validateScope('staged'));
+        self::assertNull($updated->pairing());
+        self::assertCount(3, $updated->linePairing() ?? []);
+        self::assertCount(3, $updated->read([]) ?? []);
+        foreach ([false, true] as $movement) {
+            $logger = new StatusRecordingLogger();
+            $comparison = (new GitClient($root, $logger))->compare('staged', new GitReportOptions(movement: $movement, lines: true));
+            self::assertNull($comparison->movement);
+            self::assertCount(3, $comparison->files);
+            self::assertSame([[1, 2]], $comparison->sites['a.php']->addedLines);
+            self::assertSame([[2, 2]], $comparison->sites['m.php']->addedLines);
+            self::assertSame('old.php', $comparison->sites['renamed.php']->left?->path);
+            self::assertSame([[4, 4]], $comparison->sites['renamed.php']->addedLines);
+            self::assertCount(1, $logger->warnings());
+            self::assertStringContainsString('unmerged', $logger->warnings()[0]);
+        }
+    }
+
+    private function leaveUnmergedEntry(): void
+    {
+        file_put_contents($this->repoRoot . '/c.php', "<?php\n\n// base\n");
+        file_put_contents($this->repoRoot . '/m.php', "<?php\n");
+        file_put_contents($this->repoRoot . '/old.php', "<?php\n// unchanged header\nclass Original {}\n");
+        $this->exec('git add -A');
+        $this->exec('git commit -m initial');
+        $this->exec('git checkout -b side');
+        file_put_contents($this->repoRoot . '/c.php', "<?php\n\n// side\n");
+        $this->exec('git commit -am side');
+        $this->exec('git checkout main');
+        file_put_contents($this->repoRoot . '/c.php', "<?php\n\n// main\n");
+        $this->exec('git commit -am main');
+        $this->execAllowingFailure('git merge side');
     }
 
     /**
@@ -170,7 +219,7 @@ final class GitStatusCoverageTest extends TestCase
 
         $parse = new ReflectionMethod($client, 'parseNameStatus');
         /** @var list<ChangedFile> $changed */
-        $changed = $parse->invoke($client, "X\0strange.php\0");
+        $changed = $parse->invoke($client, NameStatusRecord::parseStream("X\0strange.php\0"));
 
         self::assertSame([], $changed);
 

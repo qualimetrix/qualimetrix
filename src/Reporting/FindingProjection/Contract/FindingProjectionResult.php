@@ -37,16 +37,16 @@ use Qualimetrix\Analysis\Policy\Inline\Contract\AnnotationSuppressionResult;
 final readonly class FindingProjectionResult
 {
     public JudgedPopulation $population;
+    public ChangedSites $changedSites;
+    /** @var list<BaselineEntry> */
+    public array $staleEntries;
+    /** @var list<InertBaselineEntry> */
+    public array $inertEntries;
     /**
      * @param list<Finding> $findings what the run reports, after every stage
      * @param AnnotationSuppressionResult $annotationSuppression the Inline-owned result carrying exact directive attribution
      * @param list<Finding> $measuredFindings the set a baseline measures — the baseline stage's input
      * @param array<string, list<Finding>> $removedByStage what each stage removed, keyed by {@see FindingFilterStage}'s value
-     * @param list<BaselineEntry> $staleEntries entries whose identity the measured set did not hold (ADR 0017);
-     *                                          reported, never acted on
-     * @param list<InertBaselineEntry> $inertEntries every entry the loaded baseline could not apply, naming
-     *                                               symbol, channel and selector so `check` can report it (ADR 0017);
-     *                                               empty when no baseline was loaded
      * @param ?list<string> $baselineScope the `scope` the loaded baseline file recorded, in its normal
      *                                     form; `null` when no baseline was loaded, never used to fail
      *                                     the run — only to report a mismatch (ADR 0017)
@@ -58,19 +58,21 @@ final readonly class FindingProjectionResult
         public AnnotationSuppressionResult $annotationSuppression,
         public array $measuredFindings = [],
         public array $removedByStage = [],
-        public array $staleEntries = [],
-        public array $inertEntries = [],
         public ?array $baselineScope = null,
         public ?CeilingOutcome $ceilingOutcome = null,
         private bool $unusedAuditPublished = true,
         ?JudgedPopulation $population = null,
+        ?ChangedSites $changedSites = null,
     ) {
         $this->population = $population ?? JudgedPopulation::empty();
+        $this->changedSites = $changedSites ?? new ChangedSites();
+        $this->staleEntries = $ceilingOutcome->staleEntries ?? [];
+        $this->inertEntries = $ceilingOutcome->inertEntries ?? [];
     }
 
     public function withPopulation(JudgedPopulation $population): self
     {
-        return new self($this->findings, $this->annotationSuppression, $this->measuredFindings, $this->removedByStage, $this->staleEntries, $this->inertEntries, $this->baselineScope, $this->ceilingOutcome, $this->unusedAuditPublished, $population);
+        return new self($this->findings, $this->annotationSuppression, $this->measuredFindings, $this->removedByStage, $this->baselineScope, $this->ceilingOutcome, $this->unusedAuditPublished, $population, $this->changedSites);
     }
 
     /**

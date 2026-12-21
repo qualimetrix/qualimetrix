@@ -9,6 +9,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface
 use Qualimetrix\Analysis\Finding\Contract\Threshold\ThresholdOverride;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\Suppression;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Threshold\ThresholdDiagnostic;
+use Qualimetrix\Analysis\Run\Collection\MatchedSourceVersion;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
 use Qualimetrix\Analysis\Run\Measurement\CompletedMeasurements;
 use Qualimetrix\Core\Path\RelativePath;
@@ -18,24 +19,18 @@ use SplFileInfo;
 final readonly class CollectionResult
 {
     /**
-     * @param list<RelativePath> $analyzedFiles
-     * @param list<FileProcessingResult> $failures
+     * @param array{inputs: list<SplFileInfo>, files: list<RelativePath>, matches: array<string, MatchedSourceVersion>, failures: list<FileProcessingResult>} $sourceOutcomes
      * @param array<string, list<Suppression>> $suppressions
      * @param array<string, list<ThresholdOverride>> $thresholdOverrides
      * @param array<string, list<ThresholdDiagnostic>> $thresholdDiagnostics
-     * @param list<SplFileInfo> $files
-     *
-     * @qmx-threshold code-smell.long-parameter-list warning=10 error=10 -- Independent immutable fields describe one completed collection observation; keeping their names together prevents mismatched phase facts. The finite arity boundary exposes added fields.
      */
     public function __construct(
         public MetricRepositoryInterface $repository,
         public DependencyGraphInterface $graph,
         public CompletedMeasurements $measurements,
-        public array $analyzedFiles,
-        public array $failures,
+        public array $sourceOutcomes,
         public array $suppressions,
         public array $thresholdOverrides,
         public array $thresholdDiagnostics,
-        public array $files,
     ) {}
 }

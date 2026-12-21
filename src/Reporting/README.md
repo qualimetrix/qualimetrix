@@ -76,6 +76,7 @@ Reporting/
 │   │   ├── ConfiguredFindingExclusionsResolverInterface.php
 │   │   ├── FindingProjectionOptions.php
 │   │   ├── FindingProjectionResult.php
+│   │   ├── ChangedSites.php
 │   │   ├── GitScopeQueryInterface.php
 │   │   ├── GitScopeRequest.php
 │   │   └── GitScopeResult.php
@@ -122,6 +123,7 @@ Reporting/
 │   │   └── HtmlTreeNode.php
 │   ├── Json/
 │   │   ├── JsonFindingSection.php
+│   │   ├── JsonViolation.php
 │   │   ├── JsonFormatter.php
 │   │   ├── JsonHealthSection.php
 │   │   ├── JsonOffenderSection.php
@@ -174,6 +176,7 @@ Reporting/
 │   ├── FormattedReport.php
 │   ├── PublicationKind.php
 │   └── PublishedUtf8.php
+├── ReportSelection.php
 └── ReportBuilder.php
 ```
 
@@ -186,6 +189,11 @@ that existing typed boundary. Suppression-composition internals remain behind
 their public builder operations.
 
 ### Published finding records
+
+The JSON formatter keeps each violation as a `JsonViolation` until the encoder
+visits it. The normal path holds one expanded row at a time alongside the
+encoded string. UTF-8 recovery materializes the repaired document, using
+the serialized rows so that grouped findings retain their exact shape.
 
 `FindingPublication\FindingRecord` builds the same fields for JSON violations,
 ranked topIssues and HTML: file, line, subject, symbol, channel, view, occurrence,
@@ -218,10 +226,27 @@ repository metric bags and never recomputes subtree health.
 
 ### Finding projection
 
+`FindingProjector` partitions the input once into ordinary findings, Git
+change events and configuration errors. Exclusions record removals in order:
+ordinary findings, events, then inline-suppressed findings. Configuration
+errors bypass every stage and rejoin last.
+
+Git change events bypass inline suppression, baseline accounting and Git
+file filtering. Configured exclusions still apply to their head subjects.
+This keeps indirect moves visible without widening the scope for ordinary
+findings in the same file. `ReportCoverage` exposes file coverage separately
+from execution completeness. Active comparisons add `movementComparison`
+to JSON; an incomplete comparison prevents a successful execution verdict.
+
 `FindingProjector` owns the framework-free projection order: annotation
 suppression, configured path exclusion, configured namespace exclusion,
 Baseline ceiling, optional annotation rejoin, and Git scope last. Git scope is
-queried through `GitScopeQueryInterface`; its Infrastructure adapter never
+queried through `GitScopeQueryInterface`. The frozen request holds changed
+paths and optional right-side line intervals. `GitScopeResult` intersects
+these with verified source versions. `ChangedSites` checks precise primary
+locations by binary search, excluding configuration channels. Both population
+and health enrichment preserve this lookup. Only text, summary and JSON
+consult it, after ranking and selection. The Infrastructure adapter never
 leaks into Reporting. Infrastructure composes the declared `ChannelFileScope`
 once and injects it into `FindingProjector`; configured exclusions and Git
 projection use that same value. Reporting carries no capability-registration
@@ -408,8 +433,7 @@ final class Report
         public float $duration,
         public ?MetricRepositoryInterface $metrics = null,
         public ?ReportCoverage $coverage = null,
-        public ?SuppressionComposition $suppressionComposition = null,
-        public ?OutOfScopeFindings $outOfScope = null, // what a --namespace/--class selection left out; null without one
+        public ReportSelection $selection = new ReportSelection(), // suppression composition, drill-down omissions and changed lines
         public ?ReportProjectScope $projectScope = null, // how the run's paths stood against composer.json autoload; set on every check run
         public array $configurationDiagnostics = [], // list<{message, source}> — warnings about the accepted configuration, already published
         public ComputedMetricEvaluationSummary $computedMetricEvaluation = new ComputedMetricEvaluationSummary(),
@@ -919,7 +943,7 @@ Machine-readable composition of what a run held back from its report and why
 — a format of its own rather than a section of `json`, so an ordinary `check`
 payload never changes shape for a feature it did not ask for (see
 `docs/adr/0037-suppressed-format-and-produced-findings.md`). Reads
-`Report::$suppressionComposition` (built by
+`Report::$selection->suppressionComposition` (built by
 `FindingProjection\SuppressionCompositionBuilder`), never the finding list
 every other formatter reads.
 

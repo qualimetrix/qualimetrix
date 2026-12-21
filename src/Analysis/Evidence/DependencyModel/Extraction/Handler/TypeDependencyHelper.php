@@ -9,6 +9,7 @@ use PhpParser\Node\Name;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\AttributeSite;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\TypeShape;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyContext;
 
 final class TypeDependencyHelper
 {

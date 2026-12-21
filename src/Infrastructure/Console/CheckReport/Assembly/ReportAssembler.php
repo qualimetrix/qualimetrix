@@ -41,7 +41,10 @@ final readonly class ReportAssembler
         $this->assertDrillDownBinds($context, $analysisResult);
         $fileNamespaces = FileNamespaceIndex::fromRepository($analysisResult->measured->repository);
         $filteredFindings = $this->findingFilter->filterFindings($findings, $context, $fileNamespaces);
-        $coverage = ReportCoverageProjection::of($analysisResult->measured->coverage, AbsolutePath::fromString($context->basePath));
+        $coverage = ReportCoverageProjection::of(
+            $analysisResult->measured,
+            AbsolutePath::fromString($context->basePath),
+        );
         $builder = ReportBuilder::create()
             ->fileNamespaces($fileNamespaces)
             ->addFindings($filteredFindings)
@@ -64,7 +67,7 @@ final readonly class ReportAssembler
             $execution = $analysisResult->ruleExecution ?? throw new LogicException('Suppression composition requires rule execution.');
             $builder->suppressionComposition((new SuppressionCompositionBuilder())->build($projection, $execution, $this->ruleConfiguration, $suppressionOptions));
         }
-        return $this->summaryEnricher->enrich($builder->build($analysisResult->measured->metricsNotCollectedReason));
+        return $this->summaryEnricher->enrich($builder->build($analysisResult->measured->metricsNotCollectedReason, $projection->changedSites));
     }
 
     private function mergedPopulation(AnalysisResult $analysisResult, ?FindingProjectionResult $filterResult): JudgedPopulation

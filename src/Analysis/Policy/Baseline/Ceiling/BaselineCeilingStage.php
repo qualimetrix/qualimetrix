@@ -72,6 +72,9 @@ final readonly class BaselineCeilingStage implements FindingFilterStageInterface
                 continue;
             }
             $absence = $absenceProof->classify($entry);
+            if ($absence === null) {
+                continue;
+            }
             $statuses[$key] = $absence->status;
             if ($absence->reason !== null) {
                 $reasons[$key] = $absence->reason->value;
@@ -82,7 +85,7 @@ final readonly class BaselineCeilingStage implements FindingFilterStageInterface
         return new CeilingOutcome(
             result: $result,
             staleEntries: $absent['stale'],
-            inertEntries: [...$this->baseline->inertEntries, ...$this->configurationErrorEntries()],
+            inertEntries: [...$this->baseline->inertEntries, ...$this->inapplicableEntries()],
             unmeasuredEntries: $absent['unmeasured'],
             outsideCoverageEntries: $absent['outside-coverage'],
             notComparedEntries: $absent['not-compared'],
@@ -123,11 +126,20 @@ final readonly class BaselineCeilingStage implements FindingFilterStageInterface
     }
 
     /** @return list<InertBaselineEntry> */
-    private function configurationErrorEntries(): array
+    private function inapplicableEntries(): array
     {
         $inert = [];
         foreach ($this->baseline->entries as $entry) {
             $declaration = $this->declarations->declarationFor($entry->identity->channel);
+            if ($declaration?->isChangeEvent() === true) {
+                $inert[] = InertBaselineEntry::forIdentity(
+                    $entry->identity,
+                    InertEntryReason::ChangeEventChannel,
+                    'the event describes only the selected Git comparison',
+                    $entry->toArray(),
+                );
+                continue;
+            }
             if ($declaration?->isConfigurationError() !== true) {
                 continue;
             }

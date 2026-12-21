@@ -11,15 +11,15 @@ use Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Offender\Worst
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Health\Contract\Score\HealthScore;
 
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface;
+
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\NamespaceTree;
 use Qualimetrix\Analysis\Evidence\Prioritization\Impact\RankedIssue;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Reporting\Coverage\ReportCoverage;
-use Qualimetrix\Reporting\DrillDown\OutOfScopeFindings;
-use Qualimetrix\Reporting\FindingProjection\SuppressionComposition;
 use Qualimetrix\Reporting\Health\InheritanceDepthCompleteness;
+use Qualimetrix\Reporting\ReportSelection;
 
 /**
  * Value Object representing the analysis report.
@@ -47,18 +47,6 @@ final class Report
     public readonly InheritanceDepthCompleteness $inheritanceDepth;
     /**
      * @param list<Finding> $findings
-     * @param ?SuppressionComposition $suppressionComposition What the `suppressed` format
-     *                                                        publishes; `null` on every ordinary
-     *                                                        `check` run — building it costs the
-     *                                                        per-rule ledger's opt-in memory, so it
-     *                                                        is populated only when `--show-suppressed`
-     *                                                        or `--format=suppressed` asked for it.
-     *                                                        Absent from every other formatter's
-     *                                                        payload, so its presence never moves
-     *                                                        `check`'s own output.
-     * @param ?OutOfScopeFindings $outOfScope What a `--namespace`/`--class` selection left out
-     *                                        of `$findings`; `null` when no selection is active,
-     *                                        so `$findings` is then the whole run.
      * @param ?ReportProjectScope $projectScope Whether the run's paths covered the project;
      *                                          `null` only for a report no run measured
      * @param list<array{message: string, source: list<array<string, mixed>>}> $configurationDiagnostics Warnings about
@@ -77,8 +65,7 @@ final class Report
         public readonly float $duration,
         public readonly ?MetricRepositoryInterface $metrics = null,
         public readonly ?ReportCoverage $coverage = null,
-        public readonly ?SuppressionComposition $suppressionComposition = null,
-        public readonly ?OutOfScopeFindings $outOfScope = null,
+        public readonly ReportSelection $selection = new ReportSelection(),
         public readonly ?ReportProjectScope $projectScope = null,
         public readonly array $configurationDiagnostics = [],
         public readonly ComputedMetricEvaluationSummary $computedMetricEvaluation = new ComputedMetricEvaluationSummary(),
@@ -104,8 +91,7 @@ final class Report
             duration: $this->duration,
             metrics: $this->metrics,
             coverage: $this->coverage,
-            suppressionComposition: $this->suppressionComposition,
-            outOfScope: $this->outOfScope,
+            selection: $this->selection,
             projectScope: $this->projectScope,
             configurationDiagnostics: $this->configurationDiagnostics,
             computedMetricEvaluation: $this->computedMetricEvaluation,

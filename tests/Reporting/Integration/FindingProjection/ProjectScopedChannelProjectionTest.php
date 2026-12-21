@@ -203,6 +203,7 @@ final class ProjectScopedChannelProjectionTest extends TestCase
             reference: 'staged',
             projectRoot: AbsolutePath::fromString($dir),
             includeParentNamespaces: true,
+            paths: [],
         );
     }
 

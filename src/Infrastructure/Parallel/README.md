@@ -3,6 +3,12 @@
 Parallel execution adapters own worker configuration and runtime transport.
 Their public contracts are limited to named external consumers.
 
+`Bootstrap/` holds `WorkerSettings`, `WorkerComposition`, `WorkerBootstrap` and
+`WorkerFatalNotes`. They describe the worker's services, rebuild a processor
+and capture failures in that process. The parent owns requests, task
+construction and interpretation of failure notes. Deploy the coordinator
+and workers together: the serialized composition includes its class name.
+
 `ParallelConfigurationResolver` declares the `parallel.workers` section and
 reads its resolved scalar. Every layer that writes it must supply an integer
 of at least zero, even when another layer overrides it. The section and the
@@ -34,7 +40,9 @@ environment values so tests do not mutate process-global environment. Native
 shell probes run only without a planted root; unavailable `shell_exec` skips
 them, leaving the documented fallback of four processors when no probe answers.
 
-**The worker's parser.** `WorkerBootstrap` asks
+**The worker's parser.** `WorkerComposition` constructs the traversal
+participant with a fresh syntax adapter from `DocumentedTypeSyntaxFactory`.
+The participant resets lexical state before each file. `WorkerBootstrap` asks
 [`WorkerParserFactory`](../Ast/WorkerParserFactory.php) for it rather than
 assembling it. The assembly is the same subject as the container's
 `FileParserFactory`, and keeping it there is what keeps the cache vocabulary out
@@ -48,13 +56,20 @@ configuration current at task creation, and the memory limit. It also carries
 the registered `RuleOptionDocumentFormsInterface` service instance through PHP
 serialization. Main DI and worker inline validators therefore use the same
 Finding interpretation; workers import only its public interface. The task
-factory, task constructor and `WorkerBootstrap::getFileProcessor()` require
-that service. Bootstrap takes the already serialized `WorkerComposition` as
-its metadata argument, rather than separate collector, derived-collector,
-traversal and rule class arguments. Processor reuse includes its serialized class and state in the
-cache identity, alongside the existing project and collector configuration.
+factory builds `WorkerSettings` for each task and probe. Both pass the settings
+to `WorkerBootstrap::getFileProcessor()`. `WorkerSettings::cacheKey()` uses the
+project root, cache directory, `WorkerComposition`, document forms and LCOM
+configuration. The file path, version and memory limit stay outside the key.
 `WorkerComposition` validates its own collector and traversal class names
 before startup; bootstrap applies the same checks when rebuilding a processor.
+
+`StrategySelector` replaces optional source versions on each selection.
+`AmphpParallelStrategy` looks up the published task path and sends only that
+file's `SourceVersionInterface` value through `FileProcessingTaskFactory`.
+Probes, worker composition and processor cache identity remain independent
+of these values. The coordinator clears the map on return or failure.
+Startup and partial fallback use Run's sequential callback with the same
+expectations. Run verifies returned version keys before registering metrics.
 
 **Worker startup.** `WorkerRequest` keeps the accepted count and whether it was
 explicitly requested. Before collecting files, `WorkerPool` runs a

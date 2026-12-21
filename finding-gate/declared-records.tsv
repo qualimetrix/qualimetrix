@@ -1,4 +1,3 @@
 change	case	report	view	selector	reason
-introduced	cycle	json	format:json	{"channel":"architecture.cycle-edge"}	Identify each dependency site inside a class cycle without charging additional debt.
-introduced	name-case	json	format:json	{"channel":"architecture.cycle-edge"}	Identify each dependency site inside a class cycle without charging additional debt.
-introduced	utf8-identifier	json	format:json	{"channel":"architecture.cycle-edge"}	Identify each dependency site inside a class cycle without charging additional debt.
+introduced	documented-types	json	format:json	{"channel":"architecture.cycle-edge","file":"src/Orders/Order.php","line":11}	Report both references on the documented array shape.
+introduced	documented-types	json	format:json	{"channel":"architecture.layer-violation","file":"src/Orders/Order.php","line":11}	Report both references on the documented array shape.

@@ -19,6 +19,7 @@ use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Qualimetrix\Infrastructure\Console\Invocation\Configuration\Diagnostics\AnalysisPreflightProfile;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisPreflight;
+use Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -61,10 +62,8 @@ use Symfony\Component\Console\Output\OutputInterface;
  * `--format=json` renders the same {@see LayerAssignmentResolver::resolve()}
  * result as a machine-readable document instead of the human-readable
  * report; both projections read one resolution, so they cannot drift. On a
- * JSON-format error (validation failure or configuration error), the error
- * envelope replaces the report on stdout rather than the human `<error>`
- * line — an agent parsing `--format=json` output must always find valid
- * JSON there.
+ * validation or configuration error, stdout carries the error envelope.
+ * Once publication starts, a failed write cannot append another document.
  */
 #[AsCommand(
     name: 'debug:layer-assignment',
@@ -150,14 +149,27 @@ final class LayerAssignmentCommand extends Command
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
+        $this->refusalPresenter->beginInvocation();
+        try {
+            return $this->inspect($input, $output);
+        } finally {
+            $this->refusalPresenter->channels()->freeze();
+            $this->refusalPresenter->endInvocation();
+        }
+    }
+
+    private function inspect(InputInterface $input, OutputInterface $output): int
+    {
         $rawFormat = $input->getOption('format');
         $format = \is_string($rawFormat) ? $rawFormat : null;
+        $this->refusalPresenter->channels()->format = $format;
 
         // Malformed CLI input is a refusal (exit 3), not `Command::INVALID`.
         // Routed through the shared presenter (not a local `writeln()`) so
         // the framing, the stream and the `-q`/`--silent` survival contract
         // are the same one every other command's refusal gets.
         try {
+            OutputHelper::observeInputs($input, $this->refusalPresenter->channels());
             [$format, $rawFqn] = $this->request($input);
         } catch (RefusalInterface $refusal) {
             return $this->refusalPresenter->refusal($output, $format, $refusal);
@@ -167,7 +179,7 @@ final class LayerAssignmentCommand extends Command
 
         $symbol = SymbolPath::fromClassFqn($rawFqn);
         try {
-            [$assignment, $active] = $this->resolveAssignment($input, $output, $symbol);
+            [$assignment, $active] = $this->resolveAssignment($input, $output, $symbol, $format);
         } catch (RefusalInterface $refusal) {
             return $this->refusalPresenter->refusal($output, $format, $refusal);
         } catch (InvalidArgumentException $e) {
@@ -196,16 +208,18 @@ final class LayerAssignmentCommand extends Command
         $declaredSpelling = $assignment->declaredSpelling
             ?? throw new LogicException('A resolved layer assignment requires an observed declaration spelling.');
         if ($format === 'json') {
-            (new LayerAssignmentJsonPresenter($output, $declarationRuns))->render($assignment);
+            $json = (new LayerAssignmentJsonPresenter($declarationRuns))->render($assignment);
+            OutputHelper::writeJson($output, $json, $this->refusalPresenter->channels());
         } else {
             (new LayerAssignmentTextPresenter($output, $declarationRuns))->render($declaredSpelling, $assignment);
         }
     }
 
     /** @return array{LayerAssignments, array<int, string>} */
-    private function resolveAssignment(InputInterface $input, OutputInterface $output, SymbolPath $symbol): array
+    private function resolveAssignment(InputInterface $input, OutputInterface $output, SymbolPath $symbol, string $format): array
     {
-        $prepared = $this->preflight->resolve($input, $output, $this->preflightProfile);
+        $protect = OutputHelper::inputProtection($output, $this->refusalPresenter->channels(), $format);
+        $prepared = $this->preflight->resolve($input, $output, $this->preflightProfile, $protect);
         $active = self::activeProducers($prepared->findingConfiguration);
 
         $assignment = $this->layerAssignmentResolver->resolve(
@@ -239,7 +253,7 @@ final class LayerAssignmentCommand extends Command
         $enablement = $configuration->enablement
             ?? throw new LogicException('debug:layer-assignment requires analysis preflight with completed finding enablement.');
 
-        return array_filter(ArchitectureChannels::PRODUCERS, $enablement->runs(...));
+        return array_filter(ArchitectureChannels::HEAD_PRODUCERS, $enablement->runs(...));
     }
 
 }

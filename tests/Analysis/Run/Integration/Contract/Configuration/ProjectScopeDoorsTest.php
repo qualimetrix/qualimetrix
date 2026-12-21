@@ -17,6 +17,7 @@ use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeState;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeUniverse;
 use Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles;
 use Qualimetrix\Analysis\Run\Discovery\ScopeFacts;
+use Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Pattern\PathPattern;
@@ -179,7 +180,7 @@ final class ProjectScopeDoorsTest extends TestCase
     /** @param list<ExcludeSelectorVerdict> $verdicts */
     private static function files(ScopeFacts $facts, array $verdicts = []): DiscoveredProjectFiles
     {
-        return new DiscoveredProjectFiles([], [], [], [], $verdicts, $facts, 0);
+        return new DiscoveredProjectFiles([], [], [], [], $verdicts, $facts, CandidateSelection::unavailable(0));
     }
 
     /** @param list<string> $installedSources */

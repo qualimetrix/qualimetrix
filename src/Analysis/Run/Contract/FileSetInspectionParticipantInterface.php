@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Contract;
 
+use Closure;
 use Qualimetrix\Core\Path\AbsolutePath;
 use SplFileInfo;
 
@@ -17,6 +18,9 @@ interface FileSetInspectionParticipantInterface
 
     public function resetForRun(): void;
 
-    /** @param list<SplFileInfo> $eligibleFiles */
-    public function inspect(array $eligibleFiles, AbsolutePath $projectRoot): void;
+    /**
+     * @param list<SplFileInfo> $eligibleFiles
+     * @param (Closure(string, string): void)|null $observeSource Published path and exact bytes supplying line positions, called during inspection.
+     */
+    public function inspect(array $eligibleFiles, AbsolutePath $projectRoot, ?Closure $observeSource = null): void;
 }

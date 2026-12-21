@@ -16,7 +16,6 @@ use Qualimetrix\Infrastructure\Console\Invocation\Configuration\Diagnostics\Anal
 use Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisPreflight;
 use Qualimetrix\Infrastructure\Console\RunTarget\RunTargetSession;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
-use Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper;
 use Qualimetrix\Reporting\GraphProjection\Contract\DependencyGraphProjectionInterface;
 use Qualimetrix\Reporting\GraphProjection\Contract\GraphExportFormat;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -68,7 +67,7 @@ final class GraphExportCommand extends Command
         $rawFormat = $input->getOption('format');
         $envelopeFormat = \is_string($rawFormat) ? $rawFormat : null;
 
-        return $this->runTargetSession->run($output, $envelopeFormat, fn(): int => $this->doExecute($input, $output));
+        return $this->runTargetSession->run($output, $envelopeFormat, fn(): int => $this->doExecute($input, $output), $input);
     }
 
     private function doExecute(InputInterface $input, OutputInterface $output): int
@@ -82,7 +81,12 @@ final class GraphExportCommand extends Command
             $this->runTargetSession->targets()->reportOnStandardOutput();
         }
 
-        $prepared = $this->preflight->resolve($input, $output, AnalysisPreflightProfile::graph());
+        $prepared = $this->preflight->resolve(
+            $input,
+            $output,
+            AnalysisPreflightProfile::graph(),
+            $this->runTargetSession->targets()->protectInputs(...),
+        );
         $request = $this->graphInput->projectionRequest($input, $format, $direction);
         foreach ($this->runTargetSession->targets()->exposureWarnings() as $warning) {
             $this->errorStream->write($output, '<comment>Warning: '
@@ -116,7 +120,6 @@ final class GraphExportCommand extends Command
         $this->graphInput->assertFiltersBind($this->projection, $result, $request);
         $content = $this->projection->project($result->graph, $request);
         $this->publishGraph($output, $outputFile, $content, $format);
-        $this->runTargetSession->markOutputPublished();
 
         return self::SUCCESS;
     }
@@ -124,6 +127,7 @@ final class GraphExportCommand extends Command
     private function resolveCoverageExit(DependencyGraphAnalysisResult $result, OutputInterface $output): ?int
     {
         if (!$result->coverage->isComplete()) {
+            $this->errorStream->channels()->beginTerminalFailure();
             $this->writeIncompleteAnalysis($output, new IncompleteAnalysisException($result->coverage));
 
             return self::EXIT_ANALYSIS_INCOMPLETE;
@@ -152,8 +156,8 @@ final class GraphExportCommand extends Command
         ]);
 
         $this->logger->info('Dependency graph built', [
-            'classes' => \count($result->graph->getAllClasses()),
-            'namespaces' => \count($result->graph->getAllNamespaces()),
+            'classes' => \count($result->graph->getOrdinaryClasses()),
+            'namespaces' => \count($result->graph->getOrdinaryNamespaces()),
             'dependencies' => \count($result->graph->getAllDependencies()),
         ]);
     }
@@ -163,7 +167,7 @@ final class GraphExportCommand extends Command
         if ($outputFile !== null) {
             $this->writeToFile($output, $outputFile, $content, $format);
         } else {
-            OutputHelper::write($output, $content);
+            $this->runTargetSession->targets()->writeStandardOutput($output, [$content]);
         }
     }
 

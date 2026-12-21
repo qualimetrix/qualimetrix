@@ -52,7 +52,7 @@ final readonly class EdgeEvidenceWalk
         $channel = new FindingChannel($producer);
         return [
             new PopulationGate('graph-available', $channel, SymbolLevel::Class_, 'dependency-edge', new ContextGuard('graphAvailable'), 'The dependency graph is unavailable.', 'invocation'),
-            ...($producer === ArchitectureChannels::GROUP_CYCLE ? [
+            ...(\in_array($producer, ArchitectureChannels::RETURN_PATH_CHANNELS, true) ? [
                 new PopulationGate('assignments-certain', $channel, SymbolLevel::Class_, 'dependency-edge', new ContextGuard('edgeAssignmentsCertain'), 'An uncertain layer assignment can hide a return path.'),
             ] : []),
             new PopulationGate('source-assigned', $channel, SymbolLevel::Class_, 'dependency-edge', new ContextGuard('edgeSourceAssigned'), 'The source has no assigned layer.'),
@@ -125,12 +125,11 @@ final readonly class EdgeEvidenceWalk
         $admitted = [];
         $certain = $tally->transitionDecided($dependency, $from, $to);
         foreach ($this->declarations as [$channel, $declaration]) {
-            $cycle = $channel->code === ArchitectureChannels::GROUP_CYCLE;
-            if ($cycle && !$tally->checkAllowedCycles) {
+            if ($channel->code === ArchitectureChannels::GROUP_CYCLE && !$tally->checkAllowedCycles) {
                 continue;
             }
             $facts = $inputs;
-            if ($cycle) {
+            if (\in_array($channel->code, ArchitectureChannels::RETURN_PATH_CHANNELS, true)) {
                 array_splice($facts, 1, 0, [GateInput::context('edgeAssignmentsCertain', $certain)]);
             }
             $admitted[$channel->code] = $this->context->admit($channel->code, $channel, SymbolLevel::Class_, $identity, $declaration, $facts);

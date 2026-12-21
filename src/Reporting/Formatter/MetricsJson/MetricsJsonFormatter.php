@@ -105,7 +105,7 @@ final class MetricsJsonFormatter implements FormatterInterface
                 'warnings' => $report->warningCount,
                 'info' => $report->infoCount,
             ],
-            'outOfScope' => $report->outOfScope?->published(),
+            'outOfScope' => $report->selection->outOfScope?->published(),
         ];
 
         $repairs = 0;

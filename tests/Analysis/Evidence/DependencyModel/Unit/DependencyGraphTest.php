@@ -17,6 +17,9 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraph;
 use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraphBuilder;
 use Qualimetrix\Analysis\Evidence\DependencyModel\LogicalGraphInventory;
 use Qualimetrix\Analysis\Evidence\DependencyModel\NamespaceCouplings;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Projection\NativeGraph;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Projection\OrdinaryGraph;
+use Qualimetrix\Analysis\Evidence\DependencyModel\StringSet;
 use Qualimetrix\Analysis\Evidence\DependencyModel\UnplacedExternalClassSpelling;
 use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Core\Path\RelativePath;
@@ -28,6 +31,7 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 
 #[CoversClass(DeclarationEvidence::class)]
 #[CoversClass(LogicalGraphInventory::class)]
+#[CoversClass(NativeGraph::class)]
 #[CoversClass(ClassCouplings::class)]
 #[CoversClass(DependencyGraph::class)]
 #[CoversClass(DependencyGraphBuilder::class)]
@@ -606,7 +610,7 @@ final class DependencyGraphTest extends TestCase
         $outgoing = [4 => $second, 1 => $first, 9 => $second];
         $incoming = [7 => $first, 3 => $second];
         $graph = new DependencyGraph(
-            [$second, $first],
+            new OrdinaryGraph([$second, $first], [$target, $source], [], [$source->toCanonical() => $outgoing]),
             [$source->toCanonical() => $outgoing],
             [$target->toCanonical() => $incoming],
             [$target, $source],
@@ -643,15 +647,21 @@ final class DependencyGraphTest extends TestCase
         $first = $this->dep('App\\Source', 'Vendor\\Target');
         $second = $this->dep('Other\\Declaration', 'RuntimeException', DependencyType::Extends);
         $declaration = ClassLikeDeclaration::of($second->source, ClassType::Class_, true, false);
+        $key = $namespace->toCanonical();
         $graph = new DependencyGraph(
-            [$first, $first],
+            new OrdinaryGraph([$first, $first], [9 => $source, 2 => $source], [7 => $namespace], [$source->toCanonical() => [8 => $first, 1 => $first]]),
             [$source->toCanonical() => [0 => $first]],
             [],
             [4 => $target, 0 => $source, 9 => $target],
             [3 => $namespace, 0 => $namespace],
-            NamespaceCouplings::none(),
-            [$source->toCanonical() => 0],
-            [$target->toCanonical() => 0],
+            NamespaceCouplings::fromScopes(
+                [$key => StringSet::fromArray(['A', 'B', 'C'])],
+                [$key => StringSet::fromArray(['D', 'E', 'F', 'G'])],
+                [$key => StringSet::fromArray(['A'])],
+                [$key => StringSet::fromArray(['D', 'E'])],
+            ),
+            [$source->toCanonical() => 17],
+            [$target->toCanonical() => 23],
             [$second, $second],
             [$declaration, $declaration],
         );
@@ -660,15 +670,22 @@ final class DependencyGraphTest extends TestCase
             self::assertInstanceOf(DependencyGraph::class, $copy);
             self::assertEquals([4 => $target, 0 => $source, 9 => $target], $copy->getAllClasses());
             self::assertEquals([3 => $namespace, 0 => $namespace], $copy->getAllNamespaces());
+            self::assertEquals([9 => $source, 2 => $source], $copy->getOrdinaryClasses());
+            self::assertEquals([7 => $namespace], $copy->getOrdinaryNamespaces());
+            self::assertEquals([8 => $first, 1 => $first], $copy->getCycleDependencies($source));
+            self::assertSame($copy->getAllDependencies()[0], $copy->getCycleDependencies($source)[8]);
             self::assertEquals([$first, $first], $copy->getAllDependencies());
             self::assertEquals([$second, $second], $copy->getDeclarationDependencies());
             self::assertEquals([$declaration, $declaration], $copy->getClassLikeDeclarations());
             self::assertEquals([0 => $first], $copy->getClassDependencies($source));
+            self::assertSame($copy->getAllDependencies()[0], $copy->getClassDependencies($source)[0]);
             self::assertSame([], $copy->getClassDependents($target));
-            self::assertSame(0, $copy->getClassCe($source));
-            self::assertSame(0, $copy->getClassCa($target));
-            self::assertSame(0, $copy->getNamespaceOwnCe($namespace));
-            self::assertSame(0, $copy->getNamespaceCa($namespace));
+            self::assertSame(17, $copy->getClassCe($source));
+            self::assertSame(23, $copy->getClassCa($target));
+            self::assertSame(1, $copy->getNamespaceOwnCe($namespace));
+            self::assertSame(2, $copy->getNamespaceOwnCa($namespace));
+            self::assertSame(3, $copy->getNamespaceCe($namespace));
+            self::assertSame(4, $copy->getNamespaceCa($namespace));
         }
 
         self::assertSame([$declaration, $declaration], $graph->getClassLikeDeclarations());

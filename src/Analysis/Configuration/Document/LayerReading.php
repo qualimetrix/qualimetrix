@@ -90,7 +90,7 @@ final class LayerReading
     {
         if ($schema->map->bareField !== null && $node->shape === AuthoredShape::Scalar && !$node->isUnwritten()) {
             $field = $schema->map->bareField;
-            $value = $this->read($schema->map->keys->fields()[$field], $node, $at->atCanonicalPath([...$at->canonicalPath, $field]));
+            $value = $this->read($schema->fields[$field], $node, $at->atCanonicalPath([...$at->canonicalPath, $field]));
 
             return $value === null ? null : new ResolvedMap([$field => $value], [$at->provenance($node)]);
         }
@@ -128,7 +128,7 @@ final class LayerReading
             if ($dictionary->shorthand($canonical) !== null) {
                 $shorthandNodes[$canonical] = [$written, $child];
             } else {
-                $entries = self::with($entries, $canonical, $this->read($dictionary->fields()[$canonical], $child, $at->child($written, $canonical, $child)));
+                $entries = self::with($entries, $canonical, $this->read($schema->fields[$canonical], $child, $at->child($written, $canonical, $child)));
             }
         }
 
@@ -153,8 +153,9 @@ final class LayerReading
 
     private function readList(NodeSchema $schema, AuthoredNode $node, ReadingContext $at): ?ResolvedList
     {
+        $element = $schema->element ?? throw new LogicException(\sprintf('A %s node has no element schema.', $schema->policy->value));
         if ($schema->collection?->bareElement === BareElementPolicy::SingleAllowed && $node->shape === AuthoredShape::Scalar && !$node->isUnwritten()) {
-            $item = $this->read($schema->collection->element, $node, $at)
+            $item = $this->read($element, $node, $at)
                 ?? throw $at->refusal(\sprintf('%s writes no list element.', ucfirst($at->where())));
 
             return new ResolvedList([$item], [$at->provenance($node)]);
@@ -166,7 +167,7 @@ final class LayerReading
 
         $items = [];
         foreach ($node->children as $index => $child) {
-            $items[] = $this->readItem(($schema->collection ?? throw new LogicException(\sprintf('A %s node has no element schema.', $schema->policy->value)))->element, (int) $index, $child, $at);
+            $items[] = $this->readItem($element, (int) $index, $child, $at);
         }
 
         return new ResolvedList($items, [$at->provenance($node)]);

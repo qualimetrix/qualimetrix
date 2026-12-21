@@ -75,8 +75,12 @@ final class CoverageCheck
 
         $this->checkSingleProducer($producers);
 
-        // The late baseline audit is covered by its owning regressions outside the corpus arithmetic.
-        $declared = array_values(array_filter($declared, static fn(string $pair): bool => $pair !== 'baseline.unused-entry@project'));
+        // The late audit and Git comparisons require inputs outside this corpus.
+        $declared = array_values(array_diff($declared, [
+            'baseline.unused-entry@project',
+            'architecture.membership-change@class',
+            'architecture.new-declaration@class',
+        ]));
         ChannelCoverage::inspectCoverage($this->report, $declared, $observed, $this->options->incompleteCorpus);
     }
 

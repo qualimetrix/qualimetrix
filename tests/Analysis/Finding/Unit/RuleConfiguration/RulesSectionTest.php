@@ -96,16 +96,16 @@ final class RulesSectionTest extends TestCase
             new RuleMetadata(ComplexityRule::NAME, ComplexityOptions::class, 'Cyclomatic complexity.', [], false),
             new RuleMetadata('coupling.cbo', \Qualimetrix\Analysis\Evidence\Coupling\Cbo\CboOptions::class, 'Coupling between objects.', [], false),
         ];
-        $facts = (new RulesSection(ResolvedOptionsFixture::execution($rules), 'rules'))->declaration()->schema->map;
-        self::assertSame([ComplexityRule::NAME, 'coupling.cbo'], $facts->names?->closedNames());
+        $schema = (new RulesSection(ResolvedOptionsFixture::execution($rules), 'rules'))->declaration()->schema;
+        self::assertSame([ComplexityRule::NAME, 'coupling.cbo'], $schema->map->names?->closedNames());
         foreach ($rules as $rule) {
-            self::assertSame($rule->description, $facts->entryForName($rule->name)?->wording->description);
+            self::assertSame($rule->description, $schema->entryForName($rule->name)?->wording->description);
         }
-        self::assertNull($facts->entryForName('nosuch.rule'));
-        self::assertNull($facts->names->refuse(ComplexityRule::NAME));
+        self::assertNull($schema->entryForName('nosuch.rule'));
+        self::assertNull($schema->map->names->refuse(ComplexityRule::NAME));
         self::assertSame(
             'Rule option owner "nosuch.rule" does not match any registered producer rule.',
-            $facts->names->refuse('nosuch.rule')?->summary,
+            $schema->map->names->refuse('nosuch.rule')?->summary,
         );
     }
 

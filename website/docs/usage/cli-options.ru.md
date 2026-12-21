@@ -689,6 +689,16 @@ bin/qmx check src/ --no-suppression-annotations
 
 ### `--report`
 
+При заданных представлениях Git-отчёты также проверяют выбранные [события Git](../getting-started/configuration.ru.md#git-events).
+По умолчанию включено `architecture.membership-change`. Чтобы запросить только добавления:
+
+```bash
+bin/qmx check src/ --report=git:staged --only-rule=architecture.new-declaration:class --rule-opt=architecture.new-declaration:report-new=true
+```
+
+Неполное сравнение даёт код 4 независимо от `--fail-on`. Оба события
+проходят мимо фильтра изменённых файлов даже с `--report-strict`.
+
 Ограничивает публикацию по Git, сохраняя выбранные пути анализа. Обычный режим также сохраняет соответствующие namespace/project находки; объявленные project-scoped находки остаются видимыми:
 
 ```bash

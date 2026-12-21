@@ -1158,6 +1158,43 @@ final class CouplingCollectorTest extends TestCase
         self::assertSame(1, $serviceMetrics->get('coupling.ce-framework'));
     }
 
+    #[Test]
+    public function itKeepsTheCompleteNativeMetricBagsWhenOnlyDocsCrossAFrameworkBoundary(): void
+    {
+        $native = [
+            $this->dep('App\One\A', 'App\Two\B'),
+            $this->dep('App\Two\B', 'vendor\Package\Service'),
+        ];
+        $docs = [
+            $this->dep('App\One\A', 'Framework\Only', DependencyType::Docblock),
+            $this->dep('App\Two\B', 'Vendor\Package\Service', DependencyType::Docblock),
+            $this->dep('App\Two\B', 'App\One\A', DependencyType::Docblock),
+        ];
+        $bags = [];
+        foreach ([$native, [...$docs, ...$native]] as $events) {
+            $collector = new CouplingCollector($this->configuredAnalysis(['Framework', 'Vendor']));
+            $repository = new InMemoryMetricRepository($collector->getMetricDefinitions());
+            $this->registerClass($repository, 'App\One\A');
+            $this->registerClass($repository, 'App\Two\B');
+            foreach (['App', 'App\One', 'App\Two'] as $name) {
+                $this->registerNamespace($repository, $name);
+            }
+            $graph = (new DependencyGraphBuilder(new UnplacedExternalClassSpelling()))->build($events, array_map(
+                static fn(Dependency $edge): ClassLikeDeclaration => ClassLikeDeclaration::of($edge->source, ClassType::Class_, false, false),
+                $native,
+            ))->graph;
+            $collector->calculate($graph, $repository);
+            $snapshot = [];
+            foreach ([$native[0]->sourceLogical(), $native[1]->sourceLogical(), ...$graph->getAllNamespaces()] as $path) {
+                $snapshot[$path->toCanonical()] = $this->metricView($repository, $path)->all();
+            }
+            $bags[] = $snapshot;
+        }
+        self::assertSame(1, $bags[0]['class:App\One\A']['coupling.ce']);
+        self::assertSame(0, $bags[0]['class:App\One\A']['coupling.ce-framework']);
+        self::assertSame($bags[0], $bags[1]);
+    }
+
     private function dep(string $source, string $target, DependencyType $type = DependencyType::New_): Dependency
     {
         return Dependency::ofKind(

@@ -1,0 +1,12 @@
+{
+    "id": "documented-types",
+    "description": "A native cycle gains two references on one PHPDoc tag. The layer policy permits native type references but rejects the documented references and a constructor call.",
+    "coverage": "auxiliary",
+    "paths": ["src"],
+    "config": "qmx.yaml",
+    "channels": [
+        "architecture.layer-violation@class",
+        "architecture.circular-dependency@project",
+        "architecture.cycle-edge@class"
+    ]
+}

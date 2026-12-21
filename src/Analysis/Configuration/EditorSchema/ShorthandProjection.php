@@ -37,7 +37,7 @@ final class ShorthandProjection
                 return self::valueNode($node, $chained);
             }
 
-            $node = $node->map->keys->fields()[$segment]
+            $node = $node->fields[$segment]
                 ?? throw new LogicException(\sprintf('Shorthand "%s" spreads to undeclared "%s".', $shorthand->key, $shorthand->targets[0]));
         }
 
@@ -85,7 +85,7 @@ final class ShorthandProjection
                         $rivals[implode('.', $path)] = $path;
                     }
                 }
-                $node = $node->map->keys->fields()[$segment];
+                $node = $node->fields[$segment];
             }
         }
 
@@ -114,7 +114,7 @@ final class ShorthandProjection
                     break;
                 }
 
-                $node = $node->map->keys->fields()[$segment]
+                $node = $node->fields[$segment]
                     ?? throw new LogicException(\sprintf('Shorthand "%s" spreads to undeclared "%s".', $shorthand->key, $target));
                 $path[] = $segment;
                 if ($last && $node->policy === MergePolicy::LastWriterWins) {

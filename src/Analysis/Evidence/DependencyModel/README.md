@@ -27,13 +27,22 @@ DependencyModel/
 │   ├── DependencyRelationTokens.php
 │   ├── DependencyTraversalParticipantInterface.php
 │   ├── DependencyType.php
+│   ├── DocumentedTypeSyntaxInterface.php
 │   ├── ExternalClassSpellingInterface.php
 │   └── TypeShape.php
 ├── Extraction/
+│   ├── DependencyContext.php     # current declaration shared by native and documented references
 │   ├── DependencyRecorder.php
 │   ├── DependencyResolver.php
 │   ├── DependencyVisitor.php
+│   ├── Docblock/
+│   │   ├── DocblockScope.php      # binding scopes and reference emission
+│   │   ├── DocumentedClassName.php
+│   │   └── DocumentedTypes.php    # admitted tags and local binders
 │   └── Handler/                  # position/site-aware extraction family
+├── Projection/
+│   ├── NativeGraph.php           # native inventory and coupling
+│   └── OrdinaryGraph.php         # architecture, exports and cycle adjacency
 ├── CanonicalGraphInput.php       # canonical logical projections plus spelling evidence
 ├── DependencyIdentityCanonicalizer.php # PHP class identity folding for graph inputs
 ├── ClassCouplings.php        # class boundary-crossing occurrences and distinct degrees
@@ -49,8 +58,12 @@ DependencyModel/
 
 ## Public surface
 
-The model's graph/value contracts and
-`DependencyTraversalParticipantInterface` are the declared public surface.
+The model exposes graph/value contracts, `DependencyTraversalParticipantInterface`
+and `DocumentedTypeSyntaxInterface`. Each participant receives a fresh syntax
+adapter at construction. Infrastructure's `PhpDocSyntax` implements this
+port; `DocumentedTypeSyntaxFactory` and `DependencyModelConfigurator` use
+it to compose workers and the coordinator. The participant controls file
+resets, statement order, accepted tags and dependency emission.
 `DependencyGraph`, `DependencyGraphBuilder`, `NamespaceCouplings`,
 `ClassCouplings`, `LogicalGraphInventory`, `DeclarationEvidence`,
 `StringSet`, and every type under `Extraction/` are internal implementation
@@ -70,6 +83,9 @@ declaration identity. The builder derives all ancestor namespaces locally and
 preserves dependency encounter order and coupling semantics.
 
 PHP class identities are folded case-insensitively before the graph is built.
+Resolve native spellings first. A documented variant of an existing name
+inherits its spelling without another placement attempt or a change to the
+native diagnostic. Only new logical names need a second resolution pass.
 For analysed declarations, the byte-smallest observed spelling is canonical.
 For external classes, `ExternalClassSpellingInterface` supplies an installed
 declaration's spelling only when at least one observed variant places with exact
@@ -108,23 +124,55 @@ identity and graph-export `types`.
 `DependencyRelationTokens` owns the vocabulary users write to name dependency
 kinds in `relations:` and `ignore-relations`: every `DependencyType` value plus
 the aliases `inheritance`, `static_access`, `type_reference` and
-`runtime_check`. `attribute` and `attribute_argument` belong to no alias.
+`runtime_check`. `attribute`, `attribute_argument` and `docblock` belong to no alias.
+
+### Documented types
+
+The visitor reads attached PHPDoc blocks once by physical offset inside a
+named class-like declaration. It skips comments on empty statements and
+trailing comments without a statement. `phpstan/phpdoc-parser` supplies the type tree
+and tag line. The visitor replays namespace and import statements as it
+encounters them. A reference keeps the exact owning declaration, its
+resolved logical target and the physical line of the tag, even when the
+type spans multiple lines. A matching native reference remains a separate
+occurrence.
+
+Read `@param`, `@return`, `@var`, `@property`, `@property-read`,
+`@property-write`, `@method`, `@throws`, template bounds, `@extends`,
+`@implements` and `@use`. Local aliases and templates shadow class names.
+Explicit class imports take precedence over pseudo-types such as `resource`.
+The syntax adapter identifies positioned blocks and deduplicates offsets
+per file before returning their bindings and raw names.
+A malformed supported tag prevents publication from its block. Recovered
+binders still shadow names; if recovery loses a binder, skip unqualified
+names in that scope. If speculative parsing exhausts its allowance,
+the adapter withholds all references in the block and reports unknown
+bindings only when it encountered a possible binder tag. Reset imports
+and bindings for every file.
+
+### Graph projections
 
 `ClassCouplings` carries each class's outgoing occurrences, incoming occurrences,
 Ce and Ca in one canonical-key row. The graph builds that row from the supplied
 views without changing occurrence order, duplicates or precomputed degrees.
 `NamespaceCouplings` remains the sole holder of namespace coupling scopes;
-the ordered ordinary stream stays with `DependencyGraph`.
+`Projection/OrdinaryGraph` holds the ordered ordinary stream.
 `LogicalGraphInventory` carries the independently supplied logical class universe
 and namespace regions. `DeclarationEvidence` carries exact named declaration
 facts and ordered declaration occurrences. Each view preserves its supplied
 keys, duplicates and encounter order, including through cloning and serialization;
 none derives inventory membership from coupling degrees.
 
-### The coupling view and the declaration view
+`getAllDependencies()`, `getOrdinaryClasses()` and `getOrdinaryNamespaces()`
+include documented types for policy and export. `getCycleDependencies()`
+indexes outgoing occurrences for class cycles before relation filtering.
+The per-class coupling lists, degrees, `getAllClasses()`, `getAllNamespaces()`
+and namespace rollups use native evidence only.
+
+### Built-in targets and declaration evidence
 
 The builder leaves every edge whose target is a class PHP itself declares out
-of the coupling view — `getAllDependencies()`, the per-class dependency lists,
+of the coupling view — the per-class dependency lists,
 `getAllClasses()`, Ce/Ca and both namespace scopes — because coupling to the
 standard library is not architectural risk. An `extends` edge is kept in
 `getAllDependencies()` (and its target in `getAllClasses()`), because NOC

@@ -18,7 +18,7 @@ use Qualimetrix\Reporting\Formatter\Ansi\AnsiColor;
  *
  * Under a `--namespace`/`--class` selection the report's findings are the
  * selection alone, already narrowed by the presenter; what it left out is
- * {@see Report::$outOfScope}. The line then speaks about the scope, names the
+ * {@see Report::$selection}. The line then speaks about the scope, names the
  * findings outside it, and takes its colour from the whole run, because those
  * are what decide the exit code.
  */
@@ -34,7 +34,7 @@ final class FindingSummaryRenderer
     public function render(Report $report, FormatterContext $context, AnsiColor $color, array &$lines): void
     {
         $findings = $report->findings;
-        $outOfScope = $report->outOfScope;
+        $outOfScope = $report->selection->outOfScope;
         $counts = $this->countSeverities($findings);
         $runCounts = $this->withOutOfScope($counts, $outOfScope);
 

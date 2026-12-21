@@ -57,6 +57,36 @@ final class IgnoreRelationsCheckTest extends TestCase
     }
 
     #[Test]
+    public function itJudgesDocumentedSitesSeparatelyInYamlAndCommandLineFilters(): void
+    {
+        file_put_contents($this->fixture . '/src/a.php', <<<'PHP'
+            <?php
+            namespace App;
+            final class A {
+                /** @return B */
+                public function b(): B { return new B(); }
+            }
+            final class B {
+                /** @return array{A, A, External} */
+                public function items(): array { return []; }
+            }
+            PHP);
+
+        [$exit, $all] = $this->check();
+        self::assertSame(2, $exit);
+        self::assertSame(['Circular dependency (2 classes): A → B → A. architecture.cycle-edge: 4 identities, 5 sites.'], self::cycleMessages($all));
+        [$exit, $onlyDocs] = $this->check("rules:\n  architecture.circular-dependency:\n    ignore_relations: [type_reference, new]\n");
+        self::assertSame(2, $exit);
+        self::assertSame(['Circular dependency (2 classes): A → B → A. architecture.cycle-edge: 2 identities, 3 sites.'], self::cycleMessages($onlyDocs));
+        [$exit, $native] = $this->check("rules:\n  architecture.circular-dependency:\n    ignore_relations: [docblock]\n");
+        self::assertSame(0, $exit);
+        self::assertSame([], self::cycleMessages($native));
+        [$exit, $none] = $this->check(null, ['--rule-opt' => ['architecture.circular-dependency:ignore-relations=[docblock,type_reference,new]']]);
+        self::assertSame(0, $exit);
+        self::assertSame([], self::cycleMessages($none));
+    }
+
+    #[Test]
     public function itReportsTheAttributeMappedCycleWithoutTheOption(): void
     {
         [$exit, $report] = $this->check();

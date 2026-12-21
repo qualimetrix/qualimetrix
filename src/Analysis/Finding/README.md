@@ -10,7 +10,7 @@ Finding/
 │   ├── Channel/          # channel identity, declaration, publication and presentation
 │   │   ├── AcceptedLevel.php
 │   │   ├── ChannelDeclaration.php
-│   │   ├── ChannelPurpose.php # Independent finding, aggregate site or configuration error
+│   │   ├── ChannelPurpose.php # Independent finding, aggregate site, change event or configuration error
 │   │   ├── ChannelDeclarationRegistryInterface.php
 │   │   ├── ChannelIdentityInterface.php
 │   │   ├── ChannelPresentation.php
@@ -98,6 +98,7 @@ Finding/
 ├── Exclusion/            # Private namespace and path exclusion stores, plus the one reader of a producer's configured suppression options
 ├── Rule/                 # Executable producer and channel implementations
 │   ├── AbstractRule.php # exact named rule-authoring extension; metadata readers use RuleDefinitionInterface
+│   ├── RulePopulationAdmission.php # protected runtime admission for subjects, occurrences and declaration rosters
 │   ├── RulePopulationDeclarations.php # stateless protected population vocabulary
 │   └── Override/
 │       └── NonNegativeOverrideThresholds.php # shared numeric judgement and spelling
@@ -367,9 +368,10 @@ both signs for a boundary on a user-written computed-metric formula. The range
 lives on the form, so the key walk and the `threshold` shorthand unfolding ask
 one question, and a value out of range is refused with the value itself
 (`got -1`). A hierarchical rule does not restate its level slots
-here: `RuleOptionKeySet::withLevelSlots()` takes them from
-`levelOptionsClasses()`, which stays the single source of a slot's existence
-and form.
+here: both `RuleOptionKeySet::withLevelSlots()` and
+`RuleOptionDeclarations::withLevelSlots()` take the list of keys from
+`levelOptionsClasses()`. `RuleOptionSurface` retains the full class map
+for interpreting each slot's form.
 
 `RuleOptionShape` holds immutable recursive declaration data and preserves the
 authoring DSL. Private `OptionForms` interpreters own matching, wording and
@@ -515,6 +517,13 @@ and a primary project magnitude declared by the same rule. A site has its
 own count ceiling and no additional remediation minutes. It always reads
 run evidence and never uses the aggregate's warning threshold.
 
+`ChannelDeclaration::changeEvent()` declares a selectable class occurrence
+based on run evidence, without a metric, direction or warning boundary.
+`isChangeEvent()` distinguishes it from aggregate sites and configuration
+errors. Its producer must declare its own `REMEDIATION_MINUTES = 0`, emit
+only that primary channel and have no validator channels or threshold
+overrides. Ordinary rules still require a positive estimate.
+
 `LevelGatedOptionsInterface` identifies the boolean option and effective
 state controlling all channels of a producer at one level. A null result
 leaves the level active. `OptionActivityResolution` retains the last
@@ -656,6 +665,9 @@ its compact summary through `JudgedPopulation::fromSummary()` once and retains
 that same partition for repeat freezing.
 
 One immutable partition belongs to a whole execution or hosted audit call.
+`JudgedPopulation::channelsWithDataGaps()` checks the requested channels
+across frozen partitions without rebuilding the grouped report. A population
+boundary alone leaves the channel out of the result.
 Repeat adoption of that partition is idempotent; independent calls add.
 `PopulationTrace` retains no healthy identity or metric input roster. Abstentions
 carry producer, channel, level, failed gate, reason, unit and count, with sorted
@@ -727,9 +739,11 @@ publication order.
 ## Rule declaration and execution boundaries
 
 `Rule/RulePopulationDeclarations` supplies the protected eligibility-declaration
-vocabulary used by executable rules through `Rule/AbstractRule`. AbstractRule
-retains option validation, finding construction and runtime admission; the
-static declaration vocabulary has no execution state. Cross-owner metadata
+vocabulary used by executable rules through `Rule/AbstractRule`.
+`Rule/RulePopulationAdmission` supplies the protected runtime methods that
+submit lazy inputs to `AnalysisContext::admit()`. Both traits are stateless.
+`AbstractRule` retains the population channel, option validation and finding
+construction. Cross-owner metadata
 readers continue to depend only on `RuleDefinitionInterface`.
 
 `Contract/Rule/OptionLanguage/ThresholdPair` owns resolved numeric-band values,

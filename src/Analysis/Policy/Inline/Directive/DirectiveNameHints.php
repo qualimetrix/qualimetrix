@@ -77,12 +77,12 @@ final readonly class DirectiveNameHints
                 return self::listOrNothing($this->nearestChannels($name));
             }
 
-            return DirectiveChannelBan::covers($name)
+            return $this->addressable([$name]) === []
                 ? \sprintf('"%s" has no channels below it, and no directive may address it either.', $name)
                 : \sprintf('"%s" has no channels below it; write "%s" to address it.', $name, $name);
         }
 
-        $ownedByRule = self::addressable($this->channelsOf($name));
+        $ownedByRule = $this->addressable($this->channelsOf($name));
         if ($ownedByRule !== []) {
             return \sprintf(
                 '"%s" names a rule, not a channel. Its addressable channels are: %s.',
@@ -109,7 +109,7 @@ final readonly class DirectiveNameHints
     public function forRuleName(string $name): string
     {
         $producer = $this->universe->producerOf($name);
-        if ($producer !== null) {
+        if ($producer !== null && $this->universe->declarationFor(new FindingChannel($name))?->isChangeEvent() !== true) {
             return \sprintf('"%s" is a channel of rule "%s" — a threshold addresses the rule.', $name, $producer);
         }
 
@@ -122,7 +122,20 @@ final readonly class DirectiveNameHints
             );
         }
 
-        return self::listOrNothing(self::nearest($name, $this->universe->ruleNames()));
+        return self::listOrNothing(self::nearest($name, $this->ruleCandidates()));
+    }
+
+    /** @return list<string> */
+    private function ruleCandidates(): array
+    {
+        $excluded = [];
+        foreach ($this->universe->staticDeclarations() as $code => $declaration) {
+            if ($declaration->isChangeEvent()) {
+                $excluded[] = $this->universe->producerOf($code);
+            }
+        }
+
+        return array_values(array_diff($this->universe->ruleNames(), $excluded));
     }
 
     /**
@@ -208,7 +221,7 @@ final readonly class DirectiveNameHints
      */
     private function nearestChannels(string $name): array
     {
-        $near = self::nearest($name, self::addressable(array_map(
+        $near = self::nearest($name, $this->addressable(array_map(
             static fn(FindingChannel $channel): string => $channel->code,
             $this->universe->channels(),
         )));
@@ -217,8 +230,8 @@ final readonly class DirectiveNameHints
             return $near;
         }
 
-        foreach (self::nearest($name, $this->universe->ruleNames()) as $ruleName) {
-            $near = [...$near, ...self::addressable($this->channelsOf($ruleName))];
+        foreach (self::nearest($name, $this->ruleCandidates()) as $ruleName) {
+            $near = [...$near, ...$this->addressable($this->channelsOf($ruleName))];
         }
 
         return \array_slice($near, 0, self::SUGGESTION_LIMIT);
@@ -235,11 +248,12 @@ final readonly class DirectiveNameHints
      *
      * @return list<string>
      */
-    private static function addressable(array $codes): array
+    private function addressable(array $codes): array
     {
         return array_values(array_filter(
             $codes,
-            static fn(string $code): bool => !DirectiveChannelBan::covers($code),
+            fn(string $code): bool => !DirectiveChannelBan::covers($code)
+                && $this->universe->declarationFor(new FindingChannel($code))?->isChangeEvent() !== true,
         ));
     }
 

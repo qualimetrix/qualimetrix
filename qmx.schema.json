@@ -392,7 +392,7 @@
                             ]
                         },
                         "ignore-relations": {
-                            "$ref": "#/definitions/570ca24ecf9d"
+                            "$ref": "#/definitions/3d39ed9a4201"
                         },
                         "max-cycle-size": {
                             "type": [
@@ -431,7 +431,7 @@
                             ]
                         },
                         "^(?:ignore_relations|ignoreRelations)$": {
-                            "$ref": "#/definitions/570ca24ecf9d"
+                            "$ref": "#/definitions/3d39ed9a4201"
                         },
                         "^(?:max_cycle_size|maxCycleSize)$": {
                             "type": [
@@ -560,6 +560,78 @@
                         "^(?:unreachable_layer_severity|unreachable-layer-severity|unreachableLayerSeverity)$": {
                             "description": "Option \"unreachable_layer_severity\" for rule \"architecture.layer-violation\" no longer exists. The channel it configured reports a configuration error, which always fails the run regardless of \"fail_on\" and can never be accepted by a baseline, so its severity was not a behaviour setting. Remove the key; to decline the coverage diagnostic itself, set \"coverage: ignore\" in the architecture section.",
                             "not": {}
+                        },
+                        "^(?:exclude_namespace_channels|exclude-namespace-channels|excludeNamespaceChannels)$": {
+                            "description": "The \"exclude-namespace-channels\" option was retired. To suppress findings the analysis already produces, use \"suppress-namespace-channels\". To exclude files from analysis entirely (the finding is never produced), use the \"exclude\" option instead — it is a different mechanism, not a renamed one.",
+                            "not": {}
+                        },
+                        "^(?:exclude_namespaces|exclude-namespaces|excludeNamespaces)$": {
+                            "description": "The \"exclude-namespaces\" option was retired. To suppress findings the analysis already produces, use \"suppress-namespaces\". To exclude files from analysis entirely (the finding is never produced), use the \"exclude\" option instead — it is a different mechanism, not a renamed one.",
+                            "not": {}
+                        },
+                        "^(?:exclude_paths|exclude-paths|excludePaths)$": {
+                            "description": "The \"exclude-paths\" option was retired. To suppress findings the analysis already produces, use \"suppress-paths\". To exclude files from analysis entirely (the finding is never produced), use the \"exclude\" option instead — it is a different mechanism, not a renamed one.",
+                            "not": {}
+                        },
+                        "^<<$": true
+                    },
+                    "additionalProperties": false
+                },
+                "architecture.membership-change": {
+                    "description": "Reports changes in layer membership per view for paired declarations in a Git comparison.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/5c92450cf490"
+                        }
+                    ]
+                },
+                "architecture.new-declaration": {
+                    "description": "Reports each new class-like declaration in a Git comparison with its membership in every view.",
+                    "type": [
+                        "object",
+                        "boolean",
+                        "array",
+                        "null"
+                    ],
+                    "maxItems": 0,
+                    "properties": {
+                        "report-new": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "enabled": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "suppress-namespace-channels": {
+                            "$ref": "#/definitions/d363cd54a18a"
+                        },
+                        "suppress-namespaces": {
+                            "$ref": "#/definitions/d78a16cb78ae"
+                        },
+                        "suppress-paths": {
+                            "$ref": "#/definitions/d78a16cb78ae"
+                        }
+                    },
+                    "patternProperties": {
+                        "^(?:report_new|reportNew)$": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        },
+                        "^(?:suppress_namespace_channels|suppressNamespaceChannels)$": {
+                            "$ref": "#/definitions/d363cd54a18a"
+                        },
+                        "^(?:suppress_namespaces|suppressNamespaces)$": {
+                            "$ref": "#/definitions/d78a16cb78ae"
+                        },
+                        "^(?:suppress_paths|suppressPaths)$": {
+                            "$ref": "#/definitions/d78a16cb78ae"
                         },
                         "^(?:exclude_namespace_channels|exclude-namespace-channels|excludeNamespaceChannels)$": {
                             "description": "The \"exclude-namespace-channels\" option was retired. To suppress findings the analysis already produces, use \"suppress-namespace-channels\". To exclude files from analysis entirely (the finding is never produced), use the \"exclude\" option instead — it is a different mechanism, not a renamed one.",
@@ -4722,6 +4794,64 @@
             },
             "additionalProperties": false
         },
+        "3d39ed9a4201": {
+            "type": [
+                "array",
+                "object",
+                "null"
+            ],
+            "items": {
+                "type": "string",
+                "enum": [
+                    "attribute",
+                    "attribute_argument",
+                    "catch",
+                    "class_const_fetch",
+                    "constant_type",
+                    "docblock",
+                    "extends",
+                    "implements",
+                    "inheritance",
+                    "instanceof",
+                    "new",
+                    "property_type",
+                    "runtime_check",
+                    "static_access",
+                    "static_call",
+                    "static_property_fetch",
+                    "trait_use",
+                    "type_hint",
+                    "type_reference"
+                ]
+            },
+            "patternProperties": {
+                "^(?:0|-?[1-9][0-9]*)$": {
+                    "type": "string",
+                    "enum": [
+                        "attribute",
+                        "attribute_argument",
+                        "catch",
+                        "class_const_fetch",
+                        "constant_type",
+                        "docblock",
+                        "extends",
+                        "implements",
+                        "inheritance",
+                        "instanceof",
+                        "new",
+                        "property_type",
+                        "runtime_check",
+                        "static_access",
+                        "static_call",
+                        "static_property_fetch",
+                        "trait_use",
+                        "type_hint",
+                        "type_reference"
+                    ]
+                }
+            },
+            "additionalProperties": false
+        },
         "4a49705c4f27": {
             "type": [
                 "object",
@@ -4815,62 +4945,6 @@
                     "description": "The form of this value is judged by its owner."
                 },
                 "^<<$": true
-            },
-            "additionalProperties": false
-        },
-        "570ca24ecf9d": {
-            "type": [
-                "array",
-                "object",
-                "null"
-            ],
-            "items": {
-                "type": "string",
-                "enum": [
-                    "attribute",
-                    "attribute_argument",
-                    "catch",
-                    "class_const_fetch",
-                    "constant_type",
-                    "extends",
-                    "implements",
-                    "inheritance",
-                    "instanceof",
-                    "new",
-                    "property_type",
-                    "runtime_check",
-                    "static_access",
-                    "static_call",
-                    "static_property_fetch",
-                    "trait_use",
-                    "type_hint",
-                    "type_reference"
-                ]
-            },
-            "patternProperties": {
-                "^(?:0|-?[1-9][0-9]*)$": {
-                    "type": "string",
-                    "enum": [
-                        "attribute",
-                        "attribute_argument",
-                        "catch",
-                        "class_const_fetch",
-                        "constant_type",
-                        "extends",
-                        "implements",
-                        "inheritance",
-                        "instanceof",
-                        "new",
-                        "property_type",
-                        "runtime_check",
-                        "static_access",
-                        "static_call",
-                        "static_property_fetch",
-                        "trait_use",
-                        "type_hint",
-                        "type_reference"
-                    ]
-                }
             },
             "additionalProperties": false
         },

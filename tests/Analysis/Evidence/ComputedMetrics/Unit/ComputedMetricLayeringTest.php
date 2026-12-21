@@ -497,28 +497,50 @@ final class ComputedMetricLayeringTest extends TestCase
         self::assertSame(['exclude_health', '0'], $refusal->position()?->segments);
     }
 
-    /** @return iterable<string, array{array<string, mixed>, array<string, mixed>, list<string>}> */
+    #[Test]
+    public function itRefusesOverallSyntaxBeforeApplyingExclusions(): void
+    {
+        $excluder = new RecordingHealthFormulaExcluder();
+        try {
+            $this->configure([
+                self::preset(['computed_metrics' => ['health.overall' => ['formulas' => ['project' => '1 +']]]]),
+                self::file(['exclude_health' => ['typing']]),
+            ], $excluder);
+            self::fail('Expected an invalid overall formula refusal.');
+        } catch (ConfigurationRefusal $refusal) {
+            self::assertSame([], $excluder->excluded);
+            self::assertSame(['preset "strict"'], self::described($refusal));
+            self::assertSame(['computed_metrics', 'health.overall', 'formulas', 'project'], $refusal->position()?->segments);
+            self::assertSame(
+                'Invalid formula syntax for computed metric "health.overall" at level "project": '
+                . 'Unexpected token "end of expression" of value "" around position 4 for expression `1 +`. (formula: 1 +)',
+                $refusal->summary(),
+            );
+        }
+    }
+
+    /** @return iterable<string, array{array<string, mixed>, array<string, mixed>, list<string>, string}> */
     public static function provideUnrenormalizableOverallFormulas(): iterable
     {
         $formula = 'min(m["health.complexity"] ?? 75, 100)';
         yield 'generic before exclusion' => [
             ['computed_metrics' => ['health.overall' => ['formula' => $formula]]],
-            ['exclude_health' => ['typing']], ['exclude_health', '0'],
+            ['exclude_health' => ['typing']], ['exclude_health', '0'], 'class',
         ];
         yield 'exclusion before generic' => [
             ['exclude_health' => ['typing']],
             ['computed_metrics' => ['health.overall' => ['formula' => $formula]]],
-            ['computed_metrics', 'health.overall', 'formula'],
+            ['computed_metrics', 'health.overall', 'formula'], 'class',
         ];
         yield 'exclusion before namespace refinement' => [
             ['exclude_health' => ['typing']],
             ['computed_metrics' => ['health.overall' => ['levels' => ['project'], 'formulas' => ['namespace' => $formula]]]],
-            ['computed_metrics', 'health.overall', 'formulas', 'namespace'],
+            ['computed_metrics', 'health.overall', 'formulas', 'namespace'], 'namespace',
         ];
         yield 'exclusion before project refinement' => [
             ['exclude_health' => ['typing']],
             ['computed_metrics' => ['health.overall' => ['levels' => ['project'], 'formulas' => ['project' => $formula]]]],
-            ['computed_metrics', 'health.overall', 'formulas', 'project'],
+            ['computed_metrics', 'health.overall', 'formulas', 'project'], 'project',
         ];
     }
 
@@ -529,14 +551,21 @@ final class ComputedMetricLayeringTest extends TestCase
      */
     #[Test]
     #[DataProvider('provideUnrenormalizableOverallFormulas')]
-    public function itNamesEveryLayerBehindAnOverallFormulaThatCannotBeRenormalized(array $preset, array $file, array $position): void
+    public function itNamesEveryLayerBehindAnOverallFormulaThatCannotBeRenormalized(array $preset, array $file, array $position, string $level): void
     {
         $refusal = $this->refusal(
             self::preset($preset),
             self::file($file),
         );
 
-        self::assertStringContainsString('Cannot auto-renormalize "health.overall"', $refusal->summary());
+        self::assertSame(
+            'Cannot auto-renormalize "health.overall" at level "' . $level . '" after excluding '
+            . 'health dimensions: the custom formula does not match the canonical '
+            . 'ordered weighted_mean shape `weighted_mean(m["health.dimension"], weight, ...)`. '
+            . 'Either rewrite the custom formula to reference disabled dimensions '
+            . 'through weighted_mean, or remove the exclusion. Formula: min(m["health.complexity"] ?? 75, 100)',
+            $refusal->summary(),
+        );
         self::assertSame(['preset "strict"', 'configuration file "/p/qmx.yaml"'], self::described($refusal));
         self::assertSame($position, $refusal->position()?->segments);
     }

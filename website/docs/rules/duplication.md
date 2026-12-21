@@ -237,7 +237,9 @@ bin/qmx check src/ --disable-rule=duplication.clone
 ```
 
 !!! note "Memory and incomplete inspection"
-    If the detector exhausts PHP memory, it emits a short stderr hint with the failure site and the current `memory_limit`, recommends `--memory-limit` or `memory_limit` in `qmx.yaml`, and exits with code 4. A fatal OOM can interrupt report delivery, so valid or complete JSON is not promised. A late false read also clears partial Duplication output and makes the run incomplete with exit 4; an empty result from that run does not mean there are no copies.
+    If the detector exhausts PHP memory, it emits a short stderr hint with the failure site and the current `memory_limit`, recommends `--memory-limit` or `memory_limit` in `qmx.yaml`, and exits with code 4. A fatal OOM can interrupt report delivery, so valid or complete JSON is not promised.
+
+    If a read fails or the detector reads different bytes for the same file between passes, it discards all clone results and reports incomplete analysis (exit 4). Baseline writes are refused. Rerun after edits finish.
 
 ## Valid window and explicit disabling
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Reporting\Publication;
 
 use JsonException;
+use JsonSerializable;
 use Qualimetrix\Core\SourceText\SourceBytes;
 
 /**
@@ -111,6 +112,10 @@ final class PublishedUtf8
     {
         if (\is_string($value)) {
             return self::repair($value, $repairs);
+        }
+
+        if ($value instanceof JsonSerializable) {
+            return self::repairTree($value->jsonSerialize(), $repairs);
         }
 
         if (\is_object($value)) {

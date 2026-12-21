@@ -41,9 +41,18 @@ final class CheckstyleFormatter implements FormatterInterface
         $repairs = 0;
         $this->writeFiles($xml, $report, $context, $repairs);
 
-        if ($report->coverage !== null && !$report->coverage->isComplete()) {
+        if ($report->coverage !== null && !$report->coverage->executionComplete) {
             $xml->startElement('file');
             $xml->writeAttribute('name', '[analysis]');
+            $movement = $report->coverage->incompleteMovementNote();
+            if ($movement !== null) {
+                $xml->startElement('error');
+                $xml->writeAttribute('line', '1');
+                $xml->writeAttribute('severity', 'error');
+                self::attribute($xml, 'message', $movement, $repairs);
+                $xml->writeAttribute('source', 'qmx.movement.incomplete');
+                $xml->endElement();
+            }
             foreach ($report->coverage->failures as $failure) {
                 $xml->startElement('error');
                 $xml->writeAttribute('line', '1');

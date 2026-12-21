@@ -44,9 +44,11 @@ final readonly class CurrentBoundaryMeasurement
         $outcome = $this->ceilingVerdict($baseline, $measuredFindings, $declarations, $coverage);
         $evidence = [];
         foreach ($identities as $identity) {
+            $declaration = $declarations->declarationFor($identity->channel);
+            $source = self::baselineSourceFor($identity, $baseline, $outcome, $declaration);
             $evidence[] = [
-                $this->currentMeasurement($identity, $baseline, $groups[$identity->key()] ?? [], $declarations, $coverage, $outcome),
-                self::baselineSourceFor($identity, $baseline, $outcome),
+                $this->currentMeasurement($identity, $groups[$identity->key()] ?? [], $declaration, $declarations, $coverage, $source),
+                $source,
             ];
         }
 
@@ -75,13 +77,19 @@ final readonly class CurrentBoundaryMeasurement
         return (new BaselineCeilingStage($baseline, $declarations, $coverage, $this->ruleCoverage->classify($identities)))->judgeAll($measuredFindings);
     }
 
-    private static function baselineSourceFor(BaselineIdentity $identity, ?Baseline $baseline, ?CeilingOutcome $outcome): ?EffectiveBoundaryBaselineSource
+    private static function baselineSourceFor(BaselineIdentity $identity, ?Baseline $baseline, ?CeilingOutcome $outcome, ?ChannelDeclaration $declaration): ?EffectiveBoundaryBaselineSource
     {
-        $entry = $baseline?->findByIdentity($identity);
-        if ($entry !== null) {
-            return EffectiveBoundaryBaselineSource::applicable($entry, $outcome?->statusFor($identity), $outcome?->reasonFor($identity));
+        if ($baseline === null || $outcome === null) {
+            return null;
         }
-        $inert = $baseline?->findInertByIdentity($identity);
+        $entry = $baseline->findByIdentity($identity);
+        if ($entry === null) {
+            $inert = $baseline->findInertByIdentity($identity);
+        } elseif ($declaration?->isChangeEvent() === true) {
+            $inert = array_find($outcome->inertEntries, static fn($candidate): bool => $candidate->identity?->equals($identity) === true);
+        } else {
+            return EffectiveBoundaryBaselineSource::applicable($entry, $outcome->statusFor($identity), $outcome->reasonFor($identity));
+        }
 
         return $inert !== null ? EffectiveBoundaryBaselineSource::inert($inert) : null;
     }
@@ -89,13 +97,12 @@ final readonly class CurrentBoundaryMeasurement
     /** @param list<Finding> $group */
     private function currentMeasurement(
         BaselineIdentity $identity,
-        ?Baseline $baseline,
         array $group,
+        ?ChannelDeclaration $declaration,
         ChannelDeclarationRegistryInterface $declarations,
         RunCoverage $coverage,
-        ?CeilingOutcome $outcome,
+        ?EffectiveBoundaryBaselineSource $source,
     ): CurrentMeasurement {
-        $declaration = $declarations->declarationFor($identity->channel);
         $level = MetricSubject::levelOfCanonical($identity->subjectKey);
         if ($declaration !== null && !\in_array($level, $declaration->levels, true)) {
             return new CurrentMeasurement(
@@ -110,8 +117,8 @@ final readonly class CurrentBoundaryMeasurement
         }
         $shape = self::shapeOf($declaration);
         $measurement = self::groupMeasurement($group, $declaration);
-        if ($baseline?->findByIdentity($identity) !== null) {
-            [$state, $reason] = self::knownState($identity, $group, $outcome);
+        if ($source?->accepted !== null) {
+            [$state, $reason] = self::knownState($group, $source);
         } else {
             [$state, $reason] = $this->unrecordedState($identity, $group, $declaration, $declarations, $coverage, $measurement);
         }
@@ -132,6 +139,11 @@ final readonly class CurrentBoundaryMeasurement
         RunCoverage $coverage,
         ?GroupMeasurement $measurement,
     ): array {
+        if ($declaration?->isChangeEvent() === true) {
+            return $group === []
+                ? [CurrentMeasurement::NOT_MEASURED, 'change-event-channel']
+                : [CurrentMeasurement::REPORTED, null];
+        }
         [$state, $reason] = $this->currentState($identity, $group, $declaration, $declarations, $coverage);
         if ($measurement !== null && !$measurement->complete() && $state === CurrentMeasurement::REPORTED) {
             return [CurrentMeasurement::NOT_COMPARED, 'magnitude-unavailable'];
@@ -164,9 +176,9 @@ final readonly class CurrentBoundaryMeasurement
      *
      * @return array{string, ?string}
      */
-    private static function knownState(BaselineIdentity $identity, array $group, ?CeilingOutcome $outcome): array
+    private static function knownState(array $group, EffectiveBoundaryBaselineSource $source): array
     {
-        $status = $outcome?->statusFor($identity) ?? throw new LogicException('An explained entry requires its ceiling verdict.');
+        $status = $source->verdict ?? throw new LogicException('An explained entry requires its ceiling verdict.');
         $states = [
             'stale' => CurrentMeasurement::NOTHING_REPORTED,
             'unmeasured' => CurrentMeasurement::NOT_MEASURED,
@@ -176,7 +188,7 @@ final readonly class CurrentBoundaryMeasurement
             ? ($group === [] ? CurrentMeasurement::OUTSIDE_COVERAGE : CurrentMeasurement::NOT_COMPARED)
             : ($states[$status] ?? CurrentMeasurement::REPORTED);
 
-        return [$state, $outcome->reasonFor($identity)];
+        return [$state, $source->reason];
     }
 
     /**

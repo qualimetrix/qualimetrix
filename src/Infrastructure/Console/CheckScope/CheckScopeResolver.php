@@ -6,9 +6,11 @@ namespace Qualimetrix\Infrastructure\Console\CheckScope;
 
 use Qualimetrix\Analysis\Configuration\Contract\ConfigurationDocument;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
+use Qualimetrix\Infrastructure\Console\CheckScope\Movement\MovementDemand;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisInputPathValidator;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
+use Qualimetrix\Infrastructure\Git\GitReportOptions;
 use Qualimetrix\Infrastructure\Git\GitScopeResolver;
 
 use Qualimetrix\Reporting\FindingProjection\Contract\ConfiguredFindingExclusions;
@@ -24,12 +26,24 @@ final readonly class CheckScopeResolver
         private AnalysisInputPathValidator $pathValidator,
         private FindingProjectionOptionsResolver $projectionOptionsResolver,
         private ErrorStream $errorStream,
+        private MovementDemand $movement,
     ) {}
 
-    public function resolve(InputInterface $input, RunConfiguration $configuration, ConfigurationDocument $document, OutputInterface $output, ConfiguredFindingExclusions $exclusions): ResolvedCheckScope
+    public function resolve(InputInterface $input, RunConfiguration $configuration, ConfigurationDocument $document, OutputInterface $output, ConfiguredFindingExclusions $exclusions, ?string $format = null): ResolvedCheckScope
     {
-        $scope = $this->gitScopeResolver->resolve(CommandLineSpelling::option($input, 'report'), $configuration);
-        $measurement = $scope->reportScope === null ? $configuration->projectScope : ($configuration->projectScope)->narrowTo($scope->paths);
+        $report = CommandLineSpelling::option($input, 'report');
+        $selection = $report === null || $report === '' ? null : $this->movement->selection();
+        $scope = $this->gitScopeResolver->resolve(
+            $report,
+            $configuration,
+            new GitReportOptions(
+                includeParentNamespaces: !(bool) $input->getOption('report-strict'),
+                movement: $selection !== null,
+                lines: \in_array($format, ['summary', 'text', 'json'], true),
+            ),
+            $selection,
+        );
+        $measurement = $scope->request === null ? $configuration->projectScope : ($configuration->projectScope)->narrowTo($scope->paths);
         $warnings = $this->scopeWarningChecker->describe($measurement->uncoveredRoots, $measurement->universe->prunedTargets);
         $this->pathValidator->validate(
             $scope->paths,

@@ -17,9 +17,10 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyVisitor;
 use Qualimetrix\Analysis\Evidence\Maintainability\MaintainabilityIndexCollector;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\OptionForms\RuleOptionDocumentForms;
 use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerComposition;
+use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerSettings;
 use Qualimetrix\Infrastructure\Parallel\FileProcessingTask;
 use Qualimetrix\Infrastructure\Parallel\FileProcessingTaskFactory;
-use Qualimetrix\Infrastructure\Parallel\WorkerComposition;
 use ReflectionProperty;
 use stdClass;
 
@@ -73,8 +74,8 @@ final class FileProcessingTaskFactoryTest extends TestCase
         $first = $factory->create(AbsolutePath::fromString('/project/First.php'), AbsolutePath::fromString('/project'), null);
         $second = $factory->create(AbsolutePath::fromString('/project/Second.php'), AbsolutePath::fromString('/project'), null);
 
-        self::assertSame(['first'], $this->property($first, 'lcomConfiguration')->excludedMethods);
-        self::assertSame(['second'], $this->property($second, 'lcomConfiguration')->excludedMethods);
+        self::assertSame(['first'], $this->settings($first)->lcomConfiguration->excludedMethods);
+        self::assertSame(['second'], $this->settings($second)->lcomConfiguration->excludedMethods);
     }
 
     #[Test]
@@ -122,9 +123,14 @@ final class FileProcessingTaskFactoryTest extends TestCase
 
     private function composition(FileProcessingTask $task): WorkerComposition
     {
-        $composition = $this->property($task, 'composition');
-        self::assertInstanceOf(WorkerComposition::class, $composition);
+        return $this->settings($task)->composition;
+    }
 
-        return $composition;
+    private function settings(FileProcessingTask $task): WorkerSettings
+    {
+        $settings = $this->property($task, 'settings');
+        self::assertInstanceOf(WorkerSettings::class, $settings);
+
+        return $settings;
     }
 }

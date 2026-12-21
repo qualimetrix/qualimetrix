@@ -17,6 +17,7 @@ use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeState;
 use Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles;
 use Qualimetrix\Analysis\Run\Discovery\ScopeFacts;
+use Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Pattern\NamespacePattern;
@@ -135,7 +136,7 @@ final class ProjectScopeCoverageTest extends TestCase
             (new ComposerManifestReader())->read($root)->state,
         );
         $measured = $initial->narrowTo([$source])->withDiscoveredFiles(
-            new DiscoveredProjectFiles([], [], [], [], [], new ScopeFacts([], [], [], false, removedCode: RemovedCodeNamespaces::none()), 0),
+            new DiscoveredProjectFiles([], [], [], [], [], new ScopeFacts([], [], [], false, removedCode: RemovedCodeNamespaces::none()), CandidateSelection::unavailable(0)),
         );
         $valueScope = $measured->valueScopeJudgement();
 
@@ -163,7 +164,7 @@ final class ProjectScopeCoverageTest extends TestCase
         for ($index = 0; $index < 300; ++$index) {
             $missing[] = RelativePath::fromString('src/Other/Class' . $index . '.php');
         }
-        $measured = $measurement->withDiscoveredFiles(new DiscoveredProjectFiles([], [], [], [], [], new ScopeFacts($missing, [], [], false), 0));
+        $measured = $measurement->withDiscoveredFiles(new DiscoveredProjectFiles([], [], [], [], [], new ScopeFacts($missing, [], [], false), CandidateSelection::unavailable(0)));
         self::assertSame(ProjectScopeState::Narrowed, $measured->state());
         self::assertSame(['src'], $measured->uncoveredRoots);
     }

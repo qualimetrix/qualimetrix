@@ -16,10 +16,10 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignments;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ResolvedArchitecturePolicyInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\UnmatchedTypeWarningInterface;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerExpansionStage;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\LayerAssignmentProjection;
+use Qualimetrix\Analysis\Policy\Architecture\Movement\MovementPreparation;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
@@ -30,8 +30,6 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
 
     private ?ViewSet $prepared = null;
 
-    private readonly LayerExpansionStage $expansionStage;
-
     /**
      * @param ExternalSupertypeSourceInterface|null $install The analysed project's Composer install,
      *                                                       read as data through Architecture's own
@@ -39,11 +37,9 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
      */
     public function __construct(
         private readonly ArchitectureConfigurationFactory $factory = new ArchitectureConfigurationFactory(),
-        ?LayerExpansionStage $expansionStage = null,
         private readonly ?ExternalSupertypeSourceInterface $install = null,
-    ) {
-        $this->expansionStage = $expansionStage ?? new LayerExpansionStage();
-    }
+        private readonly MovementPreparation $movement = new MovementPreparation(),
+    ) {}
 
     public function hasDeclaredLayers(): bool
     {
@@ -57,12 +53,12 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
 
     public function replace(ResolvedArchitecturePolicyInterface $policy): void
     {
+        $this->reset();
         if (!$policy instanceof \Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureFactoryResult) {
             throw new LogicException('ArchitecturePolicy accepts only a policy resolved by its Architecture factory.');
         }
 
         $this->configured = $policy->views;
-        $this->prepared = null;
     }
 
     public function prepare(DependencyGraphInterface $graph, iterable $classUniverse): void
@@ -70,42 +66,24 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
         $this->prepareClasses($graph, $classUniverse);
     }
 
-    /** @param iterable<SymbolPath> $classUniverse */
-    private function prepareClasses(DependencyGraphInterface $graph, iterable $classUniverse): ClassSet
+    /**
+     * @param iterable<SymbolPath> $classUniverse
+     *
+     * @return array{ClassSet, ViewSet}
+     */
+    private function prepareClasses(DependencyGraphInterface $graph, iterable $classUniverse): array
     {
-        $this->prepared = null;
-        if ($this->configured === null) {
-            throw new LogicException('ArchitecturePolicy::prepare() requires replace() to have been called.');
+        $this->reset();
+        $configured = $this->configured
+            ?? throw new LogicException('ArchitecturePolicy::prepare() requires replace() to have been called.');
+        $binding = new ViewBinding($configured);
+        [$classes, $views, $provisionalViews] = $binding->bind($graph, $classUniverse, $this->install);
+        if ($this->hasDeclaredLayers()) {
+            $this->movement->acceptHead($graph, $views, $provisionalViews, $binding);
         }
+        $this->prepared = $views;
 
-        $configured = $this->configured;
-
-        // Materialised once, before the binding: the universe is read twice
-        // from here — once as the set of declarations this run analysed, once
-        // as the classes template observation walks — and a generator handed in
-        // by a caller would be empty by the second read.
-        $analysedClasses = \is_array($classUniverse)
-            ? array_values($classUniverse)
-            : iterator_to_array($classUniverse, false);
-
-        // The run's single binding point: every reader of a class context,
-        // template observation included, runs after this line. The universe
-        // goes in with the graph, because a context that knows the graph but
-        // not the universe cannot tell an inheritance chain that ended from one
-        // that was cut at the edge of the analysed set.
-        $contextFactory = new ClassContextFactory();
-        $contextFactory->bindExternalSupertypeSource($this->install);
-        $contextFactory->bindGraph($graph, $analysedClasses);
-        $classes = new ClassSet($analysedClasses, $contextFactory);
-        $expanded = $this->expansionStage->expand($configured->expansionInputs(), $classes, $configured->maxExpandedLayers);
-        $prepared = [];
-        foreach ($configured->all() as $view) {
-            $result = $expanded[$view->name()];
-            $prepared[] = $view->withExpansion($result->expandedLayers, $result->emptyTemplateNames, $contextFactory);
-        }
-        $this->prepared = new ViewSet($prepared, $configured->maxExpandedLayers);
-
-        return $classes;
+        return [$classes, $views];
     }
 
     /**
@@ -119,9 +97,7 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
         SymbolPath $subject,
         bool $policyDisabled,
     ): LayerAssignments {
-        $classes = $this->prepareClasses($graph, $classUniverse);
-        $configuration = $this->prepared
-            ?? throw new LogicException('ArchitecturePolicy::inspect() reached an unprepared policy after prepare() returned.');
+        [$classes, $configuration] = $this->prepareClasses($graph, $classUniverse);
 
         return LayerAssignmentProjection::inspect($configuration, $classes->contextFactory, $classes->classes, $subject, $policyDisabled);
     }
@@ -159,7 +135,7 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
 
     public function reset(): void
     {
+        $this->movement->reset();
         $this->prepared = null;
     }
-
 }

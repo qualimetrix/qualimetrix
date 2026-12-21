@@ -72,7 +72,7 @@ final class NodeProjection
     private function children(NodeSchema $node): array
     {
         $keys = $node->map->keys;
-        $children = array_map(fn(NodeSchema $field): array|PooledNode => $this->node($field, NullAdmission::Admitted), $keys->fields());
+        $children = array_map(fn(NodeSchema $field): array|PooledNode => $this->node($field, NullAdmission::Admitted), $node->fields);
         foreach ($keys->shorthands() as $shorthand) {
             $children[$shorthand->key] = $this->node(ShorthandProjection::valueNode($node, $shorthand), NullAdmission::Admitted);
         }
@@ -121,11 +121,11 @@ final class NodeProjection
     /** @return array<string, mixed> */
     private function openNamedMap(NodeSchema $node, NullAdmission $null): array
     {
-        if ($node->map->namedEntrySchema !== null) {
+        if ($node->namedEntrySchema !== null) {
             throw new LogicException('A named map that derives its entries from names needs a closed vocabulary to be projected.');
         }
 
-        $entry = $node->map->entry ?? throw new LogicException('A named map needs an entry schema.');
+        $entry = $node->entry ?? throw new LogicException('A named map needs an entry schema.');
 
         return array_replace(
             self::object(['object', 'array', ...$null->types()], [], []),
@@ -143,7 +143,7 @@ final class NodeProjection
         sort($listed, \SORT_STRING);
         $entries = [];
         foreach ($listed as $name) {
-            $entry = $node->map->entryForName($name)
+            $entry = $node->entryForName($name)
                 ?? throw new LogicException(\sprintf('The named entry "%s" declares no schema.', $name));
             $entries[$name] = $this->node($entry, NullAdmission::Admitted);
         }
@@ -154,8 +154,11 @@ final class NodeProjection
     /** @return array<string, mixed> */
     private function collection(NodeSchema $node, NullAdmission $null): array
     {
-        $collection = $node->collection ?? throw new LogicException(\sprintf('A %s node needs an element schema.', $node->policy->value));
-        $element = $collection->element;
+        $collection = $node->collection;
+        $element = $node->element;
+        if ($collection === null || $element === null) {
+            throw new LogicException(\sprintf('A %s node needs an element schema.', $node->policy->value));
+        }
         $item = $this->node($element, $element->policy === MergePolicy::PerLayer ? NullAdmission::Admitted : NullAdmission::Refused);
 
         $list = [

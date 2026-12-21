@@ -11,6 +11,16 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 final class NamespaceCouplingBuilder
 {
     /**
+     * @param array<string, SymbolPath> $leafNamespaces
+     *
+     * @return list<SymbolPath>
+     */
+    public function namespaces(array $leafNamespaces): array
+    {
+        return array_values($this->expandNamespaceUniverse($leafNamespaces)[0]);
+    }
+
+    /**
      * @param list<Dependency> $dependencies
      * @param array<string, SymbolPath> $leafNamespaces
      *

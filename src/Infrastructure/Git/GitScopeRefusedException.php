@@ -26,6 +26,17 @@ final class GitScopeRefusedException extends InvalidArgumentException
         parent::__construct($message);
     }
 
+    /** Refer to the index the user can repair after the private copy is gone. */
+    public function withIndexPath(string $copy, string $source): self
+    {
+        return new self(str_replace($copy, $source, $this->getMessage()));
+    }
+
+    public static function indexUnavailable(string $reason): self
+    {
+        return new self('Git scope "HEAD" requires a private copy of the working index. ' . $reason);
+    }
+
     /**
      * A range git would read as more than two endpoints, e.g. `a..b..c`.
      *

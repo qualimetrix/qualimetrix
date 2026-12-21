@@ -482,7 +482,7 @@ final class FileTargetExitRoutingTest extends TestCase
             $preflight,
             $errorStream,
             new RunTargetSession(
-                new \Qualimetrix\Infrastructure\Console\RunTarget\RunTargets(new \Qualimetrix\Infrastructure\Logging\LoggerFactory(), \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register()),
+                new \Qualimetrix\Infrastructure\Console\RunTarget\RunTargets(new \Qualimetrix\Infrastructure\Logging\LoggerFactory(), \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register()),
                 new RefusalPresenter($errorStream),
             ),
         );
@@ -518,7 +518,7 @@ final class FileTargetExitRoutingTest extends TestCase
                 }
             };
             $session = new \Qualimetrix\Infrastructure\Console\RunTarget\RunTargetSession(
-                new \Qualimetrix\Infrastructure\Console\RunTarget\RunTargets($factory, \Qualimetrix\Infrastructure\Console\Refusal\OutOfMemoryHint::register()),
+                new \Qualimetrix\Infrastructure\Console\RunTarget\RunTargets($factory, \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register()),
                 $presenter,
             );
             $command = new \Qualimetrix\Infrastructure\Console\GraphExport\GraphExportCommand(

@@ -158,6 +158,18 @@ final class RuleRemediationMinutesCoverageTest extends TestCase
             'A producer the universe can address has no remediation estimate, so any finding it publishes'
             . ' would end the run instead of being costed.',
         );
+
+        foreach ($universe->ruleNames() as $producer) {
+            $channels = $universe->channelsProducedBy($producer);
+            $event = \count($channels) === 1
+                && $channels[0]->code === $producer
+                && $universe->declarationFor($channels[0])?->isChangeEvent() === true;
+            if ($event) {
+                self::assertSame(0, $minutesByRule[$producer], $producer);
+            } else {
+                self::assertGreaterThan(0, $minutesByRule[$producer], $producer);
+            }
+        }
     }
 
     /**

@@ -38,6 +38,7 @@ use Qualimetrix\Reporting\Contract\Report\ReportHealth;
 use Qualimetrix\Reporting\Coverage\ReportCoverage;
 use Qualimetrix\Reporting\DrillDown\FindingFilter;
 use Qualimetrix\Reporting\DrillDown\OutOfScopeFindings;
+use Qualimetrix\Reporting\FindingProjection\Contract\ChangedSites;
 use Qualimetrix\Reporting\Formatter\Json\JsonFindingSection;
 use Qualimetrix\Reporting\Formatter\Json\JsonFormatter;
 use Qualimetrix\Reporting\Formatter\Json\JsonHealthSection;
@@ -45,6 +46,7 @@ use Qualimetrix\Reporting\Formatter\Json\JsonOffenderSection;
 use Qualimetrix\Reporting\Formatter\Json\JsonSanitizer;
 use Qualimetrix\Reporting\Health\HealthScoreResolver;
 use Qualimetrix\Reporting\ReportBuilder;
+use Qualimetrix\Reporting\ReportSelection;
 use Qualimetrix\Tests\Analysis\Evidence\Prioritization\Support\StubRemediationMinutes;
 use Qualimetrix\Tests\Analysis\Finding\Support\StubChannelDeclarationRegistry;
 
@@ -66,7 +68,9 @@ final class JsonFormatterTest extends TestCase
             new DebtCalculator($remediationTimeRegistry),
             new JsonHealthSection(new HealthScoreResolver($namespaceDrillDown), $sanitizer),
             new JsonOffenderSection($worstClassDrillDown, $findingFilter, $sanitizer),
-            new JsonFindingSection($remediationTimeRegistry, $sanitizer),
+            new JsonFindingSection(
+                new \Qualimetrix\Reporting\FindingPublication\FindingRecord($remediationTimeRegistry, $sanitizer),
+            ),
         );
     }
 
@@ -286,6 +290,58 @@ final class JsonFormatterTest extends TestCase
         foreach ($data['topIssues'] as $issue) {
             self::assertSame($issue['view'], $byOccurrence[$issue['occurrence']]);
         }
+    }
+
+    #[Test]
+    public function itMarksPreciseSitesAfterIndependentViolationAndRankingLimits(): void
+    {
+        $file = RelativePath::fromString('src/Edges.php');
+        $symbol = SymbolPath::forClass('App', 'Edges');
+        $findings = [];
+        $ranked = [];
+        foreach ([9, 10, 11] as $line) {
+            $finding = self::finding(new Location($file, $line, precise: true), $symbol, 'complexity.ccn', 'complexity.ccn', 'Repeated', Severity::Warning);
+            $findings[] = $finding;
+            $ranked[] = new RankedIssue($finding, 20 - $line, null, 5, 3);
+        }
+        $builder = ReportBuilder::create()->addFindings($findings);
+        $health = new ReportHealth(topIssues: $ranked);
+        $report = $builder->build(changedSites: new ChangedSites(['src/Edges.php' => [[10, 11]]]))->withHealth($health);
+        foreach ([[1, 2], [2, 1]] as [$limit, $top]) {
+            $context = new FormatterContext(groupBy: GroupBy::File, detailLimit: $limit, topIssuesLimit: $top);
+            $data = json_decode($this->formatter->format($report, $context)->body, true, flags: \JSON_THROW_ON_ERROR);
+            self::assertSame($data['violations'], $data['violationGroups']['src/Edges.php']['violations']);
+            self::assertSame(3, $data['violationsMeta']['total']);
+            foreach (['violations' => $limit, 'topIssues' => $top] as $section => $count) {
+                self::assertSame(range(9, 8 + $count), array_column($data[$section], 'line'));
+                self::assertArrayNotHasKey('changed', $data[$section][0]);
+                if ($count === 2) {
+                    self::assertTrue($data[$section][1]['changed']);
+                }
+            }
+            $plain = $this->formatter->format($builder->build()->withHealth($health), $context)->body;
+            self::assertStringNotContainsString('"changed"', $plain);
+        }
+    }
+
+    #[Test]
+    public function itRepairsThePublishedRecordInBothFlatAndGroupedOutput(): void
+    {
+        $file = RelativePath::fromString('src/Copy.php');
+        $finding = self::finding(new Location($file, 7), SymbolPath::forFile($file), 'duplication.clone', 'duplication.clone', "Copy\xFF", Severity::Warning);
+        $report = new Report(
+            fileNamespaces: \Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex::fromRepository(null),
+            findings: [$finding],
+            filesAnalyzed: 1,
+            filesSkipped: 0,
+            duration: 0,
+        );
+        $context = new FormatterContext(groupBy: GroupBy::File);
+        $data = json_decode($this->formatter->format($report, $context)->body, true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame(2, $data['invalidUtf8Replaced']);
+        self::assertSame('Copy%FF', $data['violations'][0]['message']);
+        self::assertSame($data['violations'], $data['violationGroups']['src/Copy.php']['violations']);
+        self::assertArrayNotHasKey('report', $data['violations'][0]);
     }
 
     #[Test]
@@ -984,7 +1040,7 @@ final class JsonFormatterTest extends TestCase
             filesAnalyzed: 3,
             filesSkipped: 0,
             duration: 0.1,
-            outOfScope: new OutOfScopeFindings(1, 0, 0),
+            selection: new ReportSelection(outOfScope: new OutOfScopeFindings(1, 0, 0)),
             health: new \Qualimetrix\Reporting\Contract\Report\ReportHealth(debtPer1kLoc: 5.4),
         );
 

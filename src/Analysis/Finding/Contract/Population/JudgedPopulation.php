@@ -49,6 +49,27 @@ final readonly class JudgedPopulation
         return new self($partitions);
     }
 
+    /**
+     * Presence needs neither the combined counts nor the sorted examples.
+     *
+     * @param list<string> $channels
+     *
+     * @return list<string> Distinct affected channels in request order.
+     */
+    public function channelsWithDataGaps(array $channels): array
+    {
+        $requested = array_fill_keys($channels, false);
+        foreach ($this->partitions as $partition) {
+            foreach ($partition['abstentions'] as $absence) {
+                if ($absence->dataGap && isset($requested[$absence->channel->code])) {
+                    $requested[$absence->channel->code] = true;
+                }
+            }
+        }
+
+        return array_map(strval(...), array_keys($requested, true, true));
+    }
+
     /** @return list<RuleAbstention> */
     public function abstentions(): array
     {

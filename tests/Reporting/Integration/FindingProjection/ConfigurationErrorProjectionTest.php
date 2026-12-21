@@ -10,6 +10,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclaration;
+use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclarationRegistryInterface;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelPublication;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
 use Qualimetrix\Analysis\Finding\Contract\Filter\FindingFilterStage;
@@ -17,6 +18,7 @@ use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Finding\Contract\RuleMetadata;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementSelection;
 use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineEntryParser;
 use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineLoader;
 use Qualimetrix\Analysis\Policy\Baseline\EntryBinding\UnusedEntryAudit;
@@ -24,6 +26,8 @@ use Qualimetrix\Analysis\Policy\Baseline\EntryBinding\UnusedEntryRule;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\Suppression;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\SuppressionType;
 use Qualimetrix\Analysis\Policy\Inline\Suppression\SuppressionFilter;
+use Qualimetrix\Analysis\Run\Contract\Movement\BaseSourceInterface;
+use Qualimetrix\Analysis\Run\Contract\Movement\MovementRequest;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Pattern\NamespacePattern;
@@ -259,6 +263,74 @@ final class ConfigurationErrorProjectionTest extends TestCase
         self::assertSame([$ordinary], $result->measuredFindings);
     }
 
+    #[Test]
+    public function itKeepsEventsAndErrorsOutsideMeasurementAndPreservesExclusionOrder(): void
+    {
+        $error = $this->makeConfigurationError();
+        $ordinary = $this->makeOrdinaryFinding();
+        $event = $this->makeFinding('fixture.move', 'fixture.move');
+        $hidden = $this->makeFinding('fixture.hidden', 'fixture.hidden');
+        $this->suppressions = [self::FILE => [
+            new Suppression(rule: 'fixture.*', reason: 'Generated', line: 1, type: SuppressionType::File, position: 0),
+        ]];
+        $git = new GitScopeRequest(
+            'staged',
+            AbsolutePath::fromString('/synthetic'),
+            false,
+            [],
+            movement: new MovementRequest(MovementSelection::Both, self::createStub(BaseSourceInterface::class), []),
+        );
+        $input = [$error, $event, $hidden, $ordinary, $event];
+        $result = $this->project($input, new FindingProjectionOptions(gitScope: $git), expectedLookups: \count($input));
+        self::assertSame([$event, $event, $error], $result->findings);
+        self::assertSame([$ordinary], $result->measuredFindings);
+        self::assertSame([$ordinary], $result->removedBy(FindingFilterStage::GitScope));
+        self::assertSame([$hidden], $result->removedBy(FindingFilterStage::Suppression));
+
+        $result = $this->project($input, new FindingProjectionOptions(
+            exclusions: new ConfiguredFindingExclusions([
+                new PathPattern(SelectorDefinition::fromKindAndValue(SelectorKind::Subtree->value, 'src')),
+            ]),
+            annotationSuppressionDisabled: true,
+            gitScope: $git,
+        ));
+        self::assertSame([$error], $result->findings);
+        self::assertSame([$ordinary, $event, $event, $hidden], $result->removedBy(FindingFilterStage::PathExclusion));
+    }
+
+    #[Test]
+    public function itRefusesEventsWithoutComparisonBeforeExclusions(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Change events require a Git movement comparison.');
+        $this->project([$this->makeFinding('fixture.move', 'fixture.move')], new FindingProjectionOptions(
+            exclusions: new ConfiguredFindingExclusions([
+                new PathPattern(SelectorDefinition::fromKindAndValue(SelectorKind::Subtree->value, 'src')),
+            ]),
+        ));
+    }
+
+    #[Test]
+    public function itMarksOnlyPreciseOrdinaryFindingsInTheVerifiedVersion(): void
+    {
+        $ordinary = $this->makeFinding('code-smell.goto', 'code-smell.goto', true);
+        $error = $this->makeFinding(self::CONFIG_ERROR_CHANNEL, self::CONFIG_ERROR_CHANNEL, true);
+        $options = new FindingProjectionOptions(gitScope: new GitScopeRequest(
+            'staged',
+            AbsolutePath::fromString('/synthetic'),
+            false,
+            [RelativePath::fromString(self::FILE)],
+            [self::FILE => ['version' => 'right', 'lines' => [[1, 3], [6, 6], [10, 11]]]],
+        ));
+        $result = $this->project([$ordinary, $error], $options, [self::FILE => 'right']);
+        $copy = $result->withPopulation($result->population);
+        self::assertTrue($copy->changedSites->contains($ordinary));
+        self::assertFalse($copy->changedSites->contains($error));
+        self::assertFalse($copy->changedSites->contains($this->makeOrdinaryFinding()));
+        $other = $this->project([$ordinary], $options, [self::FILE => 'different']);
+        self::assertFalse($other->changedSites->contains($ordinary));
+    }
+
     private function makeConfigurationError(): Finding
     {
         return $this->makeFinding(self::CONFIG_ERROR_CHANNEL, self::CONFIG_ERROR_CHANNEL);
@@ -269,13 +341,13 @@ final class ConfigurationErrorProjectionTest extends TestCase
         return $this->makeFinding('code-smell.goto', 'code-smell.goto');
     }
 
-    private function makeFinding(string $ruleName, string $code): Finding
+    private function makeFinding(string $ruleName, string $code, bool $precise = false): Finding
     {
         $path = RelativePath::fromString(self::FILE);
         $symbol = SymbolPath::forClass(self::ROOT_NAMESPACE, 'UserService');
 
         return new Finding(
-            location: new Location($path, 10),
+            location: new Location($path, 10, $precise),
             subject: MetricSubject::declaration(DeclarationPath::of($symbol, $path, DeclarationOrdinal::fromRank(0))),
             symbolPath: $symbol,
             ruleName: $ruleName,
@@ -285,14 +357,24 @@ final class ConfigurationErrorProjectionTest extends TestCase
         );
     }
 
-    /** @param list<Finding> $findings */
-    private function project(array $findings, FindingProjectionOptions $options): FindingProjectionResult
+    /**
+     * @param list<Finding> $findings
+     * @param array<string, string> $versions
+     */
+    private function project(array $findings, FindingProjectionOptions $options, array $versions = [], ?int $expectedLookups = null): FindingProjectionResult
     {
         $declarations = StubChannelDeclarationRegistry::withDefaults();
+        $declarations->declare('fixture.move', ChannelDeclaration::changeEvent());
         $declarations->declare(
             self::CONFIG_ERROR_CHANNEL,
             ChannelDeclaration::occurrence(SymbolLevel::Class_)->asConfigurationError(),
         );
+
+        if ($expectedLookups !== null) {
+            $registry = $this->createMock(ChannelDeclarationRegistryInterface::class);
+            $registry->expects($this->exactly($expectedLookups))->method('declarationFor')->willReturnCallback($declarations->declarationFor(...));
+            $declarations = $registry;
+        }
 
         $projector = new FindingProjector(
             new SuppressionFilter(),
@@ -320,7 +402,7 @@ final class ConfigurationErrorProjectionTest extends TestCase
             );
         }
 
-        return $projector->project($findings, $this->suppressions, $options, $this->publication);
+        return $projector->project($findings, $this->suppressions, $options, $this->publication, $versions);
     }
 
     /** @param array<string, list<array<string, mixed>>> $entries */
@@ -366,6 +448,7 @@ final class ConfigurationErrorProjectionTest extends TestCase
             reference: 'staged',
             projectRoot: AbsolutePath::fromString($realPath),
             includeParentNamespaces: true,
+            paths: [],
         );
     }
 

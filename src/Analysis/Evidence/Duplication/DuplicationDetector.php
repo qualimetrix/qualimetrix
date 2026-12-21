@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\Duplication;
 
+use Closure;
 use LogicException;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Qualimetrix\Analysis\Evidence\Duplication\Index\HashIndexBuilder;
+use Qualimetrix\Analysis\Evidence\Duplication\Index\HashIndexBuildResult;
 use Qualimetrix\Analysis\Evidence\Duplication\Index\PackedPosition;
 use Qualimetrix\Analysis\Evidence\Duplication\Matching\DuplicateBlockFinder;
 use Qualimetrix\Analysis\Evidence\Duplication\Matching\DuplicateSearchRequest;
@@ -15,10 +17,8 @@ use Qualimetrix\Analysis\Evidence\Duplication\Normalization\TokenNormalizer;
 use Qualimetrix\Analysis\Evidence\Duplication\Token\RetokenizedFiles;
 use Qualimetrix\Analysis\Evidence\Duplication\Token\TokenStream;
 use Qualimetrix\Analysis\Finding\Contract\RuleConfigurationInterface;
-use Qualimetrix\Analysis\Run\Contract\FileSetInspectionFailure;
 use Qualimetrix\Analysis\Run\Contract\FileSetInspectionParticipantInterface;
 use Qualimetrix\Core\Path\AbsolutePath;
-use Qualimetrix\Core\Path\PathFactory;
 use SplFileInfo;
 
 /**
@@ -70,11 +70,12 @@ final class DuplicationDetector implements FileSetInspectionParticipantInterface
      * Reads min_tokens and min_lines thresholds from rule configuration.
      *
      * @param list<SplFileInfo> $files
+     * @param (Closure(string, string): void)|null $observeSource Published path and exact bytes supplying line positions, called during inspection.
      */
-    public function inspect(array $files, AbsolutePath $projectRoot): void
+    public function inspect(array $files, AbsolutePath $projectRoot, ?Closure $observeSource = null): void
     {
         $this->resultProvider->reset();
-        $this->detect($files, $projectRoot);
+        $this->detect($files, $projectRoot, $observeSource);
         $this->logger->info('Duplication detection completed');
     }
 
@@ -93,8 +94,11 @@ final class DuplicationDetector implements FileSetInspectionParticipantInterface
         $this->resultProvider->reset();
     }
 
-    /** @param list<SplFileInfo> $files */
-    private function detect(array $files, AbsolutePath $projectRoot): void
+    /**
+     * @param list<SplFileInfo> $files
+     * @param (Closure(string, string): void)|null $observeSource Published path and exact bytes supplying line positions, called during inspection.
+     */
+    private function detect(array $files, AbsolutePath $projectRoot, ?Closure $observeSource): void
     {
         $options = $this->ruleConfiguration->resolvedOptions()->for('duplication.clone');
         if (!$options instanceof CodeDuplicationOptions) {
@@ -108,7 +112,7 @@ final class DuplicationDetector implements FileSetInspectionParticipantInterface
             return;
         }
 
-        $retokenized = $this->retokenizeNeeded($indexResult->ioPaths, $indexResult->neededFileIndices(), $projectRoot);
+        $retokenized = $this->retokenizeNeeded($indexResult, $projectRoot, $observeSource);
 
         $blocks = $this->blockFinder->find(new DuplicateSearchRequest(
             hashIndex: $indexResult->hashIndex,
@@ -128,25 +132,19 @@ final class DuplicationDetector implements FileSetInspectionParticipantInterface
     /**
      * Pass 2: re-tokenizes only the files that participate in a hash match.
      *
-     * @param list<string> $ioPaths fileIdx → path as supplied by the file source
-     * @param array<int, true> $neededFileIndices fileIdx → true
+     * @param (Closure(string, string): void)|null $observeSource Published path and exact bytes supplying line positions, called during inspection.
      */
-    private function retokenizeNeeded(array $ioPaths, array $neededFileIndices, AbsolutePath $projectRoot): RetokenizedFiles
+    private function retokenizeNeeded(HashIndexBuildResult $index, AbsolutePath $projectRoot, ?Closure $observeSource): RetokenizedFiles
     {
         /** @var array<int, TokenStream> $fileTokens fileIdx → tokens */
         $fileTokens = [];
         /** @var array<int, string> $fileSources fileIdx → source content (for hint extraction) */
         $fileSources = [];
 
-        foreach ($neededFileIndices as $fileIdx => $_) {
-            $ioPath = $ioPaths[$fileIdx] ?? throw new LogicException('Duplication retokenization referenced an unknown selected file index.');
-            $source = @file_get_contents($ioPath);
-            if ($source === false) {
-                throw new FileSetInspectionFailure([[
-                    'input' => PathFactory::fromCliArgument($ioPath, $projectRoot),
-                    'message' => 'Cannot read selected file during duplication retokenization.',
-                ]]);
-            }
+        foreach ($index->neededFileIndices() as $fileIdx => $_) {
+            $indexed = $index->sources[$fileIdx] ?? throw new LogicException('Duplication retokenization referenced an unknown selected file index.');
+            $source = $indexed->reread($projectRoot, 'retokenization');
+            $observeSource?->__invoke($index->filePaths[$fileIdx], $source);
             $fileTokens[$fileIdx] = $this->normalizer->normalize($source);
             $fileSources[$fileIdx] = $source;
         }

@@ -26,6 +26,11 @@ final readonly class CheckReportRenderer
 {
     public function __construct(private ReportAssembler $assembler, private ReportFormatter $formatter, private ExitCodeResolver $exitCodeResolver, private ProfilerInterface $profiler, private \Qualimetrix\Infrastructure\Console\CheckScope\ProjectScopePresenter $scopePresenter) {}
 
+    public function isProse(OutputFormat $format): bool
+    {
+        return $this->formatter->isProse($format);
+    }
+
     /**
      * @param list<array{message: string, source: list<array<string, mixed>>}> $configurationDiagnostics
      *
@@ -51,7 +56,7 @@ final readonly class CheckReportRenderer
             : null;
         $this->profiler->start('reporting', 'pipeline');
         try {
-            $context = $this->formatter->context($input, $output, $configuration->projectRoot, $format, $scope->scope->reportScope !== null, $namespace);
+            $context = $this->formatter->context($input, $output, $configuration->projectRoot, $format, $scope->scope->request !== null, $namespace);
             $report = $this->assembler->assemble($result, $projection, $context->context, $projectScope, $configurationDiagnostics, $suppressionOptions);
             $formatted = $this->formatter->format($report, $context, $output);
             return new RenderedCheckReport($formatted, $format->value, $this->exitCodeResolver->resolve($projection->findings, $report->coverage, $exitPolicy), $removedCodeWarning === null ? [] : [$removedCodeWarning]);

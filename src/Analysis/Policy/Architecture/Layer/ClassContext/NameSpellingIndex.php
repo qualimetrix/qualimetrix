@@ -43,7 +43,7 @@ final readonly class NameSpellingIndex
         foreach ($graph->getClassLikeDeclarations() as $declaration) {
             self::add($byIdentity, self::fqn($declaration->logical->symbolPath));
         }
-        foreach ($graph->getAllClasses() as $class) {
+        foreach ($graph->getOrdinaryClasses() as $class) {
             self::add($byIdentity, self::fqn($class));
         }
         foreach ([$graph->getAllDependencies(), $graph->getDeclarationDependencies()] as $dependencies) {

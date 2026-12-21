@@ -252,6 +252,63 @@ Enabled by default, this rule accepts `enabled` and `severity` (`info`, `warning
 
 Each logical class counts once, including duplicate declarations. An unassigned child belongs to child coverage; an empty group satisfies containment. Edge-only targets do not establish containment. A narrow run can miss a conflict or introduce uncertainty: verify the full tree. This diagnostic cannot be baselined or suppressed inline.
 
+## Membership change { #membership-change }
+
+**Rule ID:** `architecture.membership-change`
+
+In a [Git report](../usage/git-integration.md#movement), each paired named
+class, interface, trait or enum gets one warning per view where its first
+matching layer changes. Entering or leaving a certainly unassigned state
+counts. A different file with the same assignment does not. The message
+names both declarations, paths and owners, the pairing method and whether
+the current file changed. Check the winning criteria and the dependencies
+that became internal before approving a [move](../guides/modular-monolith-boundaries.md).
+
+### How declarations are paired
+
+1. Match unique fully qualified names case-insensitively across all files
+   (`folded-fqn`), even across splits, case edits or changes of kind.
+   Layer criteria still see each side's spelling.
+2. For remaining names, infer a pair only from a Git rename within scope
+   where each entire file has one named declaration of the same kind and
+   both are free (`single-declaration-rename`). Copies never prove a rename.
+3. An ambiguous rename or an unmatched import from outside scope leaves a
+   gap for either rule. A deletion alone has no current site.
+
+Each view expands independently on each side. Changes to ancestry, traits or
+template instances can move untouched declarations. An uncertain earlier
+match or exclusion can prevent a verdict. A template instance supported
+only by uncertain matches makes that view uncertain for comparison. Other
+views can still yield moves. `allow`, `exposes`, `coverage`, `refines` and
+`acyclic` do not decide membership.
+
+## New declaration { #new-declaration }
+
+**Rule ID:** `architecture.new-declaration`
+
+Opt in to one Info finding per unmatched new named declaration in a changed
+file. Its message lists each view in configuration order: a layer,
+`unassigned` or `unknown`. An unknown assignment makes the comparison
+partial while preserving the addition. A copy with a distinct name, an
+in-place namespace rewrite or a rename Git sees as delete/add can all
+count as new. Review the intended owner even if no dependency is forbidden.
+
+### Configuration
+
+```yaml
+rules:
+  architecture.membership-change: { enabled: true }
+  architecture.new-declaration: { report_new: true }
+```
+
+```bash
+bin/qmx check src/ --report=git:staged --rule-opt=architecture.new-declaration:report-new=true
+```
+
+Both rules have fixed severity and no numeric thresholds. See
+[selection](../getting-started/configuration.md#git-events) and
+[baseline and inline controls](../usage/baseline.md#git-events).
+
 ## Group cycles { #group-cycle }
 
 **Rule ID:** `architecture.group-cycle`
@@ -743,7 +800,7 @@ new,
 static_call, static_property_fetch, class_const_fetch,
 type_hint, property_type, constant_type,
 catch, instanceof,
-attribute, attribute_argument
+attribute, attribute_argument, docblock
 ```
 
 **Aliases** are configuration-layer shorthand that expand to constituent direct values:
@@ -755,7 +812,44 @@ attribute, attribute_argument
 | `type_reference` | `type_hint`, `property_type`, `constant_type`               |
 | `runtime_check`  | `catch`, `instanceof`                                       |
 
-`attribute` and `attribute_argument` stand alone — no group contains them. Aliases and direct values can be mixed in the same `relations:` list and are deduplicated after expansion. Direct values are validated against `DependencyType::cases()` reflectively, so adding a new dependency kind to the collector automatically becomes accepted in YAML without a release.
+`attribute`, `attribute_argument` and `docblock` have no aliases. You can mix aliases and direct values in `relations:`. Qualimetrix removes duplicates after expansion.
+
+**PHPDoc dependencies.** With `use App\Domain\Order;`, a method annotated
+`@param list<Order> $orders` adds a `docblock` dependency on `App\Domain\Order`
+at the tag line. A native reference to the same class counts separately.
+To allow both, include `docblock` alongside `type_reference` in `relations:`.
+To omit documented references from class cycles only, use:
+
+```yaml
+rules:
+  architecture.circular-dependency:
+    ignore-relations: [docblock]
+```
+
+Layer checks, group cycles and graph exports still include them.
+
+Qualimetrix reads `@param`, `@return`, `@var`, `@property`, `@property-read`,
+`@property-write`, `@method`, `@throws`, template bounds, `@extends`,
+`@implements` and `@use` inside named class-like declarations. Generic
+arguments such as `class-string<Order>` count. Local aliases and template
+parameters shadow class names. `@see` and `@mixin` add no dependencies.
+An explicit class import such as `use Vendor\Resource;` takes precedence
+over the pseudo-type `resource`. Without an import, `Resource` is treated
+as a pseudo-type even if your namespace declares that class. Use a fully
+qualified name such as `\App\Resource` to refer to it.
+
+Comments on empty statements and trailing comments without a statement
+contribute no references. A block contributes no references if a
+supported tag cannot be parsed, parsing exceeds the repeated-read limit,
+or a single top-level tag exceeds 384 opening delimiters (`(`, `[`, `{`, `<`),
+question marks and nested tags combined. Quoted strings and prose skipped
+by the parser do not count. When the parser looks ahead for a matching
+HTML end tag, it can count later tags toward the current limit. If that block
+could introduce aliases or templates, Qualimetrix also skips ambiguous
+unqualified names in its scope. For a class comment this can affect
+every method in that class. Neither limit produces a separate diagnostic.
+The file remains eligible for analysis. Documented references keep their
+kind even inside attribute arguments.
 
 An anonymous class nested inside a named class contributes its `extends`,
 `implements`, `trait_use`, and `attribute` edges to `relations:` filtering
@@ -1055,7 +1149,8 @@ option. It owns six configuration-error channels (`architecture.coverage-gap`,
 `architecture.doubted-assignment`, `architecture.layer-overlap`, `architecture.unmatched-type`). Configuration errors always fail when published; baseline and
 inline suppression cannot accept them.
 Together with `architecture.layer-violation`, `architecture.internal-access`, `architecture.group-cycle` and `architecture.unassigned-class`,
-the layer policy publishes 14 channels.
+the layer policy has 14 channels available outside Git.
+Git reports add two independent event channels: `architecture.membership-change` and `architecture.new-declaration`.
 
 `architecture.unmatched-exclude`, `architecture.unreachable-layer` and
 `architecture.empty-template` end their message by naming the configuration that

@@ -7,7 +7,6 @@ namespace Qualimetrix\Reporting\Formatter\Json;
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Evaluation\ComputedMetricValueAbsence;
 use Qualimetrix\Analysis\Evidence\Prioritization\Debt\DebtCalculator;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
-use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Core\SourceText\SourceBytes;
 use Qualimetrix\Reporting\Contract\Formatting\FormatOptionKeysInterface;
@@ -27,8 +26,6 @@ use Qualimetrix\Reporting\Publication\PublishedUtf8;
  *
  * Outputs health scores, worst offenders, and findings in a machine-readable
  * format suitable for AI agents, CI pipelines, and programmatic consumption.
- *
- * @qmx-threshold coupling.cbo warning=21 -- This publication adapter composes health, ranking, finding and invocation projections; separating the format composition transfers the same outward vocabulary dependencies.
  */
 final class JsonFormatter implements FormatterInterface, FormatOptionKeysInterface
 {
@@ -55,13 +52,14 @@ final class JsonFormatter implements FormatterInterface, FormatOptionKeysInterfa
         $data = [
             'meta' => ProductIdentity::meta(gmdate('c')),
             'summary' => $this->buildSummary($report, $filteredFindings),
-            'outOfScope' => $this->buildOutOfScope($report->outOfScope),
+            'outOfScope' => $this->buildOutOfScope($report->selection->outOfScope),
             'coverage' => $report->coverage?->toArray(),
+            ...($report->coverage?->movementFields() ?? []),
             'projectScope' => $report->projectScope?->toArray(),
             'configurationDiagnostics' => $report->configurationDiagnostics,
             'abstentions' => $this->populationDocument($report),
             ...$this->metricSections($report, $context, $topN),
-            'violations' => $this->findingSection->format($outputFindings, $context, $report->fileNamespaces),
+            'violations' => $this->formatViolations($outputFindings, $context, $report),
             'violationsMeta' => [
                 'total' => \count($filteredFindings),
                 'shown' => \count($outputFindings),
@@ -75,7 +73,7 @@ final class JsonFormatter implements FormatterInterface, FormatOptionKeysInterfa
             $data['violationGroups'] = $this->buildFindingGroups(
                 $outputFindings,
                 $context,
-                $report->fileNamespaces,
+                $report,
             );
         }
 
@@ -193,6 +191,9 @@ final class JsonFormatter implements FormatterInterface, FormatOptionKeysInterfa
                 'debtMinutes' => $issue->debtMinutes,
                 ...$record,
             ];
+            if ($report->selection->changedSites->contains($finding)) {
+                $result[array_key_last($result)]['changed'] = true;
+            }
         }
 
         return $result;
@@ -211,18 +212,7 @@ final class JsonFormatter implements FormatterInterface, FormatOptionKeysInterfa
      */
     private function buildSummary(Report $report, array $filteredFindings): array
     {
-        if ($report->outOfScope !== null) {
-            $errorCount = 0;
-            $warningCount = 0;
-            $infoCount = 0;
-            foreach ($filteredFindings as $v) {
-                match ($v->severity) {
-                    Severity::Error => $errorCount++,
-                    Severity::Warning => $warningCount++,
-                    Severity::Info => $infoCount++,
-                };
-            }
-
+        if ($report->selection->outOfScope !== null) {
             $debtSummary = $this->debtCalculator->calculate($filteredFindings);
 
             return [
@@ -230,9 +220,7 @@ final class JsonFormatter implements FormatterInterface, FormatOptionKeysInterfa
                 'filesSkipped' => $report->filesSkipped,
                 'duration' => round($report->duration, 3),
                 'violationCount' => \count($filteredFindings),
-                'errorCount' => $errorCount,
-                'warningCount' => $warningCount,
-                'infoCount' => $infoCount,
+                ...$this->findingSection->countBySeverity($filteredFindings),
                 'techDebtMinutes' => $debtSummary->totalMinutes,
                 // Kept, as null: the selection's debt over the whole project's
                 // LOC would mix two scopes, and a key that vanishes changes the
@@ -268,22 +256,43 @@ final class JsonFormatter implements FormatterInterface, FormatOptionKeysInterfa
     }
 
     /**
+     * @param list<Finding> $findings
+     *
+     * @return list<JsonViolation>
+     */
+    private function formatViolations(array $findings, FormatterContext $context, Report $report): array
+    {
+        $records = [];
+        foreach ($findings as $finding) {
+            $records[] = new JsonViolation(
+                $finding,
+                $this->findingSection,
+                $context,
+                $report->fileNamespaces,
+                changed: $report->selection->changedSites->contains($finding),
+            );
+        }
+
+        return $records;
+    }
+
+    /**
      * Builds grouped finding structure sorted by count descending.
      *
      * @param list<Finding> $findings Already limited findings
      *
-     * @return array<string, array{count: int, violations: list<array<string, mixed>>}>
+     * @return array<string, array{count: int, violations: list<JsonViolation>}>
      */
-    private function buildFindingGroups(array $findings, FormatterContext $context, \Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex $fileNamespaces): array
+    private function buildFindingGroups(array $findings, FormatterContext $context, Report $report): array
     {
-        $groups = FindingSorter::group($findings, $context->groupBy, $fileNamespaces);
+        $groups = FindingSorter::group($findings, $context->groupBy, $report->fileNamespaces);
 
         $result = [];
 
         foreach ($groups as $key => $groupFindings) {
             $result[SourceBytes::escape($key)] = [
                 'count' => \count($groupFindings),
-                'violations' => $this->findingSection->format($groupFindings, $context, $fileNamespaces),
+                'violations' => $this->formatViolations($groupFindings, $context, $report),
             ];
         }
 

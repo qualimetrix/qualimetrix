@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Evidence\DependencyModel;
 
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
 use Qualimetrix\Core\Symbol\ClassNameSpelling;
 use Qualimetrix\Core\Symbol\LogicalClassPath;
@@ -25,12 +26,7 @@ final readonly class DependencyIdentityCanonicalizer
     {
         $declaredSpellings = $this->declaredSpellings($declarations);
         [$canonicalByFold, $mixed] = $this->canonicalDeclarations($declaredSpellings);
-        [$canonicalByFold, $mixed] = $this->canonicalExternalClasses(
-            $dependencies,
-            $declaredSpellings,
-            $canonicalByFold,
-            $mixed,
-        );
+        [$canonicalByFold, $mixed] = $this->canonicalExternalClasses($dependencies, $canonicalByFold, $mixed);
 
         $canonicalDeclarations = array_map(
             static function (ClassLikeDeclaration $declaration) use ($canonicalByFold): ClassLikeDeclaration {
@@ -92,7 +88,6 @@ final readonly class DependencyIdentityCanonicalizer
 
     /**
      * @param list<Dependency> $dependencies
-     * @param array<string, array<string, true>> $declaredSpellings
      * @param array<string, string> $canonicalByFold
      * @param list<MixedSpelling> $mixed
      *
@@ -100,21 +95,10 @@ final readonly class DependencyIdentityCanonicalizer
      */
     private function canonicalExternalClasses(
         array $dependencies,
-        array $declaredSpellings,
         array $canonicalByFold,
         array $mixed,
     ): array {
-        $externalSpellings = [];
-        foreach ($dependencies as $dependency) {
-            foreach ([$dependency->sourceLogical(), $dependency->targetLogical()] as $endpoint) {
-                $spelling = $endpoint->toString();
-                $folded = ClassNameSpelling::fold($spelling);
-                if (!isset($declaredSpellings[$folded])) {
-                    $externalSpellings[$folded][$spelling] = true;
-                }
-            }
-        }
-
+        $externalSpellings = $this->externalSpellings($dependencies, $canonicalByFold);
         foreach ($externalSpellings as $folded => $spellings) {
             $names = array_keys($spellings);
             sort($names, \SORT_STRING);
@@ -126,6 +110,35 @@ final readonly class DependencyIdentityCanonicalizer
         }
 
         return [$canonicalByFold, $mixed];
+    }
+
+    /**
+     * @param list<Dependency> $dependencies
+     * @param array<string, string> $declared
+     *
+     * @return array<string, array<string, true>>
+     */
+    private function externalSpellings(array $dependencies, array $declared): array
+    {
+        $native = [];
+        $documented = [];
+        foreach ($dependencies as $dependency) {
+            foreach ([$dependency->sourceLogical(), $dependency->targetLogical()] as $endpoint) {
+                $spelling = $endpoint->toString();
+                $folded = ClassNameSpelling::fold($spelling);
+                if (isset($declared[$folded])) {
+                    continue;
+                }
+                if ($dependency->type === DependencyType::Docblock) {
+                    $documented[$folded][$spelling] = true;
+                } else {
+                    $native[$folded][$spelling] = true;
+                }
+            }
+        }
+
+        // Keep each native group intact: even a placeable PHPDoc variant cannot change its winner.
+        return $native + $documented;
     }
 
     /** @param list<string> $spellings */
@@ -191,7 +204,7 @@ final readonly class DependencyIdentityCanonicalizer
     /** @param array<string, true> $namedClasses */
     private function isNamedClassSelfExtends(Dependency $dependency, array $namedClasses): bool
     {
-        return $dependency->type === \Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType::Extends
+        return $dependency->type === DependencyType::Extends
             && !$dependency->interfaceExtends && !$dependency->describesNestedAnonymousClass
             && isset($namedClasses[$dependency->source->toCanonical()]);
     }

@@ -56,6 +56,13 @@ final class AnalysisCoverageTest extends TestCase
 
         self::assertSame(['src/Gen.php'], self::pathValues($coverage->fileUniverse()['generatedExcluded']));
         self::assertSame(
+            [
+                'src/directory-symlink', 'src/file-symlink', 'src/not-regular-file', 'src/parse',
+                'src/processing', 'src/unreadable-directory', 'src/unreadable-entry', 'src/unreadable-file',
+            ],
+            self::pathValues($coverage->failurePaths()),
+        );
+        self::assertSame(
             ['src/directory-symlink', 'src/unreadable-directory', 'src/unreadable-entry'],
             self::pathValues($coverage->fileUniverse()['failedDirectories']),
         );

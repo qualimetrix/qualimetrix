@@ -12,6 +12,7 @@ use PhpParser\NodeVisitorAbstract;
 use PhpParser\ParserFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyResolver;
@@ -32,6 +33,7 @@ use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\SuppressionType;
 use Qualimetrix\Analysis\Policy\Inline\Extraction\SourceControlExtractor;
 use Qualimetrix\Analysis\Run\Collection\FileProcessor;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingFailureKind;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
 use Qualimetrix\Core\Ast\FileParserInterface;
 use Qualimetrix\Core\Ast\ParseException;
 use Qualimetrix\Core\Path\AbsolutePath;
@@ -41,6 +43,7 @@ use Qualimetrix\Core\Symbol\DeclarationOrdinal;
 use Qualimetrix\Core\Symbol\DeclarationPath;
 use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
+use Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory;
 use SplFileInfo;
 
 #[CoversClass(FileProcessor::class)]
@@ -113,6 +116,7 @@ final class FileProcessorTest extends TestCase
         $result = $processor->process($file);
 
         self::assertTrue($result->isSuccessful());
+        self::assertNull($result->matchedVersion);
         self::assertSame('test.php', $result->filePath->value());
         self::assertSame(50, $result->fileBag()->get('size.loc'));
     }
@@ -136,15 +140,46 @@ final class FileProcessorTest extends TestCase
             return $this->parseLiteral($content);
         });
 
+        $version = $this->createMock(SourceVersionInterface::class);
+        $version->expects(self::once())->method('matches')->with($source)->willReturn(true);
+        $version->method('key')->willReturn('parsed');
         $result = $this->makeProcessor(new CompositeCollector([new LocCollector()], new DeclarationRegistrarFactory()))
-            ->process(new SplFileInfo($this->root . '/test.php'));
+            ->process(new SplFileInfo($this->root . '/test.php'), $version);
 
+        self::assertSame('parsed', $result->matchedVersion?->key);
         self::assertSame([$source], $parsed);
         self::assertTrue($result->isSuccessful());
         self::assertSame(4, $result->fileBag()->get('size.loc'));
         self::assertCount(1, $result->suppressions());
         self::assertSame(3, $result->suppressions()[0]->line);
         self::assertNotNull($result->suppressions()[0]->refusal);
+    }
+
+    #[Test]
+    #[TestWith(['', true, false])]
+    #[TestWith(["\xEF\xBB\xBF<?php\n// @generated\r\n", true, true])]
+    #[TestWith(["<?php\r\n// prose about @generated\n", true, false])]
+    #[TestWith(["<?php\r// comment\n", false, false])]
+    #[TestWith(["<?php\n// @generated\r", false, true])]
+    public function itSeparatesExactByteMatchesFromLineCompatibility(string $source, bool $compatible, bool $generated): void
+    {
+        $file = new SplFileInfo($this->root . '/test.php');
+        file_put_contents($file->getPathname(), $source);
+        $this->parser->method('parseContent')->willReturn([]);
+        $processor = $this->makeProcessor(new CompositeCollector([], new DeclarationRegistrarFactory()));
+        $version = self::createStub(SourceVersionInterface::class);
+        $version->method('matches')->willReturnCallback(static fn(string $bytes): bool => $bytes === $source);
+        $version->method('key')->willReturn('expected');
+        $match = $processor->process($file, $version)->matchedVersion;
+        self::assertNotNull($match);
+        self::assertSame('expected', $match->key);
+        self::assertSame($compatible, $match->lineCompatible);
+        self::assertSame($generated, $match->generated);
+
+        file_put_contents($file->getPathname(), str_repeat(' ', max(1, \strlen($source))));
+        $edited = $processor->process($file, $version);
+        self::assertTrue($edited->isSuccessful());
+        self::assertNull($edited->matchedVersion);
     }
 
     /**
@@ -159,9 +194,12 @@ final class FileProcessorTest extends TestCase
             self::fail('Unreadable source must be refused before parsing');
         });
 
+        $version = $this->createMock(SourceVersionInterface::class);
+        $version->expects(self::never())->method('matches');
         $result = $this->makeProcessor(new CompositeCollector([], new DeclarationRegistrarFactory()))
-            ->process(new SplFileInfo($this->root . '/missing.php'));
+            ->process(new SplFileInfo($this->root . '/missing.php'), $version);
 
+        self::assertNull($result->matchedVersion);
         self::assertFalse($result->isSuccessful());
         self::assertSame(FileProcessingFailureKind::UnreadableFile, $result->failureKind());
         self::assertSame('File does not exist or is not a regular file', $result->error());
@@ -180,8 +218,11 @@ final class FileProcessorTest extends TestCase
         $compositeCollector = new CompositeCollector([], new DeclarationRegistrarFactory());
 
         $processor = $this->makeProcessor($compositeCollector);
-        $result = $processor->process($file);
+        $version = $this->createMock(SourceVersionInterface::class);
+        $version->expects(self::never())->method('matches');
+        $result = $processor->process($file, $version);
 
+        self::assertNull($result->matchedVersion);
         self::assertFalse($result->isSuccessful());
         self::assertSame(FileProcessingFailureKind::Parse, $result->failureKind());
         self::assertSame('invalid.php', $result->filePath->value());
@@ -280,7 +321,7 @@ final class FileProcessorTest extends TestCase
 
         // Use real DependencyVisitor with DependencyResolver
         $dependencyResolver = new DependencyResolver();
-        $dependencyVisitor = new DependencyVisitor($dependencyResolver);
+        $dependencyVisitor = new DependencyVisitor(DocumentedTypeSyntaxFactory::create(), $dependencyResolver);
 
         $compositeCollector = new CompositeCollector([], new DeclarationRegistrarFactory(), [], $dependencyVisitor);
 

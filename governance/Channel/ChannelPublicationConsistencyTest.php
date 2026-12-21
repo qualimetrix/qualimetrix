@@ -13,6 +13,8 @@ use Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessRule;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule;
 use Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationValidator;
 use Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule;
+use Qualimetrix\Analysis\Policy\Architecture\Movement\MembershipChangeRule;
+use Qualimetrix\Analysis\Policy\Architecture\Movement\NewDeclarationRule;
 use Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassRule;
 use Qualimetrix\Analysis\Policy\Inline\Directive\InlineDirectiveValidator;
 use Qualimetrix\Analysis\Policy\Inline\Directive\UnusedDirectiveRule;
@@ -237,8 +239,13 @@ final class ChannelPublicationConsistencyTest extends TestCase
         ],
         [
             'path' => 'website/docs/rules/architecture.md',
-            'pattern' => '/It owns \S+ configuration-error channels (?<list>.*?)the layer policy publishes (?<count>\S+) channels\./su',
+            'pattern' => '/It owns \S+ configuration-error channels (?<list>.*?)the layer policy has (?<count>\S+) channels available outside Git\./su',
             'set' => 'layer-policy-channels',
+        ],
+        [
+            'path' => 'website/docs/rules/architecture.md',
+            'pattern' => '/Git reports add (?<count>\S+) independent event channels: (?<list>[^\n]+)\./su',
+            'set' => 'layer-policy-events',
         ],
         [
             'path' => 'website/docs/rules/architecture.md',
@@ -281,8 +288,13 @@ final class ChannelPublicationConsistencyTest extends TestCase
         ],
         [
             'path' => 'website/docs/rules/architecture.ru.md',
-            'pattern' => '/владеет \S+ каналами ошибок конфигурации (?<list>.*?)политика слоёв публикует (?<count>\S+) каналов\./su',
+            'pattern' => '/владеет \S+ каналами ошибок конфигурации (?<list>.*?)политика слоёв содержит (?<count>\S+) каналов, доступных вне Git\./su',
             'set' => 'layer-policy-channels',
+        ],
+        [
+            'path' => 'website/docs/rules/architecture.ru.md',
+            'pattern' => '/В Git-отчётах добавляются (?<count>\S+) независимых канала событий: (?<list>[^\n]+)\./su',
+            'set' => 'layer-policy-events',
         ],
         [
             'path' => 'website/docs/rules/architecture.ru.md',
@@ -298,7 +310,7 @@ final class ChannelPublicationConsistencyTest extends TestCase
         ],
         [
             'path' => 'website/docs/usage/baseline.md',
-            'pattern' => '/(?<count>\S+) channels can never be suppressed here"\s*(?<list>.*?) are configuration errors/su',
+            'pattern' => '/(?<count>\S+) layer configuration errors and Git events"\s*(?<list>.*?) are configuration errors/su',
             'set' => 'layer-policy-config-error',
         ],
         [
@@ -313,7 +325,7 @@ final class ChannelPublicationConsistencyTest extends TestCase
         ],
         [
             'path' => 'website/docs/usage/baseline.ru.md',
-            'pattern' => '/(?<count>\S+) каналов здесь никогда нельзя подавить"\s*(?<list>.*?) — это конфигурационные ошибки/su',
+            'pattern' => '/(?<count>\S+) ошибок настройки слоёв и события Git"\s*(?<list>.*?) — это конфигурационные ошибки/su',
             'set' => 'layer-policy-config-error',
         ],
         [
@@ -529,6 +541,10 @@ final class ChannelPublicationConsistencyTest extends TestCase
                 static fn(string $channel): bool => str_starts_with($channel, 'annotation.'),
             )),
             'layer-policy-channels' => $layerPolicy,
+            'layer-policy-events' => [
+                ...array_keys(MembershipChangeRule::channelDeclarations()),
+                ...array_keys(NewDeclarationRule::channelDeclarations()),
+            ],
             'layer-declaration-ordinary' => array_keys(LayerDeclarationRule::channelDeclarations()),
             'annotation-channels' => $annotationChannels,
             'project-scope-namespace-claims' => ProjectScopeChannels::NAMESPACE_CLAIM_CHANNELS,

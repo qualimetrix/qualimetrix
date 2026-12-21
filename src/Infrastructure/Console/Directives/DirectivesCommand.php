@@ -140,7 +140,9 @@ final class DirectivesCommand extends Command
         $rawFormat = $input->getOption('format');
         $format = \is_string($rawFormat) ? $rawFormat : null;
 
+        $this->refusalPresenter->beginInvocation()->format = $format;
         try {
+            OutputHelper::observeInputs($input, $this->refusalPresenter->channels());
             $format = CommandLineSpelling::option($input, 'format') ?? '';
             if (!\in_array($format, self::SUPPORTED_FORMATS, true)) {
                 // A refusal like any other in this command's `--sweep`,
@@ -187,6 +189,9 @@ final class DirectivesCommand extends Command
             // The shared classifier distinguishes environment failures from
             // unexpected exceptions while preserving the command's envelope.
             return $this->refusalPresenter->unhandled($output, $format, $failure);
+        } finally {
+            $this->refusalPresenter->channels()->freeze();
+            $this->refusalPresenter->endInvocation();
         }
     }
 
@@ -213,7 +218,8 @@ final class DirectivesCommand extends Command
             );
         }
 
-        $prepared = $this->preflight->resolve($input, $output);
+        $protect = OutputHelper::inputProtection($output, $this->refusalPresenter->channels(), $format);
+        $prepared = $this->preflight->resolve($input, $output, protectInputs: $protect);
 
         $report = $this->directiveAudit->auditDirectives(
             $prepared->runConfiguration,
@@ -236,7 +242,7 @@ final class DirectivesCommand extends Command
         $presenter = new DirectiveAuditPresenter($report, $selection);
 
         if ($format === 'json') {
-            OutputHelper::write($output, $presenter->json($exitCode));
+            OutputHelper::writeJson($output, $presenter->json($exitCode), $this->refusalPresenter->channels());
         } else {
             $buffer = new BufferedOutput(OutputInterface::VERBOSITY_NORMAL, $output->isDecorated(), $output->getFormatter());
             $buffer->write($presenter->text(), false, OutputInterface::OUTPUT_RAW);

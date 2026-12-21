@@ -70,6 +70,11 @@ final class ChannelDeclarationFixtureDriftTest extends TestCase
             $actualFields = get_object_vars($declaration);
             self::assertSame($expected[$key]->isConfigurationError(), $declaration->isConfigurationError(), $key);
             self::assertSame($key === 'architecture.cycle-edge', $declaration->isAggregateSite(), $key);
+            self::assertSame(
+                \in_array($key, ['architecture.membership-change', 'architecture.new-declaration'], true),
+                $declaration->isChangeEvent(),
+                $key,
+            );
             // The six structural columns do not encode run-evidence reach or predicates.
             unset($expectedFields['readsRunEvidence'], $actualFields['readsRunEvidence'], $expectedFields['populationGates'], $actualFields['populationGates']);
             self::assertEquals(

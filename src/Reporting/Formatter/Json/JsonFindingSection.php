@@ -4,21 +4,34 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Reporting\Formatter\Json;
 
-use Qualimetrix\Analysis\Evidence\Prioritization\Debt\RemediationTimeRegistry;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
+use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
 use Qualimetrix\Reporting\FindingPublication\FindingRecord;
 use Qualimetrix\Reporting\FindingPublication\PublishedFinding;
 
 final class JsonFindingSection
 {
-    private readonly FindingRecord $record;
+    public function __construct(private readonly FindingRecord $record) {}
 
-    public function __construct(
-        RemediationTimeRegistry $remediationTimeRegistry,
-        JsonSanitizer $sanitizer,
-    ) {
-        $this->record = new FindingRecord($remediationTimeRegistry, $sanitizer);
+    /**
+     * @param list<Finding> $findings
+     *
+     * @return array{errorCount: int, warningCount: int, infoCount: int}
+     */
+    public function countBySeverity(array $findings): array
+    {
+        $counts = ['errorCount' => 0, 'warningCount' => 0, 'infoCount' => 0];
+        foreach ($findings as $finding) {
+            match ($finding->severity) {
+                Severity::Error => ++$counts['errorCount'],
+                Severity::Warning => ++$counts['warningCount'],
+                Severity::Info => ++$counts['infoCount'],
+            };
+        }
+
+        return $counts;
     }
 
     /**
@@ -28,7 +41,7 @@ final class JsonFindingSection
      *
      * @return list<array<string, mixed>>
      */
-    public function format(array $findings, FormatterContext $context, \Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex $fileNamespaces): array
+    public function format(array $findings, FormatterContext $context, FileNamespaceIndex $fileNamespaces): array
     {
         return array_map(
             fn(Finding $v): array => $this->formatFinding($v, $context, $fileNamespaces),
@@ -74,7 +87,7 @@ final class JsonFindingSection
     /**
      * @return array<string, mixed>
      */
-    public function formatFinding(Finding $finding, FormatterContext $context, \Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex $fileNamespaces): array
+    public function formatFinding(Finding $finding, FormatterContext $context, FileNamespaceIndex $fileNamespaces): array
     {
         return $this->record->of($finding, $context, $fileNamespaces);
     }

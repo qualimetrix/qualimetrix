@@ -25,8 +25,12 @@ Prioritization/
 formatters and report enrichment. Calculation and remediation lookup stay
 private under `Debt`.
 
-Debt derives remediation minutes from finding identity and severity. Impact
-combines that debt with measured ClassRank share and returns deterministically
+Debt validates the reported rule name, then uses the compiled channel price
+when available. Aggregate sites cost zero even under the aggregate's rule
+name. Runtime channels inherit their producer's price. Grouping by rule
+still uses the reported name.
+
+Impact combines that debt with measured ClassRank share and returns deterministically
 ranked issues. Reporting consumes the resulting values to assemble output; it
 does not own their calculation.
 

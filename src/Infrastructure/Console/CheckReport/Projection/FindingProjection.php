@@ -24,6 +24,9 @@ final readonly class FindingProjection
         FindingProjectionOptions $options,
         RunConfiguration $configuration,
     ): FindingProjectionResult {
+        if ($result->measured->movement?->request !== $options->gitScope?->movement) {
+            throw new LogicException('Movement evidence belongs to a different Git comparison.');
+        }
         $options = $this->baselineCoverage->withRunCoverage($options, $result, $configuration);
         $publication = $result->populationPublication ?? throw new LogicException('Late finding projection requires captured channel publication');
         $measurement = $result->measured->projectScope ?? throw new LogicException('A pipeline result requires measured project scope');
@@ -33,6 +36,7 @@ final readonly class FindingProjection
             $result->directives->suppressions,
             $options,
             $publication,
+            $result->measured->matchedVersions,
         );
         $filterResult = $filterResult->withPopulation($filterResult->population->merge($suppression['population']));
 

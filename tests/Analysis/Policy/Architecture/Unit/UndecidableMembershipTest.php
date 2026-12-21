@@ -17,6 +17,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CriteriaEvaluation;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CriterionOutcome;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ExcludeSpec;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerExpansionStage;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\TupleExtractor;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerCriteriaMatcher;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
@@ -55,6 +56,8 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 #[CoversClass(ClassContextFactory::class)]
 #[CoversClass(LayerDefinition::class)]
 #[CoversClass(LayerRegistry::class)]
+#[CoversClass(TupleExtractor::class)]
+#[CoversClass(LayerExpansionStage::class)]
 final class UndecidableMembershipTest extends TestCase
 {
     private const string CHILD_NS = 'App\\Web';
@@ -519,12 +522,12 @@ final class UndecidableMembershipTest extends TestCase
             ),
         );
 
-        $tuples = (new TupleExtractor())->collect(
-            $template,
-            new ClassSet([SymbolPath::fromClassFqn('App\\Module\\Order\\Domain\\Order')], $factory),
-        );
+        $classes = new ClassSet([SymbolPath::fromClassFqn('App\\Module\\Order\\Domain\\Order')], $factory);
+        $extractor = new TupleExtractor();
 
-        self::assertSame([['module' => 'Order']], $tuples);
+        $result = $extractor->collect($template, $classes);
+        self::assertSame([['module' => 'Order']], $result['tuples']);
+        self::assertTrue($result['hasProvisionalTuples']);
     }
 
     #[Test]
@@ -549,10 +552,72 @@ final class UndecidableMembershipTest extends TestCase
             ),
         );
 
-        self::assertSame(
-            [['module' => 'Order']],
-            (new TupleExtractor())->collect($template, new ClassSet([$order], $factory)),
-        );
+        $classes = new ClassSet([$order], $factory);
+        $extractor = new TupleExtractor();
+        $result = $extractor->collect($template, $classes);
+        self::assertSame([['module' => 'Order']], $result['tuples']);
+        self::assertTrue($result['hasProvisionalTuples']);
+    }
+
+    #[Test]
+    public function itAcceptsEitherWitnessOrderButRequiresCertaintyPerTupleAndTemplate(): void
+    {
+        $unknown = SymbolPath::fromClassFqn(self::CHILD);
+        $known = SymbolPath::fromClassFqn('App\Web\Known');
+        $other = SymbolPath::fromClassFqn('App\Api\Other');
+        $factory = new ClassContextFactory();
+        $factory->bindGraph(self::graphWith([
+            [self::CHILD, self::MIDDLE, DependencyType::Extends],
+            ['App\Web\Known', self::BASE, DependencyType::Extends],
+            ['App\Api\Other', self::MIDDLE, DependencyType::Extends],
+        ]), [$unknown, $known, $other]);
+        $template = new TemplateLayerDefinition('base-{module}', new MembershipSpec(
+            patterns: ['App\{module}\**'],
+            extends: [self::BASE],
+            mode: MatchMode::All,
+        ));
+        $extractor = new TupleExtractor();
+        foreach ([[$known, $unknown], [$unknown, $known]] as $order) {
+            $classes = new ClassSet($order, $factory);
+            $result = $extractor->collect($template, $classes);
+            self::assertFalse($result['hasProvisionalTuples']);
+            self::assertSame([['module' => 'Web']], $result['tuples']);
+        }
+
+        $all = new ClassSet([$known, $unknown, $other], $factory);
+        $plain = new TemplateLayerDefinition('all-{module}', new MembershipSpec(['App\{module}\**']));
+        $static = new LayerDefinition('shared', new MembershipSpec(['Shared']));
+        $result = $extractor->collect($template, $all);
+        self::assertTrue($result['hasProvisionalTuples']);
+        self::assertSame([['module' => 'Api'], ['module' => 'Web']], $result['tuples']);
+
+        $views = (new LayerExpansionStage())->expand([
+            'first' => ['entries' => [$template, $plain], 'path' => 'architecture.views.first.layers'],
+            'plain' => ['entries' => [$static, $plain], 'path' => 'architecture.views.plain.layers'],
+            'last' => ['entries' => [$plain, $template], 'path' => 'architecture.views.last.layers'],
+        ], $all, 10);
+        self::assertTrue($views['first']->hasProvisionalTuples);
+        self::assertCount(4, $views['first']->expandedLayers);
+        self::assertFalse($views['plain']->hasProvisionalTuples);
+        self::assertTrue($views['last']->hasProvisionalTuples);
+    }
+
+    #[Test]
+    public function itDiscardsAnUndecidablePositiveWhenTheBoundExcludeMatches(): void
+    {
+        $child = SymbolPath::fromClassFqn(self::CHILD);
+        $factory = new ClassContextFactory();
+        $factory->bindGraph(self::graphWith([[self::CHILD, self::MIDDLE, DependencyType::Extends]]), [$child]);
+        $classes = new ClassSet([$child], $factory);
+        $template = new TemplateLayerDefinition('base-{module}', new MembershipSpec(
+            patterns: ['App\{module}\**'],
+            extends: [self::BASE],
+            mode: MatchMode::All,
+            exclude: new ExcludeSpec(patterns: ['App\{module}\OrderController']),
+        ));
+
+        $extractor = new TupleExtractor();
+        self::assertSame(['tuples' => [], 'hasProvisionalTuples' => false], $extractor->collect($template, $classes));
     }
 
     #[Test]
@@ -576,7 +641,7 @@ final class UndecidableMembershipTest extends TestCase
             ),
         );
 
-        self::assertSame([], (new TupleExtractor())->collect($template, new ClassSet([$order], $factory)));
+        self::assertSame([], (new TupleExtractor())->collect($template, new ClassSet([$order], $factory))['tuples']);
     }
 
     #[Test]
@@ -599,7 +664,7 @@ final class UndecidableMembershipTest extends TestCase
             ),
         );
 
-        self::assertSame([], (new TupleExtractor())->collect($template, new ClassSet([$order], $factory)));
+        self::assertSame([], (new TupleExtractor())->collect($template, new ClassSet([$order], $factory))['tuples']);
     }
 
     /**
@@ -887,6 +952,21 @@ final class UndecidableMembershipTest extends TestCase
              * @param list<Dependency> $deps
              */
             public function __construct(private array $deps) {}
+
+            public function getOrdinaryClasses(): array
+            {
+                return $this->getAllClasses();
+            }
+
+            public function getOrdinaryNamespaces(): array
+            {
+                return $this->getAllNamespaces();
+            }
+
+            public function getCycleDependencies(SymbolPath $class): array
+            {
+                return $this->getClassDependencies($class);
+            }
 
             public function getClassDependencies(SymbolPath $class): array
             {

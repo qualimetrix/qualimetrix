@@ -21,6 +21,7 @@ use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DeclarationReach;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\Suppression;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\SuppressionType;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Threshold\ThresholdDiagnostic;
+use Qualimetrix\Analysis\Run\Collection\MatchedSourceVersion;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingFailureKind;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
 use Qualimetrix\Analysis\Run\Contract\Collection\SuccessfulFileProcessing;
@@ -33,8 +34,10 @@ use Qualimetrix\Core\Symbol\DeclarationPath;
 use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolPath;
+use Qualimetrix\Infrastructure\Git\Comparison\BlobVersion;
+use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerComposition;
+use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerSettings;
 use Qualimetrix\Infrastructure\Parallel\FileProcessingTask;
-use Qualimetrix\Infrastructure\Parallel\WorkerComposition;
 use ReflectionProperty;
 
 /**
@@ -55,16 +58,17 @@ final class FileProcessingResultWireFormatTest extends TestCase
     #[Test]
     public function itRoundTripsFileProcessingTaskViaPhpSerialize(): void
     {
-        $task = new FileProcessingTask(
-            filePath: AbsolutePath::fromString('/tmp/x.php'),
+        $settings = new WorkerSettings(
             projectRoot: AbsolutePath::fromString('/tmp'),
             documentForms: new RuleOptionDocumentForms(),
             composition: new WorkerComposition([], self::TRAVERSAL_PARTICIPANT_CLASS),
-            memoryLimit: '256M',
             cacheDir: AbsolutePath::fromString('/tmp/cache'),
         );
 
-        $payload = serialize($task);
+        $version = new BlobVersion(str_repeat('b', 40));
+        $path = AbsolutePath::fromString('/tmp/x.php');
+        $payload = serialize(new FileProcessingTask($path, $settings, '256M', $version));
+        self::assertStringNotContainsString($version->key(), serialize(new FileProcessingTask($path, $settings, '256M')));
 
         // Pin the VO wire shape: AbsolutePath / RelativePath serialize as
         // ['value' => '...'] via __serialize. Renaming the private property
@@ -74,6 +78,7 @@ final class FileProcessingResultWireFormatTest extends TestCase
         $restored = unserialize($payload);
 
         self::assertInstanceOf(FileProcessingTask::class, $restored);
+        self::assertEquals($version, (new ReflectionProperty($restored, 'version'))->getValue($restored));
 
         $filePathProperty = new ReflectionProperty($restored, 'filePath');
         $filePath = $filePathProperty->getValue($restored);
@@ -81,19 +86,11 @@ final class FileProcessingResultWireFormatTest extends TestCase
         self::assertSame('/tmp/x.php', $filePath->value());
 
         // Round-trip projectRoot + cacheDir (ADR 0015 Phase 5)
-        $projectRootProperty = new ReflectionProperty($restored, 'projectRoot');
-        $projectRoot = $projectRootProperty->getValue($restored);
-        self::assertInstanceOf(AbsolutePath::class, $projectRoot);
-        self::assertSame('/tmp', $projectRoot->value());
-
-        $cacheDirProperty = new ReflectionProperty($restored, 'cacheDir');
-        $cacheDir = $cacheDirProperty->getValue($restored);
-        self::assertInstanceOf(AbsolutePath::class, $cacheDir);
-        self::assertSame('/tmp/cache', $cacheDir->value());
-
-        $composition = (new ReflectionProperty($restored, 'composition'))->getValue($restored);
-        self::assertInstanceOf(WorkerComposition::class, $composition);
-        self::assertSame(self::TRAVERSAL_PARTICIPANT_CLASS, $composition->dependencyTraversalParticipantClass);
+        $inputs = (new ReflectionProperty($restored, 'settings'))->getValue($restored);
+        self::assertInstanceOf(WorkerSettings::class, $inputs);
+        self::assertSame('/tmp', $inputs->projectRoot->value());
+        self::assertSame('/tmp/cache', $inputs->cacheDir?->value());
+        self::assertSame(self::TRAVERSAL_PARTICIPANT_CLASS, $inputs->composition->dependencyTraversalParticipantClass);
     }
 
     #[Test]
@@ -128,6 +125,12 @@ final class FileProcessingResultWireFormatTest extends TestCase
             false,
             true,
         );
+        $documented = Dependency::ofKind(
+            DeclarationPath::of(SymbolPath::forClass('One', 'Thing'), $path, DeclarationOrdinal::fromRank(1)),
+            new LogicalClassPath(SymbolPath::forClass('Two', 'Port')),
+            DependencyType::Docblock,
+            new Location($path, 37),
+        );
         $suppression = new Suppression(
             'complexity',
             'fixture',
@@ -157,17 +160,19 @@ final class FileProcessingResultWireFormatTest extends TestCase
                         'line' => 2,
                     ],
                 ],
-                dependencies: [$dependency, $interfaceParent],
+                dependencies: [$dependency, $interfaceParent, $documented],
                 suppressions: [$suppression],
                 thresholdOverrides: [$override],
                 thresholdDiagnostics: [$diagnostic],
             ),
+            matchedVersion: new MatchedSourceVersion('opaque', false, true),
         );
 
         $restored = unserialize(serialize($result));
 
         self::assertInstanceOf(FileProcessingResult::class, $restored);
         self::assertTrue($restored->isSuccessful());
+        self::assertEquals(new MatchedSourceVersion('opaque', false, true), $restored->matchedVersion);
         self::assertSame('src/X.php', $restored->filePath->value());
         self::assertSame(7, $restored->fileBag()->get('size.loc'));
         self::assertSame(['subjectKind' => 'file', 'line' => 7], $restored->fileBag()->entries('codeSmell.eval')[0]);
@@ -185,6 +190,11 @@ final class FileProcessingResultWireFormatTest extends TestCase
         // with --workers=0 for every anonymous-class fixture in this plan.
         self::assertTrue($restored->dependencies()[0]->describesNestedAnonymousClass);
         self::assertTrue($restored->dependencies()[1]->interfaceExtends);
+        $edge = $restored->dependencies()[2];
+        self::assertEquals($documented, $edge);
+        self::assertSame(DependencyType::Docblock, $edge->type);
+        self::assertSame('declaration:class:One\Thing@src/X.php#1', $edge->source->toCanonical());
+        self::assertSame('src/X.php:37', $edge->location->toString());
         $restoredSuppression = $restored->suppressions()[0];
         self::assertEquals($suppression, $restoredSuppression);
         self::assertSame(23, $restoredSuppression->position);

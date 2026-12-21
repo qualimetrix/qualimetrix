@@ -11,6 +11,7 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\ConfigSchema;
 use Qualimetrix\Analysis\Configuration\Preset\PresetResolver;
 use Qualimetrix\Analysis\Finding\Contract\Control\ControlScope;
+use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DeclarationBinding;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DeclarationReach;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\SuppressionType;
 use Qualimetrix\Analysis\Policy\Inline\Extraction\SuppressionExtractor;
@@ -322,9 +323,11 @@ final class LlmsIndexRegisteredSurfaceTest extends TestCase
         // every such tag keeps this probe about the suppression tags alone.
         foreach ($extractor->extract(
             $node,
-            $subject,
-            ControlScope::Callable,
-            DeclarationReach::whole($node->getEndLine() > 0 ? $node->getEndLine() : null, 'test'),
+            new DeclarationBinding(
+                $subject,
+                ControlScope::Callable,
+                DeclarationReach::whole($node->getEndLine() > 0 ? $node->getEndLine() : null, 'test'),
+            ),
             static fn(): bool => true,
         ) as $suppression) {
             if ($suppression->type === $expectedType) {

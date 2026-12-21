@@ -135,7 +135,9 @@ final class JsonShapePreservationTest extends TestCase
             new DebtCalculator($registry),
             new JsonHealthSection(new HealthScoreResolver($healthScoreDrillDown), $sanitizer),
             new JsonOffenderSection($worstClassDrillDown, new FindingFilter(), $sanitizer),
-            new JsonFindingSection($registry, $sanitizer),
+            new JsonFindingSection(
+                new \Qualimetrix\Reporting\FindingPublication\FindingRecord($registry, $sanitizer),
+            ),
         );
         $finding = self::finding(
             location: new Location(RelativePath::fromString('src/Foo.php'), 1),

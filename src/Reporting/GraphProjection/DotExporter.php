@@ -26,7 +26,7 @@ final class DotExporter
 
     public function export(DependencyGraphInterface $graph): string
     {
-        $classes = $this->namespaceFilter()->apply($graph->getAllClasses());
+        $classes = $this->namespaceFilter()->apply($graph->getOrdinaryClasses());
 
         if ($classes === []) {
             return $this->exportEmpty();

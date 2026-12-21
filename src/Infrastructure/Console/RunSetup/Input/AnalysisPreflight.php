@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\RunSetup\Input;
 
+use Closure;
 use Qualimetrix\Infrastructure\Console\Invocation\Configuration\ConfigurationInputAdapter;
 use Qualimetrix\Infrastructure\Console\Invocation\Configuration\Diagnostics\AnalysisPreflightProfile;
 use Qualimetrix\Infrastructure\Console\RunSetup\Execution\RunConfigurationPreparation;
@@ -46,13 +47,20 @@ final readonly class AnalysisPreflight
         private AnalysisInputPathValidator $pathValidator = new AnalysisInputPathValidator(),
     ) {}
 
-    public function resolve(InputInterface $input, OutputInterface $output, ?AnalysisPreflightProfile $profile = null): PreparedAnalysisInput
-    {
+    /** @param (Closure(Closure): void)|null $protectInputs */
+    public function resolve(
+        InputInterface $input,
+        OutputInterface $output,
+        ?AnalysisPreflightProfile $profile = null,
+        ?Closure $protectInputs = null,
+    ): PreparedAnalysisInput {
         $profile ??= AnalysisPreflightProfile::analysis();
         $this->runtimeConfigurator->resetRunState();
 
         $document = $this->configurationInputAdapter->resolve($input, $profile);
+        $protectInputs?->__invoke($document->fileReadAs(...));
         $run = $this->runConfigurationPreparation->resolve($document);
+        $protectInputs?->__invoke($run->fileReadAs(...));
         $runConfiguration = $run->runConfiguration;
         $this->pathValidator->validate(
             $runConfiguration->paths,

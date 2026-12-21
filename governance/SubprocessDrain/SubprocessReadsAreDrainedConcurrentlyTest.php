@@ -208,21 +208,21 @@ final class SubprocessReadsAreDrainedConcurrentlyTest extends TestCase
      * @var array<string, string>
      */
     private const ENTRIES = [
-        'src/Infrastructure/Git/GitProcessAvailability.php:13' => 'Capability-name strings passed to function_exists and compared against disable_functions;'
+        'src/Infrastructure/Git/GitProcessAvailability.php:20' => 'Capability-name strings passed to function_exists and compared against disable_functions;'
             . ' neither spelling executes a child.',
         'src/Infrastructure/Git/GitUnavailable.php:14' => 'Diagnostic text naming the unavailable process capability; it is never evaluated as PHP'
             . ' source.',
         'src/Infrastructure/Parallel/WorkerPool.php:31' => 'Capability-name strings passed to function_exists and compared against disable_functions;'
             . ' neither spelling executes a child.',
         'src/Infrastructure/Parallel/WorkerPool.php:32' => 'The unavailable capability name returned for diagnostics, never evaluated as source.',
-        'tests/Infrastructure/Console/Unit/RunTarget/RunTargetSessionTest.php:119' => 'A function_exists capability probe used to skip the real-worker witness when process'
+        'tests/Infrastructure/Console/Unit/RunTarget/RunTargetSessionTest.php:660' => 'A function_exists capability probe used to skip the real-worker witness when process'
             . ' execution is unavailable.',
         'tests/Infrastructure/Git/Integration/GitProcessAvailabilityTest.php:25' => 'An ini setting disables the process capability in the child; the string is configuration,'
             . ' not executable source.',
         'tests/Infrastructure/Git/Integration/GitProcessAvailabilityTest.php:31' => 'The expected unavailable-capability diagnostic, never evaluated as source.',
-        'tests/Infrastructure/Parallel/Unit/Strategy/AmphpParallelStrategyTest.php:456' => 'The expected unavailable-capability diagnostic, never evaluated as source.',
-        'tests/Infrastructure/Parallel/Unit/Strategy/AmphpParallelStrategyTest.php:469' => 'The expected unavailable-capability diagnostic, never evaluated as source.',
-        'tests/Infrastructure/Parallel/Unit/Strategy/AmphpParallelStrategyTest.php:501' => 'An ini setting disables the process capability in the child; the string is configuration, not executable source.',
+        'tests/Infrastructure/Parallel/Unit/Strategy/AmphpParallelStrategyTest.php:475' => 'The expected unavailable-capability diagnostic, never evaluated as source.',
+        'tests/Infrastructure/Parallel/Unit/Strategy/AmphpParallelStrategyTest.php:488' => 'The expected unavailable-capability diagnostic, never evaluated as source.',
+        'tests/Infrastructure/Parallel/Unit/Strategy/AmphpParallelStrategyTest.php:520' => 'An ini setting disables the process capability in the child; the string is configuration, not executable source.',
 
         'src/Core/FileTarget/PrivateGroup/NativeNssEnumerator.php:19' => 'A function_exists probe, not a spawn; the actual'
             . ' child invocation is declared separately below.',
@@ -233,11 +233,11 @@ final class SubprocessReadsAreDrainedConcurrentlyTest extends TestCase
             . ' regression spawns controlled PHP code that creates a ready file then sleeps until terminated;'
             . ' its normal path emits no stream output. Both pipes are closed after termination, but this is not'
             . ' a general-purpose concurrent drain.',
-        'tests/Infrastructure/Console/Unit/RunTarget/RunTargetSessionTest.php:74' => 'The controlled signal'
+        'tests/Infrastructure/Console/Unit/RunTarget/RunTargetSessionTest.php:615' => 'The controlled signal'
             . ' child writes one READY line to stdout and sleeps until termination; the test reads that line'
             . ' before reaping. Stderr is not drained concurrently, so this entry is limited to that bounded'
             . ' child script, not reusable subprocess capture.',
-        'tests/Infrastructure/Console/Unit/RunTarget/RunTargetSessionTest.php:166' => 'The controlled'
+        'tests/Infrastructure/Console/Unit/RunTarget/RunTargetSessionTest.php:707' => 'The controlled'
             . ' worker-signal child uses files for readiness and waits until termination; the test reads stderr'
             . ' only after exit for an assertion. This is a bounded interruption witness, not a concurrent'
             . ' drain suitable for arbitrary child output.',
@@ -310,12 +310,12 @@ final class SubprocessReadsAreDrainedConcurrentlyTest extends TestCase
             . 'case-fold adds, and it is therefore also this control\'s witness that the fold is live: fold the '
             . 'match back to case-sensitive and this entry refuses as stale.',
 
-        'tests/Analysis/Policy/Baseline/Integration/BaselineChannelRenamerTest.php:646' => 'The parent holds the '
+        'tests/Analysis/Policy/Baseline/Integration/BaselineChannelRenamerTest.php:672' => 'The parent holds the '
             . 'lock the child blocks on, so the window opens before the parent is free to read anything and no read '
             . 'discipline closes it. Stderr goes to a file the failure message reads back, leaving stdout the only '
             . 'blocking stream.',
 
-        'tests/Infrastructure/Console/Functional/ErrorStreamPseudoTerminalTest.php:31' => 'A skip message naming '
+        'tests/Infrastructure/Console/Functional/ErrorStreamPseudoTerminalTest.php:51' => 'A skip message naming '
             . 'the descriptor kind this PHP build could not allocate.',
 
         'tests/Infrastructure/Console/Support/PseudoTerminalRun.php:40' => '`isSupported()` asks whether this build '

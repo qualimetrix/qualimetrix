@@ -83,7 +83,8 @@ final readonly class BaselineCleaner
                 $candidates[] = new BaselineCleanupCandidate(
                     $entry->selector(),
                     $entry->identity->describe(),
-                    $reason,
+                    $reason instanceof InertEntryReason ? BaselineCleanupReason::Inert : $reason,
+                    $reason instanceof InertEntryReason ? $reason : null,
                 );
             }
         }
@@ -100,11 +101,14 @@ final readonly class BaselineCleaner
         return $candidates;
     }
 
-    private static function candidateReason(BaselineEntry $entry, Baseline $baseline, ChannelDeclarationRegistryInterface $declarations, CeilingOutcome $judgement, RunCoverage $coverage): ?BaselineCleanupReason
+    private static function candidateReason(BaselineEntry $entry, Baseline $baseline, ChannelDeclarationRegistryInterface $declarations, CeilingOutcome $judgement, RunCoverage $coverage): BaselineCleanupReason|InertEntryReason|null
     {
         $declaration = $declarations->declarationFor($entry->identity->channel);
         if ($declaration === null) {
             return BaselineCleanupReason::ChannelNotDeclared;
+        }
+        if ($declaration->isChangeEvent()) {
+            return InertEntryReason::ChangeEventChannel;
         }
         if ($declaration->isConfigurationError()) {
             return BaselineCleanupReason::ChannelIsConfigurationError;

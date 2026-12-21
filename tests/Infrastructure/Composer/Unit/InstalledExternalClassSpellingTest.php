@@ -20,8 +20,8 @@ use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Infrastructure\Composer\ComposerAutoloadMap;
 use Qualimetrix\Infrastructure\Composer\ComposerManifestReader;
-use Qualimetrix\Infrastructure\Composer\DeclaredSupertypeReader;
-use Qualimetrix\Infrastructure\Composer\InstalledExternalClassSpelling;
+use Qualimetrix\Infrastructure\Composer\Declaration\DeclaredSupertypeReader;
+use Qualimetrix\Infrastructure\Composer\Declaration\InstalledExternalClassSpelling;
 use RuntimeException;
 
 #[CoversClass(InstalledExternalClassSpelling::class)]
@@ -91,6 +91,24 @@ final class InstalledExternalClassSpellingTest extends TestCase
 
         self::assertSame('Vendor\\THING', $unplaced->graph->getAllDependencies()[0]->targetLogical()->toString());
         self::assertSame([], $unplaced->mixedSpellings);
+    }
+
+    #[Test]
+    public function itUsesAnExactDocumentedPlacementOnlyForAnOtherwiseUnseenIdentity(): void
+    {
+        $builder = new DependencyGraphBuilder($this->spelling($this->project('Vendor\THING')));
+        $miss = self::dependency('App\Only', 'Vendor\thing');
+        $doc = Dependency::ofKind($miss->source, new LogicalClassPath(SymbolPath::fromClassFqn('Vendor\Thing')), DependencyType::Docblock, $miss->location);
+        $declarations = [self::declaration('App\Only')];
+        $shared = $builder->build([$doc, $miss], $declarations);
+        self::assertSame([], $shared->mixedSpellings);
+        self::assertSame(['Vendor\thing', 'Vendor\thing'], array_map(
+            static fn(Dependency $edge): string => $edge->targetLogical()->toString(),
+            $shared->graph->getAllDependencies(),
+        ));
+        $only = $builder->build([$doc], $declarations);
+        self::assertSame('Vendor\THING', $only->graph->getAllDependencies()[0]->targetLogical()->toString());
+        self::assertSame([], $only->mixedSpellings);
     }
 
     private function spelling(string $root): InstalledExternalClassSpelling

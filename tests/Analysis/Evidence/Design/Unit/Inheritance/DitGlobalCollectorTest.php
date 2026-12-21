@@ -12,9 +12,12 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
+use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraphBuilder;
+use Qualimetrix\Analysis\Evidence\DependencyModel\UnplacedExternalClassSpelling;
 use Qualimetrix\Analysis\Evidence\Design\Inheritance\DitGlobalCollector;
 use Qualimetrix\Analysis\Evidence\Design\Inheritance\ExternalAncestry;
 use Qualimetrix\Analysis\Evidence\Design\Inheritance\InheritanceDepthResolver;
+use Qualimetrix\Analysis\Evidence\Design\Inheritance\NocCollector;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\AggregationStrategy;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricDefinition;
@@ -104,6 +107,23 @@ final class DitGlobalCollectorTest extends TestCase
         $repository->addSubject($subject, $bag, $declaration->file, $line);
 
         return $subject;
+    }
+
+    #[Test]
+    public function itDoesNotCountDocumentedAncestorsInEitherDirection(): void
+    {
+        $noc = new NocCollector();
+        $repository = new InMemoryMetricRepository([...$this->collector->getMetricDefinitions(), ...$noc->getMetricDefinitions()]);
+        $root = $this->seedDeclaration($repository, 'Root', new MetricBag());
+        $child = $this->seedDeclaration($repository, 'Child', new MetricBag());
+        $edge = $this->createExtends('Child', 'Root');
+        $documented = Dependency::ofKind($edge->source, $edge->target, DependencyType::Docblock, $edge->location);
+        $graph = (new DependencyGraphBuilder(new UnplacedExternalClassSpelling()))->build([$documented], $this->facts)->graph;
+        self::assertSame([$documented], $graph->getAllDependencies());
+        $this->collector->calculate($graph, $repository);
+        $noc->calculate($graph, $repository);
+        self::assertSame(0, $repository->getSubject($root)->get('design.noc'));
+        self::assertSame(0, $repository->getSubject($child)->get('design.dit'));
     }
 
     #[Test]

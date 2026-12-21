@@ -19,6 +19,94 @@ require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
 final class HeldLockTest extends TestCase
 {
     #[Test]
+    public function itCannotAcquireAfterPendingRelease(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'qmx-lock-');
+        self::assertIsString($path);
+        $pending = HeldLock::pending();
+        $pending->release();
+        $pending->release();
+        try {
+            $this->expectException(FileTargetFailure::class);
+            $pending->acquireFor(TargetPath::resolve($path), 0.1);
+        } finally {
+            unlink($path);
+        }
+    }
+
+    #[Test]
+    public function itReleasesDuringExhaustionInsideFlockBeforeSendingDiagnostics(): void
+    {
+        if (!\function_exists('pcntl_fork') || !\function_exists('posix_kill')) {
+            self::markTestSkipped('Requires POSIX processes');
+        }
+        $path = tempnam(sys_get_temp_dir(), 'qmx-lock-');
+        self::assertIsString($path);
+        $script = <<<'PHP'
+namespace Qualimetrix\Core\FileTarget\Publication {
+    function flock($handle, $operation) {
+        $ok = \flock($handle, $operation);
+        if ($ok && $operation === (LOCK_EX | LOCK_NB) && $GLOBALS['pid'] > 0) {
+            $GLOBALS['inside'] = true;
+            str_repeat('x', 64 * 1024 * 1024);
+        }
+        return $ok;
+    }
+}
+namespace {
+    use Qualimetrix\Core\FileTarget\Publication\HeldLock;
+    use Qualimetrix\Core\FileTarget\Resolution\TargetPath;
+    require $argv[1];
+    $target = TargetPath::resolve($argv[2]);
+    $pending = HeldLock::pending();
+    $reserve = str_repeat('x', 1024 * 1024);
+    [$a, $b] = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, 0);
+    $pid = pcntl_fork();
+    if ($pid < 0) {
+        exit(10);
+    }
+    if ($pid === 0) {
+        fclose($a);
+        stream_set_timeout($b, 5);
+        if (fread($b, 1) !== 'R') {
+            exit(11);
+        }
+        $lock = HeldLock::acquire(TargetPath::resolve($argv[2]), 0.5);
+        $lock->release();
+        fwrite($b, 'A');
+        exit(0);
+    }
+    fclose($b);
+    stream_set_timeout($a, 5);
+    register_shutdown_function(static function () use ($pending, $a, $pid) {
+        unset($GLOBALS['reserve']);
+        $pending->release();
+        try {
+            fwrite($a, 'R');
+            if (fread($a, 1) === 'A' && !empty($GLOBALS['inside'])) {
+                echo 'acquired before diagnostics';
+            }
+        } finally {
+            if (pcntl_waitpid($pid, $status, WNOHANG) === 0) {
+                posix_kill($pid, SIGKILL);
+                pcntl_waitpid($pid, $status);
+            }
+        }
+    });
+    $pending->acquireFor($target, 0.1);
+}
+PHP;
+        try {
+            $run = ChildProcess::run([\PHP_BINARY, '-d', 'memory_limit=32M', '-d', 'display_errors=stderr', '-r', $script, \dirname(__DIR__, 5) . '/vendor/autoload.php', $path]);
+            self::assertNotSame(0, $run['exitCode']);
+            self::assertStringContainsString('Allowed memory size', $run['stderr']);
+            self::assertSame('acquired before diagnostics', $run['stdout'], $run['stderr']);
+        } finally {
+            unlink($path);
+        }
+    }
+
+    #[Test]
     public function itCreatesAnAbsentLockAndLeavesItForFutureOwners(): void
     {
         $base = realpath(sys_get_temp_dir()) . '/qmx-lock-' . bin2hex(random_bytes(6));

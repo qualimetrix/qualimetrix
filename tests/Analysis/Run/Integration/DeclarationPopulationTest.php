@@ -4,23 +4,39 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Run\Integration;
 
+use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\CircularDependency\Contract\CircularDependencyPreparationInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\MeasurementAggregationInterface;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\NamespaceTree;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementSelection;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
+use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessorInterface;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
+use Qualimetrix\Analysis\Run\Contract\Movement\BaseSourceInterface;
+use Qualimetrix\Analysis\Run\Contract\Movement\ComparisonInstallInterface;
+use Qualimetrix\Analysis\Run\Contract\Movement\MovementRequest;
+use Qualimetrix\Analysis\Run\Contract\Movement\SourceChange;
+use Qualimetrix\Analysis\Run\Contract\Movement\SourceSide;
+use Qualimetrix\Analysis\Run\Contract\Progress\ProgressReporterInterface;
+use Qualimetrix\Analysis\Run\Measurement\RunMeasurement;
 use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolPath;
+use Qualimetrix\Infrastructure\Git\Comparison\BlobVersion;
 use Qualimetrix\Infrastructure\Parallel\Contract\ParallelConfiguration;
 use Qualimetrix\Infrastructure\Parallel\Contract\ParallelConfigurationStoreInterface;
 use Qualimetrix\Infrastructure\Parallel\Strategy\AmphpParallelStrategy;
@@ -30,10 +46,168 @@ use Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis;
 use Qualimetrix\Tests\TestSupport\Logging\Support\RecordingLogger;
 use SplFileInfo;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use WeakReference;
 
 #[CoversClass(RunPreparation::class)]
 final class DeclarationPopulationTest extends TestCase
 {
+    #[Test]
+    public function itClosesTheInstallAfterMaskFailureAndSkipsTheMaskForAnEmptyDelta(): void
+    {
+        $directory = sys_get_temp_dir() . '/qmx-install-' . bin2hex(random_bytes(8));
+        mkdir($directory);
+        try {
+            file_put_contents($directory . '/Live.php', '<?php class Live {}');
+            file_put_contents($directory . '/Generated.php', "<?php\n// @generated\nclass Generated {}");
+            $root = AbsolutePath::fromString($directory)->canonicalize();
+            $install = $this->createMock(ComparisonInstallInterface::class);
+            $install->expects(self::exactly(3))->method('begin');
+            $install->expects(self::exactly(3))->method('end');
+            $install->expects(self::once())->method('mask')->willReturnCallback(
+                static function (AbsolutePath $project, array $paths): never {
+                    self::assertEqualsCanonicalizing(
+                        ['Live.php', 'Generated.php', 'Deleted.php'],
+                        array_map(static fn(RelativePath $path): string => $path->value(), $paths),
+                    );
+                    throw new LogicException('Mask interrupted.');
+                },
+            );
+            $fixture = PreparedAnalysis::start($root, [$root], [
+                'only_rules' => ['architecture.layer-violation'],
+                'architecture' => ['layers' => [['name' => 'all', 'patterns' => ['**']]]],
+            ], static function (ContainerBuilder $container) use ($install): void {
+                $container->getDefinition('movement.comparison')->setArgument(0, $install);
+            });
+            $preparation = $fixture->container()->get(RunPreparation::class);
+            self::assertInstanceOf(RunPreparation::class, $preparation);
+            $configuration = $fixture->prepared()->runConfiguration;
+            $source = self::createStub(BaseSourceInterface::class);
+            $deleted = new SourceSide(RelativePath::fromString('Deleted.php'), null, true);
+            $request = new MovementRequest(MovementSelection::Both, $source, [new SourceChange($deleted, null, false)]);
+            try {
+                $preparation->prepare($configuration, movement: $request);
+                self::fail('Mask failure was lost.');
+            } catch (LogicException $exception) {
+                self::assertSame('Mask interrupted.', $exception->getMessage());
+            }
+            [$ordinary] = $preparation->prepare($configuration);
+            self::assertNull($ordinary->sourceEvidence['movement']);
+            foreach ([null, []] as $changes) {
+                $next = new MovementRequest(MovementSelection::Both, $source, $changes);
+                [$run] = $preparation->prepare($configuration, movement: $next);
+                self::assertSame($changes === null ? ['git-observation' => 1] : [], $run->sourceEvidence['movement']?->status->reasons);
+            }
+        } finally {
+            if (isset($fixture)) {
+                $fixture->close();
+            }
+            unlink($directory . '/Generated.php');
+            unlink($directory . '/Live.php');
+            rmdir($directory);
+        }
+    }
+
+    #[Test]
+    public function itReleasesTheRejectedMeasurementBeforeCollectingSurvivors(): void
+    {
+        // Only traces with arguments expose retention through the caught exception.
+        foreach (['0', '1'] as $ignoreArgs) {
+            $previous = ini_set('zend.exception_ignore_args', $ignoreArgs);
+            self::assertNotFalse($previous);
+            try {
+                $this->assertRejectedMeasurementReleased();
+            } finally {
+                ini_set('zend.exception_ignore_args', $previous);
+            }
+        }
+    }
+
+    private function assertRejectedMeasurementReleased(): void
+    {
+        $directory = sys_get_temp_dir() . '/qmx-retry-' . bin2hex(random_bytes(8));
+        mkdir($directory);
+        file_put_contents($directory . '/Broken.php', '<?php trait T {} enum Broken { use T { x as y; } }');
+        $valid = '<?php class Valid {}';
+        $version = new BlobVersion(hash('sha256', 'blob ' . \strlen($valid) . "\0" . $valid));
+        try {
+            $root = AbsolutePath::fromString($directory);
+            foreach ([CollectionMode::Full, CollectionMode::Declarations] as $mode) {
+                file_put_contents($directory . '/Valid.php', $valid);
+                // A PHPUnit invocation history would itself retain the two arguments.
+                $probe = new class implements MeasurementAggregationInterface {
+                    public MeasurementAggregationInterface $real;
+
+                    /** @var list<WeakReference<object>> */
+                    public array $observed = [];
+
+                    public function aggregate(MetricRepositoryInterface $repository, DependencyGraphInterface $dependencies): NamespaceTree
+                    {
+                        $this->observed = [WeakReference::create($repository), WeakReference::create($dependencies)];
+
+                        return $this->real->aggregate($repository, $dependencies);
+                    }
+
+                    public function completeDeclarations(MetricRepositoryInterface $repository, DependencyGraphInterface $dependencies): NamespaceTree
+                    {
+                        $this->observed = [WeakReference::create($repository), WeakReference::create($dependencies)];
+
+                        return $this->real->completeDeclarations($repository, $dependencies);
+                    }
+                };
+                $attempts = [];
+                $progress = self::createStub(ProgressReporterInterface::class);
+                $progress->method('start')->willReturnCallback(static function (int $total) use (&$attempts, $probe, $directory): void {
+                    $attempts[] = [$total, array_map(static fn(WeakReference $ref): bool => $ref->get() !== null, $probe->observed)];
+                    if ($total === 1) {
+                        file_put_contents($directory . '/Valid.php', "\n", \FILE_APPEND);
+                    }
+                    if (\count($attempts) === 4) {
+                        throw new LogicException('Retry interrupted before graph preparation.');
+                    }
+                });
+                $fixture = PreparedAnalysis::start($root, [$root], [
+                    'only_rules' => ['architecture.layer-violation'],
+                    'architecture' => ['layers' => [['name' => 'all', 'patterns' => ['**']]]],
+                ], static function (ContainerBuilder $container) use ($probe, $progress): void {
+                    $container->getAlias(MeasurementAggregationInterface::class)->setPublic(true);
+                    $container->getDefinition(RunMeasurement::class)->setArgument(1, $probe);
+                    $container->findDefinition(CollectionOrchestratorInterface::class)->setArgument(3, $progress);
+                });
+                try {
+                    $real = $fixture->container()->get(MeasurementAggregationInterface::class);
+                    self::assertInstanceOf(MeasurementAggregationInterface::class, $real);
+                    $probe->real = $real;
+                    $preparation = $fixture->container()->get(RunPreparation::class);
+                    self::assertInstanceOf(RunPreparation::class, $preparation);
+                    $configuration = $fixture->prepared()->runConfiguration->withSourceVersions(['Valid.php' => $version]);
+                    $request = new MovementRequest(MovementSelection::Both, self::createStub(BaseSourceInterface::class), []);
+                    [$run] = $preparation->prepare($configuration, $mode, $request);
+                    self::assertSame(['Broken: Unknown trait alias method x'], array_column($run->coverage->failures, 'message'));
+                    self::assertSame([[2, []], [1, [false, false]]], \array_slice($attempts, 0, 2));
+                    self::assertSame([], $run->sourceEvidence['versions']);
+                    self::assertSame(['incomplete-head' => 1], $run->sourceEvidence['movement']?->status->reasons);
+                    unset($run);
+                    try {
+                        $preparation->prepare($configuration, $mode, $request);
+                        self::fail('The second retry should have been interrupted.');
+                    } catch (LogicException $exception) {
+                        self::assertSame('Retry interrupted before graph preparation.', $exception->getMessage());
+                    }
+                    self::assertSame([1, [false, false]], $attempts[3]);
+                    [$ordinary] = $preparation->prepare($configuration, $mode);
+                    self::assertNull($ordinary->sourceEvidence['movement']);
+                    self::assertSame([1, [false, false]], $attempts[5]);
+                } finally {
+                    $fixture->close();
+                }
+            }
+        } finally {
+            unlink($directory . '/Broken.php');
+            unlink($directory . '/Valid.php');
+            rmdir($directory);
+        }
+    }
+
     #[Test]
     public function itDoesNotRetainMethodBodyFactsInArchitectureClassBags(): void
     {
@@ -97,16 +271,33 @@ final class DeclarationPopulationTest extends TestCase
         mkdir($directory);
         try {
             // Keep the retry at the production parallel threshold after dropping Broken.php.
-            for ($i = 0; $i < 97; ++$i) {
+            for ($i = 0; $i < 93; ++$i) {
                 file_put_contents($directory . "/{$i}.php", '<?php');
             }
+            $expectedSites = [['Domain\Client', 'Infra\Documented', 5]];
+            $versioned = ['Client.php'];
+            foreach (['One', 'Two', 'Three', 'Four'] as $name) {
+                $versioned[] = $name . '.php';
+                $expectedSites[] = ['Domain\\' . $name, 'Infra\\' . $name, 4];
+                file_put_contents($directory . "/$name.php", <<<PHP
+                    <?php
+                    namespace Domain;
+                    use Infra\\$name as Item;
+                    /** @return Item */
+                    class $name {}
+                    PHP);
+            }
+            sort($expectedSites);
             file_put_contents($directory . '/Mixed.php', '<?php namespace Z { enum E {} } namespace A { class C {} } namespace B { trait T {} }');
             file_put_contents($directory . '/Broken.php', '<?php trait T {} enum Broken { use T { x as y; } }');
             file_put_contents($directory . '/Target.php', '<?php namespace Infra; class Target {}');
             file_put_contents($directory . '/Client.php', <<<'PHP'
                 <?php
                 namespace Domain;
+                use Infra\Documented as Item;
                 class Client {
+                    /** @var list<Item> */
+                    private array $items;
                     /** @qmx-threshold complexity.ccn warning=5 error=9 */
                     public function run(): void {
                         // @qmx-ignore-next-line architecture.layer-violation -- fixture
@@ -135,11 +326,43 @@ final class DeclarationPopulationTest extends TestCase
             $preparation = $fixture->container()->get(RunPreparation::class);
             self::assertInstanceOf(RunPreparation::class, $preparation);
 
+            $versions = [];
+            foreach ([...$versioned, 'Broken.php'] as $name) {
+                $bytes = file_get_contents($directory . '/' . $name);
+                self::assertNotFalse($bytes);
+                $versions[$name] = new BlobVersion(hash('sha256', 'blob ' . \strlen($bytes) . "\0" . $bytes));
+            }
+            $expected = [];
+            foreach ($versioned as $name) {
+                $expected[$name] = $versions[$name]->key();
+            }
+            ksort($expected);
+            $versions['Target.php'] = $versions['Client.php'];
+            // Serializing the whole coordinator map would send this closure to a worker.
+            $unused = self::createStub(SourceVersionInterface::class);
+            $unused->method('key')->willReturnCallback(static fn(): never => throw new LogicException('Unselected file'));
+            $versions['Absent.php'] = $unused;
             $reference = null;
-            foreach ([CollectionMode::Full, CollectionMode::Declarations, CollectionMode::Full] as $mode) {
+            foreach ([CollectionMode::Full, CollectionMode::Declarations, CollectionMode::Full] as $index => $mode) {
                 $logger->records = [];
-                [$run] = $preparation->prepare($fixture->prepared()->runConfiguration, $mode);
+                $configuration = $fixture->prepared()->runConfiguration->withSourceVersions($index === 2 ? [] : $versions);
+                $request = $index === 1 ? null : new MovementRequest(MovementSelection::Both, self::createStub(BaseSourceInterface::class), []);
+                [$run] = $preparation->prepare($configuration, $mode, $request);
+                self::assertSame($index === 1 ? null : ['incomplete-head' => 1], $run->sourceEvidence['movement']?->status->reasons);
+                $observed = $run->sourceEvidence['versions'];
+                ksort($observed);
+                self::assertSame($index === 2 ? [] : $expected, $observed);
                 self::assertParallelRetry($logger);
+                $graph = $run->context->dependencyGraph;
+                self::assertNotNull($graph);
+                $sites = [];
+                foreach ($graph->getAllDependencies() as $edge) {
+                    if ($edge->type->value === 'docblock') {
+                        $sites[] = [$edge->sourceLogical()->toString(), $edge->targetLogical()->toString(), $edge->location->line()];
+                    }
+                }
+                sort($sites);
+                self::assertSame($expectedSites, $sites);
                 self::assertSame($mode, $run->measurements->mode);
                 self::assertMixedFileNamespaces(FileNamespaceIndex::fromRepository($run->context->metrics));
                 self::assertCount($mode === CollectionMode::Full ? 1 : 0, iterator_to_array($run->context->metrics->allCallables()));
@@ -181,10 +404,12 @@ final class DeclarationPopulationTest extends TestCase
     private static function assertParallelRetry(RecordingLogger $logger): void
     {
         $starts = [];
+        $connections = 0;
         $connected = false;
         foreach ($logger->records as $record) {
             self::assertNotSame('warning', $record['level'], $record['message']);
             if ($record['message'] === 'Worker process connected') {
+                ++$connections;
                 self::assertGreaterThan(0, $record['context']['pid']);
                 $connected = true;
             }
@@ -195,6 +420,9 @@ final class DeclarationPopulationTest extends TestCase
             }
         }
         self::assertSame([[101, 2], [100, 2]], $starts);
+        // Five imported aliases on the successful attempt must share a process even
+        // if all four connections across both attempts were available to it.
+        self::assertLessThanOrEqual(4, $connections);
     }
 
     /** @return iterable<string, array{string}> */
@@ -224,7 +452,10 @@ final class DeclarationPopulationTest extends TestCase
         $fixture = PreparedAnalysis::start($root, $paths, [
             'include_generated' => true,
             'only_rules' => [$selection],
-            'rules' => ['architecture.unassigned-class' => ['mode' => 'warn']],
+            'rules' => [
+                'architecture.unassigned-class' => ['mode' => 'warn'],
+                ArchitectureChannels::NEW_DECLARATION => ['report_new' => true],
+            ],
             'architecture' => ['coverage' => 'error', 'layers' => [
                 ['name' => 'domain', 'patterns' => ['Fixtures\AncestryBorderSample\Domain\**']],
                 ['name' => 'infra', 'patterns' => ['Fixtures\AncestryBorderSample\Infra\**'], 'exposes' => []],
@@ -250,7 +481,13 @@ final class DeclarationPopulationTest extends TestCase
                 'architecture.*' => ArchitectureChannels::PRODUCER_RULE_NAME,
                 default => $selection,
             };
-            self::assertContains($witness, array_column($full->ruleExecution->produced, 'ruleName'));
+            if (\in_array($selection, [ArchitectureChannels::MEMBERSHIP_CHANGE, ArchitectureChannels::NEW_DECLARATION], true)) {
+                // Both producers require a Git comparison, even when explicitly selected.
+                self::assertSame([ArchitectureChannels::COVERAGE_DIAGNOSTIC_NAME], array_values(array_unique(array_column($full->ruleExecution->produced, 'ruleName'))));
+                self::assertNull($full->sourceEvidence['movement']);
+            } else {
+                self::assertContains($witness, array_column($full->ruleExecution->produced, 'ruleName'));
+            }
             self::assertTrue($full->coverage->isComplete());
             self::assertEquals($full->ruleExecution->produced, $again->ruleExecution->produced);
             self::assertNotEmpty(iterator_to_array($again->context->metrics->allCallables()));

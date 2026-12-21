@@ -1,0 +1,39 @@
+--- candidate
++++ reference (mapped)
+@@ -1,22 +1,14 @@
+-visible 2116
+-::error title=architecture.circular-dependency::Circular dependency (2 classes): Line → Order → Line. architecture.cycle-edge: 4 identities, 5 sites.
+-::error file=src/Lines/Line.php,line=11,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order (uses as property type)
+-::error file=src/Orders/Order.php,line=11,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (references in PHPDoc)
+-::error file=src/Orders/Order.php,line=11,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (references in PHPDoc)
+-::error file=src/Orders/Order.php,line=12,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (uses as type hint)
+-::error file=src/Orders/Order.php,line=14,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (instantiates)
+-::warning file=src/Lines/Line.php,line=11,title=architecture.layer-violation::View "default": Layer "lines" must not depend on layer "orders" (Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order, uses as property type)
+-::warning file=src/Orders/Order.php,line=11,title=architecture.layer-violation::View "default": Layer "orders" must not depend on layer "lines" (Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line, references in PHPDoc)
+-::warning file=src/Orders/Order.php,line=11,title=architecture.layer-violation::View "default": Layer "orders" must not depend on layer "lines" (Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line, references in PHPDoc)
+-::warning file=src/Orders/Order.php,line=14,title=architecture.layer-violation::View "default": Layer "orders" must not depend on layer "lines" (Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line, instantiates)
+-
+-invocation-format:github 2116
+-::error title=architecture.circular-dependency::Circular dependency (2 classes): Line → Order → Line. architecture.cycle-edge: 4 identities, 5 sites.
+-::error file=src/Lines/Line.php,line=11,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order (uses as property type)
+-::error file=src/Orders/Order.php,line=11,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (references in PHPDoc)
+-::error file=src/Orders/Order.php,line=11,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (references in PHPDoc)
+-::error file=src/Orders/Order.php,line=12,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (uses as type hint)
+-::error file=src/Orders/Order.php,line=14,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (instantiates)
+-::warning file=src/Lines/Line.php,line=11,title=architecture.layer-violation::View "default": Layer "lines" must not depend on layer "orders" (Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order, uses as property type)
+-::warning file=src/Orders/Order.php,line=11,title=architecture.layer-violation::View "default": Layer "orders" must not depend on layer "lines" (Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line, references in PHPDoc)
+-::warning file=src/Orders/Order.php,line=11,title=architecture.layer-violation::View "default": Layer "orders" must not depend on layer "lines" (Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line, references in PHPDoc)
++visible 1226
++::error title=architecture.circular-dependency::Circular dependency (2 classes): Line → Order → Line. architecture.cycle-edge: 3 identities, 3 sites.
++::error file=src/Lines/Line.php,line=11,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order (uses as property type)
++::error file=src/Orders/Order.php,line=12,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (uses as type hint)
++::error file=src/Orders/Order.php,line=14,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (instantiates)
++::warning file=src/Lines/Line.php,line=11,title=architecture.layer-violation::View "default": Layer "lines" must not depend on layer "orders" (Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order, uses as property type)
++::warning file=src/Orders/Order.php,line=14,title=architecture.layer-violation::View "default": Layer "orders" must not depend on layer "lines" (Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line, instantiates)
++
++invocation-format:github 1226
++::error title=architecture.circular-dependency::Circular dependency (2 classes): Line → Order → Line. architecture.cycle-edge: 3 identities, 3 sites.
++::error file=src/Lines/Line.php,line=11,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order (uses as property type)
++::error file=src/Orders/Order.php,line=12,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (uses as type hint)
++::error file=src/Orders/Order.php,line=14,title=architecture.cycle-edge::Dependency inside a class cycle: Corpus\DocumentedTypes\Orders\Order → Corpus\DocumentedTypes\Lines\Line (instantiates)
++::warning file=src/Lines/Line.php,line=11,title=architecture.layer-violation::View "default": Layer "lines" must not depend on layer "orders" (Corpus\DocumentedTypes\Lines\Line → Corpus\DocumentedTypes\Orders\Order, uses as property type)

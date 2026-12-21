@@ -397,8 +397,10 @@ a missing supplier cannot produce an empty successful table.
 
 Refusal envelope keys come from one explicit array literal passed to
 `json_encode` or `PublishedUtf8::encodeJsonObject` in
-`RefusalPresenter::writeEnvelope`, parsed by `php-parser`.
-Indirect envelope construction is refused. Changing a refusal while it remains a
+`RefusalEnvelope::encode`, parsed by `php-parser`. The gate follows a single
+explicit `RefusalEnvelope::encode` call in the same tree's presenter. Older
+publishers encode the literal directly in `RefusalPresenter::writeEnvelope`.
+Dynamic envelope construction is refused. Changing a refusal while it remains a
 refusal uses an exact surface delta.
 
 Each case's own `outcome.exit` and refusal envelope are checked independently
@@ -775,7 +777,9 @@ Each limit needs its own product or delivery check:
 - Correctness of newly declared values or added field values: product tests and
   direct fixture runs must establish it.
 - Git scope and `--report=git:*`: the external corpus is not a Git repository;
-  use Git integration tests.
+  `GitMembershipTest` exercises `architecture.membership-change@class` and
+  `architecture.new-declaration@class` in temporary repositories. Those two
+  cells are excluded from the non-Git observation requirement.
 - Cache correctness: comparisons deliberately use cold caches; use cache tests.
 - FIFO, permissions and file-system races: a contained directory symlink is
   covered, other file-system cases need dedicated discovery tests.

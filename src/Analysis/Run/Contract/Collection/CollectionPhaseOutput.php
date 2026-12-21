@@ -10,13 +10,17 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Finding\Contract\Threshold\ThresholdOverride;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\Suppression;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Threshold\ThresholdDiagnostic;
+use Qualimetrix\Analysis\Run\Collection\MatchedSourceVersion;
 use Qualimetrix\Core\Path\RelativePath;
 
 /** Complete output of the collection phase. */
-final readonly class CollectionPhaseOutput
+final class CollectionPhaseOutput
 {
-    public int $filesAnalyzed;
-    public int $filesSkipped;
+    /** @var array<string, MatchedSourceVersion> */
+    public private(set) array $versionMatches = [];
+
+    public readonly int $filesAnalyzed;
+    public readonly int $filesSkipped;
 
     /**
      * @param list<RelativePath> $analyzedFiles
@@ -28,13 +32,13 @@ final readonly class CollectionPhaseOutput
      * @param list<Dependency> $dependencies
      */
     public function __construct(
-        public array $analyzedFiles,
-        public array $failures,
-        public array $classLikeDeclarations,
-        public array $suppressions = [],
-        public array $thresholdOverrides = [],
-        public array $thresholdDiagnostics = [],
-        public array $dependencies = [],
+        public readonly array $analyzedFiles,
+        public readonly array $failures,
+        public readonly array $classLikeDeclarations,
+        public readonly array $suppressions = [],
+        public readonly array $thresholdOverrides = [],
+        public readonly array $thresholdDiagnostics = [],
+        public readonly array $dependencies = [],
     ) {
         $terminalPaths = [];
         foreach ($this->analyzedFiles as $path) {
@@ -48,6 +52,33 @@ final readonly class CollectionPhaseOutput
         }
         $this->filesAnalyzed = \count($this->analyzedFiles);
         $this->filesSkipped = \count($this->failures);
+    }
+
+    /** @param array<string, MatchedSourceVersion> $versionMatches */
+    public function withVersionMatches(array $versionMatches): self
+    {
+        if ($versionMatches === $this->versionMatches) {
+            return $this;
+        }
+        MatchedSourceVersion::assertAnalyzed($this->analyzedFiles, $versionMatches);
+        $copy = clone $this;
+        $copy->versionMatches = $versionMatches;
+
+        return $copy;
+    }
+
+    /**
+     * @param list<FileProcessingResult> $compositionFailures
+     *
+     * @return array{files: list<RelativePath>, matches: array<string, MatchedSourceVersion>, failures: list<FileProcessingResult>}
+     */
+    public function sourceOutcomes(array $compositionFailures): array
+    {
+        return [
+            'files' => $this->analyzedFiles,
+            'matches' => $this->versionMatches,
+            'failures' => [...$this->failures, ...$compositionFailures],
+        ];
     }
 
     public function totalFiles(): int

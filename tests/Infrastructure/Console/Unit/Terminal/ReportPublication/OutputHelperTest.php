@@ -10,6 +10,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Core\FileTarget\FileTargetFailure;
 use Qualimetrix\Core\FileTarget\FileTargetFailureKind;
+use Qualimetrix\Infrastructure\Console\Publication\InvocationChannels;
 use Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Output\StreamOutput;
@@ -17,6 +18,39 @@ use Symfony\Component\Console\Output\StreamOutput;
 #[CoversClass(OutputHelper::class)]
 final class OutputHelperTest extends TestCase
 {
+    #[Test]
+    public function itCommitsJsonOnlyWhenWritingAndBorrowsTheAnswerStreamOnce(): void
+    {
+        $stream = fopen('php://temp', 'w+');
+        self::assertIsResource($stream);
+        try {
+            $output = new class ($stream, OutputInterface::VERBOSITY_SILENT, false) extends StreamOutput {
+                public int $reads = 0;
+
+                /** @return resource */
+                public function getStream()
+                {
+                    ++$this->reads;
+
+                    return parent::getStream();
+                }
+            };
+            $channels = new InvocationChannels();
+            OutputHelper::writeJson($output, '{}', $channels);
+            self::assertFalse($channels->started);
+            self::assertSame(0, $output->reads);
+
+            $output->setVerbosity(OutputInterface::VERBOSITY_QUIET);
+            OutputHelper::writeJson($output, '{}', $channels);
+            self::assertTrue($channels->started);
+            self::assertSame(1, $output->reads);
+            rewind($stream);
+            self::assertSame('{}', stream_get_contents($stream));
+        } finally {
+            fclose($stream);
+        }
+    }
+
     /** @return iterable<string, array{int}> */
     public static function provideSuppressedVerbosity(): iterable
     {

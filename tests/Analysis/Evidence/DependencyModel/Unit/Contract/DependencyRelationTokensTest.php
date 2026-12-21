@@ -37,7 +37,7 @@ final class DependencyRelationTokensTest extends TestCase
 
     #[Test]
     #[DataProvider('standaloneKinds')]
-    public function itKeepsAttributeKindsOutOfEveryAlias(DependencyType $kind): void
+    public function itKeepsStandaloneKindsOutOfEveryAlias(DependencyType $kind): void
     {
         self::assertSame([$kind], DependencyRelationTokens::expand($kind->value));
 
@@ -53,6 +53,7 @@ final class DependencyRelationTokensTest extends TestCase
     {
         yield 'attribute' => [DependencyType::Attribute];
         yield 'attribute_argument' => [DependencyType::AttributeArgument];
+        yield 'docblock' => [DependencyType::Docblock];
     }
 
     #[Test]
@@ -74,6 +75,7 @@ final class DependencyRelationTokensTest extends TestCase
             self::assertContains($alias, $accepted);
         }
         self::assertContains('attribute_argument', $accepted);
+        self::assertContains('docblock', $accepted);
 
         $sorted = $accepted;
         sort($sorted);
