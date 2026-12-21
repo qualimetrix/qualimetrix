@@ -11,7 +11,7 @@ use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
 use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Movement\BaseSourceInterface;
-use Qualimetrix\Analysis\Run\Discovery\GeneratedFileFilter;
+use Qualimetrix\Analysis\Run\Source\GeneratedHeader;
 use Qualimetrix\Core\Path\RelativePath;
 use SplFileInfo;
 use Throwable;
@@ -60,7 +60,7 @@ final class PreviousSources
 
     private function accept(string $path, string $bytes, DeclarationTraversal $traversal): void
     {
-        if ($this->configuration->generatedFilePolicy === GeneratedFilePolicy::Exclude && GeneratedFileFilter::matchesHeader($bytes)) {
+        if ($this->configuration->generatedFilePolicy === GeneratedFilePolicy::Exclude && GeneratedHeader::matches($bytes)) {
             return;
         }
         $relative = RelativePath::fromString($path);

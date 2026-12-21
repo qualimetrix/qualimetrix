@@ -14,7 +14,6 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionPhaseOutput;
-use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingFailureKind;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessorInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
@@ -23,8 +22,6 @@ use Qualimetrix\Analysis\Run\Contract\Progress\ProgressReporterInterface;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Profiler\Contract\ProfilerInterface;
 use Qualimetrix\Core\Symbol\SymbolPath;
-use SplFileInfo;
-use Throwable;
 
 /**
  * Orchestrates the collection phase.
@@ -50,10 +47,14 @@ final class CollectionOrchestrator implements CollectionOrchestratorInterface
         AbsolutePath $projectRoot,
         CollectionMode $mode = CollectionMode::Full,
         array $sourceVersions = [],
+        bool $shouldObserveSources = false,
     ): CollectionPhaseOutput {
         if ($files === []) {
-            return new CollectionPhaseOutput([], [], classLikeDeclarations: []);
+            return (new CollectionPhaseOutput([], [], classLikeDeclarations: []))->withObservations($shouldObserveSources ? [] : null);
         }
+        $observation = $shouldObserveSources ? new CollectionObservation() : null;
+        $slots = $observation?->begin($files, $projectRoot);
+        $processor = new SequentialProcessor($this->fileProcessor, $projectRoot, $sourceVersions, $slots);
 
         // Lifts projectRoot into the sequential FileProcessor instance. The
         // parallel strategy ships its own FileProcessor through WorkerBootstrap,
@@ -71,9 +72,10 @@ final class CollectionOrchestrator implements CollectionOrchestratorInterface
         try {
             $profiler->start('collection.execute_strategy', 'collection');
             try {
-                $results = $this->strategySelector->select($projectRoot, $mode, $sourceVersions)->execute(
+                $results = $this->strategySelector->select($projectRoot, $mode)->execute(
                     $files,
-                    fn(SplFileInfo $file): FileProcessingResult => $this->processSafely($file, $projectRoot, $sourceVersions),
+                    $processor,
+                    $processor->resolver(),
                 );
             } finally {
                 $profiler->stop('collection.execute_strategy');
@@ -81,7 +83,10 @@ final class CollectionOrchestrator implements CollectionOrchestratorInterface
 
             $profiler->start('collection.register_results', 'collection');
             try {
-                return $this->foldResults($results, $repository, $mode, $sourceVersions);
+                $output = $this->foldResults($results, $repository, $mode, $sourceVersions);
+                $observation?->finish($results);
+
+                return $output->withObservations($observation?->outcomes);
             } finally {
                 $profiler->stop('collection.register_results');
             }
@@ -119,26 +124,6 @@ final class CollectionOrchestrator implements CollectionOrchestratorInterface
         }
 
         return $fold->output();
-    }
-
-    /** @param array<string, SourceVersionInterface> $sourceVersions */
-    private function processSafely(SplFileInfo $file, AbsolutePath $projectRoot, array $sourceVersions): FileProcessingResult
-    {
-        $expected = $sourceVersions === [] ? null : SourceReader::publishedPath($file, $projectRoot);
-        try {
-            $result = $this->fileProcessor->process($file, $expected === null ? null : ($sourceVersions[$expected->value()] ?? null));
-        } catch (Throwable $exception) {
-            return FileProcessingResult::failure(
-                SourceReader::publishedPath($file, $projectRoot),
-                $exception->getMessage(),
-                FileProcessingFailureKind::Processing,
-            );
-        }
-        if ($expected !== null && !$expected->equals($result->filePath)) {
-            throw new LogicException('Collection returned a different path for ' . $expected->value());
-        }
-
-        return $result;
     }
 
     /**

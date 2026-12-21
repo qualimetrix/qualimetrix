@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Contract\Collection;
 
+use LogicException;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\CallableWithMetrics;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionOwner;
 use Qualimetrix\Analysis\Finding\Contract\Threshold\ThresholdOverride;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\Suppression;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Threshold\ThresholdDiagnostic;
+use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\MetricSubject;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
@@ -40,4 +43,35 @@ final readonly class SuccessfulFileProcessing
         public array $thresholdOverrides = [],
         public array $thresholdDiagnostics = [],
     ) {}
+
+    public function assertMode(CollectionMode $mode, RelativePath $path): void
+    {
+        $expected = [];
+        if ($mode === CollectionMode::Declarations) {
+            foreach (TraitCompositionOwner::cases() as $owner) {
+                $expected[] = ['owner' => $owner->value, 'file' => $path->value()];
+            }
+        }
+        if ($this->fileBag->entries(TraitCompositionOwner::FILE_COMPLETION) !== $expected) {
+            throw new LogicException('Incomplete collection evidence for ' . $path->value());
+        }
+        if ($mode === CollectionMode::Declarations) {
+            $this->verifyDeclarations($path);
+        }
+    }
+
+    private function verifyDeclarations(RelativePath $path): void
+    {
+        $roster = [];
+        foreach ($this->classLikeDeclarations as $class) {
+            $key = MetricSubject::declaration($class->declaration)->toCanonical();
+            if (!$class->declaration->file->equals($path) || isset($roster[$key]) || !isset($this->classMetrics[$key]) || $this->classMetrics[$key]['subject']->toCanonical() !== $key) {
+                throw new LogicException("Invalid declaration evidence: $key");
+            }
+            $roster[$key] = true;
+        }
+        if (\count($roster) !== \count($this->classMetrics) || $this->callableMetrics !== []) {
+            throw new LogicException('Unexpected declaration evidence for ' . $path->value());
+        }
+    }
 }

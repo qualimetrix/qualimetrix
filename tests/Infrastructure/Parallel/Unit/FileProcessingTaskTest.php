@@ -12,12 +12,15 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\Complexity\Cyclomatic\CyclomaticComplexityCollector;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyVisitor;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\OptionForms\RuleOptionDocumentForms;
+use Qualimetrix\Analysis\Run\Collection\SourceReader;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceRequest;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Git\Comparison\BlobVersion;
 use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerBootstrap;
 use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerComposition;
 use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerSettings;
 use Qualimetrix\Infrastructure\Parallel\FileProcessingTask;
+use SplFileInfo;
 
 #[CoversClass(FileProcessingTask::class)]
 final class FileProcessingTaskTest extends TestCase
@@ -59,7 +62,7 @@ final class FileProcessingTaskTest extends TestCase
     }
 
     #[Test]
-    public function itChecksOnlyTheCurrentTaskVersionOnAReusedProcessor(): void
+    public function itChecksOnlyTheCurrentTaskVersionAndSlotOnAReusedProcessor(): void
     {
         $settings = $this->settings();
         $processor = WorkerBootstrap::getFileProcessor($settings);
@@ -72,15 +75,22 @@ final class FileProcessingTaskTest extends TestCase
         $a = new BlobVersion(sha1('blob ' . \strlen($bytes) . "\0" . $bytes));
         $b = new BlobVersion(sha1('blob ' . \strlen($other) . "\0" . $other));
         foreach ([
-            [$first, $a, $a, true],
-            [$second, $b, $b, false],
-            [$first, $b, null, null],
-            [$second, null, null, null],
-            [$first, $a, $a, true],
-        ] as [$path, $version, $expected, $compatible]) {
-            $task = new FileProcessingTask($path, $settings, $this->previousLimit, $version);
+            [$first, $a, $a, true, true],
+            [$second, $b, $b, false, true],
+            [$first, $b, null, null, true],
+            [$second, null, null, null, false],
+            [$first, $a, $a, true, false],
+            [$first, null, null, null, true],
+        ] as [$path, $version, $expected, $compatible, $observe]) {
+            $slot = $observe ? SourceReader::capture(random_bytes(16), 0, new SplFileInfo($path->value()), $settings->projectRoot) : null;
+            $request = $version === null && $slot === null ? null : new SourceRequest($version, $slot);
+            $task = new FileProcessingTask($path, $settings, $this->previousLimit, $request);
+            self::assertStringNotContainsString('final class', serialize($task));
             $result = $task->run(self::createStub(Channel::class), new NullCancellation());
             self::assertTrue($result->isSuccessful());
+            self::assertSame($slot, $result->observation?->slot);
+            self::assertSame($observe, $result->observation?->proof !== null);
+            self::assertStringNotContainsString('final class', serialize($result->observation));
             self::assertSame($expected?->key(), $result->matchedVersion?->key);
             self::assertSame($compatible, $result->matchedVersion?->lineCompatible);
             self::assertSame($processor, WorkerBootstrap::getFileProcessor($settings));
@@ -90,7 +100,7 @@ final class FileProcessingTaskTest extends TestCase
     private function settings(): WorkerSettings
     {
         return new WorkerSettings(
-            projectRoot: AbsolutePath::fromString($this->directory),
+            projectRoot: AbsolutePath::fromString($this->directory)->canonicalize(),
             documentForms: new RuleOptionDocumentForms(),
             composition: new WorkerComposition([CyclomaticComplexityCollector::class], DependencyVisitor::class),
         );

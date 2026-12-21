@@ -665,7 +665,7 @@
       {
         "channel": "health.coupling",
         "magnitudes": [
-          49.6
+          49.5
         ]
       }
     ],
@@ -917,6 +917,12 @@
         "magnitudes": [
           18
         ]
+      },
+      {
+        "channel": "coupling.distance",
+        "magnitudes": [
+          0.538083538083538
+        ]
       }
     ],
     "ns:Qualimetrix\\Analysis\\Run\\Discovery\\Selection": [
@@ -954,6 +960,14 @@
         "channel": "coupling.instability",
         "magnitudes": [
           0.9487179487179487
+        ]
+      }
+    ],
+    "ns:Qualimetrix\\Analysis\\Run\\Source": [
+      {
+        "channel": "coupling.distance",
+        "magnitudes": [
+          0.625
         ]
       }
     ],

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Run\Contract\Collection\Strategy;
 
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceRequest;
+use Qualimetrix\Core\Path\RelativePath;
 use SplFileInfo;
 
 /**
@@ -21,8 +23,9 @@ interface ExecutionStrategyInterface
      *
      * @param list<SplFileInfo> $files Files to process
      * @param callable(SplFileInfo): FileProcessingResult $processor Function to process each file
+     * @param (callable(string, RelativePath): ?SourceRequest)|null $resolve Coordinator-only lookup by original and published paths
      *
      * @return list<FileProcessingResult> Results from all files
      */
-    public function execute(array $files, callable $processor): array;
+    public function execute(array $files, callable $processor, ?callable $resolve = null): array;
 }

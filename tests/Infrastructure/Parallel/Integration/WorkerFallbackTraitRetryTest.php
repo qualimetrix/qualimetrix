@@ -13,6 +13,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementSelection
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceRequest;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\ExecutionStrategyInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\StrategySelectorInterface;
@@ -79,7 +80,8 @@ final class WorkerFallbackTraitRetryTest extends TestCase
             $processed = [];
             $strategy = $this->createMock(ExecutionStrategyInterface::class);
             $strategy->expects($this->exactly(3))->method('execute')->willReturnCallback(
-                function (array $files, callable $processor) use ($parallel, $sequential, &$processed, $editCaller, $directory): array {
+                function (array $files, callable $processor, ?callable $resolve = null) use ($parallel, $sequential, &$processed, $editCaller, $directory): array {
+                    self::assertNotNull($resolve);
                     self::assertIsList($files);
                     self::assertContainsOnlyInstancesOf(SplFileInfo::class, $files);
                     $attempt = \count($processed);
@@ -92,8 +94,8 @@ final class WorkerFallbackTraitRetryTest extends TestCase
                         return $processor($file);
                     };
                     return $attempt === 0
-                        ? $this->interruptBatch($parallel, $files, $record)
-                        : $sequential->execute($files, $record);
+                        ? $this->interruptBatch($parallel, $files, $record, $resolve)
+                        : $sequential->execute($files, $record, $resolve);
                 },
             );
             $selector->method('select')->willReturn($strategy);
@@ -164,18 +166,32 @@ final class WorkerFallbackTraitRetryTest extends TestCase
     /**
      * @param list<SplFileInfo> $files
      * @param callable(SplFileInfo): FileProcessingResult $processor
+     * @param callable(string, RelativePath): ?SourceRequest $resolve
      *
      * @return list<FileProcessingResult>
      */
-    private function interruptBatch(AmphpParallelStrategy $parallel, array $files, callable $processor): array
+    private function interruptBatch(AmphpParallelStrategy $parallel, array $files, callable $processor, callable $resolve): array
     {
         $notes = new WorkerNotes(new ErrorStream());
         $pool = WorkerPool::open(2, new NullLogger(), new WorkerContextFactory(new WorkerRequest(2), $notes, new \Psr\Log\NullLogger()), $notes);
         try {
-            $executions = [
-                ['path' => AbsolutePath::fromString($files[0]->getPathname()), 'expected' => RelativePath::fromString('A.php'), 'await' => static fn(): never => throw new WorkerStartFailure('await failed')],
-                ['path' => AbsolutePath::fromString($files[1]->getPathname()), 'expected' => RelativePath::fromString('B.php'), 'await' => static fn(): FileProcessingResult => $processor($files[1])],
-            ];
+            $executions = [];
+            foreach (['A.php', 'B.php'] as $index => $file) {
+                $name = $files[$index]->getPathname();
+                $expected = RelativePath::fromString($file);
+                $request = $resolve($name, $expected);
+                self::assertNotNull($request);
+                self::assertSame($file, $request->version?->key());
+                self::assertNull($request->slot);
+                $executions[] = [
+                    'path' => AbsolutePath::fromString($name),
+                    'expected' => $expected,
+                    'request' => $request,
+                    'await' => $index === 0
+                        ? static fn(): never => throw new WorkerStartFailure('await failed')
+                        : static fn(): FileProcessingResult => $processor($files[$index]),
+                ];
+            }
             [$collected, $failure] = (new ReflectionMethod($parallel, 'collectBatch'))->invoke(
                 $parallel,
                 $pool,

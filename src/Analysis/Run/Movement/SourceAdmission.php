@@ -12,8 +12,8 @@ use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles;
 use Qualimetrix\Analysis\Run\Contract\Movement\SourceChange;
 use Qualimetrix\Analysis\Run\Contract\Movement\SourceSide;
-use Qualimetrix\Analysis\Run\Discovery\GeneratedFileFilter;
 use Qualimetrix\Analysis\Run\Discovery\Selection\SelectedSources;
+use Qualimetrix\Analysis\Run\Source\GeneratedHeader;
 use Qualimetrix\Core\Path\RelativePath;
 use SplFileInfo;
 
@@ -144,6 +144,6 @@ final class SourceAdmission
         }
         $bytes = (new SourceReader())->read($file);
 
-        return \is_string($bytes) && $version->matches($bytes) && GeneratedFileFilter::matchesHeader($bytes);
+        return \is_string($bytes) && $version->matches($bytes) && GeneratedHeader::matches($bytes);
     }
 }

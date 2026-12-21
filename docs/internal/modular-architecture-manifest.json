@@ -20114,6 +20114,10 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\TargetIdentity"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Source\\SourceStat"
         }
       ]
     },
@@ -20270,6 +20274,14 @@
         {
           "owner": "Infrastructure.Composer",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\Comparison\\SourceMask"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Source\\SourceStat"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Source\\SourceStream"
         }
       ]
     },
@@ -21184,6 +21196,22 @@
         {
           "owner": "Infrastructure.Parallel",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\Bootstrap\\WorkerSettings"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Collection\\CollectionObservation"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Collection\\SequentialProcessor"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Collection\\SourceSlot"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Source\\SourceStream"
         }
       ]
     },
@@ -21736,6 +21764,18 @@
         {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Movement\\SourceAdmission"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Collection\\SequentialProcessor"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Collection\\SourceSlot"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Collection\\SuccessfulFileProcessing"
         }
       ]
     },
@@ -23177,7 +23217,7 @@
         },
         {
           "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Collection\\FileProcessingResult"
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Collection\\SuccessfulFileProcessing"
         },
         {
           "owner": "Analysis.Policy.Architecture",
@@ -29506,7 +29546,7 @@
         },
         {
           "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Collection\\FileProcessingResult"
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Collection\\SuccessfulFileProcessing"
         }
       ]
     },
@@ -29965,14 +30005,6 @@
         {
           "owner": "Infrastructure.Git",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Git\\Comparison\\BlobVersion"
-        },
-        {
-          "owner": "Infrastructure.Parallel",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\FileProcessingTask"
-        },
-        {
-          "owner": "Infrastructure.Parallel",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\FileProcessingTaskFactory"
         },
         {
           "owner": "Infrastructure.Git",
@@ -31065,6 +31097,113 @@
       "owner": "Analysis.Snapshot",
       "visibility": "internal",
       "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Collection\\CollectionObservation": {
+      "path": "src/Analysis/Run/Collection/CollectionObservation.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Collection\\SequentialProcessor": {
+      "path": "src/Analysis/Run/Collection/SequentialProcessor.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Source\\SourceStat": {
+      "path": "src/Analysis/Run/Source/SourceStat.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Source\\SourceStream": {
+      "path": "src/Analysis/Run/Source/SourceStream.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Source\\GeneratedHeader": {
+      "path": "src/Analysis/Run/Source/GeneratedHeader.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Contract\\Collection\\SourceRequest": {
+      "path": "src/Analysis/Run/Contract/Collection/SourceRequest.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Parallel",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\FileProcessingTask"
+        },
+        {
+          "owner": "Infrastructure.Parallel",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\FileProcessingTaskFactory"
+        }
+      ]
+    },
+    "Qualimetrix\\Analysis\\Run\\Contract\\Collection\\SourceSlot": {
+      "path": "src/Analysis/Run/Contract/Collection/SourceSlot.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Parallel",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\FileProcessingTask",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Collection\\SourceRequest"
+        }
+      ]
+    },
+    "Qualimetrix\\Analysis\\Run\\Contract\\Collection\\SourceProof": {
+      "path": "src/Analysis/Run/Contract/Collection/SourceProof.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Parallel",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\FileProcessingTask",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Collection\\SourceOutcome"
+        }
+      ]
+    },
+    "Qualimetrix\\Analysis\\Run\\Contract\\Collection\\SourceBinding": {
+      "path": "src/Analysis/Run/Contract/Collection/SourceBinding.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Parallel",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\FileProcessingTask",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Collection\\SourceSlot"
+        }
+      ]
+    },
+    "Qualimetrix\\Analysis\\Run\\Contract\\Collection\\SourceOutcome": {
+      "path": "src/Analysis/Run/Contract/Collection/SourceOutcome.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Parallel",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\FileProcessingTask",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Collection\\FileProcessingResult"
+        }
+      ]
     }
   },
   "enforcement_seams": {}

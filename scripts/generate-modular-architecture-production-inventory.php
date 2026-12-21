@@ -2522,6 +2522,7 @@ function documentationDisposition(string $path): array
         'docs/adr/0154-git-change-events.md' => 'Analysis.Finding',
         'docs/adr/0155-streamed-publication.md' => 'Core.FileTarget',
         'docs/adr/0156-documented-type-dependencies.md' => 'Analysis.Evidence.DependencyModel',
+        'docs/adr/0157-observing-parser-inputs.md' => 'Analysis.Run',
         'src/Analysis/README.md' => 'Analysis.Run',
         'src/Analysis/Configuration/README.md' => 'Analysis.Configuration',
         'src/Analysis/ProjectManifest/README.md' => 'Analysis.ProjectManifest',

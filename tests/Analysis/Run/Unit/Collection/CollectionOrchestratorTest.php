@@ -27,6 +27,7 @@ use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\Suppression;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\SuppressionType;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Threshold\ThresholdDiagnostic;
 use Qualimetrix\Analysis\Run\Collection\CollectionOrchestrator;
+use Qualimetrix\Analysis\Run\Collection\SourceReader;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingFailureKind;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessorInterface;
@@ -67,6 +68,51 @@ final class CollectionOrchestratorTest extends TestCase
         $this->progress = self::createStub(ProgressReporterInterface::class);
         $this->logger = self::createStub(LoggerInterface::class);
         $this->derivedMetricExtractor = new DerivedMetricExtractor(new CompositeCollector([], new DeclarationRegistrarFactory()));
+    }
+
+    #[Test]
+    public function itDiscardsRejectedWorkerEvidenceFromEveryFailureList(): void
+    {
+        $this->strategy->method('execute')->willReturnCallback(static function (array $files, callable $process, callable $resolve): array {
+            $path = RelativePath::fromString(basename(__FILE__));
+            $request = $resolve(__FILE__, $path);
+            (new SourceReader())->read($files[0], $request->slot, $proof);
+            self::assertNotNull($proof);
+            $failure = FileProcessingResult::failure($path, 'parse', FileProcessingFailureKind::Parse, $request, $proof);
+
+            return [unserialize(str_replace($proof->sha256, str_repeat('z', 64), serialize($failure)))];
+        });
+        $output = $this->createOrchestrator()->collect(
+            [new SplFileInfo(__FILE__)],
+            $this->repository(),
+            AbsolutePath::fromString(__DIR__),
+            shouldObserveSources: true,
+        );
+        self::assertNull($output->observations);
+        self::assertSame(FileProcessingFailureKind::Parse, $output->failures[0]->failureKind());
+        self::assertSame('parse', $output->failures[0]->error());
+        self::assertNull($output->failures[0]->observation);
+        self::assertNull($output->sourceOutcomes([])['failures'][0]->observation);
+    }
+
+    #[Test]
+    public function itRecordsTheOriginalSlotWhenSequentialProcessingThrows(): void
+    {
+        $this->strategy->method('execute')->willReturnCallback(static fn(array $files, callable $process): array => array_map($process, $files));
+        $this->fileProcessor->method('process')->willThrowException(new RuntimeException('private cause'));
+        $result = $this->createOrchestrator()->collect(
+            [new SplFileInfo(__FILE__)],
+            $this->repository(),
+            AbsolutePath::fromString(__DIR__),
+            shouldObserveSources: true,
+        );
+
+        self::assertSame(1, $result->filesSkipped);
+        self::assertNotNull($result->observations);
+        self::assertSame(0, $result->observations[0]->slot->ordinal);
+        self::assertSame(FileProcessingFailureKind::Processing, $result->observations[0]->failure);
+        self::assertNull($result->observations[0]->proof);
+        self::assertStringNotContainsString('private cause', serialize($result->observations));
     }
 
     #[Test]
@@ -119,6 +165,7 @@ final class CollectionOrchestratorTest extends TestCase
             $this->repository(),
             AbsolutePath::fromString('/tmp'),
             \Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode::Declarations,
+            shouldObserveSources: true,
         );
     }
 
@@ -730,7 +777,8 @@ final class CollectionOrchestratorTest extends TestCase
                 self::isCallable(),
             )
             ->willReturnCallback(static function (...$arguments): array {
-                self::assertCount(2, $arguments);
+                self::assertCount(3, $arguments);
+                self::assertNull($arguments[2]);
 
                 return [
                     FileProcessingResult::success(

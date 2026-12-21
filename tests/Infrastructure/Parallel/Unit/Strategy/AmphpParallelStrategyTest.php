@@ -18,6 +18,7 @@ use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricName;
 use Qualimetrix\Analysis\Evidence\Size\LocCollector;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\OptionForms\RuleOptionDocumentForms;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceRequest;
 use Qualimetrix\Analysis\Run\Contract\Collection\SuccessfulFileProcessing;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
@@ -61,16 +62,21 @@ final class AmphpParallelStrategyTest extends TestCase
     {
         $version = new BlobVersion(str_repeat('a', 40));
         $reference = WeakReference::create($version);
-        $this->strategy->setSourceVersions(['A.php' => $version]);
-        unset($version);
+        $resolve = static fn(): SourceRequest => new SourceRequest($version);
+        $files = $this->createTestFiles(1);
         try {
-            $this->strategy->execute($this->createTestFiles(1), static fn(): never => throw new LogicException('failed'));
+            $this->strategy->execute($files, static fn(): never => throw new LogicException('failed'), $resolve);
             self::fail('The fallback failure must propagate.');
         } catch (LogicException $failure) {
             self::assertSame('failed', $failure->getMessage());
         }
+        // The exception trace can retain execute() arguments when zend.exception_ignore_args=0.
+        unset($failure, $resolve, $version);
         gc_collect_cycles();
         self::assertNull($reference->get());
+        $results = $this->strategy->execute($files, self::resultFor(...));
+        self::assertNull($results[0]->matchedVersion);
+        self::assertNull($results[0]->observation);
     }
 
     #[Test]
@@ -392,8 +398,8 @@ final class AmphpParallelStrategyTest extends TestCase
         $first = FileProcessingResult::success($a, new SuccessfulFileProcessing(MetricBag::fromArray([]), []));
         $second = FileProcessingResult::success($b, new SuccessfulFileProcessing(MetricBag::fromArray([]), []));
         $executions = [
-            ['path' => $root->joinRelative($a), 'expected' => $a, 'await' => static fn(): FileProcessingResult => $second],
-            ['path' => $root->joinRelative($b), 'expected' => $b, 'await' => static fn(): FileProcessingResult => $first],
+            ['path' => $root->joinRelative($a), 'expected' => $a, 'request' => null, 'await' => static fn(): FileProcessingResult => $second],
+            ['path' => $root->joinRelative($b), 'expected' => $b, 'request' => null, 'await' => static fn(): FileProcessingResult => $first],
         ];
         $notes = new WorkerNotes(new ErrorStream());
         $pool = WorkerPool::open(2, $logger, new WorkerContextFactory(new WorkerRequest(2), $notes, $logger), $notes);
@@ -433,9 +439,9 @@ final class AmphpParallelStrategyTest extends TestCase
         try {
             // Inject the await outcomes directly so the test does not depend on process timing.
             $executions = [
-                ['path' => $projectRoot->joinRelative($paths[0]), 'expected' => $paths[0], 'await' => static fn(): never => throw new WorkerStartFailure('await failed')],
-                ['path' => $projectRoot->joinRelative($paths[1]), 'expected' => $paths[1], 'await' => static fn(): FileProcessingResult => $success],
-                ['path' => $projectRoot->joinRelative($paths[2]), 'expected' => $paths[2], 'await' => static fn(): never => throw new LogicException('file failed')],
+                ['path' => $projectRoot->joinRelative($paths[0]), 'expected' => $paths[0], 'request' => null, 'await' => static fn(): never => throw new WorkerStartFailure('await failed')],
+                ['path' => $projectRoot->joinRelative($paths[1]), 'expected' => $paths[1], 'request' => null, 'await' => static fn(): FileProcessingResult => $success],
+                ['path' => $projectRoot->joinRelative($paths[2]), 'expected' => $paths[2], 'request' => null, 'await' => static fn(): never => throw new LogicException('file failed')],
             ];
             [$collected, $failure] = (new ReflectionMethod($strategy, 'collectBatch'))->invoke(
                 $strategy,
@@ -484,16 +490,21 @@ final class AmphpParallelStrategyTest extends TestCase
         $run = $this->withoutProcOpen(false);
         self::assertSame(0, $run['code']);
         self::assertSame(20, $run['processed']);
+        self::assertSame(range(0, 19), $run['observed']);
         self::assertCount(1, $run['warnings']);
         self::assertStringContainsString('proc_open', $run['warnings'][0]);
         self::assertSame(20, $run['profile']['collection.file']['count']);
     }
 
-    /** @return array{code: int, message: string, processed: int, warnings: list<string>, profile: array<string, array{count: int}>} */
+    /** @return array{code: int, message: string, processed: int, observed: list<int>, warnings: list<string>, profile: array<string, array{count: int}>} */
     private function withoutProcOpen(bool $explicit): array
     {
         $script = <<<'PHP'
 require $argv[1];
+use Qualimetrix\Analysis\Run\Collection\SequentialProcessor;
+use Qualimetrix\Analysis\Run\Collection\SourceReader;
+use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerBootstrap;
+use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerSettings;
 $profiler = new \Qualimetrix\Infrastructure\Profiler\ProfileSession();
 $profiler->enable();
 $logger = new class extends \Psr\Log\AbstractLogger {
@@ -505,17 +516,37 @@ $logger = new class extends \Psr\Log\AbstractLogger {
 $factory = new \Qualimetrix\Infrastructure\Parallel\FileProcessingTaskFactory(new \Qualimetrix\Analysis\Evidence\Cohesion\Runtime\LcomCollectionConfigurationStore(),new \Qualimetrix\Analysis\Finding\RuleConfiguration\OptionForms\RuleOptionDocumentForms(),\Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyVisitor::class,[\Qualimetrix\Analysis\Evidence\Size\LocCollector::class]);
 $strategy = new \Qualimetrix\Infrastructure\Parallel\Strategy\AmphpParallelStrategy($factory,new \Qualimetrix\Infrastructure\Parallel\Strategy\SequentialStrategy($profiler),$profiler,new \Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream(),$logger);
 $strategy->setWorkerRequest(new \Qualimetrix\Infrastructure\Parallel\WorkerRequest(2,$argv[3] === '1' ? '--workers=2' : null));
-$strategy->setProjectRoot(\Qualimetrix\Core\Path\AbsolutePath::fromString($argv[2]));
+$root = \Qualimetrix\Core\Path\AbsolutePath::fromString($argv[2])->canonicalize();
+$strategy->setProjectRoot($root);
 $strategy->setMinFilesForParallel(1);
-$files = array_fill(0,20,new \SplFileInfo($argv[2] . '/file.php'));
+$files = $slots = $observed = [];
+$correlation = random_bytes(16);
+foreach (range(0, 19) as $index) {
+    $name = $root->value() . "/$index.php";
+    file_put_contents($name, '<?php');
+    $files[] = $file = new SplFileInfo("./$index.php");
+    $slots[$file->getPathname()] = SourceReader::capture($correlation, $index, $file, $root);
+}
+$processor = WorkerBootstrap::getFileProcessor(new WorkerSettings(
+    $root, $factory->composition(), new \Qualimetrix\Analysis\Finding\RuleConfiguration\OptionForms\RuleOptionDocumentForms(),
+));
+$sequential = new SequentialProcessor($processor, $root, [], $slots);
 $processed = 0;
 try {
-    $strategy->execute($files,static function() use (&$processed): int { return ++$processed; });
+    $results = $strategy->execute($files, static function(SplFileInfo $file) use (&$processed, $sequential) {
+        ++$processed;
+        return $sequential($file);
+    }, $sequential->resolver());
+    foreach ($results as $result) {
+        if ($result->isSuccessful() && $result->observation?->proof !== null) {
+            $observed[] = $result->observation->slot->ordinal;
+        }
+    }
     $code = 0;$message = '';
 } catch (\Qualimetrix\Infrastructure\Parallel\WorkerStartFailure $failure) {
     $code = 3;$message = $failure->getMessage();
 }
-echo json_encode(['code'=>$code,'message'=>$message,'processed'=>$processed,'warnings'=>$logger->warnings,'profile'=>$profiler->summary()->spans],JSON_THROW_ON_ERROR);
+echo json_encode(['code'=>$code,'message'=>$message,'processed'=>$processed,'observed'=>$observed,'warnings'=>$logger->warnings,'profile'=>$profiler->summary()->spans],JSON_THROW_ON_ERROR);
 PHP;
         $process = new \Symfony\Component\Process\Process([\PHP_BINARY, '-d', 'disable_functions=proc_open', '-r', $script, \dirname(__DIR__, 5) . '/vendor/autoload.php', $this->tempDir, $explicit ? '1' : '0']);
         $process->mustRun();

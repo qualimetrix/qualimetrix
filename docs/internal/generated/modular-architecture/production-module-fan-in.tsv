@@ -330,7 +330,8 @@ Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface	Ana
 Qualimetrix\Analysis\Run\Contract\Collection\CollectionPhaseOutput	Analysis.Run	1	1
 Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult	Analysis.Run	3	1
 Qualimetrix\Analysis\Run\Contract\Collection\FileProcessorInterface	Analysis.Run	2	2
-Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface	Analysis.Run	4	2
+Qualimetrix\Analysis\Run\Contract\Collection\SourceRequest	Analysis.Run	2	1
+Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface	Analysis.Run	2	1
 Qualimetrix\Analysis\Run\Contract\Collection\Strategy\ExecutionStrategyInterface	Analysis.Run	3	1
 Qualimetrix\Analysis\Run\Contract\Collection\Strategy\StrategySelectorInterface	Analysis.Run	3	2
 Qualimetrix\Analysis\Run\Contract\Configuration\AuthoredExclude	Analysis.Run	1	1
@@ -379,10 +380,10 @@ Qualimetrix\Core\Ast\ParseException	Core.Neutral	3	2
 Qualimetrix\Core\Ast\ResolvedName	Core.Neutral	9	7
 Qualimetrix\Core\Ast\SuperglobalRead	Core.Neutral	2	2
 Qualimetrix\Core\Environment\EnvironmentFailureInterface	Core.Environment	12	6
-Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	20	3
+Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	21	4
 Qualimetrix\Core\FileTarget\FileTargetFailure	Core.FileTarget	14	4
 Qualimetrix\Core\FileTarget\FileTargetFailureKind	Core.FileTarget	7	3
-Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	12	7
+Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	14	8
 Qualimetrix\Core\FileTarget\PrivateGroup\ProcessOwner	Core.FileTarget	1	1
 Qualimetrix\Core\FileTarget\Publication\FileReplacement	Core.FileTarget	4	3
 Qualimetrix\Core\FileTarget\Publication\HeldLock	Core.FileTarget	1	1
@@ -396,9 +397,9 @@ Qualimetrix\Core\FileTarget\TemporarySibling	Core.FileTarget	2	1
 Qualimetrix\Core\Graph\ShortestCycle	Core.Neutral	1	1
 Qualimetrix\Core\Graph\StronglyConnectedComponents	Core.Neutral	2	2
 Qualimetrix\Core\Observation\WorseDirection	Core.Neutral	10	8
-Qualimetrix\Core\Path\AbsolutePath	Core.Path	112	14
+Qualimetrix\Core\Path\AbsolutePath	Core.Path	116	14
 Qualimetrix\Core\Path\PathFactory	Core.Path	19	7
-Qualimetrix\Core\Path\RelativePath	Core.Path	115	24
+Qualimetrix\Core\Path\RelativePath	Core.Path	118	24
 Qualimetrix\Core\Pattern\NamespaceMatcher	Core.Neutral	9	4
 Qualimetrix\Core\Pattern\NamespacePattern	Core.Neutral	22	7
 Qualimetrix\Core\Pattern\PathMatcher	Core.Neutral	4	2

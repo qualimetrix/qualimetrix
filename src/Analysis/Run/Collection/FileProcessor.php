@@ -16,7 +16,7 @@ use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingFailureKind;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessorInterface;
-use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceRequest;
 use Qualimetrix\Analysis\Run\Contract\Collection\SuccessfulFileProcessing;
 use Qualimetrix\Core\Ast\FileParserInterface;
 use Qualimetrix\Core\Ast\ParseException;
@@ -65,26 +65,28 @@ final class FileProcessor implements FileProcessorInterface
         $this->projectRoot = $projectRoot;
     }
 
-    public function process(SplFileInfo $file, ?SourceVersionInterface $version = null): FileProcessingResult
+    public function process(SplFileInfo $file, ?SourceRequest $request = null): FileProcessingResult
     {
         if ($this->projectRoot === null) {
             throw new LogicException('projectRoot must be set via setProjectRoot() before process()');
         }
 
+        $file = SourceReader::projectFile($file, $this->projectRoot);
         $relativePath = SourceReader::publishedPath($file, $this->projectRoot);
 
-        $source = $this->sourceReader->read($file);
+        $slot = $request?->slot;
+        $source = $this->sourceReader->read($file, $slot, $proof);
         if ($source instanceof UnreadableSource) {
-            return FileProcessingResult::failure($relativePath, $source->reason, FileProcessingFailureKind::UnreadableFile);
+            return FileProcessingResult::failure($relativePath, $source->reason, FileProcessingFailureKind::UnreadableFile, $request);
         }
 
         try {
             $payload = $this->measure($file, $relativePath, $source);
         } catch (ParseException $e) {
-            return FileProcessingResult::failure($relativePath, $e->getMessage(), FileProcessingFailureKind::Parse);
+            return FileProcessingResult::failure($relativePath, $e->getMessage(), FileProcessingFailureKind::Parse, $request, $proof);
         }
 
-        return FileProcessingResult::fromMeasurement($relativePath, $payload, $this->mode, $version, $source);
+        return FileProcessingResult::fromMeasurement($relativePath, $payload, $this->mode, $request, $source, $proof);
     }
 
     /** The AST is released before cycle collection; the caller retains the source for version matching. */

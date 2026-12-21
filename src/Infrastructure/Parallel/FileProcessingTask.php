@@ -8,7 +8,7 @@ use Amp\Cancellation;
 use Amp\Parallel\Worker\Task;
 use Amp\Sync\Channel;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
-use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceRequest;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerBootstrap;
 use Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerFatalNotes;
@@ -43,7 +43,7 @@ final readonly class FileProcessingTask implements Task
         private AbsolutePath $filePath,
         private WorkerSettings $settings,
         private string $memoryLimit,
-        private ?SourceVersionInterface $version = null,
+        private ?SourceRequest $request = null,
     ) {}
 
     /**
@@ -74,7 +74,7 @@ final readonly class FileProcessingTask implements Task
             // Process the file
             $file = new SplFileInfo($this->filePath->value());
 
-            return $processor->process($file, $this->version);
+            return $processor->process($file, $this->request);
         } finally {
             WorkerFatalNotes::workingOnFile(null);
         }

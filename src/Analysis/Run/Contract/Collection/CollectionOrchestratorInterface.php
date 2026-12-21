@@ -35,5 +35,6 @@ interface CollectionOrchestratorInterface
         AbsolutePath $projectRoot,
         CollectionMode $mode = CollectionMode::Full,
         array $sourceVersions = [],
+        bool $shouldObserveSources = false,
     ): CollectionPhaseOutput;
 }

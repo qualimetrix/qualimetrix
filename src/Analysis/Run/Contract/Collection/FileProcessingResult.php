@@ -7,7 +7,6 @@ namespace Qualimetrix\Analysis\Run\Contract\Collection;
 use LogicException;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\CallableWithMetrics;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag;
-use Qualimetrix\Analysis\Evidence\Measurement\Contract\TraitComposition\TraitCompositionOwner;
 use Qualimetrix\Analysis\Finding\Contract\Threshold\ThresholdOverride;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\Suppression;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Threshold\ThresholdDiagnostic;
@@ -26,6 +25,7 @@ final readonly class FileProcessingResult
         private ?string $error,
         private CollectionMode $mode = CollectionMode::Full,
         public ?MatchedSourceVersion $matchedVersion = null,
+        public ?SourceOutcome $observation = null,
     ) {
         $completeSuccess = $this->success !== null && $this->failureKind === null && $this->error === null;
         $completeFailure = $this->success === null && $this->failureKind !== null && $this->error !== null && $this->matchedVersion === null;
@@ -38,10 +38,14 @@ final readonly class FileProcessingResult
         RelativePath $filePath,
         SuccessfulFileProcessing $payload,
         CollectionMode $mode,
-        ?SourceVersionInterface $version,
+        ?SourceRequest $request,
         string $source,
+        ?SourceProof $proof = null,
     ): self {
-        return self::success($filePath, $payload, $mode, MatchedSourceVersion::fromBytes($version, $source));
+        $matched = MatchedSourceVersion::fromBytes($request?->version, $source);
+        $observation = SourceOutcome::forResult($request?->slot, null, $proof);
+
+        return new self($filePath, $payload, null, null, $mode, $matched, $observation);
     }
 
     public static function success(
@@ -57,8 +61,10 @@ final readonly class FileProcessingResult
         RelativePath $filePath,
         string $error,
         FileProcessingFailureKind $kind = FileProcessingFailureKind::Processing,
+        ?SourceRequest $request = null,
+        ?SourceProof $proof = null,
     ): self {
-        return new self($filePath, null, $kind, $error);
+        return new self($filePath, null, $kind, $error, observation: SourceOutcome::forResult($request?->slot, $kind, $proof));
     }
 
     public function isSuccessful(): bool
@@ -69,33 +75,10 @@ final readonly class FileProcessingResult
     public function assertMode(CollectionMode $mode): void
     {
         $payload = $this->successfulPayload();
-        $expected = [];
-        if ($mode === CollectionMode::Declarations) {
-            foreach (TraitCompositionOwner::cases() as $owner) {
-                $expected[] = ['owner' => $owner->value, 'file' => $this->filePath->value()];
-            }
-        }
-        if ($this->mode !== $mode || $payload->fileBag->entries(TraitCompositionOwner::FILE_COMPLETION) !== $expected) {
+        if ($this->mode !== $mode) {
             throw new LogicException('Incomplete collection evidence for ' . $this->filePath->value());
         }
-        if ($mode === CollectionMode::Declarations) {
-            $this->verifyDeclarations($payload);
-        }
-    }
-
-    private function verifyDeclarations(SuccessfulFileProcessing $payload): void
-    {
-        $roster = [];
-        foreach ($payload->classLikeDeclarations as $class) {
-            $key = MetricSubject::declaration($class->declaration)->toCanonical();
-            if (!$class->declaration->file->equals($this->filePath) || isset($roster[$key]) || !isset($payload->classMetrics[$key]) || $payload->classMetrics[$key]['subject']->toCanonical() !== $key) {
-                throw new LogicException("Invalid declaration evidence: $key");
-            }
-            $roster[$key] = true;
-        }
-        if (\count($roster) !== \count($payload->classMetrics) || $payload->callableMetrics !== []) {
-            throw new LogicException('Unexpected declaration evidence for ' . $this->filePath->value());
-        }
+        $payload->assertMode($mode, $this->filePath);
     }
 
     public function fileBag(): MetricBag

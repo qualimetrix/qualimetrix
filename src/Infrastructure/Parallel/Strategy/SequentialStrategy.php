@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Parallel\Strategy;
 
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceRequest;
 use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\ExecutionStrategyInterface;
+use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Profiler\Contract\ProfilerInterface;
 use SplFileInfo;
 
@@ -28,10 +30,11 @@ final class SequentialStrategy implements ExecutionStrategyInterface
      *
      * @param list<SplFileInfo> $files
      * @param callable(SplFileInfo): FileProcessingResult $processor
+     * @param (callable(string, RelativePath): ?SourceRequest)|null $resolve The callback handles in-process resolution.
      *
      * @return list<FileProcessingResult>
      */
-    public function execute(array $files, callable $processor): array
+    public function execute(array $files, callable $processor, ?callable $resolve = null): array
     {
         $results = [];
         $profiler = $this->profiler;
