@@ -42,6 +42,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\KnownTypes;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\LayerAssignmentProjection;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\LayerExplanation;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\EdgeEvidenceWalk;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding;
@@ -274,6 +275,18 @@ final class ClassContextFactoryTest extends TestCase
         ]))->views);
         $reversed = self::graphWith(array_reverse($edges))->getAllDependencies();
         $graph = (new DependencyGraphBuilder(new UnplacedExternalClassSpelling()))->build(array_values($reversed), $decl)->graph;
+        [$lazy, $lazyViews] = $binding->bind($graph, [$a, $b], $source);
+        $debug = LayerAssignmentProjection::inspect($lazyViews, $lazy->contextFactory, [$a, $b], $a, false);
+        self::assertSame([], $debug->byView['default']->undecidedLayers);
+        $policy = new ArchitecturePolicy(install: $source);
+        $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file([
+            'layers' => [['name' => 'stringable', 'extends' => ['\Stringable']]],
+        ])));
+        $bulk = $policy->assignmentReference($graph, [$a, $b]);
+        $first = iterator_to_array($bulk->assignments(), false)[0];
+        self::assertSame('App\A', $first->observedName);
+        self::assertSame(['stringable'], $first->undecided);
+
         [$live, $views] = $templated->bind($graph, [$a, $b], $source);
         (new EdgeEvidenceWalk($views, new AnalysisContext(new InMemoryMetricRepository(), $graph), []))->collect();
         self::assertSame([], $views->get('default')->registry()->undecidedLayers($a));

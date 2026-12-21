@@ -12,7 +12,6 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentShadowVerdi
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\AnalysedDeclarations;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerMatch;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerShadowing;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
@@ -50,7 +49,7 @@ final readonly class LayerAssignmentProjection
                         self::assignmentMatch($verdict->later),
                         $verdict->exemption,
                     ),
-                    LayerShadowing::verdicts($established),
+                    $registry->shadowVerdicts($observed),
                 ),
                 $spelling,
                 $policyDisabled,

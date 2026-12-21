@@ -38,7 +38,9 @@ final class ClassContextFactory
     /** @var array<string, ClassContext> */
     private array $contextCache = [];
 
-    private AnalysedDeclarations $analysed;
+    public private(set) AnalysedDeclarations $analysed;
+
+    public private(set) bool $completedForAssignments = false;
 
     /** @var (Closure(string): bool)|null */
     private ?Closure $installDeclares = null;
@@ -78,6 +80,12 @@ final class ClassContextFactory
         $this->rebuildDerivedFacts();
     }
 
+    /** @return list<string> */
+    public function observedNames(): array
+    {
+        return ($this->nameSpellings ?? throw new LogicException('A bound graph is required for observed names.'))->observedNames();
+    }
+
     /** A cold lookup must not change the order in which ancestry facts are learned. */
     public function cachedObserved(string $observedFqn): ?ClassContext
     {
@@ -103,6 +111,7 @@ final class ClassContextFactory
         if (!(new ContextCoverage($spellings, $this->contextCache))->isComplete()) {
             throw new LogicException('Assignment contexts do not cover exactly the observed names.');
         }
+        $this->completedForAssignments = true;
     }
 
     /** Compare only the answers already used by the accepted run, without warming either side. */
@@ -195,6 +204,7 @@ final class ClassContextFactory
 
     private function rebuildDerivedFacts(): void
     {
+        $this->completedForAssignments = false;
         $this->contextCache = [];
         $graph = $this->graph;
         $spellings = $this->nameSpellings;
@@ -231,7 +241,7 @@ final class ClassContextFactory
 
     private static function fqnFor(SymbolPath $class): ?string
     {
-        $fqn = trim(($class->namespace ?? '') . '\\' . ($class->type ?? ''), '\\');
+        $fqn = trim("{$class->namespace}\\{$class->type}", '\\');
 
         return $fqn === '' ? null : $fqn;
     }
