@@ -582,6 +582,11 @@ final class UndecidableMembershipTest extends TestCase
             $result = $extractor->collect($template, $classes);
             self::assertFalse($result['hasProvisionalTuples']);
             self::assertSame([['module' => 'Web']], $result['tuples']);
+            $views = (new LayerExpansionStage())->expand([
+                'default' => ['entries' => [$template], 'path' => 'architecture.layers'],
+            ], $classes, 1);
+            self::assertFalse($views['default']->hasProvisionalTuples);
+            self::assertCount(1, $views['default']->expandedLayers);
         }
 
         $all = new ClassSet([$known, $unknown, $other], $factory);

@@ -58,6 +58,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Template expansion now stops at the first layer over `architecture.max_expanded_layers`, avoiding unnecessary memory use. The error reports counts up to that point.
+
 - Large JSON reports use less memory by expanding violations one at a time during encoding.
 
 - `check` and `graph:export` protect known inputs from redirected diagnostics, including when memory runs out during source discovery.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion;
 
+use Closure;
 use Generator;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CapturePattern;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
@@ -60,15 +61,22 @@ final class TupleExtractor
      * Collects the distinct observed binding tuples for the template, lex-
      * sorted by the template's variable order.
      *
+     * Only isolated extractor tests omit the stage's cumulative budget.
+     *
+     * @param (Closure(string, int): void)|null $reserveOne Template name and one-based position within this template.
+     *
      * @return array{tuples: list<array<string, string>>, hasProvisionalTuples: bool}
      */
-    public function collect(TemplateLayerDefinition $template, ClassSet $classes): array
+    public function collect(TemplateLayerDefinition $template, ClassSet $classes, ?Closure $reserveOne = null): array
     {
         $observed = [];
         $certain = [];
         foreach (self::witnesses($template, $classes) as $outcome => $tuple) {
             $key = self::tupleKey($tuple);
-            $observed[$key] ??= $tuple;
+            if (!isset($observed[$key])) {
+                $reserveOne?->__invoke($template->nameTemplate(), \count($observed) + 1);
+                $observed[$key] = $tuple;
+            }
             // Any certain witness establishes this binding within this template.
             $certain[$key] = ($certain[$key] ?? false) || $outcome === CriterionOutcome::Matches;
         }
