@@ -654,6 +654,19 @@ They also lack declaration lines. Before persistence, join each physical
 declaration to `allClassDeclarations()` in the same measured repository by
 exact `DeclarationPath`. Require one positive line for each declaration;
 neither a logical name nor an edge site identifies that line.
+
+The future writer must consume these observations once and release them
+before report assembly, including on refusal. Keep them out of `AnalysisResult`
+and shared services. Verify release separately from the graph retained by the
+prepared policy. In eight alternating preparation runs on 4,710 PHP files
+(PHP 8.6, duplication enabled, first pair discarded), warm medians rose from
+33.27 to 36.08 seconds with source, selection and graph observation together.
+Peak memory grew by 16.5 MB and retained memory by 10.6 MB. With 20,000
+spelling misses alone, retaining both raw and canonical graph inputs cost
+13.6 MB extra. The 8.45% preparation overhead leaves little margin against
+the 10% target for a complete `check` with writing. Before enabling automatic
+writes, isolate graph capture cost and measure the complete path including
+serialization, persistence and peak memory on spelling-heavy inputs.
 `Pipeline/AnalysisPipeline`
 selects normal publication or directive audit over the shared preparation.
 These are concrete internal operations, not new lifecycle ports.
