@@ -111,6 +111,12 @@ final class LayerExplanationTest extends TestCase
                             $answers = array_values(array_filter($rows, static fn(array $row): bool => $row['kind'] === $kind));
                             self::assertSame($lists[$index], array_column($answers, 'value'));
                             $outcomes = array_column($answers, 'outcome');
+                            if ($complete && ($kind === MatchedCriterionKind::Implements || $kind === MatchedCriterionKind::Extends)) {
+                                $miss = CriterionOutcome::DoesNotMatch;
+                                $known = $hits[$index] === 'Absent' ? $miss : CriterionOutcome::Matches;
+                                $doubt = CriterionOutcome::Undecidable;
+                                self::assertSame($first ? [$known, $miss, $known, $doubt] : [$miss, $known, $known, $doubt], $outcomes);
+                            }
                             $hit = array_search(CriterionOutcome::Matches, $outcomes, true);
                             $match = array_find($aggregate->matched, static fn($match): bool => $match->kind === $kind);
                             self::assertSame($hit === false ? null : $answers[$hit]['value'], $match?->value);
