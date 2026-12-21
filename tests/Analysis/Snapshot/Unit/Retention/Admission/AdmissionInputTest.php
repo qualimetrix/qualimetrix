@@ -30,6 +30,19 @@ use ReflectionMethod;
 #[CoversClass(Reservation::class)]
 final class AdmissionInputTest extends TestCase
 {
+    #[Test]
+    public function itDetachesValidatedChargesFromCallerReferences(): void
+    {
+        $record = new Record(new HistoryEntry(1, 'x', HistoryCategory::Automatic, 1), 2);
+        $reservation = new Reservation(HistoryCategory::Pin, 3);
+        $original = [$record, $reservation];
+        $usage = new ProjectUsage('A', [&$record], [&$reservation]);
+        $record = null;
+        $reservation = null;
+
+        self::assertSame($original, [$usage->records[0], $usage->reservations[0]]);
+    }
+
     /** @return iterable<string, array{callable(): mixed}> */
     public static function invalidLimits(): iterable
     {

@@ -8,36 +8,52 @@ use InvalidArgumentException;
 
 final readonly class ProjectUsage
 {
+    /** @var list<Record> */
+    public array $records;
+
+    /** @var list<Reservation> */
+    public array $reservations;
+
     /**
      * @param list<Record> $records
      * @param list<Reservation> $reservations
      */
     public function __construct(
         public string $key,
-        public array $records = [],
-        public array $reservations = [],
+        array $records = [],
+        array $reservations = [],
         public bool $reclaimable = true,
     ) {
         if ($key === '') {
             throw new InvalidArgumentException('Snapshot inventory requires a project key.');
         }
-        self::validate($records, Record::class);
-        self::validate($reservations, Reservation::class);
+        $this->records = self::charges($records, Record::class);
+        $this->reservations = self::charges($reservations, Reservation::class);
     }
 
     /**
+     * Copy by value because readonly arrays can still contain caller references.
+     *
+     * @template T of Charge
+     *
      * @param array<mixed> $values
-     * @param class-string $type
+     * @param class-string<T> $type
+     *
+     * @return list<T>
      */
-    private static function validate(array $values, string $type): void
+    private static function charges(array $values, string $type): array
     {
         if (!array_is_list($values)) {
             throw new InvalidArgumentException('Expected a list of snapshot charges.');
         }
+        $charges = [];
         foreach ($values as $value) {
             if (!$value instanceof $type) {
                 throw new InvalidArgumentException('Invalid snapshot charge.');
             }
+            $charges[] = $value;
         }
+
+        return $charges;
     }
 }

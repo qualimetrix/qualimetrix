@@ -12168,6 +12168,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itSkipsCircularDependencyPreparationWhenItsOwnOptionsSwitchTheRuleOff#1
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itSkipsFileSetInspectionWhenTheParticipantsOwnOptionsSwitchTheProducerOff
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itSkipsPreparationWithoutAGitComparisonWhenHeadProducersAreDisabled
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itDetachesValidatedChargesFromCallerReferences
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsAmbiguousOrUnrepresentableUsage"duplicate order in another project"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsAmbiguousOrUnrepresentableUsage"duplicate project"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsAmbiguousOrUnrepresentableUsage"equal proposal order"
