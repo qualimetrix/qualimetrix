@@ -51,5 +51,6 @@ final readonly class PreparedRun
         public SubjectCoverageFacts $subjectCoverage,
         public ExcludeAuditResult $excludeAudit,
         public array $sourceEvidence,
+        public ?CollectionEvidence $collectionEvidence = null,
     ) {}
 }

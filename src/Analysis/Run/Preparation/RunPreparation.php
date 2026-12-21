@@ -18,9 +18,7 @@ use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingFailureKind;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
-use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailure;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface;
-use Qualimetrix\Analysis\Run\Contract\Discovery\SkippedEntry;
 use Qualimetrix\Analysis\Run\Contract\Movement\MovementRequest;
 use Qualimetrix\Analysis\Run\ExcludeBinding\UnmatchedExcludeAudit;
 use Qualimetrix\Analysis\Run\InlineDirectiveRun;
@@ -78,7 +76,7 @@ final class RunPreparation
      *
      * @return array{PreparedRun, \Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement}
      */
-    public function prepare(RunConfiguration $configuration, CollectionMode $mode = CollectionMode::Full, ?MovementRequest $movement = null): array
+    public function prepare(RunConfiguration $configuration, CollectionMode $mode = CollectionMode::Full, ?MovementRequest $movement = null, bool $shouldObserveSources = false): array
     {
         $profiler = $this->profiler;
         $comparison = $this->requestedComparison($movement);
@@ -97,7 +95,8 @@ final class RunPreparation
                 $discovery->measuredScope->judgement(),
                 $populationPublication,
             );
-            $collection = $this->collectWithTraitRetry($discovery->discoveredFiles->eligibleFiles, $discovery->publishedByInput, $configuration, $mode, $comparison);
+            $attempts = $shouldObserveSources ? new CollectionAttempts($discovery) : null;
+            $collection = $this->collectWithTraitRetry($discovery->discoveredFiles->eligibleFiles, $discovery->publishedByInput, $configuration, $mode, $comparison, $attempts);
 
             // Phase 5: Circular dependency preparation.
             $this->ruleProducerPreparation->prepareCircularDependencies(
@@ -114,6 +113,11 @@ final class RunPreparation
                 $collection->sourceOutcomes['matches'],
             );
 
+            $evidence = $attempts?->finish($inspection['failures']);
+            if ($shouldObserveSources) {
+                $this->logger->debug('Collection evidence reconciliation completed', ['roster_verified' => $evidence !== null]);
+            }
+            unset($attempts);
             $coverage = $discovery->coverage(
                 analyzedFiles: $collection->sourceOutcomes['files'],
                 collectionFailures: $collection->sourceOutcomes['failures'],
@@ -175,6 +179,7 @@ final class RunPreparation
                 $populationPublication,
             ),
             sourceEvidence: ['versions' => $inspection['matchedVersions'], 'movement' => $outcome],
+            collectionEvidence: $evidence,
         ), $discovery->measuredScope];
     }
 
@@ -204,14 +209,7 @@ final class RunPreparation
             $eligiblePaths[] = $published;
             $publishedByInput[$input->value()] = $published;
         }
-        $skippedFailures = array_map(
-            static fn(SkippedEntry $skip): AnalysisFailure => new AnalysisFailure(
-                $skip->relativeTo($configuration->projectRoot),
-                $skip->reason,
-                $skip->detail,
-            ),
-            $discoveredFiles->skippedEntries,
-        );
+        $result = DiscoveryResult::fromDiscovery($configuration, $measuredScope, $discoveredFiles, $eligiblePaths, $publishedByInput);
 
         $this->profiler->stop('discovery');
         $this->logger->info('Discovered files', ['count' => $discoveredFiles->candidates->count]);
@@ -219,25 +217,19 @@ final class RunPreparation
             $this->logger->info('Skipped @generated files', ['count' => \count($discoveredFiles->generatedExcludedFiles)]);
         }
 
-        return new DiscoveryResult(
-            measuredScope: $measuredScope,
-            eligiblePaths: $eligiblePaths,
-            publishedByInput: $publishedByInput,
-            skippedFailures: $skippedFailures,
-            discoveredFiles: $discoveredFiles,
-        );
+        return $result;
     }
 
     /**
      * @param list<SplFileInfo> $files
      * @param array<string, RelativePath> $publishedByInput
      */
-    private function collectWithTraitRetry(array $files, array $publishedByInput, RunConfiguration $configuration, CollectionMode $mode, ?MovementComparison $comparison): CollectionResult
+    private function collectWithTraitRetry(array $files, array $publishedByInput, RunConfiguration $configuration, CollectionMode $mode, ?MovementComparison $comparison, ?CollectionAttempts $attempts): CollectionResult
     {
         $compositionFailures = [];
         while (true) {
             try {
-                return $this->collectAttempt($files, $configuration, $mode, $compositionFailures, $comparison);
+                return $this->collectAttempt($files, $configuration, $mode, $compositionFailures, $comparison, $attempts);
             } catch (TraitCompositionFailure $failure) {
                 $comparison?->discard();
                 $declaration = $failure->declaration;
@@ -254,6 +246,7 @@ final class RunPreparation
                 if (\count($remaining) === \count($files)) {
                     throw $failure;
                 }
+                $attempts?->reject($declaration->file->value());
                 $compositionFailures[] = FileProcessingResult::failure(
                     $declaration->file,
                     $declaration->logical->toString() . ': ' . $failure->getMessage(),
@@ -271,7 +264,7 @@ final class RunPreparation
      * @param list<SplFileInfo> $files
      * @param list<FileProcessingResult> $compositionFailures
      */
-    private function collectAttempt(array $files, RunConfiguration $configuration, CollectionMode $mode, array $compositionFailures, ?MovementComparison $comparison): CollectionResult
+    private function collectAttempt(array $files, RunConfiguration $configuration, CollectionMode $mode, array $compositionFailures, ?MovementComparison $comparison, ?CollectionAttempts $attempts): CollectionResult
     {
         $repository = $this->runMeasurement->startRepository();
         $phaseStartTime = hrtime(true);
@@ -279,7 +272,8 @@ final class RunPreparation
 
         $this->profiler->start('collection', 'pipeline');
         try {
-            $collectionResult = $this->collectionOrchestrator->collect($files, $repository, $configuration->projectRoot, $mode, $configuration->sourceVersions);
+            $collectionResult = $this->collectionOrchestrator->collect($files, $repository, $configuration->projectRoot, $mode, $configuration->sourceVersions, $attempts !== null);
+            $attempts?->record($collectionResult);
         } finally {
             $this->profiler->stop('collection');
         }

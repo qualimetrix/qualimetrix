@@ -1229,6 +1229,8 @@ architecture:
         - 'Qualimetrix\Analysis\Run\Movement\SourceFailures'
         - 'Qualimetrix\Analysis\Run\Pipeline\AnalysisPipeline'
         - 'Qualimetrix\Analysis\Run\Pipeline\DependencyGraphAnalyzer'
+        - 'Qualimetrix\Analysis\Run\Preparation\CollectionAttempts'
+        - 'Qualimetrix\Analysis\Run\Preparation\CollectionEvidence'
         - 'Qualimetrix\Analysis\Run\Preparation\CollectionResult'
         - 'Qualimetrix\Analysis\Run\Preparation\DiscoveryResult'
         - 'Qualimetrix\Analysis\Run\Preparation\PreparedRun'
