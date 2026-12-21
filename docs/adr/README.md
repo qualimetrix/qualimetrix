@@ -210,6 +210,7 @@ What follows from the decision: trade-offs, constraints, and implications.
 - [0158 — Collection evidence across retries](0158-collection-evidence-across-retries.md) — retain removed inputs and final survivors while keeping late failures distinct.
 - [0159 — Observing file selection](0159-observing-file-selection.md) — preserve the decisions of one walk before checking physical routes.
 - [0160 — Reconciling source selection](0160-reconciling-source-selection.md) — bind discovery to the accepted parser inputs and measured scope.
+- [0161 — External declarations across retries](0161-external-declarations-across-retries.md) — keep only the accepted attempt's external declaration answers.
 
 ## Superseded history
 

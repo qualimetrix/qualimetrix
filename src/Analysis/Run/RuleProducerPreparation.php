@@ -9,6 +9,7 @@ use Qualimetrix\Analysis\Evidence\CircularDependency\Contract\CircularDependency
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelPublication;
 use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
+use Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
@@ -84,6 +85,12 @@ final readonly class RuleProducerPreparation
     public function discardArchitecture(): void
     {
         $this->layerPolicyPreparation->reset();
+    }
+
+    /** @return list<string> */
+    public function architectureGaps(JudgedPopulation $population): array
+    {
+        return $population->channelsWithDataGaps(ArchitectureChannels::RETURN_PATH_CHANNELS);
     }
 
     /**

@@ -31,6 +31,7 @@ Run/
 │   ├── Discovery/              # ProjectFiles and opt-in ProjectTree metadata contracts
 │   ├── DirectiveAudit/         # directive-audit entry point and report
 │   ├── Movement/               # MovementRequest, MovementOutcome, SourceChange, SourceSide, BaseSourceInterface, ComparisonInstallInterface
+│   ├── Observation/            # DeclarationAttemptsInterface
 │   ├── Pipeline/               # main analysis entry point and measured/final results
 │   └── FileSetInspectionParticipantInterface.php
 ├── Collection/                 # per-file processing, DeclarationTraversal, MatchedSourceVersion and private SourceReader;
@@ -369,6 +370,16 @@ duration negative.
 
 ## Contracts and consumers
 
+- `Contract\Observation\DeclarationAttemptsInterface` correlates external
+  declarations with collection attempts. Infrastructure Composer implements
+  this protocol on a single-use controller. `RunPreparation::prepareObserved`
+  accepts the controller explicitly, rejects source versions and takes no
+  Movement request. A declined start returns null before discovery. Ownership
+  errors propagate. Callers must also exclude Git requests with no versions.
+  A recoverable trait failure rotates the interval before the next collection.
+  Any exception after a successful start aborts observation. On success the
+  caller must finish or abort after the final reference reads. A retry prevents
+  current reuse even when the last interval is consistent (ADR 0161).
 - `AnalysisPipelineInterface::analyze(RunConfiguration, MetricRequirement $requirement = MetricRequirement::Required)`
   collects full metrics by default. Implementations and wrappers must accept
   and forward the optional argument. Passing `MetricRequirement::Optional` lets Run decide whether
@@ -399,7 +410,10 @@ duration negative.
 - `LayerPolicyPreparationInterface` and
 `CircularDependencyPreparationInterface` are capability-specific
   contracts, not a generic lifecycle or graph-participant registry.
-- `RuleProducerPreparation` coordinates their final producer enablement, reset and
+- `RuleProducerPreparation` selects the Architecture return-path channels to
+  check for data gaps in the judged population. `RunPreparation` applies those
+  gaps to subject coverage after execution. `RuleProducerPreparation` also
+  coordinates final producer enablement, reset and
   profiling with file-set inspection while `AnalysisPipeline` retains the
   complete phase order. It stores no capability result. Its Architecture input
   implements the preparation and `UnmatchedTypeWarningInterface` promises on

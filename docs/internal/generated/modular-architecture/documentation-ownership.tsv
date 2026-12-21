@@ -152,6 +152,7 @@ docs/adr/0157-observing-parser-inputs.md	Analysis.Run	"Move or update atomically
 docs/adr/0158-collection-evidence-across-retries.md	Analysis.Run	"Move or update atomically with the named subject owner."
 docs/adr/0159-observing-file-selection.md	Analysis.Run	"Move or update atomically with the named subject owner."
 docs/adr/0160-reconciling-source-selection.md	Analysis.Run	"Move or update atomically with the named subject owner."
+docs/adr/0161-external-declarations-across-retries.md	Analysis.Run	"Move or update atomically with the named subject owner."
 docs/adr/README.md	Architecture.Governance	"Repository-wide governance documentation; review with the manifest and generated topology."
 docs/internal/CLI_CONVENTIONS.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."
 docs/internal/COMPETITOR_COMPARISON.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."

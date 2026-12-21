@@ -25,9 +25,10 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Infrastructure\Composer\Comparison\ComparedInstall;
 use Qualimetrix\Infrastructure\Composer\ComposerAutoloadMap;
 use Qualimetrix\Infrastructure\Composer\ComposerManifestReader;
-use Qualimetrix\Infrastructure\Composer\Declaration\DeclarationObservationUnavailable;
 use Qualimetrix\Infrastructure\Composer\Declaration\DeclaredSupertypeReader;
-use Qualimetrix\Infrastructure\Composer\Declaration\ReferenceDeclarations;
+use Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationObservation;
+use Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationObservationUnavailable;
+use Qualimetrix\Infrastructure\Composer\Declaration\Observation\ReferenceDeclarations;
 use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGraphBuilder;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
 use ReflectionProperty;
@@ -61,11 +62,12 @@ final class ReferenceDeclarationsTest extends TestCase
         $parser = $this->createMock(Parser::class);
         $parser->expects(self::exactly(3))->method('parse')->willReturnCallback((new ParserFactory())->createForHostVersion()->parse(...));
         $reader = new DeclaredSupertypeReader($this->map(), $parser);
-        $reader->beginObservation(12);
+        $attempts = $reader->declarationAttempts(12);
+        self::assertTrue($attempts->begin());
         $base = $reader->supertypesOf('Lib\Base');
         $broken = $reader->supertypesOf('Lib\Broken');
         $missing = $reader->supertypesOf("Lib\\Other\xff");
-        $source = $reader->referenceSource();
+        $source = $attempts->referenceSource();
         self::assertTrue($source->isConfigured());
         self::assertSame($base, $source->supertypesOf('Lib\Base'));
         self::assertSame($broken, $source->supertypesOf('Lib\Broken'));
@@ -74,8 +76,8 @@ final class ReferenceDeclarationsTest extends TestCase
         $alternate = $source->supertypesOf('\Lib\Base');
         self::assertNotSame($base, $alternate);
         self::assertEquals($base, $alternate);
-        self::assertSame($alternate, $reader->referenceSource()->supertypesOf('\Lib\Base'));
-        $result = $reader->finishObservation();
+        self::assertSame($alternate, $attempts->referenceSource()->supertypesOf('\Lib\Base'));
+        $result = $attempts->finish();
         self::assertNotNull($result);
         self::assertSame([true, 'Lib\Base', 'Lib\Broken', "Lib\\Other\xff", 'Lib\BASE', '\Lib\Base', '\Lib\Base'], $result['referenceDemands']);
         self::assertSame(['Lib\Base', 'Lib\Broken', "Lib\\Other\xff", 'Lib\BASE', '\Lib\Base'], array_column($result['events'], 'request'));
@@ -86,14 +88,15 @@ final class ReferenceDeclarationsTest extends TestCase
     public function itLeavesOrdinaryRereadsIndependentAndRevokesOnConflict(): void
     {
         $reader = new DeclaredSupertypeReader($this->map());
-        $reader->beginObservation(3);
+        $attempts = $reader->declarationAttempts(3);
+        self::assertTrue($attempts->begin());
         $base = $reader->supertypesOf('Lib\Base');
-        $source = $reader->referenceSource();
+        $source = $attempts->referenceSource();
         file_put_contents($this->root . '/lib/Base.php', '<?php namespace Lib; class Base extends Changed {}');
         self::assertSame($base, $source->supertypesOf('Lib\Base'));
         self::assertSame('Lib\Changed', $reader->supertypesOf('Lib\Base')->parent);
         self::assertUnavailable($source);
-        self::assertNull($reader->finishObservation());
+        self::assertNull($attempts->finish());
     }
 
     #[Test]
@@ -101,15 +104,16 @@ final class ReferenceDeclarationsTest extends TestCase
     {
         $map = $this->map();
         $reader = new DeclaredSupertypeReader($map);
-        $reader->beginObservation(4);
-        $source = $reader->referenceSource();
+        $attempts = $reader->declarationAttempts(4);
+        self::assertTrue($attempts->begin());
+        $source = $attempts->referenceSource();
         self::assertFalse($source->supertypesOf('Lib\Later')->placed);
         file_put_contents($this->root . '/lib/Later.php', '<?php namespace Lib; class Later {}');
         clearstatcache(true);
         self::assertFalse($reader->supertypesOf('Lib\Later')->placed);
         $map->pointAt($this->root, []);
         self::assertUnavailable($source);
-        self::assertNull($reader->finishObservation());
+        self::assertNull($attempts->finish());
         self::assertTrue($reader->supertypesOf('Lib\Later')->placed);
     }
 
@@ -122,24 +126,28 @@ final class ReferenceDeclarationsTest extends TestCase
         $map = $this->map();
         $comparison = new ComparedInstall($map);
         $reader = new DeclaredSupertypeReader($map, comparison: $comparison);
-        $reader->beginObservation(4);
-        $source = $reader->referenceSource();
-        $held = (new ReflectionProperty($reader, 'journal'))->getValue($reader);
+        $attempts = $reader->declarationAttempts(4);
+        self::assertTrue($attempts->begin());
+        $source = $attempts->referenceSource();
+        $slot = (new ReflectionProperty($reader, 'observation'))->getValue($reader);
+        self::assertInstanceOf(DeclarationObservation::class, $slot);
+        $held = (new ReflectionProperty($slot, 'journal'))->getValue($slot);
         if ($end === 'movement') {
             $comparison->begin();
             $comparison->end();
             self::assertUnavailable($source);
-            self::assertNull($reader->finishObservation());
+            self::assertNull($attempts->finish());
         } elseif ($end === 'finish') {
-            self::assertNotNull($reader->finishObservation());
+            self::assertNotNull($attempts->finish());
         } else {
-            $reader->discardObservation();
+            $attempts->abort();
         }
-        $reader->beginObservation(1);
+        $attempts = $reader->declarationAttempts(1);
+        self::assertTrue($attempts->begin());
         self::assertUnavailable($source);
         self::assertNotNull($held);
-        self::assertTrue($reader->referenceSource()->isConfigured());
-        self::assertSame(['configured' => true, 'events' => [], 'referenceDemands' => [true]], $reader->finishObservation());
+        self::assertTrue($attempts->referenceSource()->isConfigured());
+        self::assertSame(['configured' => true, 'events' => [], 'referenceDemands' => [true]], $attempts->finish());
     }
 
     #[Test]
@@ -147,18 +155,27 @@ final class ReferenceDeclarationsTest extends TestCase
     {
         $reader = new DeclaredSupertypeReader($this->map());
         $this->expectException(DeclarationObservationUnavailable::class);
-        $reader->referenceSource();
+        $reader->declarationAttempts(1)->referenceSource();
     }
 
     #[Test]
     public function itRejectsAnExpiredOwnerEvenIfTheJournalSurvives(): void
     {
-        $reader = new DeclaredSupertypeReader($this->map());
-        $reader->beginObservation(4);
+        $map = $this->map();
+        $comparison = new ComparedInstall($map);
+        $weakMap = WeakReference::create($map);
+        $weakComparison = WeakReference::create($comparison);
+        $reader = new DeclaredSupertypeReader($map, comparison: $comparison);
+        $attempts = $reader->declarationAttempts(4);
+        self::assertTrue($attempts->begin());
         $reader->supertypesOf('Lib\Base');
-        $source = $reader->referenceSource();
-        $held = (new ReflectionProperty($reader, 'journal'))->getValue($reader);
-        unset($reader);
+        $source = $attempts->referenceSource();
+        $slot = (new ReflectionProperty($reader, 'observation'))->getValue($reader);
+        self::assertInstanceOf(DeclarationObservation::class, $slot);
+        $held = (new ReflectionProperty($slot, 'journal'))->getValue($slot);
+        unset($reader, $map, $comparison);
+        self::assertNull($weakMap->get());
+        self::assertNull($weakComparison->get());
         self::assertUnavailable($source);
         self::assertNotNull($held);
     }
@@ -169,8 +186,9 @@ final class ReferenceDeclarationsTest extends TestCase
     public function itCannotReuseAnAnswerWithNoBudgetLeft(string $question): void
     {
         $reader = new DeclaredSupertypeReader($this->map());
-        $reader->beginObservation(1);
-        $source = $reader->referenceSource();
+        $attempts = $reader->declarationAttempts(1);
+        self::assertTrue($attempts->begin());
+        $source = $attempts->referenceSource();
         $base = $reader->supertypesOf('Lib\Base');
         try {
             if ($question === 'configuration') {
@@ -180,7 +198,7 @@ final class ReferenceDeclarationsTest extends TestCase
             }
             self::fail('Every reference demand consumes one slot.');
         } catch (DeclarationObservationUnavailable) {
-            self::assertNull($reader->finishObservation());
+            self::assertNull($attempts->finish());
             self::assertEquals($base, $reader->supertypesOf('Lib\Base'));
         }
     }
@@ -190,20 +208,22 @@ final class ReferenceDeclarationsTest extends TestCase
     {
         $parser = self::createStub(Parser::class);
         $reader = new DeclaredSupertypeReader($this->map(), $parser);
-        $parser->method('parse')->willReturnCallback(static function () use ($reader): array {
+        $attempts = $reader->declarationAttempts(3);
+        $parser->method('parse')->willReturnCallback(static function () use ($attempts): array {
             try {
-                $reader->referenceSource();
+                $attempts->referenceSource();
                 self::fail('Nested source creation must fail.');
             } catch (DeclarationObservationUnavailable) {
                 return [];
             }
         });
-        $reader->beginObservation(3);
+        self::assertTrue($attempts->begin());
         self::assertNotNull($reader->supertypesOf('Lib\Base')->unreadable);
-        self::assertNull($reader->finishObservation());
-        $reader->beginObservation(1);
-        self::assertTrue($reader->referenceSource()->isConfigured());
-        self::assertNotNull($reader->finishObservation());
+        self::assertNull($attempts->finish());
+        $attempts = $reader->declarationAttempts(1);
+        self::assertTrue($attempts->begin());
+        self::assertTrue($attempts->referenceSource()->isConfigured());
+        self::assertNotNull($attempts->finish());
     }
 
     #[Test]
@@ -212,13 +232,14 @@ final class ReferenceDeclarationsTest extends TestCase
         $parser = $this->createMock(Parser::class);
         $parser->expects(self::never())->method('parse');
         $reader = new DeclaredSupertypeReader($this->map(), $parser);
-        $reader->beginObservation(1);
-        $source = $reader->referenceSource();
+        $attempts = $reader->declarationAttempts(1);
+        self::assertTrue($attempts->begin());
+        $source = $attempts->referenceSource();
         $this->expectException(DeclarationObservationUnavailable::class);
         try {
             $source->supertypesOf('Lib\Base');
         } finally {
-            self::assertNull($reader->finishObservation());
+            self::assertNull($attempts->finish());
         }
     }
 
@@ -230,13 +251,14 @@ final class ReferenceDeclarationsTest extends TestCase
     {
         $parser = self::createStub(Parser::class);
         $reader = new DeclaredSupertypeReader($this->map(), $parser);
-        $reader->beginObservation(5);
-        $source = $reader->referenceSource();
-        $parser->method('parse')->willReturnCallback(static function () use ($reader, $source, $action): array {
+        $attempts = $reader->declarationAttempts(5);
+        self::assertTrue($attempts->begin());
+        $source = $attempts->referenceSource();
+        $parser->method('parse')->willReturnCallback(static function () use ($attempts, $source, $action): array {
             if ($action === 'finish') {
-                self::assertNull($reader->finishObservation());
+                self::assertNull($attempts->finish());
             } elseif ($action === 'discard') {
-                $reader->discardObservation();
+                $attempts->abort();
             } else {
                 self::assertUnavailable($source);
             }
@@ -247,7 +269,7 @@ final class ReferenceDeclarationsTest extends TestCase
         try {
             $source->supertypesOf('Lib\Base');
         } finally {
-            self::assertNull($reader->finishObservation());
+            self::assertNull($attempts->finish());
         }
     }
 
@@ -263,8 +285,9 @@ final class ReferenceDeclarationsTest extends TestCase
         $map = $this->map();
         $weak = WeakReference::create($map);
         $reader = new DeclaredSupertypeReader($map, $parser);
-        $reader->beginObservation(2);
-        $source = $reader->referenceSource();
+        $attempts = $reader->declarationAttempts(2);
+        self::assertTrue($attempts->begin());
+        $source = $attempts->referenceSource();
         $old = ini_set('zend.exception_ignore_args', $ignore);
         self::assertNotFalse($old);
         try {
@@ -272,7 +295,7 @@ final class ReferenceDeclarationsTest extends TestCase
             self::fail('Expected a parser failure.');
         } catch (RuntimeException $held) {
             self::assertSame('Unexpected parser failure', $held->getMessage());
-            self::assertNull($reader->finishObservation());
+            self::assertNull($attempts->finish());
             unset($reader, $map);
             self::assertNull($weak->get());
             self::assertUnavailable($source);
@@ -311,15 +334,16 @@ final class ReferenceDeclarationsTest extends TestCase
         $map = $scenario === 'unconfigured' ? new ComposerAutoloadMap(new ComposerManifestReader()) : $this->map();
         $weak = WeakReference::create($map);
         $reader = new DeclaredSupertypeReader($map);
-        $reader->beginObservation($limit);
+        $attempts = $reader->declarationAttempts($limit);
+        self::assertTrue($attempts->begin());
         if ($scenario === 'warm' || $scenario === 'transitive') {
             $reader->supertypesOf('Lib\Base');
         }
         if ($scenario === 'short') {
             $this->expectException(DeclarationObservationUnavailable::class);
         }
-        $binding = $policy->assignmentReference($graph, [$a], $scenario === 'ordinary' ? $reader : $reader->referenceSource());
-        $result = $reader->finishObservation();
+        $binding = $policy->assignmentReference($graph, [$a], $scenario === 'ordinary' ? $reader : $attempts->referenceSource());
+        $result = $attempts->finish();
         self::assertNotNull($result);
         if ($scenario === 'ordinary') {
             self::assertSame([], $result['referenceDemands']);

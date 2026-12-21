@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Infrastructure\Composer\Declaration;
+namespace Qualimetrix\Infrastructure\Composer\Declaration\Observation;
 
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
 
