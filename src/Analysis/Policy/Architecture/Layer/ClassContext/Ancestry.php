@@ -7,7 +7,6 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\AnalysedDeclarations;
 use Qualimetrix\Core\Symbol\ClassNameSpelling;
 use Qualimetrix\Core\Symbol\ClassType;
 use Qualimetrix\Core\Symbol\PhpBuiltinClassHierarchy;

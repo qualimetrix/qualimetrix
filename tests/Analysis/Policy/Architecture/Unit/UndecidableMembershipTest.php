@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Policy\Architecture\Unit;
 
+use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -12,6 +13,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Finding\Contract\Location;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CriteriaEvaluation;
@@ -177,13 +179,7 @@ final class UndecidableMembershipTest extends TestCase
     }
 
     /**
-     * The five criterion kinds, enumerated from the code that walks them
-     * ({@see LayerCriteriaMatcher::evaluate()},
-     * {@see LayerCriteriaMatcher::declaredKindCount()},
-     * {@see MatchedCriterionKind}), not from documentation: `patterns`,
-     * `suffix`, `attributes`, `implements`, `extends`. The first two are
-     * answered from the FQN and can never be undecidable; the last three read
-     * declaration facts and can.
+     * Patterns and suffixes use the FQN. The other four kinds need declaration facts.
      *
      * @return iterable<string, array{0: MembershipSpec, 1: bool}>
      */
@@ -192,6 +188,7 @@ final class UndecidableMembershipTest extends TestCase
         yield 'patterns' => [new MembershipSpec(patterns: ['App\\Nowhere\\**']), false];
         yield 'suffix' => [new MembershipSpec(suffix: ['Absent']), false];
         yield 'attributes' => [new MembershipSpec(attributes: ['Vendor\\Lib\\AsEntity']), true];
+        yield 'member attributes' => [new MembershipSpec(memberAttributes: ['Vendor\\Lib\\AsEntity']), true];
         yield 'implements' => [new MembershipSpec(implements: ['Vendor\\Lib\\Marker']), true];
         yield 'extends' => [new MembershipSpec(extends: [self::BASE]), true];
     }
@@ -467,6 +464,62 @@ final class UndecidableMembershipTest extends TestCase
     }
 
     #[Test]
+    public function itCountsEveryNonemptyKindIncludingDefiniteMisses(): void
+    {
+        $known = new ClassContext('App\Example', 'Example', ['Marker'], ['Port'], ['Base'], memberAttributeFqns: ['Member']);
+        $unknown = new ClassContext(
+            'App\Example',
+            'Example',
+            ancestryCuts: ['parentChain' => ['Missing'], 'interfaces' => ['Missing']],
+            declarationAnalysed: false,
+        );
+        $hit = CriterionOutcome::Matches;
+        $miss = CriterionOutcome::DoesNotMatch;
+        $doubt = CriterionOutcome::Undecidable;
+        for ($mask = 0; $mask < 64; ++$mask) {
+            $hits = $misses = [];
+            foreach (['App', 'Example', 'Marker', 'Member', 'Port', 'Base'] as $bit => $value) {
+                $enabled = ($mask & (1 << $bit)) !== 0;
+                $hits[] = $enabled ? [$value, $value] : [];
+                $misses[] = $enabled ? ['Absent'] : [];
+            }
+            $positive = LayerCriteriaMatcher::evaluate($known, ...$hits);
+            self::assertSame($hit, $positive->outcome(MatchMode::All));
+            self::assertSame($mask === 0 ? $miss : $hit, $positive->outcome(MatchMode::Any));
+            $negative = LayerCriteriaMatcher::evaluate($known, ...$misses);
+            self::assertSame($mask === 0 ? $hit : $miss, $negative->outcome(MatchMode::All));
+            self::assertSame($miss, $negative->outcome(MatchMode::Any));
+            $partial = LayerCriteriaMatcher::evaluate($unknown, ...$hits);
+            self::assertSame(($mask & 60) === 0 ? $hit : $doubt, $partial->outcome(MatchMode::All));
+            self::assertSame(($mask & 3) !== 0 ? $hit : ($mask === 0 ? $miss : $doubt), $partial->outcome(MatchMode::Any));
+            $mixed = LayerCriteriaMatcher::evaluate($unknown, ...$misses);
+            self::assertSame(($mask & 3) !== 0 ? $miss : ($mask === 0 ? $hit : $doubt), $mixed->outcome(MatchMode::All));
+            self::assertSame(($mask & 60) === 0 ? $miss : $doubt, $mixed->outcome(MatchMode::Any));
+        }
+    }
+
+    #[Test]
+    public function itRejectsAnImpossibleNumberOfDeclaredKinds(): void
+    {
+        foreach ([0, 7] as $count) {
+            try {
+                new CriteriaEvaluation([], [MatchedCriterionKind::Attribute], $count);
+                self::fail('Inconsistent criterion count accepted.');
+            } catch (LogicException $error) {
+                self::assertSame('Invalid number of declared criterion kinds.', $error->getMessage());
+            }
+        }
+    }
+
+    #[Test]
+    public function itRejectsLostPatternsInAnExclusion(): void
+    {
+        $this->expectException(LogicException::class);
+        $this->expectExceptionMessage('Exclusion substitution must preserve every pattern.');
+        LayerCriteriaMatcher::excludeOutcome(new ClassContext('App\Example', 'Example'), new ExcludeSpec(['App']), []);
+    }
+
+    #[Test]
     public function itCombinesOutcomesTheSameWayForBothModes(): void
     {
         // The combinator directly, so a future caller that reimplements it can
@@ -475,27 +528,27 @@ final class UndecidableMembershipTest extends TestCase
 
         self::assertSame(
             CriterionOutcome::Matches,
-            (new CriteriaEvaluation($hit, [MatchedCriterionKind::Extends]))->outcome(MatchMode::Any, 2),
+            (new CriteriaEvaluation($hit, [MatchedCriterionKind::Extends], 2))->outcome(MatchMode::Any),
         );
         self::assertSame(
             CriterionOutcome::Undecidable,
-            (new CriteriaEvaluation([], [MatchedCriterionKind::Extends]))->outcome(MatchMode::Any, 2),
+            (new CriteriaEvaluation([], [MatchedCriterionKind::Extends], 2))->outcome(MatchMode::Any),
         );
         self::assertSame(
             CriterionOutcome::DoesNotMatch,
-            (new CriteriaEvaluation([], []))->outcome(MatchMode::Any, 2),
+            (new CriteriaEvaluation([], [], 2))->outcome(MatchMode::Any),
         );
         self::assertSame(
             CriterionOutcome::Undecidable,
-            (new CriteriaEvaluation($hit, [MatchedCriterionKind::Extends]))->outcome(MatchMode::All, 2),
+            (new CriteriaEvaluation($hit, [MatchedCriterionKind::Extends], 2))->outcome(MatchMode::All),
         );
         self::assertSame(
             CriterionOutcome::DoesNotMatch,
-            (new CriteriaEvaluation([], [MatchedCriterionKind::Extends]))->outcome(MatchMode::All, 2),
+            (new CriteriaEvaluation([], [MatchedCriterionKind::Extends], 2))->outcome(MatchMode::All),
         );
         self::assertSame(
             CriterionOutcome::Matches,
-            (new CriteriaEvaluation($hit, []))->outcome(MatchMode::All, 1),
+            (new CriteriaEvaluation($hit, [], 1))->outcome(MatchMode::All),
         );
     }
 

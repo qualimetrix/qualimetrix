@@ -1076,7 +1076,7 @@ final class LayerDefinitionTest extends TestCase
     #[Test]
     public function itEvaluatesPositiveAllModeAndExcludeAllModeTogether(): void
     {
-        // Both sides use MatchMode::All — exercises declaredKindCount on
+        // Both sides use MatchMode::All — exercises the declared kind count on
         // both the positive and exclude branches in a single matches() call.
         $definition = new LayerDefinition(
             'service',

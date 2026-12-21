@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Qualimetrix\Tests\Analysis\Policy\Architecture\Unit;
 
 use Closure;
+use InvalidArgumentException;
+use LogicException;
 use PhpParser\NodeTraverser;
 use PhpParser\ParserFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -30,6 +32,10 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\DeclarationRelat
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ImplicitStringability;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\NameSpellingIndex;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\KnownTypes;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\LayerExplanation;
 use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\ClassType;
@@ -469,6 +475,72 @@ PHP);
         self::assertSame([], $context->attributeFqns);
         self::assertSame([], $context->interfaces);
         self::assertSame([], $context->parentClasses);
+    }
+
+    #[Test]
+    public function itReadsOnlyCachedContextsWithTheExactObservedName(): void
+    {
+        $factory = new ClassContextFactory();
+        $class = SymbolPath::fromClassFqn('App\Example');
+        try {
+            $factory->cachedObserved('App\Example');
+            self::fail('An unbound factory has no observed universe.');
+        } catch (LogicException $error) {
+            self::assertSame(LogicException::class, $error::class);
+        }
+        $graph = self::graphWith([]);
+        $factory->bindGraph($graph, [$class]);
+        self::assertNull($factory->cachedObserved('App\Example'));
+        $context = $factory->build($class);
+        self::assertSame($context, $factory->cachedObserved('App\Example'));
+        $factory->build(SymbolPath::fromClassFqn('App\Other'));
+        foreach (['', 'app\Example', '\App\Example', 'App\Other'] as $name) {
+            try {
+                $factory->cachedObserved($name);
+                self::fail('Only an exact observed spelling may be queried.');
+            } catch (InvalidArgumentException $error) {
+                self::assertSame('Expected an exact observed class name.', $error->getMessage());
+            }
+        }
+    }
+
+    #[Test]
+    public function itDoesNotWarmAnExternalParentDuringAColdContextLookup(): void
+    {
+        $child = SymbolPath::fromClassFqn('App\ChildType');
+        $parent = SymbolPath::fromClassFqn('Lib\ParentType');
+        $graph = self::graphWith([[$child, $parent, DependencyType::Extends]], [self::declaration($child, ClassType::Class_, true)]);
+        $source = self::externalSource([
+            'Lib\ParentType' => new ExternalSupertypes(true, 'Lib\ParentType', ClassType::Class_, null, [], ['Lib\T'], false, true, null),
+            'Lib\T' => self::externalFacts('Lib\T', ClassType::Trait_),
+        ]);
+        $ordinary = null;
+        foreach (['ordinary', 'lookup', 'warm'] as $mode) {
+            $factory = new ClassContextFactory();
+            $factory->bindExternalSupertypeSource($source);
+            $registry = new LayerRegistry([new LayerDefinition('test', new MembershipSpec(extends: ['Stringable']))], $factory);
+            $registry->bindGraph($graph, [$child]);
+            if ($mode === 'lookup') {
+                try {
+                    LayerExplanation::forLayer($registry, 0, 'Lib\ParentType');
+                    self::fail('A lookup must not resolve the parent before the child.');
+                } catch (LogicException $error) {
+                    self::assertStringContainsString('already resolved', $error->getMessage());
+                }
+            } elseif ($mode === 'warm') {
+                $factory->build($parent);
+            }
+            self::assertNull($registry->resolveLayer($child));
+            $answer = LayerExplanation::forLayer($registry, 0, 'App\ChildType');
+            if ($mode === 'ordinary') {
+                $ordinary = $answer;
+            } elseif ($mode === 'lookup') {
+                self::assertEquals($ordinary, $answer);
+            }
+            self::assertSame($mode !== 'warm', $answer->context->implicitStringableKnown);
+            self::assertSame($mode === 'warm', $answer->membership->undecided);
+            self::assertSame($mode === 'warm' ? ['test'] : [], $registry->undecidedLayers($child));
+        }
     }
 
     #[Test]

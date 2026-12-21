@@ -9360,6 +9360,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itDerivesImplicitStringableFromDeclarationsTraitsParentsAndInterfaces
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itDoesNotTreatACompleteBuiltinParentAsAnImplicitStringableDoubt
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itDoesNotTreatReadableExternalSupertypesAsAnAnalysedDeclarationHeader
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itDoesNotWarmAnExternalParentDuringAColdContextLookup
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itDropsExternalFactsWhenANewRunIsBound
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itExcludesAnonymousMemberAttributesExtractedFromSource
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itIgnoresDependencyTypesOtherThanExtendsImplementsAndAttribute
@@ -9373,6 +9374,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itMemoizesTheBuiltContextAcrossRepeatedCalls
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itPlacesImplicitStringableByTheExternalDeclarationKind
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itReadsDirectSelfInheritanceAsABoundedDeclarationFactWithoutCoupling
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itReadsOnlyCachedContextsWithTheExactObservedName
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itResetsCachedContextsWhenTheGraphIsRebound
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itSuggestsDocumentedPrefixesWithoutChangingClassSpellingOrAncestry
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itSwitchesBackToAMinimalContextWhenTheGraphIsUnbound
@@ -9909,6 +9911,13 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itReturnsStaticLayersUnchangedWhenThereAreNoTemplates
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itStopsReadingContextsAtTheFirstDistinctBindingOverBudget
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itTriggersCeilingOverflowFromLiberalNonPatternCriteriaUnderMatchAny
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExplanationTest::itDistinguishesHypotheticalExclusionFromRuntimeJudgement
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExplanationTest::itExplainsLaterExpandedLayersWithoutChangingTheWinner
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExplanationTest::itFoldsTheAnswersForEachKindToTheFirstHitOrTheRemainingDoubt
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExplanationTest::itKeepsPriorAnswersWhenTheSameClassIsReboundWithDifferentFacts
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExplanationTest::itPreservesEveryAlternativeEvenWhenExcluded
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExplanationTest::itPropagatesAnEvaluationFailureAfterTheFirstHit
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExplanationTest::itRefusesAColdContextWithoutConsultingTheInstall
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerInstantiatorTest::itPreservesAnExplicitlyEmptyExposure
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerInstantiatorTest::itPreservesNonPatternCriteriaVerbatim
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerInstantiatorTest::itSubstitutesBindingsFromMembershipEvenWhenAbsentFromTheName
@@ -10257,6 +10266,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itCannotDecideImplementsWhenTheChainIsTruncated
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itCannotDecideMatchAllWhenEveryOtherKindFired
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itCombinesOutcomesTheSameWayForBothModes
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itCountsEveryNonemptyKindIncludingDefiniteMisses
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itDecidesACriterionAboutAPhpClassSeenOnlyAsAnEdgeEnd"attributes, miss"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itDecidesACriterionAboutAPhpClassSeenOnlyAsAnEdgeEnd"extends, hit"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itDecidesACriterionAboutAPhpClassSeenOnlyAsAnEdgeEnd"extends, miss"
@@ -10267,6 +10277,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itDecidesEveryFqnAnsweredKindAndOnlyDoubtsTheFactAnsweredOnes"attributes"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itDecidesEveryFqnAnsweredKindAndOnlyDoubtsTheFactAnsweredOnes"extends"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itDecidesEveryFqnAnsweredKindAndOnlyDoubtsTheFactAnsweredOnes"implements"
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itDecidesEveryFqnAnsweredKindAndOnlyDoubtsTheFactAnsweredOnes"member attributes"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itDecidesEveryFqnAnsweredKindAndOnlyDoubtsTheFactAnsweredOnes"patterns"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itDecidesEveryFqnAnsweredKindAndOnlyDoubtsTheFactAnsweredOnes"suffix"
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itDecidesExtendsWhenTheParentChainIsKnown"PHP interface, exclude clause"
@@ -10300,6 +10311,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itReachesAPhpInterfaceThroughAnAnalysedInterfaceExtendingOne
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itReadsTheAttributesOfAPhpClassSeenOnlyAsAnEdgeEnd
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itReadsTheOwnInterfacesOfAPhpClassSeenOnlyAsAnEdgeEnd
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itRejectsAnImpossibleNumberOfDeclaredKinds
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itRejectsLostPatternsInAnExclusion
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itReportsWhereTheChainWasCut
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itStillDoubtsImplementsWhenAnInterfaceLeavesTheAnalysedSet
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\UndecidableMembershipTest::itStillObservesATupleWhenTheTemplatesCriterionCannotBeDecided
