@@ -783,6 +783,7 @@ final class DeclaredSupertypeReaderTest extends TestCase
     #[Test]
     #[TestWith(['throw'])]
     #[TestWith(['reenter'])]
+    #[TestWith(['nestedLookup'])]
     #[TestWith(['finish'])]
     public function itCannotSealAnInterruptedRead(string $action): void
     {
@@ -796,6 +797,8 @@ final class DeclaredSupertypeReaderTest extends TestCase
             }
             if ($action === 'reenter') {
                 self::assertTrue($reader->isConfigured());
+            } elseif ($action === 'nestedLookup') {
+                self::assertFalse($reader->supertypesOf('Fixture\Missing')->placed);
             } else {
                 self::assertNull($reader->finishObservation());
             }

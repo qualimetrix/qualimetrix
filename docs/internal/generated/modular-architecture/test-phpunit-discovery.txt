@@ -13520,6 +13520,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itCannotSealAnInterruptedRead#0
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itCannotSealAnInterruptedRead#1
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itCannotSealAnInterruptedRead#2
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itCannotSealAnInterruptedRead#3
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itCannotStartAnIntervalInsideAnIdleOrOverflowedLookup#0
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itCannotStartAnIntervalInsideAnIdleOrOverflowedLookup#1
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itCapturesTheExactParserInputAndOrderedQuestionsWithoutReopening
