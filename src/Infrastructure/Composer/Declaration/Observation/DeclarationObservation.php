@@ -34,10 +34,13 @@ final class DeclarationObservation
         $this->comparison = $comparison === null ? null : WeakReference::create($comparison);
     }
 
-    public function open(int $limit): object
+    public function open(int $limit): ?object
     {
-        if ($limit < 1 || $this->journal !== null || $this->lookupDepth !== 0) {
-            throw new LogicException('Declaration observation requires an idle reader and a positive limit.');
+        if ($this->journal !== null || $this->lookupDepth !== 0) {
+            throw new LogicException('Declaration observation requires an idle reader.');
+        }
+        if ($limit < 1) {
+            return null;
         }
         if ($this->reader->get() === null || ($this->comparison !== null && $this->comparison->get() === null)) {
             throw new DeclarationObservationUnavailable();

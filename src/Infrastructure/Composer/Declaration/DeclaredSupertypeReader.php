@@ -63,8 +63,8 @@ final class DeclaredSupertypeReader implements ExternalSupertypeSourceInterface
     public function supertypesOf(string $fqcn): ExternalSupertypes
     {
         // Keep the journal off argument lists: retained exception traces can own their arguments.
-        $this->observation->enter();
         try {
+            $this->observation->enter();
             if ($this->comparison?->active() === true) {
                 return $this->comparison->lookup($this, $fqcn, $this->read(...));
             }

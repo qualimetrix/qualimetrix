@@ -185,17 +185,18 @@ final class DeclarationAttemptsTest extends TestCase
         }
         $active = $this->reader->declarationAttempts(1);
         self::assertTrue($active->begin());
+        $configured = $this->reader->isConfigured();
         $versioned = $configuration->withSourceVersions(['src/Valid.php' => new BlobVersion(str_repeat('a', 40))]);
-        foreach ([$versioned, $configuration] as $input) {
+        foreach ([[$versioned, 1], [$configuration, 1], [$configuration, 0], [$configuration, -1]] as [$input, $limit]) {
             try {
-                $this->preparation->prepareObserved($input, CollectionMode::Full, $this->reader->declarationAttempts(1));
+                $this->preparation->prepareObserved($input, CollectionMode::Full, $this->reader->declarationAttempts($limit));
                 self::fail('Expected a preflight refusal.');
             } catch (LogicException $error) {
                 self::assertStringContainsString($input === $versioned ? 'versioned' : 'idle reader', $error->getMessage());
             }
         }
         self::assertSame(0, $this->starts);
-        self::assertSame([], $active->finish()['events'] ?? null);
+        self::assertSame([$configured], $active->finish()['events'] ?? null);
         [$ordinary] = $this->preparation->prepare($configuration);
         self::assertNull($ordinary->observations);
         self::assertSame(1, $this->starts);

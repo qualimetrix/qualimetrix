@@ -376,6 +376,9 @@ duration negative.
   accepts the controller explicitly, rejects source versions and takes no
   Movement request. A declined start returns null before discovery. Ownership
   errors propagate. Callers must also exclude Git requests with no versions.
+  Before activation, the coordinator must verify that the controller comes
+  from the same reader used by both graph spelling and Architecture. An empty
+  journal cannot establish this. Test a mismatched reader in compiled DI.
   A recoverable trait failure rotates the interval before the next collection.
   Any exception after a successful start aborts observation. On success the
   caller must finish or abort after the final reference reads. A retry prevents
@@ -654,7 +657,8 @@ phase results, keeping the successful path short while preserving one retry
 authority. Each `collectAttempt()` owns its repository and graph. Before
 recollecting survivors the retry loop records the refusal, releases the
 exception chain and clears the prepared layer policy that holds the rejected
-graph. The configured layers remain available for the next attempt.
+graph. It rotates any external declaration observation before recollection.
+The configured layers remain available for the next attempt.
 `DiscoveryResult` reconciles later collection and inspection terminal
 states with its captured input roster. `CollectionResult` carries the accepted
 graph build through preparation. Only an observed run with a verified roster

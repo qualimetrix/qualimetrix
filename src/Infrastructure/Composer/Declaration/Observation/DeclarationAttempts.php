@@ -26,13 +26,9 @@ final class DeclarationAttempts implements DeclarationAttemptsInterface
             throw new LogicException('Declaration attempts are single-use.');
         }
         $this->started = true;
-        $slot = $this->slot->get();
-        if ($slot === null || $this->limit < 1) {
-            return false;
-        }
-        $this->identity = $slot->open($this->limit);
+        $this->identity = $this->slot->get()?->open($this->limit);
 
-        return true;
+        return $this->identity !== null;
     }
 
     public function retryAfterTraitFailure(): void
@@ -40,7 +36,7 @@ final class DeclarationAttempts implements DeclarationAttemptsInterface
         $slot = $this->owner() ?? throw new LogicException('Lost the declaration interval before retry.');
         $this->identity = null;
         $slot->discard();
-        $this->identity = $slot->open($this->limit);
+        $this->identity = $slot->open($this->limit) ?? throw new LogicException('Cannot reopen the declaration interval.');
         ++$this->retries;
     }
 

@@ -393,6 +393,9 @@ The observation group has its own lifecycle because an analysis may retry
 after reading external facts. Keep the protocol together while it serves
 one reader. Control and reference access use weak links. The caller must
 keep the reader alive and use it exclusively throughout preparation.
+An occupied interval or active lookup is a lifecycle error even with a
+zero budget. Before activation, verify reader identity across the controller,
+installed spelling and Architecture as required by ADR 0161.
 Ordinary calls still resolve and parse every placement. `DeclarationJournal`
 records configuration questions and `DeclarationRead` results in order, preserving
 the exact request, typed answer, private resolved path and digest and length of

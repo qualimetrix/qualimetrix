@@ -721,6 +721,12 @@ final class DeclaredSupertypeReaderTest extends TestCase
         $attempts = $reader->declarationAttempts(1);
         $parser->method('parse')->willReturnCallback(static function () use ($reader, $attempts): array {
             $attempts->abort();
+            try {
+                $reader->declarationAttempts(0)->begin();
+                self::fail('A budget refusal must not hide an active lookup.');
+            } catch (LogicException $error) {
+                self::assertStringContainsString('idle reader', $error->getMessage());
+            }
             $reader->declarationAttempts(1)->begin();
 
             return [];

@@ -38,6 +38,12 @@ execution. Revisit this split if other producers require similar gap selection.
 The accepted interval remains open for late consumers and independent assignment
 calculation. A caller must finish or abort it, verify that controller rotations
 agree with Run's rejected files, and retire the binding before reuse of the
-reader. Trace arguments may retain the controller without retaining its services.
+reader. Neither a matching rotation count nor an empty journal proves which
+reader supplied the answers. Before activation, the coordinator must verify
+that the controller issuer, graph spelling reader and Architecture source are
+the same instance. Require a compiled-container test rejecting a substituted
+reader even when its journal seals successfully.
+
+Trace arguments may retain the controller without retaining its services.
 The final answers support incomplete fixed observations. A retry still prevents
 current reuse under [ADR 0158](0158-collection-evidence-across-retries.md).
