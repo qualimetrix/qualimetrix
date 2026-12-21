@@ -15,10 +15,12 @@ final readonly class CanonicalGraphInput
      * @param list<Dependency> $dependencies
      * @param list<ClassLikeDeclaration> $declarations
      * @param list<MixedSpelling> $mixedSpellings
+     * @param array<string, string> $canonicalByFold
      */
     public function __construct(
         public array $dependencies,
         public array $declarations,
         public array $mixedSpellings,
+        public array $canonicalByFold,
     ) {}
 }

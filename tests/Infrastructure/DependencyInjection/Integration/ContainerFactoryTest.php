@@ -70,6 +70,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyTraversalParticipantInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ObservedGraphBuilderInterface;
 use Qualimetrix\Analysis\Evidence\Design\DataClass\DataClassRule;
 use Qualimetrix\Analysis\Evidence\Design\GodClass\GodClassRule;
 use Qualimetrix\Analysis\Evidence\Design\Inheritance\DitGlobalCollector;
@@ -435,8 +436,8 @@ final class ContainerFactoryTest extends TestCase
         $previous = $container->get('movement.previous_graph_builder');
         self::assertInstanceOf(AnalysedInstallAnchorInterface::class, $anchor);
         self::assertInstanceOf(ComparisonInstallInterface::class, $comparison);
-        self::assertInstanceOf(DependencyGraphBuilderInterface::class, $head);
-        self::assertInstanceOf(DependencyGraphBuilderInterface::class, $previous);
+        self::assertInstanceOf(ObservedGraphBuilderInterface::class, $head);
+        self::assertInstanceOf(ObservedGraphBuilderInterface::class, $previous);
 
         mkdir($this->tempDir . '/src');
         file_put_contents($this->tempDir . '/composer.json', '{"autoload":{"psr-4":{"Vendor\\\\":"src/"}}}');
@@ -454,10 +455,14 @@ final class ContainerFactoryTest extends TestCase
             $comparison->begin();
             try {
                 $comparison->mask(AbsolutePath::fromString($this->tempDir), $masked ? [RelativePath::fromString('src/Thing.php')] : []);
-                $baseGraph = $previous->build($edges, $declarations)->graph;
+                $baseBuild = $previous->build($edges, $declarations);
+                self::assertNull($baseBuild->input);
+                $baseGraph = $baseBuild->graph;
                 self::assertSame($masked ? 'Vendor\Thing' : 'Vendor\THING', $baseGraph->getAllDependencies()[0]->targetLogical()->toString());
                 self::assertTrue($comparison->comparable());
-                $headGraph = $head->build($edges, $declarations)->graph;
+                $headBuild = $head->buildObserved($edges, $declarations);
+                self::assertSame($edges, $headBuild->input?->dependencies);
+                $headGraph = $headBuild->graph;
                 self::assertSame('Vendor\THING', $headGraph->getAllDependencies()[0]->targetLogical()->toString());
                 self::assertSame(!$masked, $comparison->comparable());
             } finally {

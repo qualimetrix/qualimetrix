@@ -216,9 +216,12 @@ The pipeline combines captured universe and final selection once. Its final
 `ProjectScopeMeasurement` contains Finding's `ProjectScopeJudgement`; the same
 judgement reaches `AnalysisContext`, threshold counterfactual contexts and
 `AnalysisResult`. `PreparedRun` retains context without a duplicate scope field. It carries the
-suppressions and threshold overrides separately; the raw
-collection output and its dependency list are released immediately after graph
-construction, before capability preparation or measurement aggregation.
+suppressions and threshold overrides separately. After graph construction and
+architecture preparation, the attempt releases its local `CollectionPhaseOutput`
+before completing measurement. Movement retains that output until comparison
+finishes or the attempt is discarded. Ordinary graph builds retain the graph's
+own projections; observed builds also keep the original ordered dependency and
+declaration lists for the lifetime of the input evidence.
 Console publishes final measurement rather than the pre-discovery target state.
 `RunPreparation` builds Finding's `SubjectCoverageFacts` after execution.
 Run queries `JudgedPopulation` for gaps on `ArchitectureChannels::RETURN_PATH_CHANNELS`.
@@ -639,9 +642,34 @@ recollecting survivors the retry loop records the refusal, releases the
 exception chain and clears the prepared layer policy that holds the rejected
 graph. The configured layers remain available for the next attempt.
 `DiscoveryResult` reconciles later collection and inspection terminal
-states with its captured input roster; `CollectionResult` releases dependency
-inputs while retaining the successful collection observations by name. `PreparedRun`
-retains the resulting observation for analysis and directive audit.
+states with its captured input roster. `CollectionResult` carries the accepted
+graph build through preparation. Only an observed run with a verified roster
+and a capable builder retains its original inputs in `PreparedObservations::graphInput`.
+`CollectionAttempts` checks eligibility immediately after recording the same
+output. An empty roster qualifies; an inconsistent one requires ordinary
+construction. A graph exception propagates without a second build. Recollection
+discards the rejected build, and Movement always builds the previous side
+without observation. Graph inputs alone cannot establish source freshness.
+They also lack declaration lines. Before persistence, join each physical
+declaration to `allClassDeclarations()` in the same measured repository by
+exact `DeclarationPath`. Require one positive line for each declaration;
+neither a logical name nor an edge site identifies that line.
+
+The future writer must consume these observations once and release them
+before report assembly, including on refusal. Keep them out of `AnalysisResult`
+and shared services. Verify release separately from the graph retained by the
+prepared policy. In eight alternating preparation runs on 4,710 PHP files
+(PHP 8.6, only `duplication.clone`, first pair discarded), warm medians rose from
+33.27 to 36.08 seconds with source, selection and graph observation together.
+Peak memory grew by 16.5 MB and retained memory by 10.6 MB. With 20,000
+spelling misses alone, retaining both raw and canonical graph inputs cost
+13.6 MB extra. A second series with phase timing showed 6.74% overhead
+(33.68 to 35.95 seconds). Collection rose from 24.52 to 26.65 seconds;
+graph construction varied from 0.74 to 0.66 seconds. Neither series
+isolates graph capture. The 8.45% overhead in the first series leaves little margin against
+the 10% target for a complete `check` with writing. Before enabling automatic
+writes, isolate graph capture cost and measure the complete path including
+serialization, persistence and peak memory on spelling-heavy inputs.
 `Pipeline/AnalysisPipeline`
 selects normal publication or directive audit over the shared preparation.
 These are concrete internal operations, not new lifecycle ports.

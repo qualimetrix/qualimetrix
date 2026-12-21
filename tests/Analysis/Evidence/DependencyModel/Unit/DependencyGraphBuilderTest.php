@@ -4,18 +4,23 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit;
 
+use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\DependencyModel\CanonicalGraphInput;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\AttributeSite;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\GraphInputEvidence;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\TypeShape;
 use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraphBuilder;
 use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyIdentityCanonicalizer;
 use Qualimetrix\Analysis\Evidence\DependencyModel\NamespaceCouplingBuilder;
+use Qualimetrix\Analysis\Evidence\DependencyModel\SpellingObservation;
 use Qualimetrix\Analysis\Evidence\DependencyModel\UnplacedExternalClassSpelling;
 use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Core\Path\RelativePath;
@@ -24,13 +29,91 @@ use Qualimetrix\Core\Symbol\DeclarationOrdinal;
 use Qualimetrix\Core\Symbol\DeclarationPath;
 use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
+use WeakReference;
 
 #[CoversClass(DependencyGraphBuilder::class)]
 #[CoversClass(CanonicalGraphInput::class)]
 #[CoversClass(DependencyIdentityCanonicalizer::class)]
 #[CoversClass(NamespaceCouplingBuilder::class)]
+#[CoversClass(GraphInputEvidence::class)]
+#[CoversClass(SpellingObservation::class)]
 final class DependencyGraphBuilderTest extends TestCase
 {
+    #[Test]
+    public function itCapturesTheExactInputBeforeFoldingFilteringAndIndexing(): void
+    {
+        $facts = [self::declaration('App\A'), self::declaration('app\a'), self::declaration('App\Unused'), self::declaration('I', ClassType::Interface_)];
+        $source = $facts[1]->declaration;
+        $site = new Location($source->file, 3);
+        $edge = self::dependency('App\A', 'Vendor\B', DependencyType::New_);
+        $events = [
+            $edge,
+            self::dependency('App\A', 'vendor\b', DependencyType::New_),
+            $edge,
+            self::dependency('App\A', 'app\a', DependencyType::New_),
+            self::dependency('App\A', 'app\a', DependencyType::Extends),
+            Dependency::ofAttribute($source, self::logical('AllowDynamicProperties'), $site, AttributeSite::ClassHeader, true),
+            Dependency::ofType($source, self::logical('Vendor\B'), DependencyType::PropertyType, $site, TypeShape::Dnf),
+            Dependency::ofClassLike($facts[3]->declaration, self::logical('Countable'), DependencyType::Extends, $site, false, true),
+            self::dependency('App\A', 'Docs\Only', DependencyType::Docblock),
+        ];
+        $builder = self::builder();
+        $ordinary = $builder->build($events, $facts);
+        $observed = $builder->buildObserved($events, (static function () use ($facts) {
+            foreach ($facts as $fact) {
+                yield 0 => $fact;
+            }
+        })());
+        self::assertNull($ordinary->input);
+        self::assertNotNull($observed->input);
+        self::assertSame($events, $observed->input->dependencies);
+        self::assertSame($facts, $observed->input->declarations);
+        self::assertSame('App\A', $observed->input->canonicalByFold['app\a']);
+        self::assertSame('Vendor\B', $observed->input->canonicalByFold['vendor\b']);
+        self::assertEquals($ordinary->mixedSpellings, $observed->mixedSpellings);
+        self::assertEquals($ordinary->graph, $observed->graph);
+        self::assertSame(self::couplingViews($ordinary->graph), self::couplingViews($observed->graph));
+        self::assertEquals($ordinary->graph->getDeclarationDependencies(), $observed->graph->getDeclarationDependencies());
+        self::assertEquals($ordinary->graph->getOrdinaryNamespaces(), $observed->graph->getOrdinaryNamespaces());
+        self::assertEquals($ordinary->graph->getOrdinaryClasses(), $observed->graph->getOrdinaryClasses());
+        foreach ($ordinary->graph->getOrdinaryClasses() as $class) {
+            self::assertEquals($ordinary->graph->getCycleDependencies($class), $observed->graph->getCycleDependencies($class));
+        }
+    }
+
+    #[Test]
+    public function itIsolatesBuildsAndDetachesTheResolverEvenAfterAnException(): void
+    {
+        $resolver = new class implements ExternalClassSpellingInterface {
+            public int $calls = 0;
+
+            public function declaredSpelling(string $className): string
+            {
+                if (++$this->calls === 2) {
+                    throw new LogicException('Interrupted placement');
+                }
+
+                return $className;
+            }
+        };
+        $weak = WeakReference::create($resolver);
+        $builder = self::builder($resolver);
+        $first = self::dependency('A', 'B', DependencyType::New_);
+        $second = self::dependency('A', 'C', DependencyType::New_);
+        try {
+            $builder->buildObserved([$first, $second], [self::declaration('A')]);
+            self::fail('Required graph failure was swallowed.');
+        } catch (LogicException $failure) {
+            self::assertSame('Interrupted placement', $failure->getMessage());
+            unset($failure);
+        }
+        $input = $builder->buildObserved([$second], [self::declaration('A')])->input;
+        self::assertSame(3, $resolver->calls);
+        unset($builder, $resolver);
+        self::assertNull($weak->get());
+        self::assertSame([['C', 'C']], $input?->lookups);
+    }
+
     #[Test]
     public function itRetainsEachPhysicalSourceWhenDocumentedEdgesShareOneLogicalRow(): void
     {
@@ -43,6 +126,10 @@ final class DependencyGraphBuilderTest extends TestCase
             $docs[] = Dependency::ofKind($source, self::logical('Vendor\B'), DependencyType::Docblock, new Location($file, 2));
         }
         $graph = self::builder()->build($docs, $facts)->graph;
+        $observed = self::builder()->buildObserved($docs, $facts);
+        self::assertSame($facts, $observed->input?->declarations);
+        self::assertSame($docs, $observed->input->dependencies);
+        self::assertEquals($graph, $observed->graph);
         $row = $graph->getCycleDependencies(SymbolPath::fromClassFqn('App\A'));
         self::assertSame($sources, array_column($row, 'source'));
         self::assertSame($sources, array_column($graph->getClassLikeDeclarations(), 'declaration'));
@@ -89,6 +176,17 @@ final class DependencyGraphBuilderTest extends TestCase
                 $facts,
             );
             $build = self::builder($placement)->build($events, $facts);
+            $observedResolver = clone $placement;
+            $observedResolver->asked = [];
+            $observed = self::builder($observedResolver)->buildObserved($events, $facts);
+            self::assertSame($placement->asked, $observedResolver->asked);
+            self::assertSame([
+                ['vendor\miss', null],
+                ['Vendor\Found', 'Vendor\Found'],
+                ['Other\Thing', null],
+                ['other\thing', 'Other\THING'],
+            ], $observed->input?->lookups);
+            self::assertEquals($build->graph, $observed->graph);
             self::assertSame(['vendor\miss', 'Vendor\Found'], $nativePlacement->asked);
             self::assertEquals($control->mixedSpellings, [$build->mixedSpellings[1]]);
             $expected = self::couplingViews($control->graph);
@@ -165,7 +263,11 @@ final class DependencyGraphBuilderTest extends TestCase
         $interface = self::dependency('App\\I', 'app\\i', DependencyType::Extends);
         $classEdge = self::dependency('App\\A', 'app\\a', DependencyType::Extends);
         $nested = Dependency::ofClassLike($classEdge->source, new LogicalClassPath($classEdge->targetLogical()), DependencyType::Extends, $classEdge->location, true, false);
-        $graph = self::builder()->build([$interface, $nested], [self::declaration('App\\I', ClassType::Interface_), self::declaration('App\\A')])->graph;
+        $facts = [self::declaration('App\\I', ClassType::Interface_), self::declaration('App\\A')];
+        $graph = self::builder()->build([$interface, $nested], $facts)->graph;
+        $observed = self::builder()->buildObserved([$interface, $nested], $facts);
+        self::assertSame([$interface, $nested], $observed->input?->dependencies);
+        self::assertEquals($graph, $observed->graph);
         self::assertSame([], $graph->getDeclarationDependencies());
         self::assertSame([], $graph->getAllDependencies());
     }

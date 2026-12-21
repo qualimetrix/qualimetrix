@@ -5701,12 +5701,14 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Contract\DependencyRelationTokensTest::itReturnsNullForAnUnknownToken
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Contract\TypeShapeTest::itPublishesTheCompleteShapeVocabulary
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itCanonicalizesPhpClassIdentityWithoutChangingExactDeclarations
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itCapturesTheExactInputBeforeFoldingFilteringAndIndexing
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itCountsAnExtendsEdgeToANonPhpClassAsCoupling
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itDeduplicatesClassAndNamespaceCouplingEndpoints
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itDoesNotWidenSelfDeclarationFactsToInterfacesOrNestedAnonymousClasses
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itDropsSelfReferencesAfterCanonicalization
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itFiltersBuiltinCouplingButRetainsBuiltinInheritanceForInheritanceReadersOnly
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itFreezesNativePlacementBeforeTryingDocumentationOnlyNames
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itIsolatesBuildsAndDetachesTheResolverEvenAfterAnException
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itKeepsADeclarationEdgeToAPhpTypeForDeclarationReadersOnly
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itKeepsDegreeZeroDeclarationsAndUndeclaredExternalTargets
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\DependencyGraphBuilderTest::itKeepsTypedFactsForDegreeZeroDeclarations
@@ -11543,6 +11545,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itPublishesTheActualMeasurementOnEachInvocation"custom formula"
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itPublishesTheActualMeasurementOnEachInvocation"mixed"
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionDemandTest::itRequiresMeasurementBeforePreflight
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itBuildsOnceEvenWhenObservationIsUnsupportedOrThrows#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itBuildsOnceEvenWhenObservationIsUnsupportedOrThrows#1
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itCannotRecoverEvidenceAfterAnAttemptFailsBeforeDelivery
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itDropsRejectedSurvivorsBeforeCapturingTheirReplacement#0
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itDropsRejectedSurvivorsBeforeCapturingTheirReplacement#1

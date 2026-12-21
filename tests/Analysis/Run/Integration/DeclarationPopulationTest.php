@@ -13,6 +13,7 @@ use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\CircularDependency\Contract\CircularDependencyPreparationInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ObservedGraphBuilderInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\FileNamespaceIndex;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MeasurementAggregationInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface;
@@ -61,9 +62,9 @@ final class DeclarationPopulationTest extends TestCase
         $directory = sys_get_temp_dir() . '/qmx-replay-' . bin2hex(random_bytes(8));
         mkdir($directory);
         try {
-            $plain = '<?php class A {}';
+            $plain = '<?php class A extends CurrentBase {}';
             $generated = "<?php\n// @generated\nclass G {}";
-            $previous = ['A.php' => $generated, 'G.php' => $plain];
+            $previous = ['A.php' => $generated, 'G.php' => '<?php class A extends PreviousBase {}'];
             $version = static fn(string $bytes): BlobVersion => new BlobVersion(hash('sha256', 'blob ' . \strlen($bytes) . "\0" . $bytes));
             $versions = $changes = [];
             foreach (['A.php' => $plain, 'G.php' => $generated] as $name => $bytes) {
@@ -73,11 +74,19 @@ final class DeclarationPopulationTest extends TestCase
                 $changes[] = new SourceChange(new SourceSide($path, $version($previous[$name]), true), new SourceSide($path, $versions[$name], true), false);
             }
             $root = AbsolutePath::fromString($directory)->canonicalize();
+            $base = $this->createMock(ObservedGraphBuilderInterface::class);
+            $base->expects(self::never())->method('buildObserved');
             $fixture = PreparedAnalysis::start($root, [$root], [
                 'include_generated' => $include,
                 'only_rules' => ['architecture.layer-violation'],
                 'architecture' => ['layers' => [['name' => 'all', 'patterns' => ['**']]]],
-            ]);
+            ], static function (ContainerBuilder $container) use ($base): void {
+                $container->getDefinition('movement.previous_graph_builder')->setPublic(true);
+                $container->getDefinition('movement.previous_graph')->setArgument(0, $base);
+            });
+            $previousBuilder = $fixture->container()->get('movement.previous_graph_builder');
+            self::assertInstanceOf(ObservedGraphBuilderInterface::class, $previousBuilder);
+            $base->expects(self::exactly(2))->method('build')->willReturnCallback($previousBuilder->build(...));
             $preparation = $fixture->container()->get(RunPreparation::class);
             self::assertInstanceOf(RunPreparation::class, $preparation);
             $source = $this->createMock(BaseSourceInterface::class);
@@ -98,6 +107,14 @@ final class DeclarationPopulationTest extends TestCase
             self::assertNotNull($selection);
             self::assertNull($selection->problem);
             self::assertSame($include ? [0, 1] : [0], array_values(array_filter($selection->candidates, 'is_int')));
+            $input = $observed->observations?->graphInput;
+            self::assertNotNull($input);
+            self::assertCount($include ? 2 : 1, $input->declarations);
+            self::assertSame('A.php', $input->declarations[0]->declaration->file->value());
+            self::assertSame('A', $input->declarations[0]->logical->symbolPath->toString());
+            self::assertCount(1, $input->dependencies);
+            self::assertSame('CurrentBase', $input->dependencies[0]->targetLogical()->toString());
+            self::assertSame([['CurrentBase', null]], $input->lookups);
         } finally {
             if (isset($fixture)) {
                 $fixture->close();
@@ -184,7 +201,7 @@ final class DeclarationPopulationTest extends TestCase
         $directory = sys_get_temp_dir() . '/qmx-retry-' . bin2hex(random_bytes(8));
         mkdir($directory);
         file_put_contents($directory . '/Broken.php', '<?php trait T {} enum Broken { use T { x as y; } }');
-        $valid = '<?php class Valid {}';
+        $valid = '<?php class Valid { public Other $value; }';
         $version = new BlobVersion(hash('sha256', 'blob ' . \strlen($valid) . "\0" . $valid));
         try {
             $root = AbsolutePath::fromString($directory);
@@ -199,16 +216,27 @@ final class DeclarationPopulationTest extends TestCase
 
                     public function aggregate(MetricRepositoryInterface $repository, DependencyGraphInterface $dependencies): NamespaceTree
                     {
-                        $this->observed = [WeakReference::create($repository), WeakReference::create($dependencies)];
+                        $this->watch($repository, $dependencies);
 
                         return $this->real->aggregate($repository, $dependencies);
                     }
 
                     public function completeDeclarations(MetricRepositoryInterface $repository, DependencyGraphInterface $dependencies): NamespaceTree
                     {
-                        $this->observed = [WeakReference::create($repository), WeakReference::create($dependencies)];
+                        $this->watch($repository, $dependencies);
 
                         return $this->real->completeDeclarations($repository, $dependencies);
+                    }
+
+                    private function watch(MetricRepositoryInterface $repository, DependencyGraphInterface $graph): void
+                    {
+                        $edges = $graph->getAllDependencies();
+                        $this->observed = [
+                            WeakReference::create($repository),
+                            WeakReference::create($graph),
+                            WeakReference::create($edges[0]),
+                            WeakReference::create($edges[array_key_last($edges)]),
+                        ];
                     }
                 };
                 $attempts = [];
@@ -248,7 +276,8 @@ final class DeclarationPopulationTest extends TestCase
                     self::assertNull($evidence->outcomes[1]->proof);
                     self::assertNotSame($evidence->outcomes[0]->slot->correlation, $evidence->outcomes[1]->slot->correlation);
                     self::assertSame(['Broken: Unknown trait alias method x'], array_column($run->coverage->failures, 'message'));
-                    self::assertSame([[2, []], [1, [false, false]]], \array_slice($attempts, 0, 2));
+                    self::assertSame([2, []], $attempts[0]);
+                    self::assertSame([1, [false, false, false]], [$attempts[1][0], \array_slice($attempts[1][1], 0, 3)]);
                     self::assertSame([], $run->sourceEvidence['versions']);
                     self::assertSame(['incomplete-head' => 1], $run->sourceEvidence['movement']?->status->reasons);
                     unset($run);
@@ -258,11 +287,12 @@ final class DeclarationPopulationTest extends TestCase
                     } catch (LogicException $exception) {
                         self::assertSame('Retry interrupted before graph preparation.', $exception->getMessage());
                     }
-                    self::assertSame([1, [false, false]], $attempts[3]);
+                    self::assertSame($attempts[1], $attempts[3]);
                     [$ordinary] = $preparation->prepare($configuration, $mode);
                     self::assertNull($ordinary->observations);
                     self::assertNull($ordinary->sourceEvidence['movement']);
-                    self::assertSame([1, [false, false]], $attempts[5]);
+                    // The shared visitor may still hold the last file. Observation must add no retention.
+                    self::assertSame($attempts[5], $attempts[1]);
                 } finally {
                     $fixture->close();
                 }
@@ -409,6 +439,7 @@ final class DeclarationPopulationTest extends TestCase
             $unused->method('key')->willReturnCallback(static fn(): never => throw new LogicException('Unselected file'));
             $versions['Absent.php'] = $unused;
             $reference = null;
+            $referenceInput = null;
             foreach ([CollectionMode::Full, CollectionMode::Declarations, CollectionMode::Full] as $index => $mode) {
                 $logger->records = [];
                 $configuration = $fixture->prepared()->runConfiguration->withSourceVersions($index === 2 ? [] : $versions);
@@ -419,6 +450,12 @@ final class DeclarationPopulationTest extends TestCase
                     self::assertNotNull($run->observations->collection);
                     self::assertSame(['Broken.php'], $run->observations->collection->removedPaths);
                     self::assertCount(101, $run->observations->collection->outcomes);
+                    $input = $run->observations->graphInput;
+                    self::assertNotNull($input);
+                    self::assertNotEmpty($input->dependencies);
+                    self::assertNotEmpty($input->lookups);
+                    $referenceInput ??= $input;
+                    self::assertEquals($referenceInput, $input);
                 }
                 self::assertSame($index === 1 ? null : ['incomplete-head' => 1], $run->sourceEvidence['movement']?->status->reasons);
                 $observed = $run->sourceEvidence['versions'];
@@ -459,6 +496,7 @@ final class DeclarationPopulationTest extends TestCase
             self::assertNotNull($large->observations);
             self::assertNotNull($large->observations->collection);
             self::assertCount(501, $large->observations->collection->outcomes);
+            self::assertEquals($referenceInput, $large->observations->graphInput);
             self::assertSame('incomplete-collection', $large->observations->selection?->problem);
             self::assertSame(['Broken.php'], $large->observations->collection->removedPaths);
             self::assertFalse($large->observations->collection->hasCompleteProof());
@@ -468,6 +506,7 @@ final class DeclarationPopulationTest extends TestCase
             unlink($directory . '/Broken.php');
             [$verified] = $preparation->prepare($fixture->prepared()->runConfiguration, CollectionMode::Declarations, shouldObserveSources: true);
             self::assertSame(range(0, 499), $verified->observations?->selection?->candidates);
+            self::assertEquals($referenceInput, $verified->observations->graphInput);
         } finally {
             if (isset($fixture)) {
                 $fixture->close();

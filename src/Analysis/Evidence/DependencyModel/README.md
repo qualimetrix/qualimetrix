@@ -29,6 +29,8 @@ DependencyModel/
 │   ├── DependencyType.php
 │   ├── DocumentedTypeSyntaxInterface.php
 │   ├── ExternalClassSpellingInterface.php
+│   ├── GraphInputEvidence.php
+│   ├── ObservedGraphBuilderInterface.php
 │   └── TypeShape.php
 ├── Extraction/
 │   ├── DependencyContext.php     # current declaration shared by native and documented references
@@ -52,6 +54,7 @@ DependencyModel/
 ├── LogicalGraphInventory.php     # logical class universe and namespace regions
 ├── NamespaceCouplingBuilder.php  # own and subtree namespace coupling construction
 ├── NamespaceCouplings.php        # both coupling scopes of every namespace
+├── SpellingObservation.php       # ordered external spelling calls for one build
 ├── StringSet.php                 # unique-dependency counting for coupling
 └── UnplacedExternalClassSpelling.php
 ```
@@ -81,6 +84,21 @@ trait-alias state. Each fact also has an independent logical projection for
 graph canonicalization. Rewriting that projection never rewrites the exact
 declaration identity. The builder derives all ancestor namespaces locally and
 preserves dependency encounter order and coupling semantics.
+
+`ObservedGraphBuilderInterface::buildObserved()` also returns `GraphInputEvidence`
+in `DependencyGraphBuild::$input`. Ordinary builds leave it null. The evidence
+shares the ordered occurrences and declarations supplied to canonicalization,
+including repeated occurrences and edges later filtered out. Names are resolved
+FQNs, so PHP aliases and tokens cannot be reconstructed. `SpellingObservation`
+records only actual resolver calls, including misses, and releases the resolver
+with the build frame. A miss does not distinguish an absent declaration from an
+unreadable one. Replay must derive the canonical map from these inputs and
+compare it with `canonicalByFold` before trusting the result.
+
+The canonicalizer, its result and the two spelling collaborators stay beside
+the graph builder because they share the task of resolving graph identities.
+This keeps a spelling change local at the cost of a larger directory.
+Revisit a separate identity directory when offline replay also uses them.
 
 PHP class identities are folded case-insensitively before the graph is built.
 Resolve native spellings first. A documented variant of an existing name

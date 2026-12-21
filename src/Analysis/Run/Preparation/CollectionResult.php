@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Preparation;
 
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuild;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface;
 use Qualimetrix\Analysis\Finding\Contract\Threshold\ThresholdOverride;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Suppression\Suppression;
@@ -26,11 +26,16 @@ final readonly class CollectionResult
      */
     public function __construct(
         public MetricRepositoryInterface $repository,
-        public DependencyGraphInterface $graph,
+        public DependencyGraphBuild $graphBuild,
         public CompletedMeasurements $measurements,
         public array $sourceOutcomes,
         public array $suppressions,
         public array $thresholdOverrides,
         public array $thresholdDiagnostics,
     ) {}
+
+    public function observations(PreparedSelection|CollectionEvidence|null $evidence): PreparedObservations
+    {
+        return new PreparedObservations($evidence, $this->graphBuild->input);
+    }
 }

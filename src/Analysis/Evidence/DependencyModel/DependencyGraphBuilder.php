@@ -7,9 +7,10 @@ namespace Qualimetrix\Analysis\Evidence\DependencyModel;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuild;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\GraphInputEvidence;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ObservedGraphBuilderInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Projection\OrdinaryGraph;
 use Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry;
 use Qualimetrix\Core\Symbol\SymbolPath;
@@ -32,7 +33,7 @@ use Traversable;
  * what a class declares is a fact about the class, and a layer criterion
  * naming `\JsonSerializable` has nothing else to read it from.
  */
-final class DependencyGraphBuilder implements DependencyGraphBuilderInterface
+final class DependencyGraphBuilder implements ObservedGraphBuilderInterface
 {
     public function __construct(private readonly ExternalClassSpellingInterface $externalClassSpelling) {}
 
@@ -44,15 +45,37 @@ final class DependencyGraphBuilder implements DependencyGraphBuilderInterface
      */
     public function build(array $dependencies, iterable $classLikeDeclarations): DependencyGraphBuild
     {
+        return $this->assemble($dependencies, $classLikeDeclarations, null);
+    }
+
+    public function buildObserved(array $dependencies, iterable $classLikeDeclarations): DependencyGraphBuild
+    {
+        return $this->assemble($dependencies, $classLikeDeclarations, new SpellingObservation($this->externalClassSpelling));
+    }
+
+    /**
+     * @param list<Dependency> $dependencies
+     * @param iterable<ClassLikeDeclaration> $classLikeDeclarations
+     */
+    private function assemble(array $dependencies, iterable $classLikeDeclarations, ?SpellingObservation $observation): DependencyGraphBuild
+    {
         $classLikeDeclarations = $classLikeDeclarations instanceof Traversable
             ? iterator_to_array($classLikeDeclarations, false)
             : array_values($classLikeDeclarations);
-        $canonical = (new DependencyIdentityCanonicalizer($this->externalClassSpelling))->canonicalize(
+        $canonical = (new DependencyIdentityCanonicalizer($observation ?? $this->externalClassSpelling))->canonicalize(
             $dependencies,
             $classLikeDeclarations,
         );
+        $input = $observation === null ? null : new GraphInputEvidence(
+            $dependencies,
+            $classLikeDeclarations,
+            $canonical->canonicalByFold,
+            $observation->lookups,
+        );
         $dependencies = $canonical->dependencies;
         $classLikeDeclarations = $canonical->declarations;
+        $mixed = $canonical->mixedSpellings;
+        unset($canonical);
         $declarationDependencies = DependencyGraph::declarationsAmong($dependencies);
         $dependencies = $this->retainGraphDependencies($dependencies);
         $native = self::nativeEdges($dependencies);
@@ -79,7 +102,7 @@ final class DependencyGraphBuilder implements DependencyGraphBuilderInterface
             $classLikeDeclarations,
         );
 
-        return new DependencyGraphBuild($graph, $canonical->mixedSpellings);
+        return new DependencyGraphBuild($graph, $mixed, $input);
     }
 
     /**

@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace Qualimetrix\Tests\Analysis\Run\Integration;
 
 use Closure;
+use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuild;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ObservedGraphBuilderInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
@@ -47,6 +51,7 @@ final class CollectionEvidenceTest extends TestCase
     private PreparedAnalysis $fixture;
     private RunPreparation $preparation;
     private AttemptProbe $probe;
+    private AttemptGraphProbe $graphs;
     private RecordingLogger $logger;
 
     protected function setUp(): void
@@ -55,17 +60,22 @@ final class CollectionEvidenceTest extends TestCase
         mkdir($this->directory);
         $root = AbsolutePath::fromString($this->directory);
         $probe = $this->probe = new AttemptProbe();
+        $graphs = $this->graphs = new AttemptGraphProbe();
         $logger = $this->logger = new RecordingLogger();
         $this->fixture = PreparedAnalysis::start($root, [$root], [
             'only_rules' => ['duplication.clone', 'architecture.layer-violation'],
             'architecture' => ['layers' => [['name' => 'all', 'patterns' => ['**']]]],
-        ], static function (ContainerBuilder $container) use ($probe, $logger): void {
+        ], static function (ContainerBuilder $container) use ($probe, $logger, $graphs): void {
             $container->getAlias(CollectionOrchestratorInterface::class)->setPublic(true);
+            $container->getDefinition(RunPreparation::class)->setArgument(8, $graphs);
             $container->getDefinition(RunPreparation::class)->setArgument(2, $probe)->setArgument(10, $logger);
         });
         $inner = $this->fixture->container()->get(CollectionOrchestratorInterface::class);
         self::assertInstanceOf(CollectionOrchestratorInterface::class, $inner);
         $probe->inner = $inner;
+        $builder = $this->fixture->container()->get(DependencyGraphBuilderInterface::class);
+        self::assertInstanceOf(ObservedGraphBuilderInterface::class, $builder);
+        $graphs->inner = $builder;
         $preparation = $this->fixture->container()->get(RunPreparation::class);
         self::assertInstanceOf(RunPreparation::class, $preparation);
         $this->preparation = $preparation;
@@ -77,6 +87,35 @@ final class CollectionEvidenceTest extends TestCase
             $this->fixture->close();
         }
         (new Filesystem())->remove($this->directory);
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itBuildsOnceEvenWhenObservationIsUnsupportedOrThrows(bool $throws): void
+    {
+        file_put_contents($this->directory . '/A.php', '<?php class A {}');
+        $builder = $this->createMock($throws ? ObservedGraphBuilderInterface::class : DependencyGraphBuilderInterface::class);
+        $builder->expects($throws ? self::never() : self::once())->method('build')->willReturnCallback($this->graphs->inner->build(...));
+        if ($throws) {
+            $builder->expects(self::once())->method('buildObserved')->willThrowException(new LogicException('Graph failed'));
+            $this->expectException(LogicException::class);
+            $this->expectExceptionMessage('Graph failed');
+        }
+        $root = AbsolutePath::fromString($this->directory);
+        $fixture = PreparedAnalysis::start($root, [$root], [], static function (ContainerBuilder $container) use ($builder): void {
+            $container->getDefinition(RunPreparation::class)->setArgument(8, $builder);
+        });
+        try {
+            $preparation = $fixture->container()->get(RunPreparation::class);
+            self::assertInstanceOf(RunPreparation::class, $preparation);
+            [$run] = $preparation->prepare($fixture->prepared()->runConfiguration, shouldObserveSources: true);
+            self::assertNotNull($run->observations?->collection);
+            self::assertNull($run->observations->graphInput);
+            self::assertCount(1, $run->context->dependencyGraph?->getAllClasses() ?? []);
+        } finally {
+            $fixture->close();
+        }
     }
 
     #[Test]
@@ -113,6 +152,9 @@ final class CollectionEvidenceTest extends TestCase
         };
         $control = $tracker($absolute);
         $control->record($phase);
+        $unsupported = $this->createMock(DependencyGraphBuilderInterface::class);
+        $unsupported->expects(self::never())->method('build');
+        self::assertNull($control->tryObservedBuild($unsupported, $phase));
         self::assertTrue($control->finish([])?->hasCompleteProof());
         self::assertNull($control->finish([]));
         foreach ([$tracker('A.php'), $tracker('./A.php'), $tracker($absolute, $absolute)] as $invalid) {
@@ -157,6 +199,8 @@ final class CollectionEvidenceTest extends TestCase
         [$run] = $this->preparation->prepare($this->fixture->prepared()->runConfiguration, shouldObserveSources: true);
         self::assertNotNull($run->observations);
         self::assertNull($run->observations->collection);
+        self::assertNull($run->observations->graphInput);
+        self::assertSame(['observed', 'ordinary'], $this->graphs->calls);
         self::assertSame(['A: Unknown trait alias method x', 'B: interrupted'], array_column($run->coverage->failures, 'message'));
         self::assertEquals([RelativePath::fromString('C.php')], $run->coverage->analyzedFiles);
     }
@@ -183,6 +227,7 @@ final class CollectionEvidenceTest extends TestCase
         };
         [$late] = $this->preparation->prepare($configuration, shouldObserveSources: true);
         self::assertNotNull($late->observations);
+        self::assertNotNull($late->observations->graphInput);
         $evidence = $late->observations->collection;
         self::assertNotNull($late->observations->selection?->problem);
         self::assertNotNull($evidence);
@@ -198,6 +243,8 @@ final class CollectionEvidenceTest extends TestCase
         $this->probe->after = null;
         [$empty] = $this->preparation->prepare($configuration, shouldObserveSources: true);
         self::assertNotNull($empty->observations);
+        self::assertSame([], $empty->observations->graphInput?->declarations);
+        self::assertSame([], $empty->observations->graphInput->dependencies);
         self::assertSame([], $empty->observations->collection?->outcomes);
         self::assertSame([], $empty->observations->selection?->candidates);
         self::assertNull($empty->observations->selection->problem);
@@ -242,14 +289,19 @@ final class CollectionEvidenceTest extends TestCase
     #[Test]
     public function itWithholdsInconsistentEvidenceWithoutLosingCoverage(): void
     {
-        file_put_contents($this->directory . '/A.php', '<?php');
-        file_put_contents($this->directory . '/B.php', '<?php');
+        file_put_contents($this->directory . '/A.php', '<?php class A extends B {}');
+        file_put_contents($this->directory . '/B.php', '<?php class B {}');
         $configuration = $this->fixture->prepared()->runConfiguration;
         [$ordinary] = $this->preparation->prepare($configuration);
         self::assertNull($ordinary->observations);
+        $graph = $ordinary->context->dependencyGraph;
+        self::assertNotNull($graph);
+        self::assertCount(2, $graph->getClassLikeDeclarations());
+        self::assertCount(1, $graph->getAllDependencies());
         $message = 'Collection evidence reconciliation completed';
         self::assertNotContains($message, array_column($this->logger->records, 'message'));
-        foreach (['missing', 'short', 'order', 'mixed', 'terminal', 'unproved'] as $fault) {
+        foreach (['missing', 'short', 'duplicate', 'order', 'mixed', 'terminal', 'unproved'] as $fault) {
+            $this->graphs->calls = [];
             $this->logger->records = [];
             $this->probe->after = static function (CollectionPhaseOutput $output) use ($fault): CollectionPhaseOutput {
                 $rows = $output->observations;
@@ -265,14 +317,25 @@ final class CollectionEvidenceTest extends TestCase
                 self::assertNotNull($replacement);
 
                 return match ($fault) {
-                    'missing' => new CollectionPhaseOutput($output->analyzedFiles, [], []),
+                    'missing' => (new CollectionPhaseOutput(
+                        $output->analyzedFiles,
+                        $output->failures,
+                        $output->classLikeDeclarations,
+                        $output->suppressions,
+                        $output->thresholdOverrides,
+                        $output->thresholdDiagnostics,
+                        $output->dependencies,
+                    ))->withVersionMatches($output->versionMatches),
                     'short' => $output->withObservations([$rows[0]]),
+                    'duplicate' => $output->withObservations([$rows[0], $rows[0]]),
                     'order' => $output->withObservations(array_reverse($rows)),
                     default => $output->withObservations([$rows[0], $replacement]),
                 };
             };
             [$run] = $this->preparation->prepare($configuration, shouldObserveSources: true);
             self::assertEquals($ordinary->coverage, $run->coverage);
+            self::assertEquals($ordinary->context->dependencyGraph, $run->context->dependencyGraph);
+            self::assertSame([$fault === 'unproved' ? 'observed' : 'ordinary'], $this->graphs->calls);
             $records = array_filter($this->logger->records, static fn(array $record): bool => $record['message'] === $message);
             self::assertSame([[
                 'level' => 'debug',
@@ -282,10 +345,12 @@ final class CollectionEvidenceTest extends TestCase
             if ($fault === 'unproved') {
                 self::assertNotNull($run->observations);
                 self::assertNotNull($run->observations->collection);
+                self::assertNotNull($run->observations->graphInput);
                 self::assertFalse($run->observations->collection->hasCompleteProof());
             } else {
                 self::assertNotNull($run->observations);
                 self::assertNull($run->observations->collection, $fault);
+                self::assertNull($run->observations->graphInput);
             }
         }
     }
@@ -309,10 +374,14 @@ final class CollectionEvidenceTest extends TestCase
 
             return $output;
         };
-        $this->probe->before = static function (int $count) use (&$prior, $file, $new): void {
+        $graphs = $this->graphs;
+        $this->probe->before = static function (int $count) use (&$prior, $file, $new, $graphs): void {
             if ($count === 1) {
                 self::assertNotNull($prior);
                 self::assertNull($prior->get());
+                self::assertNull($graphs->input->get());
+                self::assertNull($graphs->graph->get());
+                self::assertNull($graphs->firstDeclaration->get());
                 file_put_contents($file, $new);
             }
         };
@@ -327,17 +396,62 @@ final class CollectionEvidenceTest extends TestCase
             self::assertSame(['Broken.php'], $evidence->removedPaths);
             self::assertSame(hash('sha256', $broken), $evidence->outcomes[0]->proof?->sha256);
             self::assertSame(hash('sha256', $new), $evidence->outcomes[1]->proof?->sha256);
+            $input = $run->observations->graphInput;
+            self::assertNotNull($input);
+            self::assertSame($input, $graphs->input->get());
+            self::assertSame(['observed', 'observed'], $graphs->calls);
+            self::assertCount(1, $input->declarations);
+            self::assertSame('NewVersion', $input->declarations[0]->logical->symbolPath->toString());
+            self::assertSame([['BaseClass', null]], $input->lookups);
             self::assertFalse($evidence->hasCompleteProof());
             $this->probe->before = null;
             unlink($file);
             [$none] = $this->preparation->prepare($configuration, shouldObserveSources: true);
             self::assertNotNull($none->observations);
+            self::assertSame([], $none->observations->graphInput?->dependencies);
+            self::assertSame([], $none->observations->graphInput->declarations);
+            self::assertSame(['observed', 'observed', 'observed', 'observed'], $graphs->calls);
             self::assertSame(['Broken.php'], $none->observations->collection?->removedPaths);
             self::assertCount(1, $none->observations->collection->outcomes);
             self::assertFalse($none->observations->collection->hasCompleteProof());
         } finally {
             ini_set('zend.exception_ignore_args', $old);
         }
+    }
+}
+
+final class AttemptGraphProbe implements ObservedGraphBuilderInterface
+{
+    public ObservedGraphBuilderInterface $inner;
+    /** @var list<string> */
+    public array $calls = [];
+    /** @var WeakReference<object> */
+    public WeakReference $input;
+    /** @var WeakReference<object> */
+    public WeakReference $graph;
+    /** @var WeakReference<object> */
+    public WeakReference $firstDeclaration;
+
+    public function build(array $dependencies, iterable $classLikeDeclarations): DependencyGraphBuild
+    {
+        $this->calls[] = 'ordinary';
+
+        return $this->inner->build($dependencies, $classLikeDeclarations);
+    }
+
+    public function buildObserved(array $dependencies, iterable $classLikeDeclarations): DependencyGraphBuild
+    {
+        $this->calls[] = 'observed';
+        $build = $this->inner->buildObserved($dependencies, $classLikeDeclarations);
+        $this->graph = WeakReference::create($build->graph);
+        if ($build->input !== null) {
+            $this->input = WeakReference::create($build->input);
+            if ($build->input->declarations !== []) {
+                $this->firstDeclaration = WeakReference::create($build->input->declarations[0]);
+            }
+        }
+
+        return $build;
     }
 }
 

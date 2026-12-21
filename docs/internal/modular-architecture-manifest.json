@@ -4532,6 +4532,14 @@
           "relation": "contract_surface",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\LayerAssignment\\LayerAssignmentResolver",
           "carrier_fqcn": "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Contract\\DependencyGraphBuilderInterface"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Preparation\\CollectionAttempts"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Preparation\\CollectionResult"
         }
       ]
     },
@@ -4572,6 +4580,10 @@
         {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Movement\\PreviousGraph"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Preparation\\CollectionAttempts"
         }
       ]
     },
@@ -4728,10 +4740,6 @@
         {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Measurement\\RunMeasurement"
-        },
-        {
-          "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Preparation\\CollectionResult"
         },
         {
           "owner": "Analysis.Evidence.Measurement",
@@ -31317,6 +31325,37 @@
       "path": "src/Analysis/Run/Preparation/PreparedObservations.php",
       "kind": "class",
       "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Contract\\ObservedGraphBuilderInterface": {
+      "path": "src/Analysis/Evidence/DependencyModel/Contract/ObservedGraphBuilderInterface.php",
+      "kind": "interface",
+      "owner": "Analysis.Evidence.DependencyModel",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Preparation\\CollectionAttempts"
+        }
+      ]
+    },
+    "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Contract\\GraphInputEvidence": {
+      "path": "src/Analysis/Evidence/DependencyModel/Contract/GraphInputEvidence.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.DependencyModel",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Preparation\\PreparedObservations"
+        }
+      ]
+    },
+    "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\SpellingObservation": {
+      "path": "src/Analysis/Evidence/DependencyModel/SpellingObservation.php",
+      "kind": "class",
+      "owner": "Analysis.Evidence.DependencyModel",
       "visibility": "internal",
       "consumers": []
     }
