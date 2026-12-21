@@ -44,7 +44,7 @@ Run/
 │                               # Composer installed, and one project scope measurement
 ├── Discovery/                  # ProjectFiles, one walk/inspector and metadata queries
 │   ├── Observation/            # opt-in walk, deduplication and filter evidence
-│   └── Selection/              # CandidateSelection, RootCapture, RootAddresses, FileAliases, SelectionRoots and SelectedSources
+│   └── Selection/              # CandidateAddress, CandidateSelection, RootCapture, RootAddresses, FileAliases, SelectionRoots and SelectedSources
 ├── ExcludeBinding/             # per-walk selector facts and audit publication
 │   └── ExcludeAuditResult.php  # findings, population and its exact publication
 ├── FileSetInspection/          # rule-selected composite
@@ -59,6 +59,9 @@ Run/
 │   ├── CollectionEvidence.php
 │   ├── CollectionResult.php
 │   ├── DiscoveryResult.php
+│   ├── PreparedObservations.php
+│   ├── PreparedSelection.php
+│   ├── SelectionReconciliation.php
 │   ├── RunPreparation.php
 │   └── PreparedRun.php
 ├── Pipeline/                   # report and audit entry points over one prepared run
@@ -603,14 +606,25 @@ empty input. The repository still supplies namespace membership in that mode.
 Merge preserves matching reasons and refuses mismatches.
 `RunPreparation::prepare(shouldObserveSources: true)` requests parser evidence
 for this invocation. `CollectionAttempts` checks each attempt against discovery
-and releases rejected survivors before recollection. `PreparedRun::collectionEvidence`
-is null when disabled or inconsistent. An empty verified roster has a value.
+and releases rejected survivors before recollection. `PreparedRun::observations`
+is null when disabled. Its `PreparedObservations::collection` is null for an
+inconsistent roster. An empty verified roster has a value.
 `CollectionEvidence` retains the last observation of every eligible path in
 discovery order, the trait removal order and inspection failure paths before
 coverage folding. Slot ordinals are local to each attempt. A parse failure may
 have complete byte evidence. Any retry, missing proof or inspection failure
 prevents certification. Discovery stability and external inputs are separate
 checks. These private paths and bindings must stay out of reports. See ADR 0158.
+
+`SelectionReconciliation` requests observed discovery only from a capable
+provider. `ProjectScopeCoverage::matches()` replays path resolution with
+the captured manifest before discovery and at handoff. `SelectionChecks`
+rechecks the physical routes. `PreparedSelection` retains `SelectionFacts`
+and replaces admitted candidates with indices into the same collection
+only on complete agreement. `GeneratedFilePolicy::accepts()` judges the
+parser header and both Git sides. Keep the final scope measurement returned
+by the same preparation alongside the raw selector decisions. The agreement
+does not establish freshness or permit reuse on its own (ADR 0160).
 
 `Preparation/RunPreparation` owns discovery, trait-failure recollection, graph
 preparation and the first rule execution over one measured context. Its

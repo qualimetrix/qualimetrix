@@ -1,0 +1,240 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Tests\Analysis\Run\Integration;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ExcludeSelectorOutcome;
+use Qualimetrix\Analysis\Run\Configuration\ProjectScopeCoverage;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceProof;
+use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
+use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement;
+use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
+use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface;
+use Qualimetrix\Analysis\Run\Discovery\EntryInspector;
+use Qualimetrix\Analysis\Run\Discovery\GeneratedFileFilter;
+use Qualimetrix\Analysis\Run\Discovery\Observation\SelectedCandidate;
+use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionChecks;
+use Qualimetrix\Analysis\Run\Discovery\ProjectFiles;
+use Qualimetrix\Analysis\Run\Discovery\ProjectWalk;
+use Qualimetrix\Analysis\Run\Preparation\CollectionEvidence;
+use Qualimetrix\Analysis\Run\Preparation\DiscoveryResult;
+use Qualimetrix\Analysis\Run\Preparation\PreparedObservations;
+use Qualimetrix\Analysis\Run\Preparation\PreparedSelection;
+use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
+use Qualimetrix\Analysis\Run\Preparation\SelectionReconciliation;
+use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis;
+use Symfony\Component\Filesystem\Filesystem;
+use WeakReference;
+
+#[CoversClass(PreparedSelection::class)]
+#[CoversClass(PreparedObservations::class)]
+#[CoversClass(SelectionReconciliation::class)]
+#[CoversClass(ProjectScopeCoverage::class)]
+#[CoversClass(GeneratedFilePolicy::class)]
+final class PreparedSelectionTest extends TestCase
+{
+    private string $dir;
+    private PreparedAnalysis $fixture;
+    private RunPreparation $preparation;
+    private ProjectFiles $files;
+
+    protected function setUp(): void
+    {
+        $this->dir = realpath(sys_get_temp_dir()) . '/qmx-join-' . bin2hex(random_bytes(8));
+        mkdir($this->dir . '/src', 0o700, true);
+        file_put_contents($this->dir . '/src/A.php', '<?php class A {}');
+        $this->files = new ProjectFiles(new ProjectWalk(new EntryInspector()), new GeneratedFileFilter());
+    }
+
+    protected function tearDown(): void
+    {
+        if (isset($this->fixture)) {
+            $this->fixture->close();
+        }
+        (new Filesystem())->remove($this->dir);
+    }
+
+    /** @param list<string> $paths */
+    private function configure(array $paths = ['src'], bool $include = false): RunConfiguration
+    {
+        $root = AbsolutePath::fromString($this->dir);
+        $this->fixture = PreparedAnalysis::start($root, array_map(fn(string $path): AbsolutePath => AbsolutePath::fromString($this->dir . '/' . $path), $paths), [
+            'only_rules' => ['duplication.clone'],
+            'exclude' => [['subtree' => 'unused']],
+            'include_generated' => $include,
+        ]);
+        $preparation = $this->fixture->container()->get(RunPreparation::class);
+        self::assertInstanceOf(RunPreparation::class, $preparation);
+        $this->preparation = $preparation;
+
+        return $this->fixture->prepared()->runConfiguration;
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itIndexesOnlyAdmittedWinnersAndKeepsPolicyAndScope(bool $include): void
+    {
+        file_put_contents($this->dir . '/src/G.php', "<?php\n// @generated\nclass G {}");
+        symlink('src/A.php', $this->dir . '/Alias.php');
+        $run = $this->configure(['Alias.php', 'src'], $include);
+        [$prepared, $measured] = $this->preparation->prepare($run, shouldObserveSources: true);
+        unset($run);
+        $this->fixture->close();
+        $selection = $prepared->observations?->selection;
+        self::assertNotNull($selection);
+        self::assertNull($selection->problem);
+        self::assertSame($prepared->observations?->collection, $selection->collection);
+        self::assertSame($measured->judgement(), $prepared->context->projectScope);
+        self::assertSame($include ? GeneratedFilePolicy::Include : GeneratedFilePolicy::Exclude, $selection->policy);
+        self::assertFalse($selection->collection?->outcomes[0]->proof?->generated);
+        self::assertInstanceOf(SelectedCandidate::class, $selection->candidates[0]);
+        self::assertSame('regular-target', $selection->candidates[0]->decision);
+        self::assertSame(0, $selection->candidates[1]);
+        if ($include) {
+            self::assertSame(1, $selection->candidates[2]);
+            self::assertTrue($selection->collection->outcomes[1]->proof?->generated);
+        } else {
+            self::assertInstanceOf(SelectedCandidate::class, $selection->candidates[2]);
+            self::assertSame('generated', $selection->candidates[2]->decision);
+        }
+    }
+
+    #[Test]
+    public function itKeepsRawVerdictsBesideTheInstalledWriterJudgement(): void
+    {
+        $run = $this->configure(['.']);
+        $raw = $this->files->discover($run)->selectorVerdicts[0];
+        $writer = $raw->writers()->origins[0]->describe();
+        $scope = $run->projectScope;
+        $installed = new ProjectScopeMeasurement($scope->universe, $scope->paths, $scope->state(), $scope->uncoveredRoots, installedConfigurationSources: [$writer]);
+        [$prepared, $measured] = $this->preparation->prepare($run->withProjectScope($installed), shouldObserveSources: true);
+        $selection = $prepared->observations?->selection;
+        self::assertNotNull($selection);
+        self::assertNull($selection->problem);
+        self::assertEquals($raw, $selection->facts->selectorVerdicts[0]);
+        self::assertSame([$writer], $measured->installedConfigurationSources);
+        self::assertSame(ExcludeSelectorOutcome::Unmatched, $raw->outcome);
+        self::assertSame(ExcludeSelectorOutcome::InstalledWriter, $measured->judgement()->excludeSelectors()[0]->outcome);
+    }
+
+    #[Test]
+    public function itPreservesRawJudgementWhenMeasurementWithdrawsIt(): void
+    {
+        mkdir($this->dir . '/lib');
+        file_put_contents($this->dir . '/lib/Missing.php', '<?php');
+        file_put_contents($this->dir . '/composer.json', '{"autoload":{"classmap":["src","lib"]}}');
+        $run = $this->configure(['src/A.php']);
+        [$prepared, $measured] = $this->preparation->prepare($run, shouldObserveSources: true);
+        $selection = $prepared->observations?->selection;
+        self::assertNotNull($selection);
+        self::assertNull($selection->problem);
+        self::assertSame(ExcludeSelectorOutcome::Unmatched, $selection->facts->selectorVerdicts[0]->outcome);
+        self::assertSame(ExcludeSelectorOutcome::NotJudged, $measured->judgement()->excludeSelectors()[0]->outcome);
+        self::assertNotEmpty($measured->reasons());
+    }
+
+    #[Test]
+    public function itChecksWalkOrderAndActualSkipNamesIndependentlyOfResolutionOrder(): void
+    {
+        mkdir($this->dir . '/longer');
+        symlink('A.php', $this->dir . '/src/Skip.php');
+        $run = $this->configure(['longer', 'src']);
+        $evidence = $this->files->discoverObserved($run)->evidence;
+        $checks = new SelectionChecks();
+        self::assertNull($checks->recheck($evidence, $run->projectRoot, $run->paths, ['src/Skip.php']));
+        self::assertSame('changed-root', $checks->recheck($evidence, $run->projectRoot, array_reverse($run->paths), ['src/Skip.php']));
+        self::assertSame('changed-skip-order', $checks->recheck($evidence, $run->projectRoot, $run->paths, ['Skip.php']));
+    }
+
+    #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function itChecksOutsideDenominatorBeforeAndAfterDiscovery(bool $early): void
+    {
+        mkdir($this->dir . '/one');
+        mkdir($this->dir . '/two');
+        symlink('one', $this->dir . '/lib');
+        file_put_contents($this->dir . '/composer.json', '{"autoload":{"classmap":["src","lib","missing"]}}');
+        $run = $this->configure();
+        self::assertTrue(ProjectScopeCoverage::matches($run));
+        $join = new SelectionReconciliation($run);
+        if ($early) {
+            unlink($this->dir . '/lib');
+            symlink('two', $this->dir . '/lib');
+        }
+        $files = $join->discover($this->files);
+        unlink($this->dir . '/lib');
+        symlink($early ? 'one' : 'two', $this->dir . '/lib');
+        $result = DiscoveryResult::fromDiscovery($run, $run->projectScope->withDiscoveredFiles($files), $files, [], []);
+        self::assertSame('changed-configuration', $join->finish($result, null)->selection?->problem);
+        self::assertSame($early, ProjectScopeCoverage::matches($run));
+        mkdir($this->dir . '/missing');
+        self::assertFalse(ProjectScopeCoverage::matches($run));
+    }
+
+    #[Test]
+    public function itRefusesReboundNamedRootsAndNarrowedInventories(): void
+    {
+        mkdir($this->dir . '/other');
+        symlink('src', $this->dir . '/alias');
+        $run = $this->configure(['alias', 'other']);
+        self::assertTrue(ProjectScopeCoverage::matches($run));
+        self::assertFalse(ProjectScopeCoverage::matches($run->withProjectScope($run->projectScope->narrowTo([$run->paths[0]]))));
+        unlink($this->dir . '/alias');
+        symlink('other', $this->dir . '/alias');
+        self::assertFalse(ProjectScopeCoverage::matches($run));
+    }
+
+    #[Test]
+    public function itUsesOrdinaryDiscoveryOnceWhenObservationIsUnsupported(): void
+    {
+        $run = $this->configure();
+        $files = $this->files->discover($run);
+        $provider = $this->createMock(ProjectFilesInterface::class);
+        $provider->expects(self::once())->method('discover')->with($run)->willReturn($files);
+        $join = new SelectionReconciliation($run);
+        self::assertSame($files, $join->discover($provider));
+        $result = DiscoveryResult::fromDiscovery($run, $run->projectScope->withDiscoveredFiles($files), $files, [], []);
+        $collection = new CollectionEvidence([], [], []);
+        $observations = $join->finish($result, $collection);
+        self::assertNull($observations->selection);
+        self::assertSame($collection, $observations->collection);
+    }
+
+    #[Test]
+    public function itCompactsOnlyACompleteMatchingRoster(): void
+    {
+        file_put_contents($this->dir . '/src/B.php', '<?php class B {}');
+        $run = $this->configure();
+        [$prepared, $scope] = $this->preparation->prepare($run, shouldObserveSources: true);
+        $collection = $prepared->observations?->collection;
+        self::assertNotNull($collection);
+        $pair = $this->files->discoverObserved($run);
+        $paths = array_map(static fn(SourceOutcome $row) => $row->slot->publishedPath, $collection->outcomes);
+        $result = DiscoveryResult::fromDiscovery($run, $scope, $pair->files, $paths, []);
+        $rows = $collection->outcomes;
+        $proof = $rows[1]->proof;
+        self::assertNotNull($proof);
+        $generated = SourceOutcome::forResult($rows[1]->slot, null, new SourceProof($proof->sha256, $proof->length, true, $proof->binding));
+        self::assertNotNull($generated);
+        foreach ([[$rows[0]], [...$rows, $rows[1]], array_reverse($rows), [$rows[0], $generated]] as $bad) {
+            $refused = PreparedSelection::reconcile($run->generatedFilePolicy, $pair->evidence, $result, new CollectionEvidence($bad, [], []), null);
+            self::assertSame('inconsistent-collection', $refused->problem);
+            self::assertSame($pair->evidence->candidates, $refused->candidates);
+        }
+        unset($refused);
+        $reference = WeakReference::create($pair->evidence->candidates[0]);
+        $verified = PreparedSelection::reconcile($run->generatedFilePolicy, $pair->evidence, $result, $collection, null);
+        unset($pair);
+        self::assertSame([0, 1], $verified->candidates);
+        self::assertNull($reference->get());
+    }
+}

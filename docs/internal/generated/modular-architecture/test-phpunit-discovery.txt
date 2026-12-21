@@ -11548,6 +11548,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itDropsRejectedSurvivorsBeforeCapturingTheirReplacement#1
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itKeepsLateFailuresEvenWhenCoverageMasksThem#0
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itKeepsLateFailuresEvenWhenCoverageMasksThem#1
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itRechecksUncollectedRoutesAtHandoff#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itRechecksUncollectedRoutesAtHandoff#1
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itRequiresOriginalDiscoveryNamesAndOneResultPerAttempt
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itWithholdsInconsistentEvidenceWithoutLosingCoverage
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionObservationTest::itFoldsWorkerMatchesWithAndWithoutOrderedObservations
@@ -11688,6 +11690,16 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\TraversalPathAgreementTest::itGivesEdgeSourcesTheSameDeclarationPathOnBothPaths
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\TraversalPathAgreementTest::itPreservesOrderedNativeAndDocumentedOccurrencesOnEveryPath
  - Qualimetrix\Tests\Analysis\Run\Integration\Pipeline\TraversalPathAgreementTest::itStillReportsInvalidPhpAsAParseFailure
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itChecksOutsideDenominatorBeforeAndAfterDiscovery#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itChecksOutsideDenominatorBeforeAndAfterDiscovery#1
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itChecksWalkOrderAndActualSkipNamesIndependentlyOfResolutionOrder
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itCompactsOnlyACompleteMatchingRoster
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itIndexesOnlyAdmittedWinnersAndKeepsPolicyAndScope#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itIndexesOnlyAdmittedWinnersAndKeepsPolicyAndScope#1
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itKeepsRawVerdictsBesideTheInstalledWriterJudgement
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itPreservesRawJudgementWhenMeasurementWithdrawsIt
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itRefusesReboundNamedRootsAndNarrowedInventories
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itUsesOrdinaryDiscoveryOnceWhenObservationIsUnsupported
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionObservationTest::itRechecksWorkerProofAfterDeserialization
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionObservationTest::itRejectsAnEntireRosterOnAnyMissingOrForeignResult
  - Qualimetrix\Tests\Analysis\Run\Unit\Collection\CollectionObservationTest::itSeparatesEmptyRostersFromAmbiguousInputsAndRefusesReuse

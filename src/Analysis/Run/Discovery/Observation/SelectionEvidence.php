@@ -4,44 +4,28 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Discovery\Observation;
 
-use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ExcludeSelectorVerdict;
 use Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles;
-use Qualimetrix\Analysis\Run\Contract\Discovery\SkippedEntry;
 use Qualimetrix\Analysis\Run\Discovery\EntryKind;
-use Qualimetrix\Analysis\Run\Discovery\ScopeFacts;
-use Qualimetrix\Analysis\Run\Discovery\Selection\RootAddresses;
-use Qualimetrix\Core\Path\RelativePath;
+use Qualimetrix\Core\Path\AbsolutePath;
 
-/** Private decisions only. A consistent walk establishes neither parser agreement nor freshness. */
+/** A consistent walk establishes neither parser agreement nor freshness. */
 final readonly class SelectionEvidence
 {
-    /** @var list<SkippedEntry> */
-    public array $skippedEntries;
-
-    /** @var list<RelativePath> */
-    public array $namedExcluded;
-
-    /** @var list<ExcludeSelectorVerdict> */
-    public array $selectorVerdicts;
-
-    public ScopeFacts $scopeFacts;
+    public SelectionFacts $facts;
 
     /**
      * @param list<array{string, EntryKind}> $roots
+     * @param list<array{name: string, kind: EntryKind, link: bool, target: string|false}> $skips
      * @param list<SelectedCandidate> $candidates
-     * @param list<array{name: string, kind: EntryKind, link: bool, target: string|false}> $walkSkips
      */
     public function __construct(
-        public array $roots,
-        public ?RootAddresses $addresses,
-        public array $candidates,
-        public array $walkSkips,
+        AbsolutePath $root,
         DiscoveredProjectFiles $files,
+        array $roots,
+        array $skips,
+        public array $candidates,
         public ?string $problem,
     ) {
-        $this->skippedEntries = $files->skippedEntries;
-        $this->namedExcluded = $files->namedExcluded;
-        $this->selectorVerdicts = $files->selectorVerdicts;
-        $this->scopeFacts = $files->scopeFacts;
+        $this->facts = new SelectionFacts($root, $roots, $files->candidates->sources?->roots->addresses(), $skips, $files);
     }
 }

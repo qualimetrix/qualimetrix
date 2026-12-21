@@ -16,6 +16,8 @@ final readonly class SelectedCandidate
     /** @var Sample|null */
     public ?array $binding;
     private bool $sampledLink;
+    public string|false $regularTarget;
+    public string|false $linkTarget;
 
     /**
      * @param array{bool, bool} $linkFlags Observed leaf type in each pass
@@ -26,9 +28,10 @@ final readonly class SelectedCandidate
         public string $walkName,
         public string $published,
         public array $linkFlags,
-        public array $targets,
+        array $targets,
         public string $decision,
     ) {
+        [$this->regularTarget, $this->linkTarget] = $targets;
         $this->binding = SourceStat::capture($input);
         $this->sampledLink = is_link($input);
     }
@@ -41,7 +44,8 @@ final readonly class SelectedCandidate
         if ($this->linkFlags[0] !== $this->linkFlags[1] || $this->linkFlags[1] !== $this->sampledLink) {
             return 'changed-link';
         }
-        if ($this->binding === null || $this->targets[(int) $this->sampledLink] !== $this->binding['canonicalPath']) {
+        $target = $this->sampledLink ? $this->linkTarget : $this->regularTarget;
+        if ($this->binding === null || $target !== $this->binding['canonicalPath']) {
             return 'changed-target';
         }
 
@@ -50,5 +54,10 @@ final readonly class SelectedCandidate
             'missing' => 'missing-classification',
             default => null,
         };
+    }
+
+    public function stillMatches(): bool
+    {
+        return $this->binding !== null && SourceStat::capture($this->input) === $this->binding && is_link($this->input) === $this->sampledLink;
     }
 }

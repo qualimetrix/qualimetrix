@@ -253,6 +253,7 @@ Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysi
 Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineLoader	Analysis.Policy.Baseline	src/Analysis/Policy/Baseline/DocumentReading/BaselineLoader.php	ast-name
 Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	Qualimetrix\Analysis\Policy\Baseline\DocumentReading\CanonicalBaselineReader	Analysis.Policy.Baseline	src/Analysis/Policy/Baseline/DocumentReading/CanonicalBaselineReader.php	ast-name
 Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	Qualimetrix\Analysis\Policy\Baseline\DocumentReading\CanonicalSubjectReader	Analysis.Policy.Baseline	src/Analysis/Policy/Baseline/DocumentReading/CanonicalSubjectReader.php	ast-name
+Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	Qualimetrix\Analysis\Run\Configuration\ProjectScopeCoverage	Analysis.Run	src/Analysis/Run/Configuration/ProjectScopeCoverage.php	ast-name
 Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	Qualimetrix\Analysis\Run\Configuration\ProjectScopeDefaults	Analysis.Run	src/Analysis/Run/Configuration/ProjectScopeDefaults.php	ast-name
 Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	Qualimetrix\Analysis\Run\Configuration\ProjectScopePaths	Analysis.Run	src/Analysis/Run/Configuration/ProjectScopePaths.php	ast-name
 Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	Qualimetrix\Analysis\Run\Configuration\RunPathSelection	Analysis.Run	src/Analysis/Run/Configuration/RunPathSelection.php	ast-name
@@ -2791,6 +2792,8 @@ Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Contract\F
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Contract\FileSetInspectionParticipantInterface	Analysis.Run	src/Analysis/Run/Contract/FileSetInspectionParticipantInterface.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Contract\Movement\ComparisonInstallInterface	Analysis.Run	src/Analysis/Run/Contract/Movement/ComparisonInstallInterface.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Discovery\Observation\SelectionChecks	Analysis.Run	src/Analysis/Run/Discovery/Observation/SelectionChecks.php	ast-name
+Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Discovery\Observation\SelectionEvidence	Analysis.Run	src/Analysis/Run/Discovery/Observation/SelectionEvidence.php	ast-name
+Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Discovery\Observation\SelectionFacts	Analysis.Run	src/Analysis/Run/Discovery/Observation/SelectionFacts.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Discovery\ProjectFiles	Analysis.Run	src/Analysis/Run/Discovery/ProjectFiles.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Discovery\ProjectTree	Analysis.Run	src/Analysis/Run/Discovery/ProjectTree.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Discovery\ProjectWalk	Analysis.Run	src/Analysis/Run/Discovery/ProjectWalk.php	ast-name
@@ -2798,6 +2801,7 @@ Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Discovery\
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Discovery\RemovedNamespaceSurvey	Analysis.Run	src/Analysis/Run/Discovery/RemovedNamespaceSurvey.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Discovery\RemovedRunPhpEvidence	Analysis.Run	src/Analysis/Run/Discovery/RemovedRunPhpEvidence.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Discovery\ScopeFacts	Analysis.Run	src/Analysis/Run/Discovery/ScopeFacts.php	ast-name
+Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Discovery\Selection\CandidateAddress	Analysis.Run	src/Analysis/Run/Discovery/Selection/CandidateAddress.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection	Analysis.Run	src/Analysis/Run/Discovery/Selection/CandidateSelection.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Discovery\Selection\FileAliases	Analysis.Run	src/Analysis/Run/Discovery/Selection/FileAliases.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Discovery\Selection\RootCapture	Analysis.Run	src/Analysis/Run/Discovery/Selection/RootCapture.php	ast-name
@@ -2883,7 +2887,7 @@ Qualimetrix\Core\Path\PathFactory	Core.Path	Qualimetrix\Analysis\Run\Configurati
 Qualimetrix\Core\Path\PathFactory	Core.Path	Qualimetrix\Analysis\Run\Configuration\ProjectScopePaths	Analysis.Run	src/Analysis/Run/Configuration/ProjectScopePaths.php	ast-name
 Qualimetrix\Core\Path\PathFactory	Core.Path	Qualimetrix\Analysis\Run\Contract\Discovery\SkippedEntry	Analysis.Run	src/Analysis/Run/Contract/Discovery/SkippedEntry.php	ast-name
 Qualimetrix\Core\Path\PathFactory	Core.Path	Qualimetrix\Analysis\Run\Discovery\ProjectTree	Analysis.Run	src/Analysis/Run/Discovery/ProjectTree.php	ast-name
-Qualimetrix\Core\Path\PathFactory	Core.Path	Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection	Analysis.Run	src/Analysis/Run/Discovery/Selection/CandidateSelection.php	ast-name
+Qualimetrix\Core\Path\PathFactory	Core.Path	Qualimetrix\Analysis\Run\Discovery\Selection\CandidateAddress	Analysis.Run	src/Analysis/Run/Discovery/Selection/CandidateAddress.php	ast-name
 Qualimetrix\Core\Path\PathFactory	Core.Path	Qualimetrix\Analysis\Run\Discovery\WalkedEntrySelection	Analysis.Run	src/Analysis/Run/Discovery/WalkedEntrySelection.php	ast-name
 Qualimetrix\Core\Path\PathFactory	Core.Path	Qualimetrix\Analysis\Run\Pipeline\DependencyGraphAnalyzer	Analysis.Run	src/Analysis/Run/Pipeline/DependencyGraphAnalyzer.php	ast-name
 Qualimetrix\Core\Path\PathFactory	Core.Path	Qualimetrix\Analysis\Run\Preparation\RunPreparation	Analysis.Run	src/Analysis/Run/Preparation/RunPreparation.php	ast-name
@@ -2990,6 +2994,7 @@ Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Analysis\Run\Contract\D
 Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Analysis\Run\Contract\Movement\SourceSide	Analysis.Run	src/Analysis/Run/Contract/Movement/SourceSide.php	ast-name
 Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Analysis\Run\Discovery\ProjectFiles	Analysis.Run	src/Analysis/Run/Discovery/ProjectFiles.php	ast-name
 Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Analysis\Run\Discovery\ProjectTree	Analysis.Run	src/Analysis/Run/Discovery/ProjectTree.php	ast-name
+Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Analysis\Run\Discovery\Selection\CandidateAddress	Analysis.Run	src/Analysis/Run/Discovery/Selection/CandidateAddress.php	ast-name
 Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection	Analysis.Run	src/Analysis/Run/Discovery/Selection/CandidateSelection.php	ast-name
 Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Analysis\Run\Discovery\Selection\FileAliases	Analysis.Run	src/Analysis/Run/Discovery/Selection/FileAliases.php	ast-name
 Qualimetrix\Core\Path\RelativePath	Core.Path	Qualimetrix\Analysis\Run\Discovery\Selection\RootCapture	Analysis.Run	src/Analysis/Run/Discovery/Selection/RootCapture.php	ast-name

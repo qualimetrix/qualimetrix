@@ -23,6 +23,7 @@ use Qualimetrix\Analysis\Run\Discovery\Observation\SelectedCandidate;
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionCapture;
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionChecks;
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionEvidence;
+use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionFacts;
 use Qualimetrix\Analysis\Run\Discovery\ProjectFiles;
 use Qualimetrix\Analysis\Run\Discovery\ProjectWalk;
 use Qualimetrix\Analysis\Run\Discovery\RemovedNamespaceSurvey;
@@ -40,6 +41,7 @@ use WeakReference;
 #[CoversClass(SelectionCapture::class)]
 #[CoversClass(SelectionChecks::class)]
 #[CoversClass(SelectionEvidence::class)]
+#[CoversClass(SelectionFacts::class)]
 #[CoversClass(ProjectFiles::class)]
 #[CoversClass(ProjectWalk::class)]
 #[CoversClass(CandidateSelection::class)]
@@ -98,8 +100,8 @@ final class ObservedSelectionTest extends TestCase
         $evidence = $pair->evidence;
         self::assertNull($evidence->problem);
         self::assertSame(['eligible', 'generated', 'eligible'], array_column($evidence->candidates, 'decision'));
-        self::assertSame($pair->files->scopeFacts, $evidence->scopeFacts);
-        self::assertSame($pair->files->selectorVerdicts, $evidence->selectorVerdicts);
+        self::assertSame($pair->files->scopeFacts, $evidence->facts->scopeFacts);
+        self::assertSame($pair->files->selectorVerdicts, $evidence->facts->selectorVerdicts);
         self::assertNotNull($pair->files->candidates->sources);
         $roots = WeakReference::create($pair->files->candidates->sources->roots);
         $input = WeakReference::create($pair->files->eligibleFiles[0]);
@@ -127,9 +129,9 @@ final class ObservedSelectionTest extends TestCase
         self::assertNull($pair->evidence->problem);
         self::assertCount(1, $pair->files->eligibleFiles);
         self::assertSame($regular ? ['regular-target', 'regular-target', 'eligible'] : ['eligible', 'earlier-link'], array_column($pair->evidence->candidates, 'decision'));
-        self::assertCount(\count($paths), $pair->evidence->roots);
+        self::assertCount(\count($paths), $pair->evidence->facts->roots);
         unlink($this->dir . '/M.php');
-        self::assertFalse($pair->evidence->addresses?->matches());
+        self::assertFalse($pair->evidence->facts->addresses?->matches());
     }
 
     #[Test]
@@ -139,8 +141,8 @@ final class ObservedSelectionTest extends TestCase
         $run = $this->configure(['.']);
         $evidence = $this->service->discoverObserved($run)->evidence;
         self::assertNull($evidence->problem);
-        self::assertSame('123', $evidence->walkSkips[0]['name']);
-        self::assertSame(EntryKind::DirectoryLink, $evidence->walkSkips[0]['kind']);
+        self::assertSame('123', $evidence->facts->walkSkips[0]['name']);
+        self::assertSame(EntryKind::DirectoryLink, $evidence->facts->walkSkips[0]['kind']);
         symlink('absent', $this->dir . '/Missing.php');
         self::assertSame('unverified-skip', $this->service->discoverObserved($run)->evidence->problem);
     }
@@ -156,8 +158,8 @@ final class ObservedSelectionTest extends TestCase
         $run = $this->configure();
         $evidence = $this->service->discoverObserved($run)->evidence;
         self::assertNull($evidence->problem);
-        self::assertSame([false, true], array_column($evidence->walkSkips, 'link'));
-        self::assertSame($evidence->walkSkips[0]['target'], $evidence->walkSkips[1]['target']);
+        self::assertSame([false, true], array_column($evidence->facts->walkSkips, 'link'));
+        self::assertSame($evidence->facts->walkSkips[0]['target'], $evidence->facts->walkSkips[1]['target']);
     }
 
     #[Test]
@@ -173,7 +175,7 @@ final class ObservedSelectionTest extends TestCase
         self::assertSame($include ? 'include' : 'unreadable', $pair->evidence->candidates[0]->decision);
         self::assertSame($include ? null : 'unreadable-header', $pair->evidence->problem);
         self::assertCount($include ? 0 : 1, $pair->files->skippedEntries);
-        self::assertSame([], $pair->evidence->walkSkips);
+        self::assertSame([], $pair->evidence->facts->walkSkips);
     }
 
     #[Test]
@@ -193,13 +195,13 @@ final class ObservedSelectionTest extends TestCase
             true,
         );
         $before = $this->service->discoverObserved($run)->evidence;
-        self::assertTrue($before->scopeFacts->removedCode?->isKnown());
-        self::assertTrue($before->scopeFacts->removedCode->mayDeclare('Before'));
+        self::assertTrue($before->facts->scopeFacts->removedCode?->isKnown());
+        self::assertTrue($before->facts->scopeFacts->removedCode->mayDeclare('Before'));
         file_put_contents($file, $header . 'namespace After;');
         $after = $this->service->discoverObserved($run)->evidence;
-        self::assertFalse($after->scopeFacts->removedCode?->mayDeclare('Before'));
-        self::assertTrue($after->scopeFacts->removedCode->mayDeclare('After'));
-        self::assertFalse($this->service->discoverObserved($base)->evidence->scopeFacts->removedCode?->isKnown());
+        self::assertFalse($after->facts->scopeFacts->removedCode?->mayDeclare('Before'));
+        self::assertTrue($after->facts->scopeFacts->removedCode->mayDeclare('After'));
+        self::assertFalse($this->service->discoverObserved($base)->evidence->facts->scopeFacts->removedCode?->isKnown());
         file_put_contents($file, $header);
         $stream = fopen($file, 'ab');
         self::assertIsResource($stream);
@@ -208,7 +210,7 @@ final class ObservedSelectionTest extends TestCase
         } finally {
             fclose($stream);
         }
-        self::assertFalse($this->service->discoverObserved($run)->evidence->scopeFacts->removedCode?->isKnown());
+        self::assertFalse($this->service->discoverObserved($run)->evidence->facts->scopeFacts->removedCode?->isKnown());
     }
 
     #[Test]
@@ -226,7 +228,7 @@ final class ObservedSelectionTest extends TestCase
         $files = new ProjectFiles(new ProjectWalk(new EntryInspector()), $filter);
         $pair = $files->discoverObserved($this->configure());
         self::assertSame('unverified-skip', $pair->evidence->problem);
-        self::assertSame('src/child/S.php', $pair->evidence->walkSkips[0]['name']);
+        self::assertSame('src/child/S.php', $pair->evidence->facts->walkSkips[0]['name']);
         self::assertCount(1, $pair->files->eligibleFiles);
     }
 
@@ -293,7 +295,7 @@ final class ObservedSelectionTest extends TestCase
         self::assertSame('src/sub/A.php', $rows[0]->walkName);
         self::assertSame($parent ? 'changed-publication' : 'changed-link', $problem);
         if (!$parent) {
-            self::assertSame([$input, $this->dir . '/src/sub/B.php'], $rows[0]->targets);
+            self::assertSame([$input, $this->dir . '/src/sub/B.php'], [$rows[0]->regularTarget, $rows[0]->linkTarget]);
             self::assertSame('regular-target', $rows[0]->decision);
             self::assertSame(['src/sub/B.php'], array_keys($selected));
         }
@@ -321,7 +323,7 @@ final class ObservedSelectionTest extends TestCase
         $run = $this->configure(['alias', 'src/A.php']);
         $pair = $this->service->discoverObserved($run);
         self::assertNull($pair->evidence->problem);
-        self::assertSame([EntryKind::DirectoryLink, EntryKind::RegularFile], array_column($pair->evidence->roots, 1));
+        self::assertSame([EntryKind::DirectoryLink, EntryKind::RegularFile], array_column($pair->evidence->facts->roots, 1));
         self::assertCount(1, $pair->files->eligibleFiles);
         unlink($this->dir . '/alias');
         self::assertNotNull($this->service->discoverObserved($run)->evidence->problem);

@@ -139,6 +139,7 @@ src/Analysis/Run/Movement/PreviousSources.php	Qualimetrix\Analysis\Run\Movement\
 src/Analysis/Run/Movement/SourceAdmission.php	Qualimetrix\Analysis\Run\Movement\SourceAdmission	Analysis.Run	"request scratch or mutable internal value"	-	current,generated,versions	-
 src/Analysis/Run/Movement/SourceFailures.php	Qualimetrix\Analysis\Run\Movement\SourceFailures	Analysis.Run	"request scratch or mutable internal value"	-	counts,samples	-
 src/Analysis/Run/Preparation/CollectionAttempts.php	Qualimetrix\Analysis\Run\Preparation\CollectionAttempts	Analysis.Run	"request scratch or mutable internal value"	-	inputs,pending,removed,valid	-
+src/Analysis/Run/Preparation/SelectionReconciliation.php	Qualimetrix\Analysis\Run\Preparation\SelectionReconciliation	Analysis.Run	"request scratch or mutable internal value"	-	initialAgreement,selection	-
 src/Analysis/Snapshot/Retention/Admission/Pressure/ProjectQueue.php	Qualimetrix\Analysis\Snapshot\Retention\Admission\Pressure\ProjectQueue	Analysis.Snapshot	"request scratch or mutable internal value"	-	automatic,lastOrder,lastTime	-
 src/Analysis/Snapshot/Retention/Admission/Pressure/Selection.php	Qualimetrix\Analysis\Snapshot\Retention\Admission\Pressure\Selection	Analysis.Snapshot	"request scratch or mutable internal value"	-	directories,removals	-
 src/Analysis/Snapshot/Retention/Admission/Pressure/Usage.php	Qualimetrix\Analysis\Snapshot\Retention\Admission\Pressure\Usage	Analysis.Snapshot	"request scratch or mutable internal value"	-	bytes,entries,protectedBytes,protectedEntries	-

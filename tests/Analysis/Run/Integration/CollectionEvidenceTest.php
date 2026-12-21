@@ -155,7 +155,8 @@ final class CollectionEvidenceTest extends TestCase
             }
         };
         [$run] = $this->preparation->prepare($this->fixture->prepared()->runConfiguration, shouldObserveSources: true);
-        self::assertNull($run->collectionEvidence);
+        self::assertNotNull($run->observations);
+        self::assertNull($run->observations->collection);
         self::assertSame(['A: Unknown trait alias method x', 'B: interrupted'], array_column($run->coverage->failures, 'message'));
         self::assertEquals([RelativePath::fromString('C.php')], $run->coverage->analyzedFiles);
     }
@@ -170,14 +171,20 @@ final class CollectionEvidenceTest extends TestCase
         file_put_contents($file, $bytes);
         $configuration = $this->fixture->prepared()->runConfiguration;
         [$stable] = $this->preparation->prepare($configuration, shouldObserveSources: true);
-        self::assertTrue($stable->collectionEvidence?->hasCompleteProof());
+        self::assertNotNull($stable->observations);
+        self::assertTrue($stable->observations->collection?->hasCompleteProof());
+        self::assertNotNull($stable->observations->selection);
+        self::assertNull($stable->observations->selection->problem);
+        self::assertSame([0], $stable->observations->selection->candidates);
         $this->probe->after = static function (CollectionPhaseOutput $output) use ($file): CollectionPhaseOutput {
             unlink($file);
 
             return $output;
         };
         [$late] = $this->preparation->prepare($configuration, shouldObserveSources: true);
-        $evidence = $late->collectionEvidence;
+        self::assertNotNull($late->observations);
+        $evidence = $late->observations->collection;
+        self::assertNotNull($late->observations->selection?->problem);
         self::assertNotNull($evidence);
         self::assertFalse($evidence->hasCompleteProof());
         self::assertSame(['Lost.php'], $evidence->inspectionFailures);
@@ -190,8 +197,46 @@ final class CollectionEvidenceTest extends TestCase
         }
         $this->probe->after = null;
         [$empty] = $this->preparation->prepare($configuration, shouldObserveSources: true);
-        self::assertSame([], $empty->collectionEvidence?->outcomes);
-        self::assertTrue($empty->collectionEvidence->hasCompleteProof());
+        self::assertNotNull($empty->observations);
+        self::assertSame([], $empty->observations->collection?->outcomes);
+        self::assertSame([], $empty->observations->selection?->candidates);
+        self::assertNull($empty->observations->selection->problem);
+        self::assertTrue($empty->observations->collection->hasCompleteProof());
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itRechecksUncollectedRoutesAtHandoff(bool $skip): void
+    {
+        $file = $this->directory . '/A.php';
+        $other = $this->directory . '/Other.php';
+        $route = $this->directory . '/Route.php';
+        file_put_contents($file, '<?php class A {}');
+        file_put_contents($other, '<?php class Other {}');
+        if ($skip) {
+            symlink($file, $route);
+        } else {
+            file_put_contents($route, "<?php\n// @generated\n");
+        }
+        $configuration = $this->fixture->prepared()->runConfiguration;
+        [$stable] = $this->preparation->prepare($configuration, shouldObserveSources: true);
+        self::assertNotNull($stable->observations?->selection);
+        self::assertNull($stable->observations->selection->problem);
+        $this->probe->after = static function (CollectionPhaseOutput $output) use ($route, $skip, $other): CollectionPhaseOutput {
+            if ($skip) {
+                unlink($route);
+                symlink($other, $route);
+            } else {
+                file_put_contents($route, '<?php class Changed {}');
+            }
+
+            return $output;
+        };
+        [$changed] = $this->preparation->prepare($configuration, shouldObserveSources: true);
+        self::assertTrue($changed->observations?->collection?->hasCompleteProof());
+        self::assertSame($skip ? 'changed-skip' : 'changed-candidate', $changed->observations->selection?->problem);
+        self::assertEquals($stable->coverage, $changed->coverage);
     }
 
     #[Test]
@@ -201,7 +246,7 @@ final class CollectionEvidenceTest extends TestCase
         file_put_contents($this->directory . '/B.php', '<?php');
         $configuration = $this->fixture->prepared()->runConfiguration;
         [$ordinary] = $this->preparation->prepare($configuration);
-        self::assertNull($ordinary->collectionEvidence);
+        self::assertNull($ordinary->observations);
         $message = 'Collection evidence reconciliation completed';
         self::assertNotContains($message, array_column($this->logger->records, 'message'));
         foreach (['missing', 'short', 'order', 'mixed', 'terminal', 'unproved'] as $fault) {
@@ -235,10 +280,12 @@ final class CollectionEvidenceTest extends TestCase
                 'context' => ['roster_verified' => $fault === 'unproved'],
             ]], array_values($records));
             if ($fault === 'unproved') {
-                self::assertNotNull($run->collectionEvidence);
-                self::assertFalse($run->collectionEvidence->hasCompleteProof());
+                self::assertNotNull($run->observations);
+                self::assertNotNull($run->observations->collection);
+                self::assertFalse($run->observations->collection->hasCompleteProof());
             } else {
-                self::assertNull($run->collectionEvidence, $fault);
+                self::assertNotNull($run->observations);
+                self::assertNull($run->observations->collection, $fault);
             }
         }
     }
@@ -274,7 +321,8 @@ final class CollectionEvidenceTest extends TestCase
         try {
             $configuration = $this->fixture->prepared()->runConfiguration;
             [$run] = $this->preparation->prepare($configuration, shouldObserveSources: true);
-            $evidence = $run->collectionEvidence;
+            self::assertNotNull($run->observations);
+            $evidence = $run->observations->collection;
             self::assertNotNull($evidence);
             self::assertSame(['Broken.php'], $evidence->removedPaths);
             self::assertSame(hash('sha256', $broken), $evidence->outcomes[0]->proof?->sha256);
@@ -283,9 +331,10 @@ final class CollectionEvidenceTest extends TestCase
             $this->probe->before = null;
             unlink($file);
             [$none] = $this->preparation->prepare($configuration, shouldObserveSources: true);
-            self::assertSame(['Broken.php'], $none->collectionEvidence?->removedPaths);
-            self::assertCount(1, $none->collectionEvidence->outcomes);
-            self::assertFalse($none->collectionEvidence->hasCompleteProof());
+            self::assertNotNull($none->observations);
+            self::assertSame(['Broken.php'], $none->observations->collection?->removedPaths);
+            self::assertCount(1, $none->observations->collection->outcomes);
+            self::assertFalse($none->observations->collection->hasCompleteProof());
         } finally {
             ini_set('zend.exception_ignore_args', $old);
         }

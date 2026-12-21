@@ -6,7 +6,6 @@ namespace Qualimetrix\Analysis\Run\Discovery\Selection;
 
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionCapture;
 use Qualimetrix\Core\Path\AbsolutePath;
-use Qualimetrix\Core\Path\PathFactory;
 use Qualimetrix\Core\Path\RelativePath;
 use SplFileInfo;
 
@@ -35,7 +34,7 @@ final readonly class CandidateSelection
         $aliases = [];
         $linkTargets = [];
         foreach ($candidates as $index => $file) {
-            $relative = self::relative($file, $root);
+            $relative = CandidateAddress::published($file->getPathname(), $root);
             $target = self::alias($file, $relative, $aliases);
             $capture?->published($index, [$relative->value(), $target !== null, $target ?? false]);
             if ($target !== null) {
@@ -111,8 +110,4 @@ final readonly class CandidateSelection
         return $targets;
     }
 
-    private static function relative(SplFileInfo $file, AbsolutePath $root): RelativePath
-    {
-        return PathFactory::published(AbsolutePath::fromString($file->getPathname()), $root);
-    }
 }

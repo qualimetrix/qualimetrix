@@ -60,7 +60,8 @@ final class PreviousSources
 
     private function accept(string $path, string $bytes, DeclarationTraversal $traversal): void
     {
-        if ($this->configuration->generatedFilePolicy === GeneratedFilePolicy::Exclude && GeneratedHeader::matches($bytes)) {
+        $policy = $this->configuration->generatedFilePolicy;
+        if ($policy === GeneratedFilePolicy::Exclude && !$policy->accepts(GeneratedHeader::matches($bytes))) {
             return;
         }
         $relative = RelativePath::fromString($path);

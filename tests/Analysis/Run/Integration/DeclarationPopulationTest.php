@@ -182,7 +182,8 @@ final class DeclarationPopulationTest extends TestCase
                     $configuration = $fixture->prepared()->runConfiguration->withSourceVersions(['Valid.php' => $version]);
                     $request = new MovementRequest(MovementSelection::Both, self::createStub(BaseSourceInterface::class), []);
                     [$run] = $preparation->prepare($configuration, $mode, $request, shouldObserveSources: true);
-                    $evidence = $run->collectionEvidence;
+                    self::assertNotNull($run->observations);
+                    $evidence = $run->observations->collection;
                     self::assertNotNull($evidence);
                     self::assertFalse($evidence->hasCompleteProof());
                     self::assertSame(['Broken.php'], $evidence->removedPaths);
@@ -202,7 +203,7 @@ final class DeclarationPopulationTest extends TestCase
                     }
                     self::assertSame([1, [false, false]], $attempts[3]);
                     [$ordinary] = $preparation->prepare($configuration, $mode);
-                    self::assertNull($ordinary->collectionEvidence);
+                    self::assertNull($ordinary->observations);
                     self::assertNull($ordinary->sourceEvidence['movement']);
                     self::assertSame([1, [false, false]], $attempts[5]);
                 } finally {
@@ -357,9 +358,10 @@ final class DeclarationPopulationTest extends TestCase
                 $request = $index === 1 ? null : new MovementRequest(MovementSelection::Both, self::createStub(BaseSourceInterface::class), []);
                 [$run] = $preparation->prepare($configuration, $mode, $request, shouldObserveSources: $index !== 0);
                 if ($index !== 0) {
-                    self::assertNotNull($run->collectionEvidence);
-                    self::assertSame(['Broken.php'], $run->collectionEvidence->removedPaths);
-                    self::assertCount(101, $run->collectionEvidence->outcomes);
+                    self::assertNotNull($run->observations);
+                    self::assertNotNull($run->observations->collection);
+                    self::assertSame(['Broken.php'], $run->observations->collection->removedPaths);
+                    self::assertCount(101, $run->observations->collection->outcomes);
                 }
                 self::assertSame($index === 1 ? null : ['incomplete-head' => 1], $run->sourceEvidence['movement']?->status->reasons);
                 $observed = $run->sourceEvidence['versions'];
@@ -397,13 +399,18 @@ final class DeclarationPopulationTest extends TestCase
             $logger->records = [];
             [$large] = $preparation->prepare($fixture->prepared()->runConfiguration, CollectionMode::Declarations, shouldObserveSources: true);
             self::assertParallelRetry($logger, 500);
-            self::assertNotNull($large->collectionEvidence);
-            self::assertCount(501, $large->collectionEvidence->outcomes);
-            self::assertSame(['Broken.php'], $large->collectionEvidence->removedPaths);
-            self::assertFalse($large->collectionEvidence->hasCompleteProof());
-            foreach ($large->collectionEvidence->outcomes as $row) {
+            self::assertNotNull($large->observations);
+            self::assertNotNull($large->observations->collection);
+            self::assertCount(501, $large->observations->collection->outcomes);
+            self::assertSame('incomplete-collection', $large->observations->selection?->problem);
+            self::assertSame(['Broken.php'], $large->observations->collection->removedPaths);
+            self::assertFalse($large->observations->collection->hasCompleteProof());
+            foreach ($large->observations->collection->outcomes as $row) {
                 self::assertSame(hash_file('sha256', $row->slot->lexicalPath->value()), $row->proof?->sha256);
             }
+            unlink($directory . '/Broken.php');
+            [$verified] = $preparation->prepare($fixture->prepared()->runConfiguration, CollectionMode::Declarations, shouldObserveSources: true);
+            self::assertSame(range(0, 499), $verified->observations?->selection?->candidates);
         } finally {
             if (isset($fixture)) {
                 $fixture->close();

@@ -25,7 +25,46 @@ final readonly class SelectionChecks
         $skips = $this->skips($root, $files->skippedEntries, $names, array_values($capture->skips), $problem);
         $problem ??= $this->check($files, $capture->roots, $candidates);
 
-        return new SelectionEvidence($capture->roots, $routes, $candidates, $skips, $files, $problem);
+        return new SelectionEvidence($root, $files, $capture->roots, $skips, $candidates, $problem);
+    }
+
+    /**
+     * @param list<AbsolutePath> $paths
+     * @param list<string> $skipNames
+     */
+    public function recheck(SelectionEvidence $selection, AbsolutePath $root, array $paths, array $skipNames): ?string
+    {
+        $facts = $selection->facts;
+        if ($facts->addresses?->matches() !== true || \count($facts->roots) !== \count($paths)) {
+            return 'unconfirmed-roots';
+        }
+        foreach ($facts->roots as $index => [$path, $kind]) {
+            if ($paths[$index]->value() !== $path || $this->inspector->inspect($path) !== $kind) {
+                return 'changed-root';
+            }
+        }
+        return $this->recheckEntries($selection, $root, $skipNames);
+    }
+
+    /** @param list<string> $skipNames */
+    private function recheckEntries(SelectionEvidence $selection, AbsolutePath $root, array $skipNames): ?string
+    {
+        $facts = $selection->facts;
+        if ($skipNames !== array_column($facts->walkSkips, 'name')) {
+            return 'changed-skip-order';
+        }
+        $problem = null;
+        $current = $this->skips($root, $facts->skippedEntries, $skipNames, array_column($facts->walkSkips, 'kind'), $problem);
+        if ($problem !== null || $current !== $facts->walkSkips) {
+            return 'changed-skip';
+        }
+        foreach ($selection->candidates as $candidate) {
+            if (!$candidate->stillMatches() || !$facts->publicationMatches($candidate)) {
+                return 'changed-candidate';
+            }
+        }
+
+        return null;
     }
 
     /**

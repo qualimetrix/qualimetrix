@@ -72,7 +72,8 @@ Two private immutable phase-fact carriers make the existing
 declaration population from two to four, across the configured three-class
 floor. They preserve the existing discovery, retry, coverage and audit
 responsibilities through explicit phase facts. Run therefore owns
-finite category-3 warning ceilings at namespace CBO 22 and instability
+finite category-3 warning ceilings at namespace CBO 24 (initially 22,
+see [ADR 0160](0160-reconciling-source-selection.md)) and instability
 0.9487179487179487. Each entry closes when its value in a complete `src/`
 analysis without the baseline falls below its configured warning boundary:
 CBO 16 and instability 0.90, respectively.
