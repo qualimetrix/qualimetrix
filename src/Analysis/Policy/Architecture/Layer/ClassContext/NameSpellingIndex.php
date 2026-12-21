@@ -140,7 +140,7 @@ final readonly class NameSpellingIndex
     private function isMetricClass(SymbolPath $path, AnalysedDeclarations $analysed): bool
     {
         $name = self::fqn($path);
-        if ($name === null || $this->spellingOf($name) !== $name || !$analysed->contains($name)) {
+        if ($name === null || $this->spellingOf($name) !== $name || !$analysed->explicitlyContains($name)) {
             return false;
         }
         $expected = SymbolPath::fromClassFqn($name);

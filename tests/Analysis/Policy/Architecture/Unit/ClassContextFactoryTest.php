@@ -325,6 +325,14 @@ final class ClassContextFactoryTest extends TestCase
             yield $a;
         })());
         self::assertNotNull($factory->cachedObserved('App\D'));
+        $unknown = new ClassContextFactory();
+        $unknown->bindGraph($graph);
+        try {
+            $unknown->completeObserved([$external]);
+            self::fail('An unknown declaration set cannot attest to metric class membership.');
+        } catch (InvalidArgumentException $error) {
+            self::assertStringContainsString('metric class', $error->getMessage());
+        }
         foreach ([$external, SymbolPath::fromClassFqn('App\Missing'), SymbolPath::fromClassFqn('App\c'), SymbolPath::forMethod('App', 'C', 'run'), SymbolPath::forClass('', 'App\C')] as $invalid) {
             try {
                 iterator_to_array($index->assignmentPaths($graph, [$b, $invalid], $analysed));

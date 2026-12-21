@@ -12,6 +12,7 @@ use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
@@ -20,6 +21,7 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Infrastructure\Composer\Declaration\DeclaredSupertypeReader;
 use Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationObservationUnavailable;
 use Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis;
+use ReflectionProperty;
 use Symfony\Component\Filesystem\Filesystem;
 
 #[CoversClass(ArchitecturePolicy::class)]
@@ -36,7 +38,6 @@ final class AssignmentOrderTest extends TestCase
         file_put_contents($this->root . '/composer.json', '{"autoload":{"psr-4":{"Lib\\\\":"lib/"}}}');
         file_put_contents($this->root . '/lib/I.php', '<?php namespace Lib; interface I {}');
         file_put_contents($this->root . '/lib/Only.php', '<?php namespace Lib; class Only implements X { public function __toString(): string { return ""; } }');
-        file_put_contents($this->root . '/src/A.php', '<?php class A { /** @var \Lib\Only */ public $x; } class lower {} class B {} class Lower {}');
     }
 
     protected function tearDown(): void
@@ -55,6 +56,12 @@ final class AssignmentOrderTest extends TestCase
         // The malformed install exposes the difference between learning X before or during the walk.
         file_put_contents($this->root . '/lib/X.php', '<?php namespace Lib; ' . ($valid ? 'interface X extends I {}' : 'class X implements I {}'));
         $disabled = $rule === 'architecture.circular-dependency';
+        $declarations = match (true) {
+            $valid => 'class Lower {} class B {} class lower {}',
+            $queried => 'class lower { function f() {} } class B {} class Lower {}',
+            default => 'class lower {} class B {} class Lower {}',
+        };
+        file_put_contents($this->root . '/src/A.php', '<?php class A { /** @var \Lib\Only */ public $x; } ' . $declarations);
         $fixture = PreparedAnalysis::start(AbsolutePath::fromString($this->root), [AbsolutePath::fromString($this->root . '/src')], [
             'only_rules' => [$rule],
             'rules' => $disabled ? array_fill_keys(ArchitectureChannels::HEAD_PRODUCERS, ['enabled' => false]) : [],
@@ -87,10 +94,18 @@ final class AssignmentOrderTest extends TestCase
                     $metrics[] = $info->symbolPath;
                 }
                 self::assertSame(['A', 'Lower', 'B'], array_keys($classes));
-                self::assertSame(['A', 'B', 'Lower'], array_map(static fn(SymbolPath $path): string => $path->toString(), $metrics));
+                $order = $valid ? ['A', 'Lower', 'B'] : ['A', 'B', 'Lower'];
+                self::assertSame($order, array_map(static fn(SymbolPath $path): string => $path->toString(), $metrics));
                 $source = $attempts->referenceSource();
                 $scope = $queried ? $context->projectScope : null;
                 $reference = $policy->assignmentReference($graph, $classes, $source, $scope, $disabled ? [] : $metrics);
+                // Isolates have no external demands that would reveal their first-use order.
+                $factory = (new ReflectionProperty($reference, 'contexts'))->getValue($reference);
+                self::assertInstanceOf(ClassContextFactory::class, $factory);
+                $cache = (new ReflectionProperty($factory, 'contextCache'))->getValue($factory);
+                self::assertIsArray($cache);
+                $isolates = $disabled || $valid ? ['Lower', 'B'] : ['B', 'Lower'];
+                self::assertSame(['A', 'Lib\Only', ...$isolates], array_column($cache, 'fqn'));
                 $views = $policy->getPreparedConfiguration();
                 self::assertSame($disabled, $views === null);
                 if ($views !== null) {

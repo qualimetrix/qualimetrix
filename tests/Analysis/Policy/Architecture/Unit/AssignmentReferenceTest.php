@@ -140,7 +140,10 @@ final class AssignmentReferenceTest extends TestCase
         $policy = new ArchitecturePolicy();
         $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file([])));
         $classes = $withName ? [SymbolPath::fromClassFqn('App\A')] : [];
-        $reference = $policy->assignmentReference(AdjacencyGraphBuilder::empty(), $classes, null, null, self::failingWalk());
+        $unused = (static function () {
+            yield self::fail('A binding without views must not start the metric walk.');
+        })();
+        $reference = $policy->assignmentReference(AdjacencyGraphBuilder::empty(), $classes, null, null, $unused);
         self::assertSame([], $reference->viewNames());
         self::assertSame($withName ? ['App\A'] : [], $reference->observedNames());
         self::assertSame([], iterator_to_array($reference->assignments()));

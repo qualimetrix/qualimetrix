@@ -23,7 +23,7 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  * and the two questions asked of it — build the index, test one FQN — are its
  * whole surface.
  *
- * @internal Consumed by {@see ClassContextFactory}.
+ * @internal Metric walk validation requires positive evidence even when ordinary lookup assumes membership.
  */
 final readonly class AnalysedDeclarations
 {
@@ -61,6 +61,11 @@ final readonly class AnalysedDeclarations
     public function contains(string $fqn): bool
     {
         return $this->fqns === null || isset($this->fqns[$fqn]);
+    }
+
+    public function explicitlyContains(string $fqn): bool
+    {
+        return isset($this->fqns[$fqn]);
     }
 
     private static function fqnFor(SymbolPath $class): ?string
