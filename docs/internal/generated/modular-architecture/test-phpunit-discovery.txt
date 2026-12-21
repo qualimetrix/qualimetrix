@@ -13566,6 +13566,26 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstalledExternalClassSpellingTest::itReadsTheCurrentInstallAfterTheMapIsReanchored
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstalledExternalClassSpellingTest::itReturnsTheInstalledDeclarationSpellingOnlyForExactComposerPlacement
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstalledExternalClassSpellingTest::itUsesAnExactDocumentedPlacementOnlyForAnOtherwiseUnseenIdentity
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itCannotIssueAReferenceWithoutAnInterval
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itChargesTheActualAssignmentQuestions#0
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itChargesTheActualAssignmentQuestions#1
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itChargesTheActualAssignmentQuestions#2
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itChargesTheActualAssignmentQuestions#3
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itChargesTheActualAssignmentQuestions#4
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itChargesTheActualAssignmentQuestions#5
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itDoesNotRetainTheInstallThroughAColdFailure#0
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itDoesNotRetainTheInstallThroughAColdFailure#1
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itLeavesOrdinaryRereadsIndependentAndRevokesOnConflict
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itNeverReachesTheNextAttemptEvenWithTheOldJournalRetained#0
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itNeverReachesTheNextAttemptEvenWithTheOldJournalRetained#1
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itNeverReachesTheNextAttemptEvenWithTheOldJournalRetained#2
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itRefusesAColdLookupBeforeParsingWhenOnlyOneSlotRemains
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itRejectsAnExpiredOwnerEvenIfTheJournalSurvives
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itReusesOnlyExactAnswersIncludingMissesAndUnreadableDeclarations
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itRevalidatesAfterAColdRead#0
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itRevalidatesAfterAColdRead#1
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itRevalidatesAfterAColdRead#2
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itSharesThePlacementSnapshotUntilReanchored
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ApplicationRefusalTest::itCancelsExitCode255ForAnUncaughtPhpError
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ApplicationRefusalTest::itCatchesTheSameErrorEvenWithoutSetCatchErrors
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ApplicationRefusalTest::itEnvelopesAnOuterLadderRefusalWhenJsonWasRequested"bad working directory"

@@ -15386,6 +15386,14 @@
       "consumers": [
         {
           "owner": "Infrastructure.Composer",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\Declaration\\DeclarationJournal"
+        },
+        {
+          "owner": "Infrastructure.Composer",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\Declaration\\ReferenceDeclarations"
+        },
+        {
+          "owner": "Infrastructure.Composer",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\Declaration\\DeclaredSupertypeReader"
         },
         {
@@ -15412,6 +15420,10 @@
       "owner": "Analysis.Policy.Architecture",
       "visibility": "contract",
       "consumers": [
+        {
+          "owner": "Infrastructure.Composer",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\Declaration\\ReferenceDeclarations"
+        },
         {
           "owner": "Infrastructure.Composer",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\Declaration\\DeclarationRead"
@@ -25531,6 +25543,13 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Infrastructure\\Composer\\Declaration\\DeclarationObservationUnavailable": {
+      "path": "src/Infrastructure/Composer/Declaration/DeclarationObservationUnavailable.php",
+      "kind": "class",
+      "owner": "Infrastructure.Composer",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Infrastructure\\Composer\\Declaration\\DeclarationRead": {
       "path": "src/Infrastructure/Composer/Declaration/DeclarationRead.php",
       "kind": "class",
@@ -25588,6 +25607,13 @@
     },
     "Qualimetrix\\Infrastructure\\Composer\\InstallLocator": {
       "path": "src/Infrastructure/Composer/InstallLocator.php",
+      "kind": "class",
+      "owner": "Infrastructure.Composer",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Composer\\Declaration\\ReferenceDeclarations": {
+      "path": "src/Infrastructure/Composer/Declaration/ReferenceDeclarations.php",
       "kind": "class",
       "owner": "Infrastructure.Composer",
       "visibility": "internal",

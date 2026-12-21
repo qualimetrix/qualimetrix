@@ -646,8 +646,11 @@ fact and owns the public inspection lifecycle; the projection does not publish
 findings or duplicate Console rendering.
 
 `ArchitecturePolicy::assignmentReference()` creates a fresh `AssignmentReference`
-without replacing the prepared policy. Call it only after live consumers finish,
-outside Movement: a shared install can affect an active comparison. It exposes
+using an explicit supertype source without replacing the prepared policy or
+its install. Null models an absent install. Capture must supply the source
+of the same open observation and independently verify required answers.
+Call it only after live consumers finish, outside Movement: a shared install
+can affect an active comparison. The reference exposes
 ordered names and view metadata even when there are no assignment rows.
 Declared templates count as entries even when expansion produces no layers.
 `assignments()` yields one immutable `ViewAssignment` per observed name and

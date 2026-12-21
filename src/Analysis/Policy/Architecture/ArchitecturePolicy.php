@@ -72,10 +72,13 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
      *
      * @param iterable<SymbolPath> $classUniverse
      */
-    public function assignmentReference(DependencyGraphInterface $graph, iterable $classUniverse): AssignmentReference
-    {
+    public function assignmentReference(
+        DependencyGraphInterface $graph,
+        iterable $classUniverse,
+        ?ExternalSupertypeSourceInterface $source,
+    ): AssignmentReference {
         $configured = $this->configured ?? throw new LogicException('Assignment reference requires a configured policy.');
-        [$classes, $views, $provisional] = (new ViewBinding($configured))->bindForAssignments($graph, $classUniverse, $this->install);
+        [$classes, $views, $provisional] = (new ViewBinding($configured))->bindForAssignments($graph, $classUniverse, $source);
 
         return new AssignmentReference($classes->contextFactory, $views, $provisional);
     }
