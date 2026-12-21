@@ -164,6 +164,49 @@ final class ReferenceDeclarationsTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['configuration'])]
+    #[TestWith(['known'])]
+    public function itCannotReuseAnAnswerWithNoBudgetLeft(string $question): void
+    {
+        $reader = new DeclaredSupertypeReader($this->map());
+        $reader->beginObservation(1);
+        $source = $reader->referenceSource();
+        $base = $reader->supertypesOf('Lib\Base');
+        try {
+            if ($question === 'configuration') {
+                $source->isConfigured();
+            } else {
+                $source->supertypesOf('Lib\Base');
+            }
+            self::fail('Every reference demand consumes one slot.');
+        } catch (DeclarationObservationUnavailable) {
+            self::assertNull($reader->finishObservation());
+            self::assertEquals($base, $reader->supertypesOf('Lib\Base'));
+        }
+    }
+
+    #[Test]
+    public function itCannotIssueANewSourceWhileTheParserIsReading(): void
+    {
+        $parser = self::createStub(Parser::class);
+        $reader = new DeclaredSupertypeReader($this->map(), $parser);
+        $parser->method('parse')->willReturnCallback(static function () use ($reader): array {
+            try {
+                $reader->referenceSource();
+                self::fail('Nested source creation must fail.');
+            } catch (DeclarationObservationUnavailable) {
+                return [];
+            }
+        });
+        $reader->beginObservation(3);
+        self::assertNotNull($reader->supertypesOf('Lib\Base')->unreadable);
+        self::assertNull($reader->finishObservation());
+        $reader->beginObservation(1);
+        self::assertTrue($reader->referenceSource()->isConfigured());
+        self::assertNotNull($reader->finishObservation());
+    }
+
+    #[Test]
     public function itRefusesAColdLookupBeforeParsingWhenOnlyOneSlotRemains(): void
     {
         $parser = $this->createMock(Parser::class);

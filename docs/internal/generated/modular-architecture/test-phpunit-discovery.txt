@@ -13566,7 +13566,10 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstalledExternalClassSpellingTest::itReadsTheCurrentInstallAfterTheMapIsReanchored
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstalledExternalClassSpellingTest::itReturnsTheInstalledDeclarationSpellingOnlyForExactComposerPlacement
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstalledExternalClassSpellingTest::itUsesAnExactDocumentedPlacementOnlyForAnOtherwiseUnseenIdentity
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itCannotIssueANewSourceWhileTheParserIsReading
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itCannotIssueAReferenceWithoutAnInterval
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itCannotReuseAnAnswerWithNoBudgetLeft#0
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itCannotReuseAnAnswerWithNoBudgetLeft#1
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itChargesTheActualAssignmentQuestions#0
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itChargesTheActualAssignmentQuestions#1
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ReferenceDeclarationsTest::itChargesTheActualAssignmentQuestions#2
