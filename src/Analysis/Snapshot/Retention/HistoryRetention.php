@@ -14,7 +14,7 @@ final class HistoryRetention
     /**
      * @param list<HistoryEntry> $entries One project's inventory across all builds.
      *
-     * @return list<int> Publication orders to remove, oldest first.
+     * @return list<int> Publication orders to remove, in ascending order.
      */
     public function removals(array $entries, HistoryAction $action, int $now): array
     {
