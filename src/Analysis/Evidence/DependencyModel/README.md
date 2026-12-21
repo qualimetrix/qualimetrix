@@ -96,7 +96,7 @@ unreadable one. Replay must derive the canonical map from these inputs and
 compare it with `canonicalByFold` before trusting the result.
 
 The canonicalizer, its result and the two spelling collaborators stay beside
-the graph builder because graph assembly is their only production workflow.
+the graph builder because they share the task of resolving graph identities.
 This keeps a spelling change local at the cost of a larger directory.
 Revisit a separate identity directory when offline replay also uses them.
 

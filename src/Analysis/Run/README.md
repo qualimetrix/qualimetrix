@@ -659,11 +659,14 @@ The future writer must consume these observations once and release them
 before report assembly, including on refusal. Keep them out of `AnalysisResult`
 and shared services. Verify release separately from the graph retained by the
 prepared policy. In eight alternating preparation runs on 4,710 PHP files
-(PHP 8.6, duplication enabled, first pair discarded), warm medians rose from
+(PHP 8.6, only `duplication.clone`, first pair discarded), warm medians rose from
 33.27 to 36.08 seconds with source, selection and graph observation together.
 Peak memory grew by 16.5 MB and retained memory by 10.6 MB. With 20,000
 spelling misses alone, retaining both raw and canonical graph inputs cost
-13.6 MB extra. The 8.45% preparation overhead leaves little margin against
+13.6 MB extra. A second series with phase timing showed 6.74% overhead
+(33.68 to 35.95 seconds). Collection rose from 24.52 to 26.65 seconds;
+graph construction varied from 0.74 to 0.66 seconds. Neither series
+isolates graph capture. The 8.45% overhead in the first series leaves little margin against
 the 10% target for a complete `check` with writing. Before enabling automatic
 writes, isolate graph capture cost and measure the complete path including
 serialization, persistence and peak memory on spelling-heavy inputs.
