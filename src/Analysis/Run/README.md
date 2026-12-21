@@ -216,9 +216,12 @@ The pipeline combines captured universe and final selection once. Its final
 `ProjectScopeMeasurement` contains Finding's `ProjectScopeJudgement`; the same
 judgement reaches `AnalysisContext`, threshold counterfactual contexts and
 `AnalysisResult`. `PreparedRun` retains context without a duplicate scope field. It carries the
-suppressions and threshold overrides separately; the raw
-collection output and its dependency list are released immediately after graph
-construction, before capability preparation or measurement aggregation.
+suppressions and threshold overrides separately. After graph construction and
+architecture preparation, the attempt releases its local `CollectionPhaseOutput`
+before completing measurement. Movement retains that output until comparison
+finishes or the attempt is discarded. Ordinary graph builds retain the graph's
+own projections; observed builds also keep the original ordered dependency and
+declaration lists for the lifetime of the input evidence.
 Console publishes final measurement rather than the pre-discovery target state.
 `RunPreparation` builds Finding's `SubjectCoverageFacts` after execution.
 Run queries `JudgedPopulation` for gaps on `ArchitectureChannels::RETURN_PATH_CHANNELS`.
@@ -647,6 +650,10 @@ output. An empty roster qualifies; an inconsistent one requires ordinary
 construction. A graph exception propagates without a second build. Recollection
 discards the rejected build, and Movement always builds the previous side
 without observation. Graph inputs alone cannot establish source freshness.
+They also lack declaration lines. Before persistence, join each physical
+declaration to `allClassDeclarations()` in the same measured repository by
+exact `DeclarationPath`. Require one positive line for each declaration;
+neither a logical name nor an edge site identifies that line.
 `Pipeline/AnalysisPipeline`
 selects normal publication or directive audit over the shared preparation.
 These are concrete internal operations, not new lifecycle ports.

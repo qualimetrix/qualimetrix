@@ -62,9 +62,9 @@ final class DeclarationPopulationTest extends TestCase
         $directory = sys_get_temp_dir() . '/qmx-replay-' . bin2hex(random_bytes(8));
         mkdir($directory);
         try {
-            $plain = '<?php class A {}';
+            $plain = '<?php class A extends CurrentBase {}';
             $generated = "<?php\n// @generated\nclass G {}";
-            $previous = ['A.php' => $generated, 'G.php' => $plain];
+            $previous = ['A.php' => $generated, 'G.php' => '<?php class A extends PreviousBase {}'];
             $version = static fn(string $bytes): BlobVersion => new BlobVersion(hash('sha256', 'blob ' . \strlen($bytes) . "\0" . $bytes));
             $versions = $changes = [];
             foreach (['A.php' => $plain, 'G.php' => $generated] as $name => $bytes) {
@@ -112,6 +112,9 @@ final class DeclarationPopulationTest extends TestCase
             self::assertCount($include ? 2 : 1, $input->declarations);
             self::assertSame('A.php', $input->declarations[0]->declaration->file->value());
             self::assertSame('A', $input->declarations[0]->logical->symbolPath->toString());
+            self::assertCount(1, $input->dependencies);
+            self::assertSame('CurrentBase', $input->dependencies[0]->targetLogical()->toString());
+            self::assertSame([['CurrentBase', null]], $input->lookups);
         } finally {
             if (isset($fixture)) {
                 $fixture->close();
@@ -198,7 +201,7 @@ final class DeclarationPopulationTest extends TestCase
         $directory = sys_get_temp_dir() . '/qmx-retry-' . bin2hex(random_bytes(8));
         mkdir($directory);
         file_put_contents($directory . '/Broken.php', '<?php trait T {} enum Broken { use T { x as y; } }');
-        $valid = '<?php class Valid {}';
+        $valid = '<?php class Valid { public Other $value; }';
         $version = new BlobVersion(hash('sha256', 'blob ' . \strlen($valid) . "\0" . $valid));
         try {
             $root = AbsolutePath::fromString($directory);
@@ -213,16 +216,27 @@ final class DeclarationPopulationTest extends TestCase
 
                     public function aggregate(MetricRepositoryInterface $repository, DependencyGraphInterface $dependencies): NamespaceTree
                     {
-                        $this->observed = [WeakReference::create($repository), WeakReference::create($dependencies)];
+                        $this->watch($repository, $dependencies);
 
                         return $this->real->aggregate($repository, $dependencies);
                     }
 
                     public function completeDeclarations(MetricRepositoryInterface $repository, DependencyGraphInterface $dependencies): NamespaceTree
                     {
-                        $this->observed = [WeakReference::create($repository), WeakReference::create($dependencies)];
+                        $this->watch($repository, $dependencies);
 
                         return $this->real->completeDeclarations($repository, $dependencies);
+                    }
+
+                    private function watch(MetricRepositoryInterface $repository, DependencyGraphInterface $graph): void
+                    {
+                        $edges = $graph->getAllDependencies();
+                        $this->observed = [
+                            WeakReference::create($repository),
+                            WeakReference::create($graph),
+                            WeakReference::create($edges[0]),
+                            WeakReference::create($edges[array_key_last($edges)]),
+                        ];
                     }
                 };
                 $attempts = [];
@@ -262,7 +276,8 @@ final class DeclarationPopulationTest extends TestCase
                     self::assertNull($evidence->outcomes[1]->proof);
                     self::assertNotSame($evidence->outcomes[0]->slot->correlation, $evidence->outcomes[1]->slot->correlation);
                     self::assertSame(['Broken: Unknown trait alias method x'], array_column($run->coverage->failures, 'message'));
-                    self::assertSame([[2, []], [1, [false, false]]], \array_slice($attempts, 0, 2));
+                    self::assertSame([2, []], $attempts[0]);
+                    self::assertSame([1, [false, false, false]], [$attempts[1][0], \array_slice($attempts[1][1], 0, 3)]);
                     self::assertSame([], $run->sourceEvidence['versions']);
                     self::assertSame(['incomplete-head' => 1], $run->sourceEvidence['movement']?->status->reasons);
                     unset($run);
@@ -272,11 +287,12 @@ final class DeclarationPopulationTest extends TestCase
                     } catch (LogicException $exception) {
                         self::assertSame('Retry interrupted before graph preparation.', $exception->getMessage());
                     }
-                    self::assertSame([1, [false, false]], $attempts[3]);
+                    self::assertSame($attempts[1], $attempts[3]);
                     [$ordinary] = $preparation->prepare($configuration, $mode);
                     self::assertNull($ordinary->observations);
                     self::assertNull($ordinary->sourceEvidence['movement']);
-                    self::assertSame([1, [false, false]], $attempts[5]);
+                    // The shared visitor may still hold the last file. Observation must add no retention.
+                    self::assertSame($attempts[5], $attempts[1]);
                 } finally {
                     $fixture->close();
                 }

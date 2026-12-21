@@ -126,6 +126,10 @@ final class DependencyGraphBuilderTest extends TestCase
             $docs[] = Dependency::ofKind($source, self::logical('Vendor\B'), DependencyType::Docblock, new Location($file, 2));
         }
         $graph = self::builder()->build($docs, $facts)->graph;
+        $observed = self::builder()->buildObserved($docs, $facts);
+        self::assertSame($facts, $observed->input?->declarations);
+        self::assertSame($docs, $observed->input->dependencies);
+        self::assertEquals($graph, $observed->graph);
         $row = $graph->getCycleDependencies(SymbolPath::fromClassFqn('App\A'));
         self::assertSame($sources, array_column($row, 'source'));
         self::assertSame($sources, array_column($graph->getClassLikeDeclarations(), 'declaration'));
@@ -259,7 +263,11 @@ final class DependencyGraphBuilderTest extends TestCase
         $interface = self::dependency('App\\I', 'app\\i', DependencyType::Extends);
         $classEdge = self::dependency('App\\A', 'app\\a', DependencyType::Extends);
         $nested = Dependency::ofClassLike($classEdge->source, new LogicalClassPath($classEdge->targetLogical()), DependencyType::Extends, $classEdge->location, true, false);
-        $graph = self::builder()->build([$interface, $nested], [self::declaration('App\\I', ClassType::Interface_), self::declaration('App\\A')])->graph;
+        $facts = [self::declaration('App\\I', ClassType::Interface_), self::declaration('App\\A')];
+        $graph = self::builder()->build([$interface, $nested], $facts)->graph;
+        $observed = self::builder()->buildObserved([$interface, $nested], $facts);
+        self::assertSame([$interface, $nested], $observed->input?->dependencies);
+        self::assertEquals($graph, $observed->graph);
         self::assertSame([], $graph->getDeclarationDependencies());
         self::assertSame([], $graph->getAllDependencies());
     }

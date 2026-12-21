@@ -289,11 +289,15 @@ final class CollectionEvidenceTest extends TestCase
     #[Test]
     public function itWithholdsInconsistentEvidenceWithoutLosingCoverage(): void
     {
-        file_put_contents($this->directory . '/A.php', '<?php');
-        file_put_contents($this->directory . '/B.php', '<?php');
+        file_put_contents($this->directory . '/A.php', '<?php class A extends B {}');
+        file_put_contents($this->directory . '/B.php', '<?php class B {}');
         $configuration = $this->fixture->prepared()->runConfiguration;
         [$ordinary] = $this->preparation->prepare($configuration);
         self::assertNull($ordinary->observations);
+        $graph = $ordinary->context->dependencyGraph;
+        self::assertNotNull($graph);
+        self::assertCount(2, $graph->getClassLikeDeclarations());
+        self::assertCount(1, $graph->getAllDependencies());
         $message = 'Collection evidence reconciliation completed';
         self::assertNotContains($message, array_column($this->logger->records, 'message'));
         foreach (['missing', 'short', 'duplicate', 'order', 'mixed', 'terminal', 'unproved'] as $fault) {
@@ -313,7 +317,15 @@ final class CollectionEvidenceTest extends TestCase
                 self::assertNotNull($replacement);
 
                 return match ($fault) {
-                    'missing' => new CollectionPhaseOutput($output->analyzedFiles, [], []),
+                    'missing' => (new CollectionPhaseOutput(
+                        $output->analyzedFiles,
+                        $output->failures,
+                        $output->classLikeDeclarations,
+                        $output->suppressions,
+                        $output->thresholdOverrides,
+                        $output->thresholdDiagnostics,
+                        $output->dependencies,
+                    ))->withVersionMatches($output->versionMatches),
                     'short' => $output->withObservations([$rows[0]]),
                     'duplicate' => $output->withObservations([$rows[0], $rows[0]]),
                     'order' => $output->withObservations(array_reverse($rows)),
@@ -387,6 +399,7 @@ final class CollectionEvidenceTest extends TestCase
             $input = $run->observations->graphInput;
             self::assertNotNull($input);
             self::assertSame($input, $graphs->input->get());
+            self::assertSame(['observed', 'observed'], $graphs->calls);
             self::assertCount(1, $input->declarations);
             self::assertSame('NewVersion', $input->declarations[0]->logical->symbolPath->toString());
             self::assertSame([['BaseClass', null]], $input->lookups);
@@ -397,6 +410,7 @@ final class CollectionEvidenceTest extends TestCase
             self::assertNotNull($none->observations);
             self::assertSame([], $none->observations->graphInput?->dependencies);
             self::assertSame([], $none->observations->graphInput->declarations);
+            self::assertSame(['observed', 'observed', 'observed', 'observed'], $graphs->calls);
             self::assertSame(['Broken.php'], $none->observations->collection?->removedPaths);
             self::assertCount(1, $none->observations->collection->outcomes);
             self::assertFalse($none->observations->collection->hasCompleteProof());
