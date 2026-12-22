@@ -35,11 +35,14 @@ Cache/
 ├── Snapshot/
 │   └── Root/
 │       ├── BarrierMode.php
+│       ├── CatalogInterval.php
 │       ├── ControlAccess.php
 │       ├── ControlFile.php
 │       ├── ControlSet.php
 │       ├── DirectoryAuthority.php
 │       ├── DirectoryInventory.php
+│       ├── PublicationLease.php
+│       ├── PublicationPhase.php
 │       ├── RootBootstrap.php
 │       ├── RootDirectory.php
 │       ├── RootFailure.php
@@ -127,6 +130,25 @@ and contention (`Busy`). Exhausting the parent retry after election can
 strand an empty directory. Preserve it and select another cache parent.
 No recovery, freeze transition, data records or destructive actions are
 enabled. See [ADR 0167](../../../docs/adr/0167-snapshot-root-handoff.md).
+
+## Publication ownership
+
+`PublicationLease::pending()` chooses the long lifetime before any
+reservation. `enter()` takes shared `writers` and exclusive `catalog`.
+`assertActive()` validates the pair. `leaveCatalog()` drops only the
+catalog lock. Between intervals, `assertBarrier()` verifies the original
+barrier and directory; it cannot authorize metadata decisions.
+`reenterCatalog()` takes a fresh lock on the original catalog inode and
+verifies the complete generation. Both phases retain the writer barrier.
+
+`enterCleanup()` is a terminal transition, including from the initial
+pair, after cancellation or after a clean native reentry timeout. It
+reuses an already held catalog lock or acquires it with its own deadline.
+Only `assertCleanup()` authorizes reconciliation of the caller's own
+operation. Identity loss or failed release ends all authority. Stop all
+mutations, explicitly abandon uncertain stages and release in `finally`.
+Keep the primary failure if release also fails. See
+[ADR 0169](../../../docs/adr/0169-publication-lease.md).
 
 ## Entry producer
 

@@ -55,11 +55,20 @@ final class ControlAccess
             $this->writers->acquireSharedExisting($this->barrier, self::remaining($deadline));
         }
         $this->writers->assertHeld();
+        $this->acquireCatalog($catalog, $deadline);
+        $this->verify($writers, $catalog);
+    }
+
+    public function acquireCatalog(ControlFile $catalog, float $deadline): void
+    {
+        $this->lifetime->guard();
+        if ($this->catalog !== null || $this->writers === null) {
+            throw new RootFailure(RootRefusal::Unsafe);
+        }
         $target = self::target($catalog);
         $this->catalog = HeldLock::pending();
         $this->lifetime->guard();
         $this->catalog->acquireExclusiveExisting($target, self::remaining($deadline));
-        $this->verify($writers, $catalog);
     }
 
     public function verify(ControlFile $writers, ControlFile $catalog): void
@@ -69,25 +78,43 @@ final class ControlAccess
             throw new RootFailure(RootRefusal::Unsafe);
         }
         $this->catalog->assertHeld();
+        $this->verifyBarrier($writers);
+        $catalog->verify();
+        $this->lifetime->guard();
+    }
+
+    public function verifyBarrier(ControlFile $writers): void
+    {
+        $this->lifetime->guard();
         // assertHeld self-releases on failure. Keep the private barrier held until catalog closes.
-        if ($this->barrier?->sameAs(self::target($writers)) !== true) {
+        if ($this->writers === null || $this->barrier?->sameAs(self::target($writers)) !== true) {
             throw new RootFailure(RootRefusal::Unsafe);
         }
         $writers->verify();
-        $catalog->verify();
         $this->lifetime->guard();
     }
 
     public function release(): void
     {
-        foreach ([$this->catalog, $this->writers] as $lock) {
-            try {
-                $lock?->release();
-            } catch (Throwable $failure) {
-                $this->lifetime->recordCleanup($failure);
-            }
+        $this->releaseCatalog();
+        $this->releaseLock($this->writers);
+        $this->writers = null;
+    }
+
+    public function releaseCatalog(): void
+    {
+        $this->releaseLock($this->catalog);
+        $this->catalog = null;
+    }
+
+    private function releaseLock(?HeldLock $lock): void
+    {
+        try {
+            $lock?->release();
+        } catch (Throwable $failure) {
+            $this->lifetime->recordCleanup($failure);
         }
-        if ($this->catalog?->cleanupFailed() === true || $this->writers?->cleanupFailed() === true) {
+        if ($lock?->cleanupFailed() === true) {
             $this->lifetime->recordCleanup(new RootFailure(RootRefusal::Unavailable));
         }
     }

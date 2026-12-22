@@ -13635,6 +13635,49 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\PhpFileParserTest::itReusesTheInjectedParserAndLeavesItsTokensAvailable
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\PhpFileParserTest::itThrowsExceptionForInvalidSyntax
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\PhpFileParserTest::itThrowsExceptionWhenParserReturnsNull
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogIntervalTest::itAllowsOnlyOneCleanupAttemptAfterContention#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogIntervalTest::itAllowsOnlyOneCleanupAttemptAfterContention#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogIntervalTest::itClosesPendingAndFailedInitialAdmissions
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogIntervalTest::itHoldsOneBarrierAcrossIndependentCatalogOwners
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogIntervalTest::itKeepsTheBarrierAfterInvalidReentryAndDeniesASecondAdmission
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogIntervalTest::itPreservesOnlyCleanupAuthorityOnCancellation#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogIntervalTest::itPreservesOnlyCleanupAuthorityOnCancellation#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itDefersReentrantInterruptionToTheOwningTransition"assertCleanup: cancel"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itDefersReentrantInterruptionToTheOwningTransition"assertCleanup: release"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itDefersReentrantInterruptionToTheOwningTransition"cleanup: cancel"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itDefersReentrantInterruptionToTheOwningTransition"cleanup: release"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itDefersReentrantInterruptionToTheOwningTransition"drop: cancel"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itDefersReentrantInterruptionToTheOwningTransition"drop: release"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itDefersReentrantInterruptionToTheOwningTransition"precheck: cancel"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itDefersReentrantInterruptionToTheOwningTransition"precheck: release"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itDefersReentrantInterruptionToTheOwningTransition"rejoin: cancel"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itDefersReentrantInterruptionToTheOwningTransition"rejoin: release"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itExcludesContinuousExclusiveProbesAndAdmitsASharedCompetitor
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itOnlyClosesInheritedCopiesInTheChild"cleanup"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itOnlyClosesInheritedCopiesInTheChild"interval"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itOnlyClosesInheritedCopiesInTheChild"pair"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPoisonsOnFailedCatalogUnlockEvenAfterNativeContention"cleanup: false"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPoisonsOnFailedCatalogUnlockEvenAfterNativeContention"cleanup: throw"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPoisonsOnFailedCatalogUnlockEvenAfterNativeContention"drop: false"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPoisonsOnFailedCatalogUnlockEvenAfterNativeContention"drop: throw"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPoisonsOnFailedCatalogUnlockEvenAfterNativeContention"rejoin: false"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPoisonsOnFailedCatalogUnlockEvenAfterNativeContention"rejoin: throw"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"assertCleanup: frozen"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"assertCleanup: invalid"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"assertCleanup: replaced"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"assertCleanup: writers"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"cleanup: frozen"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"cleanup: invalid"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"cleanup: replaced"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"cleanup: writers"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"leave: frozen"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"leave: invalid"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"leave: replaced"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"leave: writers"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"rejoin: frozen"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"rejoin: invalid"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"rejoin: replaced"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"rejoin: writers"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itAllowsOneAstDetachBetweenParentScansAfterElection
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itClosesOnlyItsOwnControlStreamsAcrossNestedCalls"exclusive"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itClosesOnlyItsOwnControlStreamsAcrossNestedCalls"writer"

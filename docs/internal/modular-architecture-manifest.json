@@ -20643,7 +20643,7 @@
         },
         {
           "owner": "Infrastructure.Cache",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\SnapshotRoot"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\RootFailure"
         }
       ]
     },
@@ -20683,7 +20683,7 @@
         },
         {
           "owner": "Infrastructure.Cache",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\SnapshotRoot"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\RootFailure"
         }
       ]
     },
@@ -21754,6 +21754,10 @@
         {
           "owner": "Infrastructure.Cache",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\SnapshotRoot"
+        },
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\PublicationLease"
         }
       ]
     },
@@ -32909,6 +32913,27 @@
     "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\SnapshotRoot": {
       "path": "src/Infrastructure/Cache/Snapshot/Root/SnapshotRoot.php",
       "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\CatalogInterval": {
+      "path": "src/Infrastructure/Cache/Snapshot/Root/CatalogInterval.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\PublicationLease": {
+      "path": "src/Infrastructure/Cache/Snapshot/Root/PublicationLease.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\PublicationPhase": {
+      "path": "src/Infrastructure/Cache/Snapshot/Root/PublicationPhase.php",
+      "kind": "enum",
       "owner": "Infrastructure.Cache",
       "visibility": "internal",
       "consumers": []

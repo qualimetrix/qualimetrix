@@ -4,10 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\Root;
 
-use InvalidArgumentException;
 use LogicException;
-use Qualimetrix\Core\FileTarget\FileTargetFailure;
-use Qualimetrix\Core\FileTarget\FileTargetFailureKind;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Throwable;
 
@@ -16,7 +13,7 @@ final class SnapshotRoot
 {
     private readonly RootLifetime $lifetime;
     private readonly ControlAccess $access;
-    private ?ControlSet $controls = null;
+    private ?CatalogInterval $controls = null;
     private ?RootState $state = null;
 
     private function __construct(private readonly AbsolutePath $parent, private readonly AbsolutePath $working)
@@ -36,12 +33,12 @@ final class SnapshotRoot
     {
         $this->start();
         try {
-            $deadline = $this->deadline($timeoutSeconds);
+            $deadline = $this->lifetime->deadline($timeoutSeconds);
             $bootstrap = new RootBootstrap($this->lifetime, $this->access);
             $this->state = $this->initializeOnce($bootstrap, $deadline);
             $this->lifetime->guard();
-        } catch (FileTargetFailure $failure) {
-            throw self::refusal($failure);
+        } catch (Throwable $failure) {
+            throw RootFailure::translate($failure);
         } finally {
             $this->finish();
         }
@@ -83,19 +80,14 @@ final class SnapshotRoot
     {
         $this->start();
         try {
-            $deadline = $this->deadline($seconds);
-            $directory = $this->inspect();
-            if ($directory->identity === null) {
-                throw new RootFailure(RootRefusal::Absent);
-            }
-            $files = ControlSet::complete($directory);
-            $this->access->acquire($files->writers, $files->catalog, $deadline, $mode);
-            $this->state = $files->activeState($this->access);
-            $this->controls = $files;
+            $deadline = $this->lifetime->deadline($seconds);
+            $files = ControlSet::acquire($this->inspect(), $this->access, $deadline, $mode);
+            $this->controls = new CatalogInterval($files, $this->access);
+            $this->state = $this->controls->initial;
             $this->lifetime->retain();
         } catch (Throwable $failure) {
             $this->finish();
-            throw $failure instanceof FileTargetFailure ? self::refusal($failure) : $failure;
+            throw RootFailure::translate($failure);
         }
     }
 
@@ -104,13 +96,11 @@ final class SnapshotRoot
         $files = $this->controls ?? throw new LogicException('No snapshot lease is held.');
         $this->lifetime->begin();
         try {
-            if ($files->activeState($this->access)->generation !== $this->state?->generation) {
-                throw new RootFailure(RootRefusal::Unsafe);
-            }
+            $files->verifyPair();
             $this->lifetime->retain();
         } catch (Throwable $failure) {
             $this->finish();
-            throw $failure instanceof FileTargetFailure ? self::refusal($failure) : $failure;
+            throw RootFailure::translate($failure);
         }
     }
 
@@ -152,16 +142,6 @@ final class SnapshotRoot
         $this->lifetime->begin();
     }
 
-    private function deadline(float $seconds): float
-    {
-        if (!is_finite($seconds) || $seconds < 0) {
-            throw new InvalidArgumentException('Snapshot lock timeout must be finite and nonnegative.');
-        }
-        $this->lifetime->guard();
-
-        return hrtime(true) / 1e9 + $seconds;
-    }
-
     private function inspect(): RootDirectory
     {
         return RootDirectory::inspect($this->parent, $this->working);
@@ -172,14 +152,5 @@ final class SnapshotRoot
         $this->lifetime->close();
         $this->controls = null;
         $this->access->release();
-    }
-
-    private static function refusal(FileTargetFailure $failure): RootFailure
-    {
-        return new RootFailure(match ($failure->kind) {
-            FileTargetFailureKind::LockBusy => RootRefusal::Busy,
-            FileTargetFailureKind::IdentityChanged, FileTargetFailureKind::Appeared => RootRefusal::Unsafe,
-            default => RootRefusal::Unavailable,
-        }, $failure);
     }
 }

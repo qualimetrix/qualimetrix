@@ -2779,7 +2779,7 @@ Qualimetrix\Core\FileTarget\FileTargetFailure	Core.FileTarget	Qualimetrix\Analys
 Qualimetrix\Core\FileTarget\FileTargetFailure	Core.FileTarget	Qualimetrix\Infrastructure\Cache\FileCache	Infrastructure.Cache	src/Infrastructure/Cache/FileCache.php	ast-name
 Qualimetrix\Core\FileTarget\FileTargetFailure	Core.FileTarget	Qualimetrix\Infrastructure\Cache\Root\CacheDirectoryEligibility	Infrastructure.Cache	src/Infrastructure/Cache/Root/CacheDirectoryEligibility.php	ast-name
 Qualimetrix\Core\FileTarget\FileTargetFailure	Core.FileTarget	Qualimetrix\Infrastructure\Cache\Root\CacheLocationJudgement	Infrastructure.Cache	src/Infrastructure/Cache/Root/CacheLocationJudgement.php	ast-name
-Qualimetrix\Core\FileTarget\FileTargetFailure	Core.FileTarget	Qualimetrix\Infrastructure\Cache\Snapshot\Root\SnapshotRoot	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Root/SnapshotRoot.php	ast-name
+Qualimetrix\Core\FileTarget\FileTargetFailure	Core.FileTarget	Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootFailure	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Root/RootFailure.php	ast-name
 Qualimetrix\Core\FileTarget\FileTargetFailure	Core.FileTarget	Qualimetrix\Infrastructure\Console\Hook\HookBackupTransaction	Infrastructure.Console	src/Infrastructure/Console/Hook/HookBackupTransaction.php	ast-name
 Qualimetrix\Core\FileTarget\FileTargetFailure	Core.FileTarget	Qualimetrix\Infrastructure\Console\Hook\HookEntryAccess	Infrastructure.Console	src/Infrastructure/Console/Hook/HookEntryAccess.php	ast-name
 Qualimetrix\Core\FileTarget\FileTargetFailure	Core.FileTarget	Qualimetrix\Infrastructure\Console\Hook\HookFileTransaction	Infrastructure.Console	src/Infrastructure/Console/Hook/HookFileTransaction.php	ast-name
@@ -2791,7 +2791,7 @@ Qualimetrix\Core\FileTarget\FileTargetFailure	Core.FileTarget	Qualimetrix\Infras
 Qualimetrix\Core\FileTarget\FileTargetFailure	Core.FileTarget	Qualimetrix\Infrastructure\Logging\FileLogger	Infrastructure.Logging	src/Infrastructure/Logging/FileLogger.php	ast-name
 Qualimetrix\Core\FileTarget\FileTargetFailureKind	Core.FileTarget	Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentWriter	Analysis.Policy.Baseline	src/Analysis/Policy/Baseline/DocumentAccess/BaselineDocumentWriter.php	ast-name
 Qualimetrix\Core\FileTarget\FileTargetFailureKind	Core.FileTarget	Qualimetrix\Infrastructure\Cache\Root\CacheDirectoryEligibility	Infrastructure.Cache	src/Infrastructure/Cache/Root/CacheDirectoryEligibility.php	ast-name
-Qualimetrix\Core\FileTarget\FileTargetFailureKind	Core.FileTarget	Qualimetrix\Infrastructure\Cache\Snapshot\Root\SnapshotRoot	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Root/SnapshotRoot.php	ast-name
+Qualimetrix\Core\FileTarget\FileTargetFailureKind	Core.FileTarget	Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootFailure	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Root/RootFailure.php	ast-name
 Qualimetrix\Core\FileTarget\FileTargetFailureKind	Core.FileTarget	Qualimetrix\Infrastructure\Console\Hook\HookBackupTransaction	Infrastructure.Console	src/Infrastructure/Console/Hook/HookBackupTransaction.php	ast-name
 Qualimetrix\Core\FileTarget\FileTargetFailureKind	Core.FileTarget	Qualimetrix\Infrastructure\Console\Hook\HookEntryAccess	Infrastructure.Console	src/Infrastructure/Console/Hook/HookEntryAccess.php	ast-name
 Qualimetrix\Core\FileTarget\FileTargetFailureKind	Core.FileTarget	Qualimetrix\Infrastructure\Console\Hook\HookFileTransaction	Infrastructure.Console	src/Infrastructure/Console/Hook/HookFileTransaction.php	ast-name
@@ -2970,6 +2970,7 @@ Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Cache\Ro
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Cache\Root\CacheLocationJudgement	Infrastructure.Cache	src/Infrastructure/Cache/Root/CacheLocationJudgement.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Cache\Root\DefaultCacheDirectory	Infrastructure.Cache	src/Infrastructure/Cache/Root/DefaultCacheDirectory.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Cache\Snapshot\Root\DirectoryAuthority	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Root/DirectoryAuthority.php	ast-name
+Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Cache\Snapshot\Root\PublicationLease	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Root/PublicationLease.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootDirectory	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Root/RootDirectory.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Cache\Snapshot\Root\SnapshotRoot	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Root/SnapshotRoot.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Composer\AutoloadMappings	Infrastructure.Composer	src/Infrastructure/Composer/AutoloadMappings.php	ast-name

@@ -218,6 +218,7 @@ What follows from the decision: trade-offs, constraints, and implications.
 - [0166 — Permanent lock ownership](0166-permanent-lock-ownership.md) — preserve the judged inode across attempts and recheck ownership before use.
 - [0167 — Snapshot root handoff](0167-snapshot-root-handoff.md) — admit only a complete generation under both permanent locks.
 - [0168 — Reserved staging](0168-reserved-staging.md) — open an exact private address and prevent implicit removal after ownership ends.
+- [0169 — Publication lease](0169-publication-lease.md) — retain the writer barrier across catalog intervals and terminal cleanup.
 
 ## Superseded history
 

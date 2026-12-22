@@ -38,6 +38,17 @@ final readonly class ControlSet
         );
     }
 
+    public static function acquire(RootDirectory $directory, ControlAccess $access, float $deadline, BarrierMode $mode): self
+    {
+        if ($directory->identity === null) {
+            throw new RootFailure(RootRefusal::Absent);
+        }
+        $files = self::complete($directory);
+        $access->acquire($files->writers, $files->catalog, $deadline, $mode);
+
+        return $files;
+    }
+
     /** @param list<string> $expected */
     public static function expect(RootDirectory $directory, array $expected): void
     {

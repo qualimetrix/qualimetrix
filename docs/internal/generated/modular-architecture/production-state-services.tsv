@@ -182,7 +182,8 @@ src/Infrastructure/Cache/CacheFactory.php	Qualimetrix\Infrastructure\Cache\Cache
 src/Infrastructure/Cache/CacheKeyGenerator.php	Qualimetrix\Infrastructure\Cache\CacheKeyGenerator	Infrastructure.Cache	"adapter session or cache"	-	cacheVersion,parserVersion	-
 src/Infrastructure/Cache/FileCache.php	Qualimetrix\Infrastructure\Cache\FileCache	Infrastructure.Cache	"adapter session or cache"	-	discardedEntries	clear,set
 src/Infrastructure/Cache/Snapshot/Root/ControlAccess.php	Qualimetrix\Infrastructure\Cache\Snapshot\Root\ControlAccess	Infrastructure.Cache	"adapter session or cache"	-	barrier,catalog,writers	-
-src/Infrastructure/Cache/Snapshot/Root/RootLifetime.php	Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootLifetime	Infrastructure.Cache	"adapter session or cache"	-	cancelled,cleanup,closed,created,elected,nextControl,working	-
+src/Infrastructure/Cache/Snapshot/Root/PublicationLease.php	Qualimetrix\Infrastructure\Cache\Snapshot\Root\PublicationLease	Infrastructure.Cache	"adapter session or cache"	-	interval,phase	-
+src/Infrastructure/Cache/Snapshot/Root/RootLifetime.php	Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootLifetime	Infrastructure.Cache	"adapter session or cache"	-	cancelled,cleanup,closed,created,deferred,elected,nextControl,working	-
 src/Infrastructure/Cache/Snapshot/Root/SnapshotRoot.php	Qualimetrix\Infrastructure\Cache\Snapshot\Root\SnapshotRoot	Infrastructure.Cache	"adapter session or cache"	-	controls,state	-
 src/Infrastructure/Composer/AutoloadMappings.php	Qualimetrix\Infrastructure\Composer\AutoloadMappings	Infrastructure.Composer	"adapter session or cache"	-	classmap,loaded,psr4	-
 src/Infrastructure/Composer/ClassmapEntries.php	Qualimetrix\Infrastructure\Composer\ClassmapEntries	Infrastructure.Composer	"adapter session or cache"	-	entries	collect

@@ -2835,11 +2835,12 @@ Qualimetrix\Infrastructure\Cache\Snapshot\Root\DirectoryAuthority	Infrastructure
 Qualimetrix\Infrastructure\Cache\Snapshot\Root\DirectoryAuthority	Infrastructure.Cache	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Root\DirectoryInventory	Infrastructure.Cache	Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Root\DirectoryInventory	Infrastructure.Cache	Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	contract
+Qualimetrix\Infrastructure\Cache\Snapshot\Root\PublicationLease	Infrastructure.Cache	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootDirectory	Infrastructure.Cache	Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootDirectory	Infrastructure.Cache	Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootDirectory	Infrastructure.Cache	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
-Qualimetrix\Infrastructure\Cache\Snapshot\Root\SnapshotRoot	Infrastructure.Cache	Qualimetrix\Core\FileTarget\FileTargetFailure	Core.FileTarget	contract
-Qualimetrix\Infrastructure\Cache\Snapshot\Root\SnapshotRoot	Infrastructure.Cache	Qualimetrix\Core\FileTarget\FileTargetFailureKind	Core.FileTarget	contract
+Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootFailure	Infrastructure.Cache	Qualimetrix\Core\FileTarget\FileTargetFailure	Core.FileTarget	contract
+Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootFailure	Infrastructure.Cache	Qualimetrix\Core\FileTarget\FileTargetFailureKind	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Root\SnapshotRoot	Infrastructure.Cache	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Infrastructure\Composer\AutoloadMappings	Infrastructure.Composer	Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestReaderInterface	Analysis.ProjectManifest	contract
 Qualimetrix\Infrastructure\Composer\AutoloadMappings	Infrastructure.Composer	Qualimetrix\Analysis\ProjectManifest\Contract\ManifestIssueKind	Analysis.ProjectManifest	contract

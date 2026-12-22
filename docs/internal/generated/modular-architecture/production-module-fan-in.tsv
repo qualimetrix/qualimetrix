@@ -419,7 +419,7 @@ Qualimetrix\Core\FileTarget\TemporarySibling	Core.FileTarget	3	1
 Qualimetrix\Core\Graph\ShortestCycle	Core.Neutral	1	1
 Qualimetrix\Core\Graph\StronglyConnectedComponents	Core.Neutral	2	2
 Qualimetrix\Core\Observation\WorseDirection	Core.Neutral	10	8
-Qualimetrix\Core\Path\AbsolutePath	Core.Path	125	14
+Qualimetrix\Core\Path\AbsolutePath	Core.Path	126	14
 Qualimetrix\Core\Path\PathFactory	Core.Path	19	7
 Qualimetrix\Core\Path\RelativePath	Core.Path	121	24
 Qualimetrix\Core\Pattern\NamespaceMatcher	Core.Neutral	9	4

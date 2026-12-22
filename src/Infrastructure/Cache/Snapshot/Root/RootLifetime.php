@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\Root;
 
+use InvalidArgumentException;
 use LogicException;
 use Throwable;
 
@@ -13,6 +14,7 @@ final class RootLifetime
     private bool $working = false;
     private bool $closed = false;
     private bool $cancelled = false;
+    private bool $deferred = false;
     private bool $elected = false;
     private ?RootDirectory $created = null;
     private int $nextControl = 0;
@@ -41,7 +43,40 @@ final class RootLifetime
     public function retain(): void
     {
         $this->guard();
+        $this->end();
+    }
+
+    public function end(): void
+    {
         $this->working = false;
+    }
+
+    public function deadline(float $seconds): float
+    {
+        if (!is_finite($seconds) || $seconds < 0) {
+            throw new InvalidArgumentException('Snapshot lock timeout must be finite and nonnegative.');
+        }
+        $this->guard();
+
+        return hrtime(true) / 1e9 + $seconds;
+    }
+
+    /** A publication checks cancellation at transition boundaries, after physical verification. */
+    public function deferCancellation(): void
+    {
+        $this->deferred = true;
+    }
+
+    public function checkCancellation(): void
+    {
+        if ($this->cancelled) {
+            throw new RootFailure(RootRefusal::Cancelled);
+        }
+    }
+
+    public function cancelled(): bool
+    {
+        return $this->cancelled;
     }
 
     public function create(RootDirectory $directory): RootDirectory
@@ -75,8 +110,8 @@ final class RootLifetime
         if ($this->pid !== getmypid() || $this->closed || !$this->working) {
             throw new RootFailure(RootRefusal::Unsafe);
         }
-        if (!$this->elected && $this->cancelled) {
-            throw new RootFailure(RootRefusal::Cancelled);
+        if (!$this->elected && !$this->deferred) {
+            $this->checkCancellation();
         }
     }
 
@@ -123,9 +158,7 @@ final class RootLifetime
 
     public function checkOutcome(): void
     {
-        if ($this->cancelled) {
-            throw new RootFailure(RootRefusal::Cancelled);
-        }
+        $this->checkCancellation();
         if ($this->cleanup !== null) {
             throw new RootFailure(RootRefusal::Unavailable, $this->cleanup);
         }
