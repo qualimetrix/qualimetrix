@@ -11761,6 +11761,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\DirectiveAuditUniverseTest::itJudgesASuppressionByTheFindingsRulesProducedRatherThanThosePublished
  - Qualimetrix\Tests\Analysis\Run\Integration\DirectiveAuditUniverseTest::itStillReportsASuppressionThatCoveredNothingProduced
  - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itCapturesTheFundedSurveyBeyondTheGeneratedHeader
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itChargesTheWinningSpellingForRepeatedSkipsAndCandidates#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itChargesTheWinningSpellingForRepeatedSkipsAndCandidates#1
  - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itChecksRoutesAfterFiltering#0
  - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itChecksRoutesAfterFiltering#1
  - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itChecksRoutesAfterFiltering#2
@@ -11770,6 +11772,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itChecksWalkPublicationAndBothPasses#1
  - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itDistinguishesSpecialFilesAndTheirLinksWithoutOpeningThem
  - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itDoesNotRepeatFilteringAfterAByteRefusal
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itFundsBothRouteChecksForEmptyDirectoryAliases
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itFundsTheParentOfANamedFileLinkWithoutRepeatingTheFilter
  - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itKeepsNumericSkipNamesAndRefusesDanglingLinks
  - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itKeepsTheOriginalSampleAfterTheRouteChanges
  - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itKeepsTheWinnerWhenAccessIsRestrictedDuringFiltering
@@ -13804,6 +13808,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itComparesHashOnlyAndAdditionalReadsWithoutRelyingOnStatChanges#1
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itComparesTheColdClassmapWithTheOrdinaryRead#0
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itComparesTheColdClassmapWithTheOrdinaryRead#1
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itDeclinesAmbiguousMemoryWithoutRetryOrLosingKnownSizeRefusals
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itDeclinesAnAnchorWithoutAProjectReadOnTheSharedInvocation#0
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itDeclinesAnAnchorWithoutAProjectReadOnTheSharedInvocation#1
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itDoesNotCreateAnAdditionalParserForAnOversizedFirstQuestion
@@ -14915,12 +14920,15 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itBoundsRemovedNamesAndTheirAncestorsBeforeRetainingTheRoster
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itCapturesWithoutPlacementRequests
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itChargesManifestMappingsEvenWhenTheTargetsCoincide
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itChargesOnlyTheDecodesNeededToFindTheFirstLiteral
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itChargesRepeatedCliSpellingsByBytes#0
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itChargesRepeatedCliSpellingsByBytes#1
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itChargesTheBytesOfEachRetainedPrefix
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itDeclinesAnEffectiveRunMissingTheLiteralNamespaceFlagBeforeAnalysis
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itDeclinesUnfundedMalformedSelectorsBeforeFormattingARefusal
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itDefersNamespaceRefusalUntilIdentityAndDeclinesInvalidEmbeddedSpellingAtBind
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itRequiresExactlyOneConfirmationFromTheBoundCheckWithoutGit
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itReservesEachDirectDecodeOnceAfterRetainingAllSpellings
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itStopsReadingCliValuesAtTheFirstUnadmittedEntry
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itAcceptsOnlyInferredPathsReproducedByTheMeasuredManifest
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itConfirmsRepeatedProjectionSpellingsWithoutDeduplication
@@ -14938,12 +14946,14 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itLeavesTheFirstRefusalAndVerboseDiagnosticsToCheck#2
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itLeavesTheFirstRefusalAndVerboseDiagnosticsToCheck#3
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itLeavesTheFirstRefusalAndVerboseDiagnosticsToCheck#4
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itLeavesTheFirstRefusalAndVerboseDiagnosticsToCheck#5
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itPrefersMissingFingerprintToSimultaneousInstallationOverflow
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itPreservesEarlyInstallationOverflowWithAnAdmittedDocument
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itRequiresTheIssuersManifestForScopeAndNamespaces#0
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itRequiresTheIssuersManifestForScopeAndNamespaces#1
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itRequiresTheIssuersManifestForScopeAndNamespaces#2
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itReturnsTheCompletedAnalysisWhenSealingExhaustsTheMetadataAllowance
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itUsesTheValidatedCliFlagWhenOnlyTheRawSpellingsFit
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ApplicationTest::itAppendsTheDocumentationPointerToGetHelp
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ApplicationTest::itAppendsTheDocumentationPointerToTheListCommandsOwnHelp
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ApplicationTest::itBeginsANewManifestSnapshotAfterWorkingDirectorySelectionForEachInvocation
