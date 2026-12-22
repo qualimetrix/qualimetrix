@@ -1096,7 +1096,8 @@ discard with the native detail when available. Discard closes the handle even
 on failure; another discard cannot retry removal. The destructor makes a
 best-effort attempt without throwing if explicit release was skipped.
 
-Cache uses `StagedReplacement` for the first snapshot root controls.
+Cache uses `StagedReplacement::createReserved()` at a fixed address for
+the first snapshot root controls (ADR 0171).
 `StagedReplacement::create()` takes a physical directory. `seal()` writes
 the document, sets mode 0600 and verifies an independent read-only handle
 before closing the writer. `publishNew()` accepts only a literal absent child

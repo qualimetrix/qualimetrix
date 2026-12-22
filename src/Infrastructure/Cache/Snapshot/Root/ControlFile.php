@@ -29,11 +29,20 @@ final readonly class ControlFile
         if ($identity->device !== $directory->identity?->device) {
             throw new RootFailure(RootRefusal::Unsafe);
         }
-        if ($name === 'state' ? ($stat['size'] < 1 || $stat['size'] > 512) : $stat['size'] !== 0) {
+        if (!self::validSize($name, $stat['size'])) {
             throw new RootFailure(RootRefusal::Invalid);
         }
 
         return new self($path, $identity, $stat['size']);
+    }
+
+    private static function validSize(string $name, int $size): bool
+    {
+        return match ($name) {
+            'writers', 'catalog' => $size === 0,
+            'state', 'ledger' => $size >= 1 && $size <= 512,
+            default => false,
+        };
     }
 
     /** @param array<string|int, int> $stat */
@@ -64,17 +73,28 @@ final readonly class ControlFile
 
     public function readState(): RootState
     {
+        return $this->read(null) ?? throw new RootFailure(RootRefusal::Invalid);
+    }
+
+    public function verifyLedger(string $expected): void
+    {
+        $this->read($expected);
+    }
+
+    private function read(?string $expectedLedger): ?RootState
+    {
         $this->verify();
         [$handle, $warning] = NativeCall::attempt(fn() => fopen($this->path, 're'));
         if ($handle === false) {
             throw new RootFailure(RootRefusal::Unavailable);
         }
+        $state = null;
         $failure = null;
         try {
             if ($warning !== null) {
                 throw new RootFailure(RootRefusal::Unavailable);
             }
-            $state = $this->decode($handle);
+            $state = $this->decode($handle, $expectedLedger);
         } catch (Throwable $error) {
             $failure = $error;
         }
@@ -88,7 +108,9 @@ final readonly class ControlFile
             throw $failure;
         }
 
-        return $state ?? throw new RootFailure(RootRefusal::Invalid);
+        $this->verify();
+
+        return $state;
     }
 
     /** @param resource $handle */
@@ -101,7 +123,7 @@ final readonly class ControlFile
     }
 
     /** @param resource $handle */
-    private function decode(mixed $handle): RootState
+    private function decode(mixed $handle, ?string $expectedLedger): ?RootState
     {
         $this->compare(...NativeCall::attempt(static fn() => fstat($handle)));
         [$bytes, $warning] = NativeCall::attempt(static fn() => stream_get_contents($handle, 513));
@@ -111,6 +133,13 @@ final readonly class ControlFile
         $this->compare(...NativeCall::attempt(static fn() => fstat($handle)));
         $this->verify();
 
-        return RootState::decode($bytes);
+        if ($expectedLedger === null) {
+            return RootState::decode($bytes);
+        }
+        if ($bytes !== $expectedLedger) {
+            throw new RootFailure(RootRefusal::Invalid);
+        }
+
+        return null;
     }
 }

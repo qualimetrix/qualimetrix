@@ -12,6 +12,7 @@ use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Cache\CacheDirectoryContents;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\LedgerImage;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\ControlAccess;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\ControlFile;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\ControlSet;
@@ -23,6 +24,7 @@ use Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootRefusal;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\SnapshotRoot;
 
 #[CoversClass(SnapshotRoot::class)]
+#[CoversClass(LedgerImage::class)]
 #[CoversClass(RootBootstrap::class)]
 #[CoversClass(ControlAccess::class)]
 #[CoversClass(ControlFile::class)]
@@ -125,7 +127,7 @@ final class SnapshotRootTest extends TestCase
         $inspected = RootDirectory::inspect($parent, $working);
         self::refuses(static fn() => $winner->claimControl($inspected, 'writers'), RootRefusal::Unsafe);
         self::refuses(static fn() => $winner->claimControl($created, 'state'), RootRefusal::Unsafe);
-        foreach (['writers', 'catalog', 'state'] as $name) {
+        foreach (['writers', 'catalog', 'ledger', 'state'] as $name) {
             $winner->claimControl($created, $name);
             self::refuses(static fn() => $winner->claimControl($created, $name), RootRefusal::Unsafe);
         }
@@ -152,7 +154,12 @@ final class SnapshotRootTest extends TestCase
         $state = $first->initialize(0);
         self::assertTrue($first->completed());
         self::assertFalse($first->cleanupFailed());
-        self::assertSame(['.', '..', 'catalog', 'state', 'writers'], scandir($this->directory));
+        self::assertSame(['.', '..', 'catalog', 'ledger', 'state', 'writers'], scandir($this->directory));
+        $ledger = $this->directory . '/ledger';
+        $ledgerInode = fileinode($ledger);
+        $body = "qmx-ledger-v1\n{$state->generation}\n0\n";
+        $image = $body . hash('sha256', $body) . "\n";
+        self::assertSame($image, file_get_contents($ledger));
         $marker = $this->directory . '/state';
         $inode = fileinode($marker);
         mkdir($this->parent . '/ast-v1');
@@ -161,7 +168,9 @@ final class SnapshotRootTest extends TestCase
         self::assertEquals($state, $this->pending()->initialize(0));
         self::assertSame($inode, fileinode($marker));
         self::assertSame($state->encode(), file_get_contents($marker));
-        foreach (['catalog', 'writers', 'state'] as $name) {
+        self::assertSame($ledgerInode, fileinode($ledger));
+        self::assertSame($image, file_get_contents($ledger));
+        foreach (['catalog', 'writers', 'ledger', 'state'] as $name) {
             self::assertSame(0600, fileperms($this->directory . '/' . $name) & 07777);
         }
         $first->release();
@@ -220,8 +229,57 @@ final class SnapshotRootTest extends TestCase
     }
 
     #[Test]
+    public function itPreservesEveryIncompleteSubsetOfTheFourControls(): void
+    {
+        $this->pending()->initialize(0);
+        $names = ['catalog', 'ledger', 'state', 'writers'];
+        for ($mask = 1; $mask <= 15; ++$mask) {
+            $missing = [];
+            foreach ($names as $index => $name) {
+                if (($mask & (1 << $index)) !== 0) {
+                    $missing[] = $name;
+                    rename($this->directory . '/' . $name, $this->parent . '/' . $name);
+                }
+            }
+            foreach (['initialize', 'enterWriter', 'enterExclusive'] as $method) {
+                self::refuses(fn() => self::runOperation($this->pending(), $method, 0), RootRefusal::Incomplete);
+                self::assertSame(array_values(array_diff($names, $missing)), array_values(self::names($this->directory)));
+            }
+            foreach ($missing as $name) {
+                rename($this->parent . '/' . $name, $this->directory . '/' . $name);
+            }
+        }
+        $this->pending()->initialize(0);
+    }
+
+    #[Test]
+    public function itRequiresTheExactInitialLedgerForTheObservedGeneration(): void
+    {
+        $state = $this->pending()->initialize(0);
+        $path = $this->directory . '/ledger';
+        $marker = $this->directory . '/state';
+        $valid = file_get_contents($path);
+        self::assertIsString($valid);
+        $other = strtr($state->generation, '0123456789abcdef', '123456789abcdef0');
+        $wrong = "qmx-ledger-v1\n{$other}\n0\n";
+        $revision = "qmx-ledger-v1\n{$state->generation}\n1\n";
+        foreach ([
+            '', str_repeat('x', 513), $valid . "\n", substr($valid, 0, -1), strtoupper($valid),
+            $wrong . hash('sha256', $wrong) . "\n", $revision . hash('sha256', $revision) . "\n",
+            $state->encode(),
+        ] as $invalid) {
+            file_put_contents($path, $invalid);
+            self::refuses(fn() => $this->pending()->initialize(0), RootRefusal::Invalid);
+            self::assertSame($invalid, file_get_contents($path));
+        }
+        file_put_contents($marker, $valid);
+        self::refuses(fn() => $this->pending()->enterExclusive(0), RootRefusal::Invalid);
+    }
+
+    #[Test]
     #[TestWith(['writers'])]
     #[TestWith(['catalog'])]
+    #[TestWith(['ledger'])]
     #[TestWith(['state'])]
     public function itDoesNotRecreateAnEstablishedControl(string $name): void
     {
@@ -233,10 +291,12 @@ final class SnapshotRootTest extends TestCase
     }
 
     #[Test]
-    public function itRejectsExposedAndAliasedControlsAndStrayNames(): void
+    #[TestWith(['writers'])]
+    #[TestWith(['ledger'])]
+    public function itRejectsExposedAndAliasedControlsAndStrayNames(string $name): void
     {
         $this->pending()->initialize(0);
-        $path = $this->directory . '/writers';
+        $path = $this->directory . '/' . $name;
         chmod($path, 0644);
         self::refuses(fn() => $this->pending()->enterWriter(0), RootRefusal::Unsafe);
         chmod($path, 0600);

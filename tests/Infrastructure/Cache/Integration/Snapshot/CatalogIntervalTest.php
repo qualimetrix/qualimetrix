@@ -44,7 +44,7 @@ final class CatalogIntervalTest extends TestCase
     protected function tearDown(): void
     {
         if (isset($this->directory)) {
-            foreach (['catalog', 'writers', 'state'] as $name) {
+            foreach (['catalog', 'ledger', 'writers', 'state'] as $name) {
                 unlink($this->directory . '/' . $name);
             }
             rmdir($this->directory);
@@ -88,6 +88,44 @@ final class CatalogIntervalTest extends TestCase
             return;
         }
         self::fail('Unexpected authority');
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itJudgesTheCurrentLedgerOnlyWhenReturningToCatalog(bool $cleanup): void
+    {
+        $owner = $this->pending();
+        $peer = $this->pending();
+        $ledger = $this->directory . '/ledger';
+        try {
+            $owner->enter(0);
+            $owner->leaveCatalog();
+            $peer->enter(0);
+            $this->locks(true, true);
+            $original = file_get_contents($ledger);
+            self::assertIsString($original);
+            $generation = explode("\n", $original)[1];
+            $generation[0] = $generation[0] === '0' ? '1' : '0';
+            $body = "qmx-ledger-v1\n{$generation}\n0\n";
+            $foreign = $body . hash('sha256', $body) . "\n";
+            self::assertSame(\strlen($original), file_put_contents($ledger, $foreign));
+            $owner->assertBarrier();
+            $peer->release();
+            $this->locks(true, false);
+            $owner->assertBarrier();
+            self::refuses(
+                $cleanup ? static fn() => $owner->enterCleanup(0) : static fn() => $owner->reenterCatalog(0),
+                RootRefusal::Invalid,
+            );
+            $this->locks(true, false);
+            self::refuses(static fn() => $owner->enterCleanup(0));
+            self::assertSame($foreign, file_get_contents($ledger));
+        } finally {
+            $peer->release();
+            $owner->release();
+        }
+        $this->locks(false, false);
     }
 
     #[Test]

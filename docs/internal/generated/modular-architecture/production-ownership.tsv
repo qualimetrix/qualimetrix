@@ -1403,6 +1403,7 @@ src/Infrastructure/Cache/Root/CacheLocationJudgement.php	Qualimetrix\Infrastruct
 src/Infrastructure/Cache/Root/CacheRootUntrusted.php	Qualimetrix\Infrastructure\Cache\Root\CacheRootUntrusted	class	Infrastructure.Cache	internal	[]
 src/Infrastructure/Cache/Root/CacheSource.php	Qualimetrix\Infrastructure\Cache\Root\CacheSource	class	Infrastructure.Cache	internal	[]
 src/Infrastructure/Cache/Root/DefaultCacheDirectory.php	Qualimetrix\Infrastructure\Cache\Root\DefaultCacheDirectory	class	Infrastructure.Cache	internal	[]
+src/Infrastructure/Cache/Snapshot/Ledger/LedgerImage.php	Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\LedgerImage	class	Infrastructure.Cache	internal	[]
 src/Infrastructure/Cache/Snapshot/Root/BarrierMode.php	Qualimetrix\Infrastructure\Cache\Snapshot\Root\BarrierMode	enum	Infrastructure.Cache	internal	[]
 src/Infrastructure/Cache/Snapshot/Root/CatalogInterval.php	Qualimetrix\Infrastructure\Cache\Snapshot\Root\CatalogInterval	class	Infrastructure.Cache	internal	[]
 src/Infrastructure/Cache/Snapshot/Root/ControlAccess.php	Qualimetrix\Infrastructure\Cache\Snapshot\Root\ControlAccess	class	Infrastructure.Cache	internal	[]

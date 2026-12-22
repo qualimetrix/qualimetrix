@@ -99,7 +99,7 @@ commands do not initialize it. Supply the verified physical working
 directory and a separate, existing cache parent. Native effective-uid
 support and local POSIX locking are required. Only the creator of the
 private `qmx-history-v1` directory can provision its empty `writers`
-and `catalog` locks and publish `state`. An incomplete directory can
+and `catalog` locks, then publish `ledger` and finally `state`. An incomplete directory can
 belong to a live creator. Retry later; if it persists, preserve the
 directory and select another local cache parent with working locks.
 
@@ -119,6 +119,15 @@ fails, a pending cancellation takes precedence over the cleanup error.
 Keep the first work exception when releasing in `finally`: callers must
 catch release failures separately during unwinding. Only render the
 public refusal reason. Nested diagnostics can contain local paths.
+
+`RootBootstrap` uses one exclusive `.qmx-ffffffffffff` stage for each
+control in turn. It verifies removal and the published control before
+proceeding. The directory can contain five names during the last link.
+`Ledger/LedgerImage` defines the provisional empty image for the state
+generation. `ControlSet` inspects and verifies the current ledger under
+the catalog lock on each active check, including cleanup. The writer
+barrier alone gives no authority to read it. See
+[ADR 0171](../../../docs/adr/0171-initial-ledger.md).
 
 Control validation checks physical ownership, mode, link count, device
 and inode, then verifies generation and ordered inode bindings. Paired

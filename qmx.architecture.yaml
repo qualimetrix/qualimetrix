@@ -1480,6 +1480,7 @@ architecture:
         - 'Qualimetrix\Infrastructure\Cache\Root\CacheRootUntrusted'
         - 'Qualimetrix\Infrastructure\Cache\Root\CacheSource'
         - 'Qualimetrix\Infrastructure\Cache\Root\DefaultCacheDirectory'
+        - 'Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\LedgerImage'
         - 'Qualimetrix\Infrastructure\Cache\Snapshot\Root\BarrierMode'
         - 'Qualimetrix\Infrastructure\Cache\Snapshot\Root\CatalogInterval'
         - 'Qualimetrix\Infrastructure\Cache\Snapshot\Root\ControlAccess'

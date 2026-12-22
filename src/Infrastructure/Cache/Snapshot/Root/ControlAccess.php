@@ -15,6 +15,8 @@ use Throwable;
 /** The only bridge from root control names to Core's judged targets. */
 final class ControlAccess
 {
+    public const string BOOTSTRAP_STAGE = '.qmx-ffffffffffff';
+
     private ?HeldLock $writers = null;
     private ?HeldLock $catalog = null;
     private ?ResolvedTarget $barrier = null;
@@ -28,7 +30,11 @@ final class ControlAccess
         $path = $directory->path->value() . '/' . $name;
         $absent = self::literal($path, TargetKind::Absent);
         $this->lifetime->guard();
-        $stage = StagedReplacement::create($directory->path);
+        $stage = StagedReplacement::createReserved(
+            $directory->path,
+            $directory->identity ?? throw new RootFailure(RootRefusal::Unsafe),
+            self::BOOTSTRAP_STAGE,
+        );
         try {
             $stage->seal([$bytes]);
             $verifyStage();

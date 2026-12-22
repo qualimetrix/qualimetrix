@@ -32833,6 +32833,13 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Ledger\\LedgerImage": {
+      "path": "src/Infrastructure/Cache/Snapshot/Ledger/LedgerImage.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\BarrierMode": {
       "path": "src/Infrastructure/Cache/Snapshot/Root/BarrierMode.php",
       "kind": "enum",

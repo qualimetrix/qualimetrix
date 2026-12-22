@@ -220,6 +220,7 @@ What follows from the decision: trade-offs, constraints, and implications.
 - [0168 — Reserved staging](0168-reserved-staging.md) — open an exact private address and prevent implicit removal after ownership ends.
 - [0169 — Publication lease](0169-publication-lease.md) — retain the writer barrier across catalog intervals and terminal cleanup.
 - [0170 — Reserved replacement](0170-reserved-replacement.md) — replace a judged private file without restoring cleanup rights after rename.
+- [0171 — Initial ledger](0171-initial-ledger.md) — require a verified empty ledger before activating the snapshot root.
 
 ## Superseded history
 

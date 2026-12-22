@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\Root;
 
 use Qualimetrix\Core\FileTarget\TemporarySibling;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\LedgerImage;
 
 /** Expected names for one phase. Only the elected creator may observe a partial set. */
 final readonly class ControlSet
 {
     private const array PAIR = ['catalog', 'writers'];
-    private const array COMPLETE = ['catalog', 'state', 'writers'];
+    private const array WITH_LEDGER = ['catalog', 'ledger', 'writers'];
+    private const array COMPLETE = ['catalog', 'ledger', 'state', 'writers'];
 
     private function __construct(
         public RootDirectory $directory,
@@ -67,8 +69,7 @@ final readonly class ControlSet
     public static function expectStage(RootDirectory $directory, array $expected): void
     {
         $entries = $directory->entries();
-        $temporary = array_values(array_diff($entries, $expected));
-        if (\count($temporary) !== 1 || !TemporarySibling::ownsName($temporary[0]) || array_diff($expected, $entries) !== []) {
+        if ($entries !== [ControlAccess::BOOTSTRAP_STAGE, ...$expected]) {
             throw new RootFailure(RootRefusal::Unsafe);
         }
     }
@@ -79,10 +80,29 @@ final readonly class ControlSet
         $access->verify($this->writers, $this->catalog);
     }
 
-    public function verifyStagedState(ControlAccess $access): void
+    public function verifyStagedLedger(ControlAccess $access): void
     {
         self::expectStage($this->directory, self::PAIR);
         $access->verify($this->writers, $this->catalog);
+    }
+
+    public function initialLedger(ControlAccess $access, string $expected): ControlFile
+    {
+        self::expect($this->directory, self::WITH_LEDGER);
+        $access->verify($this->writers, $this->catalog);
+        $ledger = ControlFile::inspect($this->directory, 'ledger');
+        $ledger->verifyLedger($expected);
+        $access->verify($this->writers, $this->catalog);
+        $ledger->verify();
+
+        return $ledger;
+    }
+
+    public function verifyStagedState(ControlAccess $access, ControlFile $ledger): void
+    {
+        self::expectStage($this->directory, self::WITH_LEDGER);
+        $access->verify($this->writers, $this->catalog);
+        $ledger->verify();
     }
 
     public function activeState(ControlAccess $access): RootState
@@ -90,8 +110,12 @@ final readonly class ControlSet
         $access->verify($this->writers, $this->catalog);
         self::expect($this->directory, self::COMPLETE);
         $state = $this->marker?->readState() ?? throw new RootFailure(RootRefusal::Incomplete);
+        // A different writer can replace the ledger between catalog intervals.
+        $ledger = ControlFile::inspect($this->directory, 'ledger');
+        $ledger->verifyLedger(LedgerImage::initial($state->generation));
         $access->verify($this->writers, $this->catalog);
         $this->marker->verify();
+        $ledger->verify();
         $this->directory->checkIdentity();
         if ($state->directory !== $this->directory->identity?->inode
             || $state->writers !== $this->writers->identity->inode

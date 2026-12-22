@@ -95,7 +95,7 @@ final class RootLifetime
     public function claimControl(RootDirectory $directory, string $name): void
     {
         $this->guard();
-        if ($this->created !== $directory || (['writers', 'catalog', 'state'][$this->nextControl] ?? null) !== $name) {
+        if ($this->created !== $directory || (['writers', 'catalog', 'ledger', 'state'][$this->nextControl] ?? null) !== $name) {
             throw new RootFailure(RootRefusal::Unsafe);
         }
         ++$this->nextControl;

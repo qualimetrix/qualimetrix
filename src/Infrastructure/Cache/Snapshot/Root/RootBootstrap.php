@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\Root;
 
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\LedgerImage;
+
 /** Only the process that created the managed directory may publish its controls. */
 final readonly class RootBootstrap
 {
@@ -24,8 +26,12 @@ final readonly class RootBootstrap
             $pair->writers->identity->inode,
             $pair->catalog->identity->inode,
         );
-        $this->access->publish($created, 'state', $state->encode(), fn() => $pair->verifyStagedState($this->access));
+        $image = LedgerImage::initial($state->generation);
+        $this->access->publish($created, 'ledger', $image, fn() => $pair->verifyStagedLedger($this->access));
+        $ledger = $pair->initialLedger($this->access, $image);
+        $this->access->publish($created, 'state', $state->encode(), fn() => $pair->verifyStagedState($this->access, $ledger));
         $observed = ControlSet::complete($created)->activeState($this->access);
+        $ledger->verify();
         if ($observed->generation !== $state->generation) {
             throw new RootFailure(RootRefusal::Unsafe);
         }

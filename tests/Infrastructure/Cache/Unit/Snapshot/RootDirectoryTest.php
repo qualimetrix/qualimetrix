@@ -188,10 +188,10 @@ final class RootDirectoryTest extends TestCase
     {
         $root = $this->inspect()->create(static function (): void {});
         $path = $root->path->value();
-        foreach (['2', '10', '02', '.hidden'] as $file) {
+        foreach (['2', '10', '02', '.hidden', 'ledger'] as $file) {
             touch($path . '/' . $file);
         }
-        self::assertSame(['.hidden', '02', '10', '2'], $root->entries());
+        self::assertSame(['.hidden', '02', '10', '2', 'ledger'], $root->entries());
         touch($path . '/.overflow');
         self::refuses(RootRefusal::Limit, $root->entries(...));
     }

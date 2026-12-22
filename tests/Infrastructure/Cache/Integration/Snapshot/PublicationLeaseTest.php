@@ -17,6 +17,55 @@ require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
 #[CoversClass(PublicationLease::class)]
 final class PublicationLeaseTest extends TestCase
 {
+    #[Test]
+    #[TestWith(['initialize'])]
+    #[TestWith(['enterWriter'])]
+    #[TestWith(['enterExclusive'])]
+    #[TestWith(['enter'])]
+    public function itOpensTheReplacementLedgerAfterCatalogAcquisition(string $operation): void
+    {
+        $this->probe(<<<'PHP'
+$subject = $fault === 'enter' ? $lease : SnapshotRoot::pending($base, $cwd);
+$beforeCatalog = static function () {
+    global $events;
+    check($events === [] && !isset($GLOBALS['expectedLedger']), 'unexpected preflight activity');
+    replaceLedgerUnderCatalog();
+};
+$subject->$fault(0);
+unset($beforeCatalog);
+check(isset($expectedLedger), 'missed catalog acquisition');
+validated(true, $fault === 'initialize', $fault === 'initialize');
+if ($fault !== 'initialize') {
+    $events = [];
+    $subject->assertActive();
+    validated();
+    $subject->release();
+}
+PHP, 'enter', $operation);
+    }
+
+    #[Test]
+    public function itRereadsTheCurrentLedgerOnEveryRejoinAndCleanup(): void
+    {
+        $this->probe(<<<'PHP'
+foreach (['reenterCatalog', 'enterCleanup'] as $method) {
+    $events = [];
+    $lease->leaveCatalog();
+    validated(false, true);
+    $events = [];
+    replaceLedgerUnderCatalog();
+    $lease->assertBarrier();
+    check($events === [], 'barrier inspected documents');
+    locks(false);
+    $lease->$method(0);
+    validated(true);
+    $events = [];
+    $method === 'enterCleanup' ? $lease->assertCleanup() : $lease->assertActive();
+    validated();
+}
+PHP, 'interval');
+    }
+
     /** @return iterable<string, array{string, string}> */
     public static function interruptions(): iterable
     {
@@ -41,7 +90,7 @@ $events = [];
 $cut = match ($phase) {
     'drop' => 'unlock',
     'rejoin', 'cleanup' => 'locked',
-    default => 'read',
+    default => 'stateRead',
 };
 $inject = static function ($event) use ($cut, $lease, $fault) {
     if ($event !== $cut || isset($GLOBALS['hit'])) {
@@ -64,10 +113,7 @@ if ($phase === 'cleanup') {
 }
 unset($inject);
 check(($hit ?? null) === $cut && isset($returned), "missed interruption: $phase");
-if ($phase === 'rejoin' || $phase === 'cleanup') {
-    check(in_array('read', $events, true), 'skipped marker validation after lock');
-    check(!in_array('unlock', $events, true), 'dropped the acquired pair');
-}
+validated(in_array($phase, ['rejoin', 'cleanup'], true), $phase === 'drop');
 $pair = $phase !== 'drop';
 locks($pair);
 if ($phase !== 'cleanup' && $phase !== 'assertCleanup') {
@@ -75,11 +121,11 @@ if ($phase !== 'cleanup' && $phase !== 'assertCleanup') {
     locks($pair);
     $events = [];
     $lease->enterCleanup(0);
-    check(in_array('read', $events, true), 'cleanup skipped validation');
-    check(in_array('locked', $events, true) === !$pair, 'wrong cleanup acquisition');
-    check(!in_array('unlock', $events, true), 'dropped cleanup ownership');
+    validated(!$pair);
 }
+$events = [];
 $lease->assertCleanup();
+validated();
 locks(true);
 check(!$lease->cleanupFailed(), 'spurious cleanup failure');
 PHP, $phase, $action);
@@ -132,7 +178,7 @@ PHP, $phase, $fault);
     public static function integrityLosses(): iterable
     {
         foreach (['enter', 'leave', 'rejoin', 'cleanup', 'assertCleanup'] as $phase) {
-            foreach (['frozen', 'invalid', 'binding', 'replaced', 'writers'] as $fault) {
+            foreach (['frozen', 'invalid', 'binding', 'replaced', 'writers', 'ledger', 'markerAfterLedger'] as $fault) {
                 yield "$phase: $fault" => [$phase, $fault];
             }
         }
@@ -141,8 +187,10 @@ PHP, $phase, $fault);
     #[Test]
     #[TestWith(['cancel', 'locked'])]
     #[TestWith(['release', 'locked'])]
-    #[TestWith(['cancel', 'read'])]
-    #[TestWith(['release', 'read'])]
+    #[TestWith(['cancel', 'stateRead'])]
+    #[TestWith(['release', 'stateRead'])]
+    #[TestWith(['cancel', 'ledgerRead'])]
+    #[TestWith(['release', 'ledgerRead'])]
     public function itClosesTheInitialPairOnInterruption(string $action, string $cut): void
     {
         $this->probe(<<<'PHP'
@@ -154,7 +202,7 @@ $inject = static function ($event) use ($lease, $action, $cut) {
     }
 };
 refused(RootRefusal::Cancelled, fn() => $lease->enter(0));
-check(isset($hit) && available($w) && available($m), 'initial cancellation lost');
+check(isset($hit) && array_count_values($events)[$cut] === 1 && available($w) && available($m), 'initial cancellation lost');
 denied(fn() => $lease->enter(0));
 denied(fn() => $lease->enterCleanup(0));
 PHP, 'enter', "$action:$cut");
@@ -213,7 +261,7 @@ check(rename($path, $saved), 'cannot retain original');
 try {
     if ($fault === 'directory') {
         check(mkdir($directory, 0700), 'replacement directory missing');
-        foreach (['catalog', 'state', 'writers'] as $name) {
+        foreach (['catalog', 'ledger', 'state', 'writers'] as $name) {
             check(rename("$saved/$name", "$directory/$name"), 'cannot retain original control in replacement');
         }
     } else {
@@ -226,7 +274,7 @@ try {
         : fn() => $lease->enterCleanup(0));
 } finally {
     if ($fault === 'directory') {
-        foreach (['catalog', 'state', 'writers'] as $name) {
+        foreach (['catalog', 'ledger', 'state', 'writers'] as $name) {
             rename("$directory/$name", "$saved/$name");
         }
         rmdir($directory);
@@ -277,24 +325,24 @@ if ($fault === 'binding') {
     $bytes = $fault === 'frozen' ? $body . hash('sha256', $body) . "\n" : substr_replace($original, '!', -2, 1);
     check(file_put_contents($path, $bytes) === strlen($original), 'failed to alter marker');
 }
-$cut = $phase === 'rejoin' || $phase === 'cleanup' ? 'locked' : 'read';
+$cut = $phase === 'rejoin' || $phase === 'cleanup' ? 'locked' : 'stateRead';
 $events = [];
 $inject = static function ($event) use ($cut, $lease, $fault, $path, $directory) {
     if ($event === $cut && !isset($GLOBALS['hit'])) {
         $lease->cancel();
         $GLOBALS['hit'] = true;
     }
-    if ($event === 'stateClosed' && in_array($fault, ['replaced', 'writers'], true) && !isset($GLOBALS['changed'])) {
-        $target = $fault === 'writers' ? "$directory/writers" : $path;
-        check(copy($target, "$target.new") && chmod("$target.new", 0600), 'copy failed');
-        check(rename("$target.new", $target), 'rename failed');
-        $GLOBALS['changed'] = true;
+    if (($event === 'stateClosed' && in_array($fault, ['replaced', 'writers'], true))
+        || ($event === 'ledgerClosed' && in_array($fault, ['ledger', 'markerAfterLedger'], true))) {
+        check(!isset($GLOBALS['changed']), 'duplicate replacement');
+        $target = in_array($fault, ['replaced', 'markerAfterLedger'], true) ? $path : "$directory/$fault";
+        $GLOBALS['changed'] = replaceIdentical($target);
     }
 };
 $reason = match ($fault) {
     'frozen' => RootRefusal::Frozen,
     'invalid', 'binding' => RootRefusal::Invalid,
-    'replaced', 'writers' => RootRefusal::Unsafe,
+    'replaced', 'writers', 'ledger', 'markerAfterLedger' => RootRefusal::Unsafe,
 };
 $operation = match ($phase) {
     'enter' => fn() => $lease->enter(0),
@@ -305,8 +353,14 @@ $operation = match ($phase) {
 };
 refused($reason, $operation);
 unset($inject);
-check(isset($hit) && in_array('read', $events, true), "missed cancellation or validation: $phase");
-check(!in_array($fault, ['replaced', 'writers'], true) || isset($changed), 'missed control replacement');
+check(isset($hit) && array_count_values($events)[$cut] === 1 && in_array('stateRead', $events, true), "missed cancellation or validation: $phase");
+check($reason !== RootRefusal::Unsafe || isset($changed), 'missed control replacement');
+if ($fault === 'ledger' || $fault === 'markerAfterLedger') {
+    check(array_slice($events, 0, -($phase === 'enter' ? 3 : 2)) === [
+        ...($phase === 'leave' || $phase === 'assertCleanup' ? [] : ['locked']),
+        'stateRead', 'stateClosed', 'ledgerRead', 'ledgerClosed',
+    ], 'wrong ledger replacement phase');
+}
 check(array_slice($events, -2) === ($phase === 'enter' ? ['closed', 'unlockW'] : ['unlock', 'closed']), 'lost M close');
 check(!$lease->cleanupFailed(), 'integrity loss reported as close failure');
 check(file_put_contents($path, $original) === strlen($original), 'restore failed');
@@ -432,9 +486,12 @@ PHP, 'observer');
 namespace Qualimetrix\Core\FileTarget\Publication;
 
 function flock($handle, $operation, &$blocked = null) {
-    $role = basename(stream_get_meta_data($handle)['uri']);
+    $role = \Probe\role($handle);
+    if ($role === 'catalog' && $operation === (LOCK_EX | LOCK_NB) && isset($GLOBALS['beforeCatalog'])) {
+        $GLOBALS['beforeCatalog']();
+    }
     if ($operation === LOCK_UN) {
-        \Probe\observe($role === 'catalog' ? 'unlock' : 'unlockW');
+        \Probe\observe(match ($role) { 'catalog' => 'unlock', 'writers' => 'unlockW' });
         if ($role === 'catalog' && isset($GLOBALS['failUnlock'])) {
             $GLOBALS['injected'] = $GLOBALS['failUnlock'];
             if ($GLOBALS['failUnlock'] === 'throw') {
@@ -450,7 +507,7 @@ function flock($handle, $operation, &$blocked = null) {
     return $ok;
 }
 function fclose($handle) {
-    $role = basename(stream_get_meta_data($handle)['uri']);
+    $role = \Probe\role($handle);
     $ok = \fclose($handle);
     if ($role === 'catalog') {
         \Probe\observe('closed');
@@ -460,14 +517,28 @@ function fclose($handle) {
 
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\Root;
 
+function fopen($path, $mode) {
+    if (isset($GLOBALS['m']) && $path === $GLOBALS['directory'] . '/ledger') {
+        \Probe\exclusiveCatalog();
+    }
+    return \fopen($path, $mode);
+}
 function stream_get_contents($handle, $limit) {
+    $role = \Probe\role($handle);
     $bytes = \stream_get_contents($handle, $limit);
-    \Probe\observe('read');
+    if ($role === 'ledger' && isset($GLOBALS['m'])) {
+        \Probe\exclusiveCatalog();
+        if (isset($GLOBALS['expectedLedger'])) {
+            \Probe\check([fstat($handle)['ino'], $bytes] === $GLOBALS['expectedLedger'], 'stale ledger read');
+        }
+    }
+    \Probe\observe($role . 'Read');
     return $bytes;
 }
 function fclose($handle) {
+    $role = \Probe\role($handle);
     $ok = \fclose($handle);
-    \Probe\observe('stateClosed');
+    \Probe\observe($role . 'Closed');
     return $ok;
 }
 
@@ -482,6 +553,55 @@ use Qualimetrix\Infrastructure\Cache\Snapshot\Root\SnapshotRoot;
 function check($ok, $message) {
     if (!$ok) {
         throw new \RuntimeException($message);
+    }
+}
+function role($handle) {
+    global $directory;
+    return match (stream_get_meta_data($handle)['uri']) {
+        "$directory/catalog" => 'catalog',
+        "$directory/writers" => 'writers',
+        "$directory/state" => 'state',
+        "$directory/ledger" => 'ledger',
+        default => null,
+    };
+}
+function validated($acquired = false, $dropped = false, $released = false) {
+    global $events;
+    check($events === [
+        ...($acquired ? ['locked'] : []),
+        'stateRead', 'stateClosed', 'ledgerRead', 'ledgerClosed',
+        ...($dropped ? ['unlock', 'closed'] : []),
+        ...($released ? ['unlockW'] : []),
+    ], 'wrong validation sequence: ' . json_encode($events));
+}
+function exclusiveCatalog() {
+    global $m;
+    check(!flock($m, LOCK_SH | LOCK_NB, $blocked) && $blocked === 1, 'ledger outside exclusive catalog');
+}
+function replaceIdentical($path) {
+    clearstatcache(true);
+    $old = fileinode($path);
+    $bytes = file_get_contents($path);
+    check($old !== false && $bytes !== false, 'missing original control');
+    check(copy($path, "$path.new") && chmod("$path.new", 0600), 'copy failed');
+    check(rename("$path.new", $path), 'rename failed');
+    clearstatcache(true);
+    $new = fileinode($path);
+    check($new !== false && $new !== $old && file_get_contents($path) === $bytes, 'wrong replacement');
+    return [$new, $bytes];
+}
+function replaceLedgerUnderCatalog() {
+    global $directory, $m, $expectedLedger;
+    locks(false);
+    check(flock($m, LOCK_EX | LOCK_NB), 'peer could not acquire catalog');
+    try {
+        $lines = file("$directory/state", FILE_IGNORE_NEW_LINES);
+        check($lines[0] === 'qmx-history-v1+ledger1', 'wrong state magic');
+        $body = "qmx-ledger-v1\n{$lines[2]}\n0\n";
+        $expectedLedger = replaceIdentical("$directory/ledger");
+        check($expectedLedger[1] === $body . hash('sha256', $body) . "\n", 'wrong initial ledger');
+    } finally {
+        check(flock($m, LOCK_UN), 'peer could not release catalog');
     }
 }
 function observe($event) {
