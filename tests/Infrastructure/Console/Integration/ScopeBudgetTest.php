@@ -73,10 +73,24 @@ final class ScopeBudgetTest extends TestCase
     #[Test]
     public function itChargesTheBytesOfEachRetainedPrefix(): void
     {
-        $namespace = implode('\\', array_fill(0, 100, 'RepeatedSegment'));
-        file_put_contents($this->root . '/src/Excluded.php', "<?php namespace $namespace; class X {}");
-        self::assertSame(CaptureRefusal::Observation, $this->capture(bytes: 50000));
-        self::assertInstanceOf(AnalysisObservation::class, $this->capture());
+        file_put_contents($this->root . '/src/A.php', '<?php class A {}');
+        $file = $this->root . '/src/Excluded.php';
+        $bytes = 1_000_000;
+        $segments = 100;
+        $short = implode('\\', array_fill(0, $segments, 'A'));
+        file_put_contents($file, "<?php namespace $short; class X {}");
+        $control = $this->capture(entries: 100_000, bytes: $bytes);
+        self::assertInstanceOf(AnalysisObservation::class, $control);
+        self::assertCount($segments, iterator_to_array($control->roster->scope->removedCode()->recordedNames()));
+
+        $long = implode('\\', array_fill(0, $segments, str_repeat('A', 255)));
+        file_put_contents($file, "<?php namespace $long; class X {}");
+        $funded = $this->capture(entries: 100_000);
+        self::assertInstanceOf(AnalysisObservation::class, $funded);
+        $prefixes = iterator_to_array($funded->roster->scope->removedCode()->recordedNames());
+        self::assertCount($segments, $prefixes);
+        self::assertGreaterThan($bytes, array_sum(array_map('strlen', $prefixes)));
+        self::assertSame(CaptureRefusal::Observation, $this->capture(entries: 100_000, bytes: $bytes));
     }
 
     #[Test]
@@ -243,11 +257,31 @@ final class ScopeBudgetTest extends TestCase
     #[Test]
     #[TestWith(['--suppress-path'])]
     #[TestWith(['--suppress-namespace'])]
-    public function itChargesRepeatedCliSpellingsByBytes(string $option): void
+    public function itChargesRepeatedCliSpellingsByBytesAndEntries(string $option): void
     {
+        $values = array_fill(0, 30, 'exact:' . str_repeat('A', 2000));
+        $input = self::createStub(InputInterface::class);
+        $input->method('hasOption')->willReturnCallback(static fn(string $name): bool => '--' . $name === $option);
+        $input->method('getOption')->willReturn($values);
+        $entries = \count($values);
+        $bytes = array_sum(array_map('strlen', $values));
+        self::assertNull(ObservedOptions::capture($input, $entries, $bytes - 1));
+        self::assertNull(ObservedOptions::capture($input, $entries - 1, $bytes));
+        $accepted = ObservedOptions::capture($input, $entries, $bytes);
+        self::assertNotNull($accepted);
+        self::assertSame($values, $accepted->suppressions[$option === '--suppress-path' ? 'paths' : 'namespaces']);
+    }
+
+    #[Test]
+    #[TestWith(['--suppress-path'])]
+    #[TestWith(['--suppress-namespace'])]
+    public function itDeclinesExcessCliSpellingsBeforeAnalysis(string $option): void
+    {
+        file_put_contents($this->root . '/src/A.php', '<?php class A {}');
         $value = 'exact:' . str_repeat('A', 2000);
-        self::assertInstanceOf(AnalysisObservation::class, $this->capture([$option => [$value]], bytes: 50000));
-        self::assertSame(CaptureRefusal::Observation, $this->capture([$option => array_fill(0, 30, $value)], bytes: 50000, early: true));
+        $options = [$option => array_fill(0, 30, $value)];
+        self::assertInstanceOf(AnalysisObservation::class, $this->capture($options, entries: 100_000));
+        self::assertSame(CaptureRefusal::Observation, $this->capture($options, entries: 100_000, bytes: 50_000, early: true));
         self::assertSame(CaptureRefusal::Observation, $this->capture([$option => array_fill(0, 501, $value)], early: true));
     }
 
