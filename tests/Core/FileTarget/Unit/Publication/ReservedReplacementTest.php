@@ -197,6 +197,57 @@ final class ReservedReplacementTest extends TestCase
     }
 
     #[Test]
+    public function itRefusesAZeroDestinationInodeEvenWhenEveryObservationAgrees(): void
+    {
+        $script = <<<'PHP'
+namespace Qualimetrix\Core\FileTarget\Resolution {
+    function lstat($path) {
+        return \Qualimetrix\Core\FileTarget\lstat($path);
+    }
+}
+namespace Qualimetrix\Core\FileTarget {
+    function lstat($path) {
+        $stat = \lstat($path);
+        if ($stat !== false && $path === $GLOBALS['destination']) {
+            $stat['ino'] = 0;
+        }
+        return $stat;
+    }
+}
+namespace {
+    use Qualimetrix\Core\FileTarget\FileIdentity;
+    use Qualimetrix\Core\FileTarget\FileTargetFailure;
+    use Qualimetrix\Core\FileTarget\Publication\StagedReplacement;
+    use Qualimetrix\Core\FileTarget\Resolution\TargetPath;
+    use Qualimetrix\Core\Path\AbsolutePath;
+    require $argv[1];
+    $base = $argv[2];
+    $destination = "$base/ledger";
+    $target = TargetPath::resolve($destination);
+    if ($target->identity?->inode !== 0) {
+        throw new \LogicException('Missing zero inode');
+    }
+    $stage = StagedReplacement::createReserved(AbsolutePath::fromString($base), FileIdentity::fromStat(stat($base)), $argv[3]);
+    $stage->seal(['new']);
+    try {
+        $stage->replaceExisting($target, static fn() => throw new \LogicException('Reached guard with unusable identity'));
+        throw new \LogicException('Accepted a zero inode');
+    } catch (FileTargetFailure) {
+        echo $stage->publicationState();
+    }
+    try {
+        $stage->publishNew(TargetPath::resolve("$base/retry"), static function () {});
+        throw new \UnexpectedValueException('Repeated publication');
+    } catch (\LogicException) {}
+    $stage->discard();
+}
+PHP;
+        self::assertSame('pending', $this->child($script, 'zero'));
+        self::assertSame('old', file_get_contents($this->destination));
+        self::assertFileDoesNotExist($this->source);
+    }
+
+    #[Test]
     public function itChecksOwnershipAgainWhenDiscardingAfterARefusedTarget(): void
     {
         $stage = $this->reserved();

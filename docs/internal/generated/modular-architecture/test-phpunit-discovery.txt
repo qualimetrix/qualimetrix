@@ -12662,6 +12662,7 @@ Available tests:
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itNeverRecoversCleanupOrPublicationRightsAfterEnteringRename"size"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itNeverRecoversCleanupOrPublicationRightsAfterEnteringRename"swap"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itNeverRecoversCleanupOrPublicationRightsAfterEnteringRename"warning"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itRefusesAZeroDestinationInodeEvenWhenEveryObservationAgrees
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itRejectsAnInheritedStageWithoutDisturbingTheOwner
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itRejectsAnInvalidBindingBeforeTheGuardAndSpendsBothRights"absent"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itRejectsAnInvalidBindingBeforeTheGuardAndSpendsBothRights"cross-directory"

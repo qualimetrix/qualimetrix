@@ -36,7 +36,8 @@ final readonly class ReservedBinding
         $this->requireNames([$this->source, $target]);
         $stage = $this->verifyHeld($handle, $size, [$this->source]);
         $destination = self::inspect($target);
-        if ($original === null || $original->sameAs($stage) || !$original->sameAs(FileIdentity::fromStat($destination))) {
+        $current = FileIdentity::ofRegularFile($destination);
+        if ($current === null || $current->sameAs($stage) || $original?->sameAs($current) !== true) {
             throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $target, 'reserved destination changed');
         }
         self::assertFile($destination, [$this->parent->device, $original->inode, 0100600, $this->uid, 1, $destination['size']], $target);
