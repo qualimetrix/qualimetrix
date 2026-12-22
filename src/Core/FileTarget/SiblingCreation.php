@@ -11,11 +11,13 @@ use Throwable;
 final readonly class SiblingCreation
 {
     public int $pid;
+    public ReservedBinding $binding;
 
-    public function __construct(public AbsolutePath $path, public FileIdentity $parent, private int $uid)
+    public function __construct(public AbsolutePath $path, public FileIdentity $parent, int $uid)
     {
         $this->pid = self::ownerPid($path->value());
-        $this->assertPrivateParent();
+        $this->binding = new ReservedBinding($path->value(), $parent, $uid, $this->pid);
+        $this->binding->assertPrivateParent();
     }
 
     /** @return array{SiblingIdentity, resource, int} */
@@ -48,7 +50,7 @@ final readonly class SiblingCreation
     public function exclusive(): mixed
     {
         $path = $this->path->value();
-        $this->assertPrivateParent();
+        $this->binding->assertPrivateParent();
         if ($this->pid !== getmypid() || (umask() & 0600) !== 0) {
             throw new FileTargetFailure(FileTargetFailureKind::Unopenable, $path, 'incompatible process or umask for reserved file');
         }
@@ -63,75 +65,18 @@ final readonly class SiblingCreation
         return $handle;
     }
 
-    private function assertPrivateParent(): void
-    {
-        $directory = \dirname($this->path->value());
-        clearstatcache(true);
-        [$real, $failure] = NativeCall::attempt(static fn() => realpath($directory));
-        $stat = self::inspect($directory);
-        if ($failure !== null || $real !== $directory || $stat['ino'] === 0
-            || [$stat['mode'], $stat['uid'], posix_geteuid()] !== [0040700, $this->uid, $this->uid]
-            || !$this->parent->sameAs(FileIdentity::fromStat($stat))) {
-            throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $directory, 'reserved directory changed or is not private');
-        }
-    }
-
     /** @param resource $handle */
     public function verifyPrivate(mixed $handle, ?int $size, ?string $linked): FileIdentity
     {
-        $this->assertPrivateParent();
+        $this->binding->assertPrivateParent();
         $path = $this->path->value();
         $names = $linked === null ? [$path] : [$linked, $path];
         // Finish directory reads before sampling either inode. Check the removal target last.
-        self::assertListed($names);
-        $this->assertPrivateParent();
-        [$opened, $warning] = NativeCall::attempt(static fn() => fstat($handle));
-        if ($warning !== null || $opened === false || $opened['ino'] === 0) {
-            throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $path, 'cannot inspect reserved descriptor');
-        }
-        $expected = [$this->parent->device, $opened['ino'], 0100600, $this->uid, \count($names), $size ?? $opened['size']];
-        self::assertFile($opened, $expected, $path);
         foreach ($names as $name) {
-            self::assertFile(self::inspect($name), $expected, $name);
-        }
-        if ($this->pid !== getmypid()) {
-            throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $path, 'reserved owner changed');
+            $this->binding->requireNames([$name]);
         }
 
-        return FileIdentity::fromStat($opened);
-    }
-
-    /** @param list<string> $names */
-    private static function assertListed(array $names): void
-    {
-        foreach ($names as $name) {
-            if (SiblingIdentity::listed($name) !== [true, null]) {
-                throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $name, 'reserved spelling changed');
-            }
-        }
-    }
-
-    /**
-     * @param array<string|int, int> $stat
-     * @param list<int> $expected
-     */
-    private static function assertFile(array $stat, array $expected, string $path): void
-    {
-        if ([$stat['dev'], $stat['ino'], $stat['mode'], $stat['uid'], $stat['nlink'], $stat['size']] !== $expected) {
-            throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $path, 'reserved file changed');
-        }
-    }
-
-    /** @return array<string|int, int> */
-    private static function inspect(string $path): array
-    {
-        clearstatcache(true, $path);
-        [$stat, $warning] = NativeCall::attempt(static fn() => lstat($path));
-        if ($warning !== null || $stat === false) {
-            throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $path, 'cannot inspect reserved name', $warning ?? 'unknown error');
-        }
-
-        return $stat;
+        return $this->binding->verifyHeld($handle, $size, $names);
     }
 
     private static function ownerPid(string $path): int

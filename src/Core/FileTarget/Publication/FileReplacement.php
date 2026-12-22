@@ -145,18 +145,16 @@ final class FileReplacement
      *
      * @param Closure(): void $checkCancellation
      */
-    public function publishNew(ResolvedTarget $target, Closure $checkCancellation): void
+    public function publishSealed(ResolvedTarget $target, TargetKind $required, Closure $checkCancellation): void
     {
         $this->temporary->assertOwner($target->spelling);
         if (!$this->sealed) {
             throw new LogicException('A sealed, unpublished document is required');
         }
         $this->sealed = false;
-        if ($target->kind !== TargetKind::Absent || $target->spelling !== $target->path?->value()) {
-            throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $target->spelling, 'staged publication requires a literal absent name');
-        }
-        $path = (new ReplacementDestination($target))->validate($this->temporary);
-        $this->commit($target, $path, 0600, NewName::Exclusive, $checkCancellation);
+        $path = (new ReplacementDestination($target))->validateSealed($this->temporary, $required);
+        $policy = $required === TargetKind::Absent ? NewName::Exclusive : NewName::LastWriterWins;
+        $this->commit($target, $path, 0600, $policy, $checkCancellation);
     }
 
     /** @param iterable<string> $chunks */
@@ -182,7 +180,12 @@ final class FileReplacement
     {
         $source = $this->temporary->path()->value();
         $exclusive = $target->kind === TargetKind::Absent && $newName === NewName::Exclusive;
-        $this->temporary->verifyName($source, $this->size, $mode, $target->spelling);
+        $reservation = $this->temporary->reservation;
+        if ($reservation !== null && !$exclusive) {
+            $reservation->binding->beforeRename($this->temporary->handle(), $this->size, $path, $target->identity);
+        } else {
+            $this->temporary->verifyName($source, $this->size, $mode, $target->spelling);
+        }
         $checkCancellation?->__invoke();
         $this->temporary->assertOwner($target->spelling);
         [$published, $warning] = NativeCall::attempt(function () use ($exclusive, $source, $path): bool {
@@ -201,8 +204,19 @@ final class FileReplacement
             }
             throw new FileTargetFailure(FileTargetFailureKind::Unopenable, $target->spelling, 'cannot publish replacement', $warning ?? 'unknown error');
         }
-        if ($this->temporary->reservation !== null && $warning !== null) {
+        $this->verifyPublication($target, $path, $mode, $newName, $warning);
+    }
+
+    private function verifyPublication(ResolvedTarget $target, string $path, int $mode, NewName $newName, ?string $warning): void
+    {
+        $reservation = $this->temporary->reservation;
+        if ($reservation !== null && $warning !== null) {
             throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $path, 'uncertain reserved publication', $warning);
+        }
+        if ($reservation !== null && $newName === NewName::LastWriterWins) {
+            $reservation->binding->afterRename($this->temporary->handle(), $this->size, $path);
+
+            return;
         }
         $this->temporary->verifyName($path, $this->size, $mode, $target->spelling);
     }

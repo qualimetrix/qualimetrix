@@ -1306,6 +1306,7 @@ src/Core/FileTarget/Publication/PreparedTarget.php	Qualimetrix\Core\FileTarget\P
 src/Core/FileTarget/Publication/ReplacementDestination.php	Qualimetrix\Core\FileTarget\Publication\ReplacementDestination	class	Core.FileTarget	internal	[]
 src/Core/FileTarget/Publication/StagedReplacement.php	Qualimetrix\Core\FileTarget\Publication\StagedReplacement	class	Core.FileTarget	contract	"[{""owner"":""Infrastructure.Cache"",""source_fqcn"":""Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\ControlAccess""}]"
 src/Core/FileTarget/Publication/TargetClaim.php	Qualimetrix\Core\FileTarget\Publication\TargetClaim	class	Core.FileTarget	internal	[]
+src/Core/FileTarget/ReservedBinding.php	Qualimetrix\Core\FileTarget\ReservedBinding	class	Core.FileTarget	internal	[]
 src/Core/FileTarget/Resolution/DirectoryFacts.php	Qualimetrix\Core\FileTarget\Resolution\DirectoryFacts	class	Core.FileTarget	internal	[]
 src/Core/FileTarget/Resolution/EntryControl.php	Qualimetrix\Core\FileTarget\Resolution\EntryControl	class	Core.FileTarget	internal	[]
 src/Core/FileTarget/Resolution/EntryFacts.php	Qualimetrix\Core\FileTarget\Resolution\EntryFacts	class	Core.FileTarget	internal	[]

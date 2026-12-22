@@ -1355,6 +1355,7 @@ architecture:
         - 'Qualimetrix\Core\FileTarget\Publication\ReplacementDestination'
         - 'Qualimetrix\Core\FileTarget\Publication\StagedReplacement'
         - 'Qualimetrix\Core\FileTarget\Publication\TargetClaim'
+        - 'Qualimetrix\Core\FileTarget\ReservedBinding'
         - 'Qualimetrix\Core\FileTarget\Resolution\DirectoryFacts'
         - 'Qualimetrix\Core\FileTarget\Resolution\EntryControl'
         - 'Qualimetrix\Core\FileTarget\Resolution\EntryFacts'

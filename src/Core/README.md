@@ -103,6 +103,7 @@ Core/
 │   ├── FileTargetFailure.php
 │   ├── FileTargetFailureKind.php
 │   ├── NativeCall.php
+│   ├── ReservedBinding.php
 │   ├── SiblingCreation.php
 │   ├── SiblingIdentity.php
 │   ├── TargetKind.php
@@ -1105,7 +1106,7 @@ A signal racing the link may still leave a committed document.
 
 `createReserved()` requires the verified private parent identity, native
 effective uid, a mask permitting owner read/write and one exact temporary
-leaf. `SiblingCreation` checks the binding before and after the exclusive
+leaf. `SiblingCreation` uses `ReservedBinding` before and after the exclusive
 open. There is no random fallback. `identity()` observes the privately held
 file before writing or after sealing, while it has exactly one name.
 Reserved destruction and `abandon()` close without unlinking. Call
@@ -1113,6 +1114,16 @@ Reserved destruction and `abandon()` close without unlinking. Call
 removal of the source. Verify absence independently before retiring the
 reservation. A failed open, abandoned write or uncertain link can leave
 residue. See [ADR 0168](../../docs/adr/0168-reserved-staging.md).
+
+`replaceExisting()` consumes the same sealed stage as `publishNew()`.
+Only a reserved stage may replace a different, private regular file in
+the same directory. The caller must exclude competing changes from
+initial judgement through verification. Each literal spelling check
+permits 16,384 directory reads including dot entries. The replacement
+checks both names together before rename and the destination alone
+afterwards. Any attempt at native rename permanently makes `discard()`
+close-only, even if the outcome returns to `pending`. Reconcile the
+published file independently. See [ADR 0170](../../docs/adr/0170-reserved-replacement.md).
 
 Both lifecycles expose `publicationState()`: `pending` before the syscall
 or after definite failure, `attempting` for an unknown outcome and `committed`

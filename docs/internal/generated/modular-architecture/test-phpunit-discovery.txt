@@ -12636,6 +12636,55 @@ Available tests:
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldTargetTest::itReportsPartialWriteWhenTheWriterStopsAfterTwoBytes
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldTargetTest::itStopsAnInheritedShortWriteBeforeRetrying
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldTargetTest::itWritesThroughADuplicatedDescriptorWithoutTruncatingItsFile
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itChecksOwnershipAgainWhenDiscardingAfterARefusedTarget
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itFinishesBoundedEnumerationBeforeFinalPhysicalChecks"directory"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itFinishesBoundedEnumerationBeforeFinalPhysicalChecks"limit"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itFinishesBoundedEnumerationBeforeFinalPhysicalChecks"postcheck"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itFinishesBoundedEnumerationBeforeFinalPhysicalChecks"source"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itFinishesBoundedEnumerationBeforeFinalPhysicalChecks"target"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itFinishesBoundedEnumerationBeforeFinalPhysicalChecks"warning"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itLeavesExactlyTheOldOrNewInodeAtTheOriginalAddressAfterProcessDeath"after rename"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itLeavesExactlyTheOldOrNewInodeAtTheOriginalAddressAfterProcessDeath"before rename"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itMovesTheSealedInodeWhileAnOldReaderKeepsItsOwnBytes"new bytes"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itMovesTheSealedInodeWhileAnOldReaderKeepsItsOwnBytes"same bytes"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itNeverRecoversCleanupOrPublicationRightsAfterEnteringRename"case"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itNeverRecoversCleanupOrPublicationRightsAfterEnteringRename"delayed destructor without release"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itNeverRecoversCleanupOrPublicationRightsAfterEnteringRename"exception after native call"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itNeverRecoversCleanupOrPublicationRightsAfterEnteringRename"exception before native call"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itNeverRecoversCleanupOrPublicationRightsAfterEnteringRename"false"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itNeverRecoversCleanupOrPublicationRightsAfterEnteringRename"false-warning"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itNeverRecoversCleanupOrPublicationRightsAfterEnteringRename"link"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itNeverRecoversCleanupOrPublicationRightsAfterEnteringRename"mode"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itNeverRecoversCleanupOrPublicationRightsAfterEnteringRename"original inode moved back to scratch"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itNeverRecoversCleanupOrPublicationRightsAfterEnteringRename"parent-mode"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itNeverRecoversCleanupOrPublicationRightsAfterEnteringRename"reenter-abandon"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itNeverRecoversCleanupOrPublicationRightsAfterEnteringRename"reenter-discard"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itNeverRecoversCleanupOrPublicationRightsAfterEnteringRename"size"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itNeverRecoversCleanupOrPublicationRightsAfterEnteringRename"swap"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itNeverRecoversCleanupOrPublicationRightsAfterEnteringRename"warning"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itRejectsAnInheritedStageWithoutDisturbingTheOwner
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itRejectsAnInvalidBindingBeforeTheGuardAndSpendsBothRights"absent"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itRejectsAnInvalidBindingBeforeTheGuardAndSpendsBothRights"cross-directory"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itRejectsAnInvalidBindingBeforeTheGuardAndSpendsBothRights"lexical"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itRejectsAnInvalidBindingBeforeTheGuardAndSpendsBothRights"parent"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itRejectsAnInvalidBindingBeforeTheGuardAndSpendsBothRights"parent-mode"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itRejectsAnInvalidBindingBeforeTheGuardAndSpendsBothRights"removed"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itRejectsAnInvalidBindingBeforeTheGuardAndSpendsBothRights"replaced"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itRejectsAnInvalidBindingBeforeTheGuardAndSpendsBothRights"same-inode"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itRejectsAnInvalidBindingBeforeTheGuardAndSpendsBothRights"same-name"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itRejectsAnInvalidBindingBeforeTheGuardAndSpendsBothRights"source-case"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itRejectsAnInvalidBindingBeforeTheGuardAndSpendsBothRights"source-link"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itRejectsAnInvalidBindingBeforeTheGuardAndSpendsBothRights"source-mode"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itRejectsAnInvalidBindingBeforeTheGuardAndSpendsBothRights"source-replaced"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itRejectsAnInvalidBindingBeforeTheGuardAndSpendsBothRights"source-size"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itRejectsAnInvalidBindingBeforeTheGuardAndSpendsBothRights"symlink"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itRejectsAnInvalidBindingBeforeTheGuardAndSpendsBothRights"target-case"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itRejectsAnInvalidBindingBeforeTheGuardAndSpendsBothRights"target-link"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itRejectsAnInvalidBindingBeforeTheGuardAndSpendsBothRights"target-mode"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itRejectsAnInvalidBindingBeforeTheGuardAndSpendsBothRights"temporary"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itRejectsAnInvalidBindingBeforeTheGuardAndSpendsBothRights"temporary-case"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itRequiresASealedLiveReservationAndSharesTheAttemptWithExclusivePublication
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itSpendsTheAttemptOnCancellationButRetainsVerifiedSourceCleanup
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itAbandonsOnceEvenWhenTheExceptionRetainsTheOwnerBeyondFinally
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itAllowsOnlyOneExclusiveCreatorAndDeniesAnInheritedReservation
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itCanDiscardAfterCancellationWithoutRetryingTheLink

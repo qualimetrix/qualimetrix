@@ -166,7 +166,7 @@ src/Core/FileTarget/PrivateGroup/ProcessOwner.php	Qualimetrix\Core\FileTarget\Pr
 src/Core/FileTarget/Publication/FileReplacement.php	Qualimetrix\Core\FileTarget\Publication\FileReplacement	Core.FileTarget	"request scratch or mutable internal value"	-	sealed,size,state	prepareTemporary,setMode
 src/Core/FileTarget/Publication/HeldLock.php	Qualimetrix\Core\FileTarget\Publication\HeldLock	Core.FileTarget	"request scratch or mutable internal value"	-	attempted,cleanupFailed,handle,held,pending,released	-
 src/Core/FileTarget/Publication/HeldTarget.php	Qualimetrix\Core\FileTarget\Publication\HeldTarget	Core.FileTarget	"request scratch or mutable internal value"	-	created,handle	-
-src/Core/FileTarget/Publication/StagedReplacement.php	Qualimetrix\Core\FileTarget\Publication\StagedReplacement	Core.FileTarget	"request scratch or mutable internal value"	-	linked,released	-
+src/Core/FileTarget/Publication/StagedReplacement.php	Qualimetrix\Core\FileTarget\Publication\StagedReplacement	Core.FileTarget	"request scratch or mutable internal value"	-	linked,released,renameStarted	-
 src/Core/FileTarget/Resolution/PathWalk.php	Qualimetrix\Core\FileTarget\Resolution\PathWalk	Core.FileTarget	"request scratch or mutable internal value"	-	hops,inspection,parts,todo	-
 src/Core/FileTarget/TemporarySibling.php	Qualimetrix\Core\FileTarget\TemporarySibling	Core.FileTarget	"request scratch or mutable internal value"	-	consumed,handle,replacement,reserved	-
 src/Core/Graph/StronglyConnectedComponents.php	Qualimetrix\Core\Graph\StronglyConnectedComponents	Core.Neutral	"request scratch or mutable internal value"	-	active,components,frames,indices,low,stack	collect

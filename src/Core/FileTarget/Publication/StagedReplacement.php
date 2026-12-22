@@ -8,6 +8,7 @@ use Closure;
 use LogicException;
 use Qualimetrix\Core\FileTarget\FileIdentity;
 use Qualimetrix\Core\FileTarget\Resolution\ResolvedTarget;
+use Qualimetrix\Core\FileTarget\TargetKind;
 use Qualimetrix\Core\FileTarget\TemporarySibling;
 use Qualimetrix\Core\Path\AbsolutePath;
 
@@ -16,6 +17,7 @@ final class StagedReplacement
 {
     private readonly FileReplacement $replacement;
     private bool $released = false;
+    private bool $renameStarted = false;
     private ?string $linked = null;
 
     private function __construct(private readonly TemporarySibling $temporary)
@@ -66,8 +68,18 @@ final class StagedReplacement
     /** @param Closure(): void $checkCancellation */
     public function publishNew(ResolvedTarget $target, Closure $checkCancellation): void
     {
-        $this->replacement->publishNew($target, $checkCancellation);
+        $this->replacement->publishSealed($target, TargetKind::Absent, $checkCancellation);
         $this->linked = $target->spelling;
+    }
+
+    /** @param Closure(): void $checkCancellation */
+    public function replaceExisting(ResolvedTarget $target, Closure $checkCancellation): void
+    {
+        $this->replacement->publishSealed($target, TargetKind::Regular, function () use ($checkCancellation): void {
+            $checkCancellation();
+            // Even a reported failure cannot restore removal rights at a reused source address.
+            $this->renameStarted = true;
+        });
     }
 
     /** @return 'pending'|'attempting'|'committed' */
@@ -79,7 +91,7 @@ final class StagedReplacement
     public function discard(): void
     {
         $reservation = $this->temporary->reservation;
-        if ($reservation === null || $reservation->pid !== getmypid()) {
+        if ($reservation === null || $reservation->pid !== getmypid() || $this->renameStarted) {
             $this->temporary->discard();
 
             return;

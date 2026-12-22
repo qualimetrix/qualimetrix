@@ -31477,6 +31477,13 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Core\\FileTarget\\ReservedBinding": {
+      "path": "src/Core/FileTarget/ReservedBinding.php",
+      "kind": "class",
+      "owner": "Core.FileTarget",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Core\\FileTarget\\SiblingCreation": {
       "path": "src/Core/FileTarget/SiblingCreation.php",
       "kind": "class",

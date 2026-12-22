@@ -98,7 +98,7 @@ final readonly class SiblingIdentity
     }
 
     /** @return array{?bool, ?string} A failed open cannot establish absence. */
-    public static function listed(string $name): array
+    private static function listed(string $name): array
     {
         return NativeCall::attempt(static function () use ($name): ?bool {
             $directory = opendir(\dirname($name));

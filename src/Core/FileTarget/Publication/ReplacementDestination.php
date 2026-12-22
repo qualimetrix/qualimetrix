@@ -72,6 +72,21 @@ final readonly class ReplacementDestination
         return $path;
     }
 
+    public function validateSealed(TemporarySibling $temporary, TargetKind $required): string
+    {
+        $path = $this->target->spelling;
+        if ($this->target->kind !== $required || $path !== $this->target->path?->value()) {
+            throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $path, 'staged publication requires the expected literal name');
+        }
+        if ($required === TargetKind::Regular) {
+            if ($temporary->reservation === null || TemporarySibling::ownsName(strtolower(basename($path)))) {
+                throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $path, 'replacement requires a reserved source and a permanent destination');
+            }
+        }
+
+        return $this->validate($temporary);
+    }
+
     public function defaultMode(string $path): int
     {
         if ($this->target->kind === TargetKind::Absent) {

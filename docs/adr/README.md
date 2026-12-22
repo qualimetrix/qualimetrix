@@ -219,6 +219,7 @@ What follows from the decision: trade-offs, constraints, and implications.
 - [0167 — Snapshot root handoff](0167-snapshot-root-handoff.md) — admit only a complete generation under both permanent locks.
 - [0168 — Reserved staging](0168-reserved-staging.md) — open an exact private address and prevent implicit removal after ownership ends.
 - [0169 — Publication lease](0169-publication-lease.md) — retain the writer barrier across catalog intervals and terminal cleanup.
+- [0170 — Reserved replacement](0170-reserved-replacement.md) — replace a judged private file without restoring cleanup rights after rename.
 
 ## Superseded history
 
