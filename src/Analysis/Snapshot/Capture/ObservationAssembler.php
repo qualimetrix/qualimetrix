@@ -30,13 +30,18 @@ final readonly class ObservationAssembler implements ObservationAssemblerInterfa
             || !$install->matches($request->spelling, $run->policy)
             || !$run->isCurrent()
         ) {
-            return $install->limitExceeded() ? CaptureRefusal::InstallationLimit : CaptureRefusal::Binding;
+            return self::refusal($install, CaptureRefusal::Binding);
         }
         try {
             return $this->capture($run, $scope, $request, $install);
         } catch (ExternalAnswerUnavailable) {
-            return $install->limitExceeded() ? CaptureRefusal::InstallationLimit : CaptureRefusal::Installation;
+            return self::refusal($install, CaptureRefusal::Installation);
         }
+    }
+
+    private static function refusal(InstallSessionInterface $install, CaptureRefusal $reason): CaptureRefusal
+    {
+        return $install->limitExceeded() ? CaptureRefusal::InstallationLimit : $reason;
     }
 
     private function capture(
@@ -51,9 +56,13 @@ final readonly class ObservationAssembler implements ObservationAssemblerInterfa
         if ($reference === null) {
             return CaptureRefusal::Assignments;
         }
-        $proof = $install->seal($run->input->lookups, $run->roster->retries);
+        $lookups = $run->graphLookups();
+        if ($lookups === null) {
+            return CaptureRefusal::Replay;
+        }
+        $proof = $install->seal($lookups, $run->roster->retries);
         if ($proof === null) {
-            return $install->limitExceeded() ? CaptureRefusal::InstallationLimit : CaptureRefusal::Installation;
+            return self::refusal($install, CaptureRefusal::Installation);
         }
         $closed = new ClosedInstall($proof);
         $graph = GraphObservation::capture($run->input, $closed, $request->maxEntries, $request->maxBytes);

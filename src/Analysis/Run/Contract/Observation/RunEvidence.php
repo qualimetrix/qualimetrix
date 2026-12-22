@@ -25,6 +25,12 @@ final readonly class RunEvidence
         public array $assignment,
     ) {}
 
+    /** @return list<array{string, ?string}>|null Ordered spelling answers while the binding is current. */
+    public function graphLookups(): ?array
+    {
+        return $this->isCurrent() ? $this->input->lookups : null;
+    }
+
     public function isCurrent(): bool
     {
         return $this->policy->isCurrentBinding($this->assignment['binding']);

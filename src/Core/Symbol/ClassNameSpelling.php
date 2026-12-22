@@ -7,7 +7,7 @@ namespace Qualimetrix\Core\Symbol;
 use InvalidArgumentException;
 
 /**
- * @qmx-threshold coupling.class-rank 5.11 -- Graph admission and replay use the same ASCII folding as canonicalization. Keep increases in the shared primitive's transitive rank visible.
+ * @qmx-threshold coupling.class-rank 5.077503 -- Graph admission and replay use the same ASCII folding as canonicalization. Keep increases in the shared primitive's transitive rank visible.
  */
 final class ClassNameSpelling
 {

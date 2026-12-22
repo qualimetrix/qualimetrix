@@ -98,9 +98,9 @@ final class ManifestAdmissionTest extends TestCase
     }
 
     #[Test]
-    #[TestWith([83])]
-    #[TestWith([84])]
-    #[TestWith([85])]
+    #[TestWith([88])]
+    #[TestWith([89])]
+    #[TestWith([90])]
     public function itKeepsTheInheritedManifestIndexSeparateAndReservesTheColdCacheWrite(int $entries): void
     {
         $root = sys_get_temp_dir() . '/qmx_manifest_' . bin2hex(random_bytes(8));
@@ -115,17 +115,17 @@ final class ManifestAdmissionTest extends TestCase
             $budget = self::budget($entries, 1000000);
             $cold = $live->isolated(new InstallInputs(new InstallProof($budget), true));
             self::assertSame($known, $cold->read($parent));
-            // 16 input slots, 64 decoder slots for {}, four proof slots, then one cache slot.
+            // 21 input slots including the path index, 64 decoder slots for {}, four proof slots, then one cache slot.
             try {
                 $cold->read($nested);
-                self::assertSame(85, $entries);
+                self::assertSame(90, $entries);
             } catch (DeclarationObservationUnavailable) {
-                self::assertLessThan(85, $entries);
+                self::assertLessThan(90, $entries);
                 self::assertTrue($budget->limitExceeded);
             }
             $snapshots = new ReflectionProperty($live, 'snapshots');
             self::assertCount(1, $snapshots->getValue($live));
-            self::assertCount($entries === 85 ? 1 : 0, $snapshots->getValue($cold));
+            self::assertCount($entries === 90 ? 1 : 0, $snapshots->getValue($cold));
             file_put_contents($root . '/nested/composer.json', '{"name":"changed"}');
             self::assertSame('changed', $live->read($nested)->name);
         } finally {
@@ -176,9 +176,9 @@ final class ManifestAdmissionTest extends TestCase
             $lookup->pointAt([$root]);
             $vendor = $root . '/vendor';
             self::assertSame($vendor, $lookup->existingPath($vendor));
-            // Warm directory index: 12 + two per segment, three for missing
-            // installed.json, 15 for the file and four for its two AST items.
-            $budget = self::budget(34 + 2 * substr_count($vendor, '/') + $remaining, 1000000);
+            // Warm directory index: 12 + two per segment, eight for missing
+            // installed.json, 20 for the file and four for its two AST items.
+            $budget = self::budget(44 + 2 * substr_count($vendor, '/') + $remaining, 1000000);
             $inputs = new InstallInputs(new InstallProof($budget), true);
             $map = new AutoloadMappings(new GeneratedClassmap(), new NullLogger());
             try {

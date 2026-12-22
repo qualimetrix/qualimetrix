@@ -754,6 +754,8 @@ retain their original retirement semantics. `RosterCapture` checks terminal
 coverage and joins exact graph declarations to measured sites in both
 directions. `RosterCapture::forTransfer()` pairs those sites with the live
 graph only while `RunEvidence::isCurrent()` confirms the accepted binding.
+`RunEvidence::graphLookups()` passes the ordered spelling questions and
+answers to installation sealing without exposing graph internals to the assembler.
 The transfer also requires the identical published scope judgement.
 Compact selection winners keep a link bit per discovery index.
 The observed pipeline passes its spelling journal limits into the initial

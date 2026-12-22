@@ -37,21 +37,21 @@ final class RuntimeConfigurator
 
     public function observeNextConfiguration(InputInterface $input, int $entries, int $bytes): ObservedConfiguration
     {
-        $this->observer()?->invalidate();
+        $this->observation()?->invalidate();
         $target = new ObservedConfiguration($input, $entries, $bytes);
         $this->observation = WeakReference::create($target);
 
         return $target;
     }
 
-    private function observer(): ?ObservedConfiguration
+    public function observation(): ?ObservedConfiguration
     {
         return $this->observation?->get();
     }
 
     public function resetRunState(): void
     {
-        $this->observer()?->reset();
+        $this->observation()?->reset();
         $this->cacheLifecycle->reset();
         $this->parallelConfigurationStore->reset();
         $this->analysisRuntimeConfigurator->resetRunState();
@@ -67,7 +67,7 @@ final class RuntimeConfigurator
         ?AnalysisPreflightProfile $profile = null,
     ): void {
         $profile ??= AnalysisPreflightProfile::analysis();
-        $this->projectSourceConfigurator->configure($run->runConfiguration->projectRoot, $run->runConfiguration->paths);
+        $this->projectSourceConfigurator->configure($run->runConfiguration, $this->observation());
 
         // Pure preflight: no store or external-effect mutation is allowed
         // until every owner has accepted its immutable value.
@@ -89,7 +89,7 @@ final class RuntimeConfigurator
         // These are fallible process/output effects. Failure aborts before
         // analysis; committed stores are reset at the next invocation entry.
         $this->effects->apply($runtimeLimits, $prepared?->architecturePolicy->warnings() ?? [], $input, $output);
-        $this->observer()?->bind($document, $run->runConfiguration, $input, $prepared?->architecturePolicy);
+        $this->observation()?->bind($document, $run->runConfiguration, $input, $prepared?->architecturePolicy);
     }
 
     private function captureExcludedFindings(ConfigurationDocument $document, InputInterface $input, AnalysisPreflightProfile $profile): void

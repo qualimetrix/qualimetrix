@@ -22,7 +22,7 @@ final class InstallProof
     /** @var array<string, array{string, ?string}> */
     private array $vendors = [];
 
-    /** @var array<string, int> Largest metadata length charged for each path, including negative observations. */
+    /** @var array<string, MetadataPath> */
     private array $observed = [];
 
     /** @var array<string, list<int>> */
@@ -36,11 +36,9 @@ final class InstallProof
     }
 
     /** @param list<string> $paths */
-    public function bind(object $anchor, string $project, array $paths, LocatedComposerRoots $located): void
+    public function bind(object $anchor, string $canonical, string $project, array $paths, LocatedComposerRoots $located): void
     {
-        $canonical = realpath($project);
-        $manifest = rtrim($canonical === false ? $project : $canonical, '/') . '/composer.json';
-        if ($this->anchor !== null || !isset($this->observed[$manifest])) {
+        if ($this->anchor !== null || !$this->budget->valid) {
             $this->discard();
 
             return;
@@ -48,8 +46,8 @@ final class InstallProof
         $this->anchor = $anchor;
         $this->record('project', [$project, $paths]);
         $this->record('roots', $located->roots);
-        if ($this->budget->reserve(1 + \count($located->roots), 0)) {
-            $this->roots = [$canonical === false ? $project : $canonical, ...$located->roots];
+        if ($this->budget->reserve(1 + \count($located->roots), \strlen($canonical))) {
+            $this->roots = [$canonical, ...$located->roots];
         }
         foreach ($located->omissions as $omission) {
             $this->record('omissions', (array) $omission);
@@ -57,24 +55,57 @@ final class InstallProof
         }
     }
 
-    public function observed(string $path): void
+    public function projectKey(): ?string
     {
-        if ($this->budget->reserve(1, \strlen($path))) {
-            $this->observed[$path] ??= 0;
+        return $this->roots[0] ?? null;
+    }
+
+    public function missing(string $path): void
+    {
+        $this->observed($path, MetadataPresence::Missing);
+        $this->record('missing', [$path]);
+    }
+
+    public function unreadable(string $path): void
+    {
+        $this->complete = false;
+        $this->observed($path, MetadataPresence::Read);
+        $this->record('files', [$path, null, null]);
+    }
+
+    public function observed(string $path, MetadataPresence $presence): void
+    {
+        if (!isset($this->observed[$path])) {
+            // Index entry and all five fields, including the later fingerprint slots.
+            if (!$this->budget->reserve(6, \strlen($path))) {
+                $this->discard();
+
+                return;
+            }
+            $this->observed[$path] = new MetadataPath($presence);
+        } elseif (!$this->observed[$path]->agreesOnPresence($presence)) {
+            $this->complete = false;
         }
     }
 
     public function admitMetadata(string $path, int $length): bool
     {
-        $charged = $this->observed[$path] ?? 0;
-        if (!$this->budget->sentinel(max(0, $length - $charged))) {
+        $this->observed($path, MetadataPresence::Read);
+        if (!isset($this->observed[$path]) || !$this->observed[$path]->admit($this->budget, $length)) {
             $this->discard();
 
             return false;
         }
-        $this->observed[$path] = max($charged, $length);
 
         return true;
+    }
+
+    public function fingerprint(string $path, int $length, string $digest): void
+    {
+        if (!isset($this->observed[$path]) || !$this->observed[$path]->agrees($this->budget, $length, $digest)) {
+            $this->complete = false;
+        }
+        $this->record('files', [$path, $length, $digest]);
     }
 
     public function vendor(string $root, string $path, ?string $resolved): void
@@ -115,17 +146,25 @@ final class InstallProof
         foreach ($this->roots as $root) {
             foreach (['composer.json', 'composer.lock'] as $name) {
                 $path = rtrim($root, '/') . '/' . $name;
-                if (!isset($this->observed[$path])) {
+                if ($this->observed[$path]->pending ?? true) {
                     yield [$path, true];
                 }
             }
         }
+        foreach ($this->pendingVendorSentinels() as $sentinel) {
+            yield $sentinel;
+        }
+    }
+
+    /** @return iterable<array{string, bool}> */
+    private function pendingVendorSentinels(): iterable
+    {
         foreach ($this->vendors as [$configured, $resolved]) {
             $directory = rtrim($resolved ?? $configured, '/');
             foreach (['/composer/installed.json', '/composer/autoload_classmap.php'] as $suffix) {
                 $this->budget->require(1, \strlen($directory) + \strlen($suffix));
                 $path = $directory . $suffix;
-                if (!isset($this->observed[$path])) {
+                if ($this->observed[$path]->pending ?? true) {
                     yield [$path, $resolved !== null];
                 }
             }
@@ -141,30 +180,12 @@ final class InstallProof
     /** @param array<mixed> $values */
     public function record(string $kind, array $values): void
     {
-        if (!$this->budget->reserve(1, \strlen($kind)) || !$this->charge($values)) {
+        if (!$this->budget->reserve(1, \strlen($kind)) || !$this->budget->reserveValues($values)) {
             $this->discard();
 
             return;
         }
         $this->facts[$kind][] = $values;
-    }
-
-    /** @param array<mixed> $values */
-    private function charge(array $values): bool
-    {
-        if (!$this->budget->reserve(\count($values), 0)) {
-            return false;
-        }
-        foreach ($values as $value) {
-            if (\is_string($value) && !$this->budget->reserve(0, \strlen($value))) {
-                return false;
-            }
-            if (\is_array($value) && !$this->charge($value)) {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     /** @return array<string, mixed> */

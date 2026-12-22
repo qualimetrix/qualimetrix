@@ -20,6 +20,7 @@ use Qualimetrix\Infrastructure\Console\RunSetup\Observation\ObservedOptions;
 use Qualimetrix\Infrastructure\Console\Snapshot\CaptureInvocation;
 use Qualimetrix\Infrastructure\Console\Snapshot\ScopeBudget;
 use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotAnalysis;
+use Qualimetrix\Reporting\FindingProjection\Contract\GitScopeRequest;
 use Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Input\InputInterface;
@@ -123,6 +124,41 @@ final class ScopeBudgetTest extends TestCase
                 self::assertSame($option !== 'suppress-namespace', $configuration->unavailable());
                 self::assertNull($configuration->identity($run));
                 self::assertTrue($configuration->unavailable());
+            }
+        } finally {
+            $fixture->close();
+        }
+    }
+
+    #[Test]
+    public function itRequiresExactlyOneConfirmationFromTheBoundCheckWithoutGit(): void
+    {
+        $root = AbsolutePath::fromString($this->root);
+        $fixture = PreparedAnalysis::start($root, [$root], ['only_rules' => ['architecture.layer-violation']]);
+        try {
+            $run = $fixture->prepared()->runConfiguration;
+            $input = self::createStub(InputInterface::class);
+            $document = new ConfigurationDocument([], $root);
+            $policy = self::createStub(ResolvedArchitecturePolicyInterface::class);
+            foreach (['missing', 'duplicate', 'foreign input', 'foreign run', 'git', 'second request'] as $case) {
+                $configuration = new ObservedConfiguration($input, 100, 1000);
+                $configuration->reset();
+                $configuration->bind($document, $run, $input, $policy);
+                self::assertNotNull($configuration->identity($run));
+                $confirm = $configuration->requestProjectionConfirmation($case === 'foreign run' ? clone $run : $run);
+                if ($case === 'second request') {
+                    $confirm = $configuration->requestProjectionConfirmation($run);
+                }
+                if ($case !== 'missing') {
+                    $git = $case === 'git' ? new GitScopeRequest('staged', $root, true, []) : null;
+                    $confirm($case === 'foreign input' ? self::createStub(InputInterface::class) : $input, [], [], $git);
+                }
+                if ($case === 'duplicate') {
+                    self::assertNotNull($configuration->identity($run));
+                    $confirm($input, [], [], null);
+                }
+                self::assertNull($configuration->identity($run), $case);
+                self::assertFalse($configuration->unavailable(), $case);
             }
         } finally {
             $fixture->close();

@@ -204,7 +204,15 @@ final class CheckCommand extends Command
             ));
         }
 
-        $resolvedScope = $this->checkScopeResolver->resolve($input, $runConfiguration, $document, $output, $findingExclusions, $outputFormat->value);
+        $resolvedScope = $this->checkScopeResolver->resolve(
+            $input,
+            $runConfiguration,
+            $document,
+            $output,
+            $findingExclusions,
+            $outputFormat->value,
+            $this->runtimeConfigurator->observation()?->requestProjectionConfirmation($runConfiguration),
+        );
         $projectionOptions = $resolvedScope->projectionOptions;
         $this->claimRunTargets($output, $resolved->run->fileReadAs(...));
 

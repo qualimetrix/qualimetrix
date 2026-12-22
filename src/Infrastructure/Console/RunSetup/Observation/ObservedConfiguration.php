@@ -4,14 +4,20 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\RunSetup\Observation;
 
+use Closure;
 use Qualimetrix\Analysis\Configuration\Contract\ConfigurationDocument;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentCaptureInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ResolvedArchitecturePolicyInterface;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
+use Qualimetrix\Reporting\FindingProjection\Contract\GitScopeRequest;
 use Symfony\Component\Console\Input\InputInterface;
 
-/** One reset and one successful configuration of the requested invocation. */
+/**
+ * One reset and one successful configuration of the requested invocation.
+ *
+ * @phpstan-type ProjectionConfirmation Closure(InputInterface, list<string>, list<string>, ?GitScopeRequest): void
+ */
 final class ObservedConfiguration
 {
     private bool $reset = false;
@@ -23,6 +29,7 @@ final class ObservedConfiguration
 
     private bool $unavailable = false;
     private ?bool $literal = null;
+    private ?bool $projectionConfirmed = null;
 
     public function __construct(private readonly InputInterface $input, private readonly int $entries, private readonly int $bytes) {}
 
@@ -63,6 +70,24 @@ final class ObservedConfiguration
         $this->unavailable = $this->options === null;
     }
 
+    /** @return ProjectionConfirmation */
+    public function requestProjectionConfirmation(RunConfiguration $run): Closure
+    {
+        if ($run !== $this->configured || $this->projectionConfirmed !== null) {
+            $this->invalidate();
+        }
+        $this->projectionConfirmed = false;
+
+        return function (InputInterface $input, array $paths, array $namespaces, ?GitScopeRequest $git): void {
+            if ($this->projectionConfirmed !== false || $input !== $this->input || $git !== null || $this->options === null
+                || $paths !== $this->options->suppressions['paths'] || $namespaces !== $this->options->suppressions['namespaces']
+            ) {
+                $this->invalidate();
+            }
+            $this->projectionConfirmed = true;
+        };
+    }
+
     public function matchesPolicy(object $policy): bool
     {
         return $policy instanceof AssignmentCaptureInterface && $this->policy !== null && $policy->usesConfiguration($this->policy);
@@ -74,7 +99,7 @@ final class ObservedConfiguration
         $run = $this->configured;
         $options = $this->options;
         $fingerprint = $this->fingerprint;
-        if ($this->invalid || $fingerprint === null || $options === null || $options->report
+        if ($this->invalid || $this->projectionConfirmed === false || $fingerprint === null || $options === null || $options->report
             || $run === null || !self::sameInputs($effective, $run) || !$this->matchesLiteralFlag($effective, $run, $options)
         ) {
             return null;

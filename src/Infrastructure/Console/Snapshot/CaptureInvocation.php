@@ -48,8 +48,17 @@ final class CaptureInvocation
         $this->started = true;
         try {
             $identity = $this->configuration->identity($run);
+            if ($this->configuration->unavailable()) {
+                return CaptureRefusal::Observation;
+            }
+            if ($this->install->limitExceeded()) {
+                return CaptureRefusal::InstallationLimit;
+            }
             if ($identity === null) {
-                return $this->configuration->unavailable() ? CaptureRefusal::Observation : CaptureRefusal::Configuration;
+                return CaptureRefusal::Configuration;
+            }
+            if (!$this->install->matchesProject($run->projectScope->universe->manifestFacts)) {
+                return CaptureRefusal::Binding;
             }
 
             return $this->observe($run, $requirement, $identity, $this->configuration);

@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Infrastructure\Console\Integration;
 
+use Closure;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestFacts;
+use Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestReaderInterface;
 use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestSnapshotControlInterface;
+use Qualimetrix\Analysis\Run\Configuration\ProjectScopeCoverage;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Movement\MovementRequest;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface;
@@ -17,15 +21,19 @@ use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\CaptureRefusal;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
+use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Infrastructure\Composer\ComposerManifestReader;
 use Qualimetrix\Infrastructure\Console\Application\Application;
 use Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostics;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
+use Qualimetrix\Infrastructure\Console\RunSetup\ProjectSourceConfigurator;
 use Qualimetrix\Infrastructure\Console\Snapshot\CaptureInvocation;
 use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotAnalysis;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Qualimetrix\Subprocess\ChildProcess;
 use Qualimetrix\Tests\Infrastructure\Console\Support\SplitStreamConsoleOutput;
 use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -59,11 +67,26 @@ final class SnapshotCheckTest extends TestCase
             file_put_contents("nested/$name.php", "<?php namespace $name; class Example { function run() { goto end; end: return; } }");
         }
 
+        $this->configure();
+    }
+
+    private function configure(bool $scope = false, bool $namespace = false): ?SwitchableManifestReader
+    {
         $this->diagnostics = ConsoleDiagnostics::fresh();
         $container = (new ContainerFactory())->configure($this->diagnostics);
         $container->getDefinition(SnapshotAnalysis::class)->setPublic(true);
         $container->register(SnapshotCheckAnalyzer::class)->setAutowired(true)->setPublic(true);
         $container->getDefinition(CheckCommand::class)->setArgument('$analyzer', new Reference(SnapshotCheckAnalyzer::class));
+        if ($scope || $namespace) {
+            $container->register(SwitchableManifestReader::class)->setAutowired(true)->setPublic(true);
+            $reader = new Reference(SwitchableManifestReader::class);
+            if ($scope) {
+                $container->getDefinition(ProjectScopeCoverage::class)->setArgument('$composerReader', $reader);
+            }
+            if ($namespace) {
+                $container->getDefinition(ProjectSourceConfigurator::class)->setArgument('$manifestReader', $reader);
+            }
+        }
         $container->compile();
 
         $command = $container->get(CheckCommand::class);
@@ -78,6 +101,39 @@ final class SnapshotCheckTest extends TestCase
         $this->analyzer = $analyzer;
         $this->snapshot = $snapshot;
         $this->manifest = $manifest;
+
+        if (!$scope && !$namespace) {
+            return null;
+        }
+        $switch = $container->get(SwitchableManifestReader::class);
+        self::assertInstanceOf(SwitchableManifestReader::class, $switch);
+
+        return $switch;
+    }
+
+    #[Test]
+    #[TestWith([true, false, CaptureRefusal::Configuration])]
+    #[TestWith([false, true, CaptureRefusal::Configuration])]
+    #[TestWith([true, true, CaptureRefusal::Binding])]
+    public function itRequiresTheIssuersManifestForScopeAndNamespaces(bool $scope, bool $namespace, CaptureRefusal $expected): void
+    {
+        $switch = $this->configure($scope, $namespace);
+        self::assertNotNull($switch);
+        $original = file_get_contents('composer.json');
+        self::assertIsString($original);
+        foreach ([$original, '{"autoload":{"psr-4":{"Other\\\\":"nested/"}}}'] as $contents) {
+            file_put_contents('composer.json', $contents);
+            $switch->foreign = (new ComposerManifestReader())->read(AbsolutePath::fromString($this->root));
+            file_put_contents('composer.json', $original);
+            $ordinary = $this->check();
+            self::assertSame($ordinary, $this->check(1024));
+            self::assertSame($expected, $this->analyzer->outcome);
+            self::assertTrue($this->analyzer->fallback);
+            $switch->foreign = null;
+            $this->check(1024);
+            self::assertInstanceOf(AnalysisObservation::class, $this->analyzer->captured());
+            self::assertFalse($this->analyzer->fallback);
+        }
     }
 
     protected function tearDown(): void
@@ -174,6 +230,38 @@ final class SnapshotCheckTest extends TestCase
         $this->assertControlCapture();
     }
 
+    /** @param list<string> $replacement */
+    #[Test]
+    #[TestWith(['suppress-path', ['exact:nested/Visible.php'], 0])]
+    #[TestWith(['suppress-namespace', ['subtree:Visible', 'subtree:Excluded'], 1])]
+    #[TestWith(['suppress-namespace', [], 3])]
+    #[TestWith(['suppress-namespace', ['subtree:Excluded', 'subtree:Hidden'], 1])]
+    #[TestWith(['suppress-namespace', [...self::NAMESPACES, 'subtree:Hidden'], 1])]
+    public function itDeclinesTransientProjectionChangesEvenWhenReversedBeforeAnalysis(string $option, array $replacement, int $visible): void
+    {
+        $change = [$option, $replacement];
+        $ordinary = $this->check(change: $change);
+        self::assertCount($visible, $ordinary['violations']);
+        self::assertSame($ordinary, $this->check(1024, change: $change));
+        self::assertSame(CaptureRefusal::Configuration, $this->analyzer->outcome);
+        self::assertTrue($this->analyzer->fallback);
+        $this->check(1024);
+        self::assertInstanceOf(AnalysisObservation::class, $this->analyzer->captured());
+        self::assertFalse($this->analyzer->fallback);
+    }
+
+    #[Test]
+    public function itConfirmsRepeatedProjectionSpellingsWithoutDeduplication(): void
+    {
+        $paths = ['exact:nested/Hidden.php', 'exact:nested/Hidden.php'];
+        $namespaces = [...self::NAMESPACES, 'subtree:Hidden'];
+        $options = ['--suppress-path' => $paths, '--suppress-namespace' => $namespaces];
+        self::assertSame($this->check(options: $options), $this->check(1024, options: $options));
+        $capture = $this->analyzer->outcome;
+        self::assertInstanceOf(AnalysisObservation::class, $capture);
+        self::assertSame(['paths' => $paths, 'namespaces' => $namespaces], $capture->scope->suppressions);
+    }
+
     private function useIsolatedVendor(): void
     {
         // Avoid charging every sibling of the host's temporary directory during vendor lookup.
@@ -257,10 +345,11 @@ final class SnapshotCheckTest extends TestCase
 
     /**
      * @param array<string, list<string>> $options
+     * @param array{string, list<string>}|null $change
      *
      * @return array{exit: int, stderr: string, stdout: string, violations: array<mixed>}
      */
-    private function check(?int $fileLimit = null, bool $git = false, int $entries = 100_000, int $bytes = 10_000_000, array $options = []): array
+    private function check(?int $fileLimit = null, bool $git = false, int $entries = 100_000, int $bytes = 10_000_000, array $options = [], ?array $change = null): array
     {
         $input = new ArrayInput([
             'paths' => ['nested'],
@@ -273,6 +362,30 @@ final class SnapshotCheckTest extends TestCase
             ...$options,
         ]);
         $output = new SplitStreamConsoleOutput(stderrDecorated: false, verbosity: SplitStreamConsoleOutput::VERBOSITY_VERY_VERBOSE);
+        $diagnostics = null;
+        if ($change !== null) {
+            [$option, $replacement] = $change;
+            $diagnostics = new class ($input, $option, $replacement) extends BufferedOutput {
+                /** @param list<string> $replacement */
+                public function __construct(private ArrayInput $input, private string $option, private array $replacement)
+                {
+                    parent::__construct(self::VERBOSITY_VERY_VERBOSE);
+                }
+
+                protected function doWrite(string $message, bool $newline): void
+                {
+                    if (str_contains($message, 'Configuration loaded from:')) {
+                        $this->input->setOption($this->option, $this->replacement);
+                    }
+                    parent::doWrite($message, $newline);
+                }
+            };
+            $output->setErrorOutput($diagnostics);
+            $this->analyzer->beforeAnalysis = static function () use ($input, $option, $replacement): void {
+                self::assertSame($replacement, $input->getOption($option));
+                $input->setOption($option, $option === 'suppress-path' ? [] : self::NAMESPACES);
+            };
+        }
         $this->manifest->beginInvocation();
         $invocation = null;
         if ($fileLimit !== null) {
@@ -287,11 +400,12 @@ final class SnapshotCheckTest extends TestCase
         } finally {
             $invocation?->close();
             $this->analyzer->invocation = null;
+            $this->analyzer->beforeAnalysis = null;
         }
         $stderr = preg_replace(
             ['/^\\[\\d{2}:\\d{2}:\\d{2}\\] /m', '/("(?:total_)?duration":")[0-9.]+s"/'],
             ['', '$1<elapsed>"'],
-            $output->errorOutputContent(),
+            $diagnostics?->fetch() ?? $output->errorOutputContent(),
         );
         self::assertNotNull($stderr);
         self::assertLessThan(3, $exit, $stderr);
@@ -320,8 +434,22 @@ final class SnapshotCheckTest extends TestCase
     }
 }
 
+final class SwitchableManifestReader implements ComposerManifestReaderInterface
+{
+    public ?ComposerManifestFacts $foreign = null;
+
+    public function __construct(private readonly ComposerManifestReaderInterface $current) {}
+
+    public function read(AbsolutePath $root): ComposerManifestFacts
+    {
+        return $this->foreign ?? $this->current->read($root);
+    }
+}
+
 final class SnapshotCheckAnalyzer implements AnalysisPipelineInterface
 {
+    /** @var (Closure(): void)|null */
+    public ?Closure $beforeAnalysis = null;
     public int $calls = 0;
     public ?CaptureInvocation $invocation = null;
     public AnalysisObservation|CaptureRefusal|null $outcome = null;
@@ -341,6 +469,7 @@ final class SnapshotCheckAnalyzer implements AnalysisPipelineInterface
         ?MovementRequest $movement = null,
     ): AnalysisResult {
         ++$this->calls;
+        $this->beforeAnalysis?->__invoke();
         $this->withoutVersions = $configuration->sourceVersions === [];
         $this->fallback = false;
         if ($this->invocation !== null) {

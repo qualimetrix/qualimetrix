@@ -13738,13 +13738,35 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itSeparatesExactRequestsWhileCheckingSharedSourceBytes
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itSharesExactAnswersIncludingMissesAndParserFailures"head first"
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itSharesExactAnswersIncludingMissesAndParserFailures"previous first"
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itCannotBindFromAnIsolatedReadOfTheProject
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itCapturesBothCustomVendorFilesWithoutDemandOrLiveMapWarmup
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itCapturesConsumedBytesPrecedenceAndOnlyRequiredAnswers
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itChargesAPreviouslyDecodedMapBeforeItsFirstExtraMerge
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itChargesARepeatedMetadataPathOnceButCountsAnotherFileWithTheSameBytes
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itChargesOnlyTheLargestLengthEvenWhenTheFirstFingerprintDisagrees
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itChargesTheMetadataIndexAndJournalBeforeRetention#0
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itChargesTheMetadataIndexAndJournalBeforeRetention#1
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itChargesTheMetadataIndexAndJournalBeforeRetention#2
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itChargesTheSameMetadataBytesWithAndWithoutGraphDemand#0
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itChargesTheSameMetadataBytesWithAndWithoutGraphDemand#1
- - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itDeclinesAnAnchorWithoutAProjectReadOnTheSharedInvocation
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itChecksLocatorPresenceAgainstTheProjectRead#0
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itChecksLocatorPresenceAgainstTheProjectRead#1
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itChecksLocatorPresenceAgainstTheProjectRead#2
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itChecksLocatorPresenceAgainstTheProjectRead#3
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itComparesBothReadsOfASharedVendor#0
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itComparesBothReadsOfASharedVendor#1
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itComparesBothReadsOfASharedVendor#2
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itComparesBothReadsOfASharedVendor#3
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itComparesBothReadsOfASharedVendor#4
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itComparesBothReadsOfASharedVendor#5
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itComparesBothReadsOfASharedVendor#6
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itComparesBothReadsOfASharedVendor#7
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itComparesHashOnlyAndAdditionalReadsWithoutRelyingOnStatChanges#0
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itComparesHashOnlyAndAdditionalReadsWithoutRelyingOnStatChanges#1
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itComparesTheColdClassmapWithTheOrdinaryRead#0
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itComparesTheColdClassmapWithTheOrdinaryRead#1
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itDeclinesAnAnchorWithoutAProjectReadOnTheSharedInvocation#0
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itDeclinesAnAnchorWithoutAProjectReadOnTheSharedInvocation#1
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itDoesNotCreateAnAdditionalParserForAnOversizedFirstQuestion
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itDoesNotLimitTheOrdinaryReadOnPassiveOverflow#0
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itDoesNotLimitTheOrdinaryReadOnPassiveOverflow#1
@@ -13757,6 +13779,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itLeavesNestedDiagnosticsAndLivePlacementsUntouched#0
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itLeavesNestedDiagnosticsAndLivePlacementsUntouched#1
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itNeverProvesAnAbsentVendorFileFromANonregularEntry
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itObservesBothClassmapSectionsOnlyWithinTheCurrentInvocation
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itRecordsMissingVendorFilesAndUsesEachLocatedRootsManifestInIsolation
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itRefusesAColdFileRemovedAfterInspectionWithoutLeakingWarnings
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itRefusesOversizeColdSourcesBeforeCallingTheParser
@@ -13766,7 +13789,11 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itRefusesWideNestedManifestsWithoutPublishingIssuesOrWarmingTheReader#2
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itRejectsAReplacedHashOnlyInputEvenWhenItsLengthIsUnchanged
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itReleasesTheAdditionalParserAfterEachReadBeforeSealing
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itRequiresAReadAfterALocatorHit#0
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itRequiresAReadAfterALocatorHit#1
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itRequiresAnUnconsumedInvocationAndIdenticalReadersEvenWithoutQuestions
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itRequiresTheBoundCanonicalObjectUntilReset#0
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itRequiresTheBoundCanonicalObjectUntilReset#1
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itRetainsTheDigestOfACompletelyReadEmptyFile
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itRevokesFailedAdditionalReadsWithoutReplacingTheLiveParser#0
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itRevokesFailedAdditionalReadsWithoutReplacingTheLiveParser#1
@@ -14852,8 +14879,15 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itChargesTheBytesOfEachRetainedPrefix
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itDeclinesAnEffectiveRunMissingTheLiteralNamespaceFlagBeforeAnalysis
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itDefersNamespaceRefusalUntilIdentityAndDeclinesInvalidEmbeddedSpellingAtBind
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itRequiresExactlyOneConfirmationFromTheBoundCheckWithoutGit
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itStopsReadingCliValuesAtTheFirstUnadmittedEntry
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itConfirmsRepeatedProjectionSpellingsWithoutDeduplication
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itDeclinesAnEmptyStagedReportBeforeAnalysisAndKeepsTheOrdinaryReport
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itDeclinesTransientProjectionChangesEvenWhenReversedBeforeAnalysis#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itDeclinesTransientProjectionChangesEvenWhenReversedBeforeAnalysis#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itDeclinesTransientProjectionChangesEvenWhenReversedBeforeAnalysis#2
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itDeclinesTransientProjectionChangesEvenWhenReversedBeforeAnalysis#3
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itDeclinesTransientProjectionChangesEvenWhenReversedBeforeAnalysis#4
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itFallsBackOnceWhenOnlyCliSpellingsExceedTheAllowance
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itFallsBackOnceWhenOnlyTheDocumentExceedsTheAllowance
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itKeepsAdditionalManifestReadsOutOfCheckEvenWithATinyParserLimit
@@ -14864,6 +14898,9 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itLeavesTheFirstRefusalAndVerboseDiagnosticsToCheck#4
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itPrefersMissingFingerprintToSimultaneousInstallationOverflow
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itPreservesEarlyInstallationOverflowWithAnAdmittedDocument
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itRequiresTheIssuersManifestForScopeAndNamespaces#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itRequiresTheIssuersManifestForScopeAndNamespaces#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itRequiresTheIssuersManifestForScopeAndNamespaces#2
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itReturnsTheCompletedAnalysisWhenSealingExhaustsTheMetadataAllowance
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ApplicationTest::itAppendsTheDocumentationPointerToGetHelp
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ApplicationTest::itAppendsTheDocumentationPointerToTheListCommandsOwnHelp

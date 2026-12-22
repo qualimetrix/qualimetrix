@@ -58,6 +58,24 @@ final class InstallBudget
         return true;
     }
 
+    /** @param array<mixed> $values */
+    public function reserveValues(array $values): bool
+    {
+        if (!$this->reserve(\count($values), 0)) {
+            return false;
+        }
+        foreach ($values as $value) {
+            if (\is_string($value) && !$this->reserve(0, \strlen($value))) {
+                return false;
+            }
+            if (\is_array($value) && !$this->reserveValues($value)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public function require(int $entries, int $bytes): void
     {
         if (!$this->reserve($entries, $bytes)) {

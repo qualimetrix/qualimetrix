@@ -398,7 +398,21 @@ an observation or refusal. Only the standalone case allows a caller to run
 ordinary analysis after closing the session. The integration test exercises
 that fallback; production `check` has no observation adapter enabled.
 
+`ComposerManifestReader` must have completed a project read before the map
+searches for roots. A cached absence counts. `InstallSession::matchesProject()`
+compares the measured object to the active reader's canonical snapshot by
+identity, without opening the manifest again. Locator probes, isolated reads
+and previous invocations cannot supply it.
+
 `Composer/Observation` records install metadata, placement and exact answers.
+`MetadataPresence` distinguishes locator hits, missing files and reads.
+`MetadataPath` compares presence, length and digest across ordinary, isolated
+and hash-only observations of the same path. A locator hit still requires a
+read or sentinel. A missing file differs from an empty file. Contradictions
+prevent reuse while allowing historical observation. The index and first
+digest share the evidence allowance; the distinct metadata allowance charges
+only increases in the maximum length at each path. Future reuse must still
+check an absence that had no subsequent probe.
 Sealing checks installed package metadata and the generated classmap at
 each resolved vendor directory even when no placement question was asked.
 Extra reads use isolated lookup state and separate diagnostics. A missing
@@ -411,6 +425,8 @@ additional parser inputs use the per-file parser cap and memory headroom.
 `ManifestAdmission` bounds additional projections before the project decoder
 builds accepted mappings and issue lists. It separately charges the combined
 PSR-4 map, including when a root's decoded sections were already cached.
+`ClassmapExpansion` uses the current reader's inputs for each section.
+It preserves unmatched paths and refuses additional glob expansion.
 Additional declaration reads use a separate parser so the shared reader
 does not retain tokens from an observation after the read ends.
 

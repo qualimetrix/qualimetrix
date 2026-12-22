@@ -14,6 +14,10 @@ required from Composer. No command or persistence format is registered.
 ## Detached observation
 
 `Capture/ObservationAssembler` consumes Run's live evidence synchronously.
+Before collection, `InstallSessionInterface::matchesProject()` checks the
+identity of ProjectManifest's measured facts against the issuing reader.
+The namespace source must have received that same object, even for an
+absent manifest. A locator probe cannot establish this identity.
 It checks the measured judgement, policy generation and installation binding,
 then asks Architecture for an independent assignment against the recorded
 installation. Sealing keeps only the answers required by graph spelling and
@@ -38,7 +42,9 @@ work for an accepted attempt. They bound the recorded work, not PHP heap
 or ordinary analysis. Retries can repeat attempt-local work. Installation,
 CLI spelling and discovery counters span attempts. Architecture separately
 limits its process cache to 1,024 slots of 4,096 string bytes each.
-Activation must measure the combined cost before choosing defaults.
+Physical path reservations scale with `PHP_MAXPATHLEN` (1,024 on the
+development macOS build and 4,096 on Linux). Activation must measure the
+combined cost on both platforms before choosing defaults.
 
 `AnalysisObservation` holds the scope, physical roster and declaration sites,
 original graph inputs, detached assignments and private replay evidence.

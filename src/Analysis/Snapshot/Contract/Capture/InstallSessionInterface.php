@@ -15,6 +15,9 @@ interface InstallSessionInterface
     /** Latched across closure, independently of a missing or superseded binding. */
     public function limitExceeded(): bool;
 
+    /** Compare only the identity of the measured manifest against this invocation's snapshot. */
+    public function matchesProject(object $manifest): bool;
+
     public function attempts(): DeclarationAttemptsInterface;
 
     public function matches(ExternalClassSpellingInterface $spelling, LayerPolicyPreparationInterface $policy): bool;

@@ -288,12 +288,22 @@ completion. The committed ComputedMetrics catalog intentionally has no reset.
 The optional `SnapshotAnalysis` adapter observes one configured run. At bind,
 `ObservedConfiguration` requests a bounded document fingerprint, then
 `ObservedOptions` uses an independent allowance for repeated CLI suppression
-spellings in order.
+spellings in order. Only an observed `CheckCommand` requests confirmation
+for its configured run. After successful projection preflight,
+`FindingProjectionOptionsResolver` passes the input, both lists used for
+decoding and Git scope presence to that invocation's callback. A missing,
+duplicate or foreign confirmation, a change in spelling, order or multiplicity,
+or a Git scope refuses capture before analysis. Direct `AnalysisPreflight`
+does not request confirmation.
 Only ordinary preflight reports invalid input. The first identity check after
 preflight derives the literal namespace flag; subsequent checks reuse that
 flag and compare it with the effective run. A missing digest or exhausted
 CLI allowance yields `Observation` before checking installation limits.
-A different configuration or Git report yields `Configuration`. Run owns
+A different configuration or Git report yields `Configuration`. This
+includes a mismatch between the manifest passed to namespace binding by
+`ProjectSourceConfigurator` and the one measured by the resolved run.
+`CaptureInvocation` then requires the issuer to recognize that exact object
+before requesting attempts. A foreign object yields `Binding`. Run owns
 measured scope admission. `ScopeBudget` charges the digest and each exclusion
 before constructing its display string. The
 [session lifecycle](../README.md#composer-declaration-observations) permits

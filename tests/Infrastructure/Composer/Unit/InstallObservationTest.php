@@ -29,6 +29,7 @@ use Qualimetrix\Infrastructure\Composer\Observation\InstallInputs;
 use Qualimetrix\Infrastructure\Composer\Observation\InstallObservation;
 use Qualimetrix\Infrastructure\Composer\Observation\InstallProof;
 use RuntimeException;
+use stdClass;
 use Symfony\Component\Filesystem\Filesystem;
 use WeakReference;
 
@@ -205,6 +206,128 @@ final class InstallObservationTest extends TestCase
         self::assertFalse($budget->limitExceeded);
         self::assertSame($bytes, $inputs->metadata($second));
         self::assertTrue($budget->limitExceeded);
+    }
+
+    #[Test]
+    #[TestWith([null, '[]'])]
+    #[TestWith(['[]', null])]
+    #[TestWith([null, ''])]
+    #[TestWith(['', null])]
+    #[TestWith(['[]', '[]'])]
+    #[TestWith(['[]', '{}'])]
+    #[TestWith(['{}', '[]'])]
+    #[TestWith(['[]', '[ ]'])]
+    public function itComparesBothReadsOfASharedVendor(?string $before, ?string $after): void
+    {
+        $vendor = $this->root . '/deps';
+        mkdir($vendor . '/composer', 0o700, true);
+        $nested = $this->root . '/lib';
+        file_put_contents($nested . '/composer.json', json_encode(['config' => ['vendor-dir' => $vendor]], \JSON_THROW_ON_ERROR));
+        $packages = $vendor . '/composer/installed.json';
+        if ($before !== null) {
+            file_put_contents($packages, $before);
+        }
+        // The classmap warning falls between the two installed.json reads.
+        file_put_contents($vendor . '/composer/autoload_classmap.php', '<?php return [;');
+        $logger = self::createStub(LoggerInterface::class);
+        $calls = 0;
+        $logger->method('warning')->willReturnCallback(static function (string $message) use (&$calls, $packages, $before, $after): void {
+            if (str_contains($message, 'autoload_classmap.php') && ++$calls === 1 && $before !== $after) {
+                $after === null ? unlink($packages) : file_put_contents($packages, $after);
+                clearstatcache(true, $packages);
+            }
+        });
+        $this->map = new ComposerAutoloadMap($this->manifests, logger: $logger);
+        $this->reader = new DeclaredSupertypeReader($this->map);
+        $session = $this->start([$nested]);
+        self::assertSame('Lib\ParentType', $this->reader->supertypesOf('Lib\Base')->parent);
+        $proof = $session->seal([], 0);
+        self::assertNotNull($proof);
+        self::assertSame(2, $calls);
+        $reads = array_filter($proof->metadata['files'], static fn(array $row): bool => $row[0] === $packages);
+        $expected = [];
+        foreach ([$before, $after] as $bytes) {
+            if ($bytes === null) {
+                self::assertContains([$packages], $proof->metadata['missing']);
+            } else {
+                $expected[] = [$packages, \strlen($bytes), hash('sha256', $bytes)];
+            }
+        }
+        self::assertSame($expected, array_values($reads));
+        self::assertSame($before === $after, $proof->reusable);
+        self::assertFalse($session->limitExceeded());
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itComparesHashOnlyAndAdditionalReadsWithoutRelyingOnStatChanges(bool $change): void
+    {
+        $path = $this->root . '/composer.lock';
+        file_put_contents($path, 'old');
+        $session = $this->anchor([]);
+        $inputs = $this->manifests->inputs;
+        self::assertNotNull($inputs);
+        $extra = new InstallInputs($inputs->proof, true);
+        $extra->sentinels();
+        self::assertTrue($inputs->proof->complete);
+        // Feed the second digest directly so inode and timestamp granularity cannot mask the comparison.
+        self::assertTrue($inputs->proof->admitMetadata($path, 3));
+        $inputs->proof->fingerprint($path, 3, hash('sha256', $change ? 'new' : 'old'));
+        self::assertSame(!$change, $inputs->proof->complete);
+        self::assertSame('old', $extra->metadata($path));
+        self::assertSame(!$change, $inputs->proof->complete);
+        $session->abort();
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itComparesTheColdClassmapWithTheOrdinaryRead(bool $change): void
+    {
+        mkdir($this->root . '/deps/composer', 0o700, true);
+        $path = $this->root . '/deps/composer/autoload_classmap.php';
+        $source = '<?php return [];';
+        file_put_contents($path, $source);
+        $session = $this->start();
+        self::assertFalse($session->reference()->supertypesOf('Other')->placed);
+        if ($change) {
+            unlink($path);
+        }
+        self::assertSame('Lib\ParentType', $this->reader->supertypesOf('Lib\Base')->parent);
+        $proof = $session->seal([], 0);
+        self::assertNotNull($proof);
+        self::assertContains([$path, \strlen($source), hash('sha256', $source)], $proof->metadata['files']);
+        self::assertSame(!$change, $proof->reusable);
+    }
+
+    #[Test]
+    public function itChargesOnlyTheLargestLengthEvenWhenTheFirstFingerprintDisagrees(): void
+    {
+        $proof = new InstallProof(new InstallBudget(new InstallLimits(100, 4096, 64)));
+        foreach ([1024, 4096, 512, 4096] as $length) {
+            self::assertTrue($proof->admitMetadata('a', $length));
+            $proof->fingerprint('a', $length, hash('sha256', 'same'));
+        }
+        self::assertFalse($proof->complete);
+        self::assertFalse($proof->budget->limitExceeded);
+        self::assertFalse($proof->admitMetadata('b', 1));
+        self::assertTrue($proof->budget->limitExceeded);
+        self::assertSame([], $proof->facts());
+    }
+
+    #[Test]
+    #[TestWith([10, 135, false])]
+    #[TestWith([9, 135, true])]
+    #[TestWith([10, 134, true])]
+    public function itChargesTheMetadataIndexAndJournalBeforeRetention(int $entries, int $bytes, bool $overflow): void
+    {
+        // Six index slots, four journal slots, two one-byte paths, two SHA-256 digests and "files".
+        $proof = new InstallProof(new InstallBudget(new InstallLimits($entries, $bytes, 64)));
+        self::assertTrue($proof->admitMetadata('a', 0));
+        $proof->fingerprint('a', 0, hash('sha256', ''));
+        self::assertSame($overflow, $proof->budget->limitExceeded);
+        self::assertSame(!$overflow, isset($proof->facts()['files']));
     }
 
     #[Test]
@@ -524,16 +647,124 @@ final class InstallObservationTest extends TestCase
     }
 
     #[Test]
-    public function itDeclinesAnAnchorWithoutAProjectReadOnTheSharedInvocation(): void
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itDeclinesAnAnchorWithoutAProjectReadOnTheSharedInvocation(bool $absent): void
+    {
+        if ($absent) {
+            unlink($this->root . '/composer.json');
+        }
+        $this->manifests->beginInvocation();
+        $session = (new InstallObservation($this->manifests, $this->map, $this->reader))->open($this->limits);
+        self::assertNotNull($session);
+        $foreign = (new ComposerManifestReader())->read(AbsolutePath::fromString($this->root));
+        $this->map->pointAt($this->root, []);
+        self::assertFalse($session->matchesProject($foreign));
+        self::assertFalse($session->attempts()->begin());
+        $session->abort();
+        self::assertFalse($session->limitExceeded());
+    }
+
+    #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function itRequiresTheBoundCanonicalObjectUntilReset(bool $absent): void
+    {
+        if ($absent) {
+            unlink($this->root . '/composer.json');
+        }
+        $alias = $this->root . '/alias';
+        symlink($this->root, $alias);
+        $root = AbsolutePath::fromString($this->root);
+        $this->manifests->beginInvocation();
+        $session = (new InstallObservation($this->manifests, $this->map, $this->reader))->open($this->limits);
+        self::assertNotNull($session);
+        $facts = $this->manifests->read($root);
+        $other = $this->manifests->read(AbsolutePath::fromString($this->root . '/lib'));
+        self::assertFalse($session->matchesProject($facts));
+        $this->map->pointAt($alias, []);
+        self::assertFalse($session->matchesProject(new stdClass()));
+        self::assertFalse($session->matchesProject($other));
+        self::assertFalse($session->matchesProject((new ComposerManifestReader())->read($root)));
+        self::assertTrue($session->matchesProject($facts));
+        self::assertTrue($session->attempts()->begin());
+        $this->manifests->beginInvocation();
+        self::assertFalse($session->matchesProject($facts));
+        $session->abort();
+        $fresh = $this->anchor([]);
+        self::assertFalse($fresh->matchesProject($facts));
+        $current = $this->manifests->read($root);
+        self::assertTrue($fresh->matchesProject($current));
+        $fresh->abort();
+        self::assertFalse($fresh->matchesProject($current));
+    }
+
+    #[Test]
+    public function itCannotBindFromAnIsolatedReadOfTheProject(): void
     {
         $this->manifests->beginInvocation();
         $session = (new InstallObservation($this->manifests, $this->map, $this->reader))->open($this->limits);
         self::assertNotNull($session);
-        (new ComposerManifestReader())->read(AbsolutePath::fromString($this->root));
+        $inputs = $this->manifests->inputs;
+        self::assertNotNull($inputs);
+        $cold = $this->manifests->isolated(new InstallInputs($inputs->proof, true));
+        $facts = $cold->read(AbsolutePath::fromString($this->root));
         $this->map->pointAt($this->root, []);
+        self::assertFalse($session->matchesProject($facts));
         self::assertFalse($session->attempts()->begin());
+        self::assertSame('Lib\ParentType', $this->reader->supertypesOf('Lib\Base')->parent);
         $session->abort();
         self::assertFalse($session->limitExceeded());
+    }
+
+    #[Test]
+    #[TestWith([false, true])]
+    #[TestWith([true, false])]
+    #[TestWith([true, true])]
+    #[TestWith([false, false])]
+    public function itChecksLocatorPresenceAgainstTheProjectRead(bool $before, bool $after): void
+    {
+        $nested = $this->root . '/lib';
+        $manifest = $nested . '/composer.json';
+        if ($before) {
+            file_put_contents($manifest, '{}');
+        }
+        $this->manifests->beginInvocation();
+        $session = (new InstallObservation($this->manifests, $this->map, $this->reader))->open($this->limits);
+        self::assertNotNull($session);
+        $facts = $this->manifests->read(AbsolutePath::fromString($nested));
+        if ($before !== $after) {
+            $after ? file_put_contents($manifest, '{}') : unlink($manifest);
+        }
+        $this->map->pointAt($nested, []);
+        self::assertTrue($session->matchesProject($facts));
+        self::assertTrue($session->attempts()->begin());
+        self::assertTrue($session->matches(new InstalledExternalClassSpelling($this->reader), $this->policy($this->reader)));
+        $proof = $session->seal([], 0);
+        self::assertNotNull($proof);
+        self::assertSame($before === $after, $proof->reusable);
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itRequiresAReadAfterALocatorHit(bool $remove): void
+    {
+        $nested = $this->root . '/lib';
+        $path = $nested . '/composer.json';
+        file_put_contents($path, '{}');
+        $session = $this->start([$nested]);
+        if ($remove) {
+            unlink($path);
+        }
+        $proof = $session->seal([], 0);
+        self::assertNotNull($proof);
+        self::assertSame(!$remove, $proof->reusable);
+        if ($remove) {
+            self::assertContains([$path], $proof->metadata['missing']);
+        } else {
+            self::assertContains([$path, 2, hash('sha256', '{}')], $proof->metadata['files']);
+        }
     }
 
     #[Test]
@@ -573,6 +804,27 @@ final class InstallObservationTest extends TestCase
         self::assertTrue($evidence->reusable);
         self::assertSame(0, $evidence->answers['Lib\Base']->length);
         self::assertSame(hash('sha256', ''), $evidence->answers['Lib\Base']->digest);
+    }
+
+    #[Test]
+    public function itObservesBothClassmapSectionsOnlyWithinTheCurrentInvocation(): void
+    {
+        $root = AbsolutePath::fromString($this->root);
+        file_put_contents($this->root . '/composer.json', '{"autoload":{"classmap":["l*"]},"autoload-dev":{"classmap":["*ib"]}}');
+        self::assertSame(['lib'], $this->manifests->read($root)->productionTargets());
+        $session = $this->start();
+        $inputs = WeakReference::create($this->manifests->inputs ?? self::fail('Missing active inputs.'));
+        $proof = $session->seal([], 0);
+        self::assertNotNull($proof);
+        self::assertFalse($proof->reusable);
+        self::assertSame([
+            [$this->root . '/l*', [$this->root . '/lib']],
+            [$this->root . '/*ib', [$this->root . '/lib']],
+        ], $proof->metadata['globs']);
+        unset($session);
+        self::assertNull($inputs->get());
+        $this->manifests->beginInvocation();
+        self::assertSame(['lib'], $this->manifests->read($root)->developmentTargets());
     }
 
     #[Test]
@@ -671,6 +923,7 @@ final class InstallObservationTest extends TestCase
         $this->limits = new InstallLimits($entries, $bytes, 1);
         $session = $this->anchor([]);
         self::assertFalse($session->attempts()->begin());
+        self::assertFalse($session->matchesProject($this->manifests->read(AbsolutePath::fromString($this->root))));
         self::assertTrue($session->limitExceeded());
         self::assertSame('Lib\ParentType', $this->reader->supertypesOf('Lib\Base')->parent);
         self::assertFalse($session->matches(new InstalledExternalClassSpelling($this->reader), $this->policy($this->reader)));

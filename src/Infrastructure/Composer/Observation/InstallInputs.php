@@ -35,8 +35,8 @@ final readonly class InstallInputs
 
     public function missing(string $path): void
     {
-        $this->proof->observed($path);
-        $this->record('missing', [$path]);
+        $this->proof->missing($path);
+        $this->reserve(0, 0);
         $parent = \dirname($path);
         while (!is_dir($parent) && $parent !== \dirname($parent)) {
             if (is_link($parent) || file_exists($parent)) {
@@ -53,16 +53,12 @@ final readonly class InstallInputs
 
     public function metadata(string $path): string|false
     {
-        $this->proof->observed($path);
         $bytes = $this->additional ? $this->bounded($path, true) : $this->read($path);
-        if (!$this->additional && $bytes !== false && !$this->proof->admitMetadata($path, \strlen($bytes))) {
-            return $bytes;
+        if ($bytes === false) {
+            $this->proof->unreadable($path);
+        } elseif ($this->additional || $this->proof->admitMetadata($path, \strlen($bytes))) {
+            $this->proof->fingerprint($path, \strlen($bytes), hash('sha256', $bytes));
         }
-        $this->record('files', [
-            $path,
-            $bytes === false ? null : \strlen($bytes),
-            $bytes === false ? null : hash('sha256', $bytes),
-        ]);
         $this->reserve();
 
         return $bytes;
@@ -142,13 +138,12 @@ final readonly class InstallInputs
     private function fingerprint(string $path): void
     {
         $before = $this->inspect($path);
-        $this->proof->observed($path);
         if (!$this->proof->admitMetadata($path, $before['size'])) {
             throw new DeclarationObservationUnavailable();
         }
         $digest = InstallFile::digestExactly($path, $before);
         $this->proof->consumed($path, InstallFile::identity($before));
-        $this->record('files', [$path, $before['size'], $digest]);
+        $this->proof->fingerprint($path, $before['size'], $digest);
         $this->reserve();
     }
 }

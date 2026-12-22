@@ -36,6 +36,13 @@ final readonly class InstallIssuer
         return $spelling->uses($this->reader) && $policy->usesInstall($this->reader);
     }
 
+    public function matchesProject(InstallInputs $inputs, object $manifest): bool
+    {
+        $key = $inputs->proof->projectKey();
+
+        return $key !== null && $this->current($inputs) && $this->manifests->matchesProject($key, $manifest);
+    }
+
     public function release(InstallInputs $inputs): void
     {
         $this->manifests->release($inputs);

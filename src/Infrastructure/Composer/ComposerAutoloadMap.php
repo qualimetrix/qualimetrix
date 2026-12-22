@@ -59,8 +59,16 @@ final class ComposerAutoloadMap implements AnalysedInstallAnchorInterface
     {
         $this->anchor = new stdClass();
         $inputs = $this->inputs();
+        $key = $inputs !== null && $this->manifestReader instanceof ComposerManifestReader
+            ? $this->manifestReader->projectKey($projectRoot) : null;
+        if ($key === null) {
+            $inputs?->proof->discard();
+            $inputs = null;
+        }
         $located = $this->locator->rootsFor($projectRoot, $analysedPaths, $inputs);
-        $inputs?->proof->bind($this->anchor, $projectRoot, $analysedPaths, $located);
+        if ($key !== null) {
+            $inputs?->proof->bind($this->anchor, $key, $projectRoot, $analysedPaths, $located);
+        }
         $this->omissions = $located->omissions;
         $this->mappings = new AutoloadMappings($this->generatedClassmap, $this->logger);
         $this->classPathLookup->pointAt($located->roots);

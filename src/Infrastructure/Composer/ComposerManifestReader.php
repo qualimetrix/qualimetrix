@@ -14,6 +14,7 @@ use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestReadState;
 use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestSnapshotControlInterface;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Composer\Observation\InstallInputs;
+use Qualimetrix\Infrastructure\Composer\Observation\MetadataPresence;
 
 /** Each canonical project root is read once, including absence and failed reads. */
 final class ComposerManifestReader implements ComposerManifestReaderInterface, ManifestSnapshotControlInterface
@@ -62,6 +63,19 @@ final class ComposerManifestReader implements ComposerManifestReaderInterface, M
         $copy->inputs = $inputs;
 
         return $copy;
+    }
+
+    public function projectKey(string $project): ?string
+    {
+        $canonical = realpath($project);
+        $key = $canonical === false ? $project : $canonical;
+
+        return $this->inputs?->additional === false && isset($this->snapshots[$key]) ? $key : null;
+    }
+
+    public function matchesProject(string $key, object $manifest): bool
+    {
+        return ($this->snapshots[$key] ?? null) === $manifest;
     }
 
     public function read(AbsolutePath $root): ComposerManifestFacts
@@ -114,8 +128,8 @@ final class ComposerManifestReader implements ComposerManifestReaderInterface, M
             $facts->state,
             $facts->name,
             $facts->vendorDirectory,
-            $this->expandClassmap($facts->production, $key),
-            $this->expandClassmap($facts->development, $key),
+            ClassmapExpansion::expand($facts->production, $key, $this->inputs),
+            ClassmapExpansion::expand($facts->development, $key, $this->inputs),
             $facts->issues,
         );
     }
@@ -124,7 +138,7 @@ final class ComposerManifestReader implements ComposerManifestReaderInterface, M
     {
         if (!is_file($source)) {
             $this->inputs?->uncertain();
-            $this->inputs?->proof->observed($source);
+            $this->inputs?->proof->observed($source, MetadataPresence::Read);
 
             return false;
         }
@@ -147,58 +161,5 @@ final class ComposerManifestReader implements ComposerManifestReaderInterface, M
         return new ComposerManifestFacts($root, $state, null, 'vendor', new ComposerAutoloadSection([], false), new ComposerAutoloadSection([], false), [
             new ManifestIssue($kind, rtrim($root->value(), '/') . '/composer.json', [], $detail),
         ]);
-    }
-
-    private function expandClassmap(ComposerAutoloadSection $section, string $root): ComposerAutoloadSection
-    {
-        if (!isset($section->mappings['classmap'])) {
-            return $section;
-        }
-
-        $expanded = [];
-        foreach ($section->mappings['classmap'] as $path) {
-            $this->inputs?->reserve(\strlen($path));
-            $matches = $this->classmapMatches($path, $root);
-            if ($matches === []) {
-                $expanded[] = $path;
-                continue;
-            }
-            foreach ($matches as $match) {
-                $expanded[] = $this->relativeMatch($match, $root);
-            }
-        }
-        $mappings = $section->mappings;
-        $mappings['classmap'] = array_values(array_unique($expanded));
-
-        return new ComposerAutoloadSection($mappings, $section->complete);
-    }
-
-    /** @return list<string> */
-    private function classmapMatches(string $path, string $root): array
-    {
-        if (!str_contains($path, '*')) {
-            return [];
-        }
-        if ($this->inputs?->additional === true) {
-            $this->inputs->uncertain();
-        }
-        $absolute = str_starts_with($path, '/') ? $path : $root . '/' . $path;
-        $matches = glob($absolute, \GLOB_ONLYDIR);
-        if ($this->inputs !== null) {
-            // glob() can quietly omit inaccessible directories.
-            $this->inputs->proof->complete = false;
-            $this->inputs->record('globs', [$absolute, $matches]);
-        }
-        if ($matches === false) {
-            return [];
-        }
-        sort($matches);
-
-        return $matches;
-    }
-
-    private function relativeMatch(string $match, string $root): string
-    {
-        return str_starts_with($match, $root . '/') ? substr($match, \strlen($root) + 1) : $match;
     }
 }

@@ -6,6 +6,7 @@ namespace Qualimetrix\Infrastructure\Composer;
 
 use Qualimetrix\Infrastructure\Composer\Contract\ComposerRootOmission;
 use Qualimetrix\Infrastructure\Composer\Observation\InstallInputs;
+use Qualimetrix\Infrastructure\Composer\Observation\MetadataPresence;
 
 /**
  * Which composer projects a run is allowed to read.
@@ -69,10 +70,13 @@ final readonly class InstallLocator
         $last = $directory;
         for ($level = 0; $level < self::MAX_WALK_UP; ++$level) {
             $last = $directory;
-            if (is_file($directory . '/composer.json')) {
+            $manifest = rtrim($directory, '/') . '/composer.json';
+            if (is_file($manifest)) {
+                $inputs?->proof->observed($manifest, MetadataPresence::LocatorHit);
+
                 return $directory;
             }
-            $inputs?->missing($directory . '/composer.json');
+            $inputs?->missing($manifest);
 
             $parent = \dirname($directory);
 

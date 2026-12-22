@@ -35,6 +35,11 @@ final class InstallSession implements InstallSessionInterface
         return $this->inputs->proof->budget->limitExceeded;
     }
 
+    public function matchesProject(object $manifest): bool
+    {
+        return !$this->closed && $this->issuer->matchesProject($this->inputs, $manifest);
+    }
+
     public function attempts(): DeclarationAttemptsInterface
     {
         if ($this->closed || $this->controller !== null) {

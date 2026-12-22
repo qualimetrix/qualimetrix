@@ -324,7 +324,7 @@ Qualimetrix\Analysis\Policy\Inline\Contract\SourceControlExtractorInterface	Anal
 Qualimetrix\Analysis\Policy\Inline\Extraction\SuppressionExtractor	Analysis.Policy.Inline	1	1
 Qualimetrix\Analysis\Policy\Inline\Threshold\RuleValidatorMapFactory	Analysis.Policy.Inline	2	2
 Qualimetrix\Analysis\Policy\Inline\Threshold\ThresholdOverrideExtractor	Analysis.Policy.Inline	3	2
-Qualimetrix\Analysis\ProjectManifest\Contract\ComposerAutoloadSection	Analysis.ProjectManifest	2	1
+Qualimetrix\Analysis\ProjectManifest\Contract\ComposerAutoloadSection	Analysis.ProjectManifest	3	1
 Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestDecoder	Analysis.ProjectManifest	2	2
 Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestFacts	Analysis.ProjectManifest	10	4
 Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestReaderInterface	Analysis.ProjectManifest	11	6
@@ -349,7 +349,7 @@ Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement	Analysis
 Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeReason	Analysis.Run	3	2
 Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeReasonKind	Analysis.Run	1	1
 Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeUniverse	Analysis.Run	1	1
-Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration	Analysis.Run	18	3
+Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration	Analysis.Run	19	3
 Qualimetrix\Analysis\Run\Contract\Configuration\RunConfigurationResolverInterface	Analysis.Run	2	2
 Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisCoverage	Analysis.Run	2	2
 Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailure	Analysis.Run	1	1
@@ -510,7 +510,7 @@ Qualimetrix\Reporting\FindingProjection\Contract\ConfiguredFindingExclusionsReso
 Qualimetrix\Reporting\FindingProjection\Contract\FindingProjectionOptions	Reporting	11	1
 Qualimetrix\Reporting\FindingProjection\Contract\FindingProjectionResult	Reporting	6	1
 Qualimetrix\Reporting\FindingProjection\Contract\GitScopeQueryInterface	Reporting	2	2
-Qualimetrix\Reporting\FindingProjection\Contract\GitScopeRequest	Reporting	3	1
+Qualimetrix\Reporting\FindingProjection\Contract\GitScopeRequest	Reporting	4	2
 Qualimetrix\Reporting\FindingProjection\Contract\GitScopeResult	Reporting	1	1
 Qualimetrix\Reporting\FindingProjection\FindingProjector	Reporting	2	1
 Qualimetrix\Reporting\FindingProjection\SuppressionCompositionBuilder	Reporting	1	1

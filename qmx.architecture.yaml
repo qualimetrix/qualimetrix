@@ -1483,6 +1483,7 @@ architecture:
       patterns:
         - 'Qualimetrix\Infrastructure\Composer\AutoloadMappings'
         - 'Qualimetrix\Infrastructure\Composer\ClassmapEntries'
+        - 'Qualimetrix\Infrastructure\Composer\ClassmapExpansion'
         - 'Qualimetrix\Infrastructure\Composer\ClassmapPath'
         - 'Qualimetrix\Infrastructure\Composer\Comparison\ComparedInstall'
         - 'Qualimetrix\Infrastructure\Composer\Comparison\PreviousSupertypes'
@@ -1519,6 +1520,8 @@ architecture:
         - 'Qualimetrix\Infrastructure\Composer\Observation\InstallProof'
         - 'Qualimetrix\Infrastructure\Composer\Observation\InstallReference'
         - 'Qualimetrix\Infrastructure\Composer\Observation\InstallSession'
+        - 'Qualimetrix\Infrastructure\Composer\Observation\MetadataPath'
+        - 'Qualimetrix\Infrastructure\Composer\Observation\MetadataPresence'
         - 'Qualimetrix\Infrastructure\Composer\Observation\RequiredAnswers'
         - 'Qualimetrix\Infrastructure\Composer\Psr4Directories'
     - name: infrastructure-console
