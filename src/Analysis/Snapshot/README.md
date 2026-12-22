@@ -115,7 +115,8 @@ one scope can precede removal of a lower order from another scope.
 `tests/Analysis/Snapshot/Unit/Retention/` covers all four actions, invalid
 inventories, scope isolation and clock rollback. Admission tests compare
 the selection against an independent model that recounts surviving charges.
-Refusals must leave both removal lists empty. Run
-`vendor/bin/phpunit tests/Analysis/Snapshot/Unit` and `composer selfcheck`
+Refusals must leave both removal lists empty. `tests/Analysis/Snapshot/Integration/` exercises
+capture, worker fallback and release of the accepted generation. Run
+`vendor/bin/phpunit tests/Analysis/Snapshot` and `composer selfcheck`
 to verify behavior, registered test discovery and ownership. Changes must
 preserve pins, input-order independence and idempotence at a fixed time.

@@ -9388,10 +9388,14 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itBoundsLateCompiledAlternativesAcrossReleasedCaptures
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itBoundsRepeatedInheritedSeedsAndInterfaceQueuesBeforeAnyRow#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itBoundsRepeatedInheritedSeedsAndInterfaceQueuesBeforeAnyRow#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesCachedBuildsEvenWhenTheTemplateProducesNoTuple#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesCachedBuildsEvenWhenTheTemplateProducesNoTuple#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesCompiledExposureAndReleasesADeclinedAttempt
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesTheSameInheritedInterfaceForEveryDescendant
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChecksAllFactorsBeforeMultiplication
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itDiscardsTheEntireAttemptOnALatePatternFailure#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itDiscardsTheEntireAttemptOnALatePatternFailure#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itDiscardsTheEntireAttemptOnALatePatternFailure#2
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itDistinguishesZeroViewsFromEmptyExpansion#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itDistinguishesZeroViewsFromEmptyExpansion#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itKeepsOnlyRestartableAnswersAcrossResetAndClosedReplay
@@ -9401,6 +9405,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRejectsDifferentResolvedFactsAndAReplacedGeneration
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itReservesFourFullMissScansBeforeReadingAnyRow#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itReservesFourFullMissScansBeforeReadingAnyRow#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itSharesOneObservedLookupAcrossStaticDecisionsInEveryView
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itAgreesWithLazyInspectionForOrderIndependentSpellingAndShadows#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itAgreesWithLazyInspectionForOrderIndependentSpellingAndShadows#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itInvalidatesCompletionOnRebinding
@@ -11865,6 +11870,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itFitsASmallProjectBelowADeepRootAndRechecksAtHandoff
  - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itIndexesOnlyAdmittedWinnersAndKeepsPolicyAndScope#0
  - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itIndexesOnlyAdmittedWinnersAndKeepsPolicyAndScope#1
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itKeepsNumericDirectoryNamesAsStringsInCoverageOrder
  - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itKeepsProvedParseFailuresAndEmptyFilesBesideThePhysicalSites
  - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itKeepsRawVerdictsBesideTheInstalledWriterJudgement
  - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itKeepsTheRejectedAttemptOutOfDeclarationSites
@@ -12040,6 +12046,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itCountsAutoloadDevTargetsOnlyUnderAPolicyThatIncludesThem
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itCoversTheProjectWhenEveryProductionAutoloadRootIsAnalysed
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itDoesNotCoverTheProjectWhenAnAutoloadRootIsOutsideTheRun
+ - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itFundsEachLexicalComparisonFromTheRemainingReconstructionAllowance
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itJudgesADevOnlyManifestUnderAPolicyThatIncludesIt
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itKeepsAuthoredRootDistinctFromPartialDefaultsWithTheSamePaths
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itKeepsMetadataAndExcludedDevelopmentDamageOutOfTheProductionVerdict
@@ -12054,9 +12061,12 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itNamesTheStateOfARunWhoseManifestWasRead
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itNarrowsTheCapturedUniverseWithoutReadingTheManifestAgain
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itPublishesDeclaredAutoloadTargetsInsteadOfEveryMissingFile
+ - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itRechecksTheOrderedLexicalDefaultsOfTheCapturedManifest
+ - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itRequiresTheWorkingRootWhenNoDefaultTargetsRemainUnderThePolicy
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itStillCoversTheProjectWhenTheExtraSectionAddsNoProductionTarget"a dev classmap is test code, outside the denominator by design"
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itStillCoversTheProjectWhenTheExtraSectionAddsNoProductionTarget"an empty production section declares nothing"
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itStillCoversTheProjectWhenTheExtraSectionAddsNoProductionTarget"exclude-from-classmap removes code rather than declaring it"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itTreatsInvalidLexicalNormalizationDuringReconstructionAsDisagreement
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itWithholdsSubsetJudgementWhenTheManifestDeclaresNoUsableUniverse"a composer.json that does not parse"
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itWithholdsSubsetJudgementWhenTheManifestDeclaresNoUsableUniverse"a manifest with no autoload section"
  - Qualimetrix\Tests\Analysis\Run\Unit\Configuration\ProjectScopeCoverageTest::itWithholdsSubsetJudgementWhenTheManifestDeclaresNoUsableUniverse"no composer.json at all"
@@ -13608,9 +13618,18 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\FileCacheTest::itSweepsAndClearsTheTemporaryNamesCreatedByPublication
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\FileCacheTest::itTreatsDirectoryMetacharactersAsLiteralNamesWhenSweepingAndClearing
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\FileCacheTest::itWritesOnlyVersionedAstEntriesAndTouchesHits
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ColdDeclarationAdmissionTest::itChargesEachOriginalAliasBeforeResolvingShortRelations#0
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ColdDeclarationAdmissionTest::itChargesEachOriginalAliasBeforeResolvingShortRelations#1
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ColdDeclarationAdmissionTest::itChargesEachOriginalAliasBeforeResolvingShortRelations#2
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ColdDeclarationAdmissionTest::itChargesEachOriginalAliasBeforeResolvingShortRelations#3
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ColdDeclarationAdmissionTest::itChargesRepeatedRelationshipOccurrencesBeforeDeduplication#0
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ColdDeclarationAdmissionTest::itChargesRepeatedRelationshipOccurrencesBeforeDeduplication#1
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ColdDeclarationAdmissionTest::itChargesRepeatedRelationshipOccurrencesBeforeDeduplication#2
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ColdDeclarationAdmissionTest::itChargesTheRequestOnceAndEachVisitedNamedDeclaration#0
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ColdDeclarationAdmissionTest::itChargesTheRequestOnceAndEachVisitedNamedDeclaration#1
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ColdDeclarationAdmissionTest::itChargesTheRequestOnceAndEachVisitedNamedDeclaration#2
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ColdDeclarationAdmissionTest::itChargesTheRequestOnceAndEachVisitedNamedDeclaration#3
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ColdDeclarationAdmissionTest::itFoldsALongRequestOnceAcrossBothSearches
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ColdDeclarationAdmissionTest::itKeepsOrdinaryRefusalReasons#0
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ColdDeclarationAdmissionTest::itKeepsOrdinaryRefusalReasons#1
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ColdDeclarationAdmissionTest::itKeepsOrdinaryRefusalReasons#2
@@ -13738,6 +13757,9 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itSeparatesExactRequestsWhileCheckingSharedSourceBytes
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itSharesExactAnswersIncludingMissesAndParserFailures"head first"
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\DeclaredSupertypeReaderTest::itSharesExactAnswersIncludingMissesAndParserFailures"previous first"
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itBoundsColdSearchesForALongClassmapKey#0
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itBoundsColdSearchesForALongClassmapKey#1
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itBoundsColdSearchesForALongClassmapKey#2
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itCannotBindFromAnIsolatedReadOfTheProject
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itCapturesBothCustomVendorFilesWithoutDemandOrLiveMapWarmup
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itCapturesConsumedBytesPrecedenceAndOnlyRequiredAnswers
@@ -14883,6 +14905,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itDefersNamespaceRefusalUntilIdentityAndDeclinesInvalidEmbeddedSpellingAtBind
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itRequiresExactlyOneConfirmationFromTheBoundCheckWithoutGit
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itStopsReadingCliValuesAtTheFirstUnadmittedEntry
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itAcceptsOnlyInferredPathsReproducedByTheMeasuredManifest
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itConfirmsRepeatedProjectionSpellingsWithoutDeduplication
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itDeclinesAnEmptyStagedReportBeforeAnalysisAndKeepsTheOrdinaryReport
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itDeclinesTransientProjectionChangesEvenWhenReversedBeforeAnalysis#0

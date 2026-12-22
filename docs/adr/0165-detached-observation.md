@@ -52,8 +52,8 @@ Both shares remain bounded.
 Run owns the existing Collection distance ceiling (0.547786 after the
 additional reader); DependencyModel and Snapshot own the Evidence and
 Analysis coupling floors (49.5 and 49.4). Recheck these when retiring the
-standalone graph analysis path. Remove each residual once distance is at
-most 0.50 or coupling health is at least 50. The Expansion cohesion and
+standalone graph analysis path. Remove each residual once distance is
+below 0.50 or coupling health is at least 50. The Expansion cohesion and
 Preparation and Run configuration instability residuals no longer apply.
 
 The existing exact ClassRank exception for `ConfigurationRefusal` now covers
