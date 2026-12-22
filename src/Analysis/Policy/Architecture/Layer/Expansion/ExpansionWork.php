@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion;
+
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
+
+/** Admission precedes pattern splitting, capture extraction and substitution. */
+final readonly class ExpansionWork
+{
+    public function __construct(private AssignmentWork $work) {}
+
+    public function template(TemplateLayerDefinition $template, int $classes): void
+    {
+        $this->work->reserve(1 + $classes);
+        $this->work->reserve(\count($template->variables), 1 + $classes);
+        (new MembershipWork($this->work))->criteria($template->membership, 1 + $classes);
+        $this->work->bytes(\strlen($template->nameTemplate));
+        $this->work->reserve(\count($template->exposedPatterns ?? []));
+        foreach ($template->exposedPatterns ?? [] as $pattern) {
+            $this->work->bytes(\strlen($pattern));
+        }
+    }
+
+    public function witness(TemplateLayerDefinition $template, string $fqn): void
+    {
+        $length = \strlen($fqn);
+        foreach ($template->membership->patterns as $pattern) {
+            $this->work->reserve(substr_count($pattern, '{'));
+            $this->work->bytes($length);
+        }
+        foreach ($template->membership->exclude->patterns ?? [] as $pattern) {
+            $this->substitution($pattern, $length);
+        }
+    }
+
+    /** @param array<string,string> $tuple */
+    public function tuple(TemplateLayerDefinition $template, array $tuple): void
+    {
+        $this->work->reserve(1 + \count($tuple), 4);
+        $longest = 0;
+        foreach ($tuple as $name => $value) {
+            $longest = max($longest, \strlen($value));
+            $this->work->bytes(\strlen($name) + \strlen($value) + 2, 2);
+        }
+        $this->substitution($template->nameTemplate, $longest);
+        foreach ([$template->membership->patterns, $template->membership->exclude->patterns ?? [], $template->exposedPatterns ?? []] as $patterns) {
+            $this->work->reserve(\count($patterns));
+            foreach ($patterns as $pattern) {
+                $this->substitution($pattern, $longest);
+            }
+        }
+    }
+
+    private function substitution(string $pattern, int $length): void
+    {
+        $this->work->bytes(\strlen($pattern));
+        $this->work->bytes($length, substr_count($pattern, '{'));
+    }
+}

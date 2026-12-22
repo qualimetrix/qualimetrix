@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
@@ -30,8 +31,9 @@ final class LayerAssignmentProjectionTest extends TestCase
         $contexts = new ClassContextFactory();
         $contexts->bindGraph(AdjacencyGraphBuilder::empty(), $classes);
         $views = new ViewSet([]);
-        $known = LayerAssignmentProjection::inspect($views, $contexts, $classes, SymbolPath::forClass('app', 'known'), true);
-        $unknown = LayerAssignmentProjection::inspect($views, $contexts, $classes, SymbolPath::forClass('App', 'Other'), true);
+        $projection = new LayerAssignmentProjection($views, new ClassSet($classes, $contexts));
+        $known = $projection->inspect(SymbolPath::forClass('app', 'known'), true);
+        $unknown = $projection->inspect(SymbolPath::forClass('App', 'Other'), true);
 
         self::assertSame('App\\Known', $known->declaredSpelling);
         self::assertFalse($known->edgeEndOnly);
@@ -59,7 +61,8 @@ final class LayerAssignmentProjectionTest extends TestCase
         }
 
         $subject = SymbolPath::forClass('app', 'known');
-        $result = LayerAssignmentProjection::inspect(new ViewSet($views), $contexts, $classes, $subject, false);
+        $projection = new LayerAssignmentProjection(new ViewSet($views), new ClassSet($classes, $contexts));
+        $result = $projection->inspect($subject, false);
         self::assertSame(['roles', 'contexts'], array_keys($result->byView));
         self::assertSame('shared', $result->byView['roles']->matches[0]->layerName);
         self::assertSame([], $result->byView['contexts']->matches);

@@ -96,4 +96,61 @@ final readonly class AssignmentReference
 
         return $this->contexts->coversResolved($accepted);
     }
+
+    /** @param array<string,true> $provisional */
+    public function detach(?ViewSet $accepted, array $provisional): ?DetachedAssignments
+    {
+        $work = $this->contexts->work ?? throw new LogicException('Only a bounded reference can be detached.');
+        $names = $this->observedNames();
+        $work->reserve(\count($names), 2);
+        $views = [];
+        foreach ($this->views->all() as $view) {
+            $views[$view->name()] = new AssignmentView($view, $this->provisional, $work, \count($names));
+        }
+        if ($accepted !== null && !$this->agrees($accepted, $provisional, $views)) {
+            return null;
+        }
+
+        $contexts = [];
+        $ends = [];
+        foreach ($names as $name) {
+            $context = $views === [] ? null : $this->context($name);
+            if ($context !== null) {
+                $work->reserve(\count($context->ancestryCuts['parentChain']) + \count($context->ancestryCuts['interfaces']), \count($views));
+            }
+            $contexts[$name] = $context;
+            if (!$this->contexts->analysed->contains($name)) {
+                $ends[$name] = true;
+            }
+        }
+        $result = new DetachedAssignments($contexts, $ends, $views);
+        $result->validate();
+
+        return $result;
+    }
+
+    /**
+     * @param array<string,true> $provisional
+     * @param array<string,AssignmentView> $views
+     */
+    private function agrees(ViewSet $accepted, array $provisional, array $views): bool
+    {
+        $work = $this->contexts->work;
+        \assert($work !== null);
+        if ($this->provisional !== $provisional || $accepted->count() !== \count($views)) {
+            return false;
+        }
+        $names = array_keys($views);
+        foreach ($accepted->all() as $index => $view) {
+            if ($names[$index] !== $view->name() || \count($view->layers()) !== \count($views[$view->name()]->layers)) {
+                return false;
+            }
+            $live = new AssignmentView($view, $provisional, $work, 0);
+            if (!$views[$view->name()]->equivalentTo($live)) {
+                return false;
+            }
+        }
+
+        return $views === [] || $this->coversResolved($accepted->all()[0]->registry()->contextFactory());
+    }
 }

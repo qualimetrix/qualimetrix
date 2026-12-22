@@ -6,8 +6,7 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext;
 
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
-use Qualimetrix\Core\Symbol\ClassNameSpelling;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Core\Symbol\ClassType;
 use Qualimetrix\Core\Symbol\PhpBuiltinClassHierarchy;
 use Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry;
@@ -19,13 +18,10 @@ final class Ancestry
 {
     public const int MAX_DEPTH = 256;
 
-    /** @var array<string, ExternalSupertypes> */
-    private array $externalFacts = [];
-
     public function __construct(
         private readonly DeclarationRelations $relations,
         private readonly AnalysedDeclarations $analysed,
-        private readonly ?ExternalSupertypeSourceInterface $externalSource,
+        private readonly ?AssignmentWork $work = null,
     ) {}
 
     /**
@@ -49,12 +45,25 @@ final class Ancestry
     public function interfacesOf(string $fqn, array $parents, array &$unresolved): array
     {
         $seeds = $this->directInterfacesOf($fqn);
-        $inherited = $this->relations->isInterface($fqn)
-            ? $this->relations->extendsOf($fqn) ?? []
-            : array_merge([], ...array_map($this->directInterfacesOf(...), $parents));
+        $this->work?->reserve(\count($seeds));
+        if ($this->relations->isInterface($fqn)) {
+            $extended = $this->relations->extendsOf($fqn) ?? [];
+            $this->work?->reserve(\count($extended));
+            foreach ($extended as $interface) {
+                $seeds[] = $interface;
+            }
+        } else {
+            foreach ($parents as $parent) {
+                $inherited = $this->directInterfacesOf($parent);
+                $this->work?->reserve(1 + \count($inherited));
+                foreach ($inherited as $interface) {
+                    $seeds[] = $interface;
+                }
+            }
+        }
 
         return $this->closure(
-            [...$seeds, ...$inherited],
+            $seeds,
             $unresolved,
             PhpBuiltinClassHierarchy::interfacesOf(...),
             $this->relations->implementsMap(),
@@ -67,7 +76,7 @@ final class Ancestry
         if ($declaration !== null) {
             return $declaration;
         }
-        $facts = $this->externalFactsOf($fqn);
+        $facts = $this->relations->installed->lookup($fqn);
 
         return $facts->declaredSpelling === null ? null : $facts;
     }
@@ -84,31 +93,8 @@ final class Ancestry
         if ($this->relations->declarationOf($fqn) !== null || PhpBuiltinClassRegistry::canonicalName($fqn) !== null) {
             return true;
         }
-        if (($this->externalFacts[$fqn]->declaredSpelling ?? null) !== null) {
-            return false;
-        }
 
-        return $this->analysed->contains($fqn);
-    }
-
-    public function externalTypeExists(string $fqn): bool
-    {
-        $facts = $this->externalFactsOf($fqn);
-
-        return $facts->placed && $facts->declaredSpelling === ltrim($fqn, '\\');
-    }
-
-    public function externalDeclaredSpelling(string $fqn): ?string
-    {
-        $identity = ClassNameSpelling::fold($fqn);
-        foreach ($this->externalFacts as $facts) {
-            if ($facts->declaredSpelling !== null && ClassNameSpelling::fold($facts->declaredSpelling) === $identity) {
-                return $facts->declaredSpelling;
-            }
-        }
-        $facts = $this->externalFactsOf($fqn);
-
-        return $facts->placed ? $facts->declaredSpelling : null;
+        return !$this->relations->installed->known($fqn) && $this->analysed->contains($fqn);
     }
 
     /**
@@ -122,23 +108,28 @@ final class Ancestry
     private function closure(array $seeds, array &$unresolved, callable $phpAbove, array $alsoAbove = []): array
     {
         $result = [];
+        $this->work?->reserve(\count($seeds), 4);
         $seeds = array_values(array_unique($seeds));
         $discovered = array_fill_keys($seeds, true);
         $queue = array_map(static fn(string $seed): array => [$seed, 1], $seeds);
 
         for ($cursor = 0; isset($queue[$cursor]); ++$cursor) {
             [$next, $depth] = $queue[$cursor];
+            $this->work?->reserve(1);
             $result[] = $next;
             $neighbours = $this->supertypesOf($next, $unresolved, $phpAbove, $alsoAbove);
+            $this->work?->reserve(\count($neighbours), 3);
             $fresh = array_values(array_unique(array_filter(
                 $neighbours,
                 static fn(string $neighbour): bool => !isset($discovered[$neighbour]),
             )));
             if ($depth >= self::MAX_DEPTH) {
+                $this->work?->reserve(\count($fresh));
                 $unresolved += array_fill_keys($fresh, true);
 
                 continue;
             }
+            $this->work?->reserve(\count($fresh), 2);
             $discovered += array_fill_keys($fresh, true);
             foreach ($fresh as $neighbour) {
                 $queue[] = [$neighbour, $depth + 1];
@@ -159,22 +150,33 @@ final class Ancestry
     {
         $phpRelations = $phpAbove($fqn);
         if (!$this->analysed->contains($fqn) && $phpRelations === null) {
-            $this->externalFactsOf($fqn);
+            $this->relations->installed->lookup($fqn);
         }
 
-        $also = $alsoAbove[$fqn] ?? [];
+        return $this->neighbours($fqn, $phpRelations, $alsoAbove[$fqn] ?? [], $unresolved);
+    }
+
+    /**
+     * @param list<string>|null $phpRelations
+     * @param list<string> $also
+     * @param array<string, true> $unresolved
+     *
+     * @return list<string>
+     */
+    private function neighbours(string $fqn, ?array $phpRelations, array $also, array &$unresolved): array
+    {
         $above = $this->relations->extendsOf($fqn) ?? $phpRelations;
         if ($above !== null) {
+            $this->work?->reserve(\count($above) + \count($also));
+
             return [...$above, ...$also];
         }
-        if ($also !== []) {
-            return $also;
-        }
-        if (!$this->hasReadableDeclaration($fqn)) {
+        if ($also === [] && !$this->hasReadableDeclaration($fqn)) {
+            $this->work?->reserve(1);
             $unresolved[$fqn] = true;
         }
 
-        return [];
+        return $also;
     }
 
     /** @return list<string> */
@@ -187,25 +189,6 @@ final class Ancestry
 
     private function hasReadableDeclaration(string $fqn): bool
     {
-        return $this->analysed->contains($fqn)
-            || ($this->externalFacts[$fqn]->declaredSpelling ?? null) !== null;
-    }
-
-    private function externalFactsOf(string $fqn): ExternalSupertypes
-    {
-        if (isset($this->externalFacts[$fqn])) {
-            return $this->externalFacts[$fqn];
-        }
-        $source = $this->externalSource;
-
-        $facts = $source === null || !$source->isConfigured()
-            ? ExternalSupertypes::notPlaced()
-            : $source->supertypesOf($fqn);
-        $this->externalFacts[$fqn] = $facts;
-        if ($facts->declaredSpelling !== null && $facts->classType !== null) {
-            $this->relations->addExternal($fqn, $facts);
-        }
-
-        return $facts;
+        return $this->analysed->contains($fqn) || $this->relations->installed->known($fqn);
     }
 }

@@ -357,31 +357,26 @@ final class LayerRegistry
             return $this->matchCache[$cacheKey];
         }
 
-        $context = $this->contextFactory->build($class);
-        if ($context->fqn === '') {
-            return $this->matchCache[$cacheKey] = ['matches' => [], 'excluded' => [], 'undecided' => [], 'unansweredExcludes' => [], 'contenders' => [], 'established' => [], 'chainStopsAt' => []];
-        }
-
-        $outcome = $this->walkLayers($context);
-
-        return $this->matchCache[$cacheKey] = $outcome + [
-            'chainStopsAt' => $outcome['undecided'] === [] ? [] : $context->chainStopsAt(),
-        ];
+        return $this->matchCache[$cacheKey] = self::evaluate($this->layers, $this->contextFactory->build($class));
     }
 
     /**
-     * The walk proper: every layer asked once, in declaration order.
+     * @param list<LayerDefinition> $layers
      *
-     * @return array{matches: list<LayerMatch>, excluded: list<string>, undecided: list<string>, unansweredExcludes: list<string>, contenders: list<string>, established: list<LayerMatch>}
+     * @return array{matches: list<LayerMatch>, excluded: list<string>, undecided: list<string>, unansweredExcludes: list<string>, contenders: list<string>, established: list<LayerMatch>, chainStopsAt: list<string>}
      */
-    private function walkLayers(ClassContext $context): array
+    public static function evaluate(array $layers, ClassContext $context): array
     {
+        if ($context->fqn === '') {
+            return ['matches' => [], 'excluded' => [], 'undecided' => [], 'unansweredExcludes' => [], 'contenders' => [], 'established' => [], 'chainStopsAt' => []];
+        }
+
         $matches = [];
         $excluded = [];
         $unansweredExcludes = [];
         $established = [];
         $answers = [];
-        foreach ($this->layers as $layer) {
+        foreach ($layers as $layer) {
             $result = $layer->matches($context);
             if ($result->isExcluded()) {
                 $excluded[] = $layer->name();
@@ -410,6 +405,7 @@ final class LayerRegistry
             'unansweredExcludes' => $unansweredExcludes,
             'contenders' => $open['contenders'],
             'established' => $established,
+            'chainStopsAt' => $open['undecided'] === [] ? [] : $context->chainStopsAt(),
         ];
     }
 

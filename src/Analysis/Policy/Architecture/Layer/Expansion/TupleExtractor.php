@@ -70,7 +70,11 @@ final class TupleExtractor
     {
         $observed = [];
         $certain = [];
-        foreach (self::witnesses($template, $classes) as $outcome => $tuple) {
+        $budget = $classes->contextFactory->work;
+        $work = $budget === null ? null : new ExpansionWork($budget);
+        $work?->template($template, \count($classes->classes));
+        foreach (self::witnesses($template, $classes, $work) as $outcome => $tuple) {
+            $work?->tuple($template, $tuple);
             $key = self::tupleKey($tuple);
             if (!isset($observed[$key])) {
                 $reserveOne?->__invoke($template->nameTemplate(), \count($observed) + 1);
@@ -91,7 +95,7 @@ final class TupleExtractor
      *
      * @return Generator<CriterionOutcome, array<string, string>>
      */
-    private static function witnesses(TemplateLayerDefinition $template, ClassSet $classes): Generator
+    private static function witnesses(TemplateLayerDefinition $template, ClassSet $classes, ?ExpansionWork $work): Generator
     {
         $membership = $template->membership();
 
@@ -114,6 +118,7 @@ final class TupleExtractor
                 continue;
             }
 
+            $work?->witness($template, $context->fqn);
             $tuple = self::extractTuple($captureProducing, $context->fqn, $membership->mode);
             if ($tuple === null) {
                 continue;

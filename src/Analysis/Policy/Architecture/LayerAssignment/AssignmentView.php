@@ -1,0 +1,106 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment;
+
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ExcludeSpec;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
+
+/** Only immutable concrete layers and scalar policy facts survive the binding. */
+final readonly class AssignmentView
+{
+    /** @var list<LayerDefinition> */
+    public array $layers;
+    /** @var array<string, mixed> */
+    public array $policy;
+    /** @var array{hasDeclaredEntries:bool,emptyTemplates:list<string>,layers:list<string>,provisional:bool} */
+    public array $metadata;
+
+    /** @param array<string,true> $provisional */
+    public function __construct(ViewDefinition $view, array $provisional, AssignmentWork $work, int $names)
+    {
+        $work->reserve($names);
+        $work->reserve(\count($view->layers()) + \count($view->emptyTemplateNames()));
+        $work->bytes(\strlen($view->name()) + \strlen($view->refines() ?? ''));
+        $this->layers = $view->layers();
+        $membership = new MembershipWork($work);
+        foreach ($this->layers as $layer) {
+            $work->bytes(\strlen($layer->name));
+            $membership->evaluation($layer, $names);
+        }
+        $this->metadata = [
+            'hasDeclaredEntries' => !$view->isEmpty(),
+            'emptyTemplates' => $view->emptyTemplateNames(),
+            'layers' => $view->registry()->layerNames(),
+            'provisional' => isset($provisional[$view->name()]),
+        ];
+        $this->policy = [
+            'coverage' => $view->coverage()->value,
+            'acyclic' => $view->acyclic(),
+            'provenAcyclic' => $view->policy()->provenAcyclic,
+            'refines' => $view->refines(),
+            'allow' => self::permissions($view, $work),
+        ];
+    }
+
+    /** @return list<array<string,mixed>> */
+    private static function permissions(ViewDefinition $view, AssignmentWork $work): array
+    {
+        $allow = [];
+        foreach ($view->policy()->entries() as $entry) {
+            $work->reserve(1 + \count($entry->targets));
+            $work->bytes(\strlen($entry->source->originalString()));
+            $targets = [];
+            foreach ($entry->targets as $target) {
+                $work->reserve(\count($target->relations ?? []));
+                $work->bytes(\strlen($target->target->originalString()));
+                $targets[] = [
+                    'target' => $target->target->originalString(),
+                    'relations' => $target->relations === null ? null : array_map(static fn($kind): string => $kind->value, $target->relations),
+                    'allowCrossInstance' => $target->allowCrossInstance,
+                ];
+            }
+            $allow[] = ['source' => $entry->source->originalString(), 'targets' => $targets];
+        }
+
+        return $allow;
+    }
+
+    /** @return list<array<string,mixed>> */
+    public function definitions(): array
+    {
+        return array_map(static fn(LayerDefinition $layer): array => [
+            'name' => $layer->name,
+            'declaration' => $layer->declarationName(),
+            'lifecycle' => $layer->lifecycle->name,
+            'membership' => self::criteria($layer->membership),
+            'exclude' => $layer->membership->exclude === null ? null : self::criteria($layer->membership->exclude),
+            'exposes' => $layer->exposes() === null ? null : array_map(static fn($pattern): string => $pattern->rawPattern, $layer->exposes()),
+        ], $this->layers);
+    }
+
+    /** @return array<string,mixed> */
+    private static function criteria(MembershipSpec|ExcludeSpec $spec): array
+    {
+        return [
+            'mode' => $spec->mode->value,
+            'patterns' => $spec->patterns,
+            'suffix' => $spec->suffix,
+            'attributes' => $spec->attributes,
+            'memberAttributes' => $spec->memberAttributes,
+            'implements' => $spec->implements,
+            'extends' => $spec->extends,
+        ];
+    }
+
+    public function equivalentTo(self $other): bool
+    {
+        return $this->metadata === $other->metadata && $this->policy === $other->policy
+            && $this->definitions() === $other->definitions();
+    }
+}

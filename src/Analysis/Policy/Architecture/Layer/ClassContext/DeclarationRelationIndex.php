@@ -10,6 +10,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Core\Symbol\ClassType;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
@@ -35,7 +36,7 @@ final class DeclarationRelationIndex
     private array $traitUses = [];
 
     /** @param Closure(SymbolPath): ?string $nameOf */
-    public function __construct(DependencyGraphInterface $graph, Closure $nameOf)
+    public function __construct(DependencyGraphInterface $graph, Closure $nameOf, private readonly ?AssignmentWork $work = null)
     {
         $this->collectDependencies($graph, $nameOf);
     }
@@ -96,6 +97,10 @@ final class DeclarationRelationIndex
                 $this->append($this->extends, $fqn, $interface);
             }
         } else {
+            // Interface closure can still own the previous map while a lookup adds facts.
+            if ($facts->interfaces !== []) {
+                $this->work?->reserve(\count($this->implements));
+            }
             foreach ($facts->interfaces as $interface) {
                 $this->append($this->implements, $fqn, $interface);
             }
@@ -167,6 +172,7 @@ final class DeclarationRelationIndex
     /** @param array<string, list<string>> $map */
     private function append(array &$map, string $source, string $target): void
     {
+        $this->work?->reserve(1 + \count($map[$source] ?? []));
         if (!\in_array($target, $map[$source] ?? [], true)) {
             $map[$source][] = $target;
         }

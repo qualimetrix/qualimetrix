@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext;
 
+use Closure;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Core\Symbol\ClassType;
+use Qualimetrix\Core\Symbol\PhpBuiltinClassHierarchy;
 use Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
@@ -18,12 +21,17 @@ final class DeclarationRelations
     private array $declarations = [];
 
     private readonly DeclarationRelationIndex $relations;
+    public readonly InstalledFacts $installed;
 
+    /** @param Closure(string): ?ExternalSupertypes $lookup */
     public function __construct(
         DependencyGraphInterface $graph,
         private readonly NameSpellingIndex $spellings,
+        Closure $lookup,
+        ?AssignmentWork $work = null,
     ) {
-        $this->relations = new DeclarationRelationIndex($graph, $this->nameOf(...));
+        $this->relations = new DeclarationRelationIndex($graph, $this->nameOf(...), $work);
+        $this->installed = new InstalledFacts($this->relations, $lookup, $work);
         $this->collectDeclarations($graph);
     }
 
@@ -34,10 +42,10 @@ final class DeclarationRelations
             ?? $fqn;
     }
 
-    /** @return list<string>|null */
-    public function attributesOf(string $fqn): ?array
+    /** @return list<string> */
+    public function attributesOf(string $fqn): array
     {
-        return $this->relations->attributesOf($fqn);
+        return $this->relations->attributesOf($fqn) ?? PhpBuiltinClassHierarchy::attributesOf($fqn) ?? [];
     }
 
     /** @return list<string> */
@@ -70,6 +78,17 @@ final class DeclarationRelations
         return $this->relations->traitsOf($fqn);
     }
 
+    /** @return list<string> */
+    public function stringableSources(string $fqn, ?AssignmentWork $work): array
+    {
+        $traits = $this->traitsOf($fqn);
+        $parents = $this->extendsOf($fqn) ?? [];
+        $interfaces = $this->implementsOf($fqn);
+        $work?->reserve(\count($traits) + \count($parents) + \count($interfaces));
+
+        return [...$traits, ...$parents, ...$interfaces];
+    }
+
     public function isInterface(string $fqn): bool
     {
         return $this->relations->isInterface($fqn);
@@ -84,11 +103,6 @@ final class DeclarationRelations
     public function declarationNames(): array
     {
         return array_keys($this->declarations);
-    }
-
-    public function addExternal(string $fqn, ExternalSupertypes $facts): void
-    {
-        $this->relations->addExternal($fqn, $facts);
     }
 
     public function addImplicitStringable(string $fqn, ClassType $type): void

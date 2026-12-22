@@ -10,6 +10,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
 
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Analysis\Run\Collection\CollectionOrchestrator;
 
@@ -146,8 +147,14 @@ final class LayerExpansionStage
         /** @var array<string, array{source: string, origin: string}> */
         $seenNames = [];
 
+        $work = $classes->contextFactory->work;
+        $work?->reserve(\count($entries), 3);
         foreach ($entries as $entry) {
             if ($entry instanceof LayerDefinition) {
+                if ($work !== null) {
+                    $work->bytes(\strlen($entry->name));
+                    (new MembershipWork($work))->criteria($entry->membership, 1);
+                }
                 self::recordName($seenNames, $entry->name(), 'static layer', $entry->name(), $view, $path);
                 $expandedLayers[] = $entry;
 

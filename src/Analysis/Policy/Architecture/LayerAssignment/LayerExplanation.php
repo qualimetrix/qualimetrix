@@ -26,7 +26,7 @@ final readonly class LayerExplanation
     public bool $exclusionApplied;
     public bool $exposed;
 
-    private function __construct(public LayerDefinition $layer, public ClassContext $context)
+    public function __construct(public LayerDefinition $layer, public ClassContext $context)
     {
         $this->membership = $layer->matches($context);
         $spec = $layer->membership;

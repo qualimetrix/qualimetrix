@@ -1,0 +1,101 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission;
+
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
+use Qualimetrix\Core\Symbol\SymbolPath;
+
+/** One additional binding, from graph admission through the last explanation. */
+final class AssignmentWork
+{
+    public function __construct(private int $entries, private int $bytes)
+    {
+        if ($entries < 1 || $bytes < 1) {
+            throw new AssignmentLimit();
+        }
+    }
+
+    public function reserve(int $count, int $repeat = 1): void
+    {
+        self::charge($this->entries, $count, $repeat);
+    }
+
+    public function bytes(int $length, int $repeat = 1): void
+    {
+        self::charge($this->bytes, $length, $repeat);
+    }
+
+    private static function charge(int &$remaining, int $amount, int $repeat): void
+    {
+        if ($amount < 0 || $repeat < 0 || ($repeat > 0 && $amount > intdiv($remaining, $repeat))) {
+            throw new AssignmentLimit();
+        }
+        $remaining -= $amount * $repeat;
+    }
+
+    /** @return list<SymbolPath> */
+    public function universe(DependencyGraphInterface $graph): array
+    {
+        $declarations = $graph->getClassLikeDeclarations();
+        $this->reserve(\count($declarations), 5);
+        $paths = [];
+        foreach ($declarations as $declaration) {
+            $path = $declaration->logical->symbolPath;
+            $this->path($path);
+            $paths[$path->toCanonical()] = $path;
+        }
+        foreach ($graph->getOrdinaryClasses() as $class) {
+            $this->path($class);
+        }
+        foreach ([$graph->getAllDependencies(), $graph->getDeclarationDependencies()] as $edges) {
+            $this->reserve(\count($edges), 2);
+            foreach ($edges as $edge) {
+                $this->path($edge->sourceLogical());
+                $this->path($edge->targetLogical());
+            }
+        }
+
+        return array_values($paths);
+    }
+
+    public function path(SymbolPath $path): void
+    {
+        $this->reserve(2);
+        // Full name, folded key and escaped class key, before concatenation.
+        $this->bytes(\strlen($path->namespace ?? '') + \strlen($path->type ?? '') + 1, 5);
+        $this->bytes(6);
+    }
+
+    public function prefixes(string $name): void
+    {
+        $length = \strlen($name);
+        $this->bytes($length);
+        $segments = 1 + substr_count($name, '\\');
+        $this->reserve($segments, 4);
+        // Reserve every spelling, folded key and canonical winner before splitting.
+        $this->bytes($length, $segments * 3);
+    }
+
+    public function external(ExternalSupertypes $facts): void
+    {
+        $this->reserve(2);
+        $this->bytes(\strlen($facts->declaredSpelling ?? '') + \strlen($facts->parent ?? ''));
+        foreach ([$facts->traits, $facts->interfaces] as $relations) {
+            $this->reserve(\count($relations));
+            foreach ($relations as $name) {
+                $this->bytes(\strlen($name));
+            }
+        }
+    }
+
+    public function context(string $name, int $cuts, int $ancestors, int $attributes): void
+    {
+        $this->reserve(2 + $cuts);
+        $this->reserve($ancestors, 3);
+        $this->reserve($attributes, 2);
+        $this->bytes(\strlen($name), 2);
+    }
+}

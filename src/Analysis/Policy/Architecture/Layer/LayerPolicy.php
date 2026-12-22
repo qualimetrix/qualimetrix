@@ -49,6 +49,12 @@ final readonly class LayerPolicy
         $this->entries = $entries;
     }
 
+    /** @return list<AllowListEntry> */
+    public function entries(): array
+    {
+        return $this->entries;
+    }
+
     /**
      * Returns true if a dependency from `$from` to `$to` is permitted.
      *

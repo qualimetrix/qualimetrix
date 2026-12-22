@@ -277,7 +277,7 @@ final class ClassContextFactoryTest extends TestCase
         $reversed = self::graphWith(array_reverse($edges))->getAllDependencies();
         $graph = (new DependencyGraphBuilder(new UnplacedExternalClassSpelling()))->build(array_values($reversed), $decl)->graph;
         [$lazy, $lazyViews] = $binding->bind($graph, [$a, $b], $source);
-        $debug = LayerAssignmentProjection::inspect($lazyViews, $lazy->contextFactory, [$a, $b], $a, false);
+        $debug = (new LayerAssignmentProjection($lazyViews, $lazy))->inspect($a, false);
         self::assertSame([], $debug->byView['default']->undecidedLayers);
         $policy = new ArchitecturePolicy(install: $source);
         $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file([

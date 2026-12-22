@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer;
 
 use InvalidArgumentException;
-
-use RuntimeException;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\Pattern\CapturePatternCompiler;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\Pattern\PatternEvaluationFailed;
 
 /**
  * Compiles the Architecture namespace-pattern DSL into an anchored PCRE
@@ -168,7 +168,7 @@ final readonly class CapturePattern
 
         $matched = preg_match($this->regex, $fqn, $matches);
         if ($matched === false) {
-            throw new RuntimeException(\sprintf(
+            throw new PatternEvaluationFailed(\sprintf(
                 'CapturePattern: PCRE compile/match failure for compiled regex %s (source pattern %s).',
                 $this->regex,
                 $this->rawPattern,

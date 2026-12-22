@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext;
 
+use LogicException;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
+
 /** Point-in-time answers for one binding, independent of subsequent lookups. */
 final readonly class ContextCoverage
 {
@@ -25,6 +28,17 @@ final readonly class ContextCoverage
         }
 
         return true;
+    }
+
+    public function requireComplete(?AssignmentWork $work): void
+    {
+        if ($this->isComplete()) {
+            return;
+        }
+        if ($work !== null) {
+            throw new AssignmentMismatch();
+        }
+        throw new LogicException('Assignment contexts do not cover exactly the observed names.');
     }
 
     public function covers(self $accepted): bool
