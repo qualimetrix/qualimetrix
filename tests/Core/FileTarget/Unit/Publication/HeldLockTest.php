@@ -12,6 +12,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Core\FileTarget\FileTargetFailure;
 use Qualimetrix\Core\FileTarget\FileTargetFailureKind;
+use Qualimetrix\Core\FileTarget\PrivateGroup\PrivateGroupMembership;
 use Qualimetrix\Core\FileTarget\Publication\HeldLock;
 use Qualimetrix\Core\FileTarget\Publication\LockFile;
 use Qualimetrix\Core\FileTarget\Resolution\ResolvedTarget;
@@ -392,6 +393,82 @@ PHP;
     }
 
     #[Test]
+    public function itCannotCreateAnOrdinaryLockAfterReleaseDuringPathResolution(): void
+    {
+        $parent = \dirname($this->path);
+        $directory = $parent . '/sub';
+        mkdir($directory, 0700);
+        chmod($parent, 0770);
+        $name = $directory . '/absent';
+        $lock = HeldLock::pending();
+        $membership = new class ($lock) implements PrivateGroupMembership {
+            public int $calls = 0;
+            public int $releaseAt = -1;
+
+            public function __construct(private HeldLock $lock) {}
+
+            public function isPrivatePrimaryGroup(int $effectiveUid, int $groupId): bool
+            {
+                if (++$this->calls === $this->releaseAt) {
+                    $this->lock->release();
+                }
+
+                return true;
+            }
+        };
+        try {
+            $target = TargetPath::resolve($name, $membership);
+            self::assertGreaterThan(0, $membership->calls);
+            // Interrupt the second walk in acquisition, after the initial identity check.
+            $membership->releaseAt = 2 * $membership->calls + 1;
+            self::refuses(static fn() => $lock->acquireFor($target, 0), FileTargetFailureKind::IdentityChanged);
+            self::assertGreaterThanOrEqual($membership->releaseAt, $membership->calls);
+            self::assertFileDoesNotExist($name);
+        } finally {
+            $lock->release();
+            if (file_exists($name)) {
+                unlink($name);
+            }
+            rmdir($directory);
+        }
+    }
+
+    #[Test]
+    public function itPreservesTheCreationFailureWhenDiscardAlsoFails(): void
+    {
+        $this->probe('acquireFor', \LOCK_EX, <<<'PHP'
+namespace Qualimetrix\Core\FileTarget;
+function unlink($name) {
+    if ($name !== ($GLOBALS['lockSibling'] ?? null)) {
+        return \unlink($name);
+    }
+    ++$GLOBALS['discards'];
+    return false;
+}
+namespace Qualimetrix\Core\FileTarget\Publication;
+function link($source, $name) {
+    $GLOBALS['lockSibling'] = $source;
+    return !$GLOBALS['failLink'] && \link($source, $name);
+}
+namespace Probe;
+use Qualimetrix\Core\FileTarget\Publication\HeldLock;
+use Qualimetrix\Core\FileTarget\Resolution\TargetPath;
+foreach ([true, false] as $failLink) {
+    $name = $path . '.absent';
+    $lockSibling = null;
+    $discards = 0;
+    try {
+        refusal(fn() => HeldLock::acquire(TargetPath::resolve($name), 0), $failLink ? 'NoHardLinks' : 'Unopenable');
+        check($discards === 1 && file_exists($name) === !$failLink, 'wrong cleanup path');
+    } finally {
+        if (file_exists($name)) unlink($name);
+        if ($lockSibling !== null && file_exists($lockSibling)) unlink($lockSibling);
+    }
+}
+PHP);
+    }
+
+    #[Test]
     public function itAcceptsAnOrdinaryLockCreatedByAnotherWriterBetweenAttempts(): void
     {
         $this->probe('acquireFor', \LOCK_EX, <<<'PHP'
@@ -503,6 +580,32 @@ foreach (['zero', 'swap', 'deadline', 'swap during delay', 'swap before retry'] 
     fclose($rival);
     terminal($lock);
 }
+PHP);
+    }
+
+    #[Test]
+    #[DataProvider('allModes')]
+    public function itClosesWithoutUnlockingIfReleasedDuringOpen(string $method, int $mode): void
+    {
+        $this->probe($method, $mode, <<<'PHP'
+$lock = HeldLock::pending();
+$unlocks = $closes = 0;
+$open = static function ($path, $flags) use ($lock) {
+    $handle = fopen($path, $flags);
+    $lock->release();
+    return $handle;
+};
+$unlock = static function () use (&$unlocks) {
+    ++$unlocks;
+    return true;
+};
+$close = static function ($handle) use (&$closes) {
+    ++$closes;
+    return fclose($handle);
+};
+refusal(fn() => $lock->$method($target, 0), 'IdentityChanged');
+terminal($lock);
+check($attempts === 0 && $unlocks === 0 && $closes === 1, 'unexpected lock or cleanup count');
 PHP);
     }
 

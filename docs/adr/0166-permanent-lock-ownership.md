@@ -15,8 +15,9 @@ contention result on an inode whose name has already been replaced.
 `HeldLock` owns the descriptor, process identity and monotonic deadline.
 `LockFile` binds native attempts to the judged path. This keeps filesystem
 operations together without putting the lifetime of a lock in Resolution.
-The existing Baseline route retains ordinary creation. Both routes wait
-only for native would-block contention.
+The existing Baseline route retains ordinary creation and retries a
+changed name after locking. Both routes retry a failed native lock
+operation only when the operating system reports contention.
 
 For an existing-only lock, open the original regular file once and verify
 its name, directory chain and descriptor before waiting, on acquisition

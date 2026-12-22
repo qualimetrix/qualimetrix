@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Core\FileTarget\Publication;
 
+use Closure;
 use LogicException;
 use Qualimetrix\Core\FileTarget\FileIdentity;
 use Qualimetrix\Core\FileTarget\FileTargetFailure;
@@ -14,6 +15,7 @@ use Qualimetrix\Core\FileTarget\Resolution\TargetPath;
 use Qualimetrix\Core\FileTarget\TargetKind;
 use Qualimetrix\Core\FileTarget\TemporarySibling;
 use Qualimetrix\Core\Path\AbsolutePath;
+use Throwable;
 
 /** The judged lock name. HeldLock owns every descriptor across attempts. */
 final readonly class LockFile
@@ -58,9 +60,11 @@ final readonly class LockFile
         }
     }
 
-    public function ordinaryPath(): string
+    /** @param Closure(): void $assertActive */
+    public function ordinaryPath(Closure $assertActive): string
     {
         $now = $this->resolve();
+        $assertActive();
         if ($now->kind !== TargetKind::Regular && $now->kind !== TargetKind::Absent) {
             throw new FileTargetFailure(FileTargetFailureKind::Unopenable, $this->target->spelling, 'lock target is not a regular file');
         }
@@ -75,27 +79,41 @@ final readonly class LockFile
     private function createLockName(string $path): void
     {
         $temporary = TemporarySibling::create(AbsolutePath::fromString(\dirname($path)), 0666);
+        $failure = null;
         try {
-            [$linked, $linkWarning] = NativeCall::attempt(static fn() => link($temporary->path()->value(), $path));
-            if (!$linked) {
-                clearstatcache(true, $path);
-                [$appeared] = NativeCall::attempt(static fn() => lstat($path));
-                if ($appeared === false) {
-                    throw new FileTargetFailure(FileTargetFailureKind::NoHardLinks, $this->target->spelling, 'filesystem cannot create a lock hard link', $linkWarning ?? 'unknown error');
-                }
-
-                return;
-            }
-
-            clearstatcache(true, $path);
-            [$named] = NativeCall::attempt(static fn() => lstat($path));
-            $opened = fstat($temporary->handle());
-            if ($named === false || $opened === false || !FileIdentity::fromStat($named)->sameAs(FileIdentity::fromStat($opened))) {
-                $temporary->cleanupLinkedReferent($path);
-                throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $this->target->spelling, 'new lock identity changed after linking');
-            }
-        } finally {
+            $this->linkName($temporary, $path);
+        } catch (Throwable $error) {
+            $failure = $error;
+        }
+        try {
             $temporary->discard();
+        } catch (Throwable $error) {
+            $failure ??= $error;
+        }
+        if ($failure !== null) {
+            throw $failure;
+        }
+    }
+
+    private function linkName(TemporarySibling $temporary, string $path): void
+    {
+        [$linked, $linkWarning] = NativeCall::attempt(static fn() => link($temporary->path()->value(), $path));
+        if (!$linked) {
+            clearstatcache(true, $path);
+            [$appeared] = NativeCall::attempt(static fn() => lstat($path));
+            if ($appeared === false) {
+                throw new FileTargetFailure(FileTargetFailureKind::NoHardLinks, $this->target->spelling, 'filesystem cannot create a lock hard link', $linkWarning ?? 'unknown error');
+            }
+
+            return;
+        }
+
+        clearstatcache(true, $path);
+        [$named] = NativeCall::attempt(static fn() => lstat($path));
+        $opened = fstat($temporary->handle());
+        if ($named === false || $opened === false || !FileIdentity::fromStat($named)->sameAs(FileIdentity::fromStat($opened))) {
+            $temporary->cleanupLinkedReferent($path);
+            throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $this->target->spelling, 'new lock identity changed after linking');
         }
     }
 

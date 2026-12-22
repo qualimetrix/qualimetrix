@@ -12573,6 +12573,7 @@ Available tests:
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itAllowsOnlyCompatibleIndependentOpens"exclusive"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itAllowsOnlyCompatibleIndependentOpens"shared"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itCannotAcquireAfterPendingRelease
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itCannotCreateAnOrdinaryLockAfterReleaseDuringPathResolution
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itChecksTheOpenedDescriptorAndNeverPublishesAnInFlightLock"exclusive"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itChecksTheOpenedDescriptorAndNeverPublishesAnInFlightLock"shared"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itClosesInheritedHandlesWithoutUnlockingTheParent"exclusive"
@@ -12580,6 +12581,9 @@ Available tests:
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itClosesInheritedHandlesWithoutUnlockingTheParent"shared"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itClosesOnceOnReentryAndPreservesTheFirstFailure"exclusive"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itClosesOnceOnReentryAndPreservesTheFirstFailure"shared"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itClosesWithoutUnlockingIfReleasedDuringOpen"exclusive"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itClosesWithoutUnlockingIfReleasedDuringOpen"ordinary"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itClosesWithoutUnlockingIfReleasedDuringOpen"shared"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itConsumesInvalidWaitsBeforeOpeningAndRefusesInactiveOwners"exclusive"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itConsumesInvalidWaitsBeforeOpeningAndRefusesInactiveOwners"shared"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itCreatesAnAbsentLockAndLeavesItForFutureOwners
@@ -12591,6 +12595,7 @@ Available tests:
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itKeepsWaitingForTheLockWhenWallClockJumpsForward"ordinary"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itKeepsWaitingForTheLockWhenWallClockJumpsForward"shared"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itOpensAnExistingLockWithoutChangingItsContent
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itPreservesTheCreationFailureWhenDiscardAlsoFails
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itPreservesTheFirstFailureAcrossSignalDelivery"exclusive"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itPreservesTheFirstFailureAcrossSignalDelivery"ordinary"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itPreservesTheFirstFailureAcrossSignalDelivery"shared"

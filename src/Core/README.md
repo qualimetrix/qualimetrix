@@ -1034,7 +1034,8 @@ after identity and mode checks. `FileReplacement::replace()` uses that same
 publication primitive for immediate replacement,
 and `HeldLock::acquire()` holds a named lock without truncating it, using a
 monotonic acquisition deadline. Native lock contention waits; another native
-lock failure refuses immediately with its cause.
+lock failure refuses immediately with its cause. Ordinary acquisition also
+retries if the name no longer matches the descriptor after locking.
 `HeldLock::pending()` lets the caller register `release()` before `acquireFor()`.
 That same object holds each descriptor before attempting the lock, including
 the interval between successful acquisition and name verification. Release

@@ -17,6 +17,7 @@ final class HeldLock
     private mixed $handle = null;
     private bool $pending = true;
     private bool $released = false;
+    private bool $attempted = false;
     private ?LockFile $held = null;
 
     private function __construct(private readonly int $ownerPid) {}
@@ -101,6 +102,7 @@ final class HeldLock
         $handle = $this->handle = $file->open($file->target->spelling);
         $this->verifyExisting($file);
         do {
+            $this->attempted = true;
             $locked = $file->tryLock($handle, $mode, FileTargetFailureKind::LockFailed);
             // Even the last contended attempt may refer to an unlinked file.
             $this->verifyExisting($file);
@@ -137,10 +139,11 @@ final class HeldLock
         $file->verifyInitialTarget();
         $deadline = hrtime(true) / 1e9 + $timeoutSeconds;
         do {
-            $path = $file->ordinaryPath();
+            $path = $file->ordinaryPath(fn() => $this->assertActive($file->target));
             $this->assertActive($file->target);
             $this->handle = $file->open($path);
             $this->assertActive($file->target);
+            $this->attempted = true;
             if ($file->lockMatchesName($this->handle, $path)) {
                 $this->assertActive($file->target);
 
@@ -180,9 +183,11 @@ final class HeldLock
         }
         // A signal handler can re-enter release while unlocking.
         $this->handle = null;
+        $attempted = $this->attempted;
+        $this->attempted = false;
         $failure = null;
         try {
-            if ($this->ownerPid === getmypid()) {
+            if ($attempted && $this->ownerPid === getmypid()) {
                 flock($handle, \LOCK_UN);
             }
         } catch (Throwable $error) {
