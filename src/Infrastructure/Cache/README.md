@@ -126,6 +126,10 @@ public refusal reason. Nested diagnostics can contain local paths.
 control in turn. It checks each published file against the sealed inode
 after removal of the temporary name and retains that identity through
 handoff. The directory can contain five names during the last link.
+`ControlSet` binds each lock and marker to its literal path in this
+directory. A failed lookup immediately after unlink returns `Unavailable`:
+PHP cannot distinguish a missing name from an inspection error there.
+A stable incomplete listing on a later admission returns `Incomplete`.
 `Ledger/LedgerImage` defines the provisional empty image for the state
 generation. `ControlSet` inspects and verifies the current ledger under
 the catalog lock on each active check, including cleanup. The writer

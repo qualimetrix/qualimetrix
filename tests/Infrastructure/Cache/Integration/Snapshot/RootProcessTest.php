@@ -251,6 +251,49 @@ PHP, $role);
     }
 
     #[Test]
+    #[TestWith(['catalog'])]
+    #[TestWith(['state'])]
+    public function itRetainsThePublishedIdentityAcrossTheNextDirectoryScan(string $role): void
+    {
+        $this->probe(<<<'PHP'
+$swapAfter = "discard:$scenario";
+$owner = pending();
+try {
+    $owner->initialize(0);
+    throw new RuntimeException('accepted replacement during listing');
+} catch (RootFailure $failure) {
+    check($failure->reason === RootRefusal::Unsafe, $failure->getMessage());
+    check(!$owner->completed() && !$owner->cleanupFailed(), 'wrong listing outcome');
+} finally {
+    $owner->release();
+}
+check(($listingSwaps ?? []) === ["discard:$scenario"] && $lastCut === "discard:$scenario", 'wrong swap phase');
+checkPrefix($lastCut);
+reopen($scenario === 'state');
+PHP, $role);
+    }
+
+    #[Test]
+    #[DataProvider('controls')]
+    public function itRefusesAnUnavailableControlAfterRemovingTheStage(string $role): void
+    {
+        $this->probe(<<<'PHP'
+$onCut = static function ($cut) use ($scenario, $directory) {
+    if ($cut === "discard:$scenario") {
+        check(unlink("$directory/$scenario"), 'removal failed');
+        $GLOBALS['removed'][] = $cut;
+    }
+};
+attempt('initialize', RootRefusal::Unavailable);
+unset($onCut);
+check(($removed ?? []) === ["discard:$scenario"] && $lastCut === "discard:$scenario", 'wrong disappearance phase');
+$prior = ['writers' => 'mkdir', 'catalog' => 'discard:writers', 'ledger' => 'discard:catalog', 'state' => 'discard:ledger'];
+checkPrefix($prior[$scenario]);
+reopen(false);
+PHP, $role);
+    }
+
+    #[Test]
     #[TestWith(['create:state'])]
     #[TestWith(['discard:state'])]
     public function itRetainsTheVerifiedLedgerIdentityThroughStatePublication(string $phase): void
@@ -961,6 +1004,11 @@ function fclose($handle) {
 
 function opendir($path) {
     $handle = \opendir($path);
+    if ($handle && $path === $GLOBALS['directory'] && isset($GLOBALS['swapAfter'])
+        && ($GLOBALS['lastCut'] ?? null) === $GLOBALS['swapAfter']) {
+        $GLOBALS['swapScan'] = $handle;
+        unset($GLOBALS['swapAfter']);
+    }
     if ($handle && $path === $GLOBALS['directory'] && isset($GLOBALS['hideStage'])
         && ($GLOBALS['lastCut'] ?? null) === $GLOBALS['hideStage']) {
         $GLOBALS['stageScan'] = $handle;
@@ -981,6 +1029,13 @@ function readdir($handle) {
 }
 
 function closedir($handle) {
+    if (($GLOBALS['swapScan'] ?? null) === $handle) {
+        unset($GLOBALS['swapScan']);
+        \closedir($handle);
+        \Probe\substitute($GLOBALS['scenario']);
+        $GLOBALS['listingSwaps'][] = $GLOBALS['lastCut'];
+        return;
+    }
     if (($GLOBALS['stageScan'] ?? null) === $handle) {
         unset($GLOBALS['stageScan']);
     }

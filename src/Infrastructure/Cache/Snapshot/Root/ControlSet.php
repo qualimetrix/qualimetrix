@@ -19,7 +19,13 @@ final readonly class ControlSet
         public ControlFile $writers,
         public ControlFile $catalog,
         private ?ControlFile $marker,
-    ) {}
+    ) {
+        $prefix = $directory->path->value() . '/';
+        if ($writers->path !== $prefix . 'writers' || $catalog->path !== $prefix . 'catalog'
+            || ($marker !== null && $marker->path !== $prefix . 'state')) {
+            throw new RootFailure(RootRefusal::Unsafe);
+        }
+    }
 
     public static function pair(RootDirectory $directory, ControlFile $writers, ControlFile $catalog): self
     {

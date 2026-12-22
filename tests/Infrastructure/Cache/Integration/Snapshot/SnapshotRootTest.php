@@ -137,6 +137,21 @@ final class SnapshotRootTest extends TestCase
     }
 
     #[Test]
+    public function itBindsVerifiedControlsToTheirLiteralRoles(): void
+    {
+        $this->pending()->initialize(0);
+        $directory = RootDirectory::inspect(AbsolutePath::fromString($this->parent), AbsolutePath::fromString($this->cwd));
+        $files = ControlSet::complete($directory);
+        $ledger = ControlFile::inspect($directory, 'ledger');
+        self::refuses(static fn() => $files->withMarker($ledger), RootRefusal::Unsafe);
+        unlink($this->directory . '/ledger');
+        unlink($this->directory . '/state');
+        self::refuses(static fn() => ControlSet::pair($directory, $files->catalog, $files->writers), RootRefusal::Unsafe);
+        self::refuses(static fn() => ControlSet::pair($directory, $files->writers, $files->writers), RootRefusal::Unsafe);
+        self::assertSame($files->catalog, ControlSet::pair($directory, $files->writers, $files->catalog)->catalog);
+    }
+
+    #[Test]
     public function itAllowsExistingRootVerificationWithAnotherSharedBarrier(): void
     {
         $state = $this->pending()->initialize(0);

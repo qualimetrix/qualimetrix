@@ -48,8 +48,8 @@ authorized for bootstrap. Permanently exclude it from future metadata
 slots. No slot family, count or proof of vacancy is established here.
 Revisit both magic values, scan limits and byte budgets before introducing
 records. Preserve incompatible roots and use a separate location.
-No migration, automatic
-repair, freeze, recovery or command activation is provided.
+No migration, automatic repair, freeze, recovery or command activation
+is provided.
 
 Root continues to own directory proof, control handoff and lock lifetime.
 Changing the handoff alters inventory, control validation and election

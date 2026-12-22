@@ -13837,6 +13837,10 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRechecksDirectoryAuthorityAfterClosingState#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRechecksDirectoryAuthorityAfterClosingState#1
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRechecksDirectoryAuthorityAfterClosingState#2
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRefusesAnUnavailableControlAfterRemovingTheStage"barrier"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRefusesAnUnavailableControlAfterRemovingTheStage"ledger"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRefusesAnUnavailableControlAfterRemovingTheStage"marker"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRefusesAnUnavailableControlAfterRemovingTheStage"metadata"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRejectsAnotherInitializerWhileTheWinnerIsStillInMkdir
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRejectsShortReadsAndDocumentReplacementDuringClose#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRejectsShortReadsAndDocumentReplacementDuringClose#1
@@ -13846,12 +13850,15 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itReportsUnlockFailureAlongsideFailedCatalogVerification#3
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRequiresTheExactBootstrapAddressInBothListings#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRequiresTheExactBootstrapAddressInBothListings#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRetainsThePublishedIdentityAcrossTheNextDirectoryScan#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRetainsThePublishedIdentityAcrossTheNextDirectoryScan#1
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRetainsTheVerifiedLedgerIdentityThroughStatePublication#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRetainsTheVerifiedLedgerIdentityThroughStatePublication#1
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itStopsAfterTheStagedReaderFailsToCloseFollowingUnlink#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itStopsAfterTheStagedReaderFailsToCloseFollowingUnlink#1
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\SnapshotRootTest::itAllowsExistingRootVerificationWithAnotherSharedBarrier
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\SnapshotRootTest::itBindsEachControlClaimToTheElectedOperationAndDirectory
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\SnapshotRootTest::itBindsVerifiedControlsToTheirLiteralRoles
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\SnapshotRootTest::itDoesNotRecreateAnEstablishedControl#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\SnapshotRootTest::itDoesNotRecreateAnEstablishedControl#1
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\SnapshotRootTest::itDoesNotRecreateAnEstablishedControl#2
