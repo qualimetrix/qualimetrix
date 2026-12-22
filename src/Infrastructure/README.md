@@ -386,6 +386,18 @@ Factory with runtime configuration awareness.
 
 ## Composer declaration observations
 
+`Console/Snapshot/SnapshotAnalysis` opens an optional installation session
+after manifest reset and before configuration resolution. Close the invocation
+even on preflight failure. `RunSetup/Observation/ObservedConfiguration` checks the same
+input, reset, configured run and effective namespace suppression. Git reports
+are excluded. `CaptureInvocation` returns a standalone refusal before analysis
+or a final result paired with an observation or refusal. Never retry a pair.
+
+`Composer/Observation` records install metadata, placement and exact answers.
+Extra reads use isolated lookup state and separate diagnostics. A missing
+answer prevents capture; incomplete physical proof prevents reuse. Metadata
+checks cannot detect every concurrent filesystem replacement.
+
 `DeclaredSupertypeReader::declarationAttempts()` lends a single-use
 `DeclarationAttempts` controller for the current reader. Only the reader can
 record actual reads through its private `DeclarationObservation` slot.

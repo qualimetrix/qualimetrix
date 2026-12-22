@@ -13,22 +13,56 @@ use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestIssueKind;
 use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestReadState;
 use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestSnapshotControlInterface;
 use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Infrastructure\Composer\Observation\InstallInputs;
 
 /** Each canonical project root is read once, including absence and failed reads. */
 final class ComposerManifestReader implements ComposerManifestReaderInterface, ManifestSnapshotControlInterface
 {
     /** @var array<string, ComposerManifestFacts> */
     private array $snapshots = [];
+    public private(set) ?InstallInputs $inputs = null;
+    private bool $fresh = false;
 
     public function __construct(private readonly ComposerManifestDecoder $decoder = new ComposerManifestDecoder()) {}
 
     public function beginInvocation(): void
     {
+        $this->inputs?->proof->discard();
+        $this->inputs = null;
+        $this->fresh = true;
         $this->snapshots = [];
+    }
+
+    public function observe(InstallInputs $inputs): bool
+    {
+        if (!$this->fresh) {
+            return false;
+        }
+        $this->fresh = false;
+        $this->inputs = $inputs;
+
+        return true;
+    }
+
+    public function release(InstallInputs $inputs): void
+    {
+        if ($this->inputs === $inputs) {
+            $this->inputs = null;
+        }
+    }
+
+    public function isolated(InstallInputs $inputs): self
+    {
+        $copy = new self($this->decoder);
+        $copy->snapshots = $this->snapshots;
+        $copy->inputs = $inputs;
+
+        return $copy;
     }
 
     public function read(AbsolutePath $root): ComposerManifestFacts
     {
+        $this->fresh = false;
         $canonical = realpath($root->value());
         $root = $canonical === false ? $root : AbsolutePath::fromString($canonical);
         $key = $root->value();
@@ -36,19 +70,30 @@ final class ComposerManifestReader implements ComposerManifestReaderInterface, M
             return $this->snapshots[$key];
         }
 
+        return $this->snapshots[$key] = $this->load($root, $key);
+    }
+
+    private function load(AbsolutePath $root, string $key): ComposerManifestFacts
+    {
+        $this->inputs?->reserve(\strlen($key));
         $source = rtrim($key, '/') . '/composer.json';
         if (!file_exists($source) && !is_link($source)) {
-            return $this->snapshots[$key] = $this->unavailable($root, ManifestReadState::Absent, ManifestIssueKind::Absent, 'No composer.json exists at this root.');
+            $this->inputs?->missing($source);
+
+            return $this->unavailable($root, ManifestReadState::Absent, ManifestIssueKind::Absent, 'No composer.json exists at this root.');
         }
 
-        $bytes = is_file($source) ? @file_get_contents($source) : false;
+        $bytes = $this->contents($source);
         if ($bytes === false) {
-            return $this->snapshots[$key] = $this->unavailable($root, ManifestReadState::Unreadable, ManifestIssueKind::Unreadable, 'The manifest exists but could not be opened as a file.');
+            $this->inputs?->proof->record('unreadable', [$source]);
+
+            return $this->unavailable($root, ManifestReadState::Unreadable, ManifestIssueKind::Unreadable, 'The manifest exists but could not be opened as a file.');
         }
 
         $facts = $this->decoder->decode($root, $bytes);
+        $this->inputs?->proof->record('manifests', [$key, $facts->state->value, $facts->vendorDirectory]);
 
-        return $this->snapshots[$key] = new ComposerManifestFacts(
+        return new ComposerManifestFacts(
             $root,
             $facts->state,
             $facts->name,
@@ -57,6 +102,18 @@ final class ComposerManifestReader implements ComposerManifestReaderInterface, M
             $this->expandClassmap($facts->development, $key),
             $facts->issues,
         );
+    }
+
+    private function contents(string $source): string|false
+    {
+        if (!is_file($source)) {
+            $this->inputs?->uncertain();
+            $this->inputs?->proof->observed($source);
+
+            return false;
+        }
+
+        return $this->inputs?->metadata($source) ?? @file_get_contents($source);
     }
 
     public function observedIssues(): array
@@ -84,6 +141,7 @@ final class ComposerManifestReader implements ComposerManifestReaderInterface, M
 
         $expanded = [];
         foreach ($section->mappings['classmap'] as $path) {
+            $this->inputs?->reserve(\strlen($path));
             $matches = $this->classmapMatches($path, $root);
             if ($matches === []) {
                 $expanded[] = $path;
@@ -106,7 +164,15 @@ final class ComposerManifestReader implements ComposerManifestReaderInterface, M
             return [];
         }
         $absolute = str_starts_with($path, '/') ? $path : $root . '/' . $path;
+        if ($this->inputs?->additional === true) {
+            $this->inputs->uncertain();
+        }
         $matches = glob($absolute, \GLOB_ONLYDIR);
+        if ($this->inputs !== null) {
+            // glob() can quietly omit inaccessible directories.
+            $this->inputs->proof->complete = false;
+            $this->inputs->proof->record('globs', [$absolute, $matches]);
+        }
         if ($matches === false) {
             return [];
         }

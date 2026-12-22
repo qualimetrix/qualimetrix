@@ -29,6 +29,9 @@ registration or baseline persistence.
 
 `Run/DiscoveryConfigurator` registers project scope coverage, the filesystem roster and generated-file filter;
 `Run/AnalysisConfigurator` composes collection and the analysis pipeline.
+`Console/RunSetup/SnapshotConfigurator` aliases observed analysis to this same
+pipeline and binds the private Console adapter, installation observer and
+Snapshot assembler. Invocation state is created at the call site.
 `Inline/InlineConfigurator` owns source extraction and directive policy state.
 `ContainerFactory` names every configurator, registers the synthetic Console
 diagnostic trio and installs the instances held by one `ConsoleDiagnostics`.

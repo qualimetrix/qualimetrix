@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Composer;
 
 use Qualimetrix\Infrastructure\Composer\Contract\ComposerRootOmission;
+use Qualimetrix\Infrastructure\Composer\Observation\InstallInputs;
 
 /**
  * Which composer projects a run is allowed to read.
@@ -30,13 +31,14 @@ final readonly class InstallLocator
      *
      * @param list<string> $analysedPaths
      */
-    public function rootsFor(string $projectRoot, array $analysedPaths): LocatedComposerRoots
+    public function rootsFor(string $projectRoot, array $analysedPaths, ?InstallInputs $inputs = null): LocatedComposerRoots
     {
         $roots = [];
         $omissions = [];
 
         foreach ([...$analysedPaths, $projectRoot] as $path) {
-            $root = $this->nearestRoot($path);
+            $root = $this->nearestRoot($path, $inputs);
+            $inputs?->proof->discovered($path, $root);
             if ($root instanceof ComposerRootOmission) {
                 $omissions[] = $root;
                 continue;
@@ -50,7 +52,7 @@ final readonly class InstallLocator
         return new LocatedComposerRoots($roots, $omissions);
     }
 
-    private function nearestRoot(string $path): string|ComposerRootOmission
+    private function nearestRoot(string $path, ?InstallInputs $inputs): string|ComposerRootOmission
     {
         $directory = realpath(is_dir($path) ? $path : \dirname($path));
 
@@ -58,6 +60,11 @@ final readonly class InstallLocator
             return ComposerRootOmission::unresolvable($path);
         }
 
+        return $this->walk($path, $directory, $inputs);
+    }
+
+    private function walk(string $path, string $directory, ?InstallInputs $inputs): string|ComposerRootOmission
+    {
         $start = $directory;
         $last = $directory;
         for ($level = 0; $level < self::MAX_WALK_UP; ++$level) {
@@ -65,6 +72,7 @@ final readonly class InstallLocator
             if (is_file($directory . '/composer.json')) {
                 return $directory;
             }
+            $inputs?->missing($directory . '/composer.json');
 
             $parent = \dirname($directory);
 

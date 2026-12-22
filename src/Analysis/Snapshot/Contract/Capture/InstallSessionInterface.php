@@ -1,0 +1,30 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Analysis\Snapshot\Contract\Capture;
+
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
+use Qualimetrix\Analysis\Run\Contract\Observation\DeclarationAttemptsInterface;
+
+/** One invocation, including any rejected collection attempts. */
+interface InstallSessionInterface
+{
+    public function attempts(): DeclarationAttemptsInterface;
+
+    public function matches(ExternalClassSpellingInterface $spelling, LayerPolicyPreparationInterface $policy): bool;
+
+    public function reference(): ExternalSupertypeSourceInterface;
+
+    /**
+     * Revoke the reference source and retain only the demanded answers.
+     *
+     * @param list<array{string, ?string}> $graphQuestions
+     */
+    public function seal(array $graphQuestions, int $retries): ?InstallEvidence;
+
+    /** Safe after an unsuccessful start, a failed analysis or a successful seal. */
+    public function abort(): void;
+}

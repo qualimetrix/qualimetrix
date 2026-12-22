@@ -1,0 +1,102 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Infrastructure\Composer;
+
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
+use Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestReaderInterface;
+use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Infrastructure\Composer\Observation\InstallInputs;
+
+/** Lazy, ordered classmap and PSR-4 mappings for one anchor. */
+final class AutoloadMappings
+{
+    private Psr4Directories $psr4;
+
+    /** @var array<string, string> FQCN => file */
+    private array $classmap = [];
+
+    private bool $loaded = false;
+
+    public function __construct(
+        private readonly GeneratedClassmap $generatedClassmap,
+        private readonly LoggerInterface $logger,
+    ) {
+        $this->psr4 = new Psr4Directories();
+    }
+
+    public function isolated(): self
+    {
+        $copy = new self(new GeneratedClassmap(), new NullLogger());
+        $copy->psr4 = clone $this->psr4;
+        $copy->classmap = $this->classmap;
+        $copy->loaded = $this->loaded;
+
+        return $copy;
+    }
+
+    public function place(string $fqcn, ComposerClassPathLookup $lookup, ?InstallInputs $inputs): ?string
+    {
+        $normalized = ltrim($fqcn, '\\');
+
+        if (isset($this->classmap[$normalized])) {
+            return $lookup->within($this->classmap[$normalized], $inputs);
+        }
+
+        return $this->psr4->place($normalized, $lookup, $inputs);
+    }
+
+    public function load(ComposerManifestReaderInterface $reader, ComposerClassPathLookup $lookup, ?InstallInputs $inputs): void
+    {
+        if ($this->loaded) {
+            return;
+        }
+
+        $this->loaded = true;
+
+        foreach ($lookup->roots() as $root) {
+            $this->readProject($root, $reader, $lookup, $inputs);
+        }
+
+        // Longest prefix first, so a more specific declaration wins over a
+        // shorter one that also matches.
+        $this->psr4->prioritize();
+    }
+
+    private function readProject(string $root, ComposerManifestReaderInterface $reader, ComposerClassPathLookup $lookup, ?InstallInputs $inputs): void
+    {
+        $manifest = $reader->read(AbsolutePath::fromString($root));
+        foreach ($manifest->issues as $issue) {
+            if ($issue->kind !== \Qualimetrix\Analysis\ProjectManifest\Contract\ManifestIssueKind::Absent) {
+                $this->logger->warning(\sprintf('Cannot use "%s": %s. Classes rejected by the manifest are treated as external.', $issue->source, $issue->kind->value === 'invalid-json' ? 'invalid JSON — ' . $issue->detail : $issue->detail));
+            }
+        }
+        $vendorPath = str_starts_with($manifest->vendorDirectory, '/')
+            ? $manifest->vendorDirectory
+            : $root . '/' . $manifest->vendorDirectory;
+        $vendor = $lookup->existingPath($vendorPath, $inputs);
+        $inputs?->proof->record('vendors', [$root, $vendorPath, $vendor]);
+
+        $this->psr4->add($manifest->psr4Roots(), $root, $lookup, $inputs);
+        if ($vendor === null) {
+            return;
+        }
+
+        $this->readVendor($root, $vendor, $lookup, $inputs);
+    }
+
+    private function readVendor(string $root, string $vendor, ComposerClassPathLookup $lookup, ?InstallInputs $inputs): void
+    {
+        $packages = new InstalledPackages($this->logger);
+        foreach ($packages->mappings($vendor, $inputs) as [$section, $base]) {
+            $this->psr4->add($section, $base, $lookup, $inputs);
+        }
+
+        foreach ($this->generatedClassmap->read($root, $vendor, $inputs) as $fqcn => $file) {
+            $inputs?->proof->record('classmap', [$fqcn, $file]);
+            $this->classmap[$fqcn] ??= $file;
+        }
+    }
+}

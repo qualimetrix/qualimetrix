@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Composer;
 
 use FilesystemIterator;
+use Qualimetrix\Infrastructure\Composer\Observation\InstallInputs;
 use SplFileInfo;
 use UnexpectedValueException;
 
@@ -36,9 +37,9 @@ final class ComposerClassPathLookup
     }
 
     /** Returns an exact existing path only when it stays within an analysed root. */
-    public function within(string $path): ?string
+    public function within(string $path, ?InstallInputs $inputs = null): ?string
     {
-        $resolved = $this->existingPath($path);
+        $resolved = $this->existingPath($path, $inputs);
         if ($resolved === null) {
             return null;
         }
@@ -52,7 +53,16 @@ final class ComposerClassPathLookup
         return null;
     }
 
-    public function existingPath(string $path): ?string
+    public function existingPath(string $path, ?InstallInputs $inputs = null): ?string
+    {
+        $inputs?->reserve(\strlen($path), 1 + substr_count($path, '/'));
+        $resolved = $this->resolve($path, $inputs);
+        $inputs?->proof->record('paths', [$path, $resolved]);
+
+        return $resolved;
+    }
+
+    private function resolve(string $path, ?InstallInputs $inputs): ?string
     {
         if ($path === '' || !str_starts_with($path, '/')) {
             return null;
@@ -60,18 +70,21 @@ final class ComposerClassPathLookup
 
         $current = '/';
         foreach (explode('/', substr($path, 1)) as $segment) {
-            $current = $this->nextExactSegment($current, $segment);
+            $current = $this->nextExactSegment($current, $segment, $inputs);
             if ($current === null) {
                 return null;
             }
         }
 
         $resolved = realpath($current);
+        if ($resolved === false) {
+            $inputs?->uncertain();
+        }
 
         return $resolved === false ? null : $resolved;
     }
 
-    private function nextExactSegment(string $current, string $segment): ?string
+    private function nextExactSegment(string $current, string $segment, ?InstallInputs $inputs): ?string
     {
         if ($segment === '' || $segment === '.') {
             return $current;
@@ -82,23 +95,31 @@ final class ComposerClassPathLookup
 
         $parent = rtrim($current, '/');
         $parent = $parent === '' ? '/' : $parent;
-        if (!\in_array($segment, $this->entriesOf($parent), true)) {
+        if (!\in_array($segment, $this->entriesOf($parent, $inputs), true)) {
             return null;
         }
+
+        $inputs?->reserve(\strlen($parent) + \strlen($segment) + 1);
 
         return ($parent === '/' ? '' : $parent) . '/' . $segment;
     }
 
     /** @return list<string> */
-    private function entriesOf(string $directory): array
+    private function entriesOf(string $directory, ?InstallInputs $inputs): array
     {
         $key = realpath($directory);
         if ($key === false) {
+            $inputs?->uncertain();
+
             return [];
         }
-        if (isset($this->directoryEntries[$key])) {
-            return $this->directoryEntries[$key];
-        }
+        return $this->directoryEntries[$key] ??= $this->enumerate($key, $inputs);
+    }
+
+    /** @return list<string> */
+    private function enumerate(string $key, ?InstallInputs $inputs): array
+    {
+        $inputs?->reserve(\strlen($key));
 
         try {
             $entries = [];
@@ -110,12 +131,15 @@ final class ComposerClassPathLookup
                 if (!$entry instanceof SplFileInfo) {
                     continue;
                 }
-                $entries[] = $entry->getFilename();
+                $name = $entry->getFilename();
+                $inputs?->reserve(\strlen($name));
+                $entries[] = $name;
             }
         } catch (UnexpectedValueException) {
+            $inputs?->uncertain();
             $entries = [];
         }
 
-        return $this->directoryEntries[$key] = $entries;
+        return $entries;
     }
 }

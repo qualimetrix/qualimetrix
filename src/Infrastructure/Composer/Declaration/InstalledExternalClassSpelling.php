@@ -14,6 +14,15 @@ final readonly class InstalledExternalClassSpelling implements ExternalClassSpel
 
     public function declaredSpelling(string $className): ?string
     {
+        if ($this->declarations instanceof DeclaredSupertypeReader) {
+            return $this->declarations->spelling($className);
+        }
+
         return $this->declarations->supertypesOf($className)->declaredSpelling;
+    }
+
+    public function uses(DeclaredSupertypeReader $reader): bool
+    {
+        return $this->declarations === $reader;
     }
 }

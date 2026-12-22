@@ -5,36 +5,20 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Composer\Declaration\Observation;
 
 use LogicException;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
-use Qualimetrix\Infrastructure\Composer\Comparison\ComparedInstall;
-use Qualimetrix\Infrastructure\Composer\ComposerAutoloadMap;
+use Qualimetrix\Infrastructure\Composer\Observation\InstallInputs;
 use WeakReference;
 
 /** Private to one reader. Only the reader can attest to the bytes it actually parsed. */
 final class DeclarationObservation
 {
-    /** @var WeakReference<ExternalSupertypeSourceInterface> */
-    private readonly WeakReference $reader;
-
-    /** @var WeakReference<ComposerAutoloadMap> */
-    private readonly WeakReference $map;
-
-    /** @var WeakReference<ComparedInstall>|null */
-    private readonly ?WeakReference $comparison;
-
     private ?DeclarationJournal $journal = null;
     private int $lookupDepth = 0;
 
     private function __clone() {}
 
-    public function __construct(ExternalSupertypeSourceInterface $reader, ComposerAutoloadMap $map, ?ComparedInstall $comparison)
-    {
-        $this->reader = WeakReference::create($reader);
-        $this->map = WeakReference::create($map);
-        $this->comparison = $comparison === null ? null : WeakReference::create($comparison);
-    }
+    public function __construct(private readonly DeclarationOrigin $origin) {}
 
-    public function open(int $limit): ?object
+    public function open(int $limit, ?InstallInputs $inputs = null): ?object
     {
         if ($this->journal !== null || $this->lookupDepth !== 0) {
             throw new LogicException('Declaration observation requires an idle reader.');
@@ -42,10 +26,8 @@ final class DeclarationObservation
         if ($limit < 1) {
             return null;
         }
-        if ($this->reader->get() === null || ($this->comparison !== null && $this->comparison->get() === null)) {
-            throw new DeclarationObservationUnavailable();
-        }
-        $this->journal = new DeclarationJournal($this->map, $this->comparison, $limit, $this->reader);
+        $interval = $this->origin->interval($inputs);
+        $this->journal = new DeclarationJournal($interval, $limit);
 
         return $this->journal->identity;
     }

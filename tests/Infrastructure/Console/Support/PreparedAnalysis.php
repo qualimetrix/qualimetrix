@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Tests\Infrastructure\Console\Support;
 
 use Closure;
+use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestSnapshotControlInterface;
 use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
@@ -33,8 +34,10 @@ final class PreparedAnalysis
      * @param list<AbsolutePath> $paths
      * @param array<string, mixed> $authoredConfig
      * @param (Closure(ContainerBuilder): void)|null $beforeCompile
+     * @param (Closure(ContainerBuilder, ArrayInput): void)|null $beforeResolve
+     * @param array<string, mixed> $options
      */
-    public static function start(AbsolutePath $workingDirectory, array $paths, array $authoredConfig, ?Closure $beforeCompile = null): self
+    public static function start(AbsolutePath $workingDirectory, array $paths, array $authoredConfig, ?Closure $beforeCompile = null, ?Closure $beforeResolve = null, array $options = []): self
     {
         $previousDirectory = getcwd();
         if ($previousDirectory === false) {
@@ -79,7 +82,15 @@ final class PreparedAnalysis
                 '--config' => $configurationFile,
                 '--no-cache' => true,
                 '--workers' => '0',
+                ...$options,
             ], $command->getDefinition());
+
+            if ($beforeResolve !== null) {
+                $control = $container->get(ManifestSnapshotControlInterface::class);
+                \assert($control instanceof ManifestSnapshotControlInterface);
+                $control->beginInvocation();
+                $beforeResolve($container, $input);
+            }
 
             return new self($container, $preflight->resolve($input, new BufferedOutput()), $temporaryDirectory);
         } catch (Throwable $failure) {

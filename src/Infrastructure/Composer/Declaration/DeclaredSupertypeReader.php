@@ -4,23 +4,16 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Composer\Declaration;
 
-use LogicException;
-use PhpParser\Error as ParserError;
-use PhpParser\ErrorHandler\Throwing;
-use PhpParser\Node;
-use PhpParser\Node\Stmt;
-use PhpParser\NodeFinder;
 use PhpParser\Parser;
-use PhpParser\ParserFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
-use Qualimetrix\Core\Ast\NameResolution;
-use Qualimetrix\Core\Symbol\ClassNameSpelling;
 use Qualimetrix\Infrastructure\Composer\Comparison\ComparedInstall;
 use Qualimetrix\Infrastructure\Composer\ComposerAutoloadMap;
 use Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationAttempts;
 use Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationObservation;
+use Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationOrigin;
 use Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationRead;
+use Qualimetrix\Infrastructure\Composer\Declaration\Observation\ObservedDeclarationReaderInterface;
+use Qualimetrix\Infrastructure\Composer\Observation\InstallInputs;
 use Throwable;
 use WeakReference;
 
@@ -30,10 +23,9 @@ use WeakReference;
  * During movement, both readers share exact placement and declaration answers.
  * Ordinary lookups use the current map directly.
  */
-final class DeclaredSupertypeReader implements ExternalSupertypeSourceInterface
+final class DeclaredSupertypeReader implements ObservedDeclarationReaderInterface
 {
-    private readonly Parser $parser;
-    private readonly DeclaredClassLikeFactExtractor $factExtractor;
+    private readonly DeclaredSupertypeParser $parser;
     private readonly DeclarationObservation $observation;
 
     private function __clone() {}
@@ -43,14 +35,23 @@ final class DeclaredSupertypeReader implements ExternalSupertypeSourceInterface
         ?Parser $parser = null,
         private readonly ?ComparedInstall $comparison = null,
     ) {
-        $this->parser = $parser ?? (new ParserFactory())->createForHostVersion();
-        $this->factExtractor = new DeclaredClassLikeFactExtractor();
-        $this->observation = new DeclarationObservation($this, $map, $comparison);
+        $this->parser = new DeclaredSupertypeParser($parser);
+        $this->observation = new DeclarationObservation(new DeclarationOrigin($this, $map, $comparison));
     }
 
-    public function declarationAttempts(int $limit): DeclarationAttempts
+    public function declarationAttempts(int $limit, ?InstallInputs $inputs = null): DeclarationAttempts
     {
-        return new DeclarationAttempts(WeakReference::create($this->observation), $limit);
+        return new DeclarationAttempts(WeakReference::create($this->observation), $limit, $inputs === null ? null : WeakReference::create($inputs));
+    }
+
+    public function uses(ComposerAutoloadMap $map): bool
+    {
+        return $this->map === $map;
+    }
+
+    public function spelling(string $fqcn): ?string
+    {
+        return $this->lookup($fqcn, true)->declaredSpelling;
     }
 
     public function isConfigured(): bool
@@ -62,6 +63,11 @@ final class DeclaredSupertypeReader implements ExternalSupertypeSourceInterface
 
     public function supertypesOf(string $fqcn): ExternalSupertypes
     {
+        return $this->lookup($fqcn, false);
+    }
+
+    private function lookup(string $fqcn, bool $isGraph): ExternalSupertypes
+    {
         // Keep the journal off argument lists: retained exception traces can own their arguments.
         try {
             $this->observation->enter();
@@ -69,7 +75,7 @@ final class DeclaredSupertypeReader implements ExternalSupertypeSourceInterface
                 return $this->comparison->lookup($this, $fqcn, $this->read(...));
             }
 
-            return $this->read($this->map->fileFor($fqcn), $fqcn);
+            return $this->read($this->map->fileFor($fqcn), $fqcn, $isGraph);
         } catch (Throwable $failure) {
             $this->observation->invalidate();
 
@@ -79,88 +85,23 @@ final class DeclaredSupertypeReader implements ExternalSupertypeSourceInterface
         }
     }
 
-    private function read(?string $file, string $fqcn): ExternalSupertypes
+    private function read(?string $file, string $fqcn, bool $isGraph = false): ExternalSupertypes
     {
-        $source = $file === null ? false : @file_get_contents($file);
+        $source = $file === null ? false : ($this->map->inputs()?->read($file) ?? @file_get_contents($file));
         $answer = match (true) {
             $file === null => ExternalSupertypes::notPlaced(),
             $source === false => ExternalSupertypes::unreadable('the mapped source file could not be read'),
-            default => $this->parse($source, $fqcn),
+            default => $this->parser->parse($source, $fqcn),
         };
         if ($this->observation->recording()) {
-            $this->observation->record(new DeclarationRead($fqcn, $answer, $file, $source));
+            $this->observation->record(new DeclarationRead($fqcn, $answer, $file, $source, $isGraph));
         }
 
         return $answer;
     }
 
-    private function parse(string $source, string $fqcn): ExternalSupertypes
+    public function additional(string $fqcn, string $path, string $bytes): DeclarationRead
     {
-        try {
-            $ast = $this->parser->parse($source) ?? [];
-            NameResolution::resolve($ast, new Throwing());
-        } catch (ParserError) {
-            return ExternalSupertypes::unreadable('the mapped source file could not be parsed');
-        }
-
-        $declaration = $this->unconditionalDeclaration($ast, $fqcn);
-        if ($declaration === null) {
-            return ExternalSupertypes::unreadable(
-                $this->containsDeclaration($ast, $fqcn)
-                    ? 'the mapped declaration is conditional'
-                    : 'the mapped source file does not declare the requested PHP identity',
-            );
-        }
-
-        try {
-            return $this->factExtractor->facts($declaration);
-        } catch (LogicException) {
-            return ExternalSupertypes::unreadable('the mapped declaration contains a class name that could not be resolved');
-        }
-    }
-
-    /**
-     * @param array<int, Node> $ast
-     */
-    private function unconditionalDeclaration(array $ast, string $fqcn): ?Stmt\ClassLike
-    {
-        foreach ($ast as $node) {
-            if ($node instanceof Stmt\ClassLike && self::declares($node, $fqcn)) {
-                return $node;
-            }
-            if (!$node instanceof Stmt\Namespace_) {
-                continue;
-            }
-            foreach ($node->stmts as $statement) {
-                if ($statement instanceof Stmt\ClassLike && self::declares($statement, $fqcn)) {
-                    return $statement;
-                }
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * @param array<int, Node> $ast
-     */
-    private function containsDeclaration(array $ast, string $fqcn): bool
-    {
-        $finder = new NodeFinder();
-        foreach ($finder->findInstanceOf($ast, Stmt\ClassLike::class) as $declaration) {
-            if (self::declares($declaration, $fqcn)) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static function declares(Stmt\ClassLike $declaration, string $fqcn): bool
-    {
-        $spelling = $declaration->namespacedName?->toString();
-
-        return $spelling !== null
-            && ClassNameSpelling::fold($spelling) === ClassNameSpelling::fold(ltrim($fqcn, '\\'));
+        return new DeclarationRead($fqcn, $this->parser->parse($bytes, $fqcn), $path, $bytes);
     }
 }

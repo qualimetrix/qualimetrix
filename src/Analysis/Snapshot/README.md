@@ -7,9 +7,26 @@
 one project's history. Admission applies project and root quotas together.
 Infrastructure owns physical storage, locking and CLI delivery.
 
-Private leaf; no external contract. There are no project dependencies,
-extension registrations or composition bindings. Each invocation uses
-local counters and returns a decision without modifying its input.
+Retention and admission remain private. `Contract/Capture` exposes the
+observation assembler to Console and defines the installation evidence
+required from Composer. No command or persistence format is registered.
+
+## Detached observation
+
+`Capture/ObservationAssembler` consumes Run's live evidence synchronously.
+It checks the measured judgement, policy generation and installation binding,
+then asks Architecture for an independent assignment against the recorded
+installation. Sealing keeps only the answers required by graph spelling and
+that independent pass. `ClosedInstall` supplies them to DependencyModel and
+Architecture during replay. It requires exact spelling, question order
+including configuration probes, and complete consumption of answers.
+
+`AnalysisObservation` holds the scope, physical roster and declaration sites,
+original graph inputs, detached assignments and private replay evidence.
+`hasReuseProof()` reports availability of evidence, without checking the
+current filesystem. Do not expose paths from installation or selection
+evidence in reports. `CaptureRefusal` leaves an already completed analysis
+available to its caller. See [ADR 0165](../../../docs/adr/0165-detached-observation.md).
 
 ## Retention
 

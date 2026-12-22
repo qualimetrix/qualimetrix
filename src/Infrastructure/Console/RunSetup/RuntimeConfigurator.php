@@ -14,13 +14,18 @@ use Qualimetrix\Infrastructure\Console\CacheLifecycle\CacheRunLifecycle;
 use Qualimetrix\Infrastructure\Console\Invocation\Configuration\Diagnostics\AnalysisPreflightProfile;
 use Qualimetrix\Infrastructure\Console\RunSetup\CapabilityState\AnalysisRuntimeConfigurator;
 use Qualimetrix\Infrastructure\Console\RunSetup\Execution\ResolvedRunConfiguration;
+use Qualimetrix\Infrastructure\Console\RunSetup\Observation\ObservedConfiguration;
 use Qualimetrix\Infrastructure\Console\RuntimePolicy\RuntimeEffects;
 use Qualimetrix\Infrastructure\Parallel\Contract\ParallelConfigurationStoreInterface;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use WeakReference;
 
-final readonly class RuntimeConfigurator
+final class RuntimeConfigurator
 {
+    /** @var WeakReference<ObservedConfiguration>|null */
+    private ?WeakReference $observation = null;
+
     public function __construct(
         private readonly AnalysisRuntimeConfigurator $analysisRuntimeConfigurator,
         private readonly CacheFactory $cacheFactory,
@@ -30,8 +35,18 @@ final readonly class RuntimeConfigurator
         private readonly CacheRunLifecycle $cacheLifecycle,
     ) {}
 
+    public function observeNextConfiguration(InputInterface $input): ObservedConfiguration
+    {
+        $this->observation?->get()?->invalidate();
+        $target = new ObservedConfiguration($input);
+        $this->observation = WeakReference::create($target);
+
+        return $target;
+    }
+
     public function resetRunState(): void
     {
+        $this->observation?->get()?->reset();
         $this->cacheLifecycle->reset();
         $this->parallelConfigurationStore->reset();
         $this->analysisRuntimeConfigurator->resetRunState();
@@ -69,6 +84,17 @@ final readonly class RuntimeConfigurator
         // These are fallible process/output effects. Failure aborts before
         // analysis; committed stores are reset at the next invocation entry.
         $this->effects->apply($runtimeLimits, $prepared?->architecturePolicy->warnings() ?? [], $input, $output);
+        $this->observe($document, $run, $input, $findingConfiguration);
+    }
+
+    private function observe(ConfigurationDocument $document, ResolvedRunConfiguration $run, InputInterface $input, ?FindingConfiguration $finding): void
+    {
+        $observer = $this->observation?->get();
+        if ($finding === null) {
+            $observer?->invalidate();
+        } else {
+            $observer?->bind($document, $run->runConfiguration, $input);
+        }
     }
 
     private function captureExcludedFindings(ConfigurationDocument $document, InputInterface $input, AnalysisPreflightProfile $profile): void

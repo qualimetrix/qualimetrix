@@ -1,0 +1,322 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Tests\Infrastructure\Composer\Unit;
+
+use PhpParser\Parser;
+use PhpParser\ParserFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentCaptureInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\ExternalAnswerUnavailable;
+use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
+use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallSessionInterface;
+use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Infrastructure\Composer\ComposerAutoloadMap;
+use Qualimetrix\Infrastructure\Composer\ComposerManifestReader;
+use Qualimetrix\Infrastructure\Composer\Declaration\DeclaredSupertypeReader;
+use Qualimetrix\Infrastructure\Composer\Declaration\InstalledExternalClassSpelling;
+use Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationObservationUnavailable;
+use Qualimetrix\Infrastructure\Composer\Observation\InstallFile;
+use Qualimetrix\Infrastructure\Composer\Observation\InstallObservation;
+use Symfony\Component\Filesystem\Filesystem;
+
+#[CoversClass(InstallObservation::class)]
+final class InstallObservationTest extends TestCase
+{
+    private string $root;
+    private ComposerManifestReader $manifests;
+    private ComposerAutoloadMap $map;
+    private DeclaredSupertypeReader $reader;
+    private InstallLimits $limits;
+
+    protected function setUp(): void
+    {
+        $root = sys_get_temp_dir() . '/qmx_install_' . bin2hex(random_bytes(8));
+        mkdir($root . '/lib', 0o700, true);
+        $this->root = (string) realpath($root);
+        file_put_contents($this->root . '/composer.json', '{"autoload":{"psr-4":{"Lib\\\\":"lib/"}},"config":{"vendor-dir":"deps"}}');
+        file_put_contents($this->root . '/lib/Base.php', '<?php namespace Lib; class Base extends ParentType {}');
+        $this->manifests = new ComposerManifestReader();
+        $this->map = new ComposerAutoloadMap($this->manifests);
+        $this->reader = new DeclaredSupertypeReader($this->map);
+        $this->limits = new InstallLimits(100000, 10000000, 10000);
+    }
+
+    protected function tearDown(): void
+    {
+        (new Filesystem())->remove($this->root);
+    }
+
+    #[Test]
+    public function itCapturesConsumedBytesPrecedenceAndOnlyRequiredAnswers(): void
+    {
+        mkdir($this->root . '/deps/composer', 0o700, true);
+        $classmap = '<?php return ["Lib\\\\Base" => $baseDir . "/winner.php"];';
+        file_put_contents($this->root . '/deps/composer/autoload_classmap.php', $classmap);
+        file_put_contents($this->root . '/deps/composer/installed.json', '{"packages":[]}');
+        file_put_contents($this->root . '/composer.lock', 'locked');
+        $source = '<?php namespace Lib; class Base extends Winner {}';
+        file_put_contents($this->root . '/winner.php', $source);
+        $manifest = (string) file_get_contents($this->root . '/composer.json');
+        $session = $this->start();
+        file_put_contents($this->root . '/composer.json', '{}');
+        $spelling = new InstalledExternalClassSpelling($this->reader);
+        self::assertSame('Lib\Base', $spelling->declaredSpelling('Lib\Base'));
+        self::assertNull($spelling->declaredSpelling('Lib\Missing'));
+        $this->reader->supertypesOf('Unrelated');
+        $reference = $session->reference();
+        self::assertTrue($reference->isConfigured());
+        self::assertSame('Lib\Winner', $reference->supertypesOf('Lib\Base')->parent);
+        self::assertFalse($reference->supertypesOf('Lib\Winner')->placed);
+        $proof = $session->seal([['Lib\Base', 'Lib\Base'], ['Lib\Missing', null]], 0);
+        self::assertNotNull($proof);
+        self::assertFalse($proof->reusable);
+        self::assertSame([true, 'Lib\Base', 'Lib\Winner'], $proof->demands);
+        self::assertSame(['Lib\Base', 'Lib\Missing', 'Lib\Winner'], array_keys($proof->answers));
+        self::assertSame(hash('sha256', $source), $proof->answers['Lib\Base']->digest);
+        self::assertSame(\strlen($source), $proof->answers['Lib\Base']->length);
+        self::assertSame($this->root . '/winner.php', $proof->answers['Lib\Base']->path);
+        self::assertNull($proof->answers['Lib\Missing']->path);
+        $metadata = json_encode($proof->metadata, \JSON_THROW_ON_ERROR);
+        foreach ([$manifest, $classmap, '{"packages":[]}', 'locked'] as $bytes) {
+            self::assertStringContainsString(hash('sha256', $bytes), $metadata);
+        }
+        self::assertStringNotContainsString('<?php', $metadata);
+        self::assertNull($session->seal([], 0));
+        $this->expectException(ExternalAnswerUnavailable::class);
+        $reference->isConfigured();
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itLeavesNestedDiagnosticsAndLivePlacementsUntouched(bool $refuse): void
+    {
+        mkdir($this->root . '/nested');
+        file_put_contents($this->root . '/nested/composer.json', '{');
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::never())->method('warning');
+        $this->map = new ComposerAutoloadMap($this->manifests, logger: $logger);
+        $this->reader = new DeclaredSupertypeReader($this->map);
+        $session = $this->start([$this->root . '/nested']);
+        self::assertFalse($session->reference()->supertypesOf('Lib\Later')->placed);
+        self::assertSame(!$refuse, $session->seal([], $refuse ? 1 : 0) !== null);
+        self::assertSame([], $this->manifests->observedIssues());
+        file_put_contents($this->root . '/nested/composer.json', '{}');
+        file_put_contents($this->root . '/lib/Later.php', '<?php namespace Lib; class Later {}');
+        self::assertTrue($this->reader->supertypesOf('Lib\Later')->placed);
+        self::assertTrue($this->start()->seal([], 0)?->reusable);
+    }
+
+    #[Test]
+    public function itRefusesOversizeColdSourcesBeforeCallingTheParser(): void
+    {
+        $parser = $this->createMock(Parser::class);
+        $parser->expects(self::once())->method('parse')->willReturnCallback((new ParserFactory())->createForHostVersion()->parse(...));
+        $this->reader = new DeclaredSupertypeReader($this->map, $parser);
+        $this->limits = new InstallLimits(100000, 10000000, 64);
+        file_put_contents($this->root . '/lib/ParentType.php', str_repeat(' ', 65));
+        $session = $this->start();
+        $reference = $session->reference();
+        $base = $reference->supertypesOf('Lib\Base');
+        self::assertSame($base, $reference->supertypesOf('Lib\Base'));
+        self::assertSame('Lib\ParentType', $base->parent);
+        $this->expectException(ExternalAnswerUnavailable::class);
+        try {
+            $reference->supertypesOf($base->parent);
+        } finally {
+            self::assertNull($session->seal([], 0));
+        }
+    }
+
+    #[Test]
+    public function itDoesNotReloadAnAlreadyConsumedMapOrTheManifestDuringColdPlacement(): void
+    {
+        mkdir($this->root . '/deps/composer', 0o700, true);
+        $file = $this->root . '/deps/composer/autoload_classmap.php';
+        file_put_contents($file, '<?php return ["Lib\\\\ParentType" => $baseDir . "/parent.php"];');
+        file_put_contents($this->root . '/parent.php', '<?php namespace Lib; class ParentType {}');
+        $session = $this->start();
+        $spelling = new InstalledExternalClassSpelling($this->reader);
+        self::assertSame('Lib\Base', $spelling->declaredSpelling('Lib\Base'));
+        unlink($file);
+        $reference = $session->reference();
+        self::assertSame('Lib\ParentType', $reference->supertypesOf('Lib\ParentType')->declaredSpelling);
+        $proof = $session->seal([['Lib\Base', 'Lib\Base']], 0);
+        self::assertNotNull($proof);
+        self::assertFalse($proof->reusable);
+        self::assertSame(['Lib\ParentType'], $proof->demands);
+    }
+
+    #[Test]
+    public function itDeclinesAnAnchorWithoutAProjectReadOnTheSharedInvocation(): void
+    {
+        $this->manifests->beginInvocation();
+        $session = (new InstallObservation($this->manifests, $this->map, $this->reader))->open($this->limits);
+        self::assertNotNull($session);
+        (new ComposerManifestReader())->read(AbsolutePath::fromString($this->root));
+        $this->map->pointAt($this->root, []);
+        self::assertFalse($session->attempts()->begin());
+        $session->abort();
+    }
+
+    #[Test]
+    public function itRefusesAColdFileRemovedAfterInspectionWithoutLeakingWarnings(): void
+    {
+        $path = $this->root . '/lib/Base.php';
+        $before = InstallFile::inspect($path);
+        self::assertIsArray($before);
+        unlink($path);
+        $warnings = [];
+        set_error_handler(static function (int $severity, string $message) use (&$warnings): bool {
+            $warnings[] = $message;
+
+            return true;
+        });
+        try {
+            self::assertFalse(InstallFile::inspect($path));
+            InstallFile::readExactly($path, $before, $before['size']);
+            self::fail('Opening a removed file must refuse the cold read.');
+        } catch (DeclarationObservationUnavailable) {
+            self::assertSame([], $warnings);
+        } finally {
+            restore_error_handler();
+        }
+    }
+
+    #[Test]
+    public function itRetainsTheDigestOfACompletelyReadEmptyFile(): void
+    {
+        file_put_contents($this->root . '/lib/Base.php', '');
+        $session = $this->start();
+        $answer = $session->reference()->supertypesOf('Lib\Base');
+        self::assertTrue($answer->placed);
+        self::assertNotNull($answer->unreadable);
+        $evidence = $session->seal([], 0);
+        self::assertNotNull($evidence);
+        self::assertTrue($evidence->reusable);
+        self::assertSame(0, $evidence->answers['Lib\Base']->length);
+        self::assertSame(hash('sha256', ''), $evidence->answers['Lib\Base']->digest);
+    }
+
+    #[Test]
+    public function itRefusesUnboundedExtraGlobsBeforeExpandingThem(): void
+    {
+        mkdir($this->root . '/nested');
+        file_put_contents($this->root . '/nested/composer.json', '{"autoload":{"classmap":["*/"]}}');
+        $session = $this->start([$this->root . '/nested']);
+        $this->expectException(ExternalAnswerUnavailable::class);
+        try {
+            $session->reference()->supertypesOf('Lib\Base');
+        } finally {
+            self::assertNull($session->seal([], 0));
+        }
+    }
+
+    #[Test]
+    public function itRequiresAnUnconsumedInvocationAndIdenticalReadersEvenWithoutQuestions(): void
+    {
+        $observation = new InstallObservation($this->manifests, $this->map, $this->reader);
+        self::assertNull($observation->open($this->limits));
+        $this->manifests->beginInvocation();
+        $this->manifests->read(AbsolutePath::fromString($this->root));
+        self::assertNull($observation->open($this->limits));
+        $session = $this->start();
+        $foreign = new DeclaredSupertypeReader($this->map);
+        self::assertFalse($session->matches(new InstalledExternalClassSpelling($foreign), $this->policy($this->reader)));
+        self::assertFalse($session->matches(new InstalledExternalClassSpelling($this->reader), $this->policy($foreign)));
+        self::assertNull($session->seal([], 0));
+        $this->manifests->beginInvocation();
+        $wrong = new InstallObservation($this->manifests, new ComposerAutoloadMap($this->manifests), $this->reader);
+        self::assertNull($wrong->open($this->limits));
+        $early = $observation->open($this->limits);
+        self::assertNotNull($early);
+        self::assertNull($observation->open($this->limits));
+        $early->abort();
+        $early->abort();
+        self::assertNull($this->manifests->inputs);
+    }
+
+    #[Test]
+    public function itRevokesReplacedAnchorsAndRequiresEveryGraphQuestionInOrder(): void
+    {
+        $session = $this->start();
+        $reference = $session->reference();
+        $this->map->pointAt($this->root, []);
+        self::assertNull($session->seal([], 0));
+        $session = $this->start();
+        (new InstalledExternalClassSpelling($this->reader))->declaredSpelling('Lib\Base');
+        self::assertNull($session->seal([], 0));
+        self::assertNull($this->start()->seal([['Absent', null]], 0));
+        $this->expectException(ExternalAnswerUnavailable::class);
+        $reference->supertypesOf('Lib\Base');
+    }
+
+    #[Test]
+    public function itRotatesDemandsButRetainsTheOriginalMapAndRejectsReuse(): void
+    {
+        $session = $this->anchor([]);
+        $controller = $session->attempts();
+        self::assertTrue($controller->begin());
+        $spelling = new InstalledExternalClassSpelling($this->reader);
+        $spelling->declaredSpelling('Lib\Base');
+        $controller->retryAfterTraitFailure();
+        file_put_contents($this->root . '/lib/Base.php', '<?php namespace Lib; class Base extends NewParent {}');
+        self::assertTrue($session->matches($spelling, $this->policy($this->reader)));
+        self::assertSame('Lib\NewParent', $session->reference()->supertypesOf('Lib\Base')->parent);
+        $proof = $session->seal([], 1);
+        self::assertNotNull($proof);
+        self::assertFalse($proof->reusable);
+        self::assertArrayHasKey('psr4', $proof->metadata);
+    }
+
+    #[Test]
+    #[TestWith([1, 1000000])]
+    #[TestWith([1000000, 1])]
+    public function itDoesNotLimitTheOrdinaryReadOnPassiveOverflow(int $entries, int $bytes): void
+    {
+        $this->limits = new InstallLimits($entries, $bytes, 1);
+        $session = $this->anchor([]);
+        $session->attempts()->begin();
+        self::assertSame('Lib\ParentType', $this->reader->supertypesOf('Lib\Base')->parent);
+        self::assertFalse($session->matches(new InstalledExternalClassSpelling($this->reader), $this->policy($this->reader)));
+        self::assertNull($session->seal([], 0));
+    }
+
+    /** @param list<string> $paths */
+    private function anchor(array $paths): InstallSessionInterface
+    {
+        $this->manifests->beginInvocation();
+        $session = (new InstallObservation($this->manifests, $this->map, $this->reader))->open($this->limits);
+        self::assertNotNull($session);
+        $this->manifests->read(AbsolutePath::fromString($this->root));
+        $this->map->pointAt($this->root, $paths);
+
+        return $session;
+    }
+
+    /** @param list<string> $paths */
+    private function start(array $paths = []): InstallSessionInterface
+    {
+        $session = $this->anchor($paths);
+        self::assertTrue($session->attempts()->begin());
+        self::assertTrue($session->matches(new InstalledExternalClassSpelling($this->reader), $this->policy($this->reader)));
+
+        return $session;
+    }
+
+    private function policy(DeclaredSupertypeReader $reader): LayerPolicyPreparationInterface
+    {
+        $policy = self::createStubForIntersectionOfInterfaces([LayerPolicyPreparationInterface::class, AssignmentCaptureInterface::class]);
+        $policy->method('usesInstall')->willReturnCallback(static fn(ExternalSupertypeSourceInterface $source): bool => $source === $reader);
+
+        return $policy;
+    }
+}

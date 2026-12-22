@@ -6,6 +6,7 @@ namespace Qualimetrix\Infrastructure\Composer\Declaration\Observation;
 
 use LogicException;
 use Qualimetrix\Analysis\Run\Contract\Observation\DeclarationAttemptsInterface;
+use Qualimetrix\Infrastructure\Composer\Observation\InstallInputs;
 use WeakReference;
 
 /** One preparation call. Trace arguments may retain this controller after a failed attempt. */
@@ -17,8 +18,15 @@ final class DeclarationAttempts implements DeclarationAttemptsInterface
 
     private function __clone() {}
 
-    /** @param WeakReference<DeclarationObservation> $slot */
-    public function __construct(private readonly WeakReference $slot, private readonly int $limit) {}
+    /**
+     * @param WeakReference<DeclarationObservation> $slot
+     * @param WeakReference<InstallInputs>|null $inputs
+     */
+    public function __construct(
+        private readonly WeakReference $slot,
+        private readonly int $limit,
+        private readonly ?WeakReference $inputs = null,
+    ) {}
 
     public function begin(): bool
     {
@@ -26,7 +34,10 @@ final class DeclarationAttempts implements DeclarationAttemptsInterface
             throw new LogicException('Declaration attempts are single-use.');
         }
         $this->started = true;
-        $this->identity = $this->slot->get()?->open($this->limit);
+        if ($this->inputs !== null && $this->inputs->get()?->proof->anchor === null) {
+            return false;
+        }
+        $this->identity = $this->slot->get()?->open($this->limit, $this->inputs?->get());
 
         return $this->identity !== null;
     }
@@ -36,7 +47,7 @@ final class DeclarationAttempts implements DeclarationAttemptsInterface
         $slot = $this->owner() ?? throw new LogicException('Lost the declaration interval before retry.');
         $this->identity = null;
         $slot->discard();
-        $this->identity = $slot->open($this->limit) ?? throw new LogicException('Cannot reopen the declaration interval.');
+        $this->identity = $slot->open($this->limit, $this->inputs?->get()) ?? throw new LogicException('Cannot reopen the declaration interval.');
         ++$this->retries;
     }
 
