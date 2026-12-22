@@ -12574,6 +12574,7 @@ Available tests:
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itAllowsOnlyCompatibleIndependentOpens"shared"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itCannotAcquireAfterPendingRelease
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itCannotCreateAnOrdinaryLockAfterReleaseDuringPathResolution
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itChecksOwnershipBeforeLinkingButNeverRemovesAnAlreadyLinkedLock
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itChecksTheOpenedDescriptorAndNeverPublishesAnInFlightLock"exclusive"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itChecksTheOpenedDescriptorAndNeverPublishesAnInFlightLock"shared"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itClosesInheritedHandlesWithoutUnlockingTheParent"exclusive"
@@ -12605,6 +12606,7 @@ Available tests:
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itRefusesANativeLockErrorImmediatelyWithItsReason"exclusive"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itRefusesANativeLockErrorImmediatelyWithItsReason"ordinary"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itRefusesANativeLockErrorImmediatelyWithItsReason"shared"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itRefusesReleaseDuringAnOrdinaryLockAttemptBeforeUsingTheHandleAgain
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itReleasesDuringExhaustionInsideFlockBeforeSendingDiagnostics"exclusive"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itReleasesDuringExhaustionInsideFlockBeforeSendingDiagnostics"ordinary"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itReleasesDuringExhaustionInsideFlockBeforeSendingDiagnostics"shared"

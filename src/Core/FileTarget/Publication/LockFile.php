@@ -70,17 +70,19 @@ final readonly class LockFile
         }
         $path = $now->path?->value() ?? throw new LogicException('Lock path is missing');
         if ($now->kind === TargetKind::Absent) {
-            $this->createLockName($path);
+            $this->createLockName($path, $assertActive);
         }
 
         return $path;
     }
 
-    private function createLockName(string $path): void
+    /** @param Closure(): void $assertActive */
+    private function createLockName(string $path, Closure $assertActive): void
     {
         $temporary = TemporarySibling::create(AbsolutePath::fromString(\dirname($path)), 0666);
         $failure = null;
         try {
+            $assertActive();
             $this->linkName($temporary, $path);
         } catch (Throwable $error) {
             $failure = $error;
@@ -128,15 +130,12 @@ final readonly class LockFile
         return $handle;
     }
 
-    /** @param resource $handle */
-    public function lockMatchesName(mixed $handle, string $path): bool
+    /** @param resource|null $handle */
+    public function matchesName(mixed $handle, string $path): bool
     {
-        if (!$this->tryLock($handle, \LOCK_EX, FileTargetFailureKind::Unopenable)) {
-            return false;
-        }
         clearstatcache(true, $path);
         [$named] = NativeCall::attempt(static fn() => lstat($path));
-        $opened = fstat($handle);
+        $opened = \is_resource($handle) ? fstat($handle) : false;
 
         return $named !== false && $opened !== false && FileIdentity::fromStat($named)->sameAs(FileIdentity::fromStat($opened));
     }

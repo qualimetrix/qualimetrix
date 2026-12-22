@@ -434,6 +434,67 @@ PHP;
     }
 
     #[Test]
+    public function itChecksOwnershipBeforeLinkingButNeverRemovesAnAlreadyLinkedLock(): void
+    {
+        $this->probe('acquireFor', \LOCK_EX, <<<'PHP'
+namespace Qualimetrix\Core\FileTarget;
+function fopen($name, $flags) {
+    $handle = \fopen($name, $flags);
+    if ($flags === 'x+e' && ($GLOBALS['cut'] ?? null) === 'temporary') {
+        $GLOBALS['pending']->release();
+    }
+    return $handle;
+}
+namespace Qualimetrix\Core\FileTarget\Publication;
+function link($source, $name) {
+    ++$GLOBALS['links'];
+    $linked = \link($source, $name);
+    if ($GLOBALS['cut'] === 'linked') {
+        $GLOBALS['pending']->release();
+    }
+    return $linked;
+}
+namespace Probe;
+use Qualimetrix\Core\FileTarget\Publication\HeldLock;
+use Qualimetrix\Core\FileTarget\Resolution\TargetPath;
+foreach (['temporary', 'linked'] as $cut) {
+    $name = $path . '.absent';
+    $pending = HeldLock::pending();
+    $links = 0;
+    try {
+        refusal(fn() => $pending->acquireFor(TargetPath::resolve($name), 0), 'IdentityChanged');
+        check($links === (int) ($cut === 'linked') && $attempts === 0, 'publication after release');
+        check(file_exists($name) === ($cut === 'linked'), 'unexpected lock name');
+        check(glob(dirname($path) . '/.qmx-*') === [], 'temporary name survived');
+    } finally {
+        if (file_exists($name)) unlink($name);
+    }
+}
+PHP);
+    }
+
+    #[Test]
+    public function itRefusesReleaseDuringAnOrdinaryLockAttemptBeforeUsingTheHandleAgain(): void
+    {
+        $this->probe('acquireFor', \LOCK_EX, <<<'PHP'
+foreach ([true, false] as $success) {
+    $lock = HeldLock::pending();
+    $acquire = static function ($handle, $operation, &$blocked) use ($lock, $success) {
+        if ($success) {
+            check(flock($handle, $operation, $blocked), 'acquisition failed');
+        } else {
+            $blocked = 1;
+        }
+        $lock->release();
+        return $success;
+    };
+    refusal(fn() => $lock->acquireFor($target, 0), 'IdentityChanged');
+    terminal($lock);
+}
+PHP);
+    }
+
+    #[Test]
     public function itPreservesTheCreationFailureWhenDiscardAlsoFails(): void
     {
         $this->probe('acquireFor', \LOCK_EX, <<<'PHP'

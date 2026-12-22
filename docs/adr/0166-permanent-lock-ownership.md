@@ -18,6 +18,9 @@ operations together without putting the lifetime of a lock in Resolution.
 The existing Baseline route retains ordinary creation and retries a
 changed name after locking. Both routes retry a failed native lock
 operation only when the operating system reports contention.
+Ordinary creation rechecks ownership before linking. Once the link
+operation starts, release cannot prevent publication. Removing the
+resulting name could split writers across two different inodes.
 
 For an existing-only lock, open the original regular file once and verify
 its name, directory chain and descriptor before waiting, on acquisition

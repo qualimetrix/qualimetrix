@@ -1040,6 +1040,9 @@ retries if the name no longer matches the descriptor after locking.
 That same object holds each descriptor before attempting the lock, including
 the interval between successful acquisition and name verification. Release
 is terminal and idempotent. Only the owner process explicitly unlocks.
+Ordinary creation checks ownership before linking the temporary file.
+Release cannot revoke a link operation already in flight. Its permanent
+name must remain available to other writers even if acquisition fails.
 
 `LockFile` checks the judged name and performs individual native attempts.
 `HeldLock` owns the handle and the retry deadline. For permanent files,

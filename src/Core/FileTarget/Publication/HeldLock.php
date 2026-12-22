@@ -102,6 +102,7 @@ final class HeldLock
         $handle = $this->handle = $file->open($file->target->spelling);
         $this->verifyExisting($file);
         do {
+            $this->assertActive($file->target);
             $this->attempted = true;
             $locked = $file->tryLock($handle, $mode, FileTargetFailureKind::LockFailed);
             // Even the last contended attempt may refer to an unlinked file.
@@ -117,6 +118,7 @@ final class HeldLock
             $this->verifyExisting($file);
         } while (hrtime(true) / 1e9 < $deadline);
 
+        $this->assertActive($file->target);
         throw new FileTargetFailure(FileTargetFailureKind::LockBusy, $file->target->spelling, 'lock is still held by another owner');
     }
 
@@ -144,9 +146,11 @@ final class HeldLock
             $this->handle = $file->open($path);
             $this->assertActive($file->target);
             $this->attempted = true;
-            if ($file->lockMatchesName($this->handle, $path)) {
-                $this->assertActive($file->target);
-
+            $locked = $file->tryLock($this->handle, \LOCK_EX, FileTargetFailureKind::Unopenable);
+            $this->assertActive($file->target);
+            $matches = $locked && $file->matchesName($this->handle, $path);
+            $this->assertActive($file->target);
+            if ($matches) {
                 return;
             }
             $failure = $this->closeHandle();
@@ -156,6 +160,7 @@ final class HeldLock
             usleep(10_000);
         } while (hrtime(true) / 1e9 < $deadline);
 
+        $this->assertActive($file->target);
         throw new FileTargetFailure(FileTargetFailureKind::Unopenable, $file->target->spelling, \sprintf('could not acquire the exclusive lock within %g seconds; another process may hold it', $timeoutSeconds));
     }
 
