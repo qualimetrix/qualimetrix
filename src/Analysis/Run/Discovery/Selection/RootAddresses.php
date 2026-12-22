@@ -16,6 +16,12 @@ final readonly class RootAddresses
         public array $links,
     ) {}
 
+    public function matchesObservation(): bool
+    {
+        // Even a readable leaf can require a denied parent for publication.
+        return (string) \ini_get('open_basedir') === '' && $this->matches();
+    }
+
     public function matches(): bool
     {
         clearstatcache(true);

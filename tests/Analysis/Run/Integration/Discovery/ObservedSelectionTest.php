@@ -28,14 +28,18 @@ use Qualimetrix\Analysis\Run\Discovery\ProjectFiles;
 use Qualimetrix\Analysis\Run\Discovery\ProjectWalk;
 use Qualimetrix\Analysis\Run\Discovery\RemovedNamespaceSurvey;
 use Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection;
+use Qualimetrix\Analysis\Run\Discovery\Selection\RootAddresses;
 use Qualimetrix\Analysis\Run\Discovery\WalkRequest;
 use Qualimetrix\Analysis\Run\Observation\Admission\ObservationBudget;
 use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Subprocess\ChildProcess;
 use Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis;
 use SplFileInfo;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\Filesystem\Filesystem;
 use WeakReference;
+
+require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
 
 #[CoversClass(ObservedSelection::class)]
 #[CoversClass(SelectedCandidate::class)]
@@ -170,6 +174,68 @@ final class ObservedSelectionTest extends TestCase
         self::assertCount(\count($paths), $pair->evidence->facts->roots);
         unlink($this->dir . '/M.php');
         self::assertFalse($pair->evidence->facts->addresses?->matches());
+    }
+
+    #[Test]
+    public function itKeepsTheWinnerWhenAccessIsRestrictedDuringFiltering(): void
+    {
+        file_put_contents($this->dir . '/src/A.php', '<?php');
+        symlink('A.php', $this->dir . '/src/S.php');
+        $result = ChildProcess::run([
+            \PHP_BINARY,
+            '-ddisplay_errors=stderr',
+            '-derror_reporting=-1',
+            '-r',
+            'require "vendor/autoload.php"; $argv[1]::restrictedRoutes($argv[2]);',
+            self::class,
+            $this->dir,
+        ], \dirname(__DIR__, 5));
+        self::assertSame(0, $result['exitCode'], $result['stderr'] . $result['stdout']);
+        self::assertSame('', $result['stderr'] . $result['stdout']);
+    }
+
+    public static function restrictedRoutes(string $dir): void
+    {
+        $fixture = PreparedAnalysis::start(AbsolutePath::fromString($dir), [AbsolutePath::fromString($dir . '/src')], ['only_rules' => ['duplication.clone']]);
+        $run = $fixture->prepared()->runConfiguration;
+        $fixture->close();
+        $walk = new ProjectWalk(new EntryInspector());
+        $before = (new ProjectFiles($walk, new GeneratedFileFilter()))->discoverObserved($run);
+        self::assertNull($before->evidence->problem);
+        $filter = new class implements GeneratedFileFilterInterface {
+            public int $calls = 0;
+
+            public function isGenerated(SplFileInfo $file): bool
+            {
+                ++$this->calls;
+                TestCase::assertNotFalse(ini_set('open_basedir', \dirname(__DIR__, 5)));
+
+                return false;
+            }
+        };
+        $pair = (new ProjectFiles($walk, $filter))->discoverBounded($run, 1000, 1000000);
+        self::assertInstanceOf(ObservedSelection::class, $pair);
+        self::assertSame(1, $filter->calls);
+        self::assertSame($dir . '/src/A.php', $pair->files->eligibleFiles[0]->getPathname());
+        self::assertSame('unconfirmed-roots', $pair->evidence->problem);
+        self::assertNotNull($pair->evidence->candidates[0]->problem());
+        self::assertFalse($before->evidence->candidates[0]->stillMatches());
+        self::assertSame('unconfirmed-roots', (new SelectionChecks())->recheck($before->evidence, $run->projectRoot, $run->paths, ['src/S.php']));
+        $links = new RootAddresses([], [$dir . '/src/A.php' => false]);
+        self::assertFalse($links->matchesObservation());
+
+        $warnings = [];
+        set_error_handler(static function (int $severity, string $message) use (&$warnings): bool {
+            $warnings[] = $message;
+
+            return true;
+        });
+        try {
+            self::assertFalse($before->files->candidates->sources?->roots->aliasesMatch());
+        } finally {
+            restore_error_handler();
+        }
+        self::assertStringContainsString('open_basedir', $warnings[0] ?? '');
     }
 
     #[Test]

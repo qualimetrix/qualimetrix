@@ -18,17 +18,20 @@ use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisCoverage;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailure;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailureKind;
+use Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface;
 use Qualimetrix\Analysis\Run\Contract\Observation\DeclarationAttemptsInterface;
 use Qualimetrix\Analysis\Run\Discovery\EntryInspector;
 use Qualimetrix\Analysis\Run\Discovery\GeneratedFileFilter;
 use Qualimetrix\Analysis\Run\Discovery\Observation\ObservedProjectFilesInterface;
+use Qualimetrix\Analysis\Run\Discovery\Observation\ObservedSelection;
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectedCandidate;
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionChecks;
 use Qualimetrix\Analysis\Run\Discovery\ProjectFiles;
 use Qualimetrix\Analysis\Run\Discovery\ProjectWalk;
 use Qualimetrix\Analysis\Run\Observation\ObservedPreparation;
 use Qualimetrix\Analysis\Run\Observation\Roster\RosterCapture;
+use Qualimetrix\Analysis\Run\Observation\SelectionScope;
 use Qualimetrix\Analysis\Run\Preparation\CollectionEvidence;
 use Qualimetrix\Analysis\Run\Preparation\DiscoveryResult;
 use Qualimetrix\Analysis\Run\Preparation\PreparedObservations;
@@ -37,9 +40,12 @@ use Qualimetrix\Analysis\Run\Preparation\PreparedSelection;
 use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
 use Qualimetrix\Analysis\Run\Preparation\SelectionReconciliation;
 use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Subprocess\ChildProcess;
 use Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis;
 use Symfony\Component\Filesystem\Filesystem;
 use WeakReference;
+
+require_once \dirname(__DIR__, 4) . '/scripts/subprocess/ChildProcess.php';
 
 #[CoversClass(PreparedSelection::class)]
 #[CoversClass(PreparedObservations::class)]
@@ -66,7 +72,7 @@ final class PreparedSelectionTest extends TestCase
         if (isset($this->fixture)) {
             $this->fixture->close();
         }
-        (new Filesystem())->remove($this->dir);
+        (new Filesystem())->remove([$this->dir, $this->dir . '-outside']);
     }
 
     /** @param list<string> $paths */
@@ -290,6 +296,89 @@ final class PreparedSelectionTest extends TestCase
         self::assertSame($early, ProjectScopeCoverage::matches($run));
         mkdir($this->dir . '/missing');
         self::assertFalse(ProjectScopeCoverage::matches($run));
+    }
+
+    #[Test]
+    #[TestWith(['early', 'project'])]
+    #[TestWith(['early', 'external'])]
+    #[TestWith(['late', 'project'])]
+    #[TestWith(['late', 'external'])]
+    public function itDeclinesRestrictedScopeReconstructionSilently(string $when, string $deny): void
+    {
+        mkdir($this->dir . '-outside');
+        symlink($this->dir . '-outside', $this->dir . '/lib');
+        file_put_contents($this->dir . '/composer.json', '{"autoload":{"classmap":["src","lib"]}}');
+        $result = ChildProcess::run([
+            \PHP_BINARY,
+            '-ddisplay_errors=stderr',
+            '-derror_reporting=-1',
+            '-r',
+            'require "vendor/autoload.php"; $argv[1]::restrictedScope($argv[2], $argv[3], $argv[4]);',
+            self::class,
+            $this->dir,
+            $when,
+            $deny,
+        ], \dirname(__DIR__, 4));
+        self::assertSame(0, $result['exitCode'], $result['stderr'] . $result['stdout']);
+        self::assertSame('', $result['stderr'] . $result['stdout']);
+    }
+
+    public static function restrictedScope(string $dir, string $when, string $deny): void
+    {
+        $fixture = PreparedAnalysis::start(AbsolutePath::fromString($dir), [AbsolutePath::fromString($dir . '/src')], ['only_rules' => ['duplication.clone']]);
+        $run = $fixture->prepared()->runConfiguration;
+        $fixture->close();
+        $limits = ['maxEntries' => 1000, 'maxBytes' => 1000000];
+        $files = new ProjectFiles(new ProjectWalk(new EntryInspector()), new GeneratedFileFilter());
+        $control = new SelectionScope($run, $limits);
+        $pair = $control->discover($files);
+        self::assertInstanceOf(ObservedSelection::class, $pair);
+        self::assertNull($pair->evidence->problem);
+        self::assertTrue($control->confirmed());
+        self::assertCount(1, $pair->files->eligibleFiles);
+
+        // Replay the live answer so only extra scope reads can produce warnings.
+        $provider = new class ($pair) implements ProjectFilesInterface, ObservedProjectFilesInterface {
+            /** @var list<string> */
+            public array $calls = [];
+
+            public function __construct(private ObservedSelection $pair) {}
+
+            public function discover(RunConfiguration $run): DiscoveredProjectFiles
+            {
+                $this->calls[] = 'ordinary';
+
+                return $this->pair->files;
+            }
+
+            public function discoverBounded(RunConfiguration $run, int $maxEntries, int $maxBytes): ObservedSelection
+            {
+                $this->calls[] = 'bounded';
+
+                return $this->pair;
+            }
+
+            public function discoverObserved(RunConfiguration $run): never
+            {
+                TestCase::fail('Unexpected unbounded discovery');
+            }
+
+            public function select(RunConfiguration $run): never
+            {
+                TestCase::fail('Unexpected selection');
+            }
+        };
+        $scope = new SelectionScope($run, $limits);
+        if ($when === 'late') {
+            self::assertSame($pair, $scope->discover($provider));
+        }
+        $allowed = \dirname(__DIR__, 4) . ($deny === 'external' ? \PATH_SEPARATOR . $dir : '');
+        self::assertNotFalse(ini_set('open_basedir', $allowed));
+        if ($when === 'early') {
+            self::assertSame($pair->files, $scope->discover($provider));
+        }
+        self::assertFalse($scope->confirmed());
+        self::assertSame([$when === 'early' ? 'ordinary' : 'bounded'], $provider->calls);
     }
 
     #[Test]

@@ -7,6 +7,9 @@ namespace Qualimetrix\Analysis\Run\Observation\Admission;
 /** One independent pass. Count entries and variable bytes, including repetitions. */
 final class ObservationBudget
 {
+    // Two escape passes, namespace prefix, qualified name, class key, declaration and ranked declaration.
+    private const int KEY_BYTES_PER_BYTE = 7 * 3;
+
     public function __construct(private int $entries, private int $bytes) {}
 
     public function reserve(int $entries, int $bytes, string|false|null ...$parts): bool
@@ -35,16 +38,16 @@ final class ObservationBudget
 
     public function canonicalKey(?string ...$parts): bool
     {
-        // Prefixes, separators and decimal ordinal, then worst-case percent escaping.
-        if (!$this->reserve(1, 48)) {
+        // Separators and prefixes across the intermediate keys, plus up to 19 decimal digits.
+        if (!$this->reserve(1, 72)) {
             return false;
         }
         foreach ($parts as $part) {
             $length = \strlen($part ?? '');
-            if ($length > intdiv($this->bytes, 3)) {
+            if ($length > intdiv($this->bytes, self::KEY_BYTES_PER_BYTE)) {
                 return false;
             }
-            $this->bytes -= 3 * $length;
+            $this->bytes -= self::KEY_BYTES_PER_BYTE * $length;
         }
 
         return true;

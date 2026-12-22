@@ -202,8 +202,16 @@ are discarded, both deduplication decisions for each `SelectedCandidate`
 and the generated filter outcome. `SelectionChecks` checks physical routes
 after filtering. Retain only the evidence after consuming the live files:
 the pair still owns movement replay. Its paths and samples are private.
+Bounded observation declines both scope reconstructions under `open_basedir`.
+The initial refusal selects ordinary discovery once; a later refusal drops
+the proof. A failed physical recheck cannot establish that a path is not a link.
 A null `problem` means these observations agree; parser bytes, configuration
 and later filesystem changes require separate checks (ADR 0159).
+
+`DeclarationSites` charges each declaration, dependency source and measured
+site before constructing its canonical key. The allowance includes both
+escaping passes, namespace prefix, qualified name, class key, declaration
+and ranked declaration. `MetricSubject` already stores its canonical string.
 
 One `ProjectWalk` and `EntryInspector` own entry inspection and listing. Eligible
 files, generated exclusions, named authored exclusions, skips, scope facts and

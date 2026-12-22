@@ -15,7 +15,7 @@ final readonly class SelectedCandidate
 {
     /** @var Sample|null */
     public ?array $binding;
-    private bool $sampledLink;
+    private ?bool $sampledLink;
     public string|false $regularTarget;
     public string|false $linkTarget;
 
@@ -33,7 +33,7 @@ final readonly class SelectedCandidate
     ) {
         [$this->regularTarget, $this->linkTarget] = $targets;
         $this->binding = SourceStat::capture($input);
-        $this->sampledLink = is_link($input);
+        $this->sampledLink = SourceStat::observedLink($input);
     }
 
     public function problem(): ?string
@@ -58,6 +58,8 @@ final readonly class SelectedCandidate
 
     public function stillMatches(): bool
     {
-        return $this->binding !== null && SourceStat::capture($this->input) === $this->binding && is_link($this->input) === $this->sampledLink;
+        return $this->binding !== null && $this->sampledLink !== null
+            && SourceStat::capture($this->input) === $this->binding
+            && SourceStat::observedLink($this->input) === $this->sampledLink;
     }
 }

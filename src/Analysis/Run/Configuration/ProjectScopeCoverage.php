@@ -77,6 +77,10 @@ final readonly class ProjectScopeCoverage
 
     private static function admitRecheck(RunConfiguration $run, int $maxEntries, int $maxBytes): ?UniverseAdmission
     {
+        // Even a readable project can declare targets outside the permitted tree.
+        if ((string) \ini_get('open_basedir') !== '') {
+            return null;
+        }
         $budget = new ObservationBudget($maxEntries, $maxBytes);
         $admission = new UniverseAdmission($budget);
         $scope = $run->projectScope;

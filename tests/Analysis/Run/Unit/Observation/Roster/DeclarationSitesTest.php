@@ -6,6 +6,7 @@ namespace Qualimetrix\Tests\Analysis\Run\Unit\Observation\Roster;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
@@ -54,9 +55,28 @@ final class DeclarationSitesTest extends TestCase
         $edge = $this->edge($paths[1], 'a.php', 20);
         $graph = new GraphInputEvidence([$edge, $edge], array_reverse($classes), [], []);
         $sources = ['a.php' => true];
-        self::assertSame($lines, (new DeclarationSites(new ObservationBudget(8, 1000)))->join($graph, $subjects, $sources));
-        self::assertNull((new DeclarationSites(new ObservationBudget(7, 1000)))->join($graph, $subjects, $sources));
+        self::assertSame($lines, (new DeclarationSites(new ObservationBudget(8, 1584)))->join($graph, $subjects, $sources));
+        self::assertNull((new DeclarationSites(new ObservationBudget(7, 1584)))->join($graph, $subjects, $sources));
+        self::assertNull((new DeclarationSites(new ObservationBudget(8, 1583)))->join($graph, $subjects, $sources));
         self::assertNull((new DeclarationSites(new ObservationBudget(8, 48)))->join($graph, $subjects, $sources));
+    }
+
+    #[Test]
+    #[TestWith([0, ''])]
+    #[TestWith([\PHP_INT_MAX, "\xff"])]
+    public function itPaysForEscapedComponentsAndBothDeclarationKeys(int $ordinal, string $namespace): void
+    {
+        $file = str_repeat('%', 200) . '.php';
+        $path = DeclarationPath::of(SymbolPath::forClass($namespace, 'A'), RelativePath::fromString($file), DeclarationOrdinal::fromRank($ordinal));
+        $class = ClassLikeDeclaration::of($path, ClassType::Class_, false, false);
+        $graph = new GraphInputEvidence([], [$class], [], []);
+        $subjects = [new SymbolInfo(MetricSubject::declaration($path), $path->file, 1)];
+        $sources = [$file => true];
+        $bytes = 2 * (72 + 21 * (205 + \strlen($namespace)));
+
+        self::assertNull((new DeclarationSites(new ObservationBudget(2, 1326)))->join($graph, $subjects, $sources));
+        self::assertNull((new DeclarationSites(new ObservationBudget(2, $bytes - 1)))->join($graph, $subjects, $sources));
+        self::assertSame([$path->toCanonical() => 1], (new DeclarationSites(new ObservationBudget(2, $bytes)))->join($graph, $subjects, $sources));
     }
 
     #[Test]
