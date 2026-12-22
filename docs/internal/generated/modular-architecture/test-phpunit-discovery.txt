@@ -9378,6 +9378,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itThrowsWhenInspectIsCalledBeforeReplace
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itThrowsWhenPrepareIsCalledBeforeReplace
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itUsesTheLastPolicyWhenReplaceIsCalledTwice
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itAdmitsBothEscapePassesAndEveryClassKeyCopyEvenOnCacheHits
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itAdmitsDiagnosticProvenanceBeforeQueryEvenForEmptyTemplates#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itAdmitsDiagnosticProvenanceBeforeQueryEvenForEmptyTemplates#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itAdmitsDiagnosticProvenanceBeforeQueryEvenForEmptyTemplates#2
@@ -9385,9 +9386,12 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itAdmitsDiagnosticProvenanceBeforeQueryEvenForEmptyTemplates#4
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itAdmitsDiagnosticProvenanceBeforeQueryEvenForEmptyTemplates#5
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itAdmitsPrefixesBeforeExpansionAndCountsEachDuplicateAlternative
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itAdmitsTrimSplitAndEscapingForEachObservedKey
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itBoundsLateCompiledAlternativesAcrossReleasedCaptures
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itBoundsRepeatedInheritedSeedsAndInterfaceQueuesBeforeAnyRow#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itBoundsRepeatedInheritedSeedsAndInterfaceQueuesBeforeAnyRow#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesBothEndpointsOnEveryPendingQueryInBothStreams#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesBothEndpointsOnEveryPendingQueryInBothStreams#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesCachedBuildsEvenWhenTheTemplateProducesNoTuple#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesCachedBuildsEvenWhenTheTemplateProducesNoTuple#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesCompiledExposureAndReleasesADeclinedAttempt
@@ -9406,6 +9410,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itReservesFourFullMissScansBeforeReadingAnyRow#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itReservesFourFullMissScansBeforeReadingAnyRow#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itSharesOneObservedLookupAcrossStaticDecisionsInEveryView
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itSharesTheBindingAllowanceAcrossKnownTypeQueries
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itAgreesWithLazyInspectionForOrderIndependentSpellingAndShadows#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itAgreesWithLazyInspectionForOrderIndependentSpellingAndShadows#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itInvalidatesCompletionOnRebinding
@@ -11767,6 +11772,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itDoesNotRepeatFilteringAfterAByteRefusal
  - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itKeepsNumericSkipNamesAndRefusesDanglingLinks
  - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itKeepsTheOriginalSampleAfterTheRouteChanges
+ - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itKeepsTheWinnerWhenAccessIsRestrictedDuringFiltering
  - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itPreservesOverlappingRootsThroughADirectoryAlias
  - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itReadsEachHeaderAtMostOnceAndPreservesRefusals#0
  - Qualimetrix\Tests\Analysis\Run\Integration\Discovery\ObservedSelectionTest::itReadsEachHeaderAtMostOnceAndPreservesRefusals#1
@@ -11867,6 +11873,10 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itChecksWalkOrderAndActualSkipNamesIndependentlyOfResolutionOrder
  - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itChoosesOneOrdinaryWalkBeforeRebuildingAnOversizedDenominator
  - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itCompactsOnlyACompleteMatchingRoster
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itDeclinesRestrictedScopeReconstructionSilently#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itDeclinesRestrictedScopeReconstructionSilently#1
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itDeclinesRestrictedScopeReconstructionSilently#2
+ - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itDeclinesRestrictedScopeReconstructionSilently#3
  - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itFitsASmallProjectBelowADeepRootAndRechecksAtHandoff
  - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itIndexesOnlyAdmittedWinnersAndKeepsPolicyAndScope#0
  - Qualimetrix\Tests\Analysis\Run\Integration\PreparedSelectionTest::itIndexesOnlyAdmittedWinnersAndKeepsPolicyAndScope#1
@@ -12370,6 +12380,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\FileSetInspection\RuleSelectorProducerGateStateTest::itAnswersDifferentlyAfterTheConfigurationBehindItIsReplaced
  - Qualimetrix\Tests\Analysis\Run\Unit\FileSetInspection\RuleSelectorProducerGateStateTest::itAnswersDifferentlyForTwoConfigurationsCarryingDifferentChannels
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\Roster\DeclarationSitesTest::itJoinsRanksAndSpellingInEitherOrderAndChargesEachOccurrence
+ - Qualimetrix\Tests\Analysis\Run\Unit\Observation\Roster\DeclarationSitesTest::itPaysForEscapedComponentsAndBothDeclarationKeys#0
+ - Qualimetrix\Tests\Analysis\Run\Unit\Observation\Roster\DeclarationSitesTest::itPaysForEscapedComponentsAndBothDeclarationKeys#1
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\Roster\DeclarationSitesTest::itRejectsAnUnboundSiteOnEitherSide
  - Qualimetrix\Tests\Analysis\Run\Unit\Pipeline\AnalysisPipelineTest::itCarriesOnlyCycleDataGapsAndTheLateSiteFilesWithoutFailingCollection
  - Qualimetrix\Tests\Analysis\Run\Unit\Pipeline\AnalysisPipelineTest::itMeasuresElapsedSecondsWhenTheWallClockMovesBackwards
@@ -13638,6 +13650,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ColdDeclarationAdmissionTest::itReadsMethodsAndAliasesWithManyCallsToAHoistedFunctionUnderASmallEntryLimit
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ColdDeclarationAdmissionTest::itStopsBeforeVisitingTheChildrenOfTheFirstUnaffordableUnkeyedItem
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ComposerAutoloadMapTest::itDeclinesAClassmapTooLargeToParse
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\ComposerAutoloadMapTest::itDeclinesExtraInstallProbesSilentlyWhenAccessIsRestricted
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ComposerAutoloadMapTest::itDropsTheDirectoryListingSnapshotWhenReanchored
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ComposerAutoloadMapTest::itObservesBoundedRootOmissionsWithoutLoadingAndResetsThemOnReanchor
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ComposerAutoloadMapTest::itPlacesAClassFromAnInstalledPackage
@@ -13765,7 +13778,11 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itCapturesConsumedBytesPrecedenceAndOnlyRequiredAnswers
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itChargesAPreviouslyDecodedMapBeforeItsFirstExtraMerge
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itChargesARepeatedMetadataPathOnceButCountsAnotherFileWithTheSameBytes
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itChargesEachMatchingPrefixAndEachInheritedMiss
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itChargesEveryParentStepAndRootTestBeforeReturningAResolvedPath
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itChargesOnlyTheLargestLengthEvenWhenTheFirstFingerprintDisagrees
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itChargesRegistrationBeforeTrimmingAndResolvingTheDirectory
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itChargesRepeatedSentinelConstructionEvenWhenAllFilesAreKnown
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itChargesTheMetadataIndexAndJournalBeforeRetention#0
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itChargesTheMetadataIndexAndJournalBeforeRetention#1
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itChargesTheMetadataIndexAndJournalBeforeRetention#2

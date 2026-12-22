@@ -59,5 +59,6 @@ Preparation and Run configuration instability residuals no longer apply.
 The existing exact ClassRank exception for `ConfigurationRefusal` now covers
 an error-level share. Independent assignment binding must distinguish a
 configuration refusal from an unexpected failure. The common refusal carrier
-retains this responsibility. Reassess the exception if the carrier acquires
-policy decisions or once its share drops below the warning threshold.
+retains this responsibility. The Configuration owner keeps the exact
+exception for intentional inbound use and reassesses it if the carrier
+acquires policy decisions or its share drops below the warning threshold.
