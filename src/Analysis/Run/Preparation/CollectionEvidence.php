@@ -44,6 +44,9 @@ final readonly class CollectionEvidence
         if ($proof === null || !$outcome->isValid() || !$policy->accepts($proof->generated)) {
             return false;
         }
+        if (!$this->confirmedWinner($row, $policy)) {
+            return false;
+        }
         $binding = $proof->binding;
 
         return $row->input === $outcome->slot->lexicalPath->value()
@@ -56,5 +59,12 @@ final readonly class CollectionEvidence
                 'mtime' => $binding->mtime,
                 'ctime' => $binding->ctime,
             ];
+    }
+
+    private function confirmedWinner(SelectedCandidate $row, GeneratedFilePolicy $policy): bool
+    {
+        $expected = $policy === GeneratedFilePolicy::Include ? 'include' : 'eligible';
+
+        return $row->decision === $expected && $row->problem() === null;
     }
 }

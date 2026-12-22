@@ -13,7 +13,11 @@ use Qualimetrix\Analysis\Finding\SuppressionBinding\ValueScopeJudgement;
 use Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles;
 use Qualimetrix\Core\Path\AbsolutePath;
 
-/** Current selection and verdict over one captured source universe. */
+/**
+ * Current selection and verdict over one captured source universe.
+ *
+ * @qmx-threshold coupling.cbo 21 -- Final publication and capture share the measured paths, reasons and judgement. The extra reader keeps the original verdict attached to its universe.
+ */
 final readonly class ProjectScopeMeasurement
 {
     private ?ValueScopeJudgement $valueScopeJudgement;

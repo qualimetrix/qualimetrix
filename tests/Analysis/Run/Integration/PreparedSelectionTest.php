@@ -15,6 +15,9 @@ use Qualimetrix\Analysis\Run\Contract\Collection\SourceProof;
 use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
+use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisCoverage;
+use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailure;
+use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailureKind;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface;
 use Qualimetrix\Analysis\Run\Discovery\EntryInspector;
 use Qualimetrix\Analysis\Run\Discovery\GeneratedFileFilter;
@@ -22,12 +25,14 @@ use Qualimetrix\Analysis\Run\Discovery\Observation\SelectedCandidate;
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionChecks;
 use Qualimetrix\Analysis\Run\Discovery\ProjectFiles;
 use Qualimetrix\Analysis\Run\Discovery\ProjectWalk;
+use Qualimetrix\Analysis\Run\Observation\Roster\RosterCapture;
+use Qualimetrix\Analysis\Run\Observation\SelectionReconciliation;
 use Qualimetrix\Analysis\Run\Preparation\CollectionEvidence;
 use Qualimetrix\Analysis\Run\Preparation\DiscoveryResult;
 use Qualimetrix\Analysis\Run\Preparation\PreparedObservations;
+use Qualimetrix\Analysis\Run\Preparation\PreparedRun;
 use Qualimetrix\Analysis\Run\Preparation\PreparedSelection;
 use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
-use Qualimetrix\Analysis\Run\Preparation\SelectionReconciliation;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis;
 use Symfony\Component\Filesystem\Filesystem;
@@ -98,6 +103,11 @@ final class PreparedSelectionTest extends TestCase
         self::assertInstanceOf(SelectedCandidate::class, $selection->candidates[0]);
         self::assertSame('regular-target', $selection->candidates[0]->decision);
         self::assertSame(0, $selection->candidates[1]);
+        $roster = RosterCapture::capture($prepared, 1000, 100000);
+        self::assertNotNull($roster);
+        self::assertTrue($roster->reusable);
+        self::assertSame($include ? '00' : '0', $roster->selection['winnerLinks']);
+        self::assertSame($include ? 0 : 1, $roster->selection['generatedExcluded']);
         if ($include) {
             self::assertSame(1, $selection->candidates[2]);
             self::assertTrue($selection->collection->outcomes[1]->proof?->generated);
@@ -105,6 +115,91 @@ final class PreparedSelectionTest extends TestCase
             self::assertInstanceOf(SelectedCandidate::class, $selection->candidates[2]);
             self::assertSame('generated', $selection->candidates[2]->decision);
         }
+    }
+
+    #[Test]
+    public function itCapturesTheWinningLinkWithoutReadingTheRouteAgain(): void
+    {
+        symlink('src/A.php', $this->dir . '/Alias.php');
+        $run = $this->configure(['Alias.php']);
+        [$prepared] = $this->preparation->prepare($run, shouldObserveSources: true);
+        unlink($this->dir . '/Alias.php');
+        $roster = RosterCapture::capture($prepared, 1000, 100000);
+        self::assertNotNull($roster);
+        self::assertSame('1', $roster->selection['winnerLinks']);
+        self::assertSame([0], $roster->selection['candidates']);
+        self::assertSame($this->dir . '/src/A.php', $roster->selection['addresses'][$this->dir . '/Alias.php'] ?? null);
+        self::assertSame(['declaration:class:A@Alias.php' => 1], $roster->declarationLines);
+        self::assertNull(RosterCapture::capture($prepared, 1, 100000));
+        self::assertNull(RosterCapture::capture($prepared, 1000, 1));
+    }
+
+    #[Test]
+    public function itKeepsProvedParseFailuresAndEmptyFilesBesideThePhysicalSites(): void
+    {
+        file_put_contents($this->dir . '/src/B.php', '<?php class {');
+        file_put_contents($this->dir . '/src/C.php', '<?php');
+        $run = $this->configure();
+        [$ordinary] = $this->preparation->prepare($run);
+        self::assertNull(RosterCapture::capture($ordinary, 1000, 100000));
+        [$prepared] = $this->preparation->prepare($run, shouldObserveSources: true);
+        $roster = RosterCapture::capture($prepared, 1000, 100000);
+        self::assertNotNull($roster);
+        self::assertTrue($roster->reusable);
+        self::assertSame(['src/B.php' => 'parse'], $roster->coverage['failures']);
+        self::assertCount(3, $roster->evidence['outcomes']);
+        self::assertSame(['declaration:class:A@src/A.php' => 1], $roster->declarationLines);
+    }
+
+    #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function itRequiresExactCoverageForPartialProof(bool $late): void
+    {
+        $run = $this->configure();
+        [$prepared, $scope] = $this->preparation->prepare($run, shouldObserveSources: true);
+        $original = $prepared->observations?->collection?->outcomes[0];
+        self::assertNotNull($original);
+        $row = $late ? $original : SourceOutcome::forResult($original->slot, null, null);
+        self::assertNotNull($row);
+        $file = $row->slot->publishedPath;
+        $pair = $this->files->discoverObserved($run);
+        $result = DiscoveryResult::fromDiscovery($run, $scope, $pair->files, [$file], []);
+        $collection = new CollectionEvidence([$row], [], $late ? [$file->value()] : []);
+        $selection = PreparedSelection::reconcile($run->generatedFilePolicy, $pair->evidence, $result, $collection, null);
+        $missing = new AnalysisCoverage([], [], [new AnalysisFailure($file, AnalysisFailureKind::UnreadableFile, 'private detail')]);
+        $capture = static fn(AnalysisCoverage $coverage) => RosterCapture::capture(new PreparedRun(
+            $prepared->measurements,
+            [],
+            [],
+            $prepared->context,
+            $prepared->ruleExecution,
+            $coverage,
+            $prepared->subjectCoverage,
+            $prepared->excludeAudit,
+            $prepared->sourceEvidence,
+            new PreparedObservations($selection, $prepared->observations?->graphInput),
+        ), 1000, 100000);
+        self::assertNull($capture($late ? $prepared->coverage : $missing));
+        $roster = $capture($late ? $missing : $prepared->coverage);
+        self::assertNotNull($roster);
+        self::assertFalse($roster->reusable);
+        self::assertSame(['declaration:class:A@src/A.php' => 1], $roster->declarationLines);
+        self::assertSame($late ? ['src/A.php' => 'unreadable-file'] : [], $roster->coverage['failures']);
+    }
+
+    #[Test]
+    public function itKeepsTheRejectedAttemptOutOfDeclarationSites(): void
+    {
+        file_put_contents($this->dir . '/src/B.php', '<?php trait T {} enum B { use T { x as y; } }');
+        $run = $this->configure();
+        [$prepared] = $this->preparation->prepare($run, shouldObserveSources: true);
+        $roster = RosterCapture::capture($prepared, 1000, 100000);
+        self::assertNotNull($roster);
+        self::assertFalse($roster->reusable);
+        self::assertSame(1, $roster->retries);
+        self::assertSame(['src/B.php'], $roster->evidence['removedPaths']);
+        self::assertSame(['declaration:class:A@src/A.php' => 1], $roster->declarationLines);
     }
 
     #[Test]

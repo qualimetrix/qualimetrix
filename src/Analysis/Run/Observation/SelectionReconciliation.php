@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Run\Preparation;
+namespace Qualimetrix\Analysis\Run\Observation;
 
 use Qualimetrix\Analysis\Run\Configuration\ProjectScopeCoverage;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
@@ -11,6 +11,9 @@ use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface;
 use Qualimetrix\Analysis\Run\Discovery\Observation\ObservedProjectFilesInterface;
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionChecks;
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionEvidence;
+use Qualimetrix\Analysis\Run\Preparation\CollectionEvidence;
+use Qualimetrix\Analysis\Run\Preparation\DiscoveryResult;
+use Qualimetrix\Analysis\Run\Preparation\PreparedSelection;
 
 /** One preparation invocation. Never retain the files or the movement replay ledger. */
 final class SelectionReconciliation

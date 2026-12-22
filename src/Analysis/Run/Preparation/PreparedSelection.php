@@ -19,6 +19,8 @@ final readonly class PreparedSelection
         public ?CollectionEvidence $collection,
         public array $candidates,
         public ?string $problem,
+        /** One byte per compact winner, indexed by discovery position. */
+        public string $winnerLinks = '',
     ) {}
 
     public static function reconcile(
@@ -32,34 +34,35 @@ final readonly class PreparedSelection
         if ($problem !== null || $collection === null || !$collection->hasCompleteProof()) {
             return new self($selection->facts, $policy, $collection, $selection->candidates, $problem ?? 'incomplete-collection');
         }
-        $rows = self::compact($policy, $selection, $result, $collection);
+        $compact = self::compact($policy, $selection, $result, $collection);
 
-        return new self($selection->facts, $policy, $collection, $rows ?? $selection->candidates, $rows === null ? 'inconsistent-collection' : null);
+        return new self($selection->facts, $policy, $collection, $compact[0] ?? $selection->candidates, $compact === null ? 'inconsistent-collection' : null, $compact[1] ?? '');
     }
 
-    /** @return list<SelectedCandidate|int>|null */
+    /** @return array{list<SelectedCandidate|int>, string}|null */
     private static function compact(GeneratedFilePolicy $policy, SelectionEvidence $selection, DiscoveryResult $result, CollectionEvidence $collection): ?array
     {
         $rows = [];
+        $links = '';
         $index = 0;
         if (\count($collection->outcomes) !== \count($result->eligiblePaths)) {
             return null;
         }
-        $expected = $policy === GeneratedFilePolicy::Include ? 'include' : 'eligible';
         foreach ($selection->candidates as $row) {
             if (!\in_array($row->decision, ['include', 'eligible'], true)) {
                 $rows[] = $row;
                 continue;
             }
-            if ($row->decision !== $expected || !$collection->agreesAt($index, $row, $policy)) {
+            if (!$collection->agreesAt($index, $row, $policy)) {
                 return null;
             }
             if ($row->published !== $result->eligiblePaths[$index]->value()) {
                 return null;
             }
+            $links .= $row->linkFlags[0] ? '1' : '0';
             $rows[] = $index++;
         }
 
-        return $index === \count($collection->outcomes) ? $rows : null;
+        return $index === \count($collection->outcomes) ? [$rows, $links] : null;
     }
 }

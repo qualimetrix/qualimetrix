@@ -24,6 +24,7 @@ use Qualimetrix\Analysis\Run\InlineDirectiveRun;
 use Qualimetrix\Analysis\Run\Measurement\RunMeasurement;
 use Qualimetrix\Analysis\Run\Movement\MovementComparison;
 use Qualimetrix\Analysis\Run\Observation\ObservedPreparation;
+use Qualimetrix\Analysis\Run\Observation\SelectionReconciliation;
 use Qualimetrix\Analysis\Run\RuleProducerPreparation;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\PathFactory;
@@ -91,18 +92,28 @@ final class RunPreparation
      */
     public function prepareObserved(RunConfiguration $configuration, CollectionMode $mode, ObservedPreparation $observation): ?array
     {
+        $result = $this->prepareForTransfer($configuration, $mode, $observation);
+        $observation->retire();
+
+        return $result;
+    }
+
+    /**
+     * The pipeline keeps the generation until the caller closes its transfer.
+     *
+     * @return array{PreparedRun, \Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement}|null
+     */
+    public function prepareForTransfer(RunConfiguration $configuration, CollectionMode $mode, ObservedPreparation $observation): ?array
+    {
         if ($configuration->sourceVersions !== []) {
             throw new LogicException('Declaration observation excludes versioned source requests.');
         }
-        if (!$observation->begin()) {
+        if (!$observation->begin($this->graphBuilder)) {
             return null;
         }
 
         try {
-            $result = $this->run($configuration, $mode, null, true, $observation);
-            $observation->retire();
-
-            return $result;
+            return $this->run($configuration, $mode, null, true, $observation);
         } catch (Throwable $failure) {
             $observation->abort();
 

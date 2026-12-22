@@ -18,7 +18,7 @@ use PHPUnit\Framework\TestCase;
  */
 final class DependencyGraphAnalyzerTraversalSeamTest extends TestCase
 {
-    private const string ANALYZER = 'src/Analysis/Run/Pipeline/DependencyGraphAnalyzer.php';
+    private const string ANALYZER = 'src/Analysis/Run/DependencyGraph/DependencyGraphAnalyzer.php';
 
     private const string BANNED_SEGMENT = 'DependencyModel\\Extraction';
 

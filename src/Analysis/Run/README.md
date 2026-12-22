@@ -55,8 +55,12 @@ Run/
 │   ├── CollectionDemandResolver.php
 │   ├── RunMeasurement.php
 │   └── CompletedMeasurements.php
+├── DependencyGraph/            # standalone graph analysis for graph export
 ├── Observation/
-│   └── ObservedPreparation.php # invocation-local policy and declaration ownership
+│   ├── SelectionReconciliation.php
+│   ├── ObservedPreparation.php # invocation-local policy and declaration ownership
+│   ├── Roster/                 # selection, coverage and declaration reconciliation
+│   └── RunTransfer.php         # synchronous single-use access to the accepted preparation
 ├── Preparation/                # discovery, collection retries and the shared measured rule context
 │   ├── CollectionAttempts.php
 │   ├── CollectionEvidence.php
@@ -64,11 +68,12 @@ Run/
 │   ├── DiscoveryResult.php
 │   ├── PreparedObservations.php
 │   ├── PreparedSelection.php
-│   ├── SelectionReconciliation.php
+│   ├── CollectionTerminals.php
 │   ├── RunPreparation.php
 │   └── PreparedRun.php
 ├── Pipeline/                   # report and audit entry points over one prepared run
-│   └── AnalysisPipeline.php
+│   ├── AnalysisPipeline.php
+│   └── RunPublication.php      # common late findings, logging and result assembly
 ├── InlineDirectiveRun.php     # authored Inline preparation, usage and ordered verdicts
 └── RuleProducerPreparation.php # capability-specific producer gating and reset
 ```
@@ -666,7 +671,7 @@ The configured layers remain available for the next attempt.
 states with its captured input roster. `CollectionResult` carries the accepted
 graph build through preparation. Only an observed run with a verified roster
 and a capable builder retains its original inputs in `PreparedObservations::graphInput`.
-Only `prepareObserved` can additionally provide `assignment`: a current
+`prepareObserved` and `prepareForTransfer` can additionally provide `assignment`: a current
 process-local binding key, producer preparation decision, actual early query
 and class paths in evaluation order. Null means unavailable. Disabled producers
 and a prepared empty view set both have null paths; `prepared` distinguishes
@@ -699,4 +704,12 @@ writes, isolate graph capture cost and measure the complete path including
 serialization, persistence and peak memory on spelling-heavy inputs.
 `Pipeline/AnalysisPipeline`
 selects normal publication or directive audit over the shared preparation.
+`ObservedAnalysisInterface::analyzeObserved` runs the same demand selection and
+`RunPublication` as ordinary analysis. Null declines before discovery. After
+publication the caller takes evidence at most once and closes the transfer
+in a finally block, even when evidence is unavailable. `ObservedPreparation`
+alone releases the generation it still owns. Direct `prepareObserved` callers
+retain their original retirement semantics. `RosterCapture` checks terminal
+coverage and joins exact graph declarations to measured sites in both
+directions. Compact selection winners keep a link bit per discovery index.
 These are concrete internal operations, not new lifecycle ports.

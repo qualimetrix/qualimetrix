@@ -30,6 +30,11 @@ enum AnalysisFailureKind: string
     case UnreadableFile = 'unreadable-file';
     case UnreadableEntry = 'unreadable-entry';
 
+    public function isUnreadableFile(): bool
+    {
+        return $this === self::UnreadableFile;
+    }
+
     /**
      * Whether the failed entry may be a directory whose contents the run never
      * saw. An unreadable entry is of unknown type, so it counts as one.

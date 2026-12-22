@@ -23,7 +23,7 @@ use Symfony\Component\DependencyInjection\Reference;
 final class GraphExportConfigurator implements ContainerConfiguratorInterface
 {
     private const string DEPENDENCY_GRAPH_ANALYZER = 'qmx.run.dependency_graph_analyzer';
-    private const string DEPENDENCY_GRAPH_ANALYZER_CLASS = 'Qualimetrix\\Analysis\\Run\\Pipeline\\DependencyGraphAnalyzer';
+    private const string DEPENDENCY_GRAPH_ANALYZER_CLASS = 'Qualimetrix\\Analysis\\Run\\DependencyGraph\\DependencyGraphAnalyzer';
 
     public function configure(ContainerBuilder $container): void
     {
