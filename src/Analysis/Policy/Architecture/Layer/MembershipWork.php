@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer;
 
+use Qualimetrix\Analysis\Configuration\Contract\Document\Provenance;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 
 /** Counts duplicate predicates and both sides even when evaluation short-circuits. */
@@ -17,25 +18,85 @@ final readonly class MembershipWork
             if ($side === null) {
                 continue;
             }
-            $this->work->reserve(\count($side->namedTypes));
+            $this->work->reserve(\count($side->namedTypes), 8);
+            foreach ($side->namedTypes as $type) {
+                $this->work->bytes(\strlen($type->fqn), 7);
+                $this->provenance($type->provenance);
+            }
+            // Stringable uncertainty can require a second scan of these two lists.
+            $this->work->reserve(\count($side->extends) + \count($side->implements), $repetitions);
             foreach ([$side->patterns, $side->suffix, $side->attributes, $side->memberAttributes, $side->extends, $side->implements] as $values) {
                 $this->work->reserve(\count($values), $repetitions);
                 foreach ($values as $value) {
                     $this->work->bytes(\strlen($value));
                 }
             }
+            foreach ($side->patterns as $pattern) {
+                $this->compilation(\strlen($pattern), $repetitions);
+            }
         }
+    }
+
+    private function provenance(Provenance $provenance): void
+    {
+        // The occurrence embeds the JSON path in another JSON string. Allow six
+        // bytes per input byte, a second escape and the intermediate encoding.
+        $this->work->bytes(512);
+        foreach ($provenance->path ?? [] as $segment) {
+            $this->work->reserve(1);
+            $this->work->bytes(64);
+            $this->work->bytes(\strlen($segment), 24);
+        }
+        // Repeated identities compare serialized provenance, including importers.
+        for ($origin = $provenance->origin; $origin !== null; $origin = $origin->importer()) {
+            $this->work->reserve(1);
+            $this->work->bytes(1024);
+            $this->work->bytes(\strlen($origin->locator() ?? ''), 3);
+            $this->work->bytes(\strlen($origin->authoredExpression() ?? ''), 3);
+        }
+    }
+
+    /** A single '*' emits six regex bytes. Include anchors, prefixes and capture names. */
+    public function compilation(int $length, int $repetitions): void
+    {
+        $this->work->bytes(32, $repetitions);
+        $this->work->bytes($length, $repetitions, 12);
     }
 
     public function evaluation(LayerDefinition $layer, int $names): void
     {
-        // Row, established shadow pair, explanation and each independent alternative.
+        // Row, explanation membership, separate outcomes, exhaustive alternatives.
+        // The row also scans open questions, matches and established matches.
+        $this->work->reserve(4, $names);
         $this->work->reserve(3, $names);
-        $this->criteria($layer->membership, 1 + $names * 3);
+        $this->criteria($layer->membership, 1 + $names * 4);
         $exposures = $layer->exposes() ?? [];
-        $this->work->reserve(\count($exposures), 1 + $names * 2);
+        // Retained expressions and both projections, then first hit and every exposure.
+        $this->work->reserve(\count($exposures), 3 + $names * 2);
         foreach ($exposures as $pattern) {
             $this->work->bytes(\strlen($pattern->rawPattern));
+            $this->work->bytes(\strlen($pattern->regex));
+            $this->work->bytes(\strlen($pattern->literalSubtreePrefix() ?? ''));
         }
+    }
+
+    /** @param list<LayerDefinition> $layers */
+    public function shadows(array $layers, int $names): void
+    {
+        if (\count($layers) < 2) {
+            return;
+        }
+        $pairs = \count($layers) - 1;
+        $this->work->reserve($pairs, $names);
+        $this->work->reserve($pairs * $names, 5);
+        $longest = 0;
+        foreach ($layers as $layer) {
+            $this->work->reserve(\count($layer->patterns()));
+            foreach ($layer->patterns() as $pattern) {
+                $longest = max($longest, \strlen($pattern));
+            }
+        }
+        // The first established pattern may be inspected again for every later match.
+        $this->work->bytes($longest, $pairs * $names, 6);
     }
 }

@@ -1981,6 +1981,7 @@ Qualimetrix\Analysis\Policy\Architecture\Layer\KnownTypes	Analysis.Policy.Archit
 Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy	Analysis.Policy.Architecture	Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType	Analysis.Evidence.DependencyModel	contract
 Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry	Analysis.Policy.Architecture	Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface	Analysis.Evidence.DependencyModel	contract
 Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry	Analysis.Policy.Architecture	Qualimetrix\Core\Symbol\SymbolPath	Core.Symbol	contract
+Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork	Analysis.Policy.Architecture	Qualimetrix\Analysis\Configuration\Contract\Document\Provenance	Analysis.Configuration	contract
 Qualimetrix\Analysis\Policy\Architecture\Layer\NamedType	Analysis.Policy.Architecture	Qualimetrix\Analysis\Configuration\Contract\Document\Provenance	Analysis.Configuration	contract
 Qualimetrix\Analysis\Policy\Architecture\Movement\Comparison\Assignments	Analysis.Policy.Architecture	Qualimetrix\Core\Symbol\SymbolPath	Core.Symbol	contract
 Qualimetrix\Analysis\Policy\Architecture\Movement\MembershipChangeOptions	Analysis.Policy.Architecture	Qualimetrix\Analysis\Finding\Contract\Rule\EnablementOptionsTrait	Analysis.Finding	contract
@@ -2479,6 +2480,7 @@ Qualimetrix\Analysis\Run\Configuration\RunPathSelection	Analysis.Run	Qualimetrix
 Qualimetrix\Analysis\Run\Configuration\RunPathSelection	Analysis.Run	Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	contract
 Qualimetrix\Analysis\Run\Configuration\RunPathSelection	Analysis.Run	Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource	Analysis.Configuration	contract
 Qualimetrix\Analysis\Run\Configuration\RunPathSelection	Analysis.Run	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
+Qualimetrix\Analysis\Run\Configuration\UniverseAdmission	Analysis.Run	Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestFacts	Analysis.ProjectManifest	contract
 Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface	Analysis.Run	Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface	Analysis.Evidence.Measurement	contract
 Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface	Analysis.Run	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Analysis\Run\Contract\Collection\CollectionPhaseOutput	Analysis.Run	Qualimetrix\Core\Path\RelativePath	Core.Path	contract
@@ -2731,6 +2733,7 @@ Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation	Analysis.Snap
 Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation	Analysis.Snapshot	Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence	Analysis.Policy.Architecture	contract
 Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation	Analysis.Snapshot	Qualimetrix\Analysis\Run\Contract\Observation\SourceRoster	Analysis.Run	contract
 Qualimetrix\Analysis\Snapshot\Contract\Capture\CaptureScope	Analysis.Snapshot	Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement	Analysis.Run	contract
+Qualimetrix\Analysis\Snapshot\Contract\Capture\CaptureScope	Analysis.Snapshot	Qualimetrix\Analysis\Run\Contract\Observation\SourceRoster	Analysis.Run	contract
 Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallAnswer	Analysis.Snapshot	Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes	Analysis.Policy.Architecture	contract
 Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallSessionInterface	Analysis.Snapshot	Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface	Analysis.Evidence.DependencyModel	contract
 Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallSessionInterface	Analysis.Snapshot	Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface	Analysis.Policy.Architecture	contract
@@ -3181,6 +3184,7 @@ Qualimetrix\Infrastructure\Console\Invocation\CliSelectorDecoder	Infrastructure.
 Qualimetrix\Infrastructure\Console\Invocation\CliSelectorDecoder	Infrastructure.Console	Qualimetrix\Core\Pattern\NamespacePattern	Core.Neutral	contract
 Qualimetrix\Infrastructure\Console\Invocation\CliSelectorDecoder	Infrastructure.Console	Qualimetrix\Core\Pattern\PathPattern	Core.Neutral	contract
 Qualimetrix\Infrastructure\Console\Invocation\CliSelectorDecoder	Infrastructure.Console	Qualimetrix\Core\Pattern\SelectorDefinition	Core.Neutral	contract
+Qualimetrix\Infrastructure\Console\Invocation\CliSelectorDecoder	Infrastructure.Console	Qualimetrix\Core\Pattern\SelectorKind	Core.Neutral	contract
 Qualimetrix\Infrastructure\Console\Invocation\CommandDefinition\CheckCommandDefinition	Infrastructure.Console	Qualimetrix\Analysis\Finding\Contract\Rule\CliAliasReader	Analysis.Finding	contract
 Qualimetrix\Infrastructure\Console\Invocation\CommandDefinition\CheckCommandDefinition	Infrastructure.Console	Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionDocumentFormsInterface	Analysis.Finding	contract
 Qualimetrix\Infrastructure\Console\Invocation\CommandDefinition\CheckCommandDefinition	Infrastructure.Console	Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionSurface	Analysis.Finding	contract

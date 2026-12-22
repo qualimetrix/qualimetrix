@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Tests\Analysis\Run\Unit\Observation;
+namespace Qualimetrix\Tests\Analysis\Run\Unit\Pipeline;
 
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Run\Contract\Observation\DeclarationAttemptsInterface;
 use Qualimetrix\Analysis\Run\Observation\ObservedPreparation;
-use Qualimetrix\Analysis\Run\Observation\RunTransfer;
+use Qualimetrix\Analysis\Run\Pipeline\RunTransfer;
 use ReflectionClass;
 use stdClass;
 
@@ -32,7 +32,7 @@ final class RunTransferTest extends TestCase
         $policy->expects($current ? self::once() : self::never())->method('reset')->willReturn(new stdClass());
         $owner = new ObservedPreparation($attempts, 1);
         $owner->disabledPolicy($policy, $key);
-        $transfer = new RunTransfer(null, $owner, 1, 1);
+        $transfer = new RunTransfer(null, $owner, 1, 1, null);
         self::assertNull($transfer->take());
         $transfer->close();
         $transfer->close();

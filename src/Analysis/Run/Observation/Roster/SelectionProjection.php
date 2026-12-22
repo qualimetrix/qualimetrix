@@ -7,6 +7,7 @@ namespace Qualimetrix\Analysis\Run\Observation\Roster;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Run\Contract\Observation\SourceRoster;
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionFacts;
+use Qualimetrix\Analysis\Run\Observation\Admission\ObservationBudget;
 use Qualimetrix\Analysis\Run\Preparation\CollectionEvidence;
 use Qualimetrix\Analysis\Run\Preparation\PreparedSelection;
 
@@ -18,7 +19,7 @@ final class SelectionProjection
     /** @var array<string, string> */
     public private(set) array $terminals = [];
 
-    public function __construct(private readonly RosterBudget $budget) {}
+    public function __construct(private readonly ObservationBudget $budget) {}
 
     /** @return Selection|null */
     public function capture(PreparedSelection $selection, CollectionEvidence $collection, ProjectScopeJudgement $scope): ?array

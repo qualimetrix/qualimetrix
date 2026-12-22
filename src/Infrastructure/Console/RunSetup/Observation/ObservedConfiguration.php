@@ -23,7 +23,15 @@ final class ObservedConfiguration
     /** @var array{paths: list<string>, namespaces: list<string>} */
     private array $suppressions = ['paths' => [], 'namespaces' => []];
 
-    public function __construct(private readonly InputInterface $input) {}
+    private bool $overflow = false;
+    private bool $literal = false;
+
+    public function __construct(private readonly InputInterface $input, private int $entries, private int $bytes) {}
+
+    public function limitExceeded(): bool
+    {
+        return $this->overflow;
+    }
 
     public function reset(): void
     {
@@ -48,10 +56,39 @@ final class ObservedConfiguration
         $this->configured = $run;
         $this->policy = $policy;
         $this->fingerprint = $document->observationFingerprint();
-        $this->suppressions = [
-            'paths' => CommandLineSpelling::options($input, 'suppress-path'),
-            'namespaces' => CommandLineSpelling::options($input, 'suppress-namespace'),
-        ];
+        $this->literal = $run->hasLiteralNamespaceSuppression;
+        if (!$this->retain('suppress-path', 'paths') || !$this->retain('suppress-namespace', 'namespaces')) {
+            $this->overflow = true;
+            $this->suppressions = ['paths' => [], 'namespaces' => []];
+            $this->fingerprint = null;
+        }
+    }
+
+    /** @param 'paths'|'namespaces' $key */
+    private function retain(string $option, string $key): bool
+    {
+        $values = $this->input->hasOption($option) ? $this->input->getOption($option) : null;
+        if ($values === null) {
+            return true;
+        }
+        $decoder = new CliSelectorDecoder();
+        foreach (\is_array($values) ? $values : [$values] as $value) {
+            if ($this->entries < 1) {
+                return false;
+            }
+            $text = CommandLineSpelling::of($value, '--' . $option);
+            if (\strlen($text) > $this->bytes) {
+                return false;
+            }
+            --$this->entries;
+            $this->bytes -= \strlen($text);
+            $this->suppressions[$key][] = $text;
+            if ($key === 'namespaces' && !$this->literal) {
+                $this->literal = $decoder->isLiteralNamespace($text, '--suppress-namespace');
+            }
+        }
+
+        return true;
     }
 
     public function matchesPolicy(object $policy): bool
@@ -66,13 +103,7 @@ final class ObservedConfiguration
         if ($this->invalid || $this->fingerprint === null || $run === null || !self::sameInputs($effective, $run)) {
             return null;
         }
-        $decoder = new CliSelectorDecoder();
-        $expected = $run->withNamespaceSuppressionValues(array_map(
-            static fn(string $value) => $decoder->decodeNamespace($value, '--suppress-namespace')->definition,
-            $this->suppressions['namespaces'],
-        ));
-
-        return $effective->hasLiteralNamespaceSuppression === $expected->hasLiteralNamespaceSuppression
+        return $effective->hasLiteralNamespaceSuppression === $this->literal
             ? [$this->fingerprint, $this->suppressions] : null;
     }
 

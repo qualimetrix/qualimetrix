@@ -64,7 +64,15 @@ final readonly class ViewBinding
             ? array_values($classUniverse)
             : iterator_to_array($classUniverse, false);
 
-        $contextFactory->work?->reserve($this->configured->count(), 5);
+        $work = $contextFactory->work;
+        if ($work !== null) {
+            $work->reserve($this->configured->count(), 12);
+            foreach ($this->configured->all() as $view) {
+                // expansionInputs builds the display path even for an empty expansion.
+                $work->bytes(32);
+                $work->bytes(\strlen($view->name()), 2);
+            }
+        }
         $contextFactory->bindExternalSupertypeSource($install);
         $contextFactory->bindGraph($graph, $analysedClasses);
         $classes = new ClassSet($analysedClasses, $contextFactory);

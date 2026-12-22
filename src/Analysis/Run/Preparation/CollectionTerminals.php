@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Preparation;
 
+use Closure;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailureKind;
-use Qualimetrix\Analysis\Run\Observation\Roster\RosterBudget;
 
 /** Rebuild the final attempt independently of sorted reporting coverage. */
 final class CollectionTerminals
@@ -20,12 +20,13 @@ final class CollectionTerminals
     private int $ordinal = 0;
     private ?string $correlation = null;
 
-    public function __construct(private readonly RosterBudget $budget) {}
+    /** @param Closure(?string ...): bool $reserveRow */
+    public function __construct(private readonly Closure $reserveRow) {}
 
     public function collect(CollectionEvidence $collection): bool
     {
         foreach ($collection->removedPaths as $path) {
-            if (!$this->budget->row($path) || isset($this->removed[$path])) {
+            if (!($this->reserveRow)($path) || isset($this->removed[$path])) {
                 return false;
             }
             $this->removed[$path] = true;
@@ -44,7 +45,7 @@ final class CollectionTerminals
     {
         $slot = $row->slot;
         $path = $slot->publishedPath->value();
-        if (!$this->budget->row($path, $slot->lexicalPath->value(), $slot->correlation, $slot->binding?->canonicalPath, $row->proof?->sha256)
+        if (!($this->reserveRow)($path, $slot->lexicalPath->value(), $slot->correlation, $slot->binding?->canonicalPath, $row->proof?->sha256)
             || !$row->isValid() || isset($this->terminals[$path])) {
             return false;
         }
@@ -74,7 +75,7 @@ final class CollectionTerminals
     private function inspect(CollectionEvidence $collection): bool
     {
         foreach ($collection->inspectionFailures as $path) {
-            if (!$this->budget->row($path) || isset($this->removed[$path]) || !isset($this->terminals[$path])) {
+            if (!($this->reserveRow)($path) || isset($this->removed[$path]) || !isset($this->terminals[$path])) {
                 return false;
             }
             if (isset($this->sources[$path])) {

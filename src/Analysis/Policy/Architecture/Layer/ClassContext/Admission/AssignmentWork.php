@@ -23,17 +23,17 @@ final class AssignmentWork
         self::charge($this->entries, $count, $repeat);
     }
 
-    public function bytes(int $length, int $repeat = 1): void
+    public function bytes(int $length, int $repeat = 1, int $copies = 1): void
     {
-        self::charge($this->bytes, $length, $repeat);
+        self::charge($this->bytes, $length, $repeat, $copies);
     }
 
-    private static function charge(int &$remaining, int $amount, int $repeat): void
+    private static function charge(int &$remaining, int $amount, int $repeat, int $copies = 1): void
     {
-        if ($amount < 0 || $repeat < 0 || ($repeat > 0 && $amount > intdiv($remaining, $repeat))) {
+        if ($amount < 0 || $repeat < 0 || $copies < 1 || ($repeat > 0 && $amount > intdiv(intdiv($remaining, $copies), $repeat))) {
             throw new AssignmentLimit();
         }
-        $remaining -= $amount * $repeat;
+        $remaining -= $amount * $repeat * $copies;
     }
 
     /** @return list<SymbolPath> */

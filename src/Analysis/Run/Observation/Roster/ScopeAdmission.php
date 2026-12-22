@@ -7,11 +7,12 @@ namespace Qualimetrix\Analysis\Run\Observation\Roster;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ExcludeSelectorVerdict;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionFacts;
+use Qualimetrix\Analysis\Run\Observation\Admission\ObservationBudget;
 
 /** Charge shared immutable scope facts before retaining them alongside the roster. */
 final readonly class ScopeAdmission
 {
-    public function __construct(private RosterBudget $budget) {}
+    public function __construct(private ObservationBudget $budget) {}
 
     public function fits(SelectionFacts $facts, ProjectScopeJudgement $scope): bool
     {

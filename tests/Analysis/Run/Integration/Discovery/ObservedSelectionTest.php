@@ -29,6 +29,7 @@ use Qualimetrix\Analysis\Run\Discovery\ProjectWalk;
 use Qualimetrix\Analysis\Run\Discovery\RemovedNamespaceSurvey;
 use Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection;
 use Qualimetrix\Analysis\Run\Discovery\WalkRequest;
+use Qualimetrix\Analysis\Run\Observation\Admission\ObservationBudget;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis;
 use SplFileInfo;
@@ -38,6 +39,7 @@ use WeakReference;
 
 #[CoversClass(ObservedSelection::class)]
 #[CoversClass(SelectedCandidate::class)]
+#[CoversClass(ObservationBudget::class)]
 #[CoversClass(SelectionCapture::class)]
 #[CoversClass(SelectionChecks::class)]
 #[CoversClass(SelectionEvidence::class)]
@@ -82,6 +84,42 @@ final class ObservedSelectionTest extends TestCase
         $this->service = $service;
 
         return $this->fixture->prepared()->runConfiguration;
+    }
+
+    #[Test]
+    public function itReleasesBothPassesBeforeAnUnaffordableSecondDecision(): void
+    {
+        file_put_contents($this->dir . '/src/A.php', '<?php');
+        $run = $this->configure();
+        $capture = new SelectionCapture(new ObservationBudget(4, 50000));
+        $walk = (new ProjectWalk(new EntryInspector()))->walk(new WalkRequest($run, capture: $capture));
+        $input = $walk->candidates[0]->getPathname();
+        $capture->candidate([$input, false, $input]);
+        self::assertFalse($capture->lost);
+        $capture->published(0, ['src/A.php', false, false]);
+        self::assertTrue($capture->lost);
+        $capture->classified('src/A.php', 'eligible');
+        $capture->discard(0, 'regular-target');
+        $capture->skipped('S.php', EntryKind::FileLink);
+        foreach ((array) $capture as $field) {
+            if (\is_array($field)) {
+                self::assertSame([], $field);
+            }
+        }
+        self::assertSame([], $capture->finish($problem));
+        self::assertSame('missing-pass', $problem);
+    }
+
+    #[Test]
+    public function itDoesNotRepeatFilteringAfterAByteRefusal(): void
+    {
+        file_put_contents($this->dir . '/src/A.php', '<?php');
+        $filter = $this->createMock(GeneratedFileFilterInterface::class);
+        $filter->expects(self::once())->method('isGenerated')->willReturn(false);
+        $service = new ProjectFiles(new ProjectWalk(new EntryInspector()), $filter);
+        $files = $service->discoverBounded($this->configure(), 100, 1);
+        self::assertInstanceOf(DiscoveredProjectFiles::class, $files);
+        self::assertCount(1, $files->eligibleFiles);
     }
 
     #[Test]

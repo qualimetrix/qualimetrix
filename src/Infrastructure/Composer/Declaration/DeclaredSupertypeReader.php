@@ -13,6 +13,7 @@ use Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationObser
 use Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationOrigin;
 use Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationRead;
 use Qualimetrix\Infrastructure\Composer\Declaration\Observation\ObservedDeclarationReaderInterface;
+use Qualimetrix\Infrastructure\Composer\Observation\InstallBudget;
 use Qualimetrix\Infrastructure\Composer\Observation\InstallInputs;
 use Throwable;
 use WeakReference;
@@ -100,8 +101,8 @@ final class DeclaredSupertypeReader implements ObservedDeclarationReaderInterfac
         return $answer;
     }
 
-    public function additional(string $fqcn, string $path, string $bytes): DeclarationRead
+    public function additional(string $fqcn, string $path, string $bytes, InstallBudget $budget): DeclarationRead
     {
-        return new DeclarationRead($fqcn, $this->parser->parse($bytes, $fqcn), $path, $bytes);
+        return new DeclarationRead($fqcn, $this->parser->parse($bytes, $fqcn, $budget), $path, $bytes);
     }
 }

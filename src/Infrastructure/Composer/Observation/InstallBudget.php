@@ -7,26 +7,29 @@ namespace Qualimetrix\Infrastructure\Composer\Observation;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
 use Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationObservationUnavailable;
 
-/** Retained evidence and additional parser inputs have independent byte allowances. */
+/** Evidence and transient placement work share E/B. Parser input and distinct metadata each have their own B. */
 final class InstallBudget
 {
     private int $entries;
     private int $bytes;
     private int $input;
+    private int $metadata;
     public private(set) bool $valid = true;
+    public private(set) bool $limitExceeded = false;
 
     public function __construct(public readonly InstallLimits $limits)
     {
         $this->entries = $limits->maxEntries;
-        $this->bytes = $this->input = $limits->maxBytes;
+        $this->bytes = $this->input = $this->metadata = $limits->maxBytes;
     }
 
     public function reserve(int $entries, int $bytes): bool
     {
-        if (!$this->valid || $entries > $this->entries || $bytes > $this->bytes) {
-            $this->valid = false;
-
+        if (!$this->valid) {
             return false;
+        }
+        if ($entries > $this->entries || $bytes > $this->bytes) {
+            return $this->exhaust();
         }
         $this->entries -= $entries;
         $this->bytes -= $bytes;
@@ -46,12 +49,39 @@ final class InstallBudget
         $this->valid = false;
     }
 
+    public function exhaust(): false
+    {
+        if ($this->valid) {
+            $this->limitExceeded = true;
+            $this->valid = false;
+        }
+
+        return false;
+    }
+
+    public function sentinel(int $bytes): bool
+    {
+        if (!$this->valid || $bytes < 0) {
+            return false;
+        }
+        if ($bytes > $this->metadata) {
+            return $this->exhaust();
+        }
+        $this->metadata -= $bytes;
+
+        return true;
+    }
+
     public function admit(int $size): void
     {
         $memory = ini_parse_quantity((string) \ini_get('memory_limit'));
-        if ($size < 0 || $size > $this->limits->maxFileBytes || $size > $this->input
+        if (!$this->valid || $size < 0) {
+            throw new DeclarationObservationUnavailable();
+        }
+        if ($size > $this->limits->maxFileBytes || $size > $this->input
             || ($memory > 0 && $size > intdiv($memory - memory_get_usage(true), 64))
         ) {
+            $this->exhaust();
             throw new DeclarationObservationUnavailable();
         }
         $this->input -= $size;

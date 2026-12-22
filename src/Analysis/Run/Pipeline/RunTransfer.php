@@ -2,12 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Run\Observation;
+namespace Qualimetrix\Analysis\Run\Pipeline;
 
 use LogicException;
+use Qualimetrix\Analysis\Run\Configuration\ProjectScopeCoverage;
 use Qualimetrix\Analysis\Run\Contract\Observation\ObservationRequest;
 use Qualimetrix\Analysis\Run\Contract\Observation\RunEvidence;
 use Qualimetrix\Analysis\Run\Contract\Observation\RunTransferInterface;
+use Qualimetrix\Analysis\Run\Contract\Pipeline\MeasuredRunResult;
+use Qualimetrix\Analysis\Run\Observation\ObservedPreparation;
 use Qualimetrix\Analysis\Run\Observation\Roster\RosterCapture;
 use Qualimetrix\Analysis\Run\Preparation\PreparedRun;
 
@@ -21,6 +24,7 @@ final class RunTransfer implements RunTransferInterface
         private ?ObservedPreparation $owner,
         private readonly int $maxEntries,
         private readonly int $maxBytes,
+        private ?MeasuredRunResult $measured,
     ) {}
 
     public function __serialize(): never
@@ -39,8 +43,13 @@ final class RunTransfer implements RunTransferInterface
     public function take(): ?RunEvidence
     {
         $run = $this->prepared;
+        $scope = $this->measured?->projectScope;
+        $this->measured = null;
         $this->prepared = null;
-        if ($run === null || $this->owner === null) {
+        if ($run === null || $this->owner === null || $scope === null || $scope->judgement() !== $run->context->projectScope) {
+            return null;
+        }
+        if (!ProjectScopeCoverage::admits($scope, $this->maxEntries, $this->maxBytes)) {
             return null;
         }
 
@@ -70,6 +79,7 @@ final class RunTransfer implements RunTransferInterface
     public function close(): void
     {
         $this->prepared = null;
+        $this->measured = null;
         $owner = $this->owner;
         $this->owner = null;
         $owner?->abort();

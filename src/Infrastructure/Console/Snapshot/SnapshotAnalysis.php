@@ -31,7 +31,7 @@ final readonly class SnapshotAnalysis
         }
 
         return new CaptureInvocation(
-            $this->runtime->observeNextConfiguration($input),
+            $this->runtime->observeNextConfiguration($input, $limits->maxEntries, $limits->maxBytes),
             $session,
             $this->analysis,
             $this->spelling,

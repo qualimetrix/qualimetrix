@@ -895,14 +895,6 @@
         ]
       }
     ],
-    "ns:Qualimetrix\\Analysis\\Run\\Configuration": [
-      {
-        "channel": "coupling.instability",
-        "magnitudes": [
-          0.9428571428571428
-        ]
-      }
-    ],
     "ns:Qualimetrix\\Analysis\\Run\\Contract\\Collection": [
       {
         "channel": "coupling.cbo",

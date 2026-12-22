@@ -19,20 +19,23 @@ use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisCoverage;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailure;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailureKind;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface;
+use Qualimetrix\Analysis\Run\Contract\Observation\DeclarationAttemptsInterface;
 use Qualimetrix\Analysis\Run\Discovery\EntryInspector;
 use Qualimetrix\Analysis\Run\Discovery\GeneratedFileFilter;
+use Qualimetrix\Analysis\Run\Discovery\Observation\ObservedProjectFilesInterface;
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectedCandidate;
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionChecks;
 use Qualimetrix\Analysis\Run\Discovery\ProjectFiles;
 use Qualimetrix\Analysis\Run\Discovery\ProjectWalk;
+use Qualimetrix\Analysis\Run\Observation\ObservedPreparation;
 use Qualimetrix\Analysis\Run\Observation\Roster\RosterCapture;
-use Qualimetrix\Analysis\Run\Observation\SelectionReconciliation;
 use Qualimetrix\Analysis\Run\Preparation\CollectionEvidence;
 use Qualimetrix\Analysis\Run\Preparation\DiscoveryResult;
 use Qualimetrix\Analysis\Run\Preparation\PreparedObservations;
 use Qualimetrix\Analysis\Run\Preparation\PreparedRun;
 use Qualimetrix\Analysis\Run\Preparation\PreparedSelection;
 use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
+use Qualimetrix\Analysis\Run\Preparation\SelectionReconciliation;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis;
 use Symfony\Component\Filesystem\Filesystem;
@@ -288,6 +291,56 @@ final class PreparedSelectionTest extends TestCase
         unlink($this->dir . '/alias');
         symlink('other', $this->dir . '/alias');
         self::assertFalse(ProjectScopeCoverage::matches($run));
+    }
+
+    #[Test]
+    public function itChoosesOneOrdinaryWalkBeforeRebuildingAnOversizedDenominator(): void
+    {
+        file_put_contents($this->dir . '/src/B.php', '<?php class B {}');
+        $targets = ['src'];
+        for ($i = 1; $i <= 150; ++$i) {
+            $targets[] = "lib$i";
+            mkdir($this->dir . "/lib$i");
+        }
+        file_put_contents($this->dir . '/composer.json', json_encode(['autoload' => ['classmap' => $targets]], \JSON_THROW_ON_ERROR));
+        $run = $this->configure();
+        self::assertCount(151, $run->projectScope->universe->denominator);
+        self::assertTrue(ProjectScopeCoverage::matches($run));
+        $limits = ['maxEntries' => 500, 'maxBytes' => 50000];
+        self::assertFalse(ProjectScopeCoverage::matches($run, $limits));
+        $files = $this->files->discover($run);
+        self::assertCount(2, $files->eligibleFiles);
+        $provider = $this->createMockForIntersectionOfInterfaces([ProjectFilesInterface::class, ObservedProjectFilesInterface::class]);
+        $provider->expects(self::once())->method('discover')->with($run)->willReturn($files);
+        $provider->expects(self::never())->method('discoverBounded');
+        $provider->expects(self::never())->method('discoverObserved');
+        $owner = new ObservedPreparation(self::createStub(DeclarationAttemptsInterface::class), 500, graphLimits: $limits);
+        $selection = new SelectionReconciliation($run, $owner);
+        self::assertSame($files, $selection->discover($provider));
+        $measured = $run->projectScope->withDiscoveredFiles($files);
+        self::assertFalse(ProjectScopeCoverage::admits($measured, ...$limits));
+        self::assertTrue(ProjectScopeCoverage::admits($measured, 100000, 10000000));
+    }
+
+    #[Test]
+    public function itFitsASmallProjectBelowADeepRootAndRechecksAtHandoff(): void
+    {
+        $path = 'src/' . str_repeat('deep/', 20) . 'end';
+        mkdir($this->dir . '/' . $path, 0o700, true);
+        file_put_contents($this->dir . '/' . $path . '/A.php', '<?php class A {}');
+        file_put_contents($this->dir . '/composer.json', '{"autoload":{"psr-4":{"App\\\\":"src/"}}}');
+        $run = $this->configure([$path]);
+        $limits = ['maxEntries' => 500, 'maxBytes' => 50000];
+        self::assertTrue(ProjectScopeCoverage::matches($run, $limits));
+        $owner = new ObservedPreparation(self::createStub(DeclarationAttemptsInterface::class), 500, graphLimits: $limits);
+        $selection = new SelectionReconciliation($run, $owner);
+        $files = $selection->discover($this->files);
+        $measured = $run->projectScope->withDiscoveredFiles($files);
+        self::assertTrue(ProjectScopeCoverage::admits($measured, ...$limits));
+        $result = DiscoveryResult::fromDiscovery($run, $measured, $files, [], []);
+        self::assertTrue($selection->canCollect($result));
+        rename($this->dir . '/' . $path, $this->dir . '/renamed');
+        self::assertNull($selection->finish($result, new CollectionEvidence([], [], [])));
     }
 
     #[Test]

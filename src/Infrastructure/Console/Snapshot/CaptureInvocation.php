@@ -49,7 +49,7 @@ final class CaptureInvocation
         try {
             $identity = $this->configuration->identity($run);
             if ($identity === null) {
-                return CaptureRefusal::Configuration;
+                return $this->configuration->limitExceeded() ? CaptureRefusal::Observation : CaptureRefusal::Configuration;
             }
 
             return $this->observe($run, $requirement, $identity, $this->configuration);
@@ -68,7 +68,7 @@ final class CaptureInvocation
         $request = new ObservationRequest($this->install->attempts(), $this->spelling, $this->limits->maxEntries, $this->limits->maxBytes);
         $pair = $this->analysis->analyzeObserved($run, $requirement, $request);
         if ($pair === null) {
-            return CaptureRefusal::Binding;
+            return $this->install->limitExceeded() ? CaptureRefusal::InstallationLimit : CaptureRefusal::Binding;
         }
         [$result, $transfer] = $pair;
         try {
@@ -94,7 +94,7 @@ final class CaptureInvocation
     private function scope(RunConfiguration $run, AnalysisResult $result, array $identity): ?CaptureScope
     {
         $budget = new ScopeBudget($this->limits->maxEntries, $this->limits->maxBytes);
-        if (!$budget->row($identity[0]) || !$budget->fields($identity[1]) || !$this->measuredScopeFits($result, $budget)) {
+        if (!$budget->row($identity[0])) {
             return null;
         }
         $exclusions = [];
@@ -115,47 +115,6 @@ final class CaptureInvocation
             $run->autoloadDevPolicy->name,
             $run->hasLiteralNamespaceSuppression,
         );
-    }
-
-    private function measuredScopeFits(AnalysisResult $result, ScopeBudget $budget): bool
-    {
-        $scope = $result->measured->projectScope ?? throw new LogicException('Observed analysis requires measured scope.');
-        $universe = $scope->universe;
-        // The roster admits the identical judgement. ValueScopeJudgement also
-        // stores the root, a path list and a merged, deduplicated PSR-4 map.
-        $root = $universe->projectRoot->value();
-        if (!$budget->row($root, $root) || !$budget->fields([$scope->paths, $scope->paths, $scope->uncoveredRoots, $scope->installedConfigurationSources])) {
-            return false;
-        }
-        foreach ($scope->reasonEntries() as $reason) {
-            if (!$budget->row() || !$budget->fields($reason->data)) {
-                return false;
-            }
-        }
-
-        return $budget->fields([$universe->denominator, $universe->prunedTargets, $universe->pathResolutions])
-            && $this->manifestFits($result, $budget);
-    }
-
-    private function manifestFits(AnalysisResult $result, ScopeBudget $budget): bool
-    {
-        $manifest = $result->measured->projectScope?->universe->manifestFacts;
-        if ($manifest === null || !$budget->row($manifest->root->value(), $manifest->name, $manifest->vendorDirectory)) {
-            return false;
-        }
-        foreach ($manifest->issues as $issue) {
-            if (!$budget->row($issue->source, $issue->detail) || !$budget->fields($issue->location)) {
-                return false;
-            }
-        }
-        foreach ([$manifest->production, $manifest->development] as $section) {
-            // Both maps bound the merged map without rebuilding it.
-            if (!$budget->fields([$section->mappings, $section->psr4Roots()])) {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     /** Also required when preflight fails before analyze. */

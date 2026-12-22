@@ -8,6 +8,7 @@ enum CaptureRefusal
 {
     case Configuration;
     case Installation;
+    case InstallationLimit;
     case Observation;
     case Binding;
     case Assignments;

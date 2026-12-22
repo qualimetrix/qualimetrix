@@ -369,6 +369,10 @@
         {
           "owner": "Infrastructure.Cache",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Root\\CacheSource"
+        },
+        {
+          "owner": "Analysis.Policy.Architecture",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\MembershipWork"
         }
       ]
     },
@@ -1332,6 +1336,12 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Refusal\\RefusalEnvelope"
+        },
+        {
+          "owner": "Analysis.Policy.Architecture",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\MembershipWork",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Configuration\\Contract\\Document\\Provenance"
         }
       ]
     },
@@ -4456,6 +4466,30 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Movement\\Publication\\EventText"
+        },
+        {
+          "owner": "Analysis.Run",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\DependencyGraph\\GraphCollection",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Contract\\DependencyGraphBuilderInterface"
+        },
+        {
+          "owner": "Analysis.Run",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\DependencyGraph\\DependencyGraphAnalyzer",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Contract\\DependencyTraversalParticipantInterface"
+        },
+        {
+          "owner": "Analysis.Run",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Observation\\Roster\\DeclarationSites",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Contract\\GraphInputEvidence"
+        },
+        {
+          "owner": "Analysis.Policy.Architecture",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\ClassContext\\Admission\\AssignmentWork",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Contract\\DependencyGraphInterface"
         }
       ]
     },
@@ -4496,6 +4530,30 @@
         {
           "owner": "Analysis.Evidence.CircularDependency",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\CircularDependency\\Edge\\SiteFinding"
+        },
+        {
+          "owner": "Analysis.Run",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\DependencyGraph\\GraphCollection",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Contract\\DependencyGraphBuilderInterface"
+        },
+        {
+          "owner": "Analysis.Run",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\DependencyGraph\\DependencyGraphAnalyzer",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Contract\\DependencyTraversalParticipantInterface"
+        },
+        {
+          "owner": "Analysis.Run",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Observation\\Roster\\DeclarationSites",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Contract\\GraphInputEvidence"
+        },
+        {
+          "owner": "Analysis.Policy.Architecture",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\ClassContext\\Admission\\AssignmentWork",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Contract\\DependencyGraphInterface"
         }
       ]
     },
@@ -4530,6 +4588,12 @@
         {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Preparation\\CollectionResult"
+        },
+        {
+          "owner": "Analysis.Run",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\DependencyGraph\\GraphCollection",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Contract\\DependencyGraphBuilderInterface"
         }
       ]
     },
@@ -4782,6 +4846,12 @@
         {
           "owner": "Analysis.Finding",
           "source_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\Location"
+        },
+        {
+          "owner": "Analysis.Run",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Observation\\Roster\\DeclarationSites",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Contract\\Dependency"
         }
       ]
     },
@@ -10841,6 +10911,12 @@
         {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Configuration\\ProjectScopeMeasurement"
+        },
+        {
+          "owner": "Analysis.Run",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Observation\\Roster\\ScopeAdmission",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\ProjectScope\\ProjectScopeJudgement"
         }
       ]
     },
@@ -10933,6 +11009,12 @@
         {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Discovery\\ScopeFacts"
+        },
+        {
+          "owner": "Analysis.Run",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Observation\\Roster\\ScopeAdmission",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\ProjectScope\\ProjectScopeJudgement"
         }
       ]
     },
@@ -18003,12 +18085,6 @@
         },
         {
           "owner": "Infrastructure.Composer",
-          "relation": "contract_surface",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\ComposerAutoloadMap",
-          "carrier_fqcn": "Qualimetrix\\Analysis\\ProjectManifest\\Contract\\ComposerManifestFacts"
-        },
-        {
-          "owner": "Infrastructure.Composer",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\ComposerManifestReader"
         },
         {
@@ -18027,6 +18103,12 @@
           "owner": "Analysis.Run",
           "relation": "contract_surface",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Configuration\\ProjectScopeUniverse",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\ProjectManifest\\Contract\\ComposerManifestFacts"
+        },
+        {
+          "owner": "Analysis.Run",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Configuration\\UniverseAdmission",
           "carrier_fqcn": "Qualimetrix\\Analysis\\ProjectManifest\\Contract\\ComposerManifestFacts"
         }
       ]
@@ -18079,12 +18161,6 @@
         },
         {
           "owner": "Infrastructure.Composer",
-          "relation": "contract_surface",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\ComposerAutoloadMap",
-          "carrier_fqcn": "Qualimetrix\\Analysis\\ProjectManifest\\Contract\\ComposerManifestReaderInterface"
-        },
-        {
-          "owner": "Infrastructure.Composer",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\ComposerManifestReader"
         },
         {
@@ -18114,6 +18190,16 @@
         {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Configuration\\InstalledConfigurationSources"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Configuration\\UniverseAdmission"
+        },
+        {
+          "owner": "Infrastructure.Composer",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\AutoloadMappings",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\ProjectManifest\\Contract\\ComposerManifestReaderInterface"
         }
       ]
     },
@@ -18211,12 +18297,6 @@
         },
         {
           "owner": "Infrastructure.Composer",
-          "relation": "contract_surface",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\ComposerAutoloadMap",
-          "carrier_fqcn": "Qualimetrix\\Analysis\\ProjectManifest\\Contract\\ComposerManifestFacts"
-        },
-        {
-          "owner": "Infrastructure.Composer",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\ComposerManifestReader"
         },
         {
@@ -18241,6 +18321,18 @@
           "owner": "Analysis.Run",
           "relation": "contract_surface",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Configuration\\ProjectScopeUniverse",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\ProjectManifest\\Contract\\ComposerManifestFacts"
+        },
+        {
+          "owner": "Infrastructure.Composer",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\AutoloadMappings",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\ProjectManifest\\Contract\\ComposerManifestFacts"
+        },
+        {
+          "owner": "Analysis.Run",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Configuration\\UniverseAdmission",
           "carrier_fqcn": "Qualimetrix\\Analysis\\ProjectManifest\\Contract\\ComposerManifestFacts"
         }
       ]
@@ -18342,12 +18434,6 @@
         {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Configuration\\ProjectScopeDefaults"
-        },
-        {
-          "owner": "Infrastructure.Composer",
-          "relation": "contract_surface",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\ComposerAutoloadMap",
-          "carrier_fqcn": "Qualimetrix\\Analysis\\ProjectManifest\\Contract\\ComposerManifestFacts"
         },
         {
           "owner": "Infrastructure.Composer",
@@ -18684,8 +18770,15 @@
       "path": "src/Analysis/Run/Contract/Configuration/AutoloadDevPolicy.php",
       "kind": "enum",
       "owner": "Analysis.Run",
-      "visibility": "internal",
-      "consumers": []
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Console",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\CaptureInvocation",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Configuration\\RunConfiguration"
+        }
+      ]
     },
     "Qualimetrix\\Analysis\\Run\\Contract\\Configuration\\GeneratedFilePolicy": {
       "path": "src/Analysis/Run/Contract/Configuration/GeneratedFilePolicy.php",
@@ -18706,6 +18799,12 @@
         {
           "owner": "Analysis.Policy.Baseline",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\DocumentReading\\BaselineExclusionShape"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\CaptureInvocation",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Configuration\\RunConfiguration"
         }
       ]
     },
@@ -18774,6 +18873,12 @@
         {
           "owner": "Analysis.Snapshot",
           "source_fqcn": "Qualimetrix\\Analysis\\Snapshot\\Contract\\Capture\\CaptureScope"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\CaptureInvocation",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Pipeline\\MeasuredRunResult"
         }
       ]
     },
@@ -19492,6 +19597,12 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\CheckReport\\Assembly\\ReportCoverageProjection"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\CaptureInvocation",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Pipeline\\AnalysisResult"
         }
       ]
     },
@@ -22458,6 +22569,10 @@
         {
           "owner": "Analysis.Configuration",
           "source_fqcn": "Qualimetrix\\Analysis\\Configuration\\Loader\\ImportSelection"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Invocation\\CliSelectorDecoder"
         }
       ]
     },
@@ -23025,6 +23140,12 @@
         {
           "owner": "Analysis.Evidence.Measurement",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Measurement\\Visitor\\VisitorLexicalScope"
+        },
+        {
+          "owner": "Analysis.Run",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Observation\\Roster\\DeclarationSites",
+          "carrier_fqcn": "Qualimetrix\\Core\\Symbol\\DeclarationPath"
         }
       ]
     },
@@ -23545,6 +23666,12 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Movement\\NewDeclarationRule"
+        },
+        {
+          "owner": "Analysis.Run",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Observation\\Roster\\DeclarationSites",
+          "carrier_fqcn": "Qualimetrix\\Core\\Symbol\\SymbolInfo"
         }
       ]
     },
@@ -31705,6 +31832,12 @@
         {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Observation\\Roster\\RosterCapture"
+        },
+        {
+          "owner": "Analysis.Snapshot",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Analysis\\Snapshot\\Capture\\ObservationAssembler",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Contract\\Observation\\GraphObservation"
         }
       ]
     },
@@ -31972,6 +32105,12 @@
         {
           "owner": "Analysis.Snapshot",
           "source_fqcn": "Qualimetrix\\Analysis\\Snapshot\\Contract\\Capture\\ObservationAssemblerInterface"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\CaptureInvocation",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Observation\\RunTransferInterface"
         }
       ]
     },
@@ -31998,6 +32137,16 @@
         {
           "owner": "Analysis.Snapshot",
           "source_fqcn": "Qualimetrix\\Analysis\\Snapshot\\Contract\\Capture\\AnalysisObservation"
+        },
+        {
+          "owner": "Analysis.Snapshot",
+          "source_fqcn": "Qualimetrix\\Analysis\\Snapshot\\Contract\\Capture\\CaptureScope"
+        },
+        {
+          "owner": "Analysis.Snapshot",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Analysis\\Snapshot\\Capture\\ObservationAssembler",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Observation\\RunEvidence"
         }
       ]
     },
@@ -32029,13 +32178,6 @@
       "visibility": "internal",
       "consumers": []
     },
-    "Qualimetrix\\Analysis\\Run\\Observation\\Roster\\RosterBudget": {
-      "path": "src/Analysis/Run/Observation/Roster/RosterBudget.php",
-      "kind": "class",
-      "owner": "Analysis.Run",
-      "visibility": "internal",
-      "consumers": []
-    },
     "Qualimetrix\\Analysis\\Run\\Observation\\Roster\\RosterCapture": {
       "path": "src/Analysis/Run/Observation/Roster/RosterCapture.php",
       "kind": "class",
@@ -32052,20 +32194,6 @@
     },
     "Qualimetrix\\Analysis\\Run\\Observation\\Roster\\SelectionProjection": {
       "path": "src/Analysis/Run/Observation/Roster/SelectionProjection.php",
-      "kind": "class",
-      "owner": "Analysis.Run",
-      "visibility": "internal",
-      "consumers": []
-    },
-    "Qualimetrix\\Analysis\\Run\\Observation\\RunTransfer": {
-      "path": "src/Analysis/Run/Observation/RunTransfer.php",
-      "kind": "class",
-      "owner": "Analysis.Run",
-      "visibility": "internal",
-      "consumers": []
-    },
-    "Qualimetrix\\Analysis\\Run\\Observation\\SelectionReconciliation": {
-      "path": "src/Analysis/Run/Observation/SelectionReconciliation.php",
       "kind": "class",
       "owner": "Analysis.Run",
       "visibility": "internal",
@@ -32418,6 +32546,48 @@
       "path": "src/Infrastructure/Console/Snapshot/ScopeBudget.php",
       "kind": "class",
       "owner": "Infrastructure.Console",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Configuration\\UniverseAdmission": {
+      "path": "src/Analysis/Run/Configuration/UniverseAdmission.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Observation\\Admission\\ObservationBudget": {
+      "path": "src/Analysis/Run/Observation/Admission/ObservationBudget.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Observation\\SelectionScope": {
+      "path": "src/Analysis/Run/Observation/SelectionScope.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Pipeline\\RunTransfer": {
+      "path": "src/Analysis/Run/Pipeline/RunTransfer.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Run\\Preparation\\SelectionReconciliation": {
+      "path": "src/Analysis/Run/Preparation/SelectionReconciliation.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Composer\\ClassmapEntries": {
+      "path": "src/Infrastructure/Composer/ClassmapEntries.php",
+      "kind": "class",
+      "owner": "Infrastructure.Composer",
       "visibility": "internal",
       "consumers": []
     }

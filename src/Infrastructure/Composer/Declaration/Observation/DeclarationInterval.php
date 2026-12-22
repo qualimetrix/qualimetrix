@@ -75,7 +75,7 @@ final class DeclarationInterval
             throw new DeclarationObservationUnavailable();
         }
 
-        return $reader->additional($request, $path, $bytes);
+        return $reader->additional($request, $path, $bytes, $this->inputs->proof->budget);
     }
 
     public function owner(): ObservedDeclarationReaderInterface

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Snapshot\Contract\Capture;
 
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement;
+use Qualimetrix\Analysis\Run\Contract\Observation\SourceRoster;
 
 /** Project-local identity. Delivery options and diagnostic text do not participate. */
 final readonly class CaptureScope
@@ -22,4 +23,9 @@ final readonly class CaptureScope
         public string $autoloadDev,
         public bool $literalNamespaceSuppression,
     ) {}
+
+    public function covers(SourceRoster $roster): bool
+    {
+        return $this->measurement->judgement() === $roster->scope;
+    }
 }

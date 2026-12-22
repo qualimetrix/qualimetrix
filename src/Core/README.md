@@ -23,7 +23,8 @@ handler by default, so collection keeps its established best-effort behaviour.
 Readers that publish declaration metadata may pass PHP-Parser's throwing error
 handler and turn an ambiguous or duplicate import into an explicit unreadable
 answer. Both modes use the same resolver; no consumer implements PHP name
-grammar itself. It also records an unqualified call of a function the file
+grammar itself. Declaration readers use `resolveNames()` alone. The full
+`resolve()` pass also records an unqualified call of a function the file
 declares at the top level of its namespace as resolved to that function, as an
 import would: PHP declares such a function before the file runs.
 

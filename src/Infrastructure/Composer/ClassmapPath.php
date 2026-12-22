@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Composer;
 
 use PhpParser\Node;
-use PhpParser\NodeFinder;
-use Qualimetrix\Infrastructure\Composer\Observation\InstallInputs;
+use Qualimetrix\Infrastructure\Composer\Observation\InstallBudget;
 
 /**
  * The path a generated classmap entry names, without running the file.
@@ -20,35 +19,9 @@ use Qualimetrix\Infrastructure\Composer\Observation\InstallInputs;
 final readonly class ClassmapPath
 {
     /**
-     * Resolve literal keys in traversal order, retaining the first readable path.
-     *
-     * @param array<Node\Stmt> $statements
-     * @param array<string, string> $variables
-     *
-     * @return array<string, string>
-     */
-    public function entries(array $statements, array $variables, ?InstallInputs $inputs): array
-    {
-        $entries = [];
-        foreach ((new NodeFinder())->findInstanceOf($statements, Node\Expr\ArrayItem::class) as $item) {
-            if (!$item->key instanceof Node\Scalar\String_) {
-                continue;
-            }
-            $inputs?->reserve(\strlen($item->key->value));
-            $path = $this->resolve($item->value, $variables, $inputs);
-            if ($path !== null && !isset($entries[$item->key->value])) {
-                $inputs?->reserve(\strlen($path));
-                $entries[$item->key->value] = $path;
-            }
-        }
-
-        return $entries;
-    }
-
-    /**
      * @param array<string, string> $variables
      */
-    public function resolve(Node $node, array $variables, ?InstallInputs $inputs = null): ?string
+    public function resolve(Node $node, array $variables, ?InstallBudget $budget = null): ?string
     {
         if ($node instanceof Node\Scalar\String_) {
             return $node->value;
@@ -58,18 +31,18 @@ final readonly class ClassmapPath
             return $variables[$node->name] ?? null;
         }
 
-        return $node instanceof Node\Expr\BinaryOp\Concat ? $this->concat($node, $variables, $inputs) : null;
+        return $node instanceof Node\Expr\BinaryOp\Concat ? $this->concat($node, $variables, $budget) : null;
     }
 
     /** @param array<string, string> $variables */
-    private function concat(Node\Expr\BinaryOp\Concat $node, array $variables, ?InstallInputs $inputs): ?string
+    private function concat(Node\Expr\BinaryOp\Concat $node, array $variables, ?InstallBudget $budget): ?string
     {
-        $left = $this->resolve($node->left, $variables, $inputs);
-        $right = $this->resolve($node->right, $variables, $inputs);
+        $left = $this->resolve($node->left, $variables, $budget);
+        $right = $this->resolve($node->right, $variables, $budget);
         if ($left === null || $right === null) {
             return null;
         }
-        $inputs?->reserve(\strlen($left) + \strlen($right));
+        $budget?->require(1, \strlen($left) + \strlen($right));
 
         return $left . $right;
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Run\Observation\Roster;
 
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\GraphInputEvidence;
+use Qualimetrix\Analysis\Run\Observation\Admission\ObservationBudget;
 use Qualimetrix\Core\Symbol\DeclarationPath;
 use Qualimetrix\Core\Symbol\SymbolInfo;
 use Qualimetrix\Core\Symbol\SymbolPath;
@@ -12,7 +13,7 @@ use Qualimetrix\Core\Symbol\SymbolType;
 
 final readonly class DeclarationSites
 {
-    public function __construct(private RosterBudget $budget) {}
+    public function __construct(private ObservationBudget $budget) {}
 
     /**
      * @param iterable<SymbolInfo> $subjects

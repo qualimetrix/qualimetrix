@@ -8,21 +8,26 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Configuration\Contract\ConfigurationDocument;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ResolvedArchitecturePolicyInterface;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\CaptureRefusal;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
 use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Infrastructure\Console\RunSetup\Observation\ObservedConfiguration;
 use Qualimetrix\Infrastructure\Console\Snapshot\CaptureInvocation;
 use Qualimetrix\Infrastructure\Console\Snapshot\ScopeBudget;
 use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotAnalysis;
 use Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis;
 use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\Filesystem\Filesystem;
 
 #[CoversClass(CaptureInvocation::class)]
 #[CoversClass(ScopeBudget::class)]
+#[CoversClass(ObservedConfiguration::class)]
 final class ScopeBudgetTest extends TestCase
 {
     private string $root;
@@ -80,7 +85,35 @@ final class ScopeBudgetTest extends TestCase
         }
         file_put_contents($this->root . '/composer.json', json_encode(['autoload' => ['psr-4' => $prefixes]], \JSON_THROW_ON_ERROR));
         self::assertSame(CaptureRefusal::Observation, $this->capture());
-        self::assertInstanceOf(AnalysisObservation::class, $this->capture(entries: 10000));
+        self::assertInstanceOf(AnalysisObservation::class, $this->capture(entries: 500_000, bytes: 100_000_000));
+    }
+
+    #[Test]
+    public function itStopsReadingCliValuesAtTheFirstUnadmittedEntry(): void
+    {
+        $root = AbsolutePath::fromString($this->root);
+        $fixture = PreparedAnalysis::start($root, [$root], ['only_rules' => ['architecture.layer-violation']]);
+        try {
+            $run = $fixture->prepared()->runConfiguration;
+            $document = new ConfigurationDocument([], $root);
+            $policy = self::createStub(ResolvedArchitecturePolicyInterface::class);
+            $input = self::createStub(InputInterface::class);
+            $input->method('hasOption')->willReturnCallback(static fn(string $name): bool => $name !== 'report');
+            $input->method('getOption')->willReturnMap([
+                ['suppress-path', 42],
+                ['suppress-namespace', ['invalid-selector', false]],
+            ]);
+            // The unadmitted selector would throw on decoding, the tail on spelling.
+            foreach ([[1, 100], [3, 2]] as [$entries, $bytes]) {
+                $configuration = new ObservedConfiguration($input, $entries, $bytes);
+                $configuration->reset();
+                $configuration->bind($document, $run, $input, $policy);
+                self::assertTrue($configuration->limitExceeded());
+                self::assertNull($configuration->identity($run));
+            }
+        } finally {
+            $fixture->close();
+        }
     }
 
     #[Test]
@@ -90,11 +123,12 @@ final class ScopeBudgetTest extends TestCase
     {
         $value = 'exact:' . str_repeat('A', 2000);
         self::assertInstanceOf(AnalysisObservation::class, $this->capture([$option => [$value]], bytes: 50000));
-        self::assertSame(CaptureRefusal::Observation, $this->capture([$option => array_fill(0, 30, $value)], bytes: 50000));
+        self::assertSame(CaptureRefusal::Observation, $this->capture([$option => array_fill(0, 30, $value)], bytes: 50000, early: true));
+        self::assertSame(CaptureRefusal::Observation, $this->capture([$option => array_fill(0, 501, $value)], early: true));
     }
 
     /** @param array<string, list<string>> $options */
-    private function capture(array $options = [], int $entries = 500, int $bytes = 10000000): AnalysisObservation|CaptureRefusal
+    private function capture(array $options = [], int $entries = 500, int $bytes = 10000000, bool $early = false): AnalysisObservation|CaptureRefusal
     {
         $invocation = null;
         $limits = new InstallLimits($entries, $bytes, 1000000);
@@ -120,6 +154,11 @@ final class ScopeBudgetTest extends TestCase
         try {
             self::assertInstanceOf(CaptureInvocation::class, $invocation);
             $pair = $invocation->analyze($fixture->prepared()->runConfiguration, MetricRequirement::Required);
+            if ($early) {
+                self::assertInstanceOf(CaptureRefusal::class, $pair);
+
+                return $pair;
+            }
             self::assertIsArray($pair);
             self::assertTrue($pair[0]->measured->isComplete());
             self::assertSame(1, $pair[0]->measured->coverage->analyzedFilesCount());

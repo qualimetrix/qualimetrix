@@ -34,7 +34,7 @@ final class DeclarationJournal
 
     public function enter(): bool
     {
-        if ($this->reading || $this->remaining() < 1 || !$this->current()) {
+        if ($this->reading || !$this->current() || !$this->fits(1)) {
             $this->invalidate();
 
             return false;
@@ -103,14 +103,19 @@ final class DeclarationJournal
         return $previous === $event || $previous->agreesWith($event);
     }
 
-    private function remaining(): int
+    private function fits(int $cost): bool
     {
-        return $this->limit - \count($this->events) - \count($this->referenceDemands);
+        if ($this->limit - \count($this->events) - \count($this->referenceDemands) >= $cost) {
+            return true;
+        }
+        $this->interval->inputs?->proof->budget->exhaust();
+
+        return false;
     }
 
     public function requireAvailable(int $cost = 0): void
     {
-        if ($this->reading || !$this->current() || $this->remaining() < $cost) {
+        if ($this->reading || !$this->current() || !$this->fits($cost)) {
             $this->invalidate();
 
             throw new DeclarationObservationUnavailable();

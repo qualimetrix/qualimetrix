@@ -23,8 +23,11 @@ use Qualimetrix\Infrastructure\Composer\ComposerManifestReader;
 use Qualimetrix\Infrastructure\Composer\Declaration\DeclaredSupertypeReader;
 use Qualimetrix\Infrastructure\Composer\Declaration\InstalledExternalClassSpelling;
 use Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationObservationUnavailable;
+use Qualimetrix\Infrastructure\Composer\Observation\InstallBudget;
 use Qualimetrix\Infrastructure\Composer\Observation\InstallFile;
+use Qualimetrix\Infrastructure\Composer\Observation\InstallInputs;
 use Qualimetrix\Infrastructure\Composer\Observation\InstallObservation;
+use Qualimetrix\Infrastructure\Composer\Observation\InstallProof;
 use Symfony\Component\Filesystem\Filesystem;
 
 #[CoversClass(InstallObservation::class)]
@@ -122,19 +125,127 @@ final class InstallObservationTest extends TestCase
     public function itNeverProvesAnAbsentVendorFileFromANonregularEntry(): void
     {
         mkdir($this->root . '/deps/composer/installed.json', 0o700, true);
-        self::assertNull($this->start()->seal([], 0));
+        $session = $this->start();
+        self::assertNull($session->seal([], 0));
+        self::assertFalse($session->limitExceeded());
     }
 
     #[Test]
-    #[TestWith(['installed.json'])]
-    #[TestWith(['autoload_classmap.php'])]
-    public function itRefusesOversizedVendorSentinelsWithoutDemand(string $name): void
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itChargesTheSameMetadataBytesWithAndWithoutGraphDemand(bool $demand): void
     {
         mkdir($this->root . '/deps/composer', 0o700, true);
-        file_put_contents($this->root . '/deps/composer/' . $name, str_repeat('x', 65));
+        $files = [
+            '/deps/composer/installed.json' => '{"packages":[]}' . str_repeat(' ', 131072),
+            '/deps/composer/autoload_classmap.php' => '<?php return [];' . str_repeat(' ', 65536),
+            // Leave room in the independent placement ledger for a busy temporary directory.
+            '/composer.lock' => str_repeat('l', 4 * 1024 * 1024),
+        ];
+        $total = (int) filesize($this->root . '/composer.json');
+        foreach ($files as $name => $contents) {
+            self::assertSame(\strlen($contents), file_put_contents($this->root . $name, $contents));
+            $total += \strlen($contents);
+        }
+        foreach ([$total, $total - 1] as $limit) {
+            $this->limits = new InstallLimits(100000, $limit, 64);
+            $session = $this->start();
+            $questions = [];
+            if ($demand) {
+                $spelling = new InstalledExternalClassSpelling($this->reader);
+                self::assertSame('Lib\Base', $spelling->declaredSpelling('Lib\Base'));
+                $questions[] = ['Lib\Base', 'Lib\Base'];
+            }
+            $proof = $session->seal($questions, 0);
+            self::assertNull($this->manifests->inputs);
+            $session->abort();
+            self::assertSame($limit < $total, $session->limitExceeded());
+            if ($limit < $total) {
+                self::assertNull($proof);
+                continue;
+            }
+            self::assertNotNull($proof);
+            self::assertTrue($proof->reusable);
+            foreach ($files as $name => $contents) {
+                self::assertContains([$this->root . $name, \strlen($contents), hash('sha256', $contents)], $proof->metadata['files']);
+            }
+        }
+    }
+
+    #[Test]
+    public function itStillUsesAnOrdinaryClassmapWhenItsBytesExhaustTheMetadataAllowance(): void
+    {
+        mkdir($this->root . '/deps/composer', 0o700, true);
+        $source = '<?php return ["Lib\\\\Base" => $baseDir . "/winner.php"];' . str_repeat(' ', 131072);
+        file_put_contents($this->root . '/deps/composer/autoload_classmap.php', $source);
+        file_put_contents($this->root . '/winner.php', '<?php namespace Lib; class Base extends Winner {}');
+        $this->limits = new InstallLimits(100000, 131072, 64);
+        $session = $this->start();
+        self::assertSame('Lib\Winner', $this->reader->supertypesOf('Lib\Base')->parent);
+        self::assertTrue($session->limitExceeded());
+        self::assertNull($session->seal([], 0));
+        self::assertTrue($session->limitExceeded());
+        self::assertSame('Lib\Winner', $this->reader->supertypesOf('Lib\Base')->parent);
+    }
+
+    #[Test]
+    public function itChargesARepeatedMetadataPathOnceButCountsAnotherFileWithTheSameBytes(): void
+    {
+        $bytes = str_repeat('x', 8192);
+        $first = $this->root . '/first.json';
+        $second = $this->root . '/second.json';
+        file_put_contents($first, $bytes);
+        file_put_contents($second, $bytes);
+        $budget = new InstallBudget(new InstallLimits(100, \strlen($bytes), 64));
+        $inputs = new InstallInputs(new InstallProof($budget));
+        self::assertSame($bytes, $inputs->metadata($first));
+        self::assertSame($bytes, $inputs->metadata($first));
+        self::assertFalse($budget->limitExceeded);
+        self::assertSame($bytes, $inputs->metadata($second));
+        self::assertTrue($budget->limitExceeded);
+    }
+
+    #[Test]
+    public function itRejectsAReplacedHashOnlyInputEvenWhenItsLengthIsUnchanged(): void
+    {
+        $path = $this->root . '/composer.lock';
+        file_put_contents($path, 'old');
+        $before = InstallFile::inspect($path);
+        self::assertIsArray($before);
+        file_put_contents($path . '.new', 'new');
+        rename($path . '.new', $path);
+        $this->expectException(DeclarationObservationUnavailable::class);
+        InstallFile::digestExactly($path, $before);
+    }
+
+    #[Test]
+    public function itStillLimitsColdMetadataThatMustActuallyBeParsed(): void
+    {
+        mkdir($this->root . '/deps/composer', 0o700, true);
+        file_put_contents($this->root . '/deps/composer/installed.json', '{}' . str_repeat(' ', 64));
         $this->limits = new InstallLimits(100000, 10000000, 64);
-        self::assertNull($this->start()->seal([], 0));
-        self::assertNull($this->manifests->inputs);
+        $session = $this->start();
+        $this->expectException(ExternalAnswerUnavailable::class);
+        try {
+            $session->reference()->supertypesOf('Lib\Base');
+        } finally {
+            $session->abort();
+            self::assertTrue($session->limitExceeded());
+            self::assertSame('Lib\ParentType', $this->reader->supertypesOf('Lib\Base')->parent);
+        }
+    }
+
+    #[Test]
+    public function itLatchesLateJournalOverflowAcrossAbort(): void
+    {
+        $this->limits = new InstallLimits(100, 1000000, 10000);
+        $session = $this->start();
+        for ($i = 0; $i < 101; ++$i) {
+            self::assertTrue($this->reader->isConfigured());
+        }
+        self::assertFalse($session->matches(new InstalledExternalClassSpelling($this->reader), $this->policy($this->reader)));
+        $session->abort();
+        self::assertTrue($session->limitExceeded());
     }
 
     #[Test]
@@ -216,6 +327,7 @@ final class InstallObservationTest extends TestCase
             $reference->supertypesOf($base->parent);
         } finally {
             self::assertNull($session->seal([], 0));
+            self::assertTrue($session->limitExceeded());
         }
     }
 
@@ -249,6 +361,7 @@ final class InstallObservationTest extends TestCase
         $this->map->pointAt($this->root, []);
         self::assertFalse($session->attempts()->begin());
         $session->abort();
+        self::assertFalse($session->limitExceeded());
     }
 
     #[Test]
@@ -317,6 +430,7 @@ final class InstallObservationTest extends TestCase
         self::assertFalse($session->matches(new InstalledExternalClassSpelling($foreign), $this->policy($this->reader)));
         self::assertFalse($session->matches(new InstalledExternalClassSpelling($this->reader), $this->policy($foreign)));
         self::assertNull($session->seal([], 0));
+        self::assertFalse($session->limitExceeded());
         $this->manifests->beginInvocation();
         $wrong = new InstallObservation($this->manifests, new ComposerAutoloadMap($this->manifests), $this->reader);
         self::assertNull($wrong->open($this->limits));
@@ -325,6 +439,7 @@ final class InstallObservationTest extends TestCase
         self::assertNull($observation->open($this->limits));
         $early->abort();
         $early->abort();
+        self::assertFalse($early->limitExceeded());
         self::assertNull($this->manifests->inputs);
     }
 
@@ -335,12 +450,27 @@ final class InstallObservationTest extends TestCase
         $reference = $session->reference();
         $this->map->pointAt($this->root, []);
         self::assertNull($session->seal([], 0));
+        self::assertFalse($session->limitExceeded());
         $session = $this->start();
         (new InstalledExternalClassSpelling($this->reader))->declaredSpelling('Lib\Base');
         self::assertNull($session->seal([], 0));
         self::assertNull($this->start()->seal([['Absent', null]], 0));
         $this->expectException(ExternalAnswerUnavailable::class);
         $reference->supertypesOf('Lib\Base');
+    }
+
+    #[Test]
+    public function itDoesNotReportBudgetExhaustionForARevokedReference(): void
+    {
+        $session = $this->start();
+        $reference = $session->reference();
+        $session->abort();
+        $this->expectException(ExternalAnswerUnavailable::class);
+        try {
+            $reference->isConfigured();
+        } finally {
+            self::assertFalse($session->limitExceeded());
+        }
     }
 
     #[Test]
@@ -368,10 +498,12 @@ final class InstallObservationTest extends TestCase
     {
         $this->limits = new InstallLimits($entries, $bytes, 1);
         $session = $this->anchor([]);
-        $session->attempts()->begin();
+        self::assertFalse($session->attempts()->begin());
+        self::assertTrue($session->limitExceeded());
         self::assertSame('Lib\ParentType', $this->reader->supertypesOf('Lib\Base')->parent);
         self::assertFalse($session->matches(new InstalledExternalClassSpelling($this->reader), $this->policy($this->reader)));
         self::assertNull($session->seal([], 0));
+        self::assertTrue($session->limitExceeded());
     }
 
     /** @param list<string> $paths */

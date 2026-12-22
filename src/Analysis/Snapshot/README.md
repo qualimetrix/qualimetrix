@@ -23,15 +23,21 @@ including configuration probes, and complete consumption of answers.
 
 `InstallLimits` supplies **per-pass** allowances. With `E = maxEntries`
 and `B = maxBytes`, installation evidence (including declaration events),
-the spelling journal, roster, scope, graph replay, reference binding and
-closed binding each get at most E charged entries and B charged bytes.
-The evaluation schedule additionally allows E paths. Installation reads
-have a separate cumulative B input allowance and a per-file cap.
-Together those counters allow up to 8E entries and 8B bytes of charged
-work for an accepted attempt. This sum is neither a heap bound nor a
-limit on ordinary analysis. Retries discard attempt-local work; the
-installation evidence counter spans attempts. Activation must measure
-the combined cost before choosing defaults.
+the spelling journal, roster, measured scope, graph replay, reference binding
+and closed binding each get at most E charged entries and B charged bytes.
+Six further passes each have E/B: CLI suppressions, fingerprint and path
+exclusions, discovery, collection, and the two scope reconstructions.
+The schedule allows E paths. Distinct installation metadata and cumulative
+cold parser input each have B bytes. Only cold parser input also has a
+per-file cap. `InstallationLimit` distinguishes exhausted installation
+allowances from a missing binding or unavailable evidence.
+
+Together those counters allow up to 14E entries and 15B bytes of charged
+work for an accepted attempt. They bound the recorded work, not PHP heap
+or ordinary analysis. Retries can repeat attempt-local work. Installation,
+CLI spelling and discovery counters span attempts. Architecture separately
+limits its process cache to 1,024 slots of 4,096 string bytes each.
+Activation must measure the combined cost before choosing defaults.
 
 `AnalysisObservation` holds the scope, physical roster and declaration sites,
 original graph inputs, detached assignments and private replay evidence.

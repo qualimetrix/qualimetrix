@@ -176,6 +176,8 @@ Console/
 │   │   ├── AnalysisInputPathValidator.php
 │   │   ├── AnalysisPreflight.php
 │   │   └── PreparedAnalysisInput.php
+│   ├── Observation/
+│   │   └── ObservedConfiguration.php
 │   ├── ProjectSourceConfigurator.php
 │   └── RuntimeConfigurator.php
 ├── RunTarget/
@@ -199,6 +201,10 @@ Console/
 │   ├── RuntimeLimits.php
 │   ├── RuntimeLimitsController.php
 │   └── RuntimeLoggerConfigurator.php
+├── Snapshot/
+│   ├── CaptureInvocation.php
+│   ├── ScopeBudget.php
+│   └── SnapshotAnalysis.php
 └── Terminal/
     ├── Diagnostics/
     │   ├── ErrorSections.php
@@ -277,6 +283,13 @@ limits, logger, progress and profiler effects after that commit; those effects
 are fallible and do not roll committed stores back. `CacheRunLifecycle` resets
 cache state and reports discarded entries once across both session and loader
 completion. The committed ComputedMetrics catalog intentionally has no reset.
+
+The optional `SnapshotAnalysis` adapter observes one configured run. It
+preserves repeated CLI suppressions in order and validates the effective
+literal namespace flag. Run owns measured scope admission. Console charges
+the configuration fingerprint and displayed exclusions separately. The
+[session lifecycle](../README.md#composer-declaration-observations) permits
+ordinary fallback only after a standalone refusal before analysis.
 
 `CheckScope` binds projection selectors and preflights the baseline before
 claiming targets. Its `ProjectScopePresenter` reads the pipeline's final measured

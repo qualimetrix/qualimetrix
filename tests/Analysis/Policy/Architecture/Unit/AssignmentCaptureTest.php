@@ -9,6 +9,9 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Configuration\Contract\Document\Provenance;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
@@ -19,9 +22,22 @@ use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigura
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\ExternalAnswerUnavailable;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\CapturePattern;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentLimit;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ExcludeSpec;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\NamedType;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentBinding;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\DetachedAssignments;
+use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\ClassType;
 use Qualimetrix\Core\Symbol\DeclarationOrdinal;
@@ -29,15 +45,169 @@ use Qualimetrix\Core\Symbol\DeclarationPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGraphBuilder;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
+use ReflectionMethod;
 use Throwable;
 use WeakReference;
 
 #[CoversClass(AssignmentBinding::class)]
 #[CoversClass(AssignmentWork::class)]
+#[CoversClass(MembershipWork::class)]
+#[CoversClass(CapturePattern::class)]
 #[CoversClass(DetachedAssignments::class)]
 final class AssignmentCaptureTest extends TestCase
 {
     private const array DISABLED = ['prepared' => false, 'queried' => false, 'paths' => null];
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itReservesFourFullMissScansBeforeReadingAnyRow(bool $negative): void
+    {
+        $misses = array_fill(0, 200, 'Absent');
+        $layer = $negative
+            ? ['name' => 'app', 'suffix' => ['Item'], 'exclude' => ['suffix' => $misses]]
+            : ['name' => 'app', 'suffix' => $misses];
+        $source = self::source();
+        $policy = self::policy($source, [$layer]);
+        $classes = [];
+        for ($i = 0; $i < 20; ++$i) {
+            $classes['App\C' . $i . 'Item'] = [];
+        }
+        $graph = self::graph($classes);
+        $scope = new ProjectScopeJudgement();
+        $binding = $policy->reset();
+        self::assertNull($policy->captureAssignments($binding, $graph, $source, $scope, self::DISABLED, 15000, 1000000));
+        $result = $policy->captureAssignments($binding, $graph, $source, $scope, self::DISABLED, 20000, 1000000);
+        self::assertNotNull($result);
+        $why = $result->explain('App\C0Item', 'default', 0);
+        self::assertSame('DoesNotMatch', $why[$negative ? 'exclusion' : 'positive']);
+        self::assertCount($negative ? 201 : 200, $why['alternatives']);
+    }
+
+    #[Test]
+    #[TestWith(['origin', false])]
+    #[TestWith(['expression', true])]
+    #[TestWith(['path', true])]
+    #[TestWith(['name', false])]
+    #[TestWith(['short', true])]
+    #[TestWith(['short', false])]
+    public function itAdmitsDiagnosticProvenanceBeforeQueryEvenForEmptyTemplates(string $part, bool $template): void
+    {
+        $origin = ConfigurationOrigin::of(ConfigurationSource::ConfigFile, 'base.yaml');
+        $parent = $origin->locatedAtAuthoredWrite('root.yaml', $part === 'expression' ? str_repeat('x', 5000) : '--config');
+        for ($i = 0; $i < 6; ++$i) {
+            $parent = ConfigurationOrigin::of(ConfigurationSource::ConfigFile, $part === 'origin' ? str_repeat('a', 1600) : 'a')->importedThrough($parent);
+        }
+        $path = ['layers', '0', $part === 'path' ? str_repeat("\x01", 800) : 'extends'];
+        $type = new NamedType($part === 'name' ? str_repeat('A', 5000) : 'Lib\Base', new Provenance($origin->importedThrough($parent), $path, 0));
+        $spec = $template
+            ? new MembershipSpec(['Missing\{m}\**'], exclude: new ExcludeSpec(extends: ['Lib\Base'], namedTypes: [$type]))
+            : new MembershipSpec(extends: ['Lib\Base'], namedTypes: [$type]);
+        $entry = $template ? new TemplateLayerDefinition('module-{m}', $spec) : new LayerDefinition('app', $spec);
+        $views = new ViewSet([new ViewDefinition(new LayerRegistry([]), new LayerPolicy([]), CoverageMode::Ignore, [$entry])]);
+        $binding = AssignmentBinding::forReference($views);
+        $graph = AdjacencyGraphBuilder::empty();
+        $scope = new ProjectScopeJudgement();
+        $control = $binding->reference($graph, [], self::source(), $scope, [], new AssignmentWork(10000, 1000000));
+        self::assertSame($template ? ['module-{m}'] : [], $control->metadata('default')['emptyTemplates']);
+        if ($part === 'short') {
+            $bounded = $binding->reference($graph, [], self::source(), $scope, [], new AssignmentWork(10000, 14000));
+            self::assertSame($control->metadata('default'), $bounded->metadata('default'));
+
+            return;
+        }
+        $reader = self::createMock(ExternalSupertypeSourceInterface::class);
+        $reader->expects(self::never())->method('isConfigured');
+        $this->expectException(AssignmentLimit::class);
+        $binding->reference($graph, [], $reader, $scope, [], new AssignmentWork(10000, 14000));
+    }
+
+    #[Test]
+    public function itRefusesAnOversizedPathBeforeEncodingAnUnmatchedTypeKey(): void
+    {
+        // JSON_THROW_ON_ERROR would raise on the tail if the key were built first.
+        $origin = ConfigurationOrigin::of(ConfigurationSource::ConfigFile, 'base.yaml');
+        $path = ['layers', str_repeat('p', 5000) . "\xFF"];
+        $type = new NamedType('Lib\Base', new Provenance($origin, $path, 0));
+        $layer = new LayerDefinition('app', new MembershipSpec(extends: ['Lib\Base'], namedTypes: [$type]));
+        $views = new ViewSet([new ViewDefinition(new LayerRegistry([$layer]), new LayerPolicy([]), CoverageMode::Ignore)]);
+        $this->expectException(AssignmentLimit::class);
+        AssignmentBinding::forReference($views)->reference(
+            AdjacencyGraphBuilder::empty(),
+            [],
+            self::source(),
+            new ProjectScopeJudgement(),
+            [],
+            new AssignmentWork(10000, 4096),
+        );
+    }
+
+    #[Test]
+    public function itBoundsLateCompiledAlternativesAcrossReleasedCaptures(): void
+    {
+        $source = self::source();
+        $graph = self::graph(['App\A' => []]);
+        $scope = new ProjectScopeJudgement();
+        $method = new ReflectionMethod(CapturePattern::class, 'matches');
+        for ($run = 0; $run < 24; ++$run) {
+            $patterns = ['**'];
+            for ($i = 0; $i < 64; ++$i) {
+                $patterns[] = 'Other\Late' . $run . 'Name' . $i;
+            }
+            $policy = self::policy($source, [['name' => 'all', 'patterns' => $patterns]]);
+            $result = $policy->captureAssignments($policy->reset(), $graph, $source, $scope, self::DISABLED, 10000, 1000000);
+            self::assertNotNull($result);
+            self::assertCount(65, $result->explain('App\A', 'default', 0)['alternatives']);
+            $weak = WeakReference::create($result);
+            $policy->reset();
+            unset($policy, $result);
+            self::assertNull($weak->get());
+        }
+        $cache = $method->getStaticVariables()['compiled'];
+        self::assertNotEmpty($cache);
+        self::assertLessThanOrEqual(1024, \count($cache));
+        self::assertTrue(array_all($cache, static function (CapturePattern $pattern): bool {
+            $bytes = \strlen($pattern->rawPattern) + \strlen($pattern->regex) + \strlen($pattern->literalSubtreePrefix() ?? '');
+            foreach ([$pattern->variableNames, $pattern->multiSegmentVariableNames] as $names) {
+                $bytes += array_sum(array_map(\strlen(...), $names));
+            }
+
+            return $bytes <= 4096;
+        }));
+        $large = str_repeat('X', 5000);
+        self::assertTrue(CapturePattern::matches($large, $large));
+        self::assertTrue(CapturePattern::matches(str_repeat('?', 800), str_repeat('X', 800)));
+        self::assertSame($cache, $method->getStaticVariables()['compiled']);
+    }
+
+    #[Test]
+    public function itChecksAllFactorsBeforeMultiplication(): void
+    {
+        $work = new AssignmentWork(\PHP_INT_MAX, \PHP_INT_MAX);
+        $work->bytes(intdiv(\PHP_INT_MAX, 12), 4, 3);
+        $this->expectException(AssignmentLimit::class);
+        $work->bytes(\PHP_INT_MAX, \PHP_INT_MAX, 12);
+    }
+
+    #[Test]
+    public function itChargesCompiledExposureAndReleasesADeclinedAttempt(): void
+    {
+        $source = self::source();
+        $graph = self::graph(['App\A' => []]);
+        $scope = new ProjectScopeJudgement();
+        $policy = self::policy($source, [['name' => 'app', 'patterns' => ['**'], 'exposes' => [str_repeat('?', 800)]]]);
+        $binding = $policy->reset();
+        self::assertNull($policy->captureAssignments($binding, $graph, $source, $scope, self::DISABLED, 10000, 4096));
+        $again = $policy->captureAssignments($binding, $graph, $source, $scope, self::DISABLED, 10000, 50000);
+        self::assertNotNull($again);
+        self::assertFalse($again->explain('App\A', 'default', 0)['exposed']);
+        $weak = array_map(WeakReference::create(...), [$policy, $graph, $source]);
+        $policy->reset();
+        unset($policy, $graph, $source);
+        foreach ($weak as $ref) {
+            self::assertNull($ref->get());
+        }
+    }
 
     #[Test]
     public function itKeepsOnlyRestartableAnswersAcrossResetAndClosedReplay(): void
@@ -205,7 +375,7 @@ final class AssignmentCaptureTest extends TestCase
         $policy = self::policy($source, [$layer]);
         $graph = self::graph(['App\A' => []]);
         $scope = new ProjectScopeJudgement();
-        self::assertNull($policy->captureAssignments($policy->reset(), $graph, $source, $scope, self::DISABLED, 10000, 1000000));
+        self::assertNull($policy->captureAssignments($policy->reset(), $graph, $source, $scope, self::DISABLED, 10000, 10000000));
         self::assertNull($policy->getPreparedConfiguration());
     }
 

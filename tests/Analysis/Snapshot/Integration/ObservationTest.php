@@ -153,6 +153,14 @@ final class ObservationTest extends TestCase
     }
 
     #[Test]
+    public function itDistinguishesPreflightExhaustionFromAnUnrelatedGraphBuilder(): void
+    {
+        $this->prepare(entries: 1);
+        $outcome = $this->invocation->analyze($this->fixture->prepared()->runConfiguration, MetricRequirement::Required);
+        self::assertSame(CaptureRefusal::InstallationLimit, $outcome);
+    }
+
+    #[Test]
     public function itKeepsTheFinalAnalysisWhenTheRosterDoesNotFit(): void
     {
         $classes = array_map(static fn(int $i): string => "class Example$i {}", range(1, 150));

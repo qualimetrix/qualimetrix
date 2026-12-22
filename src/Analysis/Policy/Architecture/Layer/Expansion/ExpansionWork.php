@@ -18,6 +18,11 @@ final readonly class ExpansionWork
         $this->work->reserve(1 + $classes);
         $this->work->reserve(\count($template->variables), 1 + $classes);
         (new MembershipWork($this->work))->criteria($template->membership, 1 + $classes);
+        foreach ($template->membership->patterns as $pattern) {
+            // Different patterns may declare the same variable. The compiler builds
+            // per-pattern name lists and an index before the first witness.
+            $this->work->reserve(substr_count($pattern, '{'), 3);
+        }
         $this->work->bytes(\strlen($template->nameTemplate));
         $this->work->reserve(\count($template->exposedPatterns ?? []));
         foreach ($template->exposedPatterns ?? [] as $pattern) {
@@ -41,6 +46,8 @@ final readonly class ExpansionWork
     public function tuple(TemplateLayerDefinition $template, array $tuple): void
     {
         $this->work->reserve(1 + \count($tuple), 4);
+        // Instantiation validates the copied non-pattern lists and named types too.
+        (new MembershipWork($this->work))->criteria($template->membership, 1);
         $longest = 0;
         foreach ($tuple as $name => $value) {
             $longest = max($longest, \strlen($value));
@@ -57,7 +64,11 @@ final readonly class ExpansionWork
 
     private function substitution(string $pattern, int $length): void
     {
-        $this->work->bytes(\strlen($pattern));
-        $this->work->bytes($length, substr_count($pattern, '{'));
+        $size = \strlen($pattern);
+        $this->work->bytes($size);
+        $captures = substr_count($pattern, '{');
+        $this->work->bytes($length, $captures);
+        // Both components now fit the same remaining-byte allowance.
+        (new MembershipWork($this->work))->compilation($size + $length * $captures, 1);
     }
 }

@@ -389,22 +389,34 @@ Factory with runtime configuration awareness.
 `Console/Snapshot/SnapshotAnalysis` opens an optional installation session
 after manifest reset and before configuration resolution. Close the invocation
 even on preflight failure. `RunSetup/Observation/ObservedConfiguration` checks the same
-input, reset, configured run and effective namespace suppression. Git reports
-are excluded. `CaptureInvocation` returns a standalone refusal before analysis
-or a final result paired with an observation or refusal. Never retry a pair.
+input, reset, configured run and effective namespace suppression. It admits
+CLI spellings in order before retaining or decoding each one. The literal
+namespace flag is computed once. Git reports are excluded. `CaptureInvocation`
+returns a standalone refusal before analysis or a final result paired with
+an observation or refusal. Only the standalone case allows a caller to run
+ordinary analysis after closing the session. The integration test exercises
+that fallback; production `check` has no observation adapter enabled.
 
 `Composer/Observation` records install metadata, placement and exact answers.
 Sealing checks installed package metadata and the generated classmap at
 each resolved vendor directory even when no placement question was asked.
 Extra reads use isolated lookup state and separate diagnostics. A missing
 answer prevents capture; incomplete physical proof prevents reuse. Metadata
-checks cannot detect every concurrent filesystem replacement.
+checks cannot detect every concurrent filesystem replacement. Hash-only
+checks stream in 64 KiB chunks. The distinct metadata byte allowance applies
+whether the ordinary reader needed the file or sealing requested it. Only
+additional parser inputs use the per-file parser cap and memory headroom.
+`InstallSession::limitExceeded()` retains the reason across seal and abort.
 
 The Composer root groups the manifest, root selection and autoload map used
 by both ordinary and isolated placement. Classmap and PSR-4 precedence depend
 on the same ordered project roots and vendor resolution. Keep those readers
-together; declaration parsing and observation have separate state and
-lifetimes in `Declaration/` and `Observation/`.
+together. `GeneratedClassmap`, `ClassmapEntries` and `ClassmapPath` share
+the placement inputs and ordered first-readable-path rule. The visitor charges
+each array item, including unusable keys, before accumulating entries.
+Declaration parsing and observation have separate state and lifetimes in
+`Declaration/` and `Observation/`. Declaration reads use the standard name
+visitor without indexing calls to functions, which cannot affect class facts.
 
 `DeclaredSupertypeReader::declarationAttempts()` lends a single-use
 `DeclarationAttempts` controller for the current reader. Only the reader can
@@ -428,9 +440,10 @@ Finish once or discard on abort. A changed map anchor, any intervening Movement
 comparison, conflicting answers or bytes, reentry, exceptions and overflow
 invalidate the interval. `DeclarationAttempts::finish()` returns null for an invalid or
 absent interval. An interval started during Movement is invalid from the outset.
-Only the event count is bounded. Keep observations private and inactive until
-invocation ownership, resource limits and physical input verification
-are established. An interval cannot establish freshness on its own.
+The standalone journal limits event count. Installation sessions also charge
+variable evidence and additional work as described in the
+[Snapshot limits](../Analysis/Snapshot/README.md#detached-observation).
+An interval cannot establish freshness on its own.
 
 After the last ordinary consumer, `referenceSource()` lends a `ReferenceDeclarations`
 source for the current interval. It reuses the first consistent answer to each

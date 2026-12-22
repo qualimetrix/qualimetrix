@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Run\Observation\Roster;
 
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\GraphInputEvidence;
 use Qualimetrix\Analysis\Run\Contract\Observation\SourceRoster;
+use Qualimetrix\Analysis\Run\Observation\Admission\ObservationBudget;
 use Qualimetrix\Analysis\Run\Preparation\CollectionEvidence;
 use Qualimetrix\Analysis\Run\Preparation\CollectionTerminals;
 use Qualimetrix\Analysis\Run\Preparation\PreparedRun;
@@ -14,7 +15,7 @@ use Qualimetrix\Analysis\Run\Preparation\PreparedSelection;
 /** @phpstan-import-type Coverage from SourceRoster */
 final readonly class RosterCapture
 {
-    private function __construct(private PreparedRun $run, private RosterBudget $budget) {}
+    private function __construct(private PreparedRun $run, private ObservationBudget $budget) {}
 
     public static function capture(PreparedRun $run, int $maxEntries, int $maxBytes): ?SourceRoster
     {
@@ -23,14 +24,14 @@ final readonly class RosterCapture
             || $observations->graphInput === null || $maxEntries < 1 || $maxBytes < 1) {
             return null;
         }
-        $capture = new self($run, new RosterBudget($maxEntries, $maxBytes));
+        $capture = new self($run, new ObservationBudget($maxEntries, $maxBytes));
 
         return $capture->reconcile($observations->selection, $observations->collection, $observations->graphInput);
     }
 
     private function reconcile(PreparedSelection $selection, CollectionEvidence $collection, GraphInputEvidence $graph): ?SourceRoster
     {
-        $attempt = new CollectionTerminals($this->budget);
+        $attempt = new CollectionTerminals($this->budget->row(...));
         if (!$attempt->collect($collection)) {
             return null;
         }

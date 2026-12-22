@@ -114,7 +114,11 @@ exactly the recorded calls, receive the same answers and reproduce the ordered
 canonical map. A mismatch or insufficient budget returns null. A missing
 answer in the closed source must signal unavailability separately from an
 observed miss. No source, original graph or arbitrary location adapter survives
-capture. Run checks the physical roster and declaration sites.
+capture. Run checks the physical roster and declaration sites. At capture,
+`GraphAdmission` reads each occurrence's file and line once and validates
+the exact values it retains: the file must match the source declaration's
+relative path and the line must be positive. A foreign location can change
+after the roster check, so that earlier read alone cannot establish the site.
 
 `GraphObservation::$input` preserves all resolved occurrences in order.
 `$statusByFold` covers every key in the canonical map, including targets

@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Composer\Observation;
 
+use Closure;
 use Qualimetrix\Core\FileTarget\NativeCall;
 use Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationObservationUnavailable;
 
 final class InstallFile
 {
+    private const int CHUNK_BYTES = 65536;
+
     /** @return array<int|string, int>|false */
     public static function inspect(string $path): array|false
     {
@@ -20,6 +23,31 @@ final class InstallFile
     /** @param array<int|string, int> $before */
     public static function readExactly(string $path, array $before, int $size): string
     {
+        return self::verified($path, $before, static fn($handle): string => self::contents($handle, $size));
+    }
+
+    /** @param array<int|string, int> $before */
+    public static function digestExactly(string $path, array $before): string
+    {
+        return self::verified($path, $before, static function ($handle) use ($before): string {
+            $context = hash_init('sha256');
+            $remaining = $before['size'];
+            while ($remaining > 0) {
+                $length = min($remaining, self::CHUNK_BYTES);
+                hash_update($context, self::contents($handle, $length));
+                $remaining -= $length;
+            }
+
+            return hash_final($context);
+        });
+    }
+
+    /**
+     * @param array<int|string, int> $before
+     * @param Closure(resource): string $consume
+     */
+    private static function verified(string $path, array $before, Closure $consume): string
+    {
         [$handle, $warning] = NativeCall::attempt(static fn() => fopen($path, 'rb'));
         if ($handle === false) {
             throw new DeclarationObservationUnavailable();
@@ -29,12 +57,13 @@ final class InstallFile
             if ($warning !== null || !self::held($handle, $before)) {
                 throw new DeclarationObservationUnavailable();
             }
-            $bytes = self::contents($handle, $size);
+            $result = $consume($handle);
+            self::requireEnd($handle);
             if (!self::held($handle, $before) || !self::unchanged($path, $before)) {
                 throw new DeclarationObservationUnavailable();
             }
 
-            return $bytes;
+            return $result;
         } finally {
             fclose($handle);
         }
@@ -60,12 +89,17 @@ final class InstallFile
         if ($error !== null || $bytes === false || \strlen($bytes) !== $size) {
             throw new DeclarationObservationUnavailable();
         }
+
+        return $bytes;
+    }
+
+    /** @param resource $handle */
+    private static function requireEnd($handle): void
+    {
         [$extra, $warning] = NativeCall::attempt(static fn() => fread($handle, 1));
         if ($warning !== null || $extra !== '' || !feof($handle)) {
             throw new DeclarationObservationUnavailable();
         }
-
-        return $bytes;
     }
 
     /** @param array<int|string, int> $before */

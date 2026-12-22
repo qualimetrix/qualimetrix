@@ -21,7 +21,6 @@ use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
 use Qualimetrix\Analysis\Run\InlineDirectiveRun;
 use Qualimetrix\Analysis\Run\Measurement\CollectionDemandResolver;
-use Qualimetrix\Analysis\Run\Observation\RunTransfer;
 use Throwable;
 
 /**
@@ -79,7 +78,7 @@ final class AnalysisPipeline implements AnalysisPipelineInterface, DirectiveAudi
             [$prepared, $measuredScope] = $pair;
             $result = $this->publication->finish($prepared, $measuredScope, $startTime, $this->logger);
 
-            return [$result, new RunTransfer($prepared, $owner, $request->maxEntries, $request->maxBytes)];
+            return [$result, new RunTransfer($prepared, $owner, $request->maxEntries, $request->maxBytes, $result->measured)];
         } catch (Throwable $failure) {
             $owner->abort();
 

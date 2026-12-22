@@ -22,7 +22,7 @@ final class InstallProof
     /** @var array<string, array{string, ?string}> */
     private array $vendors = [];
 
-    /** @var array<string, true> */
+    /** @var array<string, int> Largest metadata length charged for each path, including negative observations. */
     private array $observed = [];
 
     /** @var array<string, list<int>> */
@@ -60,8 +60,21 @@ final class InstallProof
     public function observed(string $path): void
     {
         if ($this->budget->reserve(1, \strlen($path))) {
-            $this->observed[$path] = true;
+            $this->observed[$path] ??= 0;
         }
+    }
+
+    public function admitMetadata(string $path, int $length): bool
+    {
+        $charged = $this->observed[$path] ?? 0;
+        if (!$this->budget->sentinel(max(0, $length - $charged))) {
+            $this->discard();
+
+            return false;
+        }
+        $this->observed[$path] = max($charged, $length);
+
+        return true;
     }
 
     public function vendor(string $root, string $path, ?string $resolved): void

@@ -15,6 +15,7 @@ use Qualimetrix\Analysis\Run\Discovery\Observation\ObservedSelection;
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionCapture;
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionChecks;
 use Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection;
+use Qualimetrix\Analysis\Run\Observation\Admission\ObservationBudget;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 use SplFileInfo;
@@ -37,6 +38,17 @@ final readonly class ProjectFiles implements ProjectFilesInterface, ObservedProj
     {
         $capture = new SelectionCapture();
         $files = $this->discoverFiles($run, null, $capture);
+
+        return new ObservedSelection($files, (new SelectionChecks())->finish($run->projectRoot, $files, $capture));
+    }
+
+    public function discoverBounded(RunConfiguration $run, int $maxEntries, int $maxBytes): ObservedSelection|DiscoveredProjectFiles
+    {
+        $capture = new SelectionCapture(new ObservationBudget($maxEntries, $maxBytes));
+        $files = $this->discoverFiles($run, null, $capture);
+        if ($capture->lost) {
+            return $files;
+        }
 
         return new ObservedSelection($files, (new SelectionChecks())->finish($run->projectRoot, $files, $capture));
     }

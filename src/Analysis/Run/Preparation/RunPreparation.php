@@ -24,7 +24,6 @@ use Qualimetrix\Analysis\Run\InlineDirectiveRun;
 use Qualimetrix\Analysis\Run\Measurement\RunMeasurement;
 use Qualimetrix\Analysis\Run\Movement\MovementComparison;
 use Qualimetrix\Analysis\Run\Observation\ObservedPreparation;
-use Qualimetrix\Analysis\Run\Observation\SelectionReconciliation;
 use Qualimetrix\Analysis\Run\RuleProducerPreparation;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\PathFactory;
@@ -136,7 +135,7 @@ final class RunPreparation
             ]);
 
             $populationPublication = $this->rulePublication->publication();
-            [$discovery, $selection, $attempts] = $this->discover($configuration, $movement, $shouldObserveSources);
+            [$discovery, $selection, $attempts] = $this->discover($configuration, $movement, $shouldObserveSources, $observation);
             $discoveryPopulation = $this->unmatchedExcludeAudit->population(
                 $discovery->measuredScope->judgement(),
                 $populationPublication,
@@ -241,11 +240,11 @@ final class RunPreparation
     }
 
     /** @return array{DiscoveryResult, ?SelectionReconciliation, ?CollectionAttempts} */
-    private function discover(RunConfiguration $configuration, ?MovementRequest $movement, bool $shouldObserveSources): array
+    private function discover(RunConfiguration $configuration, ?MovementRequest $movement, bool $shouldObserveSources, ?ObservedPreparation $observation): array
     {
         $this->profiler->start('discovery', 'pipeline');
-        $selection = $shouldObserveSources ? new SelectionReconciliation($configuration) : null;
-        $discoveredFiles = $selection?->discover($this->projectFiles) ?? $this->projectFiles->discover($configuration);
+        $selection = $shouldObserveSources ? new SelectionReconciliation($configuration, $observation) : null;
+        $discoveredFiles = $selection === null ? $this->projectFiles->discover($configuration) : $selection->discover($this->projectFiles);
         if (($movement->changes ?? []) === []) {
             $discoveredFiles = $discoveredFiles->withoutReplay();
         }
@@ -266,7 +265,11 @@ final class RunPreparation
             $this->logger->info('Skipped @generated files', ['count' => \count($discoveredFiles->generatedExcludedFiles)]);
         }
 
-        return [$result, $selection, $shouldObserveSources ? new CollectionAttempts($result) : null];
+        if ($selection?->canCollect($result) !== true) {
+            return [$result, null, null];
+        }
+
+        return [$result, $selection, new CollectionAttempts($result)];
     }
 
     /**

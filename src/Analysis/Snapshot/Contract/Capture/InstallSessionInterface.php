@@ -12,6 +12,9 @@ use Qualimetrix\Analysis\Run\Contract\Observation\DeclarationAttemptsInterface;
 /** One invocation, including any rejected collection attempts. */
 interface InstallSessionInterface
 {
+    /** Latched across closure, independently of a missing or superseded binding. */
+    public function limitExceeded(): bool;
+
     public function attempts(): DeclarationAttemptsInterface;
 
     public function matches(ExternalClassSpellingInterface $spelling, LayerPolicyPreparationInterface $policy): bool;

@@ -54,7 +54,7 @@ additional reader); DependencyModel and Snapshot own the Evidence and
 Analysis coupling floors (49.5 and 49.4). Recheck these when retiring the
 standalone graph analysis path. Remove each residual once distance is at
 most 0.50 or coupling health is at least 50. The Expansion cohesion and
-Preparation instability residuals no longer apply.
+Preparation and Run configuration instability residuals no longer apply.
 
 The existing exact ClassRank exception for `ConfigurationRefusal` now covers
 an error-level share. Independent assignment binding must distinguish a

@@ -6,8 +6,10 @@ namespace Qualimetrix\Tests\Core\Unit\Ast;
 
 use PhpParser\Error;
 use PhpParser\ErrorHandler\Throwing;
+use PhpParser\Node\Expr\FuncCall;
 use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\Class_;
+use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Namespace_;
 use PhpParser\ParserFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -18,6 +20,32 @@ use Qualimetrix\Core\Ast\NameResolution;
 #[CoversClass(NameResolution::class)]
 final class NameResolutionTest extends TestCase
 {
+    #[Test]
+    public function itSeparatesDeclarationNamesFromHoistedFunctionCalls(): void
+    {
+        $ast = (new ParserFactory())->createForHostVersion()->parse(
+            '<?php namespace App; use Vendor\Base as Alias; class Child extends Alias {} local(); function local() {}',
+        ) ?? [];
+        $namespace = $ast[0] ?? null;
+        self::assertInstanceOf(Namespace_::class, $namespace);
+        $class = $namespace->stmts[1];
+        self::assertInstanceOf(Class_::class, $class);
+        $parent = $class->extends;
+        self::assertInstanceOf(Name::class, $parent);
+        $statement = $namespace->stmts[2];
+        self::assertInstanceOf(Expression::class, $statement);
+        self::assertInstanceOf(FuncCall::class, $statement->expr);
+        $call = $statement->expr->name;
+        self::assertInstanceOf(Name::class, $call);
+
+        NameResolution::resolveNames($ast, new Throwing());
+        self::assertSame($parent, $class->extends);
+        self::assertSame('Vendor\Base', (string) $parent->getAttribute('resolvedName'));
+        self::assertFalse($call->hasAttribute('resolvedName'));
+        NameResolution::resolve($ast);
+        self::assertSame('App\local', (string) $call->getAttribute('resolvedName'));
+    }
+
     #[Test]
     public function itAnnotatesTheOriginalNameNodesBeforeConsumersVisitTheirParents(): void
     {

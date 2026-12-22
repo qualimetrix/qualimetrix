@@ -52,6 +52,9 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\Pattern\PatternEvaluationFail
  */
 final readonly class CapturePattern
 {
+    private const int CACHE_SLOTS = 1024;
+    private const int SLOT_BYTES = 4096;
+
     /**
      * Regex defining a capture-variable identifier — same shape as
      * {@see \Qualimetrix\Analysis\Policy\Architecture\Allow\LayerSelectorParser::VARIABLE_NAME_REGEX}.
@@ -145,10 +148,39 @@ final readonly class CapturePattern
 
     public static function matches(string $rawPattern, string $fqn): bool
     {
-        /** @var array<string, self> $compiled */
+        /** @var array<int, self> $compiled */
         static $compiled = [];
+        $slot = crc32($rawPattern) & (self::CACHE_SLOTS - 1);
+        $pattern = $compiled[$slot] ?? null;
+        if ($pattern === null || $pattern->rawPattern !== $rawPattern) {
+            $pattern = self::compile($rawPattern);
+            if (self::fitsSlot($pattern)) {
+                $compiled[$slot] = $pattern;
+            }
+        }
 
-        return ($compiled[$rawPattern] ??= self::compile($rawPattern))->match($fqn) !== null;
+        return $pattern->match($fqn) !== null;
+    }
+
+    private static function fitsSlot(self $pattern): bool
+    {
+        $remaining = self::SLOT_BYTES;
+        foreach ([$pattern->rawPattern, $pattern->regex, $pattern->literalSubtreePrefix ?? ''] as $value) {
+            $remaining -= \strlen($value);
+            if ($remaining < 0) {
+                return false;
+            }
+        }
+        foreach ([$pattern->variableNames, $pattern->multiSegmentVariableNames] as $names) {
+            foreach ($names as $name) {
+                $remaining -= \strlen($name);
+                if ($remaining < 0) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     /**

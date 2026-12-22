@@ -30,6 +30,11 @@ final class InstallSession implements InstallSessionInterface
         private readonly InstallInputs $inputs,
     ) {}
 
+    public function limitExceeded(): bool
+    {
+        return $this->inputs->proof->budget->limitExceeded;
+    }
+
     public function attempts(): DeclarationAttemptsInterface
     {
         if ($this->closed || $this->controller !== null) {

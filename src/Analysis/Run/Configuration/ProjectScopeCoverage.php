@@ -12,6 +12,7 @@ use Qualimetrix\Analysis\Run\Contract\Configuration\PathsAuthorship;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeUniverse;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
+use Qualimetrix\Analysis\Run\Observation\Admission\ObservationBudget;
 use Qualimetrix\Core\Path\AbsolutePath;
 
 /** Measures the selected code universe once; subsequent Git narrowing uses its captured denominator. */
@@ -40,8 +41,12 @@ final readonly class ProjectScopeCoverage
         );
     }
 
-    public static function matches(RunConfiguration $run): bool
+    /** @param array{maxEntries:int, maxBytes:int}|null $limits */
+    public static function matches(RunConfiguration $run, ?array $limits = null): bool
     {
+        if ($limits !== null && !self::canRecheck($run, ...$limits)) {
+            return false;
+        }
         clearstatcache(true);
         $original = $run->projectScope->universe;
         if (realpath($run->projectRoot->value()) !== $original->projectRoot->value()) {
@@ -60,6 +65,48 @@ final readonly class ProjectScopeCoverage
         }
 
         return self::pathFacts($current) === self::pathFacts($original);
+    }
+
+    private static function canRecheck(RunConfiguration $run, int $maxEntries, int $maxBytes): bool
+    {
+        $budget = new ObservationBudget($maxEntries, $maxBytes);
+        $admission = new UniverseAdmission($budget);
+        $scope = $run->projectScope;
+        $root = $run->projectRoot->value();
+        if (!self::inventory($scope, $budget) || !$admission->resolution($root)) {
+            return false;
+        }
+        foreach ($run->paths as $path) {
+            if (!$admission->resolution($path->value())) {
+                return false;
+            }
+        }
+
+        return $admission->reconstruction($scope->universe, $root);
+    }
+
+    public static function admits(ProjectScopeMeasurement $scope, int $maxEntries, int $maxBytes): bool
+    {
+        $budget = new ObservationBudget($maxEntries, $maxBytes);
+        // Roster admission covers the identical judgement and its installed sources.
+        // ValueScopeJudgement also stores a root, a path list and a merged PSR-4 map.
+        return self::inventory($scope, $budget)
+            && $budget->row($scope->universe->projectRoot->value())
+            && $budget->fields($scope->paths)
+            && (new UniverseAdmission($budget))->derivedMap($scope->universe)
+            && $scope->installedConfigurationSources === $scope->judgement()->installedConfigurationSources();
+    }
+
+    private static function inventory(ProjectScopeMeasurement $scope, ObservationBudget $budget): bool
+    {
+        foreach ($scope->reasonEntries() as $reason) {
+            if (!$budget->row() || !$budget->fields($reason->data)) {
+                return false;
+            }
+        }
+
+        return $budget->fields([$scope->paths, $scope->uncoveredRoots])
+            && (new UniverseAdmission($budget))->fits($scope->universe);
     }
 
     /** @return list<mixed> */

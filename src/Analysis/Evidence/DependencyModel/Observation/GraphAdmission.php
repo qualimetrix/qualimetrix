@@ -121,7 +121,9 @@ final readonly class GraphAdmission
     {
         $file = $edge->location->file();
         $line = $edge->location->line();
-        if ($file === null || $line === null || $line < 1 || !$this->budget->reserve(1, \strlen($file->value()))) {
+        if ($file === null || $line === null || $line < 1 || !$this->budget->reserve(1, \strlen($file->value()))
+            || !$file->equals($edge->source->file)
+        ) {
             return null;
         }
         if ($edge->location instanceof DependencyLocation) {

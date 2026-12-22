@@ -87,7 +87,7 @@ final class DeclaredParentReader implements AnalysedInstallAnchorInterface, Exte
         // parents are written relatively, so this is the common path.
         try {
             $ast = $this->parser->parse($source) ?? [];
-            NameResolution::resolve($ast, new Throwing());
+            NameResolution::resolveNames($ast, new Throwing());
         } catch (ParserError) {
             // A file this PHP version cannot parse or resolve is a chain that
             // stops being readable, not a depth to report.
@@ -107,46 +107,22 @@ final class DeclaredParentReader implements AnalysedInstallAnchorInterface, Exte
     private function declaredParent(array $ast, string $fqcn): ParentLookup
     {
         $finder = new NodeFinder();
-        /** @var list<Node\Stmt\Class_> $classes */
-        $classes = $finder->findInstanceOf($ast, Node\Stmt\Class_::class);
-        $class = self::matchingClass($classes, $fqcn);
-        if ($class !== null) {
+        $class = $finder->findFirst(
+            $ast,
+            static fn(Node $node): bool => $node instanceof Node\Stmt\Class_
+                && self::sameIdentity($node->namespacedName?->toString(), $fqcn),
+        );
+        if ($class instanceof Node\Stmt\Class_) {
             return self::classParent($class);
         }
 
-        /** @var list<Node\Stmt\Interface_> $interfaces */
-        $interfaces = $finder->findInstanceOf($ast, Node\Stmt\Interface_::class);
-        $interface = self::matchingInterface($interfaces, $fqcn);
+        $interface = $finder->findFirst(
+            $ast,
+            static fn(Node $node): bool => $node instanceof Node\Stmt\Interface_
+                && self::sameIdentity($node->namespacedName?->toString(), $fqcn),
+        );
 
-        return $interface !== null ? self::interfaceParent($interface) : ParentLookup::notPlaced();
-    }
-
-    /**
-     * @param list<Node\Stmt\Class_> $classes
-     */
-    private static function matchingClass(array $classes, string $fqcn): ?Node\Stmt\Class_
-    {
-        foreach ($classes as $class) {
-            if (self::sameIdentity($class->namespacedName?->toString(), $fqcn)) {
-                return $class;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * @param list<Node\Stmt\Interface_> $interfaces
-     */
-    private static function matchingInterface(array $interfaces, string $fqcn): ?Node\Stmt\Interface_
-    {
-        foreach ($interfaces as $interface) {
-            if (self::sameIdentity($interface->namespacedName?->toString(), $fqcn)) {
-                return $interface;
-            }
-        }
-
-        return null;
+        return $interface instanceof Node\Stmt\Interface_ ? self::interfaceParent($interface) : ParentLookup::notPlaced();
     }
 
     private static function classParent(Node\Stmt\Class_ $class): ParentLookup

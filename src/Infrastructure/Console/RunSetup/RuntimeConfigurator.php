@@ -35,10 +35,10 @@ final class RuntimeConfigurator
         private readonly CacheRunLifecycle $cacheLifecycle,
     ) {}
 
-    public function observeNextConfiguration(InputInterface $input): ObservedConfiguration
+    public function observeNextConfiguration(InputInterface $input, int $entries, int $bytes): ObservedConfiguration
     {
         $this->observer()?->invalidate();
-        $target = new ObservedConfiguration($input);
+        $target = new ObservedConfiguration($input, $entries, $bytes);
         $this->observation = WeakReference::create($target);
 
         return $target;

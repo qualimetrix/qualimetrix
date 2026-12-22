@@ -6,13 +6,17 @@ namespace Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\AttributeSite;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyLocationInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\GraphInputEvidence;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObservation;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\TypeShape;
 use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraphBuilder;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyLocation;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\GraphAdmission;
@@ -189,6 +193,80 @@ final class GraphObservationTest extends TestCase
         self::assertNotNull($crossing);
         self::assertNull(GraphObservation::capture($crossing, $miss, \PHP_INT_MAX, 600000));
         self::assertNotNull(GraphObservation::capture($crossing, $miss, \PHP_INT_MAX, 1000000));
+    }
+
+    #[Test]
+    #[TestWith(['b.php', 42])]
+    #[TestWith([null, 42])]
+    #[TestWith(['a.php', null])]
+    #[TestWith(['a.php', 0])]
+    #[TestWith(['a.php', -1])]
+    public function itRefusesAnInvalidSiteAfterAValidRosterRead(?string $file, ?int $line): void
+    {
+        $fact = self::fact('A');
+        $site = $this->createMock(DependencyLocationInterface::class);
+        $site->expects(self::exactly(2))->method('file')->willReturn(
+            $fact->declaration->file,
+            $file === null ? null : RelativePath::fromString($file),
+        );
+        $site->expects(self::exactly(2))->method('line')->willReturn(42, $line);
+        $edge = Dependency::ofKind($fact->declaration, new LogicalClassPath(SymbolPath::fromClassFqn('X')), DependencyType::New_, $site);
+        $input = new GraphInputEvidence([$edge], [$fact], ['a' => 'A', 'x' => 'X'], [['X', null]]);
+
+        // Model the earlier roster check without depending on Run's private validator.
+        self::assertSame($edge->source->file, $edge->location->file());
+        self::assertSame(42, $edge->location->line());
+        self::assertNull(GraphObservation::capture($input, self::resolver(), 1000, 10000));
+    }
+
+    #[Test]
+    public function itChecksTheFileEvenWhenTheLocationIsAlreadyImmutable(): void
+    {
+        $fact = self::fact('A');
+        $site = new DependencyLocation(RelativePath::fromString('b.php'), 42);
+        $edge = Dependency::ofKind($fact->declaration, new LogicalClassPath(SymbolPath::fromClassFqn('X')), DependencyType::New_, $site);
+        $input = new GraphInputEvidence([$edge], [$fact], ['a' => 'A', 'x' => 'X'], [['X', null]]);
+
+        self::assertNull(GraphObservation::capture($input, self::resolver(), 1000, 10000));
+    }
+
+    #[Test]
+    public function itFreezesTheValidatedCoordinatesOnceForEveryDependencyType(): void
+    {
+        $fact = self::fact('A');
+        $source = $fact->declaration;
+        $target = new LogicalClassPath(SymbolPath::fromClassFqn('X'));
+        foreach (DependencyType::cases() as $type) {
+            $site = $this->createMock(DependencyLocationInterface::class);
+            $site->expects(self::exactly(2))->method('file')->willReturn($source->file, RelativePath::fromString('a.php'));
+            $site->expects(self::exactly(2))->method('line')->willReturn(3, 42);
+            $edge = match ($type) {
+                DependencyType::Attribute => Dependency::ofAttribute($source, $target, $site, AttributeSite::NestedClass, true),
+                DependencyType::TypeHint, DependencyType::PropertyType, DependencyType::ConstantType =>
+                    Dependency::ofType($source, $target, $type, $site, TypeShape::Dnf),
+                DependencyType::Extends => Dependency::ofClassLike($source, $target, $type, $site, false, true),
+                DependencyType::Implements, DependencyType::TraitUse => Dependency::ofClassLike($source, $target, $type, $site, true, false),
+                default => Dependency::ofKind($source, $target, $type, $site),
+            };
+            $input = new GraphInputEvidence([$edge], [$fact], ['a' => 'A', 'x' => 'X'], [['X', null]]);
+            self::assertSame($source->file, $site->file());
+            self::assertSame(3, $site->line());
+            $observation = GraphObservation::capture($input, self::resolver(), 1000, 10000);
+            self::assertNotNull($observation, $type->value);
+            $copy = $observation->input->dependencies[0];
+            self::assertNotSame($site, $copy->location);
+            self::assertSame('a.php', $copy->location->file()?->value());
+            self::assertSame(42, $copy->location->line());
+            self::assertSame($source, $copy->source);
+            self::assertSame($edge->sourceLogical(), $copy->sourceLogical());
+            self::assertSame($target, $copy->target);
+            self::assertSame($type, $copy->type);
+            self::assertSame($edge->shape, $copy->shape);
+            self::assertSame($edge->attributeSite, $copy->attributeSite);
+            self::assertSame($edge->describesNestedAnonymousClass, $copy->describesNestedAnonymousClass);
+            self::assertSame($edge->interfaceExtends, $copy->interfaceExtends);
+            self::assertSame($copy, $observation->graph()->getAllDependencies()[0]);
+        }
     }
 
     #[Test]

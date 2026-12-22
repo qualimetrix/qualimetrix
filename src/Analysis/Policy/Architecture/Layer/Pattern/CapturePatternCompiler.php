@@ -61,7 +61,7 @@ final class CapturePatternCompiler
 
     private function consumeSeparator(): void
     {
-        $remaining = substr($this->source, $this->cursor);
+        $remaining = substr($this->source, $this->cursor, 4);
         if ($remaining === '\\**') {
             $this->regex .= '\\\\.+';
             $this->cursor += 3;

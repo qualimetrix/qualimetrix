@@ -9,10 +9,16 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Core\Pattern\NamespacePattern;
 use Qualimetrix\Core\Pattern\PathPattern;
 use Qualimetrix\Core\Pattern\SelectorDefinition;
+use Qualimetrix\Core\Pattern\SelectorKind;
 
 /** Decodes the explicit `kind:value` selector scalar accepted by CLI options. */
 final class CliSelectorDecoder
 {
+    public function isLiteralNamespace(string $value, string $option): bool
+    {
+        return $this->decodeNamespace($value, $option)->definition->kind !== SelectorKind::Regex;
+    }
+
     public function decodePath(string $value, string $option): PathPattern
     {
         $definition = $this->definition($value, $option);

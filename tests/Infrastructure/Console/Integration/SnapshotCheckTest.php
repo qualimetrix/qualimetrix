@@ -81,7 +81,7 @@ final class SnapshotCheckTest extends TestCase
     }
 
     #[Test]
-    public function itKeepsAdditionalManifestReadsOutOfCheckEvenWhenTheFollowingLockReadIsRefused(): void
+    public function itKeepsAdditionalManifestReadsOutOfCheckEvenWithATinyParserLimit(): void
     {
         $ordinary = $this->check();
         self::assertCount(1, $ordinary['violations']);
@@ -98,11 +98,35 @@ final class SnapshotCheckTest extends TestCase
         }
 
         self::assertSame($ordinary, $this->check(1));
-        self::assertSame(CaptureRefusal::Installation, $this->analyzer->outcome);
+        self::assertInstanceOf(AnalysisObservation::class, $this->analyzer->outcome);
         self::assertFalse($this->analyzer->fallback);
         self::assertSame($ordinary, $this->check(1024));
         self::assertInstanceOf(AnalysisObservation::class, $this->analyzer->captured());
         self::assertSame($ordinary, $this->check());
+    }
+
+    #[Test]
+    public function itReturnsTheCompletedAnalysisWhenSealingExhaustsTheMetadataAllowance(): void
+    {
+        file_put_contents('nested/composer.lock', str_repeat(' ', 1_000_001));
+        $ordinary = $this->check();
+        self::assertSame($ordinary, $this->check(1024, bytes: 1_000_000));
+        self::assertSame(CaptureRefusal::InstallationLimit, $this->analyzer->outcome);
+        self::assertFalse($this->analyzer->fallback);
+        self::assertSame($ordinary, $this->check(1024));
+        self::assertInstanceOf(AnalysisObservation::class, $this->analyzer->captured());
+    }
+
+    #[Test]
+    public function itFallsBackOnceWhenRepeatableOptionsExhaustObservationBeforeAnalysis(): void
+    {
+        $ordinary = $this->check();
+        self::assertSame($ordinary, $this->check(1024, entries: 1));
+        self::assertSame(CaptureRefusal::Observation, $this->analyzer->outcome);
+        self::assertTrue($this->analyzer->fallback);
+        self::assertSame($ordinary, $this->check(1024));
+        self::assertFalse($this->analyzer->fallback);
+        self::assertInstanceOf(AnalysisObservation::class, $this->analyzer->captured());
     }
 
     #[Test]
@@ -117,7 +141,7 @@ final class SnapshotCheckTest extends TestCase
     }
 
     /** @return array{exit: int, stderr: string, projectScope: array<mixed>, configurationDiagnostics: array<mixed>, violations: array<mixed>} */
-    private function check(?int $fileLimit = null, bool $git = false): array
+    private function check(?int $fileLimit = null, bool $git = false, int $entries = 100_000, int $bytes = 10_000_000): array
     {
         $input = new ArrayInput([
             'paths' => ['nested'],
@@ -132,7 +156,7 @@ final class SnapshotCheckTest extends TestCase
         $this->manifest->beginInvocation();
         $invocation = null;
         if ($fileLimit !== null) {
-            $invocation = $this->snapshot->open($input, new InstallLimits(100_000, 10_000_000, $fileLimit));
+            $invocation = $this->snapshot->open($input, new InstallLimits($entries, $bytes, $fileLimit));
             self::assertNotNull($invocation);
         }
         $this->analyzer->invocation = $invocation;

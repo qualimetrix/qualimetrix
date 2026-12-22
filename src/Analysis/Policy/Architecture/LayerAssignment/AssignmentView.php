@@ -25,14 +25,21 @@ final readonly class AssignmentView
     public function __construct(ViewDefinition $view, array $provisional, AssignmentWork $work, int $names)
     {
         $work->reserve($names);
-        $work->reserve(\count($view->layers()) + \count($view->emptyTemplateNames()));
+        // Admission, shadow sizing, ordered names and the two definition comparisons.
+        $work->reserve(\count($view->layers()), 5);
+        $work->reserve(\count($view->emptyTemplateNames()), 3);
         $work->bytes(\strlen($view->name()) + \strlen($view->refines() ?? ''));
-        $this->layers = $view->layers();
+        foreach ($view->emptyTemplateNames() as $empty) {
+            $work->bytes(\strlen($empty));
+        }
         $membership = new MembershipWork($work);
-        foreach ($this->layers as $layer) {
+        foreach ($view->layers() as $layer) {
             $work->bytes(\strlen($layer->name));
+            $work->bytes(\strlen($layer->declarationName()));
             $membership->evaluation($layer, $names);
         }
+        $membership->shadows($view->layers(), $names);
+        $this->layers = $view->layers();
         $this->metadata = [
             'hasDeclaredEntries' => !$view->isEmpty(),
             'emptyTemplates' => $view->emptyTemplateNames(),

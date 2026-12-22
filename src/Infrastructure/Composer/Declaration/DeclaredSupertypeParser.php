@@ -15,6 +15,7 @@ use PhpParser\ParserFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
 use Qualimetrix\Core\Ast\NameResolution;
 use Qualimetrix\Core\Symbol\ClassNameSpelling;
+use Qualimetrix\Infrastructure\Composer\Observation\InstallBudget;
 
 final readonly class DeclaredSupertypeParser
 {
@@ -27,11 +28,11 @@ final readonly class DeclaredSupertypeParser
         $this->factExtractor = new DeclaredClassLikeFactExtractor();
     }
 
-    public function parse(string $source, string $fqcn): ExternalSupertypes
+    public function parse(string $source, string $fqcn, ?InstallBudget $budget = null): ExternalSupertypes
     {
         try {
             $ast = $this->parser->parse($source) ?? [];
-            NameResolution::resolve($ast, new Throwing());
+            NameResolution::resolveNames($ast, new Throwing());
         } catch (ParserError) {
             return ExternalSupertypes::unreadable('the mapped source file could not be parsed');
         }
@@ -46,7 +47,7 @@ final readonly class DeclaredSupertypeParser
         }
 
         try {
-            return $this->factExtractor->facts($declaration);
+            return $this->factExtractor->facts($declaration, $budget);
         } catch (LogicException) {
             return ExternalSupertypes::unreadable('the mapped declaration contains a class name that could not be resolved');
         }
@@ -79,14 +80,10 @@ final readonly class DeclaredSupertypeParser
      */
     private function containsDeclaration(array $ast, string $fqcn): bool
     {
-        $finder = new NodeFinder();
-        foreach ($finder->findInstanceOf($ast, Stmt\ClassLike::class) as $declaration) {
-            if (self::declares($declaration, $fqcn)) {
-                return true;
-            }
-        }
-
-        return false;
+        return (new NodeFinder())->findFirst(
+            $ast,
+            static fn(Node $node): bool => $node instanceof Stmt\ClassLike && self::declares($node, $fqcn),
+        ) !== null;
     }
 
     private static function declares(Stmt\ClassLike $declaration, string $fqcn): bool

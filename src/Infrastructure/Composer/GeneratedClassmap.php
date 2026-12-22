@@ -55,10 +55,12 @@ final readonly class GeneratedClassmap
 
         // Entries are `$vendorDir . '/…'` concatenations rather than plain
         // strings, so the two variables the file defines are substituted here.
-        return $this->path->entries($statements, [
+        $entries = new ClassmapEntries($this->path, [
             'vendorDir' => $vendorDirectory,
             'baseDir' => rtrim($projectRoot, '/'),
-        ], $inputs);
+        ], $inputs?->additional === true ? $inputs->proof->budget : null);
+
+        return $entries->collect($statements);
     }
 
     /**

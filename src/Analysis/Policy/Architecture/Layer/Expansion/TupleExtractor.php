@@ -175,8 +175,9 @@ final class TupleExtractor
         $capture = [];
         $nonCapture = [];
         foreach ($patterns as $pattern) {
-            if (CapturePattern::isCaptureProducing($pattern)) {
-                $capture[] = CapturePattern::compile($pattern);
+            $compiled = CapturePattern::compile($pattern);
+            if ($compiled->variableNames !== []) {
+                $capture[] = $compiled;
             } else {
                 $nonCapture[] = $pattern;
             }

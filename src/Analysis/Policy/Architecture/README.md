@@ -728,8 +728,16 @@ inputs of those pure reads, including edge-only provenance.
 indices, external relationships, recursive paths, traversal queues, cuts and
 context sets before growth. Prefix admission uses the full spelling length
 per segment. `ExpansionWork` charges witnesses and tuple substitutions;
-`MembershipWork` reserves criterion alternatives, exposures and shadow work
-even for short-circuiting predicates. Each replay uses fresh counters.
+`MembershipWork` admits both sides of each authored entry before expansion
+or an early type query. This includes diagnostic names, the nested JSON
+encoding of their paths and the full origin chain, even for empty templates.
+It charges concrete layers again before retention. Each name can require four
+complete scans per side: the row, the explanation's membership decision,
+the independent side outcome and every individual alternative. Duplicate
+values count separately. Stringable checks, shadow comparisons, exposure
+tests and projection walks have their own charges within the same counters.
+Every potential pattern compilation is budgeted as a miss, including the
+substituted patterns of templates. Each replay uses fresh counters.
 Counts and string byte allowances are conservative work limits, not PHP heap
 estimates. The normal expansion ceiling still applies.
 
@@ -802,8 +810,13 @@ same matcher, preserving duplicates and positions. Exposure uses the context FQN
 and does not imply ownership. Neither iterator runs during ordinary checks.
 
 Callers must bound the work and buffer results until both requested streams finish.
-A late pattern failure invalidates the whole explanation. Compiled patterns may
-remain cached across queries. A future query adapter must contain native warnings
+A late pattern failure invalidates the whole explanation. `CapturePattern::matches()`
+uses a process cache of 1,024 slots with at most 4,096 string bytes per slot
+(4 MiB total, separate from the per-binding limits). The source, regex,
+literal prefix and both variable lists count. Oversized values bypass the
+cache. A slot hit requires the exact source string; a collision replaces only
+that slot. No policy reset clears a live match registry of another binding.
+A future query adapter must contain native warnings
 and keep raw exception text out of diagnostics.
 
 `LayerViolation/` owns only forbidden-edge findings. `LayerViolationRule` emits

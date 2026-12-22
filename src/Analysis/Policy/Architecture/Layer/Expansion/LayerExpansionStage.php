@@ -153,7 +153,7 @@ final class LayerExpansionStage
             if ($entry instanceof LayerDefinition) {
                 if ($work !== null) {
                     $work->bytes(\strlen($entry->name));
-                    (new MembershipWork($work))->criteria($entry->membership, 1);
+                    (new MembershipWork($work))->evaluation($entry, 0);
                 }
                 self::recordName($seenNames, $entry->name(), 'static layer', $entry->name(), $view, $path);
                 $expandedLayers[] = $entry;

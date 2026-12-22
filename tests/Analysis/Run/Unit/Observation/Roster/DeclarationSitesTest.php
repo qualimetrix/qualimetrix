@@ -12,8 +12,8 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyLocationInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\GraphInputEvidence;
+use Qualimetrix\Analysis\Run\Observation\Admission\ObservationBudget;
 use Qualimetrix\Analysis\Run\Observation\Roster\DeclarationSites;
-use Qualimetrix\Analysis\Run\Observation\Roster\RosterBudget;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\ClassType;
 use Qualimetrix\Core\Symbol\DeclarationOrdinal;
@@ -24,7 +24,7 @@ use Qualimetrix\Core\Symbol\SymbolInfo;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
 #[CoversClass(DeclarationSites::class)]
-#[CoversClass(RosterBudget::class)]
+#[CoversClass(ObservationBudget::class)]
 final class DeclarationSitesTest extends TestCase
 {
     private function path(string $name = 'A', int $rank = 0): DeclarationPath
@@ -54,9 +54,9 @@ final class DeclarationSitesTest extends TestCase
         $edge = $this->edge($paths[1], 'a.php', 20);
         $graph = new GraphInputEvidence([$edge, $edge], array_reverse($classes), [], []);
         $sources = ['a.php' => true];
-        self::assertSame($lines, (new DeclarationSites(new RosterBudget(8, 1000)))->join($graph, $subjects, $sources));
-        self::assertNull((new DeclarationSites(new RosterBudget(7, 1000)))->join($graph, $subjects, $sources));
-        self::assertNull((new DeclarationSites(new RosterBudget(8, 48)))->join($graph, $subjects, $sources));
+        self::assertSame($lines, (new DeclarationSites(new ObservationBudget(8, 1000)))->join($graph, $subjects, $sources));
+        self::assertNull((new DeclarationSites(new ObservationBudget(7, 1000)))->join($graph, $subjects, $sources));
+        self::assertNull((new DeclarationSites(new ObservationBudget(8, 48)))->join($graph, $subjects, $sources));
     }
 
     #[Test]
@@ -67,7 +67,7 @@ final class DeclarationSitesTest extends TestCase
         $subject = MetricSubject::declaration($path);
         $info = new SymbolInfo($subject, $path->file, 1);
         $sources = ['a.php' => true];
-        $sites = new DeclarationSites(new RosterBudget(100, 10000));
+        $sites = new DeclarationSites(new ObservationBudget(100, 10000));
         $graph = new GraphInputEvidence([], [$class], [], []);
         self::assertNull($sites->join($graph, [$info], []));
         self::assertNull($sites->join($graph, [], $sources));

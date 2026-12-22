@@ -8,8 +8,9 @@ use InvalidArgumentException;
 
 /**
  * Per-pass limits. Each owner charges its own work before growth. The installation
- * has separate allowances for evidence and cumulative cold input, with maxFileBytes
- * additionally limiting each cold file. These limits do not bound PHP heap usage.
+ * has separate allowances for evidence, distinct metadata and cumulative cold
+ * parser input. maxFileBytes applies to each additional parser input.
+ * These limits do not bound PHP heap usage.
  */
 final readonly class InstallLimits
 {

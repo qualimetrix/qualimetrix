@@ -26,16 +26,16 @@ final readonly class ObservationAssembler implements ObservationAssemblerInterfa
         ObservationRequest $request,
         InstallSessionInterface $install,
     ): AnalysisObservation|CaptureRefusal {
-        if ($scope->measurement->judgement() !== $run->roster->scope
+        if (!$scope->covers($run->roster)
             || !$install->matches($request->spelling, $run->policy)
             || !$run->policy->isCurrentBinding($run->assignment['binding'])
         ) {
-            return CaptureRefusal::Binding;
+            return $install->limitExceeded() ? CaptureRefusal::InstallationLimit : CaptureRefusal::Binding;
         }
         try {
             return $this->capture($run, $scope, $request, $install);
         } catch (ExternalAnswerUnavailable) {
-            return CaptureRefusal::Installation;
+            return $install->limitExceeded() ? CaptureRefusal::InstallationLimit : CaptureRefusal::Installation;
         }
     }
 
@@ -53,7 +53,7 @@ final readonly class ObservationAssembler implements ObservationAssemblerInterfa
         }
         $proof = $install->seal($run->input->lookups, $run->roster->retries);
         if ($proof === null) {
-            return CaptureRefusal::Installation;
+            return $install->limitExceeded() ? CaptureRefusal::InstallationLimit : CaptureRefusal::Installation;
         }
         $closed = new ClosedInstall($proof);
         $graph = GraphObservation::capture($run->input, $closed, $request->maxEntries, $request->maxBytes);

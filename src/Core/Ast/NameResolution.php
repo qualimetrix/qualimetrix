@@ -31,9 +31,19 @@ final class NameResolution
     /** @param array<Node> $ast */
     public static function resolve(array $ast, ?ErrorHandler $errorHandler = null): void
     {
+        self::resolveNames($ast, $errorHandler);
+        self::resolveCallsOfDeclaredFunctions($ast);
+    }
+
+    /**
+     * Annotate original nodes without indexing local functions or resolving their calls.
+     *
+     * @param array<Node> $ast
+     */
+    public static function resolveNames(array $ast, ?ErrorHandler $errorHandler = null): void
+    {
         $traverser = new NodeTraverser(new NameResolver($errorHandler ?? new Collecting(), ['replaceNodes' => false]));
         $traverser->traverse($ast);
-        self::resolveCallsOfDeclaredFunctions($ast);
     }
 
     /** @param array<Node> $ast */

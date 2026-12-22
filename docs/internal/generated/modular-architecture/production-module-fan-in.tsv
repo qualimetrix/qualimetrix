@@ -5,7 +5,7 @@ Qualimetrix\Analysis\Configuration\ConfigurationRoot	Analysis.Configuration	1	1
 Qualimetrix\Analysis\Configuration\Contract\ConfigurationDocument	Analysis.Configuration	31	9
 Qualimetrix\Analysis\Configuration\Contract\Document\ConfigurationDiagnostic	Analysis.Configuration	1	1
 Qualimetrix\Analysis\Configuration\Contract\Document\ConfiguredValueWriters	Analysis.Configuration	10	4
-Qualimetrix\Analysis\Configuration\Contract\Document\Provenance	Analysis.Configuration	19	6
+Qualimetrix\Analysis\Configuration\Contract\Document\Provenance	Analysis.Configuration	20	6
 Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedBareNameInterface	Analysis.Configuration	2	1
 Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedDocument	Analysis.Configuration	7	3
 Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedListInterface	Analysis.Configuration	13	6
@@ -326,7 +326,7 @@ Qualimetrix\Analysis\Policy\Inline\Threshold\RuleValidatorMapFactory	Analysis.Po
 Qualimetrix\Analysis\Policy\Inline\Threshold\ThresholdOverrideExtractor	Analysis.Policy.Inline	3	2
 Qualimetrix\Analysis\ProjectManifest\Contract\ComposerAutoloadSection	Analysis.ProjectManifest	1	1
 Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestDecoder	Analysis.ProjectManifest	2	2
-Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestFacts	Analysis.ProjectManifest	8	4
+Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestFacts	Analysis.ProjectManifest	9	4
 Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestReaderInterface	Analysis.ProjectManifest	11	6
 Qualimetrix\Analysis\ProjectManifest\Contract\ManifestIssue	Analysis.ProjectManifest	2	2
 Qualimetrix\Analysis\ProjectManifest\Contract\ManifestIssueKind	Analysis.ProjectManifest	2	1
@@ -374,7 +374,7 @@ Qualimetrix\Analysis\Run\Contract\Observation\DeclarationAttemptsInterface	Analy
 Qualimetrix\Analysis\Run\Contract\Observation\ObservationRequest	Analysis.Run	3	2
 Qualimetrix\Analysis\Run\Contract\Observation\ObservedAnalysisInterface	Analysis.Run	3	2
 Qualimetrix\Analysis\Run\Contract\Observation\RunEvidence	Analysis.Run	2	1
-Qualimetrix\Analysis\Run\Contract\Observation\SourceRoster	Analysis.Run	1	1
+Qualimetrix\Analysis\Run\Contract\Observation\SourceRoster	Analysis.Run	2	1
 Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface	Analysis.Run	4	2
 Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult	Analysis.Run	10	1
 Qualimetrix\Analysis\Run\Contract\Pipeline\MeasuredRunResult	Analysis.Run	1	1
@@ -426,7 +426,7 @@ Qualimetrix\Core\Pattern\NamespacePattern	Core.Neutral	22	7
 Qualimetrix\Core\Pattern\PathMatcher	Core.Neutral	4	2
 Qualimetrix\Core\Pattern\PathPattern	Core.Neutral	18	6
 Qualimetrix\Core\Pattern\SelectorDefinition	Core.Neutral	11	7
-Qualimetrix\Core\Pattern\SelectorKind	Core.Neutral	12	5
+Qualimetrix\Core\Pattern\SelectorKind	Core.Neutral	13	6
 Qualimetrix\Core\ProductIdentity	Core.Neutral	26	4
 Qualimetrix\Core\Profiler\Contract\ProfilerInterface	Core.Profiler	23	8
 Qualimetrix\Core\SourceText\SourceBytes	Core.Neutral	15	8

@@ -7,6 +7,7 @@ namespace Qualimetrix\Analysis\Run\Observation\Roster;
 use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
 use Qualimetrix\Analysis\Run\Contract\Observation\SourceRoster;
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectedCandidate;
+use Qualimetrix\Analysis\Run\Observation\Admission\ObservationBudget;
 use Qualimetrix\Analysis\Run\Preparation\CollectionEvidence;
 use Qualimetrix\Analysis\Run\Preparation\PreparedSelection;
 
@@ -25,7 +26,7 @@ final class CandidateDecisions
     private readonly string $winner;
 
     public function __construct(
-        private readonly RosterBudget $budget,
+        private readonly ObservationBudget $budget,
         private readonly PreparedSelection $selection,
         private readonly CollectionEvidence $collection,
     ) {

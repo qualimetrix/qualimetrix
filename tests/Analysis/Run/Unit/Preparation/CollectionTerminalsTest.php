@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingFailureKind;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceSlot;
-use Qualimetrix\Analysis\Run\Observation\Roster\RosterBudget;
+use Qualimetrix\Analysis\Run\Observation\Admission\ObservationBudget;
 use Qualimetrix\Analysis\Run\Preparation\CollectionEvidence;
 use Qualimetrix\Analysis\Run\Preparation\CollectionTerminals;
 use Qualimetrix\Core\Path\AbsolutePath;
@@ -32,7 +32,7 @@ final class CollectionTerminalsTest extends TestCase
     public function itKeepsLateFailuresInTheGraphAndPreservesEarlierParseFailures(): void
     {
         $rows = [$this->outcome('removed.php', 0), $this->outcome('late.php', 0), $this->outcome('bad.php', 1, FileProcessingFailureKind::Parse)];
-        $attempt = new CollectionTerminals(new RosterBudget(6, 1000));
+        $attempt = new CollectionTerminals((new ObservationBudget(6, 1000))->row(...));
         self::assertTrue($attempt->collect(new CollectionEvidence($rows, ['removed.php'], ['late.php', 'bad.php'])));
         self::assertSame(['late.php' => true], $attempt->sources);
         self::assertSame(['removed.php' => 'parse', 'late.php' => 'unreadable-file', 'bad.php' => 'parse'], $attempt->terminals);
@@ -51,7 +51,7 @@ final class CollectionTerminalsTest extends TestCase
             new CollectionEvidence([$first], [], ['b.php']),
             new CollectionEvidence([$first], ['a.php'], ['a.php']),
         ] as $evidence) {
-            self::assertFalse((new CollectionTerminals(new RosterBudget(10, 1000)))->collect($evidence));
+            self::assertFalse((new CollectionTerminals((new ObservationBudget(10, 1000))->row(...)))->collect($evidence));
         }
     }
 }
