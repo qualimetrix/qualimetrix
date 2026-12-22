@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment;
 
-use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
@@ -108,7 +107,7 @@ final readonly class AssignmentBinding
             );
 
             return $reference->detach($this->accepted, $this->provisional);
-        } catch (AssignmentLimit|AssignmentMismatch|PatternEvaluationFailed|ConfigurationRefusal) {
+        } catch (AssignmentLimit|AssignmentMismatch|PatternEvaluationFailed) {
             return null;
         } finally {
             restore_error_handler();

@@ -556,6 +556,23 @@ final class AssignmentCaptureTest extends TestCase
         self::assertNull($policy->getPreparedConfiguration());
     }
 
+    #[Test]
+    public function itPropagatesAConfigurationRefusalFromTheExternalReader(): void
+    {
+        $policy = self::policy(self::source(), [['name' => 'all', 'patterns' => ['**']]]);
+        $graph = self::graph(['App\A' => [['Lib\Base', DependencyType::Extends]]]);
+        $failure = ConfigurationRefusal::aboutCommandLineInput('--example', 'Reader rejected its input.');
+        $reader = $this->createMock(ExternalSupertypeSourceInterface::class);
+        $reader->method('isConfigured')->willReturn(true);
+        $reader->expects(self::once())->method('supertypesOf')->willThrowException($failure);
+        try {
+            $policy->captureAssignments($policy->reset(), $graph, $reader, new ProjectScopeJudgement(), self::DISABLED, 1000, 10000);
+            self::fail('An external refusal cannot be mistaken for an expansion limit.');
+        } catch (ConfigurationRefusal $actual) {
+            self::assertSame($failure, $actual);
+        }
+    }
+
     /** @param class-string<Throwable> $failure */
     #[Test]
     #[TestWith([ExternalAnswerUnavailable::class])]

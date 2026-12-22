@@ -9404,6 +9404,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itDistinguishesZeroViewsFromEmptyExpansion#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itDistinguishesZeroViewsFromEmptyExpansion#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itKeepsOnlyRestartableAnswersAcrossResetAndClosedReplay
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itPropagatesAConfigurationRefusalFromTheExternalReader
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itPropagatesReferenceFailures#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itPropagatesReferenceFailures#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRefusesAnOversizedPathBeforeEncodingAnUnmatchedTypeKey

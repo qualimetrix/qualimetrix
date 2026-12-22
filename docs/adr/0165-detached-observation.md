@@ -57,8 +57,9 @@ below 0.50 or coupling health is at least 50. The Expansion cohesion and
 Preparation and Run configuration instability residuals no longer apply.
 
 The existing exact ClassRank exception for `ConfigurationRefusal` now covers
-an error-level share. Independent assignment binding must distinguish a
-configuration refusal from an unexpected failure. The common refusal carrier
-retains this responsibility. The Configuration owner keeps the exact
+an error-level share. Scope and CLI checks use this shared carrier for
+input errors. Private expansion stops before formatting user diagnostics,
+so assignment binding no longer catches this type. Unexpected refusals
+from external readers propagate. The Configuration owner keeps the exact
 exception for intentional inbound use and reassesses it if the carrier
 acquires policy decisions or its share drops below the warning threshold.
