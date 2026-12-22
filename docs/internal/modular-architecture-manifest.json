@@ -21549,6 +21549,10 @@
         },
         {
           "owner": "Core.FileTarget",
+          "source_fqcn": "Qualimetrix\\Core\\FileTarget\\SiblingCreation"
+        },
+        {
+          "owner": "Core.FileTarget",
           "source_fqcn": "Qualimetrix\\Core\\FileTarget\\Resolution\\PathWalk"
         },
         {
@@ -31466,6 +31470,13 @@
       "path": "src/Infrastructure/Console/Publication/StagedSignalGuard.php",
       "kind": "class",
       "owner": "Infrastructure.Console",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Core\\FileTarget\\SiblingCreation": {
+      "path": "src/Core/FileTarget/SiblingCreation.php",
+      "kind": "class",
+      "owner": "Core.FileTarget",
       "visibility": "internal",
       "consumers": []
     },

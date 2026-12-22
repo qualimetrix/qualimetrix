@@ -84,6 +84,9 @@ final class FileReplacement
     {
         $path = $this->temporary->path()->value();
         $this->temporary->assertOwner($path);
+        if ($this->temporary->reservation !== null) {
+            return $this->temporary->reservation->verifyPrivate($this->temporary->handle(), $this->size ?? 0, null);
+        }
         $identity = SiblingIdentity::heldIdentity($this->temporary->handle());
         if (\is_string($identity)) {
             throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $path, 'cannot inspect held replacement', $identity);
@@ -129,7 +132,9 @@ final class FileReplacement
     {
         $path = $this->temporary->path()->value();
         $this->write($chunks, $path);
-        $this->setMode($path, 0600);
+        if ($this->temporary->reservation === null) {
+            $this->setMode($path, 0600);
+        }
         $this->temporary->sealForReading();
         $this->temporary->verifyName($path, $this->size, 0600, $path);
         $this->sealed = true;
@@ -195,6 +200,9 @@ final class FileReplacement
                 self::exclusiveLinkFailure($target, $path, $warning);
             }
             throw new FileTargetFailure(FileTargetFailureKind::Unopenable, $target->spelling, 'cannot publish replacement', $warning ?? 'unknown error');
+        }
+        if ($this->temporary->reservation !== null && $warning !== null) {
+            throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $path, 'uncertain reserved publication', $warning);
         }
         $this->temporary->verifyName($path, $this->size, $mode, $target->spelling);
     }

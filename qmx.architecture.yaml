@@ -1364,6 +1364,7 @@ architecture:
         - 'Qualimetrix\Core\FileTarget\Resolution\PathWalk'
         - 'Qualimetrix\Core\FileTarget\Resolution\ResolvedTarget'
         - 'Qualimetrix\Core\FileTarget\Resolution\TargetPath'
+        - 'Qualimetrix\Core\FileTarget\SiblingCreation'
         - 'Qualimetrix\Core\FileTarget\SiblingIdentity'
         - 'Qualimetrix\Core\FileTarget\TargetKind'
         - 'Qualimetrix\Core\FileTarget\TemporarySibling'

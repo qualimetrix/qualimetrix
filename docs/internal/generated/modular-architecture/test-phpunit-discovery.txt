@@ -12636,6 +12636,26 @@ Available tests:
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldTargetTest::itReportsPartialWriteWhenTheWriterStopsAfterTwoBytes
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldTargetTest::itStopsAnInheritedShortWriteBeforeRetrying
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldTargetTest::itWritesThroughADuplicatedDescriptorWithoutTruncatingItsFile
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itAbandonsOnceEvenWhenTheExceptionRetainsTheOwnerBeyondFinally
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itAllowsOnlyOneExclusiveCreatorAndDeniesAnInheritedReservation
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itCanDiscardAfterCancellationWithoutRetryingTheLink
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itClosesOnOpeningAndCleanupFaultsWithoutRetryOrDelayedRemoval
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itHoldsOnePrivateInodeAndRemovesOnlyTheSourceAfterCommit
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itNeverUnlinksImplicitlyAndNeverOverwritesAnAppearingDestination
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itPreservesAmbiguousObjectsAndRefusesMutation"case after seal"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itPreservesAmbiguousObjectsAndRefusesMutation"case before seal"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itPreservesAmbiguousObjectsAndRefusesMutation"extra-link after seal"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itPreservesAmbiguousObjectsAndRefusesMutation"extra-link before seal"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itPreservesAmbiguousObjectsAndRefusesMutation"file after seal"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itPreservesAmbiguousObjectsAndRefusesMutation"file before seal"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itPreservesAmbiguousObjectsAndRefusesMutation"mode after seal"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itPreservesAmbiguousObjectsAndRefusesMutation"mode before seal"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itPreservesAmbiguousObjectsAndRefusesMutation"parent after seal"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itPreservesAmbiguousObjectsAndRefusesMutation"parent before seal"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itPreservesAmbiguousObjectsAndRefusesMutation"permissions after seal"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itPreservesAmbiguousObjectsAndRefusesMutation"permissions before seal"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itRefusesBeforeResolutionCanCreateAnOwnerProbe
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itRequiresExactVacancyAndTheOriginalPhysicalParentBeforeOpening
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\StagedReplacementTest::itCannotReuseASealAfterProducerFailureOrDiscard
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\StagedReplacementTest::itChecksLatchedCancellationEvenAfterTheProducerCaughtIt
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\StagedReplacementTest::itHoldsOnlyTheReaderAndLinksTheSamePrivateInodeUnderRestrictiveUmask

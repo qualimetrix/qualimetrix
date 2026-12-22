@@ -75,31 +75,48 @@ final readonly class SiblingIdentity
         return $named['ino'] === 0 ? ($warning ?? 'unusable temporary name identity') : $opened->sameAs(FileIdentity::fromStat($named));
     }
 
+    /** @param resource $handle */
+    public function ownsReplacement(mixed $handle): bool
+    {
+        $owned = $this->canDiscardReplacement($handle);
+        if (\is_string($owned)) {
+            throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $this->path->value(), 'cannot verify temporary file for cleanup', $owned);
+        }
+
+        return $owned;
+    }
+
     private function missingName(string $name, ?string $warning): false|string
     {
-        [$absent, $failure] = NativeCall::attempt(static function () use ($name): bool {
+        [$present, $failure] = self::listed($name);
+        $parent = $this->sameParent($name);
+        if ([$present, $failure, $parent] === [false, null, true]) {
+            return false;
+        }
+
+        return implode('; ', array_filter([$warning ?? 'cannot inspect temporary name', $failure, $parent], \is_string(...)));
+    }
+
+    /** @return array{?bool, ?string} A failed open cannot establish absence. */
+    public static function listed(string $name): array
+    {
+        return NativeCall::attempt(static function () use ($name): ?bool {
             $directory = opendir(\dirname($name));
             if ($directory === false) {
-                return false;
+                return null;
             }
             try {
                 $leaf = basename($name);
                 while (($entry = readdir($directory)) !== false) {
                     if ($entry === $leaf) {
-                        return false;
+                        return true;
                     }
                 }
-                return true;
+                return false;
             } finally {
                 closedir($directory);
             }
         });
-        $parent = $this->sameParent($name);
-        if ($absent && $failure === null && $parent === true) {
-            return false;
-        }
-
-        return implode('; ', array_filter([$warning ?? 'cannot inspect temporary name', $failure, $parent], \is_string(...)));
     }
 
     /** @param resource $handle */

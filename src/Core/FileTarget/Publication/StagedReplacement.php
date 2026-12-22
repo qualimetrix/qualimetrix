@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Qualimetrix\Core\FileTarget\Publication;
 
 use Closure;
+use LogicException;
+use Qualimetrix\Core\FileTarget\FileIdentity;
 use Qualimetrix\Core\FileTarget\Resolution\ResolvedTarget;
 use Qualimetrix\Core\FileTarget\TemporarySibling;
 use Qualimetrix\Core\Path\AbsolutePath;
@@ -13,6 +15,8 @@ use Qualimetrix\Core\Path\AbsolutePath;
 final class StagedReplacement
 {
     private readonly FileReplacement $replacement;
+    private bool $released = false;
+    private ?string $linked = null;
 
     private function __construct(private readonly TemporarySibling $temporary)
     {
@@ -28,6 +32,31 @@ final class StagedReplacement
         return new self(TemporarySibling::create($directory));
     }
 
+    public static function createReserved(AbsolutePath $directory, FileIdentity $expectedParent, string $leaf): self
+    {
+        $creation = ReplacementDestination::reservation($directory, $expectedParent, $leaf);
+
+        return new self(TemporarySibling::createReserved($creation));
+    }
+
+    public function identity(): FileIdentity
+    {
+        if ($this->temporary->reservation === null) {
+            throw new LogicException('Only a reserved stage exposes its identity');
+        }
+
+        return $this->replacement->siblingIdentity();
+    }
+
+    public function abandon(): void
+    {
+        if ($this->temporary->reservation === null) {
+            throw new LogicException('Only a reserved stage can be abandoned');
+        }
+        $this->released = true;
+        $this->temporary->discard();
+    }
+
     /** @param iterable<string> $chunks */
     public function seal(iterable $chunks): void
     {
@@ -38,6 +67,7 @@ final class StagedReplacement
     public function publishNew(ResolvedTarget $target, Closure $checkCancellation): void
     {
         $this->replacement->publishNew($target, $checkCancellation);
+        $this->linked = $target->spelling;
     }
 
     /** @return 'pending'|'attempting'|'committed' */
@@ -48,6 +78,21 @@ final class StagedReplacement
 
     public function discard(): void
     {
-        $this->temporary->discard();
+        $reservation = $this->temporary->reservation;
+        if ($reservation === null || $reservation->pid !== getmypid()) {
+            $this->temporary->discard();
+
+            return;
+        }
+        if ($this->released) {
+            return;
+        }
+        $this->released = true;
+        $handle = $this->temporary->takeHandle();
+        try {
+            $reservation->removeSource($handle, $this->linked);
+        } finally {
+            fclose($handle);
+        }
     }
 }

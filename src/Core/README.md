@@ -103,6 +103,7 @@ Core/
 │   ├── FileTargetFailure.php
 │   ├── FileTargetFailureKind.php
 │   ├── NativeCall.php
+│   ├── SiblingCreation.php
 │   ├── SiblingIdentity.php
 │   ├── TargetKind.php
 │   └── TemporarySibling.php
@@ -1101,6 +1102,17 @@ before closing the writer. `publishNew()` accepts only a literal absent child
 of that same directory. Its required cancellation check runs after validation,
 immediately before the link; it must only inspect latched state or throw.
 A signal racing the link may still leave a committed document.
+
+`createReserved()` requires the verified private parent identity, native
+effective uid, a mask permitting owner read/write and one exact temporary
+leaf. `SiblingCreation` checks the binding before and after the exclusive
+open. There is no random fallback. `identity()` observes the privately held
+file before writing or after sealing, while it has exactly one name.
+Reserved destruction and `abandon()` close without unlinking. Call
+`discard()` explicitly under the reservation's writer barrier to attempt
+removal of the source. Verify absence independently before retiring the
+reservation. A failed open, abandoned write or uncertain link can leave
+residue. See [ADR 0168](../../docs/adr/0168-reserved-staging.md).
 
 Both lifecycles expose `publicationState()`: `pending` before the syscall
 or after definite failure, `attempting` for an unknown outcome and `committed`

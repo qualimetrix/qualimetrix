@@ -2533,6 +2533,7 @@ function documentationDisposition(string $path): array
         'docs/adr/0165-detached-observation.md' => 'Analysis.Snapshot',
         'docs/adr/0166-permanent-lock-ownership.md' => 'Core.FileTarget',
         'docs/adr/0167-snapshot-root-handoff.md' => 'Infrastructure.Cache',
+        'docs/adr/0168-reserved-staging.md' => 'Core.FileTarget',
         'src/Analysis/README.md' => 'Analysis.Run',
         'src/Analysis/Configuration/README.md' => 'Analysis.Configuration',
         'src/Analysis/ProjectManifest/README.md' => 'Analysis.ProjectManifest',

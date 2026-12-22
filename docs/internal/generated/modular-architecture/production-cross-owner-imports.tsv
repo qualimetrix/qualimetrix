@@ -2754,6 +2754,7 @@ Qualimetrix\Core\FileTarget\Publication\StagedReplacement	Core.FileTarget	Qualim
 Qualimetrix\Core\FileTarget\Publication\TargetClaim	Core.FileTarget	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Core\FileTarget\Resolution\PathWalk	Core.FileTarget	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Core\FileTarget\Resolution\ResolvedTarget	Core.FileTarget	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
+Qualimetrix\Core\FileTarget\SiblingCreation	Core.FileTarget	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Core\FileTarget\SiblingIdentity	Core.FileTarget	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Core\FileTarget\TemporarySibling	Core.FileTarget	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Core\Pattern\PathMatcher	Core.Neutral	Qualimetrix\Core\Path\RelativePath	Core.Path	contract

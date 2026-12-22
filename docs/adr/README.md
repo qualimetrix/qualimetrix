@@ -217,6 +217,7 @@ What follows from the decision: trade-offs, constraints, and implications.
 - [0165 — Detach observations after publication](0165-detached-observation.md) — verify graph and assignment replay before releasing the accepted preparation.
 - [0166 — Permanent lock ownership](0166-permanent-lock-ownership.md) — preserve the judged inode across attempts and recheck ownership before use.
 - [0167 — Snapshot root handoff](0167-snapshot-root-handoff.md) — admit only a complete generation under both permanent locks.
+- [0168 — Reserved staging](0168-reserved-staging.md) — open an exact private address and prevent implicit removal after ownership ends.
 
 ## Superseded history
 

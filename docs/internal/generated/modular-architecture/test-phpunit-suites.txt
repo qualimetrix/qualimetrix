@@ -6,4 +6,4 @@ Worktree test suites (derived from PHPUnit discovery):
  - Infrastructure (212 files, 2822 tests)
  - Integration (130 files, 1516 tests)
  - Tooling (61 files, 825 tests)
- - Unit (595 files, 11067 tests)
+ - Unit (596 files, 11087 tests)

@@ -2952,6 +2952,7 @@ Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Core\FileTarget\Publica
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Core\FileTarget\Publication\TargetClaim	Core.FileTarget	src/Core/FileTarget/Publication/TargetClaim.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Core\FileTarget\Resolution\PathWalk	Core.FileTarget	src/Core/FileTarget/Resolution/PathWalk.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Core\FileTarget\Resolution\ResolvedTarget	Core.FileTarget	src/Core/FileTarget/Resolution/ResolvedTarget.php	ast-name
+Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Core\FileTarget\SiblingCreation	Core.FileTarget	src/Core/FileTarget/SiblingCreation.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Core\FileTarget\SiblingIdentity	Core.FileTarget	src/Core/FileTarget/SiblingIdentity.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Core\FileTarget\TemporarySibling	Core.FileTarget	src/Core/FileTarget/TemporarySibling.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Ast\PhpFileParser	Infrastructure.Ast	src/Infrastructure/Ast/PhpFileParser.php	ast-name

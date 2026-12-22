@@ -11,6 +11,7 @@ use Qualimetrix\Core\FileTarget\FileTargetFailureKind;
 use Qualimetrix\Core\FileTarget\NativeCall;
 use Qualimetrix\Core\FileTarget\Resolution\ResolvedTarget;
 use Qualimetrix\Core\FileTarget\Resolution\TargetPath;
+use Qualimetrix\Core\FileTarget\SiblingCreation;
 use Qualimetrix\Core\FileTarget\TargetKind;
 use Qualimetrix\Core\FileTarget\TemporarySibling;
 use Qualimetrix\Core\Path\AbsolutePath;
@@ -19,6 +20,25 @@ use Qualimetrix\Core\Path\AbsolutePath;
 final readonly class ReplacementDestination
 {
     public function __construct(private ResolvedTarget $target) {}
+
+    public static function reservation(AbsolutePath $directory, FileIdentity $expectedParent, string $leaf): SiblingCreation
+    {
+        if (!TemporarySibling::ownsName($leaf)) {
+            throw new FileTargetFailure(FileTargetFailureKind::Unopenable, $directory->value(), 'invalid reserved file name');
+        }
+        // Resolution without native ownership can create a diagnostic sibling.
+        if (!\extension_loaded('posix') || !\function_exists('posix_geteuid')) {
+            throw new FileTargetFailure(FileTargetFailureKind::OwnerUnknown, $directory->value(), 'reserved files require a native effective uid');
+        }
+        $path = AbsolutePath::fromString(rtrim($directory->value(), '/') . '/' . $leaf);
+        $creation = new SiblingCreation($path, $expectedParent, posix_geteuid());
+        $target = TargetPath::resolve($path->value());
+        if ($target->kind !== TargetKind::Absent || $target->path?->value() !== $path->value()) {
+            throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $path->value(), 'reservation requires a literal absent name');
+        }
+
+        return $creation;
+    }
 
     public static function assertPhysicalDirectory(AbsolutePath $directory): void
     {
