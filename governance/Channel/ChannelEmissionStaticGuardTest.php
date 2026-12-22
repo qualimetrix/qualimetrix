@@ -530,11 +530,14 @@ final class ChannelEmissionStaticGuardTest extends TestCase
     private static function constructionCountsByParser(): array
     {
         $finder = new NodeFinder();
+        $parser = (new ParserFactory())->createForHostVersion();
         $counts = [];
 
         foreach (self::sourceFiles() as $relative => $absolute) {
+            // Only reflected rule classes need cached trees. Visit the rest once.
+            $ast = self::$astCache[$absolute] ?? $parser->parse(self::contentsOf($absolute)) ?? [];
             /** @var list<New_> $newNodes */
-            $newNodes = $finder->findInstanceOf(self::parsedFile($absolute), New_::class);
+            $newNodes = $finder->findInstanceOf($ast, New_::class);
             $count = 0;
 
             foreach ($newNodes as $new) {
