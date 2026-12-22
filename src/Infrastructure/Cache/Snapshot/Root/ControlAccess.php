@@ -24,7 +24,7 @@ final class ControlAccess
     public function __construct(private readonly RootLifetime $lifetime) {}
 
     /** @param Closure(): void $verifyStage */
-    public function publish(RootDirectory $directory, string $name, string $bytes, Closure $verifyStage): void
+    public function publish(RootDirectory $directory, string $name, string $bytes, Closure $verifyStage): ControlFile
     {
         $this->lifetime->claimControl($directory, $name);
         $path = $directory->path->value() . '/' . $name;
@@ -37,6 +37,7 @@ final class ControlAccess
         );
         try {
             $stage->seal([$bytes]);
+            $sealed = $stage->identity();
             $verifyStage();
             $stage->publishNew($absent, $this->lifetime->guard(...));
         } finally {
@@ -47,6 +48,12 @@ final class ControlAccess
             }
         }
         $this->lifetime->checkCleanup();
+        $published = ControlFile::inspect($directory, $name);
+        if (!$sealed->sameAs($published->identity)) {
+            throw new RootFailure(RootRefusal::Unsafe);
+        }
+
+        return $published;
     }
 
     public function acquire(ControlFile $writers, ControlFile $catalog, float $deadline, BarrierMode $mode): void

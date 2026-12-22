@@ -21,11 +21,14 @@ final readonly class ControlSet
         private ?ControlFile $marker,
     ) {}
 
-    public static function pair(RootDirectory $directory): self
+    public static function pair(RootDirectory $directory, ControlFile $writers, ControlFile $catalog): self
     {
         self::expect($directory, self::PAIR);
 
-        return new self($directory, ControlFile::inspect($directory, 'writers'), ControlFile::inspect($directory, 'catalog'), null);
+        $writers->verify();
+        $catalog->verify();
+
+        return new self($directory, $writers, $catalog, null);
     }
 
     public static function complete(RootDirectory $directory): self
@@ -86,16 +89,18 @@ final readonly class ControlSet
         $access->verify($this->writers, $this->catalog);
     }
 
-    public function initialLedger(ControlAccess $access, string $expected): ControlFile
+    public function verifyInitialLedger(ControlAccess $access, ControlFile $ledger, string $expected): void
     {
         self::expect($this->directory, self::WITH_LEDGER);
         $access->verify($this->writers, $this->catalog);
-        $ledger = ControlFile::inspect($this->directory, 'ledger');
         $ledger->verifyLedger($expected);
         $access->verify($this->writers, $this->catalog);
         $ledger->verify();
+    }
 
-        return $ledger;
+    public function withMarker(ControlFile $marker): self
+    {
+        return new self($this->directory, $this->writers, $this->catalog, $marker);
     }
 
     public function verifyStagedState(ControlAccess $access, ControlFile $ledger): void

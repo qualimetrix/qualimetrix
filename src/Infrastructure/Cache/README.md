@@ -33,6 +33,8 @@ Cache/
 │   ├── CacheSource.php
 │   └── DefaultCacheDirectory.php
 ├── Snapshot/
+│   ├── Ledger/
+│   │   └── LedgerImage.php
 │   └── Root/
 │       ├── BarrierMode.php
 │       ├── CatalogInterval.php
@@ -121,8 +123,9 @@ catch release failures separately during unwinding. Only render the
 public refusal reason. Nested diagnostics can contain local paths.
 
 `RootBootstrap` uses one exclusive `.qmx-ffffffffffff` stage for each
-control in turn. It verifies removal and the published control before
-proceeding. The directory can contain five names during the last link.
+control in turn. It checks each published file against the sealed inode
+after removal of the temporary name and retains that identity through
+handoff. The directory can contain five names during the last link.
 `Ledger/LedgerImage` defines the provisional empty image for the state
 generation. `ControlSet` inspects and verifies the current ledger under
 the catalog lock on each active check, including cleanup. The writer

@@ -13776,6 +13776,10 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itRequiresTheOriginalDirectoryAndCatalogAcrossIntervals#3
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itRereadsTheCurrentLedgerOnEveryRejoinAndCleanup
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itAllowsOneAstDetachBetweenParentScansAfterElection
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itChecksTheSealedIdentityAfterDiscardForEveryControl"barrier"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itChecksTheSealedIdentityAfterDiscardForEveryControl"ledger"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itChecksTheSealedIdentityAfterDiscardForEveryControl"marker"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itChecksTheSealedIdentityAfterDiscardForEveryControl"metadata"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itClosesOnlyItsOwnControlStreamsAcrossNestedCalls"exclusive"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itClosesOnlyItsOwnControlStreamsAcrossNestedCalls"writer"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itCompletesHandoffBeforeReportingCancellationDuringDocumentPublication"create ledger"
@@ -13840,6 +13844,8 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itReportsUnlockFailureAlongsideFailedCatalogVerification#1
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itReportsUnlockFailureAlongsideFailedCatalogVerification#2
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itReportsUnlockFailureAlongsideFailedCatalogVerification#3
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRequiresTheExactBootstrapAddressInBothListings#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRequiresTheExactBootstrapAddressInBothListings#1
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRetainsTheVerifiedLedgerIdentityThroughStatePublication#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRetainsTheVerifiedLedgerIdentityThroughStatePublication#1
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itStopsAfterTheStagedReaderFailsToCloseFollowingUnlink#0

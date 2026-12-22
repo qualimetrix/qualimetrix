@@ -1,7 +1,7 @@
 # 0167. Snapshot root handoff
 
 **Date:** 2026-12-22
-**Status:** Accepted
+**Status:** Partially superseded by [ADR 0171](0171-initial-ledger.md)
 
 ## Context
 

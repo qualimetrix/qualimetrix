@@ -208,6 +208,49 @@ PHP, $role);
     }
 
     #[Test]
+    #[TestWith(['ledger'])]
+    #[TestWith(['state'])]
+    public function itRequiresTheExactBootstrapAddressInBothListings(string $role): void
+    {
+        $this->probe(<<<'PHP'
+$hideStage = "create:$scenario";
+$hidden = 0;
+attempt('initialize', RootRefusal::Unsafe);
+check($lastCut === $hideStage && $hidden === 2, 'missed stage listing or linked a control');
+checkPrefix($scenario === 'ledger' ? 'discard:catalog' : 'discard:ledger');
+reopen(false);
+PHP, $role);
+    }
+
+    #[Test]
+    #[DataProvider('controls')]
+    public function itChecksTheSealedIdentityAfterDiscardForEveryControl(string $role): void
+    {
+        $this->probe(<<<'PHP'
+$onCut = static function ($cut) use ($scenario) {
+    if ($cut === "discard:$scenario") {
+        substitute($scenario);
+        $GLOBALS['swaps'][] = $cut;
+    }
+};
+$owner = pending();
+try {
+    $owner->initialize(0);
+    throw new RuntimeException('accepted substituted control');
+} catch (RootFailure $failure) {
+    check($failure->reason === RootRefusal::Unsafe, $failure->getMessage());
+    check(!$owner->completed() && !$owner->cleanupFailed(), 'wrong substitution outcome');
+} finally {
+    unset($onCut);
+    $owner->release();
+}
+check(($swaps ?? []) === ["discard:$scenario"] && $lastCut === "discard:$scenario", 'wrong swap phase');
+checkPrefix($lastCut);
+reopen($scenario === 'state');
+PHP, $role);
+    }
+
+    #[Test]
     #[TestWith(['create:state'])]
     #[TestWith(['discard:state'])]
     public function itRetainsTheVerifiedLedgerIdentityThroughStatePublication(string $phase): void
@@ -918,13 +961,29 @@ function fclose($handle) {
 
 function opendir($path) {
     $handle = \opendir($path);
+    if ($handle && $path === $GLOBALS['directory'] && isset($GLOBALS['hideStage'])
+        && ($GLOBALS['lastCut'] ?? null) === $GLOBALS['hideStage']) {
+        $GLOBALS['stageScan'] = $handle;
+    }
     if ($handle && $path === $GLOBALS['parent'] && isset($GLOBALS['afterScan'])) {
         $GLOBALS['parentScan'] = $handle;
     }
     return $handle;
 }
 
+function readdir($handle) {
+    $name = \readdir($handle);
+    if (($GLOBALS['stageScan'] ?? null) === $handle && $name === \Probe\STAGE) {
+        ++$GLOBALS['hidden'];
+        return '.qmx-0123456789ab';
+    }
+    return $name;
+}
+
 function closedir($handle) {
+    if (($GLOBALS['stageScan'] ?? null) === $handle) {
+        unset($GLOBALS['stageScan']);
+    }
     $parent = ($GLOBALS['parentScan'] ?? null) === $handle;
     \closedir($handle);
     if ($parent) {

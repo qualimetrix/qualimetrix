@@ -216,7 +216,7 @@ What follows from the decision: trade-offs, constraints, and implications.
 - [0164 — Accepted assignment schedule](0164-accepted-assignment-schedule.md) — bind the observed execution to the surviving collection attempt.
 - [0165 — Detach observations after publication](0165-detached-observation.md) — verify graph and assignment replay before releasing the accepted preparation.
 - [0166 — Permanent lock ownership](0166-permanent-lock-ownership.md) — preserve the judged inode across attempts and recheck ownership before use.
-- [0167 — Snapshot root handoff](0167-snapshot-root-handoff.md) — admit only a complete generation under both permanent locks.
+- [0167 — Snapshot root handoff](0167-snapshot-root-handoff.md) — admit only a complete generation under both permanent locks (partially superseded by ADR 0171).
 - [0168 — Reserved staging](0168-reserved-staging.md) — open an exact private address and prevent implicit removal after ownership ends.
 - [0169 — Publication lease](0169-publication-lease.md) — retain the writer barrier across catalog intervals and terminal cleanup.
 - [0170 — Reserved replacement](0170-reserved-replacement.md) — replace a judged private file without restoring cleanup rights after rename.

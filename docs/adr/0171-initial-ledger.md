@@ -20,7 +20,9 @@ through both document publications. Use a single reserved bootstrap
 address `.qmx-ffffffffffff`. Each use requires fresh exclusive creation,
 the exact predecessor names and the original private directory. Finish
 the checked removal and close before advancing. Recheck the published
-control with a single link. Never repair an incomplete set.
+control with a single link against the identity recorded at seal. Retain
+that identity through the handoff for all four controls. Never repair an
+incomplete set.
 
 The state magic becomes `qmx-history-v1+ledger1`. Retain the three inode
 bindings: directory, writers and catalog. A reader expecting the old
@@ -41,10 +43,12 @@ the operation but can leave a complete root for independent verification.
 
 ## Consequences
 
-These are provisional, internal formats. No populated ledger, future
-scratch allocation or proof of slot vacancy is established here. Revisit
-both magic values and work limits before introducing records. Preserve
-incompatible roots and use a separate location. No migration, automatic
+These are provisional, internal formats. Only `.qmx-ffffffffffff` is
+authorized for bootstrap. Permanently exclude it from future metadata
+slots. No slot family, count or proof of vacancy is established here.
+Revisit both magic values, scan limits and byte budgets before introducing
+records. Preserve incompatible roots and use a separate location.
+No migration, automatic
 repair, freeze, recovery or command activation is provided.
 
 Root continues to own directory proof, control handoff and lock lifetime.
@@ -57,7 +61,7 @@ and process-death assumptions of ADRs 0167–0170 still apply.
 The graph grew from 1,862 to 1,863 types. `ClassNameSpelling` retains
 28 incoming and zero outgoing dependencies. Its raw rank fell from
 0.002727526 to 0.002727052 while its normalized share rose from
-5.078653 to 5.08049844. Keep the existing ceiling at 5.080499 and
-the removal condition in ADR 0167. Combining the ledger representation
+5.078653 to 5.08049844. Raise the ceiling from 5.079010 to 5.080499 and
+retain the removal condition in ADR 0167. Combining the ledger representation
 with lock management to reduce the type count would couple independent
 changes without reducing dependencies on name folding.

@@ -27,10 +27,16 @@ final readonly class RootBootstrap
             $pair->catalog->identity->inode,
         );
         $image = LedgerImage::initial($state->generation);
-        $this->access->publish($created, 'ledger', $image, fn() => $pair->verifyStagedLedger($this->access));
-        $ledger = $pair->initialLedger($this->access, $image);
-        $this->access->publish($created, 'state', $state->encode(), fn() => $pair->verifyStagedState($this->access, $ledger));
-        $observed = ControlSet::complete($created)->activeState($this->access);
+        $ledger = $this->access->publish($created, 'ledger', $image, fn() => $pair->verifyStagedLedger($this->access));
+        $pair->verifyInitialLedger($this->access, $ledger, $image);
+
+        return $this->activate($pair, $ledger, $state);
+    }
+
+    private function activate(ControlSet $pair, ControlFile $ledger, RootState $state): RootState
+    {
+        $marker = $this->access->publish($pair->directory, 'state', $state->encode(), fn() => $pair->verifyStagedState($this->access, $ledger));
+        $observed = $pair->withMarker($marker)->activeState($this->access);
         $ledger->verify();
         if ($observed->generation !== $state->generation) {
             throw new RootFailure(RootRefusal::Unsafe);
@@ -50,15 +56,14 @@ final readonly class RootBootstrap
     private function createPair(RootDirectory $directory): ControlSet
     {
         ControlSet::expect($directory, []);
-        $this->access->publish($directory, 'writers', '', static fn() => ControlSet::expectStage($directory, []));
+        $writers = $this->access->publish($directory, 'writers', '', static fn() => ControlSet::expectStage($directory, []));
         ControlSet::expect($directory, ['writers']);
-        $writers = ControlFile::inspect($directory, 'writers');
-        $this->access->publish($directory, 'catalog', '', static function () use ($directory, $writers): void {
+        $writers->verify();
+        $catalog = $this->access->publish($directory, 'catalog', '', static function () use ($directory, $writers): void {
             ControlSet::expectStage($directory, ['writers']);
             $writers->verify();
         });
-        $writers->verify();
 
-        return ControlSet::pair($directory);
+        return ControlSet::pair($directory, $writers, $catalog);
     }
 }

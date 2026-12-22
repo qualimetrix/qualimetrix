@@ -128,6 +128,9 @@ final class SnapshotRootTest extends TestCase
         self::refuses(static fn() => $winner->claimControl($inspected, 'writers'), RootRefusal::Unsafe);
         self::refuses(static fn() => $winner->claimControl($created, 'state'), RootRefusal::Unsafe);
         foreach (['writers', 'catalog', 'ledger', 'state'] as $name) {
+            if ($name === 'ledger') {
+                self::refuses(static fn() => $winner->claimControl($created, 'state'), RootRefusal::Unsafe);
+            }
             $winner->claimControl($created, $name);
             self::refuses(static fn() => $winner->claimControl($created, $name), RootRefusal::Unsafe);
         }
