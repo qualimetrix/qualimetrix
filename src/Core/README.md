@@ -83,6 +83,7 @@ Core/
 │   │   ├── FileReplacement.php
 │   │   ├── HeldLock.php
 │   │   ├── HeldTarget.php
+│   │   ├── LockFile.php
 │   │   ├── NewName.php
 │   │   ├── PreparedTarget.php
 │   │   ├── ReplacementDestination.php
@@ -1038,6 +1039,21 @@ lock failure refuses immediately with its cause.
 That same object holds each descriptor before attempting the lock, including
 the interval between successful acquisition and name verification. Release
 is terminal and idempotent. Only the owner process explicitly unlocks.
+
+`LockFile` checks the judged name and performs individual native attempts.
+`HeldLock` owns the handle and the retry deadline. For permanent files,
+use `acquireSharedExisting()` or
+`acquireExclusiveExisting()` on a pending owner. Both require the original
+regular file at its literal absolute path. Neither creates a lock name.
+Use a finite nonnegative timeout; clamp a remaining budget to zero for
+one immediate attempt. Invalid waits consume the attempt. The original
+descriptor stays open across retries. A changed path or inode takes
+precedence over `LockBusy` even on the last attempt. `LockFailed` means
+the native lock operation failed without indicating contention.
+Call `assertHeld()` to recheck this ownership before a protected operation.
+A failed recheck releases the lock permanently. Callers remain responsible
+for directory trust, lock ordering and checking permissions. Inherited
+descriptors can delay an exclusive acquisition after the owner dies.
 
 `CheckedWrite` consumes byte strings once in encounter order, ignores keys,
 limits each write and retry to 64 KiB and checks the final flush even for

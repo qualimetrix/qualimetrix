@@ -159,6 +159,8 @@ rules:
       # File-target readers share one typed failure cause so refusal and cleanup
       # retain the same filesystem outcome.
       - exact: src/Core/FileTarget/FileTargetFailure.php
+      # File target producers and presenters share a closed vocabulary of failure causes.
+      - exact: src/Core/FileTarget/FileTargetFailureKind.php
       # ResolvedTarget retains judged path membership and identity facts.
       - exact: src/Core/FileTarget/Resolution/ResolvedTarget.php
       # FileIdentity is the one identity every input reader records and every

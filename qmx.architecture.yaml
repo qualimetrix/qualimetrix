@@ -1349,6 +1349,7 @@ architecture:
         - 'Qualimetrix\Core\FileTarget\Publication\FileReplacement'
         - 'Qualimetrix\Core\FileTarget\Publication\HeldLock'
         - 'Qualimetrix\Core\FileTarget\Publication\HeldTarget'
+        - 'Qualimetrix\Core\FileTarget\Publication\LockFile'
         - 'Qualimetrix\Core\FileTarget\Publication\NewName'
         - 'Qualimetrix\Core\FileTarget\Publication\PreparedTarget'
         - 'Qualimetrix\Core\FileTarget\Publication\ReplacementDestination'

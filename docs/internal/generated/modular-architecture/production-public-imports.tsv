@@ -2930,7 +2930,7 @@ Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Analysis\Run\Source\Sou
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Core\Ast\ParseException	Core.Neutral	src/Core/Ast/ParseException.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Core\FileTarget\PrivateGroup\ProcessOwner	Core.FileTarget	src/Core/FileTarget/PrivateGroup/ProcessOwner.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Core\FileTarget\Publication\FileReplacement	Core.FileTarget	src/Core/FileTarget/Publication/FileReplacement.php	ast-name
-Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Core\FileTarget\Publication\HeldLock	Core.FileTarget	src/Core/FileTarget/Publication/HeldLock.php	ast-name
+Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Core\FileTarget\Publication\LockFile	Core.FileTarget	src/Core/FileTarget/Publication/LockFile.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Core\FileTarget\Publication\ReplacementDestination	Core.FileTarget	src/Core/FileTarget/Publication/ReplacementDestination.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Core\FileTarget\Publication\StagedReplacement	Core.FileTarget	src/Core/FileTarget/Publication/StagedReplacement.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Core\FileTarget\Publication\TargetClaim	Core.FileTarget	src/Core/FileTarget/Publication/TargetClaim.php	ast-name

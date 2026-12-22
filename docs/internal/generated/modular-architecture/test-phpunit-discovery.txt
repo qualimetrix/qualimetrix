@@ -12569,13 +12569,45 @@ Available tests:
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itRetainsTheWriteFailureWhenImmediateReplacementCannotRemoveItsSibling"unlink"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itStopsBeforeModeLookupWhenMembershipReleasesTheSibling
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\FileReplacementTest::itUsesAFixedLengthTemporaryNameBesideALongTargetName
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itAcceptsAnOrdinaryLockCreatedByAnotherWriterBetweenAttempts
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itAllowsOnlyCompatibleIndependentOpens"exclusive"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itAllowsOnlyCompatibleIndependentOpens"shared"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itCannotAcquireAfterPendingRelease
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itChecksTheOpenedDescriptorAndNeverPublishesAnInFlightLock"exclusive"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itChecksTheOpenedDescriptorAndNeverPublishesAnInFlightLock"shared"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itClosesInheritedHandlesWithoutUnlockingTheParent"exclusive"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itClosesInheritedHandlesWithoutUnlockingTheParent"ordinary"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itClosesInheritedHandlesWithoutUnlockingTheParent"shared"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itClosesOnceOnReentryAndPreservesTheFirstFailure"exclusive"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itClosesOnceOnReentryAndPreservesTheFirstFailure"shared"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itConsumesInvalidWaitsBeforeOpeningAndRefusesInactiveOwners"exclusive"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itConsumesInvalidWaitsBeforeOpeningAndRefusesInactiveOwners"shared"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itCreatesAnAbsentLockAndLeavesItForFutureOwners
- - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itKeepsWaitingForTheLockWhenWallClockJumpsForward
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itFencesReplacementBeforeAndAfterAcquisition"exclusive"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itFencesReplacementBeforeAndAfterAcquisition"shared"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itKeepsTheInheritedLockUntilTheSurvivorClosesIt"exclusive"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itKeepsTheInheritedLockUntilTheSurvivorClosesIt"shared"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itKeepsWaitingForTheLockWhenWallClockJumpsForward"exclusive"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itKeepsWaitingForTheLockWhenWallClockJumpsForward"ordinary"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itKeepsWaitingForTheLockWhenWallClockJumpsForward"shared"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itOpensAnExistingLockWithoutChangingItsContent
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itPreservesTheFirstFailureAcrossSignalDelivery"exclusive"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itPreservesTheFirstFailureAcrossSignalDelivery"ordinary"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itPreservesTheFirstFailureAcrossSignalDelivery"shared"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itRechecksTheParentEvenWithTheSameInode"exclusive"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itRechecksTheParentEvenWithTheSameInode"shared"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itRefusesAChangedLockIdentityBeforeOpeningIt
- - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itRefusesANativeLockErrorImmediatelyWithItsReason
- - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itReleasesDuringExhaustionInsideFlockBeforeSendingDiagnostics
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itRefusesANativeLockErrorImmediatelyWithItsReason"exclusive"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itRefusesANativeLockErrorImmediatelyWithItsReason"ordinary"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itRefusesANativeLockErrorImmediatelyWithItsReason"shared"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itReleasesDuringExhaustionInsideFlockBeforeSendingDiagnostics"exclusive"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itReleasesDuringExhaustionInsideFlockBeforeSendingDiagnostics"ordinary"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itReleasesDuringExhaustionInsideFlockBeforeSendingDiagnostics"shared"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itRequiresAnExistingLiteralPhysicalName"exclusive"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itRequiresAnExistingLiteralPhysicalName"shared"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itStillReportsOrdinaryContentionAsUnopenable
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itVerifiesTheLastContendedAttemptAndCapsTheWait"exclusive"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itVerifiesTheLastContendedAttemptAndCapsTheWait"shared"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldTargetTest::itAppendsWholeRecordsThroughTheHeldHandle
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldTargetTest::itCompletesShortWritesForReplacementAndAppend
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldTargetTest::itDoesNotDeleteAnotherEntryWhenAnUnwrittenNameIsReplaced

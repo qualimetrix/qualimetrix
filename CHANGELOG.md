@@ -58,6 +58,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Baseline writes now fail immediately when the operating system rejects a lock without reporting contention.
 - Template expansion now stops at the first layer over `architecture.max_expanded_layers`, avoiding unnecessary memory use. The error reports counts up to that point.
 
 - Large JSON reports use less memory by expanding violations one at a time during encoding.

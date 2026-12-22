@@ -2748,7 +2748,7 @@ Qualimetrix\Core\Ast\ParseException	Core.Neutral	Qualimetrix\Core\Path\AbsoluteP
 Qualimetrix\Core\FileTarget\FileTargetFailure	Core.FileTarget	Qualimetrix\Core\Environment\EnvironmentFailureInterface	Core.Environment	contract
 Qualimetrix\Core\FileTarget\PrivateGroup\ProcessOwner	Core.FileTarget	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Core\FileTarget\Publication\FileReplacement	Core.FileTarget	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
-Qualimetrix\Core\FileTarget\Publication\HeldLock	Core.FileTarget	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
+Qualimetrix\Core\FileTarget\Publication\LockFile	Core.FileTarget	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Core\FileTarget\Publication\ReplacementDestination	Core.FileTarget	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Core\FileTarget\Publication\StagedReplacement	Core.FileTarget	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Core\FileTarget\Publication\TargetClaim	Core.FileTarget	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract

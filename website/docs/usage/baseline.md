@@ -182,6 +182,10 @@ lock failures, a baseline changed during a write, and an unreadable baseline are
 environment exit 3; unrelated runtime defects exit 5. A refusal before analysis
 starts publishes no profile.
 
+A baseline writer waits only when another writer holds the lock. If the
+operating system rejects the lock for another reason, the command returns
+exit code 3 immediately. Check that the filesystem supports file locking.
+
 Generate, update and writing cleanup prepare a private sibling before analysis.
 The parent must permit creation and replacement even when the final file exists.
 They publish complete bytes atomically after identity and content-hash checks;

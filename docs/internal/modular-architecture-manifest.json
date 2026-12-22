@@ -21467,7 +21467,7 @@
         },
         {
           "owner": "Core.FileTarget",
-          "source_fqcn": "Qualimetrix\\Core\\FileTarget\\Publication\\HeldLock"
+          "source_fqcn": "Qualimetrix\\Core\\FileTarget\\Publication\\LockFile"
         },
         {
           "owner": "Core.FileTarget",
@@ -31388,6 +31388,13 @@
     },
     "Qualimetrix\\Core\\FileTarget\\SiblingIdentity": {
       "path": "src/Core/FileTarget/SiblingIdentity.php",
+      "kind": "class",
+      "owner": "Core.FileTarget",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Core\\FileTarget\\Publication\\LockFile": {
+      "path": "src/Core/FileTarget/Publication/LockFile.php",
       "kind": "class",
       "owner": "Core.FileTarget",
       "visibility": "internal",

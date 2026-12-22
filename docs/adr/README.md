@@ -215,6 +215,7 @@ What follows from the decision: trade-offs, constraints, and implications.
 - [0163 — Observing assignment evaluation](0163-observing-assignment-evaluation.md) — correlate the measured walk with one execution of the rules.
 - [0164 — Accepted assignment schedule](0164-accepted-assignment-schedule.md) — bind the observed execution to the surviving collection attempt.
 - [0165 — Detach observations after publication](0165-detached-observation.md) — verify graph and assignment replay before releasing the accepted preparation.
+- [0166 — Permanent lock ownership](0166-permanent-lock-ownership.md) — preserve the judged inode across attempts and recheck ownership before use.
 
 ## Superseded history
 

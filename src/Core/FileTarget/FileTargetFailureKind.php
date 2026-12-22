@@ -14,6 +14,8 @@ enum FileTargetFailureKind
     case LinkLoop;
     case OwnerUnknown;
     case Unopenable;
+    case LockBusy;
+    case LockFailed;
     case NoHardLinks;
     case ExposedStream;
     case IdentityChanged;
