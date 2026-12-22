@@ -9,6 +9,7 @@ use Qualimetrix\Analysis\Configuration\ConfigSchema;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ConfigurationDiagnostic;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ConfiguredValueWriters;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedDocument;
+use Qualimetrix\Analysis\Configuration\Document\Resolved\ObservationFingerprint;
 use Qualimetrix\Core\FileTarget\FileIdentity;
 use Qualimetrix\Core\FileTarget\NativeCall;
 use Qualimetrix\Core\Path\AbsolutePath;
@@ -41,6 +42,14 @@ final readonly class ConfigurationDocument
     public function resolved(): ResolvedDocument
     {
         return $this->resolved;
+    }
+
+    /** SHA-256 of the resolved analysis inputs, or null for an unsupported node or value. */
+    public function observationFingerprint(): ?string
+    {
+        return ObservationFingerprint::of($this->resolved, [
+            ConfigSchema::FORMAT, ConfigSchema::PARALLEL, 'cache', ConfigSchema::FAIL_ON, ConfigSchema::MEMORY_LIMIT,
+        ]);
     }
 
     /** @return list<ConfigurationDiagnostic> */

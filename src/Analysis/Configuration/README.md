@@ -64,6 +64,7 @@ Configuration/
 │   └── ConfigurationDocument.php
 ├── Document/
 │   ├── Resolved/
+│   │   ├── ObservationFingerprint.php
 │   │   ├── ResolvedBareName.php
 │   │   ├── ResolvedList.php
 │   │   ├── ResolvedMap.php
@@ -140,6 +141,16 @@ context. Both document composition and name binding consume these facts; authore
 facts depend on neither operation.
 
 ## Resolution model
+
+`ConfigurationDocument::observationFingerprint()` returns a SHA-256 digest of
+the ordered resolved roots except `format`, `parallel`, `cache`, `fail_on` and
+`memory_limit`. New roots participate by default. It includes node shapes,
+typed values, write histories, opaque contributions, authored paths, source
+and importer names, CLI expressions and relative writer precedence. Line
+numbers and gaps between contributing layers do not participate. Unsupported
+nodes, unsupported values and raw arrays nested beyond 512 levels return
+`null`. Only the digest leaves Configuration. Invocation identity, discovery,
+runtime selection and options outside the document are bound separately.
 
 `ConfigurationPipelineInterface` runs ordered stages over a
 `ConfigurationResolutionRequest`, then produces `ConfigurationDocument`.
