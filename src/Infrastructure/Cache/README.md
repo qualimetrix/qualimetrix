@@ -18,19 +18,35 @@ Cache/
 ├── CacheConfigurationResolver.php
 ├── CacheConfigurationStore.php
 ├── CacheDirectoryContents.php
-├── CacheDirectoryEligibility.php
 ├── CacheFactory.php
 ├── CacheInterface.php
 ├── CacheKeyGenerator.php
 ├── CacheLayout.php
-├── CacheLocationJudgement.php
-├── CacheRootUntrusted.php
 ├── CacheSection.php
-├── CacheSource.php
 ├── CacheSweep.php
 ├── CacheWriteException.php
-├── DefaultCacheDirectory.php
 ├── FileCache.php
+├── Root/
+│   ├── CacheDirectoryEligibility.php
+│   ├── CacheLocationJudgement.php
+│   ├── CacheRootUntrusted.php
+│   ├── CacheSource.php
+│   └── DefaultCacheDirectory.php
+├── Snapshot/
+│   └── Root/
+│       ├── BarrierMode.php
+│       ├── ControlAccess.php
+│       ├── ControlFile.php
+│       ├── ControlSet.php
+│       ├── DirectoryAuthority.php
+│       ├── DirectoryInventory.php
+│       ├── RootBootstrap.php
+│       ├── RootDirectory.php
+│       ├── RootFailure.php
+│       ├── RootLifetime.php
+│       ├── RootRefusal.php
+│       ├── RootState.php
+│       └── SnapshotRoot.php
 ├── SweepPolicy.php
 └── SweepStepOutcome.php
 ```
@@ -72,6 +88,35 @@ are not additional cache-root trust checks.
 location, retaining its provenance and deciding access trust. Configuration,
 opening, sweeping and clearing consume that same root judgement; they do not
 repeat its policy.
+
+## Snapshot root ownership
+
+`SnapshotRoot` is an internal, single-use operation. The AST factory and
+commands do not initialize it. Supply the verified physical working
+directory and a separate, existing cache parent. Native effective-uid
+support and local POSIX locking are required. Only the creator of the
+private `qmx-history-v1` directory can provision its empty `writers`
+and `catalog` locks and publish `state`. An incomplete directory can
+belong to a live creator. Retry later; if it persists, preserve the
+directory and select another local cache parent with working locks.
+
+`initialize()` returns the verified state after releasing both locks.
+`enterWriter()` and `enterExclusive()` require a complete, active root
+and retain ownership until release. Use `assertActive()` before protected
+operations and `release()` in `finally`. `cancel()` records a request;
+it never releases a writer's barrier in the middle of protected work.
+After winning `mkdir`, finish the bounded handoff before reporting
+cooperative cancellation. A thrown interruption can leave partial controls.
+`completed()` reports verification, `cleanupFailed()` reports release errors.
+Successful explicit release stays silent after cancellation. If release
+fails, a pending cancellation takes precedence over the cleanup error.
+
+Control validation checks physical ownership, mode, link count, device
+and inode, then verifies generation and ordered inode bindings. Paired
+bounded directory scans can detect inconsistent listings; PHP cannot
+distinguish two identical silent short reads from complete enumeration.
+No recovery, freeze transition, data records or destructive actions are
+enabled. See [ADR 0167](../../../docs/adr/0167-snapshot-root-handoff.md).
 
 ## Entry producer
 
@@ -158,6 +203,10 @@ clear lifecycle folds both through one path and preserves retained-file refusals
 Clear affects all projects sharing this user's root; an invalid default is not cleared.
 
 ## Definition of Done
+
+- A complete snapshot root reopens under the same ordered pair of locks.
+  Preserve partial, unsafe and frozen controls without repair. Recheck
+  cancellation, fork, interrupted creation and reverse-order release.
 
 - Cold, warm and poisoned cache runs produce source-derived findings.
 - Keys reflect source bytes and parsing environment, excluding paths.

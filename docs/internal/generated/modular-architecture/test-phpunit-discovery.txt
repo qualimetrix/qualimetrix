@@ -13609,6 +13609,49 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\PhpFileParserTest::itReusesTheInjectedParserAndLeavesItsTokensAvailable
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\PhpFileParserTest::itThrowsExceptionForInvalidSyntax
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\PhpFileParserTest::itThrowsExceptionWhenParserReturnsNull
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itAllowsOneAstDetachBetweenParentScansAfterElection
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itDefersReentrantReleaseDuringAcquisition"barrier"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itDefersReentrantReleaseDuringAcquisition"metadata"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itDoesNotPublishAfterLosingTheMkdirElection
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itFencesInheritedOwnershipAndKeepsBothLocksThroughCancellation"exclusive"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itFencesInheritedOwnershipAndKeepsBothLocksThroughCancellation"writer"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itFinishesElectedBootstrapAndRetainsCancellationAcrossUnlockFailure
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itKeepsTheOriginalBarrierUntilCatalogCloseEvenOnReentry"exclusive: catalog"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itKeepsTheOriginalBarrierUntilCatalogCloseEvenOnReentry"exclusive: release"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itKeepsTheOriginalBarrierUntilCatalogCloseEvenOnReentry"exclusive: writers"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itKeepsTheOriginalBarrierUntilCatalogCloseEvenOnReentry"writer: catalog"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itKeepsTheOriginalBarrierUntilCatalogCloseEvenOnReentry"writer: release"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itKeepsTheOriginalBarrierUntilCatalogCloseEvenOnReentry"writer: writers"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itNeverRepairsBootstrapAfterUnsupportedLocking"barrier"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itNeverRepairsBootstrapAfterUnsupportedLocking"metadata"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itOnlyReopensCompleteControlsAfterKillingTheCreator"barrier release"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itOnlyReopensCompleteControlsAfterKillingTheCreator"catalog release"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itOnlyReopensCompleteControlsAfterKillingTheCreator"create catalog"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itOnlyReopensCompleteControlsAfterKillingTheCreator"create state"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itOnlyReopensCompleteControlsAfterKillingTheCreator"create writers"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itOnlyReopensCompleteControlsAfterKillingTheCreator"discard catalog"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itOnlyReopensCompleteControlsAfterKillingTheCreator"discard state"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itOnlyReopensCompleteControlsAfterKillingTheCreator"discard writers"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itOnlyReopensCompleteControlsAfterKillingTheCreator"election"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itOnlyReopensCompleteControlsAfterKillingTheCreator"handoff"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itOnlyReopensCompleteControlsAfterKillingTheCreator"link catalog"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itOnlyReopensCompleteControlsAfterKillingTheCreator"link state"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itOnlyReopensCompleteControlsAfterKillingTheCreator"link writers"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itPreservesHeldCancellationWhenCatalogUnlockFails"exclusive"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itPreservesHeldCancellationWhenCatalogUnlockFails"writer"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRejectsAnotherInitializerWhileTheWinnerIsStillInMkdir
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRejectsShortReadsAndStateReplacementDuringClose
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\SnapshotRootTest::itDoesNotRecreateAnEstablishedControl#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\SnapshotRootTest::itDoesNotRecreateAnEstablishedControl#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\SnapshotRootTest::itDoesNotRecreateAnEstablishedControl#2
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\SnapshotRootTest::itLatchesCancellationUntilTheOwnerUnwinds#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\SnapshotRootTest::itLatchesCancellationUntilTheOwnerUnwinds#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\SnapshotRootTest::itLimitsInitialPublicationToControlNames
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\SnapshotRootTest::itNeverAdoptsAnIncompleteDirectory
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\SnapshotRootTest::itOpensTheSameVerifiedRootWithoutReplacingControlsOrClearingThemWithAst
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\SnapshotRootTest::itRechecksStateBindingsAndRejectsFrozenStorage
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\SnapshotRootTest::itRefusesCancellationAndInvalidWaitsBeforeCreatingAnything
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\SnapshotRootTest::itRejectsExposedAndAliasedControlsAndStrayNames
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\AstEntryCodecTest::itAllowsEveryNodeAndCommentClassObservedInStoredAstEntries
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\AstEntryCodecTest::itPreservesAstPrecisionAndRestoresTheProcessSetting
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\AstEntryCodecTest::itPreservesPhysicalDocCommentsThroughDecodingAndNameResolution
@@ -13682,6 +13725,57 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\FileCacheTest::itSweepsAndClearsTheTemporaryNamesCreatedByPublication
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\FileCacheTest::itTreatsDirectoryMetacharactersAsLiteralNamesWhenSweepingAndClearing
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\FileCacheTest::itWritesOnlyVersionedAstEntriesAndTouchesHits
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootDirectoryTest::itBoundsBothPassesAndRetriesOnlyUnrelatedParentChanges
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootDirectoryTest::itCannotPlaceTheCacheInsideTheProjectThroughACaseAlias
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootDirectoryTest::itChecksPermissionsAndCancellationBeforeElection
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootDirectoryTest::itCountsHiddenAndNumericNamesAndReturnsByteOrder
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootDirectoryTest::itDoesNotAdoptTheDirectoryThatAppearsAtTheElection
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootDirectoryTest::itDoesNotInventoryTheAncestorsOfTheCacheParent
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootDirectoryTest::itElectsOnlyTheCreatorAndBindsBothDirectories
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootDirectoryTest::itRechecksNativeOwnerTypeDeviceAndElectionResult
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootDirectoryTest::itRejectsAliasesLegacyNamesAndManagedAncestorsAtComponentBoundaries
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootDirectoryTest::itRejectsUnknownLocationsAndAChangedWorkingDirectory
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itCreatesFreshActiveGenerationsAndPreservesSignedExtremes
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itPreservesFrozenStateAndPositionalBindings
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBindingsOnCreationAndDecode"same directory and catalog"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBindingsOnCreationAndDecode"same directory and writers"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBindingsOnCreationAndDecode"same writers and catalog"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBindingsOnCreationAndDecode"zero catalog"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBindingsOnCreationAndDecode"zero directory"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBindingsOnCreationAndDecode"zero writers"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"CRLF"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"duplicate field"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"empty"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"extra LF"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"generation changed"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"generation: "
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"generation: 0123456789ABCDEF0123456789ABCDEF"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"generation: 1111111111111111111111111111111"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"generation: 111111111111111111111111111111111"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"generation: gggggggggggggggggggggggggggggggg"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"invalid decimal #0"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"invalid decimal #1"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"invalid decimal #10"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"invalid decimal #11"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"invalid decimal #2"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"invalid decimal #3"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"invalid decimal #4"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"invalid decimal #5"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"invalid decimal #6"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"invalid decimal #7"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"invalid decimal #8"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"invalid decimal #9"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"missing digest"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"missing terminal LF"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"oversized"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"reordered header"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"roles swapped"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"trailing NUL"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"truncated digest"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"unknown variant"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"unknown version"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"uppercase digest"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"variant changed"
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ColdDeclarationAdmissionTest::itChargesEachOriginalAliasBeforeResolvingShortRelations#0
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ColdDeclarationAdmissionTest::itChargesEachOriginalAliasBeforeResolvingShortRelations#1
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ColdDeclarationAdmissionTest::itChargesEachOriginalAliasBeforeResolvingShortRelations#2

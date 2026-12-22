@@ -148,7 +148,7 @@ rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Run/Contract/Config
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/FileTarget/FileIdentity.php	Qualimetrix\Core\FileTarget\FileIdentity	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/FileTarget/FileTargetFailure.php	Qualimetrix\Core\FileTarget\FileTargetFailure	warning	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/FileTarget/FileTargetFailureKind.php	Qualimetrix\Core\FileTarget\FileTargetFailureKind	warning	1
-rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/FileTarget/NativeCall.php	Qualimetrix\Core\FileTarget\NativeCall	warning	1
+rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/FileTarget/NativeCall.php	Qualimetrix\Core\FileTarget\NativeCall	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/FileTarget/Resolution/ResolvedTarget.php	Qualimetrix\Core\FileTarget\Resolution\ResolvedTarget	warning	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/Path/AbsolutePath.php	Qualimetrix\Core\Path\AbsolutePath	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/Path/RelativePath.php	Qualimetrix\Core\Path\RelativePath	error	1

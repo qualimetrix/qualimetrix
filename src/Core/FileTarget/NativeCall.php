@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Core\FileTarget;
 
 /**
- * @qmx-threshold coupling.class-rank 5.361631 -- Installation proof and publication share warning capture. Lock name verification adds a transitive path without another process-wide warning handler.
+ * @qmx-threshold coupling.class-rank 5.739097 -- Installation proof, publication and snapshot controls share one process-wide warning capture mechanism.
  */
 final class NativeCall
 {

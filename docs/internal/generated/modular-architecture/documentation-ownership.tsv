@@ -158,6 +158,7 @@ docs/adr/0163-observing-assignment-evaluation.md	Analysis.Policy.Architecture	"M
 docs/adr/0164-accepted-assignment-schedule.md	Analysis.Run	"Move or update atomically with the named subject owner."
 docs/adr/0165-detached-observation.md	Analysis.Snapshot	"Move or update atomically with the named subject owner."
 docs/adr/0166-permanent-lock-ownership.md	Core.FileTarget	"Move or update atomically with the named subject owner."
+docs/adr/0167-snapshot-root-handoff.md	Infrastructure.Cache	"Move or update atomically with the named subject owner."
 docs/adr/README.md	Architecture.Governance	"Repository-wide governance documentation; review with the manifest and generated topology."
 docs/internal/CLI_CONVENTIONS.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."
 docs/internal/COMPETITOR_COMPARISON.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."

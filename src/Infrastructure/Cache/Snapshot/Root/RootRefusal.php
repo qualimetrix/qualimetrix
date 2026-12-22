@@ -1,0 +1,18 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Infrastructure\Cache\Snapshot\Root;
+
+enum RootRefusal: string
+{
+    case Absent = 'Snapshot storage has not been initialized.';
+    case Incomplete = 'Snapshot initialization may still be in progress. Retry later. If this persists, preserve the directory and choose a different local cache directory with working file locks.';
+    case Busy = 'Snapshot storage is busy. Retry later.';
+    case Frozen = 'Snapshot storage is frozen.';
+    case Unsafe = 'Snapshot storage failed its ownership or identity checks.';
+    case Invalid = 'Snapshot controls are inconsistent or damaged.';
+    case Unavailable = 'Cannot access snapshot storage. Use a local cache directory with working file locks.';
+    case Limit = 'Snapshot storage inspection exceeded its limits.';
+    case Cancelled = 'Snapshot operation cancelled.';
+}

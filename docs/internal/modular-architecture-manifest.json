@@ -20554,6 +20554,28 @@
         {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Source\\SourceStat"
+        },
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\ControlFile"
+        },
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\DirectoryAuthority"
+        },
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\DirectoryInventory"
+        },
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\RootDirectory"
+        },
+        {
+          "owner": "Infrastructure.Cache",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\ControlAccess",
+          "carrier_fqcn": "Qualimetrix\\Core\\FileTarget\\Resolution\\ResolvedTarget"
         }
       ]
     },
@@ -20618,6 +20640,10 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\ClaimedTargets"
+        },
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\SnapshotRoot"
         }
       ]
     },
@@ -20654,6 +20680,10 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Hook\\HookEntryAccess"
+        },
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\SnapshotRoot"
         }
       ]
     },
@@ -20722,6 +20752,22 @@
         {
           "owner": "Infrastructure.Composer",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\Observation\\InstallFile"
+        },
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\ControlFile"
+        },
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\DirectoryAuthority"
+        },
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\DirectoryInventory"
+        },
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\RootDirectory"
         }
       ]
     },
@@ -20812,6 +20858,10 @@
         {
           "owner": "Analysis.Policy.Baseline",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Baseline\\DocumentAccess\\BaselineDocumentWriter"
+        },
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\ControlAccess"
         }
       ]
     },
@@ -21020,6 +21070,10 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Hook\\HookEntryAccess"
+        },
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\ControlAccess"
         }
       ]
     },
@@ -21052,6 +21106,10 @@
         {
           "owner": "Infrastructure.Cache",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\CacheLayout"
+        },
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\ControlAccess"
         }
       ]
     },
@@ -21088,6 +21146,10 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\ClaimedTargets"
+        },
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\ControlAccess"
         }
       ]
     },
@@ -21104,6 +21166,10 @@
         {
           "owner": "Infrastructure.Cache",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\CacheSweep"
+        },
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\ControlSet"
         }
       ]
     },
@@ -21672,6 +21738,18 @@
         {
           "owner": "Infrastructure.Composer",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\AutoloadMappings"
+        },
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\DirectoryAuthority"
+        },
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\RootDirectory"
+        },
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\SnapshotRoot"
         }
       ]
     },
@@ -31329,8 +31407,13 @@
       "path": "src/Core/FileTarget/Publication/StagedReplacement.php",
       "kind": "class",
       "owner": "Core.FileTarget",
-      "visibility": "internal",
-      "consumers": []
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\ControlAccess"
+        }
+      ]
     },
     "Qualimetrix\\Infrastructure\\Console\\Exhaustion\\OutOfMemoryHint": {
       "path": "src/Infrastructure/Console/Exhaustion/OutOfMemoryHint.php",
@@ -32725,6 +32808,97 @@
       "path": "src/Infrastructure/Composer/Observation/MetadataPresence.php",
       "kind": "enum",
       "owner": "Infrastructure.Composer",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\BarrierMode": {
+      "path": "src/Infrastructure/Cache/Snapshot/Root/BarrierMode.php",
+      "kind": "enum",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\ControlAccess": {
+      "path": "src/Infrastructure/Cache/Snapshot/Root/ControlAccess.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\ControlFile": {
+      "path": "src/Infrastructure/Cache/Snapshot/Root/ControlFile.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\ControlSet": {
+      "path": "src/Infrastructure/Cache/Snapshot/Root/ControlSet.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\DirectoryAuthority": {
+      "path": "src/Infrastructure/Cache/Snapshot/Root/DirectoryAuthority.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\DirectoryInventory": {
+      "path": "src/Infrastructure/Cache/Snapshot/Root/DirectoryInventory.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\RootBootstrap": {
+      "path": "src/Infrastructure/Cache/Snapshot/Root/RootBootstrap.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\RootDirectory": {
+      "path": "src/Infrastructure/Cache/Snapshot/Root/RootDirectory.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\RootFailure": {
+      "path": "src/Infrastructure/Cache/Snapshot/Root/RootFailure.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\RootLifetime": {
+      "path": "src/Infrastructure/Cache/Snapshot/Root/RootLifetime.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\RootRefusal": {
+      "path": "src/Infrastructure/Cache/Snapshot/Root/RootRefusal.php",
+      "kind": "enum",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\RootState": {
+      "path": "src/Infrastructure/Cache/Snapshot/Root/RootState.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\SnapshotRoot": {
+      "path": "src/Infrastructure/Cache/Snapshot/Root/SnapshotRoot.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
       "visibility": "internal",
       "consumers": []
     }
