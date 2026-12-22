@@ -9,8 +9,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignment;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentMatch;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignments;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentShadowVerdict;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\AnalysedDeclarations;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerMatch;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use Qualimetrix\Core\Symbol\SymbolPath;
@@ -18,23 +17,19 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 /** Projects prepared layer state into the facts carried by a debug assignment. */
 final readonly class LayerAssignmentProjection
 {
+    public function __construct(private ViewSet $views, private ClassSet $classes) {}
+
     /**
-     * @param list<SymbolPath> $analysedClasses
-     *
      * @qmx-ignore code-smell.boolean-argument -- policyDisabled records the resolved producer selection for the entire subject.
      */
-    public static function inspect(
-        ViewSet $views,
-        ClassContextFactory $contexts,
-        array $analysedClasses,
-        SymbolPath $subject,
-        bool $policyDisabled,
-    ): LayerAssignments {
+    public function inspect(SymbolPath $subject, bool $policyDisabled): LayerAssignments
+    {
+        $contexts = $this->classes->contextFactory;
         $spelling = $contexts->knownTypes()->observedSpellingOf(self::fqnFor($subject));
-        $edgeEndOnly = $spelling !== null && !AnalysedDeclarations::of($analysedClasses)->contains($spelling);
+        $edgeEndOnly = $spelling !== null && !$contexts->analysed->contains($spelling);
         $observed = $spelling === null ? $subject : SymbolPath::fromClassFqn($spelling);
         $byView = [];
-        foreach ($views->all() as $view) {
+        foreach ($this->views->all() as $view) {
             $registry = $view->registry();
             $established = $registry->establishedMatches($observed);
             $byView[$view->name()] = new LayerAssignment(

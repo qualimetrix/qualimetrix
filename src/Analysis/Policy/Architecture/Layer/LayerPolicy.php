@@ -49,6 +49,12 @@ final readonly class LayerPolicy
         $this->entries = $entries;
     }
 
+    /** @return list<AllowListEntry> */
+    public function entries(): array
+    {
+        return $this->entries;
+    }
+
     /**
      * Returns true if a dependency from `$from` to `$to` is permitted.
      *
@@ -200,15 +206,17 @@ final readonly class LayerPolicy
      */
     private static function renderTargetDescriptor(string $original, AllowTarget $target): string
     {
-        if ($target->relations === null) {
+        $relations = self::relationNames($target);
+        if ($relations === null) {
             return $original;
         }
 
-        $values = implode(', ', array_map(
-            static fn(DependencyType $type): string => $type->value,
-            $target->relations,
-        ));
+        return \sprintf('%s (relations: %s)', $original, implode(', ', $relations));
+    }
 
-        return \sprintf('%s (relations: %s)', $original, $values);
+    /** @return list<string>|null Null preserves the absence of a relation filter. */
+    public static function relationNames(AllowTarget $target): ?array
+    {
+        return $target->relations === null ? null : array_map(static fn(DependencyType $type): string => $type->value, $target->relations);
     }
 }

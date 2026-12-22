@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext;
 
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Core\Symbol\PhpBuiltinClassHierarchy;
 
 /** Derives PHP's implicit Stringable relation from declaration facts. */
@@ -20,6 +21,7 @@ final class ImplicitStringability
     public function __construct(
         private readonly DeclarationRelations $relations,
         private readonly Ancestry $ancestry,
+        private readonly ?AssignmentWork $work = null,
     ) {}
 
     public function applyToDeclarations(): void
@@ -33,6 +35,7 @@ final class ImplicitStringability
     {
         $status = $this->status($fqn, []);
         if ($status === null) {
+            $this->work?->reserve(1);
             $this->doubts[$fqn] = true;
 
             return;
@@ -60,6 +63,7 @@ final class ImplicitStringability
     /** @param array<string, true> $visiting */
     private function status(string $fqn, array $visiting): ?bool
     {
+        $this->work?->reserve(1);
         $initial = $this->initialStatus($fqn, $visiting);
         if ($initial['resolved']) {
             return $initial['status'];
@@ -67,13 +71,10 @@ final class ImplicitStringability
         $facts = $initial['facts'];
         \assert($facts !== null);
 
+        $this->work?->reserve(\count($visiting) + 1);
         $visiting[$fqn] = true;
         $unknown = $facts->aliasesTraitMethodAsToString;
-        foreach ([
-            ...$this->relations->traitsOf($fqn),
-            ...($this->relations->extendsOf($fqn) ?? []),
-            ...$this->relations->implementsOf($fqn),
-        ] as $related) {
+        foreach ($this->relations->stringableSources($fqn, $this->work) as $related) {
             $status = $this->status($related, $visiting);
             if ($status === true) {
                 return $this->statuses[$fqn] = true;
@@ -94,6 +95,7 @@ final class ImplicitStringability
         if ($fqn === 'Stringable') {
             return ['resolved' => true, 'status' => true, 'facts' => null];
         }
+        $this->work?->bytes(\strlen($fqn));
         $builtinInterfaces = PhpBuiltinClassHierarchy::interfacesOf($fqn);
         if ($builtinInterfaces !== null) {
             return [

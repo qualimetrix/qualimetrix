@@ -6,6 +6,9 @@ namespace Qualimetrix\Analysis\Run\Observation;
 
 use InvalidArgumentException;
 use LogicException;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\SpellingBindingInterface;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleExecutionIdentity;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
@@ -34,19 +37,27 @@ final class ObservedPreparation
         throw new LogicException('A preparation observation belongs to one live invocation.');
     }
 
-    public function __construct(private readonly DeclarationAttemptsInterface $declarations, private readonly int $pathLimit)
-    {
+    /** @param array{maxEntries: int, maxBytes: int}|null $graphLimits */
+    public function __construct(
+        private readonly DeclarationAttemptsInterface $declarations,
+        private readonly int $pathLimit,
+        private readonly ?ExternalClassSpellingInterface $spelling = null,
+        public readonly ?array $graphLimits = null,
+    ) {
         if ($pathLimit < 1) {
             throw new InvalidArgumentException('Assignment observation requires a positive path limit.');
         }
     }
 
-    public function begin(): bool
+    public function begin(?DependencyGraphBuilderInterface $builder = null): bool
     {
         if ($this->started) {
             throw new LogicException('Observed preparation is single-use.');
         }
         $this->started = true;
+        if ($this->spelling !== null && (!$builder instanceof SpellingBindingInterface || !$builder->usesSpelling($this->spelling))) {
+            return false;
+        }
 
         return $this->declarations->begin();
     }
@@ -145,7 +156,7 @@ final class ObservedPreparation
         $this->binding = null;
     }
 
-    private function current(): ?LayerPolicyPreparationInterface
+    public function current(): ?LayerPolicyPreparationInterface
     {
         $policy = $this->policy?->get();
 

@@ -31,7 +31,7 @@ Run/
 │   ├── Discovery/              # ProjectFiles and opt-in ProjectTree metadata contracts
 │   ├── DirectiveAudit/         # directive-audit entry point and report
 │   ├── Movement/               # MovementRequest, MovementOutcome, SourceChange, SourceSide, BaseSourceInterface, ComparisonInstallInterface
-│   ├── Observation/            # DeclarationAttemptsInterface
+│   ├── Observation/            # observed analysis, declaration attempts, request, transfer, evidence and roster
 │   ├── Pipeline/               # main analysis entry point and measured/final results
 │   └── FileSetInspectionParticipantInterface.php
 ├── Collection/                 # per-file processing, DeclarationTraversal, MatchedSourceVersion and private SourceReader;
@@ -39,7 +39,7 @@ Run/
 │                               # CollectionPhaseFold and CollectionObservation validate results
 ├── Source/                     # SourceStat, SourceStream and GeneratedHeader
 ├── Configuration/              # run resolution, PathsSection, PathsNormalizer,
-│                               # ProjectScopePaths, ProjectScopeDefaults,
+│                               # ProjectScopePaths, ProjectScopeDefaults, UniverseAdmission,
 │                               # ManifestScopeEvidence for captured Composer interpretation,
 │                               # InstalledConfigurationSources for which file sources
 │                               # Composer installed, and one project scope measurement
@@ -55,8 +55,12 @@ Run/
 │   ├── CollectionDemandResolver.php
 │   ├── RunMeasurement.php
 │   └── CompletedMeasurements.php
+├── DependencyGraph/            # standalone graph analysis for graph export
 ├── Observation/
-│   └── ObservedPreparation.php # invocation-local policy and declaration ownership
+│   ├── Admission/              # ObservationBudget, one allowance per independent pass
+│   ├── SelectionScope.php      # discovery admission and handoff recheck
+│   ├── ObservedPreparation.php # invocation-local policy and declaration ownership
+│   └── Roster/                 # selection, coverage and declaration reconciliation
 ├── Preparation/                # discovery, collection retries and the shared measured rule context
 │   ├── CollectionAttempts.php
 │   ├── CollectionEvidence.php
@@ -64,11 +68,14 @@ Run/
 │   ├── DiscoveryResult.php
 │   ├── PreparedObservations.php
 │   ├── PreparedSelection.php
+│   ├── CollectionTerminals.php
 │   ├── SelectionReconciliation.php
 │   ├── RunPreparation.php
 │   └── PreparedRun.php
 ├── Pipeline/                   # report and audit entry points over one prepared run
-│   └── AnalysisPipeline.php
+│   ├── AnalysisPipeline.php
+│   ├── RunTransfer.php         # synchronous single-use access to the accepted preparation
+│   └── RunPublication.php      # common late findings, logging and result assembly
 ├── InlineDirectiveRun.php     # authored Inline preparation, usage and ordered verdicts
 └── RuleProducerPreparation.php # capability-specific producer gating and reset
 ```
@@ -186,15 +193,25 @@ from the coverage denominator.
 generated — before the generated-file filter reads any of them; a command asks
 it to refuse writing over a source file.
 
-Inside Run, `ObservedProjectFilesInterface::discoverObserved()` returns an
+Inside Run, `ObservedProjectFilesInterface::discoverBounded()` returns an
 `ObservedSelection` pairing those live files with `SelectionEvidence` from
-the same invocation. `SelectionCapture` records walk names before the keys
+the same invocation, or just the ordinary `DiscoveredProjectFiles` if the
+journal fills. `discoverObserved()` remains the unbounded entry point for
+direct probes without an `ObservationRequest`. `SelectionCapture` records walk names before the keys
 are discarded, both deduplication decisions for each `SelectedCandidate`
 and the generated filter outcome. `SelectionChecks` checks physical routes
 after filtering. Retain only the evidence after consuming the live files:
 the pair still owns movement replay. Its paths and samples are private.
+Bounded observation declines both scope reconstructions under `open_basedir`.
+The initial refusal selects ordinary discovery once; a later refusal drops
+the proof. A failed physical recheck cannot establish that a path is not a link.
 A null `problem` means these observations agree; parser bytes, configuration
 and later filesystem changes require separate checks (ADR 0159).
+
+`DeclarationSites` charges each declaration, dependency source and measured
+site before constructing its canonical key. The allowance includes both
+escaping passes, namespace prefix, qualified name, class key, declaration
+and ranked declaration. `MetricSubject` already stores its canonical string.
 
 One `ProjectWalk` and `EntryInspector` own entry inspection and listing. Eligible
 files, generated exclusions, named authored exclusions, skips, scope facts and
@@ -639,15 +656,64 @@ have complete byte evidence. Any retry, missing proof or inspection failure
 prevents certification. Discovery stability and external inputs are separate
 checks. These private paths and bindings must stay out of reports. See ADR 0158.
 
-`SelectionReconciliation` requests observed discovery only from a capable
-provider. `ProjectScopeCoverage::matches()` replays path resolution with
-the captured manifest before discovery and at handoff. `SelectionChecks`
+`Preparation\SelectionReconciliation` joins the walk and collection results.
+`Observation\SelectionScope` requests observed discovery only from a
+capable provider. `ProjectScopeCoverage::matches()` replays path resolution
+with the captured manifest before discovery and at handoff. For inferred paths
+both checks compare the ordered lexical names against the reconstruction's
+reachable targets under the run's development policy. An empty default list
+selects the working root. Authored paths replace these defaults. `ProjectScopePaths`
+compares one target at a time without repeating filesystem admission. `SelectionChecks`
 rechecks the physical routes. `PreparedSelection` retains `SelectionFacts`
 and replaces admitted candidates with indices into the same collection
 only on complete agreement. `GeneratedFilePolicy::accepts()` judges the
 parser header and both Git sides. Keep the final scope measurement returned
 by the same preparation alongside the raw selector decisions. The agreement
 does not establish freshness or permit reuse on its own (ADR 0160).
+
+### Observation admission
+
+Each `ObservationRequest` supplies an entry limit E and a variable byte
+limit B. Run uses up to six independent E/B allowances on the first attempt:
+
+1. Before discovery, `UniverseAdmission` charges the existing universe,
+   mappings, issues, reasons and paths, then bounds reconstruction, including
+   target expansion, physical resolutions and both comparison projections.
+   Each inferred path reserves the joined spelling, split and resolved
+   segments and output spellings before lexical normalization.
+   Refusal selects a single ordinary walk.
+2. One discovery allowance covers roots, walk names, skips, both candidate
+   passes, classifications, physical samples, rechecks and compact winner
+   indexes and link bits. Charge each skipped entry using its absolute input
+   and published name. Include intermediate paths for both skip projections
+   and candidate republication. Before the first physical check, admit both
+   visits to the recorded addresses, including alias parents and empty roots.
+   On overflow the recorder drops its arrays immediately.
+   Ordinary candidate selection and generated filtering finish once.
+3. Before any collection observation, reserve for all eligible files, including
+   coordinator and worker routes, 16-byte correlations, 64-byte digests and
+   reconciliation indexes. A retry can repeat up to E/B of work. The initial
+   reservation still covers survivors plus retained removals because each
+   rejected attempt releases its survivor rows before the next collection.
+   Loss of discovery or collection admission disables source observations;
+   measurement, graph construction, retries and publication continue.
+4. At handoff a fresh allowance covers the second universe comparison. On
+   refusal drop the optional evidence without rebuilding the analysis.
+5. `Pipeline\RunTransfer::take()` checks the published measurement against
+   the prepared judgement and admits the measured scope, including the
+   derived path list and merged PSR-4 map. The original maps bound the latter.
+6. Roster validation charges the shared judgement, installed configuration
+   sources, removed namespace names including ancestors, selection, coverage
+   and physical declaration join. `Preparation\CollectionTerminals` checks
+   the collection side without depending on the publication consumer.
+
+The graph spelling journal and assignment schedule have separate allowances.
+These are conservative work and retention limits, not PHP heap limits.
+Physical route reservations use `PHP_MAXPATHLEN`. The per-candidate charge
+includes seven path buffers across discovery and publication. A wider
+platform limit can exhaust the same budget on a smaller tree, even when
+all paths are short. A failed transfer returns null from `take()` while the
+caller keeps the ordinary result and still closes the generation.
 
 `Preparation/RunPreparation` owns discovery, trait-failure recollection, graph
 preparation and the first rule execution over one measured context. Its
@@ -666,7 +732,7 @@ The configured layers remain available for the next attempt.
 states with its captured input roster. `CollectionResult` carries the accepted
 graph build through preparation. Only an observed run with a verified roster
 and a capable builder retains its original inputs in `PreparedObservations::graphInput`.
-Only `prepareObserved` can additionally provide `assignment`: a current
+`prepareObserved` and `prepareForTransfer` can additionally provide `assignment`: a current
 process-local binding key, producer preparation decision, actual early query
 and class paths in evaluation order. Null means unavailable. Disabled producers
 and a prepared empty view set both have null paths; `prepared` distinguishes
@@ -699,4 +765,23 @@ writes, isolate graph capture cost and measure the complete path including
 serialization, persistence and peak memory on spelling-heavy inputs.
 `Pipeline/AnalysisPipeline`
 selects normal publication or directive audit over the shared preparation.
+`ObservedAnalysisInterface::analyzeObserved` runs the same demand selection and
+`RunPublication` as ordinary analysis. Null declines before discovery. After
+publication the caller takes evidence at most once and closes the transfer
+in a finally block, even when evidence is unavailable. `ObservedPreparation`
+alone releases the generation it still owns. Direct `prepareObserved` callers
+retain their original retirement semantics. `RosterCapture` checks terminal
+coverage and retains failures in coverage order as `[path, kind]` string
+pairs so numeric directory names keep their spelling. It joins exact graph
+declarations to measured sites in both directions. `RosterCapture::forTransfer()`
+pairs those sites with the live
+graph only while `RunEvidence::isCurrent()` confirms the accepted binding.
+`RunEvidence::graphLookups()` passes the ordered spelling questions and
+answers to installation sealing without exposing graph internals to the assembler.
+The transfer also requires the identical published scope judgement.
+Compact selection winners keep a link bit per discovery index.
+The observed pipeline passes its spelling journal limits into the initial
+graph build. Overflow drops that journal and continues ordinary resolution.
+The direct collection probe keeps its reconciliation diagnostic; optional
+capture does not add it to the check log.
 These are concrete internal operations, not new lifecycle ports.

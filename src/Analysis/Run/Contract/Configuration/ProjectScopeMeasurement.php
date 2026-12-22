@@ -13,7 +13,11 @@ use Qualimetrix\Analysis\Finding\SuppressionBinding\ValueScopeJudgement;
 use Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles;
 use Qualimetrix\Core\Path\AbsolutePath;
 
-/** Current selection and verdict over one captured source universe. */
+/**
+ * Current selection and verdict over one captured source universe.
+ *
+ * @qmx-threshold coupling.cbo 21 -- Final publication and capture share the measured paths, reasons and judgement. The extra reader keeps the original verdict attached to its universe.
+ */
 final readonly class ProjectScopeMeasurement
 {
     private ?ValueScopeJudgement $valueScopeJudgement;
@@ -55,6 +59,11 @@ final readonly class ProjectScopeMeasurement
         return $this->judgement ?? throw new LogicException('Project scope has not been measured against discovered files');
     }
 
+    public function hasConsistentInstalledSources(): bool
+    {
+        return $this->installedConfigurationSources === $this->judgement()->installedConfigurationSources();
+    }
+
     public function valueScopeJudgement(): ValueScopeJudgement
     {
         return $this->valueScopeJudgement ?? throw new LogicException('Value scope requires measured project scope');
@@ -64,6 +73,16 @@ final readonly class ProjectScopeMeasurement
     public function reasons(): array
     {
         return array_values([...$this->universe->reasons, ...$this->measuredReasons]);
+    }
+
+    /** @return iterable<ProjectScopeReason> Both sets without allocating a combined list. */
+    public function reasonEntries(): iterable
+    {
+        foreach ([$this->universe->reasons, $this->measuredReasons] as $reasons) {
+            foreach ($reasons as $reason) {
+                yield $reason;
+            }
+        }
     }
 
     public function withDiscoveredFiles(DiscoveredProjectFiles $files): self

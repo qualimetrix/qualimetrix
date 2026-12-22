@@ -386,6 +386,77 @@ Factory with runtime configuration awareness.
 
 ## Composer declaration observations
 
+`Console/Snapshot/SnapshotAnalysis` opens an optional installation session
+after manifest reset and before configuration resolution. Close the invocation
+even on preflight failure. `RunSetup/Observation/ObservedConfiguration` checks the same
+input, reset, configured run and effective namespace suppression. It admits
+CLI spellings in order before retaining each one. It computes the literal
+namespace flag using the ordinary projection's decoded CLI selectors
+when the invocation requests projection confirmation.
+Git reports are excluded. `CaptureInvocation`
+returns a standalone refusal before analysis or a final result paired with
+an observation or refusal. Only the standalone case allows a caller to run
+ordinary analysis after closing the session. The integration test exercises
+that fallback; production `check` has no observation adapter enabled.
+
+`ComposerManifestReader` must have completed a project read before the map
+searches for roots. A cached absence counts. `InstallSession::matchesProject()`
+compares the measured object to the active reader's canonical snapshot by
+identity, without opening the manifest again. Locator probes, isolated reads
+and previous invocations cannot supply it.
+
+`Composer/Observation` records install metadata, placement and exact answers.
+`MetadataPresence` distinguishes locator hits, missing files and reads.
+`MetadataPath` compares presence, length and digest across ordinary, isolated
+and hash-only observations of the same path. A locator hit still requires a
+read or sentinel. A missing file differs from an empty file. Contradictions
+prevent reuse while allowing historical observation. The index and first
+digest share the evidence allowance; the distinct metadata allowance charges
+only increases in the maximum length at each path. Future reuse must still
+check an absence that had no subsequent probe.
+Sealing checks installed package metadata and the generated classmap at
+each resolved vendor directory even when no placement question was asked.
+Exact-case lookup may enumerate every ancestor directory on a cold path.
+`InstallObservation` declines to attach when `open_basedir` is set.
+Access to the project alone does not establish access to its ancestors.
+If PHP tightens the restriction later, extra placement and sentinel checks
+decline silently and passive probes cannot establish reusable evidence.
+Ordinary Composer diagnostics still belong to the live reader.
+Each enumerated name, each root prefix tested during cold placement and
+each parent constructed to prove absence consumes installation allowance.
+This includes intermediate PSR-4 suffixes, physical path segments and
+sentinel names constructed before checking for prior observations.
+Extra reads use isolated lookup state and separate diagnostics. A missing
+answer prevents capture; incomplete physical proof prevents reuse. Metadata
+checks cannot detect every concurrent filesystem replacement. Hash-only
+checks stream in 64 KiB chunks. The distinct metadata byte allowance applies
+whether the ordinary reader needed the file or sealing requested it. Only
+additional parser inputs use the per-file parser cap and memory headroom.
+If PHP warns when interpreting `memory_limit`, the additional read refuses
+without repeating the startup warning. Known input limits take precedence.
+`InstallSession::limitExceeded()` retains the reason across seal and abort.
+`ManifestAdmission` bounds additional projections before the project decoder
+builds accepted mappings and issue lists. It separately charges the combined
+PSR-4 map, including when a root's decoded sections were already cached.
+`ClassmapExpansion` uses the current reader's inputs for each section.
+It preserves unmatched paths and refuses additional glob expansion.
+Additional declaration reads use a separate parser so the shared reader
+does not retain tokens from an observation after the read ends.
+Cold declaration search folds the request once and charges each named
+candidate it compares, including the conditional search after a miss.
+Relationship extraction charges the written spelling before resolution
+as well as the resolved spelling, even when repeated aliases collapse.
+
+The Composer root groups the manifest, root selection and autoload map used
+by both ordinary and isolated placement. Classmap and PSR-4 precedence depend
+on the same ordered project roots and vendor resolution. Keep those readers
+together. `GeneratedClassmap`, `ClassmapEntries` and `ClassmapPath` share
+the placement inputs and ordered first-readable-path rule. The visitor charges
+each array item, including unusable keys, before accumulating entries.
+Declaration parsing and observation have separate state and lifetimes in
+`Declaration/` and `Observation/`. Declaration reads use the standard name
+visitor without indexing calls to functions, which cannot affect class facts.
+
 `DeclaredSupertypeReader::declarationAttempts()` lends a single-use
 `DeclarationAttempts` controller for the current reader. Only the reader can
 record actual reads through its private `DeclarationObservation` slot.
@@ -408,15 +479,18 @@ Finish once or discard on abort. A changed map anchor, any intervening Movement
 comparison, conflicting answers or bytes, reentry, exceptions and overflow
 invalidate the interval. `DeclarationAttempts::finish()` returns null for an invalid or
 absent interval. An interval started during Movement is invalid from the outset.
-Only the event count is bounded. Keep observations private and inactive until
-invocation ownership, resource limits and physical input verification
-are established. An interval cannot establish freshness on its own.
+The standalone journal limits event count. Installation sessions also charge
+variable evidence and additional work as described in the
+[Snapshot limits](../Analysis/Snapshot/README.md#detached-observation).
+An interval cannot establish freshness on its own.
 
 After the last ordinary consumer, `referenceSource()` lends a `ReferenceDeclarations`
 source for the current interval. It reuses the first consistent answer to each
-exact request, including misses. A cold request goes through the ordinary reader.
-Its directory cache can hide later additions, so retire this anchor after the
-reference calculation and verify placement independently for freshness.
+exact request, including misses. A standalone journal sends a cold request
+through the ordinary reader. An installation session uses an isolated map
+that inherits existing answers and keeps new lookups out of live caches.
+Cached directory listings can hide later additions, so retire this anchor
+after the reference calculation and verify placement independently for freshness.
 
 `referenceDemands` records configuration answers and exact names in request
 order. `events` records ordinary questions and reads, including cold reads made

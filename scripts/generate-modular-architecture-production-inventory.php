@@ -2530,6 +2530,7 @@ function documentationDisposition(string $path): array
         'docs/adr/0162-assignment-evaluation-order.md' => 'Analysis.Policy.Architecture',
         'docs/adr/0163-observing-assignment-evaluation.md' => 'Analysis.Policy.Architecture',
         'docs/adr/0164-accepted-assignment-schedule.md' => 'Analysis.Run',
+        'docs/adr/0165-detached-observation.md' => 'Analysis.Snapshot',
         'src/Analysis/README.md' => 'Analysis.Run',
         'src/Analysis/Configuration/README.md' => 'Analysis.Configuration',
         'src/Analysis/ProjectManifest/README.md' => 'Analysis.ProjectManifest',

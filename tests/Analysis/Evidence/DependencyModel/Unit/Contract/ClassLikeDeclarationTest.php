@@ -31,6 +31,8 @@ final class ClassLikeDeclarationTest extends TestCase
         $rewritten = $fact->withLogicalClass(new LogicalClassPath(SymbolPath::fromClassFqn('App\\Http\\Handler')));
 
         self::assertSame($exact, $rewritten->declaration);
+        self::assertSame($exact->logical, $fact->logical->symbolPath);
+        self::assertNotSame($exact->logical, $rewritten->logical->symbolPath);
         self::assertSame('App\\Http\\Handler', $rewritten->logical->symbolPath->toString());
         self::assertSame(ClassType::Trait_, $rewritten->type);
         self::assertTrue($rewritten->declaresToString);

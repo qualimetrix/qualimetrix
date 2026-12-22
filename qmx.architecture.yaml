@@ -72,6 +72,8 @@ architecture:
         - 'Qualimetrix\Analysis\Configuration\Document\NamedEntryReading'
         - 'Qualimetrix\Analysis\Configuration\Document\PendingName'
         - 'Qualimetrix\Analysis\Configuration\Document\ReadingContext'
+        - 'Qualimetrix\Analysis\Configuration\Document\Resolved\FingerprintStream'
+        - 'Qualimetrix\Analysis\Configuration\Document\Resolved\ObservationFingerprint'
         - 'Qualimetrix\Analysis\Configuration\Document\Resolved\ResolvedBareName'
         - 'Qualimetrix\Analysis\Configuration\Document\Resolved\ResolvedList'
         - 'Qualimetrix\Analysis\Configuration\Document\Resolved\ResolvedMap'
@@ -377,6 +379,8 @@ architecture:
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DocumentedTypeSyntaxInterface'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Contract\GraphInputEvidence'
+        - 'Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObservation'
+        - 'Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\SpellingBindingInterface'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ObservedGraphBuilderInterface'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Contract\TypeShape'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\DeclarationEvidence'
@@ -405,6 +409,9 @@ architecture:
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\LogicalGraphInventory'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\NamespaceCouplingBuilder'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\NamespaceCouplings'
+        - 'Qualimetrix\Analysis\Evidence\DependencyModel\Observation\GraphAdmission'
+        - 'Qualimetrix\Analysis\Evidence\DependencyModel\Observation\ReplayBudget'
+        - 'Qualimetrix\Analysis\Evidence\DependencyModel\Observation\SpellingReplay'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Projection\NativeGraph'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\Projection\OrdinaryGraph'
         - 'Qualimetrix\Analysis\Evidence\DependencyModel\SpellingObservation'
@@ -837,6 +844,9 @@ architecture:
         - 'Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementPreparationInterface'
         - 'Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementSelection'
         - 'Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementStatus'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentCaptureInterface'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\ExternalAnswerUnavailable'
         - 'Qualimetrix\Analysis\Policy\Architecture\Contract\ResolvedArchitecturePolicyInterface'
         - 'Qualimetrix\Analysis\Policy\Architecture\Contract\ShadowExemption'
         - 'Qualimetrix\Analysis\Policy\Architecture\Contract\UnassignedClassLayerRequirementInterface'
@@ -854,8 +864,12 @@ architecture:
         - 'Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessFinding'
         - 'Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessOptions'
         - 'Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessRule'
+        - 'Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentAnswers'
+        - 'Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentBinding'
         - 'Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentReference'
+        - 'Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentView'
         - 'Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\CriterionAlternatives'
+        - 'Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\DetachedAssignments'
         - 'Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\LayerAssignmentProjection'
         - 'Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\LayerExplanation'
         - 'Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\ViewAssignment'
@@ -879,21 +893,25 @@ architecture:
         - 'Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationOptions'
         - 'Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule'
         - 'Qualimetrix\Analysis\Policy\Architecture\Layer\CapturePattern'
-        - 'Qualimetrix\Analysis\Policy\Architecture\Layer\CapturePatternCompiler'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentLimit'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork'
         - 'Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\AnalysedDeclarations'
         - 'Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Ancestry'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\AssignmentMismatch'
         - 'Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext'
         - 'Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory'
         - 'Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ContextCoverage'
         - 'Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\DeclarationRelationIndex'
         - 'Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\DeclarationRelations'
         - 'Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ImplicitStringability'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\InstalledFacts'
         - 'Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\NameSpellingIndex'
         - 'Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet'
         - 'Qualimetrix\Analysis\Policy\Architecture\Layer\CriteriaEvaluation'
         - 'Qualimetrix\Analysis\Policy\Architecture\Layer\CriterionListValidator'
         - 'Qualimetrix\Analysis\Policy\Architecture\Layer\CriterionOutcome'
         - 'Qualimetrix\Analysis\Policy\Architecture\Layer\ExcludeSpec'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\ExpansionWork'
         - 'Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerExpansionResult'
         - 'Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerExpansionStage'
         - 'Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerInstantiator'
@@ -913,8 +931,11 @@ architecture:
         - 'Qualimetrix\Analysis\Policy\Architecture\Layer\MatchedCriterionKind'
         - 'Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipResult'
         - 'Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork'
         - 'Qualimetrix\Analysis\Policy\Architecture\Layer\NamedType'
         - 'Qualimetrix\Analysis\Policy\Architecture\Layer\PatternScope'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Layer\Pattern\CapturePatternCompiler'
+        - 'Qualimetrix\Analysis\Policy\Architecture\Layer\Pattern\PatternEvaluationFailed'
         - 'Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition'
         - 'Qualimetrix\Analysis\Policy\Architecture\Layer\UnmatchedTypeJudgement'
         - 'Qualimetrix\Analysis\Policy\Architecture\Layer\UnmatchedTypeOccurrence'
@@ -1139,6 +1160,7 @@ architecture:
         - 'Qualimetrix\Analysis\Run\Configuration\ProjectScopePaths'
         - 'Qualimetrix\Analysis\Run\Configuration\RunConfigurationResolver'
         - 'Qualimetrix\Analysis\Run\Configuration\RunPathSelection'
+        - 'Qualimetrix\Analysis\Run\Configuration\UniverseAdmission'
         - 'Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode'
         - 'Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface'
         - 'Qualimetrix\Analysis\Run\Contract\Collection\CollectionPhaseOutput'
@@ -1189,11 +1211,18 @@ architecture:
         - 'Qualimetrix\Analysis\Run\Contract\Movement\SourceChange'
         - 'Qualimetrix\Analysis\Run\Contract\Movement\SourceSide'
         - 'Qualimetrix\Analysis\Run\Contract\Observation\DeclarationAttemptsInterface'
+        - 'Qualimetrix\Analysis\Run\Contract\Observation\ObservationRequest'
+        - 'Qualimetrix\Analysis\Run\Contract\Observation\ObservedAnalysisInterface'
+        - 'Qualimetrix\Analysis\Run\Contract\Observation\RunEvidence'
+        - 'Qualimetrix\Analysis\Run\Contract\Observation\RunTransferInterface'
+        - 'Qualimetrix\Analysis\Run\Contract\Observation\SourceRoster'
         - 'Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface'
         - 'Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult'
         - 'Qualimetrix\Analysis\Run\Contract\Pipeline\MeasuredRunResult'
         - 'Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement'
         - 'Qualimetrix\Analysis\Run\Contract\Progress\ProgressReporterInterface'
+        - 'Qualimetrix\Analysis\Run\DependencyGraph\DependencyGraphAnalyzer'
+        - 'Qualimetrix\Analysis\Run\DependencyGraph\GraphCollection'
         - 'Qualimetrix\Analysis\Run\Discovery\EntryInspector'
         - 'Qualimetrix\Analysis\Run\Discovery\EntryInspectorInterface'
         - 'Qualimetrix\Analysis\Run\Discovery\EntryKind'
@@ -1245,12 +1274,21 @@ architecture:
         - 'Qualimetrix\Analysis\Run\Movement\PreviousSources'
         - 'Qualimetrix\Analysis\Run\Movement\SourceAdmission'
         - 'Qualimetrix\Analysis\Run\Movement\SourceFailures'
+        - 'Qualimetrix\Analysis\Run\Observation\Admission\ObservationBudget'
         - 'Qualimetrix\Analysis\Run\Observation\ObservedPreparation'
+        - 'Qualimetrix\Analysis\Run\Observation\Roster\CandidateDecisions'
+        - 'Qualimetrix\Analysis\Run\Observation\Roster\DeclarationSites'
+        - 'Qualimetrix\Analysis\Run\Observation\Roster\RosterCapture'
+        - 'Qualimetrix\Analysis\Run\Observation\Roster\ScopeAdmission'
+        - 'Qualimetrix\Analysis\Run\Observation\Roster\SelectionProjection'
+        - 'Qualimetrix\Analysis\Run\Observation\SelectionScope'
         - 'Qualimetrix\Analysis\Run\Pipeline\AnalysisPipeline'
-        - 'Qualimetrix\Analysis\Run\Pipeline\DependencyGraphAnalyzer'
+        - 'Qualimetrix\Analysis\Run\Pipeline\RunPublication'
+        - 'Qualimetrix\Analysis\Run\Pipeline\RunTransfer'
         - 'Qualimetrix\Analysis\Run\Preparation\CollectionAttempts'
         - 'Qualimetrix\Analysis\Run\Preparation\CollectionEvidence'
         - 'Qualimetrix\Analysis\Run\Preparation\CollectionResult'
+        - 'Qualimetrix\Analysis\Run\Preparation\CollectionTerminals'
         - 'Qualimetrix\Analysis\Run\Preparation\DiscoveryResult'
         - 'Qualimetrix\Analysis\Run\Preparation\PreparedObservations'
         - 'Qualimetrix\Analysis\Run\Preparation\PreparedRun'
@@ -1263,6 +1301,17 @@ architecture:
         - 'Qualimetrix\Analysis\Run\Source\SourceStream'
     - name: analysis-snapshot
       patterns:
+        - 'Qualimetrix\Analysis\Snapshot\Capture\ClosedInstall'
+        - 'Qualimetrix\Analysis\Snapshot\Capture\ObservationAssembler'
+        - 'Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation'
+        - 'Qualimetrix\Analysis\Snapshot\Contract\Capture\CaptureRefusal'
+        - 'Qualimetrix\Analysis\Snapshot\Contract\Capture\CaptureScope'
+        - 'Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallAnswer'
+        - 'Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallEvidence'
+        - 'Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits'
+        - 'Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallObservationInterface'
+        - 'Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallSessionInterface'
+        - 'Qualimetrix\Analysis\Snapshot\Contract\Capture\ObservationAssemblerInterface'
         - 'Qualimetrix\Analysis\Snapshot\Retention\Admission\Admission'
         - 'Qualimetrix\Analysis\Snapshot\Retention\Admission\Budget'
         - 'Qualimetrix\Analysis\Snapshot\Retention\Admission\Charge'
@@ -1432,6 +1481,9 @@ architecture:
         - 'Qualimetrix\Infrastructure\Cache\SweepStepOutcome'
     - name: infrastructure-composer
       patterns:
+        - 'Qualimetrix\Infrastructure\Composer\AutoloadMappings'
+        - 'Qualimetrix\Infrastructure\Composer\ClassmapEntries'
+        - 'Qualimetrix\Infrastructure\Composer\ClassmapExpansion'
         - 'Qualimetrix\Infrastructure\Composer\ClassmapPath'
         - 'Qualimetrix\Infrastructure\Composer\Comparison\ComparedInstall'
         - 'Qualimetrix\Infrastructure\Composer\Comparison\PreviousSupertypes'
@@ -1443,17 +1495,35 @@ architecture:
         - 'Qualimetrix\Infrastructure\Composer\Contract\ComposerRootOmission'
         - 'Qualimetrix\Infrastructure\Composer\Declaration\DeclaredClassLikeFactExtractor'
         - 'Qualimetrix\Infrastructure\Composer\Declaration\DeclaredParentReader'
+        - 'Qualimetrix\Infrastructure\Composer\Declaration\DeclaredSupertypeParser'
         - 'Qualimetrix\Infrastructure\Composer\Declaration\DeclaredSupertypeReader'
         - 'Qualimetrix\Infrastructure\Composer\Declaration\InstalledExternalClassSpelling'
         - 'Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationAttempts'
+        - 'Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationInterval'
         - 'Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationJournal'
         - 'Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationObservation'
         - 'Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationObservationUnavailable'
+        - 'Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationOrigin'
         - 'Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationRead'
+        - 'Qualimetrix\Infrastructure\Composer\Declaration\Observation\ObservedDeclarationReaderInterface'
         - 'Qualimetrix\Infrastructure\Composer\Declaration\Observation\ReferenceDeclarations'
         - 'Qualimetrix\Infrastructure\Composer\GeneratedClassmap'
         - 'Qualimetrix\Infrastructure\Composer\InstallLocator'
+        - 'Qualimetrix\Infrastructure\Composer\InstalledPackages'
         - 'Qualimetrix\Infrastructure\Composer\LocatedComposerRoots'
+        - 'Qualimetrix\Infrastructure\Composer\ManifestAdmission'
+        - 'Qualimetrix\Infrastructure\Composer\Observation\InstallBudget'
+        - 'Qualimetrix\Infrastructure\Composer\Observation\InstallFile'
+        - 'Qualimetrix\Infrastructure\Composer\Observation\InstallInputs'
+        - 'Qualimetrix\Infrastructure\Composer\Observation\InstallIssuer'
+        - 'Qualimetrix\Infrastructure\Composer\Observation\InstallObservation'
+        - 'Qualimetrix\Infrastructure\Composer\Observation\InstallProof'
+        - 'Qualimetrix\Infrastructure\Composer\Observation\InstallReference'
+        - 'Qualimetrix\Infrastructure\Composer\Observation\InstallSession'
+        - 'Qualimetrix\Infrastructure\Composer\Observation\MetadataPath'
+        - 'Qualimetrix\Infrastructure\Composer\Observation\MetadataPresence'
+        - 'Qualimetrix\Infrastructure\Composer\Observation\RequiredAnswers'
+        - 'Qualimetrix\Infrastructure\Composer\Psr4Directories'
     - name: infrastructure-console
       patterns:
         - 'Qualimetrix\Infrastructure\Console\Application\Application'
@@ -1563,6 +1633,8 @@ architecture:
         - 'Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisInputPathValidator'
         - 'Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisPreflight'
         - 'Qualimetrix\Infrastructure\Console\RunSetup\Input\PreparedAnalysisInput'
+        - 'Qualimetrix\Infrastructure\Console\RunSetup\Observation\ObservedConfiguration'
+        - 'Qualimetrix\Infrastructure\Console\RunSetup\Observation\ObservedOptions'
         - 'Qualimetrix\Infrastructure\Console\RunSetup\ProjectSourceConfigurator'
         - 'Qualimetrix\Infrastructure\Console\RunSetup\RuntimeConfigurator'
         - 'Qualimetrix\Infrastructure\Console\RunTarget\ClaimedTargets'
@@ -1584,6 +1656,9 @@ architecture:
         - 'Qualimetrix\Infrastructure\Console\RuntimePolicy\RuntimeLimits'
         - 'Qualimetrix\Infrastructure\Console\RuntimePolicy\RuntimeLimitsController'
         - 'Qualimetrix\Infrastructure\Console\RuntimePolicy\RuntimeLoggerConfigurator'
+        - 'Qualimetrix\Infrastructure\Console\Snapshot\CaptureInvocation'
+        - 'Qualimetrix\Infrastructure\Console\Snapshot\ScopeBudget'
+        - 'Qualimetrix\Infrastructure\Console\Snapshot\SnapshotAnalysis'
         - 'Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorSections'
         - 'Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream'
         - 'Qualimetrix\Infrastructure\Console\Terminal\Glyphs\GlyphConsoleSection'
@@ -1624,6 +1699,7 @@ architecture:
         - 'Qualimetrix\Infrastructure\DependencyInjection\Console\Hook\HookConfigurator'
         - 'Qualimetrix\Infrastructure\DependencyInjection\Console\RuleListing\RuleListingConfigurator'
         - 'Qualimetrix\Infrastructure\DependencyInjection\Console\RunSetup\RunSetupConfigurator'
+        - 'Qualimetrix\Infrastructure\DependencyInjection\Console\RunSetup\SnapshotConfigurator'
         - 'Qualimetrix\Infrastructure\DependencyInjection\Console\RuntimePolicy\RuntimePolicyConfigurator'
         - 'Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory'
         - 'Qualimetrix\Infrastructure\DependencyInjection\Coupling\CouplingConfigurator'
@@ -2039,6 +2115,9 @@ architecture:
       - core-symbol
       - external
     analysis-snapshot:
+      - analysis-evidence-dependencymodel
+      - analysis-policy-architecture
+      - analysis-run
       - external
     core-environment:
       - external
@@ -2075,6 +2154,7 @@ architecture:
       - analysis-policy-architecture
       - analysis-projectmanifest
       - analysis-run
+      - analysis-snapshot
       - core-filetarget
       - core-neutral
       - core-path
@@ -2093,6 +2173,7 @@ architecture:
       - analysis-policy-inline
       - analysis-projectmanifest
       - analysis-run
+      - analysis-snapshot
       - core-environment
       - core-filetarget
       - core-neutral
@@ -2125,6 +2206,7 @@ architecture:
       - analysis-policy-inline
       - analysis-projectmanifest
       - analysis-run
+      - analysis-snapshot
       - core-neutral
       - core-profiler
       - core-symbol

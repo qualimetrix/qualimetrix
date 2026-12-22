@@ -34,8 +34,9 @@ final readonly class ViewBinding
         ?ExternalSupertypeSourceInterface $install,
         ?ProjectScopeJudgement $unmatchedTypeScope,
         iterable $metricClasses,
+        ClassContextFactory $contextFactory = new ClassContextFactory(),
     ): array {
-        [$classes, $views, $provisional] = $this->bind($graph, $classUniverse, $install);
+        [$classes, $views, $provisional] = $this->bind($graph, $classUniverse, $install, $contextFactory);
         if ($views->all() !== []) {
             // Even a query that emits no warning can teach ancestry about installed types.
             if ($unmatchedTypeScope !== null) {
@@ -56,13 +57,22 @@ final readonly class ViewBinding
         DependencyGraphInterface $graph,
         iterable $classUniverse,
         ?ExternalSupertypeSourceInterface $install,
+        ClassContextFactory $contextFactory = new ClassContextFactory(),
     ): array {
         // Ancestry and template observation both need the same one-shot universe.
         $analysedClasses = \is_array($classUniverse)
             ? array_values($classUniverse)
             : iterator_to_array($classUniverse, false);
 
-        $contextFactory = new ClassContextFactory();
+        $work = $contextFactory->work;
+        if ($work !== null) {
+            $work->reserve($this->configured->count(), 12);
+            foreach ($this->configured->all() as $view) {
+                // expansionInputs builds the display path even for an empty expansion.
+                $work->bytes(32);
+                $work->bytes(\strlen($view->name()), 2);
+            }
+        }
         $contextFactory->bindExternalSupertypeSource($install);
         $contextFactory->bindGraph($graph, $analysedClasses);
         $classes = new ClassSet($analysedClasses, $contextFactory);

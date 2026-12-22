@@ -14,6 +14,9 @@ use Qualimetrix\Analysis\Finding\Contract\RuleExecutionResult;
 use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Policy\Inline\Contract\DirectiveObservations;
 
+/**
+ * @qmx-threshold coupling.cbo 22 -- Publication and observed delivery expose the same result with its original ordering. The extra readers add no observation state to this contract.
+ */
 final readonly class AnalysisResult
 {
     /**

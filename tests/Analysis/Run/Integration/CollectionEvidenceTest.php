@@ -12,6 +12,8 @@ use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuild;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\SpellingBindingInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ObservedGraphBuilderInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface;
@@ -24,12 +26,17 @@ use Qualimetrix\Analysis\Run\Contract\Collection\CollectionPhaseOutput;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingFailureKind;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceSlot;
+use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement;
+use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeReason;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailureKind;
 use Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles;
+use Qualimetrix\Analysis\Run\Contract\Observation\ObservationRequest;
+use Qualimetrix\Analysis\Run\Contract\Pipeline\MeasuredRunResult;
 use Qualimetrix\Analysis\Run\Discovery\ScopeFacts;
 use Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection;
 use Qualimetrix\Analysis\Run\ExcludeBinding\UnmatchedExcludeAudit;
 use Qualimetrix\Analysis\Run\Observation\ObservedPreparation;
+use Qualimetrix\Analysis\Run\Pipeline\RunTransfer;
 use Qualimetrix\Analysis\Run\Preparation\CollectionAttempts;
 use Qualimetrix\Analysis\Run\Preparation\CollectionEvidence;
 use Qualimetrix\Analysis\Run\Preparation\DiscoveryResult;
@@ -89,6 +96,7 @@ final class CollectionEvidenceTest extends TestCase
         ], static function (ContainerBuilder $container) use ($probe, $logger, $graphs, $profiler, $exclude): void {
             $container->getDefinition(RunPreparation::class)->setArgument(1, new UnmatchedExcludeAudit($exclude));
             $container->getAlias(CollectionOrchestratorInterface::class)->setPublic(true);
+            $container->getAlias(ExternalClassSpellingInterface::class)->setPublic(true);
             $container->getDefinition(RunPreparation::class)->setArgument(8, $graphs);
             $container->getDefinition(RunPreparation::class)->setArgument(9, $profiler);
             $container->getDefinition(RunPreparation::class)->setArgument(2, $probe)->setArgument(10, $logger);
@@ -209,6 +217,112 @@ final class CollectionEvidenceTest extends TestCase
         self::assertNull($ordinary->observations?->assignment);
         $this->expectExceptionMessage('single-use');
         $this->preparation->prepareObserved($configuration, CollectionMode::Full, $observation);
+    }
+
+    #[Test]
+    #[TestWith([1, 100, false])]
+    #[TestWith([100, 10, false])]
+    #[TestWith([500, 50000, true])]
+    public function itLimitsTheTransferJournalWithoutRebuildingOrLoggingReconciliation(int $entries, int $bytes, bool $fits): void
+    {
+        file_put_contents($this->directory . '/Valid.php', '<?php class Valid extends Other implements Absent {}');
+        $reader = $this->fixture->container()->get(ExternalSupertypeSourceInterface::class);
+        $spelling = $this->fixture->container()->get(ExternalClassSpellingInterface::class);
+        self::assertInstanceOf(DeclaredSupertypeReader::class, $reader);
+        self::assertInstanceOf(ExternalClassSpellingInterface::class, $spelling);
+        $configuration = $this->fixture->prepared()->runConfiguration;
+        [$ordinary] = $this->preparation->prepare($configuration);
+        $owner = RunTransfer::controller(new ObservationRequest($reader->declarationAttempts(50), $spelling, $entries, $bytes));
+        try {
+            $pair = $this->preparation->prepareForTransfer($configuration, CollectionMode::Full, $owner);
+            self::assertNotNull($pair);
+            $observed = $pair[0];
+            self::assertSame(['ordinary', $fits ? 'observed' : 'ordinary'], $this->graphs->calls);
+            self::assertSame([false, $fits], $this->probe->observing);
+            self::assertSame($fits, $observed->observations?->collection !== null);
+            self::assertSame($fits, $observed->observations?->graphInput !== null);
+            self::assertEquals($ordinary->context->dependencyGraph, $observed->context->dependencyGraph);
+            self::assertEquals($ordinary->ruleExecution->published, $observed->ruleExecution->published);
+            self::assertNotContains('Collection evidence reconciliation completed', array_column($this->logger->records, 'message'));
+        } finally {
+            $owner->abort();
+        }
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itAdmitsTheFinalMeasurementBeforeReturningEvidence(bool $oversized): void
+    {
+        file_put_contents($this->directory . '/Valid.php', '<?php class Valid extends Other {}');
+        $container = $this->fixture->container();
+        $reader = $container->get(ExternalSupertypeSourceInterface::class);
+        $spelling = $container->get(ExternalClassSpellingInterface::class);
+        self::assertInstanceOf(DeclaredSupertypeReader::class, $reader);
+        self::assertInstanceOf(ExternalClassSpellingInterface::class, $spelling);
+        $owner = RunTransfer::controller(new ObservationRequest($reader->declarationAttempts(50), $spelling, 500, 50000));
+        $pair = $this->preparation->prepareForTransfer($this->fixture->prepared()->runConfiguration, CollectionMode::Full, $owner);
+        self::assertNotNull($pair);
+        [$prepared, $scope] = $pair;
+        self::assertNotNull($prepared->observations?->graphInput);
+        if ($oversized) {
+            $scope = new ProjectScopeMeasurement(
+                $scope->universe,
+                $scope->paths,
+                $scope->state(),
+                $scope->uncoveredRoots,
+                $scope->judgement(),
+                array_fill(0, 501, ProjectScopeReason::installedConfiguration('vendor/config.yaml')),
+                $scope->installedConfigurationSources,
+            );
+        }
+        $measured = new MeasuredRunResult($prepared->context->metrics, $prepared->coverage, null, $scope, 0.0, $prepared->subjectCoverage);
+        $weak = WeakReference::create($measured);
+        $transfer = new RunTransfer($prepared, $owner, 500, 50000, $measured);
+        unset($measured);
+        try {
+            self::assertSame(!$oversized, $transfer->take() !== null);
+            self::assertNull($weak->get());
+            self::assertNull($transfer->take());
+        } finally {
+            $transfer->close();
+        }
+        self::assertNull($owner->current());
+    }
+
+    #[Test]
+    #[TestWith([600, 2])]
+    #[TestWith([0, 35])]
+    public function itStopsBeforeRequestingSlotsWhenDiscoveryOrCollectionDoesNotFit(int $generated, int $eligible): void
+    {
+        for ($i = 0; $i < $generated; ++$i) {
+            file_put_contents($this->directory . "/G$i.php", "<?php\n// @generated\n");
+        }
+        for ($i = 0; $i < $eligible; ++$i) {
+            file_put_contents($this->directory . "/C$i.php", "<?php class C$i {}");
+        }
+        $container = $this->fixture->container();
+        $reader = $container->get(ExternalSupertypeSourceInterface::class);
+        $spelling = $container->get(ExternalClassSpellingInterface::class);
+        self::assertInstanceOf(DeclaredSupertypeReader::class, $reader);
+        self::assertInstanceOf(ExternalClassSpellingInterface::class, $spelling);
+        $configuration = $this->fixture->prepared()->runConfiguration;
+        [$ordinary] = $this->preparation->prepare($configuration);
+        $owner = RunTransfer::controller(new ObservationRequest($reader->declarationAttempts(50), $spelling, 500, 10000000));
+        try {
+            $pair = $this->preparation->prepareForTransfer($configuration, CollectionMode::Full, $owner);
+            self::assertNotNull($pair);
+            $run = $pair[0];
+            self::assertNull($run->observations);
+            self::assertSame([false, false], $this->probe->observing);
+            self::assertSame(['ordinary', 'ordinary'], $this->graphs->calls);
+            self::assertSame($eligible, $run->coverage->analyzedFilesCount());
+            self::assertSame($generated, $run->coverage->generatedExcludedFilesCount());
+            self::assertEquals($ordinary->coverage, $run->coverage);
+            self::assertEquals($ordinary->ruleExecution->published, $run->ruleExecution->published);
+        } finally {
+            $owner->abort();
+        }
     }
 
     #[Test]
@@ -592,7 +706,7 @@ final class CollectionEvidenceTest extends TestCase
     }
 }
 
-final class AttemptGraphProbe implements ObservedGraphBuilderInterface
+final class AttemptGraphProbe implements ObservedGraphBuilderInterface, SpellingBindingInterface
 {
     public ObservedGraphBuilderInterface $inner;
     public ?Closure $afterBuild = null;
@@ -612,10 +726,19 @@ final class AttemptGraphProbe implements ObservedGraphBuilderInterface
         return $this->inner->build($dependencies, $classLikeDeclarations);
     }
 
-    public function buildObserved(array $dependencies, iterable $classLikeDeclarations): DependencyGraphBuild
+    public function usesSpelling(ExternalClassSpellingInterface $source): bool
     {
+        return $this->inner instanceof SpellingBindingInterface && $this->inner->usesSpelling($source);
+    }
+
+    public function buildObserved(
+        array $dependencies,
+        iterable $classLikeDeclarations,
+        int $maxEntries = \PHP_INT_MAX,
+        int $maxBytes = \PHP_INT_MAX,
+    ): DependencyGraphBuild {
         $this->calls[] = 'observed';
-        $build = $this->inner->buildObserved($dependencies, $classLikeDeclarations);
+        $build = $this->inner->buildObserved($dependencies, $classLikeDeclarations, $maxEntries, $maxBytes);
         if ($this->afterBuild !== null) {
             ($this->afterBuild)();
         }
@@ -634,12 +757,15 @@ final class AttemptGraphProbe implements ObservedGraphBuilderInterface
 /** A mock's invocation history would retain the rejected repository. */
 final class AttemptProbe implements CollectionOrchestratorInterface
 {
+    /** @var list<bool> */
+    public array $observing = [];
     public CollectionOrchestratorInterface $inner;
     public ?Closure $before = null;
     public ?Closure $after = null;
 
     public function collect(array $files, MetricRepositoryInterface $repository, AbsolutePath $projectRoot, CollectionMode $mode = CollectionMode::Full, array $sourceVersions = [], bool $shouldObserveSources = false): CollectionPhaseOutput
     {
+        $this->observing[] = $shouldObserveSources;
         if ($this->before !== null) {
             ($this->before)(\count($files));
         }

@@ -44,5 +44,6 @@ final class RunSetupConfigurator implements ContainerConfiguratorInterface
         $container->register(AnalysisInputPathValidator::class);
         $container->register(AnalysisPreflight::class)
                     ->setAutowired(true);
+        (new SnapshotConfigurator())->configure($container);
     }
 }

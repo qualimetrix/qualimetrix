@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Composer;
 
+use PhpParser\Error as ParserError;
 use PhpParser\Node;
-use PhpParser\NodeFinder;
 use PhpParser\ParserFactory;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use Qualimetrix\Infrastructure\Composer\Observation\InstallInputs;
 use Throwable;
 
 /**
@@ -42,11 +43,13 @@ final readonly class GeneratedClassmap
     /**
      * @return array<string, string> FQCN => file
      */
-    public function read(string $projectRoot, string $vendorDirectory): array
+    public function read(string $projectRoot, string $vendorDirectory, ?InstallInputs $inputs = null): array
     {
+        $inputs?->reserve(\strlen($vendorDirectory));
         $vendorDirectory = rtrim($vendorDirectory, '/');
 
-        $statements = $this->statements($vendorDirectory . '/composer/autoload_classmap.php');
+        $inputs?->reserve(\strlen($vendorDirectory) + \strlen('/composer/autoload_classmap.php'));
+        $statements = $this->statements($vendorDirectory . '/composer/autoload_classmap.php', $inputs);
 
         if ($statements === null) {
             return [];
@@ -54,10 +57,13 @@ final readonly class GeneratedClassmap
 
         // Entries are `$vendorDir . '/…'` concatenations rather than plain
         // strings, so the two variables the file defines are substituted here.
-        return $this->entries($statements, [
+        $inputs?->reserve(\strlen($projectRoot));
+        $entries = new ClassmapEntries($this->path, [
             'vendorDir' => $vendorDirectory,
             'baseDir' => rtrim($projectRoot, '/'),
-        ]);
+        ], $inputs?->additional === true ? $inputs->proof->budget : null);
+
+        return $entries->collect($statements);
     }
 
     /**
@@ -70,28 +76,12 @@ final readonly class GeneratedClassmap
      *
      * @return array<Node\Stmt>|null
      */
-    private function statements(string $file): ?array
+    private function statements(string $file, ?InstallInputs $inputs): ?array
     {
-        $size = is_file($file) ? filesize($file) : false;
-
-        if ($size === false) {
+        if (!$this->admitted($file, $inputs)) {
             return null;
         }
-
-        if ($size > self::MAX_BYTES) {
-            $this->logger->warning(\sprintf(
-                'Skipped "%s": %d bytes exceeds the %d-byte limit a run reads. '
-                . 'Classes only this file places are treated as unplaced.',
-                $file,
-                $size,
-                self::MAX_BYTES,
-            ));
-
-            return null;
-        }
-
-        $source = @file_get_contents($file);
-
+        $source = $inputs?->metadata($file) ?? @file_get_contents($file);
         if ($source === false) {
             $this->logger->warning(\sprintf(
                 'Cannot read "%s": the file exists but could not be opened. '
@@ -102,9 +92,48 @@ final readonly class GeneratedClassmap
             return null;
         }
 
+        return $this->parse($file, $source, $inputs);
+    }
+
+    private function admitted(string $file, ?InstallInputs $inputs): bool
+    {
+        $size = is_file($file) ? filesize($file) : false;
+
+        if ($size === false) {
+            $inputs?->missing($file);
+
+            return false;
+        }
+
+        if ($size > self::MAX_BYTES) {
+            $inputs?->record('skipped', [$file, $size]);
+            $inputs?->uncertain();
+            $this->logger->warning(\sprintf(
+                'Skipped "%s": %d bytes exceeds the %d-byte limit a run reads. '
+                . 'Classes only this file places are treated as unplaced.',
+                $file,
+                $size,
+                self::MAX_BYTES,
+            ));
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /** @return array<Node\Stmt>|null */
+    private function parse(string $file, string $source, ?InstallInputs $inputs): ?array
+    {
         try {
             return (new ParserFactory())->createForHostVersion()->parse($source) ?? [];
         } catch (Throwable $error) {
+            if ($inputs?->additional === true) {
+                if ($error instanceof ParserError) {
+                    return null;
+                }
+                throw $error;
+            }
             $this->logger->warning(\sprintf(
                 'Cannot parse "%s": %s. Classes only this file places are treated as unplaced.',
                 $file,
@@ -115,37 +144,4 @@ final readonly class GeneratedClassmap
         }
     }
 
-    /**
-     * The entries the tree holds, first spelling of a class name winning.
-     *
-     * Only string keys are entries: composer writes nothing else, and a shape
-     * this cannot read is skipped rather than guessed at, exactly as an
-     * unreadable value is.
-     *
-     * @param array<Node\Stmt> $statements
-     * @param array<string, string> $variables
-     *
-     * @return array<string, string> FQCN => file
-     */
-    private function entries(array $statements, array $variables): array
-    {
-        $entries = [];
-
-        /** @var list<Node\Expr\ArrayItem> $items */
-        $items = (new NodeFinder())->findInstanceOf($statements, Node\Expr\ArrayItem::class);
-
-        foreach ($items as $item) {
-            if (!$item->key instanceof Node\Scalar\String_) {
-                continue;
-            }
-
-            $path = $this->path->resolve($item->value, $variables);
-
-            if ($path !== null && !isset($entries[$item->key->value])) {
-                $entries[$item->key->value] = $path;
-            }
-        }
-
-        return $entries;
-    }
 }

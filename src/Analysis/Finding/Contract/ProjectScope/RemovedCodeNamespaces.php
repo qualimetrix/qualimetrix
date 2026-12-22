@@ -63,6 +63,14 @@ final readonly class RemovedCodeNamespaces
         return $this->declared !== null;
     }
 
+    /** @return iterable<string> Stored names including ancestors; check isKnown() separately. */
+    public function recordedNames(): iterable
+    {
+        foreach ($this->declared ?? [] as $name => $_) {
+            yield (string) $name;
+        }
+    }
+
     /**
      * Whether removed code could have declared the namespace itself: it, or a
      * namespace beneath it, is declared. Unknown removed code could.

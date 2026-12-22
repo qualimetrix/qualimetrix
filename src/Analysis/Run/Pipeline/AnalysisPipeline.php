@@ -7,25 +7,21 @@ namespace Qualimetrix\Analysis\Run\Pipeline;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
-use Qualimetrix\Analysis\Finding\Contract\Finding;
-use Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation;
-use Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts;
-
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface;
 use Qualimetrix\Analysis\Finding\Contract\RulePublicationInterface;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveSweepScope;
-use Qualimetrix\Analysis\Policy\Inline\Contract\DirectiveObservations;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\DirectiveAudit\DirectiveAuditInterface;
 use Qualimetrix\Analysis\Run\Contract\DirectiveAudit\DirectiveAuditReport;
 use Qualimetrix\Analysis\Run\Contract\Movement\MovementRequest;
+use Qualimetrix\Analysis\Run\Contract\Observation\ObservationRequest;
+use Qualimetrix\Analysis\Run\Contract\Observation\ObservedAnalysisInterface;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult;
-use Qualimetrix\Analysis\Run\Contract\Pipeline\MeasuredRunResult;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
 use Qualimetrix\Analysis\Run\InlineDirectiveRun;
 use Qualimetrix\Analysis\Run\Measurement\CollectionDemandResolver;
-use Qualimetrix\Analysis\Run\Preparation\PreparedRun;
+use Throwable;
 
 /**
  * Main analysis pipeline orchestrator.
@@ -40,55 +36,54 @@ use Qualimetrix\Analysis\Run\Preparation\PreparedRun;
  * 7. File-set inspection
  * 8. Rule execution
  */
-final class AnalysisPipeline implements AnalysisPipelineInterface, DirectiveAuditInterface
+final class AnalysisPipeline implements AnalysisPipelineInterface, DirectiveAuditInterface, ObservedAnalysisInterface
 {
+    private readonly RunPublication $publication;
+
     public function __construct(
         private readonly \Qualimetrix\Analysis\Run\Preparation\RunPreparation $preparation,
         private readonly RuleExecutionInterface $ruleExecutor,
-        private readonly RulePublicationInterface $rulePublication,
+        RulePublicationInterface $rulePublication,
         private readonly InlineDirectiveRun $inlineDirectiveRun,
         private readonly CollectionDemandResolver $demand,
         private readonly LoggerInterface $logger = new NullLogger(),
-    ) {}
+    ) {
+        $this->publication = new RunPublication($inlineDirectiveRun, $rulePublication);
+    }
 
     public function analyze(RunConfiguration $configuration, MetricRequirement $requirement = MetricRequirement::Required, ?MovementRequest $movement = null): AnalysisResult
     {
         $startTime = hrtime(true);
         [$prepared, $measuredScope] = $this->preparation->prepare($configuration, $this->demand->mode($requirement), $movement);
-        $late = $this->latePublishedResult($prepared);
-        $duration = (hrtime(true) - $startTime) / 1e9;
-        $this->logCompletion($prepared, $duration, \count($late['findings']));
 
-        return AnalysisResult::fromRun(
-            measured: (new MeasuredRunResult(
-                repository: $prepared->context->metrics,
-                coverage: $prepared->coverage,
-                namespaceTree: $prepared->measurements->namespaceTree,
-                projectScope: $measuredScope,
-                duration: $duration,
-                subjectCoverage: $late['subjectCoverage'],
-                metricsNotCollectedReason: $prepared->measurements->metricsNotCollectedReason(),
-            ))->withSourceEvidence($prepared->sourceEvidence['versions'], $prepared->sourceEvidence['movement']),
-            directives: new DirectiveObservations(
-                suppressions: $prepared->suppressions,
-                thresholdOverrides: $prepared->thresholdOverrides,
-            ),
-            ruleExecution: $prepared->ruleExecution,
-            latePublished: $late['findings'],
-            computedMetricEvaluation: $prepared->measurements->computedMetricEvaluation,
-            population: $prepared->excludeAudit->population->merge($late['population']),
-            populationPublication: $prepared->excludeAudit->publication,
-        );
+        return $this->publication->finish($prepared, $measuredScope, $startTime, $this->logger);
     }
 
-    private function logCompletion(PreparedRun $prepared, float $duration, int $lateCount): void
+    /**
+     * The owner survives publication because the caller still needs to compare
+     * the accepted binding. If publication throws there is no caller to close it.
+     *
+     * @return array{AnalysisResult, RunTransfer}|null
+     */
+    public function analyzeObserved(RunConfiguration $configuration, MetricRequirement $requirement, ObservationRequest $request): ?array
     {
-        $this->logger->info('Analysis complete', [
-            'total_duration' => \sprintf('%.2fs', $duration),
-            'violations' => \count($prepared->ruleExecution->published) + $lateCount,
-            'files_analyzed' => $prepared->coverage->analyzedFilesCount(),
-            'files_skipped' => $prepared->coverage->skippedFilesCount(),
-        ]);
+        $startTime = hrtime(true);
+        $owner = RunTransfer::controller($request);
+        $pair = $this->preparation->prepareForTransfer($configuration, $this->demand->mode($requirement), $owner);
+        if ($pair === null) {
+            return null;
+        }
+
+        try {
+            [$prepared, $measuredScope] = $pair;
+            $result = $this->publication->finish($prepared, $measuredScope, $startTime, $this->logger);
+
+            return [$result, new RunTransfer($prepared, $owner, $request->maxEntries, $request->maxBytes, $result->measured)];
+        } catch (Throwable $failure) {
+            $owner->abort();
+
+            throw $failure;
+        }
     }
 
     /**
@@ -131,57 +126,6 @@ final class AnalysisPipeline implements AnalysisPipelineInterface, DirectiveAudi
             sweep: $sweep,
             projectScope: $measuredScope,
         );
-    }
-
-    /**
-     * What {@see AnalysisResult::$findings} carries: `$ruleExecution`'s published
-     * findings plus the directive-usage audit below, which is not part of rule
-     * execution proper and therefore not part of `$ruleExecution` itself.
-     *
-     * The directive-usage half of the inline-directive report can only be
-     * answered once every rule has produced its findings — a suppression is
-     * stale exactly when nothing it covers was reported. The channel identity
-     * and the wording stay with the owning capability; Run only decides when
-     * to ask.
-     *
-     * **The audit is asked about `produced`, not `published`, and the two
-     * differ by exactly the wrong thing.** `published` has already lost the
-     * per-rule `suppress_namespaces` / `suppress_namespace_channels` /
-     * `suppress_paths` ledger and the per-finding channel selection — decisions
-     * about what a *report* shows. Judging an annotation by them means a
-     * suppression covering a finding the ledger would have dropped anyway is
-     * reported as silencing nothing: a statement about configuration dressed
-     * up as a statement about the author's annotation.
-     *
-     * The direction is one-way by construction: `SuppressionFilter::suppressesAny()`
-     * is an existential over the finding list, so widening the list can only
-     * turn "matched nothing" into "matched something" — the audit can lose a
-     * stale report here, never gain one.
-     *
-     * **What is asked and what is reported are still two questions.** The
-     * verdict is reached over `produced`; whether the verdict is *published*
-     * obeys the same channel selection as every other finding, asked through
-     * {@see RulePublicationInterface::publishable()}. Being assembled after
-     * `execute()` used to mean being assembled past that filter, which made
-     * `--disable-rule annotation.unused-directive` inert and let an
-     * `--only-rule` naming a sibling channel publish this one.
-     *
-     * @return array{findings: list<Finding>, population: JudgedPopulation, subjectCoverage: SubjectCoverageFacts}
-     */
-    private function latePublishedResult(PreparedRun $prepared): array
-    {
-        $ruleExecution = $prepared->ruleExecution;
-        $inline = $this->inlineDirectiveRun->usageResult(
-            $ruleExecution->produced,
-            $ruleExecution->levelActivity,
-            $prepared->subjectCoverage,
-            $prepared->excludeAudit->publication,
-        );
-        return [
-            'findings' => $this->rulePublication->publishable([...$inline['findings'], ...$prepared->excludeAudit->findings]),
-            'population' => $inline['population'],
-            'subjectCoverage' => $inline['subjectCoverage'],
-        ];
     }
 
 }

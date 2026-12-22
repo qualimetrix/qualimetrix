@@ -176,6 +176,9 @@ Console/
 │   │   ├── AnalysisInputPathValidator.php
 │   │   ├── AnalysisPreflight.php
 │   │   └── PreparedAnalysisInput.php
+│   ├── Observation/
+│   │   ├── ObservedConfiguration.php
+│   │   └── ObservedOptions.php
 │   ├── ProjectSourceConfigurator.php
 │   └── RuntimeConfigurator.php
 ├── RunTarget/
@@ -199,6 +202,10 @@ Console/
 │   ├── RuntimeLimits.php
 │   ├── RuntimeLimitsController.php
 │   └── RuntimeLoggerConfigurator.php
+├── Snapshot/
+│   ├── CaptureInvocation.php
+│   ├── ScopeBudget.php
+│   └── SnapshotAnalysis.php
 └── Terminal/
     ├── Diagnostics/
     │   ├── ErrorSections.php
@@ -277,6 +284,33 @@ limits, logger, progress and profiler effects after that commit; those effects
 are fallible and do not roll committed stores back. `CacheRunLifecycle` resets
 cache state and reports discarded entries once across both session and loader
 completion. The committed ComputedMetrics catalog intentionally has no reset.
+
+The optional `SnapshotAnalysis` adapter observes one configured run. At bind,
+`ObservedConfiguration` requests a bounded document fingerprint, then
+`ObservedOptions` uses an independent allowance for repeated CLI suppression
+spellings in order. Only an observed `CheckCommand` requests confirmation
+for its configured run. After successful projection preflight,
+`FindingProjectionOptionsResolver` passes the input, both lists used for
+decoding, the first literal namespace spelling identified before
+deduplication and Git scope presence to that invocation's callback. A missing,
+duplicate or foreign confirmation, a change in spelling, order or multiplicity,
+or a Git scope refuses capture before analysis. Duplicate compiled selectors
+are released before baseline preflight. Direct `AnalysisPreflight`
+does not request confirmation. When it needs to decode a namespace, it
+reserves space for intermediate representations from the remaining CLI
+allowance first. Only ordinary preflight reports invalid input.
+Identity checks reuse the combined literal namespace flag and compare it
+with the effective run. A missing digest or exhausted
+CLI allowance yields `Observation` before checking installation limits.
+A different configuration or Git report yields `Configuration`. This
+includes a mismatch between the manifest passed to namespace binding by
+`ProjectSourceConfigurator` and the one measured by the resolved run.
+`CaptureInvocation` then requires the issuer to recognize that exact object
+before requesting attempts. A foreign object yields `Binding`. Run owns
+measured scope admission. `ScopeBudget` charges the digest and each exclusion
+before constructing its display string. The
+[session lifecycle](../README.md#composer-declaration-observations) permits
+ordinary fallback only after a standalone refusal before analysis.
 
 `CheckScope` binds projection selectors and preflights the baseline before
 claiming targets. Its `ProjectScopePresenter` reads the pipeline's final measured

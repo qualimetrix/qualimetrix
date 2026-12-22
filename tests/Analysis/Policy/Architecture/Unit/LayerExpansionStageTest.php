@@ -6,12 +6,16 @@ namespace Qualimetrix\Tests\Analysis\Policy\Architecture\Unit;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentLimit;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\ExpansionWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerExpansionResult;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerExpansionStage;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion\LayerInstantiator;
@@ -24,6 +28,7 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGraphBuilder;
 
 #[CoversClass(LayerExpansionStage::class)]
+#[CoversClass(ExpansionWork::class)]
 #[CoversClass(LayerExpansionResult::class)]
 #[CoversClass(ConfigurationRefusal::class)]
 #[CoversClass(TupleExtractor::class)]
@@ -41,6 +46,54 @@ final class LayerExpansionStageTest extends TestCase
     private function expandDefault(array $entries, ClassSet $classes, int $limit): LayerExpansionResult
     {
         return $this->stage->expand(['default' => ['entries' => $entries, 'path' => 'architecture.layers']], $classes, $limit)['default'];
+    }
+
+    #[Test]
+    #[TestWith(['collision', 'collides with static layer "sales"'])]
+    #[TestWith(['missing', 'incomplete binding tuple {m=sales}'])]
+    #[TestWith(['invalid', 'invalid concrete layer name "_sales"'])]
+    public function itOnlyFormatsExpansionDiagnosticsForOrdinaryBindings(string $case, string $message): void
+    {
+        $entries = match ($case) {
+            'collision' => [new LayerDefinition('sales', new MembershipSpec(['Other']))],
+            default => [],
+        };
+        $entries[] = $case === 'missing'
+            ? new TemplateLayerDefinition('{m}-{n}', new MembershipSpec(['App\{m}\**', 'Other\{n}\**'], mode: MatchMode::Any))
+            : new TemplateLayerDefinition('{m}', new MembershipSpec(['App\{m}\**']));
+        $paths = [SymbolPath::fromClassFqn($case === 'invalid' ? 'App\_sales\X' : 'App\sales\X')];
+        try {
+            $this->expandDefault($entries, new ClassSet($paths, new ClassContextFactory()), 2);
+            self::fail('Expected the ordinary expansion diagnostic.');
+        } catch (ConfigurationRefusal $error) {
+            self::assertStringContainsString($message, $error->getMessage());
+        }
+        $classes = new ClassSet($paths, new ClassContextFactory(new AssignmentWork(10000, 30000)));
+        try {
+            $this->expandDefault($entries, $classes, 2);
+            self::fail('Expected the additional binding to decline.');
+        } catch (AssignmentLimit $error) {
+            self::assertSame('', $error->getMessage());
+            self::assertNull($error->getPrevious());
+        }
+    }
+
+    #[Test]
+    public function itPrepaysOneValidationMessageForTheExpandedNameOnly(): void
+    {
+        $pattern = 'App\{m}\{n}\**';
+        $name = 'module-{m}-{n}';
+        $template = new TemplateLayerDefinition($name, new MembershipSpec([$pattern]));
+        $tuple = ['m' => 'sales', 'n' => 'api'];
+        $nameBound = \strlen($name) + 2 * 5;
+        $patternBound = \strlen($pattern) + 2 * 5;
+        // Raw criterion, tuple key, then substitution and compilation of name and pattern.
+        $cost = 13 * \strlen($pattern) + 32 + 2 * ((1 + 5 + 2) + (1 + 3 + 2))
+            + 13 * ($nameBound + $patternBound) + 2 * 32
+            + $nameBound + 256;
+        (new ExpansionWork(new AssignmentWork(100, $cost)))->tuple($template, $tuple);
+        $this->expectException(AssignmentLimit::class);
+        (new ExpansionWork(new AssignmentWork(100, $cost - 1)))->tuple($template, $tuple);
     }
 
     #[Test]

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Discovery;
 
+use Closure;
 use Qualimetrix\Analysis\Run\Contract\Discovery\SkippedEntry;
 use Qualimetrix\Analysis\Run\ExcludeBinding\ExcludeSelectorLedger;
 use Qualimetrix\Core\Path\AbsolutePath;
@@ -34,20 +35,15 @@ final class WalkedEntryOutcome
 
     private ?AbsolutePath $unlistableOutsideRoot = null;
 
-    /** @var array<int|string, EntryKind>|null */
-    private ?array $skipKinds = null;
+    /** @param (Closure(string, EntryKind, string): void)|null $onSkip */
+    public function __construct(private readonly ExcludeSelectorLedger $ledger, private readonly ?Closure $onSkip = null) {}
 
-    public function __construct(private readonly ExcludeSelectorLedger $ledger) {}
-
-    public function observeSkips(): void
+    /** @return iterable<string> Walk order without projecting a second unbounded list. */
+    public function candidateNames(): iterable
     {
-        $this->skipKinds = [];
-    }
-
-    /** @return array{list<string>, array<int|string, EntryKind>} */
-    public function decisions(): array
-    {
-        return [array_keys($this->candidates), $this->skipKinds ?? []];
+        foreach ($this->candidates as $name => $_) {
+            yield $name;
+        }
     }
 
     public function namedExcluded(RelativePath $relative): void
@@ -146,10 +142,12 @@ final class WalkedEntryOutcome
 
     private function skip(RelativePath $relative, SkippedEntry $skip, EntryKind $kind): void
     {
-        if ($this->skipKinds !== null) {
-            $this->skipKinds[$relative->value()] ??= $kind;
+        if (!isset($this->skipped[$relative->value()])) {
+            if ($this->onSkip !== null) {
+                ($this->onSkip)($relative->value(), $kind, $skip->path->value());
+            }
+            $this->skipped[$relative->value()] = $skip;
         }
-        $this->skipped[$relative->value()] ??= $skip;
     }
 
     private function isPhp(AbsolutePath $path): bool

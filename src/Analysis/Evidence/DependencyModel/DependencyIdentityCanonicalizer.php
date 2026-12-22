@@ -9,9 +9,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
 use Qualimetrix\Core\Symbol\ClassNameSpelling;
-use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\MixedSpelling;
-use Qualimetrix\Core\Symbol\SymbolPath;
 
 /** Folds PHP class identities while preserving exact declaration paths. */
 final readonly class DependencyIdentityCanonicalizer
@@ -24,30 +22,28 @@ final readonly class DependencyIdentityCanonicalizer
      */
     public function canonicalize(array $dependencies, array $declarations): CanonicalGraphInput
     {
+        [$canonicalByFold, $mixed] = $this->spellings($dependencies, $declarations);
+
+        return CanonicalGraphInput::project($dependencies, $declarations, $mixed, $canonicalByFold);
+    }
+
+    /**
+     * Resolve names independently of endpoint rewriting and self-edge filtering.
+     *
+     * @param list<Dependency> $dependencies
+     * @param list<ClassLikeDeclaration> $declarations
+     *
+     * @return array{array<string, string>, list<MixedSpelling>}
+     */
+    public function spellings(array $dependencies, array $declarations): array
+    {
         $declaredSpellings = $this->declaredSpellings($declarations);
         [$canonicalByFold, $mixed] = $this->canonicalDeclarations($declaredSpellings);
         [$canonicalByFold, $mixed] = $this->canonicalExternalClasses($dependencies, $canonicalByFold, $mixed);
 
-        $canonicalDeclarations = array_map(
-            static function (ClassLikeDeclaration $declaration) use ($canonicalByFold): ClassLikeDeclaration {
-                $spelling = $declaration->logical->symbolPath->toString();
-                $canonical = $canonicalByFold[ClassNameSpelling::fold($spelling)];
-
-                return $spelling === $canonical
-                    ? $declaration
-                    : $declaration->withLogicalClass(new LogicalClassPath(SymbolPath::fromClassFqn($canonical)));
-            },
-            $declarations,
-        );
-
         usort($mixed, static fn(MixedSpelling $left, MixedSpelling $right): int => [$left->kind, $left->canonical] <=> [$right->kind, $right->canonical]);
 
-        return new CanonicalGraphInput(
-            $this->canonicalDependencies($dependencies, $canonicalByFold, $declarations),
-            $canonicalDeclarations,
-            $mixed,
-            $canonicalByFold,
-        );
+        return [$canonicalByFold, $mixed];
     }
 
     /**
@@ -153,60 +149,5 @@ final readonly class DependencyIdentityCanonicalizer
         }
 
         return null;
-    }
-
-    /**
-     * @param list<Dependency> $dependencies
-     * @param array<string, string> $canonicalByFold
-     * @param list<ClassLikeDeclaration> $declarations
-     *
-     * @return list<Dependency>
-     */
-    private function canonicalDependencies(array $dependencies, array $canonicalByFold, array $declarations): array
-    {
-        $namedClasses = $this->namedClassIndex($declarations);
-        $canonicalDependencies = [];
-        foreach ($dependencies as $dependency) {
-            $sourceSpelling = $dependency->sourceLogical()->toString();
-            $targetSpelling = $dependency->targetLogical()->toString();
-            $source = $canonicalByFold[ClassNameSpelling::fold($sourceSpelling)];
-            $target = $canonicalByFold[ClassNameSpelling::fold($targetSpelling)];
-            if ($source === $target && !$this->isNamedClassSelfExtends($dependency, $namedClasses)) {
-                continue;
-            }
-            $canonicalDependencies[] = $sourceSpelling === $source && $targetSpelling === $target
-                ? $dependency
-                : $dependency->withLogicalEndpoints(
-                    new LogicalClassPath(SymbolPath::fromClassFqn($source)),
-                    new LogicalClassPath(SymbolPath::fromClassFqn($target)),
-                );
-        }
-
-        return $canonicalDependencies;
-    }
-
-    /**
-     * @param list<ClassLikeDeclaration> $declarations
-     *
-     * @return array<string, true>
-     */
-    private function namedClassIndex(array $declarations): array
-    {
-        $namedClasses = [];
-        foreach ($declarations as $declaration) {
-            if ($declaration->type === \Qualimetrix\Core\Symbol\ClassType::Class_) {
-                $namedClasses[$declaration->declaration->toCanonical()] = true;
-            }
-        }
-
-        return $namedClasses;
-    }
-
-    /** @param array<string, true> $namedClasses */
-    private function isNamedClassSelfExtends(Dependency $dependency, array $namedClasses): bool
-    {
-        return $dependency->type === DependencyType::Extends
-            && !$dependency->interfaceExtends && !$dependency->describesNestedAnonymousClass
-            && isset($namedClasses[$dependency->source->toCanonical()]);
     }
 }

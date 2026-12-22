@@ -33,25 +33,12 @@ final class RunPathSelection
         return [self::writtenPathList($document->workingDirectory(), $writtenPaths), PathsAuthorship::Authored];
     }
 
-    /**
-     * When no layer wrote `paths`: the roots composer discovery found, or the
-     * working directory when it found none.
-     *
-     * @param list<string> $discovered
-     *
-     * @return non-empty-list<string>
-     */
-    private static function defaultPaths(array $discovered): array
-    {
-        return $discovered !== [] ? $discovered : ['.'];
-    }
-
     /** @return list<AbsolutePath> */
     private static function defaultPathList(ConfigurationDocument $document, AutoloadDevPolicy $autoloadDev): array
     {
         $root = $document->workingDirectory();
         try {
-            return PathsNormalizer::normalize($root, self::defaultPaths(self::discoveredPaths($document, $autoloadDev)));
+            return PathsNormalizer::normalize($root, ProjectScopePaths::defaultPaths(self::discoveredPaths($document, $autoloadDev)));
         } catch (InvalidArgumentException $error) {
             throw ConfigurationRefusal::aboutInput(
                 ConfigurationOrigin::of(ConfigurationSource::ComposerJson, $root->value() . '/composer.json'),

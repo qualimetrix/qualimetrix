@@ -1,0 +1,83 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion;
+
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
+
+/** Admission precedes pattern splitting, capture extraction and substitution. */
+final readonly class ExpansionWork
+{
+    public function __construct(private AssignmentWork $work) {}
+
+    public function template(TemplateLayerDefinition $template, int $classes): void
+    {
+        $this->work->reserve(1 + $classes);
+        $this->work->reserve(\count($template->variables), 1 + $classes);
+        (new MembershipWork($this->work))->criteria($template->membership, 1 + $classes);
+        foreach ($template->membership->patterns as $pattern) {
+            // Different patterns may declare the same variable. The compiler builds
+            // per-pattern name lists and an index before the first witness.
+            $this->work->reserve(substr_count($pattern, '{'), 3);
+        }
+        $this->work->bytes(\strlen($template->nameTemplate));
+        $this->work->reserve(\count($template->exposedPatterns ?? []));
+        foreach ($template->exposedPatterns ?? [] as $pattern) {
+            $this->work->bytes(\strlen($pattern));
+        }
+    }
+
+    public function witness(TemplateLayerDefinition $template, string $fqn): void
+    {
+        $length = \strlen($fqn);
+        foreach ($template->membership->patterns as $pattern) {
+            $captures = substr_count($pattern, '{');
+            if ($captures > 0) {
+                $this->work->reserve($captures);
+                // The full match and all non-overlapping captured segments.
+                $this->work->bytes($length, 2);
+            }
+        }
+        foreach ($template->membership->exclude->patterns ?? [] as $pattern) {
+            $this->substitution($pattern, $length);
+        }
+    }
+
+    /** @param array<string,string> $tuple */
+    public function tuple(TemplateLayerDefinition $template, array $tuple): void
+    {
+        $this->work->reserve(1 + \count($tuple), 4);
+        // Instantiation validates the copied non-pattern lists and named types too.
+        (new MembershipWork($this->work))->criteria($template->membership, 1);
+        $longest = 0;
+        foreach ($tuple as $name => $value) {
+            $longest = max($longest, \strlen($value));
+            $this->work->bytes(\strlen($name) + \strlen($value) + 2, 2);
+        }
+        $this->substitution($template->nameTemplate, $longest);
+        // LayerDefinition validates before the private binding can discard its error.
+        // Its message includes one expanded name, the fixed grammar and wording.
+        $this->work->bytes(256);
+        $this->work->bytes(\strlen($template->nameTemplate));
+        $this->work->bytes($longest, substr_count($template->nameTemplate, '{'));
+        foreach ([$template->membership->patterns, $template->membership->exclude->patterns ?? [], $template->exposedPatterns ?? []] as $patterns) {
+            $this->work->reserve(\count($patterns));
+            foreach ($patterns as $pattern) {
+                $this->substitution($pattern, $longest);
+            }
+        }
+    }
+
+    private function substitution(string $pattern, int $length): void
+    {
+        $size = \strlen($pattern);
+        $this->work->bytes($size);
+        $captures = substr_count($pattern, '{');
+        $this->work->bytes($length, $captures);
+        // Both components now fit the same remaining-byte allowance.
+        (new MembershipWork($this->work))->compilation($size + $length * $captures, 1);
+    }
+}

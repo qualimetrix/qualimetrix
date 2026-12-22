@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext;
 
 use InvalidArgumentException;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Core\Symbol\ClassNameSpelling;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
@@ -19,11 +20,11 @@ final readonly class NameSpellingIndex
     private array $prefixSpellings;
 
     /** @param iterable<SymbolPath> $analysedClasses */
-    public function __construct(DependencyGraphInterface $graph, iterable $analysedClasses)
+    public function __construct(DependencyGraphInterface $graph, iterable $analysedClasses, private ?AssignmentWork $work = null)
     {
         $spellings = self::canonicalSpellings(self::collectSpellings($graph, $analysedClasses));
         $this->spellings = $spellings;
-        $this->prefixSpellings = self::canonicalSpellings(self::collectPrefixes($spellings));
+        $this->prefixSpellings = self::canonicalSpellings(self::collectPrefixes($spellings, $work));
     }
 
     /**
@@ -58,15 +59,17 @@ final readonly class NameSpellingIndex
      *
      * @return array<string, array<string, true>>
      */
-    private static function collectPrefixes(array $spellings): array
+    private static function collectPrefixes(array $spellings, ?AssignmentWork $work): array
     {
         $prefixes = [];
         foreach ($spellings as $spelling) {
-            $segments = explode('\\', $spelling);
-            $segmentCount = \count($segments);
-            for ($length = 1; $length <= $segmentCount; ++$length) {
-                self::add($prefixes, implode('\\', \array_slice($segments, 0, $length)));
+            $work?->prefixes($spelling);
+            $offset = 0;
+            while (($end = strpos($spelling, '\\', $offset)) !== false) {
+                self::add($prefixes, substr($spelling, 0, $end));
+                $offset = $end + 1;
             }
+            self::add($prefixes, $spelling);
         }
 
         return $prefixes;
@@ -113,15 +116,14 @@ final readonly class NameSpellingIndex
             }
         }
         foreach ($metricClasses as $path) {
-            if (!$this->isMetricClass($path, $analysed)) {
-                throw new InvalidArgumentException('Expected an exact analysed metric class.');
-            }
+            $this->requireMetricClass($path, $analysed);
             if (!isset($seen[$path->namespace][$path->type])) {
                 $seen[$path->namespace][$path->type] = true;
                 yield $path;
             }
         }
         foreach ($this->spellings as $name) {
+            $this->work?->bytes(\strlen($name), 2);
             $path = SymbolPath::fromClassFqn($name);
             if (!isset($seen[$path->namespace][$path->type])) {
                 yield $path;
@@ -133,25 +135,30 @@ final readonly class NameSpellingIndex
     public function observedKeys(): iterable
     {
         foreach ($this->spellings as $name) {
+            $this->work?->observedKey($name);
             yield SymbolPath::fromClassFqn($name)->toCanonical();
         }
     }
 
-    private function isMetricClass(SymbolPath $path, AnalysedDeclarations $analysed): bool
+    private function requireMetricClass(SymbolPath $path, AnalysedDeclarations $analysed): void
     {
         $name = self::fqn($path);
-        if ($name === null || $this->spellingOf($name) !== $name || !$analysed->explicitlyContains($name)) {
-            return false;
+        if ($name !== null && $this->spellingOf($name) === $name && $analysed->explicitlyContains($name)) {
+            $expected = SymbolPath::fromClassFqn($name);
+            if ($path->getType() === $expected->getType() && $path->namespace === $expected->namespace && $path->type === $expected->type) {
+                return;
+            }
         }
-        $expected = SymbolPath::fromClassFqn($name);
-
-        return $path->getType() === $expected->getType()
-            && $path->namespace === $expected->namespace
-            && $path->type === $expected->type;
+        if ($this->work !== null) {
+            throw new AssignmentMismatch();
+        }
+        throw new InvalidArgumentException('Expected an exact analysed metric class.');
     }
 
     public function spellingOf(string $name): ?string
     {
+        $this->work?->bytes(\strlen($name), 2);
+
         return $this->spellings[ClassNameSpelling::fold(ltrim($name, '\\'))] ?? null;
     }
 

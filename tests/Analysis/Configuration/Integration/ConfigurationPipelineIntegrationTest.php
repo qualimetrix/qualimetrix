@@ -99,6 +99,88 @@ final class ConfigurationPipelineIntegrationTest extends TestCase
         self::assertSame([], $document->diagnostics());
     }
 
+    #[Test]
+    public function itFingerprintsOrderedAnalysisRootsAndTheirWritersOnly(): void
+    {
+        $pipeline = $this->pipeline();
+        $root = AbsolutePath::fromString($this->directory);
+        $file = $this->directory . '/qmx.yaml';
+        $request = new ConfigurationResolutionRequest($root);
+        $yaml = "paths: [app, lib]\ninclude_generated: true\n";
+        file_put_contents($file, $yaml);
+        $document = $pipeline->resolve($request);
+        $digest = $document->observationFingerprint(500, 100_000);
+        self::assertNotNull($digest);
+        self::assertMatchesRegularExpression('/^[a-f0-9]{64}$/D', $digest);
+
+        file_put_contents($file, "format: json\nparallel: {workers: 2}\ncache: {enabled: false}\nmemory_limit: 512M\n" . $yaml);
+        $delivery = new ConfigurationResolutionRequest($root, cliValues: ['fail_on' => 'warning']);
+        self::assertSame($digest, $pipeline->resolve($delivery)->observationFingerprint(500, 100_000));
+
+        foreach ([
+            "paths: [lib, app]\ninclude_generated: true\n",
+            "include_generated: true\npaths: [app, lib]\n",
+            "paths: [app, lib]\ninclude_generated: false\n",
+            $yaml . "exclude: [{subtree: build}]\n",
+        ] as $mutation) {
+            file_put_contents($file, $mutation);
+            $changed = $pipeline->resolve($request)->observationFingerprint(500, 100_000);
+            self::assertNotNull($changed);
+            self::assertNotSame($digest, $changed, $mutation);
+        }
+        self::assertSame($digest, $document->observationFingerprint(500, 100_000));
+    }
+
+    #[Test]
+    public function itBindsNestedRuleWritesAndTheirOrder(): void
+    {
+        $pipeline = $this->pipeline();
+        $request = new ConfigurationResolutionRequest(AbsolutePath::fromString($this->directory));
+        $digests = [];
+        foreach ([
+            "  complexity.ccn: {callable: {warning: 12}}\n  complexity.npath: ~",
+            "  complexity.ccn: {callable: {warning: 13}}\n  complexity.npath: ~",
+            "  complexity.npath: ~\n  complexity.ccn: {callable: {warning: 12}}",
+        ] as $rules) {
+            file_put_contents($this->directory . '/qmx.yaml', "rules:\n" . $rules . "\n");
+            $digest = $pipeline->resolve($request)->observationFingerprint(500, 100_000);
+            self::assertNotNull($digest);
+            self::assertNotContains($digest, $digests);
+            $digests[] = $digest;
+        }
+    }
+
+    #[Test]
+    public function itBindsCliOptionsAndPriorWritesAcrossDeliveryOnlyLayers(): void
+    {
+        $pipeline = $this->pipeline();
+        $root = AbsolutePath::fromString($this->directory);
+        $cli = static fn(string $option): ConfigurationResolutionRequest => new ConfigurationResolutionRequest(
+            $root,
+            cliValues: ['include_generated' => true],
+            cliOptionNames: ['include_generated' => $option],
+        );
+        $request = $cli('--include-generated');
+        $digest = $pipeline->resolve($request)->observationFingerprint(500, 100_000);
+        self::assertNotNull($digest);
+        self::assertNotSame($digest, $pipeline->resolve($cli('--other'))->observationFingerprint(500, 100_000));
+        $changed = new ConfigurationResolutionRequest(
+            $root,
+            cliValues: ['include_generated' => false],
+            cliOptionNames: ['include_generated' => '--include-generated'],
+        );
+        self::assertNotSame($digest, $pipeline->resolve($changed)->observationFingerprint(500, 100_000));
+
+        $file = $this->directory . '/qmx.yaml';
+        file_put_contents($file, "format: text\n");
+        self::assertSame($digest, $pipeline->resolve($request)->observationFingerprint(500, 100_000));
+        file_put_contents($file, "include_generated: true\n");
+        self::assertNotSame($digest, $pipeline->resolve(new ConfigurationResolutionRequest($root))->observationFingerprint(500, 100_000));
+        $overridden = $pipeline->resolve($request)->observationFingerprint(500, 100_000);
+        file_put_contents($file, "include_generated: false\n");
+        self::assertNotSame($overridden, $pipeline->resolve($request)->observationFingerprint(500, 100_000));
+    }
+
     private function pipeline(): ConfigurationPipeline
     {
         $pipeline = new ConfigurationPipeline(LayeredDocument::standaloneSections());

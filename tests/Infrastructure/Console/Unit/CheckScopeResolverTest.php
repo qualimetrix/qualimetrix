@@ -11,6 +11,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeChannels;
+use Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader;
 use Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestReaderInterface;
 use Qualimetrix\Analysis\Run\Configuration\ProjectScopeCoverage;
 use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
@@ -24,16 +25,20 @@ use Qualimetrix\Core\Pattern\PathPattern;
 use Qualimetrix\Core\Pattern\SelectorDefinition;
 use Qualimetrix\Core\Pattern\SelectorKind;
 use Qualimetrix\Infrastructure\Console\CheckScope\CheckScopeResolver;
+use Qualimetrix\Infrastructure\Console\CheckScope\FindingProjectionOptionsResolver;
 use Qualimetrix\Infrastructure\Console\CheckScope\ResolvedCheckScope;
 use Qualimetrix\Infrastructure\Console\CheckScope\ScopeWarningChecker;
+use Qualimetrix\Infrastructure\Git\GitScopeResolution;
 use Qualimetrix\Infrastructure\Git\GitScopeResolver;
 use Qualimetrix\Reporting\Contract\Report\ReportProjectScope;
+use Qualimetrix\Reporting\FindingProjection\Contract\ConfiguredFindingExclusions;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Input\InputDefinition;
 use Symfony\Component\Console\Input\InputOption;
 use Throwable;
 
 #[CoversClass(CheckScopeResolver::class)]
+#[CoversClass(FindingProjectionOptionsResolver::class)]
 #[CoversClass(ResolvedCheckScope::class)]
 final class CheckScopeResolverTest extends TestCase
 {
@@ -49,6 +54,45 @@ final class CheckScopeResolverTest extends TestCase
     protected function tearDown(): void
     {
         \Qualimetrix\Tests\Analysis\Policy\Baseline\Support\TempDirectory::remove($this->fixtureRoot);
+    }
+
+    #[Test]
+    public function itReleasesDuplicateSelectorsBeforeBaselinePreflight(): void
+    {
+        $resolver = new FindingProjectionOptionsResolver(new BaselineDocumentReader());
+        $scope = new GitScopeResolution([], null, AbsolutePath::fromString($this->fixtureRoot));
+        $definition = new InputDefinition([
+            new InputOption('suppress-path', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY),
+            new InputOption('suppress-namespace', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY),
+            new InputOption('baseline', null, InputOption::VALUE_REQUIRED),
+            new InputOption('no-suppression-annotations', null, InputOption::VALUE_NONE),
+        ]);
+        $measure = static function (int $length) use ($resolver, $scope, $definition): int {
+            $values = array_fill(0, 512, 'regex:' . str_repeat('A', $length));
+            $input = new class (['--suppress-path' => $values, '--suppress-namespace' => $values], $definition) extends ArrayInput {
+                public int $atBaseline = 0;
+
+                public function getOption(string $name): mixed
+                {
+                    if ($name === 'baseline') {
+                        $this->atBaseline = memory_get_usage();
+                    }
+
+                    return parent::getOption($name);
+                }
+            };
+            $before = memory_get_usage();
+            $options = $resolver->resolve(new ConfiguredFindingExclusions(), $input, $scope);
+            self::assertCount(1, $options->exclusions->suppressPaths);
+            self::assertCount(1, $options->exclusions->suppressNamespaces);
+            self::assertGreaterThan(0, $input->atBaseline);
+
+            return $input->atBaseline - $before;
+        };
+        $measure(16); // Warm class loading before comparing live allocations.
+        $short = $measure(16);
+        // Retaining even one decoded list costs over 2 MiB for the longer spellings.
+        self::assertLessThan(1024 * 1024, $measure(2048) - $short);
     }
 
     #[Test]
@@ -264,7 +308,7 @@ final class CheckScopeResolverTest extends TestCase
             new GitScopeResolver(),
             new ScopeWarningChecker(),
             new \Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisInputPathValidator(),
-            new \Qualimetrix\Infrastructure\Console\CheckScope\FindingProjectionOptionsResolver(new \Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader()),
+            new FindingProjectionOptionsResolver(new BaselineDocumentReader()),
             new \Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream(),
             new \Qualimetrix\Infrastructure\Console\CheckScope\Movement\MovementDemand(
                 self::createStub(\Qualimetrix\Analysis\Finding\Contract\RulePublicationInterface::class),
@@ -276,7 +320,7 @@ final class CheckScopeResolverTest extends TestCase
     private function resolve(CheckScopeResolver $resolver, \Symfony\Component\Console\Input\InputInterface $input, RunConfiguration $configuration): ResolvedCheckScope
     {
         $document = \Qualimetrix\Tests\Analysis\Configuration\Support\LayeredDocument::of([], $configuration->projectRoot);
-        return $resolver->resolve($input, $configuration, $document, new \Symfony\Component\Console\Output\BufferedOutput(), new \Qualimetrix\Reporting\FindingProjection\Contract\ConfiguredFindingExclusions());
+        return $resolver->resolve($input, $configuration, $document, new \Symfony\Component\Console\Output\BufferedOutput(), new ConfiguredFindingExclusions());
     }
 
     private function input(mixed $report = null): ArrayInput

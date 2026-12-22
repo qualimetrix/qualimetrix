@@ -15,23 +15,37 @@ use Qualimetrix\Analysis\Run\Contract\Collection\SourceProof;
 use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
+use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisCoverage;
+use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailure;
+use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailureKind;
+use Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface;
+use Qualimetrix\Analysis\Run\Contract\Observation\DeclarationAttemptsInterface;
 use Qualimetrix\Analysis\Run\Discovery\EntryInspector;
 use Qualimetrix\Analysis\Run\Discovery\GeneratedFileFilter;
+use Qualimetrix\Analysis\Run\Discovery\Observation\ObservedProjectFilesInterface;
+use Qualimetrix\Analysis\Run\Discovery\Observation\ObservedSelection;
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectedCandidate;
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionChecks;
 use Qualimetrix\Analysis\Run\Discovery\ProjectFiles;
 use Qualimetrix\Analysis\Run\Discovery\ProjectWalk;
+use Qualimetrix\Analysis\Run\Observation\ObservedPreparation;
+use Qualimetrix\Analysis\Run\Observation\Roster\RosterCapture;
+use Qualimetrix\Analysis\Run\Observation\SelectionScope;
 use Qualimetrix\Analysis\Run\Preparation\CollectionEvidence;
 use Qualimetrix\Analysis\Run\Preparation\DiscoveryResult;
 use Qualimetrix\Analysis\Run\Preparation\PreparedObservations;
+use Qualimetrix\Analysis\Run\Preparation\PreparedRun;
 use Qualimetrix\Analysis\Run\Preparation\PreparedSelection;
 use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
 use Qualimetrix\Analysis\Run\Preparation\SelectionReconciliation;
 use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Subprocess\ChildProcess;
 use Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis;
 use Symfony\Component\Filesystem\Filesystem;
 use WeakReference;
+
+require_once \dirname(__DIR__, 4) . '/scripts/subprocess/ChildProcess.php';
 
 #[CoversClass(PreparedSelection::class)]
 #[CoversClass(PreparedObservations::class)]
@@ -58,7 +72,7 @@ final class PreparedSelectionTest extends TestCase
         if (isset($this->fixture)) {
             $this->fixture->close();
         }
-        (new Filesystem())->remove($this->dir);
+        (new Filesystem())->remove([$this->dir, $this->dir . '-outside']);
     }
 
     /** @param list<string> $paths */
@@ -98,6 +112,11 @@ final class PreparedSelectionTest extends TestCase
         self::assertInstanceOf(SelectedCandidate::class, $selection->candidates[0]);
         self::assertSame('regular-target', $selection->candidates[0]->decision);
         self::assertSame(0, $selection->candidates[1]);
+        $roster = RosterCapture::capture($prepared, 1000, 100000);
+        self::assertNotNull($roster);
+        self::assertTrue($roster->reusable);
+        self::assertSame($include ? '00' : '0', $roster->selection['winnerLinks']);
+        self::assertSame($include ? 0 : 1, $roster->selection['generatedExcluded']);
         if ($include) {
             self::assertSame(1, $selection->candidates[2]);
             self::assertTrue($selection->collection->outcomes[1]->proof?->generated);
@@ -105,6 +124,103 @@ final class PreparedSelectionTest extends TestCase
             self::assertInstanceOf(SelectedCandidate::class, $selection->candidates[2]);
             self::assertSame('generated', $selection->candidates[2]->decision);
         }
+    }
+
+    #[Test]
+    public function itCapturesTheWinningLinkWithoutReadingTheRouteAgain(): void
+    {
+        symlink('src/A.php', $this->dir . '/Alias.php');
+        $run = $this->configure(['Alias.php']);
+        [$prepared] = $this->preparation->prepare($run, shouldObserveSources: true);
+        unlink($this->dir . '/Alias.php');
+        $roster = RosterCapture::capture($prepared, 1000, 100000);
+        self::assertNotNull($roster);
+        self::assertSame('1', $roster->selection['winnerLinks']);
+        self::assertSame([0], $roster->selection['candidates']);
+        self::assertSame($this->dir . '/src/A.php', $roster->selection['addresses'][$this->dir . '/Alias.php'] ?? null);
+        self::assertSame(['declaration:class:A@Alias.php' => 1], $roster->declarationLines);
+        self::assertNull(RosterCapture::capture($prepared, 1, 100000));
+        self::assertNull(RosterCapture::capture($prepared, 1000, 1));
+    }
+
+    #[Test]
+    public function itKeepsNumericDirectoryNamesAsStringsInCoverageOrder(): void
+    {
+        symlink('src', $this->dir . '/123');
+        file_put_contents($this->dir . '/src/B.php', '<?php class {');
+        $run = $this->configure(['.']);
+        [$prepared] = $this->preparation->prepare($run, shouldObserveSources: true);
+        $roster = RosterCapture::capture($prepared, 1000, 100000);
+        self::assertNotNull($roster);
+        self::assertSame([['123', 'directory-symlink'], ['src/B.php', 'parse']], $roster->coverage['failures']);
+    }
+
+    #[Test]
+    public function itKeepsProvedParseFailuresAndEmptyFilesBesideThePhysicalSites(): void
+    {
+        file_put_contents($this->dir . '/src/B.php', '<?php class {');
+        file_put_contents($this->dir . '/src/C.php', '<?php');
+        $run = $this->configure();
+        [$ordinary] = $this->preparation->prepare($run);
+        self::assertNull(RosterCapture::capture($ordinary, 1000, 100000));
+        [$prepared] = $this->preparation->prepare($run, shouldObserveSources: true);
+        $roster = RosterCapture::capture($prepared, 1000, 100000);
+        self::assertNotNull($roster);
+        self::assertTrue($roster->reusable);
+        self::assertSame([['src/B.php', 'parse']], $roster->coverage['failures']);
+        self::assertCount(3, $roster->evidence['outcomes']);
+        self::assertSame(['declaration:class:A@src/A.php' => 1], $roster->declarationLines);
+    }
+
+    #[Test]
+    #[TestWith([true])]
+    #[TestWith([false])]
+    public function itRequiresExactCoverageForPartialProof(bool $late): void
+    {
+        $run = $this->configure();
+        [$prepared, $scope] = $this->preparation->prepare($run, shouldObserveSources: true);
+        $original = $prepared->observations?->collection?->outcomes[0];
+        self::assertNotNull($original);
+        $row = $late ? $original : SourceOutcome::forResult($original->slot, null, null);
+        self::assertNotNull($row);
+        $file = $row->slot->publishedPath;
+        $pair = $this->files->discoverObserved($run);
+        $result = DiscoveryResult::fromDiscovery($run, $scope, $pair->files, [$file], []);
+        $collection = new CollectionEvidence([$row], [], $late ? [$file->value()] : []);
+        $selection = PreparedSelection::reconcile($run->generatedFilePolicy, $pair->evidence, $result, $collection, null);
+        $missing = new AnalysisCoverage([], [], [new AnalysisFailure($file, AnalysisFailureKind::UnreadableFile, 'private detail')]);
+        $capture = static fn(AnalysisCoverage $coverage) => RosterCapture::capture(new PreparedRun(
+            $prepared->measurements,
+            [],
+            [],
+            $prepared->context,
+            $prepared->ruleExecution,
+            $coverage,
+            $prepared->subjectCoverage,
+            $prepared->excludeAudit,
+            $prepared->sourceEvidence,
+            new PreparedObservations($selection, $prepared->observations?->graphInput),
+        ), 1000, 100000);
+        self::assertNull($capture($late ? $prepared->coverage : $missing));
+        $roster = $capture($late ? $missing : $prepared->coverage);
+        self::assertNotNull($roster);
+        self::assertFalse($roster->reusable);
+        self::assertSame(['declaration:class:A@src/A.php' => 1], $roster->declarationLines);
+        self::assertSame($late ? [['src/A.php', 'unreadable-file']] : [], $roster->coverage['failures']);
+    }
+
+    #[Test]
+    public function itKeepsTheRejectedAttemptOutOfDeclarationSites(): void
+    {
+        file_put_contents($this->dir . '/src/B.php', '<?php trait T {} enum B { use T { x as y; } }');
+        $run = $this->configure();
+        [$prepared] = $this->preparation->prepare($run, shouldObserveSources: true);
+        $roster = RosterCapture::capture($prepared, 1000, 100000);
+        self::assertNotNull($roster);
+        self::assertFalse($roster->reusable);
+        self::assertSame(1, $roster->retries);
+        self::assertSame(['src/B.php'], $roster->evidence['removedPaths']);
+        self::assertSame(['declaration:class:A@src/A.php' => 1], $roster->declarationLines);
     }
 
     #[Test]
@@ -183,6 +299,92 @@ final class PreparedSelectionTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['early', 'project'])]
+    #[TestWith(['early', 'external'])]
+    #[TestWith(['late', 'project'])]
+    #[TestWith(['late', 'external'])]
+    public function itDeclinesRestrictedScopeReconstructionSilently(string $when, string $deny): void
+    {
+        mkdir($this->dir . '-outside');
+        symlink($this->dir . '-outside', $this->dir . '/lib');
+        file_put_contents($this->dir . '/composer.json', '{"autoload":{"classmap":["src","lib"]}}');
+        $result = ChildProcess::run([
+            \PHP_BINARY,
+            '-ddisplay_errors=stderr',
+            '-derror_reporting=-1',
+            '-r',
+            'require "vendor/autoload.php"; $argv[1]::restrictedScope($argv[2], $argv[3], $argv[4]);',
+            self::class,
+            $this->dir,
+            $when,
+            $deny,
+        ], \dirname(__DIR__, 4));
+        self::assertSame(0, $result['exitCode'], $result['stderr'] . $result['stdout']);
+        self::assertSame('', $result['stderr'] . $result['stdout']);
+    }
+
+    public static function restrictedScope(string $dir, string $when, string $deny): void
+    {
+        $fixture = PreparedAnalysis::start(AbsolutePath::fromString($dir), [AbsolutePath::fromString($dir . '/src')], ['only_rules' => ['duplication.clone']]);
+        $run = $fixture->prepared()->runConfiguration;
+        $fixture->close();
+        $limits = ['maxEntries' => 1000, 'maxBytes' => 1000000];
+        $files = new ProjectFiles(new ProjectWalk(new EntryInspector()), new GeneratedFileFilter());
+        $control = new SelectionScope($run, $limits);
+        // Exercise the same assertions before the child loses access to the autoloader.
+        self::assertFalse($control->confirmed());
+        self::assertSame($dir, $run->projectRoot->value());
+        $pair = $control->discover($files);
+        self::assertInstanceOf(ObservedSelection::class, $pair);
+        self::assertNull($pair->evidence->problem);
+        self::assertTrue($control->confirmed());
+        self::assertCount(1, $pair->files->eligibleFiles);
+
+        // Replay the live answer so only extra scope reads can produce warnings.
+        $provider = new class ($pair) implements ProjectFilesInterface, ObservedProjectFilesInterface {
+            /** @var list<string> */
+            public array $calls = [];
+
+            public function __construct(private ObservedSelection $pair) {}
+
+            public function discover(RunConfiguration $run): DiscoveredProjectFiles
+            {
+                $this->calls[] = 'ordinary';
+
+                return $this->pair->files;
+            }
+
+            public function discoverBounded(RunConfiguration $run, int $maxEntries, int $maxBytes): ObservedSelection
+            {
+                $this->calls[] = 'bounded';
+
+                return $this->pair;
+            }
+
+            public function discoverObserved(RunConfiguration $run): never
+            {
+                TestCase::fail('Unexpected unbounded discovery');
+            }
+
+            public function select(RunConfiguration $run): never
+            {
+                TestCase::fail('Unexpected selection');
+            }
+        };
+        $scope = new SelectionScope($run, $limits);
+        if ($when === 'late') {
+            self::assertSame($pair, $scope->discover($provider));
+        }
+        $allowed = $deny === 'external' ? $dir : $dir . '-outside';
+        self::assertSame('', ini_set('open_basedir', $allowed));
+        if ($when === 'early') {
+            self::assertSame($pair->files, $scope->discover($provider));
+        }
+        self::assertFalse($scope->confirmed());
+        self::assertSame([$when === 'early' ? 'ordinary' : 'bounded'], $provider->calls);
+    }
+
+    #[Test]
     public function itRefusesReboundNamedRootsAndNarrowedInventories(): void
     {
         mkdir($this->dir . '/other');
@@ -193,6 +395,56 @@ final class PreparedSelectionTest extends TestCase
         unlink($this->dir . '/alias');
         symlink('other', $this->dir . '/alias');
         self::assertFalse(ProjectScopeCoverage::matches($run));
+    }
+
+    #[Test]
+    public function itChoosesOneOrdinaryWalkBeforeRebuildingAnOversizedDenominator(): void
+    {
+        file_put_contents($this->dir . '/src/B.php', '<?php class B {}');
+        $targets = ['src'];
+        for ($i = 1; $i <= 150; ++$i) {
+            $targets[] = "lib$i";
+            mkdir($this->dir . "/lib$i");
+        }
+        file_put_contents($this->dir . '/composer.json', json_encode(['autoload' => ['classmap' => $targets]], \JSON_THROW_ON_ERROR));
+        $run = $this->configure();
+        self::assertCount(151, $run->projectScope->universe->denominator);
+        self::assertTrue(ProjectScopeCoverage::matches($run));
+        $limits = ['maxEntries' => 500, 'maxBytes' => 50000];
+        self::assertFalse(ProjectScopeCoverage::matches($run, $limits));
+        $files = $this->files->discover($run);
+        self::assertCount(2, $files->eligibleFiles);
+        $provider = $this->createMockForIntersectionOfInterfaces([ProjectFilesInterface::class, ObservedProjectFilesInterface::class]);
+        $provider->expects(self::once())->method('discover')->with($run)->willReturn($files);
+        $provider->expects(self::never())->method('discoverBounded');
+        $provider->expects(self::never())->method('discoverObserved');
+        $owner = new ObservedPreparation(self::createStub(DeclarationAttemptsInterface::class), 500, graphLimits: $limits);
+        $selection = new SelectionReconciliation($run, $owner);
+        self::assertSame($files, $selection->discover($provider));
+        $measured = $run->projectScope->withDiscoveredFiles($files);
+        self::assertFalse(ProjectScopeCoverage::admits($measured, ...$limits));
+        self::assertTrue(ProjectScopeCoverage::admits($measured, 100000, 10000000));
+    }
+
+    #[Test]
+    public function itFitsASmallProjectBelowADeepRootAndRechecksAtHandoff(): void
+    {
+        $path = 'src/' . str_repeat('deep/', 20) . 'end';
+        mkdir($this->dir . '/' . $path, 0o700, true);
+        file_put_contents($this->dir . '/' . $path . '/A.php', '<?php class A {}');
+        file_put_contents($this->dir . '/composer.json', '{"autoload":{"psr-4":{"App\\\\":"src/"}}}');
+        $run = $this->configure([$path]);
+        $limits = ['maxEntries' => 500, 'maxBytes' => 100000];
+        self::assertTrue(ProjectScopeCoverage::matches($run, $limits));
+        $owner = new ObservedPreparation(self::createStub(DeclarationAttemptsInterface::class), 500, graphLimits: $limits);
+        $selection = new SelectionReconciliation($run, $owner);
+        $files = $selection->discover($this->files);
+        $measured = $run->projectScope->withDiscoveredFiles($files);
+        self::assertTrue(ProjectScopeCoverage::admits($measured, ...$limits));
+        $result = DiscoveryResult::fromDiscovery($run, $measured, $files, [], []);
+        self::assertTrue($selection->canCollect($result));
+        rename($this->dir . '/' . $path, $this->dir . '/renamed');
+        self::assertNull($selection->finish($result, new CollectionEvidence([], [], [])));
     }
 
     #[Test]

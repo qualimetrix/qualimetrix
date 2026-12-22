@@ -19,8 +19,11 @@ final readonly class SelectionChecks
     public function finish(AbsolutePath $root, DiscoveredProjectFiles $files, SelectionCapture $capture): SelectionEvidence
     {
         $routes = $files->candidates->sources?->roots->addresses();
-        $problem = $routes === null || !$routes->matches() ? 'unconfirmed-roots' : null;
+        $problem = $routes === null || !$routes->matchesObservation() ? 'unconfirmed-roots' : null;
         $candidates = $capture->finish($problem);
+        if ($problem === 'unconfirmed-roots') {
+            return new SelectionEvidence($root, $files, $capture->roots, [], $candidates, $problem);
+        }
         $names = array_map(strval(...), array_keys($capture->skips));
         $skips = $this->skips($root, $files->skippedEntries, $names, array_values($capture->skips), $problem);
         $problem ??= $this->check($files, $capture->roots, $candidates);
@@ -35,7 +38,7 @@ final readonly class SelectionChecks
     public function recheck(SelectionEvidence $selection, AbsolutePath $root, array $paths, array $skipNames): ?string
     {
         $facts = $selection->facts;
-        if ($facts->addresses?->matches() !== true || \count($facts->roots) !== \count($paths)) {
+        if ($facts->addresses?->matchesObservation() !== true || \count($facts->roots) !== \count($paths)) {
             return 'unconfirmed-roots';
         }
         foreach ($facts->roots as $index => [$path, $kind]) {

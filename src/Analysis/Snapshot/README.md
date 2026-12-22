@@ -7,9 +7,53 @@
 one project's history. Admission applies project and root quotas together.
 Infrastructure owns physical storage, locking and CLI delivery.
 
-Private leaf; no external contract. There are no project dependencies,
-extension registrations or composition bindings. Each invocation uses
-local counters and returns a decision without modifying its input.
+Retention and admission remain private. `Contract/Capture` exposes the
+observation assembler to Console and defines the installation evidence
+required from Composer. No command or persistence format is registered.
+
+## Detached observation
+
+`Capture/ObservationAssembler` consumes Run's live evidence synchronously.
+Before collection, `InstallSessionInterface::matchesProject()` checks the
+identity of ProjectManifest's measured facts against the issuing reader.
+The namespace source must have received that same object, even for an
+absent manifest. A locator probe cannot establish this identity.
+It checks the measured judgement, policy generation and installation binding,
+then asks Architecture for an independent assignment against the recorded
+installation. Sealing keeps only the answers required by graph spelling and
+that independent pass. `ClosedInstall` supplies them to DependencyModel and
+Architecture during replay. It requires exact spelling, question order
+including configuration probes, and complete consumption of answers.
+
+`InstallLimits` supplies **per-pass** allowances. With `E = maxEntries`
+and `B = maxBytes`, installation evidence (including declaration events),
+the spelling journal, roster, measured scope, graph replay, reference binding
+and closed binding each get at most E charged entries and B charged bytes.
+Seven further passes each have E/B: resolved document fingerprinting, CLI
+suppressions, the resulting digest and displayed path exclusions, discovery,
+collection, and the two scope reconstructions.
+The schedule allows E paths. Distinct installation metadata and cumulative
+cold parser input each have B bytes. Only cold parser input also has a
+per-file cap. `InstallationLimit` distinguishes exhausted installation
+allowances from a missing binding or unavailable evidence.
+
+Together those counters allow up to 15E entries and 16B bytes of charged
+work for an accepted attempt. They bound the recorded work, not PHP heap
+or ordinary analysis. Retries can repeat attempt-local work. Installation,
+CLI spelling and discovery counters span attempts. Architecture separately
+limits its process cache to 1,024 slots of 4,096 string bytes each.
+Physical path reservations scale with `PHP_MAXPATHLEN` (1,024 on the
+development macOS build and 4,096 on Linux). Activation must measure the
+combined cost on both platforms before choosing defaults. Include projects
+under crowded parent directories: even with no declaration requests, a
+cold vendor check charges the names listed in each ancestor directory.
+
+`AnalysisObservation` holds the scope, physical roster and declaration sites,
+original graph inputs, detached assignments and private replay evidence.
+`hasReuseProof()` reports availability of evidence, without checking the
+current filesystem. Do not expose paths from installation or selection
+evidence in reports. `CaptureRefusal` leaves an already completed analysis
+available to its caller. See [ADR 0165](../../../docs/adr/0165-detached-observation.md).
 
 ## Retention
 
@@ -71,7 +115,8 @@ one scope can precede removal of a lower order from another scope.
 `tests/Analysis/Snapshot/Unit/Retention/` covers all four actions, invalid
 inventories, scope isolation and clock rollback. Admission tests compare
 the selection against an independent model that recounts surviving charges.
-Refusals must leave both removal lists empty. Run
-`vendor/bin/phpunit tests/Analysis/Snapshot/Unit` and `composer selfcheck`
+Refusals must leave both removal lists empty. `tests/Analysis/Snapshot/Integration/` exercises
+capture, worker fallback and release of the accepted generation. Run
+`vendor/bin/phpunit tests/Analysis/Snapshot` and `composer selfcheck`
 to verify behavior, registered test discovery and ownership. Changes must
 preserve pins, input-order independence and idempotence at a fixed time.

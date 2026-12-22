@@ -91,18 +91,28 @@ final class RunPreparation
      */
     public function prepareObserved(RunConfiguration $configuration, CollectionMode $mode, ObservedPreparation $observation): ?array
     {
+        $result = $this->prepareForTransfer($configuration, $mode, $observation);
+        $observation->retire();
+
+        return $result;
+    }
+
+    /**
+     * The pipeline keeps the generation until the caller closes its transfer.
+     *
+     * @return array{PreparedRun, \Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement}|null
+     */
+    public function prepareForTransfer(RunConfiguration $configuration, CollectionMode $mode, ObservedPreparation $observation): ?array
+    {
         if ($configuration->sourceVersions !== []) {
             throw new LogicException('Declaration observation excludes versioned source requests.');
         }
-        if (!$observation->begin()) {
+        if (!$observation->begin($this->graphBuilder)) {
             return null;
         }
 
         try {
-            $result = $this->run($configuration, $mode, null, true, $observation);
-            $observation->retire();
-
-            return $result;
+            return $this->run($configuration, $mode, null, true, $observation);
         } catch (Throwable $failure) {
             $observation->abort();
 
@@ -125,7 +135,7 @@ final class RunPreparation
             ]);
 
             $populationPublication = $this->rulePublication->publication();
-            [$discovery, $selection, $attempts] = $this->discover($configuration, $movement, $shouldObserveSources);
+            [$discovery, $selection, $attempts] = $this->discover($configuration, $movement, $shouldObserveSources, $observation);
             $discoveryPopulation = $this->unmatchedExcludeAudit->population(
                 $discovery->measuredScope->judgement(),
                 $populationPublication,
@@ -147,10 +157,7 @@ final class RunPreparation
                 $collection->sourceOutcomes['matches'],
             );
 
-            $evidence = $attempts?->finish($inspection['failures']);
-            if ($shouldObserveSources) {
-                $this->logger->debug('Collection evidence reconciliation completed', ['roster_verified' => $evidence !== null]);
-            }
+            $evidence = $attempts?->finish($inspection['failures'], isset($observation->graphLimits) ? null : $this->logger);
             unset($attempts);
             $coverage = $discovery->coverage(
                 analyzedFiles: $collection->sourceOutcomes['files'],
@@ -233,11 +240,11 @@ final class RunPreparation
     }
 
     /** @return array{DiscoveryResult, ?SelectionReconciliation, ?CollectionAttempts} */
-    private function discover(RunConfiguration $configuration, ?MovementRequest $movement, bool $shouldObserveSources): array
+    private function discover(RunConfiguration $configuration, ?MovementRequest $movement, bool $shouldObserveSources, ?ObservedPreparation $observation): array
     {
         $this->profiler->start('discovery', 'pipeline');
-        $selection = $shouldObserveSources ? new SelectionReconciliation($configuration) : null;
-        $discoveredFiles = $selection?->discover($this->projectFiles) ?? $this->projectFiles->discover($configuration);
+        $selection = $shouldObserveSources ? new SelectionReconciliation($configuration, $observation) : null;
+        $discoveredFiles = $selection === null ? $this->projectFiles->discover($configuration) : $selection->discover($this->projectFiles);
         if (($movement->changes ?? []) === []) {
             $discoveredFiles = $discoveredFiles->withoutReplay();
         }
@@ -258,7 +265,11 @@ final class RunPreparation
             $this->logger->info('Skipped @generated files', ['count' => \count($discoveredFiles->generatedExcludedFiles)]);
         }
 
-        return [$result, $selection, $shouldObserveSources ? new CollectionAttempts($result) : null];
+        if ($selection?->canCollect($result) !== true) {
+            return [$result, null, null];
+        }
+
+        return [$result, $selection, new CollectionAttempts($result)];
     }
 
     /**
@@ -331,7 +342,7 @@ final class RunPreparation
         ]);
         $comparison?->begin($collectionResult);
         $this->profiler->start('dependency', 'pipeline');
-        $graphBuild = $attempts?->tryObservedBuild($this->graphBuilder, $collectionResult)
+        $graphBuild = $attempts?->tryObservedBuild($this->graphBuilder, $collectionResult, $observation)
             ?? $this->graphBuilder->build($collectionResult->dependencies, $collectionResult->classLikeDeclarations);
         $graph = $graphBuild->graph;
         $this->profiler->stop('dependency');

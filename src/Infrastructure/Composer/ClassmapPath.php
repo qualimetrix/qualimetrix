@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Composer;
 
 use PhpParser\Node;
+use Qualimetrix\Infrastructure\Composer\Observation\InstallBudget;
 
 /**
  * The path a generated classmap entry names, without running the file.
@@ -20,7 +21,7 @@ final readonly class ClassmapPath
     /**
      * @param array<string, string> $variables
      */
-    public function resolve(Node $node, array $variables): ?string
+    public function resolve(Node $node, array $variables, ?InstallBudget $budget = null): ?string
     {
         if ($node instanceof Node\Scalar\String_) {
             return $node->value;
@@ -30,13 +31,19 @@ final readonly class ClassmapPath
             return $variables[$node->name] ?? null;
         }
 
-        if (!$node instanceof Node\Expr\BinaryOp\Concat) {
+        return $node instanceof Node\Expr\BinaryOp\Concat ? $this->concat($node, $variables, $budget) : null;
+    }
+
+    /** @param array<string, string> $variables */
+    private function concat(Node\Expr\BinaryOp\Concat $node, array $variables, ?InstallBudget $budget): ?string
+    {
+        $left = $this->resolve($node->left, $variables, $budget);
+        $right = $this->resolve($node->right, $variables, $budget);
+        if ($left === null || $right === null) {
             return null;
         }
+        $budget?->require(1, \strlen($left) + \strlen($right));
 
-        $left = $this->resolve($node->left, $variables);
-        $right = $this->resolve($node->right, $variables);
-
-        return $left === null || $right === null ? null : $left . $right;
+        return $left . $right;
     }
 }

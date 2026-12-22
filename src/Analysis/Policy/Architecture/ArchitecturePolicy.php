@@ -15,23 +15,28 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInt
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentInspectorInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignments;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentCaptureInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ResolvedArchitecturePolicyInterface;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentBinding;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentReference;
-use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\LayerAssignmentProjection;
 use Qualimetrix\Analysis\Policy\Architecture\Movement\MovementPreparation;
-use Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use stdClass;
+use WeakReference;
 
 /** Instance-owned declared-layer policy configuration and prepared state. */
-final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterface, LayerPolicyPreparationInterface, LayerAssignmentInspectorInterface
+final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterface, LayerPolicyPreparationInterface, LayerAssignmentInspectorInterface, AssignmentCaptureInterface
 {
     private ?ViewSet $configured = null;
 
     private ?ViewSet $prepared = null;
+    /** @var WeakReference<DependencyGraphInterface>|null */
+    private ?WeakReference $preparedGraph = null;
     private ?object $binding = null;
+    /** @var array<string,true> */
+    private array $provisional = [];
 
     /**
      * @param ExternalSupertypeSourceInterface|null $install The analysed project's Composer install,
@@ -57,11 +62,7 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
     public function replace(ResolvedArchitecturePolicyInterface $policy): void
     {
         $this->reset();
-        if (!$policy instanceof \Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureFactoryResult) {
-            throw new LogicException('ArchitecturePolicy accepts only a policy resolved by its Architecture factory.');
-        }
-
-        $this->configured = $policy->views;
+        $this->configured = $this->factory->viewsOf($policy);
     }
 
     /** @phpstan-impure */
@@ -80,6 +81,37 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
     public function isCurrentBinding(object $binding): bool
     {
         return $this->binding === $binding;
+    }
+
+    public function usesInstall(ExternalSupertypeSourceInterface $source): bool
+    {
+        return $this->install === $source;
+    }
+
+    public function captureAssignments(
+        object $binding,
+        DependencyGraphInterface $graph,
+        ExternalSupertypeSourceInterface $source,
+        ProjectScopeJudgement $scope,
+        array $schedule,
+        int $maxEntries,
+        int $maxBytes,
+    ): ?AssignmentEvidence {
+        if ($this->configured === null || $this->install === null || !$this->isCurrentBinding($binding)) {
+            return null;
+        }
+        if ($this->prepared !== null && $this->preparedGraph?->get() !== $graph) {
+            return null;
+        }
+        $capture = AssignmentBinding::forReference($this->configured, $this->prepared, $this->provisional);
+        $result = $capture->capture($graph, $source, $scope, $schedule, $maxEntries, $maxBytes);
+
+        return $this->binding === $binding ? $result : null;
+    }
+
+    public function usesConfiguration(ResolvedArchitecturePolicyInterface $resolved): bool
+    {
+        return $this->configured === $this->factory->viewsOf($resolved);
     }
 
     public function startAssignmentSchedule(object $binding, ProjectScopeJudgement $scope, int $limit): bool
@@ -116,35 +148,35 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
         iterable $metricClasses,
     ): AssignmentReference {
         $configured = $this->configured ?? throw new LogicException('Assignment reference requires a configured policy.');
-        [$classes, $views, $provisional] = (new ViewBinding($configured))->bindForAssignments(
+
+        return AssignmentBinding::forReference($configured)->reference(
             $graph,
             $classUniverse,
             $source,
             $unmatchedTypeScope,
             $metricClasses,
         );
-
-        return new AssignmentReference($classes->contextFactory, $views, $provisional);
     }
 
     /**
      * @param iterable<SymbolPath> $classUniverse
-     *
-     * @return array{ClassSet, ViewSet}
      */
-    private function prepareClasses(DependencyGraphInterface $graph, iterable $classUniverse): array
+    private function prepareClasses(DependencyGraphInterface $graph, iterable $classUniverse): AssignmentBinding
     {
         $this->reset();
         $configured = $this->configured
             ?? throw new LogicException('ArchitecturePolicy::prepare() requires replace() to have been called.');
-        $binding = new ViewBinding($configured);
-        [$classes, $views, $provisionalViews] = $binding->bind($graph, $classUniverse, $this->install);
+        $assignments = AssignmentBinding::prepare($configured, $graph, $classUniverse, $this->install);
+        $views = $assignments->accepted;
+        \assert($views !== null);
         if ($this->hasDeclaredLayers()) {
-            $this->movement->acceptHead($graph, $views, $provisionalViews, $binding);
+            $this->movement->acceptHead($graph, $views, $assignments->provisional, $assignments->binding);
         }
         $this->prepared = $views;
+        $this->preparedGraph = WeakReference::create($graph);
+        $this->provisional = $assignments->provisional;
 
-        return [$classes, $views];
+        return $assignments;
     }
 
     /**
@@ -158,9 +190,10 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
         SymbolPath $subject,
         bool $policyDisabled,
     ): LayerAssignments {
-        [$classes, $configuration] = $this->prepareClasses($graph, $classUniverse);
+        $projection = $this->prepareClasses($graph, $classUniverse)->projection;
+        \assert($projection !== null);
 
-        return LayerAssignmentProjection::inspect($configuration, $classes->contextFactory, $classes->classes, $subject, $policyDisabled);
+        return $projection->inspect($subject, $policyDisabled);
     }
 
     public function getPreparedConfiguration(): ?ViewSet
@@ -200,6 +233,8 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
         $this->prepared?->abortSchedule();
         $this->movement->reset();
         $this->prepared = null;
+        $this->preparedGraph = null;
+        $this->provisional = [];
 
         return $this->binding = new stdClass();
     }

@@ -7,9 +7,11 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion;
 use Closure;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentLimit;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
 
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Analysis\Run\Collection\CollectionOrchestrator;
 
@@ -36,13 +38,13 @@ use Qualimetrix\Analysis\Run\Collection\CollectionOrchestrator;
  * never together produces zero layers, not the cartesian {@code AcmeCorp×Order}
  * combinations.
  *
- * **Failure modes** (all surface as {@see ConfigurationRefusal} because they
- * are configuration defects fixed by the author of the template
- * layer, not runtime crashes, even though the triggering condition is only
- * discoverable once the project's class set is known):
+ * **Failure modes** surface as {@see ConfigurationRefusal} during ordinary
+ * expansion. Private assignment bindings decline with {@see AssignmentLimit}
+ * before rendering contextual diagnostics:
  * - Cumulative expansion exceeds {@code architecture.max_expanded_layers}.
  * - A concrete name produced by substitution collides with a static layer
  *   name (or another template-expanded name).
+ * - A tuple omits a required binding.
  * - Substitution produces an invalid name (binding contains a character
  *   the relaxed expansion-mode regex does not accept).
  *
@@ -89,13 +91,17 @@ final class LayerExpansionStage
      *                          layers ({@code architecture.max_expanded_layers}).
      *                          Must be positive.
      *
-     * @throws ConfigurationRefusal
+     * @throws ConfigurationRefusal|AssignmentLimit
      *
      * @return array<string,LayerExpansionResult>
      */
     public function expand(array $entriesByView, ClassSet $classes, int $maxExpansion): array
     {
+        $private = $classes->contextFactory->work !== null;
         if ($maxExpansion < 1) {
+            if ($private) {
+                throw new AssignmentLimit();
+            }
             self::refuse('architecture.max_expanded_layers', \sprintf(
                 'LayerExpansionStage: max-expansion ceiling must be >= 1, got %d.',
                 $maxExpansion,
@@ -103,14 +109,21 @@ final class LayerExpansionStage
         }
 
         $results = [];
-        $counts = array_fill_keys(array_keys($entriesByView), null);
+        $counts = $private ? null : array_fill_keys(array_keys($entriesByView), null);
         $total = 0;
         foreach ($entriesByView as $view => $input) {
-            $counts[$view] = 0;
-            $results[$view] = $this->expandView($input['entries'], $classes, $view, $input['path'], static function (string $template, int $templateOrdinal) use (&$counts, &$total, $view, $maxExpansion): void {
-                $counts[$view] = ($counts[$view] ?? 0) + 1;
+            if ($counts !== null) {
+                $counts[$view] = 0;
+            }
+            $reserveOne = static function (string $template, int $templateOrdinal) use (&$counts, &$total, $view, $maxExpansion): void {
                 ++$total;
+                if ($counts !== null) {
+                    $counts[$view] = ($counts[$view] ?? 0) + 1;
+                }
                 if ($total > $maxExpansion) {
+                    if ($counts === null) {
+                        throw new AssignmentLimit();
+                    }
                     $details = [];
                     foreach ($counts as $name => $observed) {
                         $details[] = $name . '=' . ($observed ?? 'unprocessed');
@@ -128,7 +141,8 @@ final class LayerExpansionStage
                         implode(', ', $details),
                     ));
                 }
-            });
+            };
+            $results[$view] = $this->expandView($input['entries'], $classes, $view, $private ? null : $input['path'], $reserveOne);
         }
 
         return $results;
@@ -138,17 +152,23 @@ final class LayerExpansionStage
      * @param list<LayerDefinition|TemplateLayerDefinition> $entries
      * @param Closure(string, int): void $reserveOne
      */
-    private function expandView(array $entries, ClassSet $classes, string $view, string $path, Closure $reserveOne): LayerExpansionResult
+    private function expandView(array $entries, ClassSet $classes, string $view, ?string $path, Closure $reserveOne): LayerExpansionResult
     {
         $expandedLayers = [];
         $emptyTemplates = [];
         $hasProvisionalTuples = false;
-        /** @var array<string, array{source: string, origin: string}> */
+        /** @var array<string, LayerDefinition|TemplateLayerDefinition> */
         $seenNames = [];
 
+        $work = $classes->contextFactory->work;
+        $work?->reserve(\count($entries), 3);
         foreach ($entries as $entry) {
             if ($entry instanceof LayerDefinition) {
-                self::recordName($seenNames, $entry->name(), 'static layer', $entry->name(), $view, $path);
+                if ($work !== null) {
+                    $work->bytes(\strlen($entry->name));
+                    (new MembershipWork($work))->evaluation($entry, 0);
+                }
+                self::recordName($seenNames, $entry->name(), $entry, $view, $path);
                 $expandedLayers[] = $entry;
 
                 continue;
@@ -165,14 +185,7 @@ final class LayerExpansionStage
 
             foreach ($tuples as $tuple) {
                 $concreteLayer = $this->layerInstantiator->instantiate($entry, $tuple, $path);
-                self::recordName(
-                    $seenNames,
-                    $concreteLayer->name(),
-                    'template "' . $entry->nameTemplate() . '"',
-                    $entry->nameTemplate(),
-                    $view,
-                    $path,
-                );
+                self::recordName($seenNames, $concreteLayer->name(), $entry, $view, $path);
                 $expandedLayers[] = $concreteLayer;
             }
         }
@@ -181,25 +194,33 @@ final class LayerExpansionStage
     }
 
     /**
-     * @param array<string, array{source: string, origin: string}> $seenNames
+     * @param array<string, LayerDefinition|TemplateLayerDefinition> $seenNames
      *
-     * @param-out array<string, array{source: string, origin: string}> $seenNames
+     * @param-out array<string, LayerDefinition|TemplateLayerDefinition> $seenNames
      */
-    private static function recordName(array &$seenNames, string $name, string $source, string $origin, string $view, string $path): void
+    private static function recordName(array &$seenNames, string $name, LayerDefinition|TemplateLayerDefinition $entry, string $view, ?string $path): void
     {
         if (isset($seenNames[$name])) {
+            if ($path === null) {
+                throw new AssignmentLimit();
+            }
             self::refuse($path, \sprintf(
-                'LayerExpansionStage: layer name "%s" produced by %s "%s" collides with %s "%s" in view "%s". '
+                'LayerExpansionStage: layer name "%s" produced by %s collides with %s in view "%s". '
                 . 'Each expanded layer name must be unique — rename one of the templates or static layers.',
                 $name,
-                $source,
-                $origin,
-                $seenNames[$name]['source'],
-                $seenNames[$name]['origin'],
+                self::origin($entry),
+                self::origin($seenNames[$name]),
                 $view,
             ));
         }
 
-        $seenNames[$name] = ['source' => $source, 'origin' => $origin];
+        $seenNames[$name] = $entry;
+    }
+
+    private static function origin(LayerDefinition|TemplateLayerDefinition $entry): string
+    {
+        return $entry instanceof LayerDefinition
+            ? \sprintf('static layer "%s"', $entry->name())
+            : \sprintf('template "%1$s" "%1$s"', $entry->nameTemplate());
     }
 }

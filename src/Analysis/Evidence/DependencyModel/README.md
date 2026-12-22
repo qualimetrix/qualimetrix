@@ -30,6 +30,9 @@ DependencyModel/
 │   ├── DocumentedTypeSyntaxInterface.php
 │   ├── ExternalClassSpellingInterface.php
 │   ├── GraphInputEvidence.php
+│   ├── Observation/
+│   │   ├── GraphObservation.php
+│   │   └── SpellingBindingInterface.php
 │   ├── ObservedGraphBuilderInterface.php
 │   └── TypeShape.php
 ├── Extraction/
@@ -42,13 +45,17 @@ DependencyModel/
 │   │   ├── DocumentedClassName.php
 │   │   └── DocumentedTypes.php    # admitted tags and local binders
 │   └── Handler/                  # position/site-aware extraction family
+├── Observation/
+│   ├── GraphAdmission.php         # detached input and physical occurrence sites
+│   ├── ReplayBudget.php           # preflight for canonicalization and graph indexing
+│   └── SpellingReplay.php         # exact ordered answers for one pass
 ├── Projection/
 │   ├── NativeGraph.php           # native inventory and coupling
 │   └── OrdinaryGraph.php         # architecture, exports and cycle adjacency
 ├── CanonicalGraphInput.php       # canonical logical projections plus spelling evidence
 ├── DependencyIdentityCanonicalizer.php # PHP class identity folding for graph inputs
 ├── ClassCouplings.php        # class boundary-crossing occurrences and distinct degrees
-├── DeclarationEvidence.php       # exact facts and ordered declaration occurrences
+├── DeclarationEvidence.php       # exact facts, named self-inheritance and declaration occurrences
 ├── DependencyGraph.php
 ├── DependencyGraphBuilder.php
 ├── LogicalGraphInventory.php     # logical class universe and namespace regions
@@ -91,14 +98,47 @@ shares the ordered occurrences and declarations supplied to canonicalization,
 including repeated occurrences and edges later filtered out. Names are resolved
 FQNs, so PHP aliases and tokens cannot be reconstructed. `SpellingObservation`
 records only actual resolver calls, including misses, and releases the resolver
-with the build frame. A miss does not distinguish an absent declaration from an
+with the build frame. Optional `maxEntries` and `maxBytes` limit this journal
+per build. Each call costs one row and the byte lengths of the question and
+any positive answer. Overflow immediately drops the journal and leaves
+`DependencyGraphBuild::$input` null. The resolver still answers every ordinary
+question in the same build. Direct calls without limits keep their original
+behaviour. A miss does not distinguish an absent declaration from an
 unreadable one. Replay must derive the canonical map from these inputs and
 compare it with `canonicalByFold` before trusting the result.
 
-The canonicalizer, its result and the two spelling collaborators stay beside
-the graph builder because they share the task of resolving graph identities.
-This keeps a spelling change local at the cost of a larger directory.
-Revisit a separate identity directory when offline replay also uses them.
+`SpellingBindingInterface::usesSpelling()` checks the builder's actual adapter
+by identity even when no placement was attempted. `GraphObservation::capture()`
+accepts an independent closed source. The existing canonicalizer must make
+exactly the recorded calls, receive the same answers and reproduce the ordered
+canonical map. A mismatch or insufficient budget returns null. A missing
+answer in the closed source must signal unavailability separately from an
+observed miss. No source, original graph or arbitrary location adapter survives
+capture. Run checks the physical roster and declaration sites. At capture,
+`GraphAdmission` reads each occurrence's file and line once and validates
+the exact values it retains: the file must match the source declaration's
+relative path and the line must be positive. A foreign location can change
+after the roster check, so that earlier read alone cannot establish the site.
+
+`GraphObservation::$input` preserves all resolved occurrences in order.
+`$statusByFold` covers every key in the canonical map, including targets
+filtered from ordinary projections. A local declaration wins (`declared`),
+then an installed declaration or supported PHP built-in (`external`); the
+rest are `unresolved`. External declaration locations are unknown; an edge's
+location is always the source site. `graph()` builds fresh projections using
+only these verified inputs and a new cursor on each call.
+
+`Observation/` owns admission and replay. `SpellingReplay` classifies names
+only after checking the shared `DependencyIdentityCanonicalizer::spellings()`
+result and exhausting all lookups. `CanonicalGraphInput::project()` applies
+the winners to declarations and occurrences when building a graph. Capture
+therefore checks the spelling decisions without constructing rewritten edges.
+Positive entry and byte limits reserve
+index slots and string storage before reconstruction, including both inventories,
+escaped keys, every occurrence's parent scopes and the opposite endpoint in
+each crossing. ASCII folding preserves byte lengths and separator counts.
+These conservative charges can refuse a graph with many duplicate edges;
+they estimate simultaneous storage, not total allocation traffic or PHP heap size.
 
 PHP class identities are folded case-insensitively before the graph is built.
 Resolve native spellings first. A documented variant of an existing name
@@ -316,7 +356,7 @@ or allow other modules to import extraction internals.
 The module owns these Unit test classes under
 `tests/Analysis/Evidence/DependencyModel/Unit/`:
 
-- `DependencyTest`, `DependencyGraphTest`, `DependencyGraphBuilderTest`,
+- `DependencyTest`, `DependencyGraphTest`, `DependencyGraphBuilderTest`, `GraphObservationTest`,
   `NamespaceCouplingsTest`, and `StringSetTest` at the root
 - `AttributeSiteTest`, `ClassLikeDeclarationTest`, `DependencyRelationTokensTest`,
   and `TypeShapeTest` in `Contract/`

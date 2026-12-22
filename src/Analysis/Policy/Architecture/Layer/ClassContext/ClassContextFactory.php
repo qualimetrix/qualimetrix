@@ -10,8 +10,8 @@ use LogicException;
 
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\KnownTypes;
-use Qualimetrix\Core\Symbol\PhpBuiltinClassHierarchy;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
 /**
@@ -47,7 +47,7 @@ final class ClassContextFactory
 
     private ?ExternalSupertypeSourceInterface $externalSupertypes = null;
 
-    public function __construct()
+    public function __construct(public readonly ?AssignmentWork $work = null)
     {
         $this->analysed = AnalysedDeclarations::unknown();
     }
@@ -76,7 +76,7 @@ final class ClassContextFactory
         $this->analysed = $analysedList === null
             ? AnalysedDeclarations::unknown()
             : AnalysedDeclarations::of($analysedList);
-        $this->nameSpellings = $graph === null ? null : new NameSpellingIndex($graph, $analysedList ?? []);
+        $this->nameSpellings = $graph === null ? null : new NameSpellingIndex($graph, $analysedList ?? [], $this->work);
         $this->rebuildDerivedFacts();
     }
 
@@ -93,6 +93,8 @@ final class ClassContextFactory
         if ($observedFqn === '' || $spellings->spellingOf($observedFqn) !== $observedFqn) {
             throw new InvalidArgumentException('Expected an exact observed class name.');
         }
+
+        $this->work?->observedKey($observedFqn);
 
         return $this->contextCache[SymbolPath::fromClassFqn($observedFqn)->toCanonical()] ?? null;
     }
@@ -112,9 +114,7 @@ final class ClassContextFactory
         foreach ($spellings->assignmentPaths($graph, $metricClasses, $this->analysed) as $path) {
             $this->build($path);
         }
-        if (!(new ContextCoverage($spellings, $this->contextCache))->isComplete()) {
-            throw new LogicException('Assignment contexts do not cover exactly the observed names.');
-        }
+        (new ContextCoverage($spellings, $this->contextCache))->requireComplete($this->work);
         $this->completedForAssignments = true;
     }
 
@@ -128,6 +128,7 @@ final class ClassContextFactory
 
     public function build(SymbolPath $class): ClassContext
     {
+        $this->work?->path($class);
         $fqn = self::fqnFor($class);
         if ($fqn === null) {
             return new ClassContext('', '');
@@ -165,9 +166,14 @@ final class ClassContextFactory
         $interfaceCuts = [];
         $parents = $ancestry->parentsOf($fqn, $parentCuts);
         $interfaces = $ancestry->interfacesOf($fqn, $parents, $interfaceCuts);
-        $attributes = $relations->attributesOf($fqn)
-            ?? PhpBuiltinClassHierarchy::attributesOf($fqn)
-            ?? [];
+        $attributes = $relations->attributesOf($fqn);
+        $memberAttributes = $relations->memberAttributesOf($fqn);
+        $this->work?->context(
+            $fqn,
+            \count($parentCuts) + \count($interfaceCuts),
+            \count($parents) + \count($interfaces),
+            \count($attributes) + \count($memberAttributes),
+        );
 
         return new ClassContext(
             $fqn,
@@ -176,7 +182,7 @@ final class ClassContextFactory
             $interfaces,
             $parents,
             ancestryCuts: ['parentChain' => array_keys($parentCuts), 'interfaces' => array_keys($interfaceCuts)],
-            memberAttributeFqns: $relations->memberAttributesOf($fqn),
+            memberAttributeFqns: $memberAttributes,
             implicitStringableKnown: $stringability->knownFor([$fqn, ...$parents, ...$interfaces]),
             declarationAnalysed: $ancestry->hasOwnDeclarationFacts($fqn),
         );
@@ -185,16 +191,16 @@ final class ClassContextFactory
     public function knownTypes(): KnownTypes
     {
         $source = $this->externalSupertypes;
-        $ancestry = $this->ancestry;
+        $installed = $this->relations?->installed;
         $installDeclares = $this->installDeclares;
         $declaredSpelling = null;
         if ($source !== null && $source->isConfigured()) {
-            $installDeclares = $ancestry === null
+            $installDeclares = $installed === null
                 ? static fn(string $fqn): bool => self::sourceDeclares($source, $fqn)
-                : $ancestry->externalTypeExists(...);
-            $declaredSpelling = $ancestry === null
+                : $installed->declares(...);
+            $declaredSpelling = $installed === null
                 ? static fn(string $fqn): ?string => self::sourceSpelling($source, $fqn)
-                : $ancestry->externalDeclaredSpelling(...);
+                : $installed->spelling(...);
         }
 
         return new KnownTypes(
@@ -203,6 +209,7 @@ final class ClassContextFactory
             $installDeclares,
             $this->nameSpellings,
             $declaredSpelling,
+            $this->work,
         );
     }
 
@@ -220,9 +227,11 @@ final class ClassContextFactory
             return;
         }
 
-        $relations = new DeclarationRelations($graph, $spellings);
-        $ancestry = new Ancestry($relations, $this->analysed, $this->externalSupertypes);
-        $stringability = new ImplicitStringability($relations, $ancestry);
+        $source = $this->externalSupertypes;
+        $lookup = static fn(string $name) => $source?->isConfigured() === true ? $source->supertypesOf($name) : null;
+        $relations = new DeclarationRelations($graph, $spellings, $lookup, $this->work);
+        $ancestry = new Ancestry($relations, $this->analysed, $this->work);
+        $stringability = new ImplicitStringability($relations, $ancestry, $this->work);
         $stringability->applyToDeclarations();
         $this->relations = $relations;
         $this->ancestry = $ancestry;

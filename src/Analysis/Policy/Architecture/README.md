@@ -27,6 +27,10 @@ External owners use only the contracts in `Contract/`:
   class-universe or template-expansion work.
 - `MovementPreparationInterface` lets Run compare a previous graph with the
   prepared head, publish an empty or unavailable comparison, and clear results.
+- `Observation/AssignmentCaptureInterface` lets Snapshot compare the actual
+  installed reader by identity and request `AssignmentEvidence` from the
+  current generation. `ExternalAnswerUnavailable` propagates to Snapshot
+  when the independent reader cannot establish even a negative answer.
 - `ArchitectureChannels` owns the literal channel names, the preparation
   producer names, and their project-scoped subset; it carries no lifecycle.
   `GRAPH_ONLY_PRODUCERS` separately declares whose findings require no numeric
@@ -133,6 +137,7 @@ Architecture/
 │   ├── LayerPolicyPreparationInterface.php
 │   ├── ResolvedArchitecturePolicyInterface.php
 │   ├── Movement/               # MovementPreparationInterface, MovementSelection, MovementStatus
+│   ├── Observation/            # AssignmentCaptureInterface, AssignmentEvidence, ExternalAnswerUnavailable
 │   ├── ShadowExemption.php
 │   └── UnassignedClassLayerRequirementInterface.php
 ├── Movement/
@@ -163,22 +168,26 @@ Architecture/
 │   └── InternalAccessRule.php
 ├── Layer/
 │   ├── ClassContext/
+│   │   ├── Admission/         # AssignmentLimit, AssignmentWork
 │   │   ├── AnalysedDeclarations.php
 │   │   ├── Ancestry.php
+│   │   ├── AssignmentMismatch.php
 │   │   ├── ClassContext.php
 │   │   ├── ClassContextFactory.php
 │   │   ├── ContextCoverage.php
 │   │   ├── DeclarationRelationIndex.php
 │   │   ├── DeclarationRelations.php
 │   │   ├── ImplicitStringability.php
+│   │   ├── InstalledFacts.php
 │   │   └── NameSpellingIndex.php
 │   ├── Expansion/
+│   │   ├── ExpansionWork.php
 │   │   ├── LayerExpansionResult.php
 │   │   ├── LayerExpansionStage.php
 │   │   ├── LayerInstantiator.php
 │   │   └── TupleExtractor.php
+│   ├── Pattern/               # CapturePatternCompiler, PatternEvaluationFailed
 │   ├── CapturePattern.php
-│   ├── CapturePatternCompiler.php
 │   ├── ClassSet.php
 │   ├── CriteriaEvaluation.php
 │   ├── CriterionListValidator.php
@@ -199,14 +208,19 @@ Architecture/
 │   ├── MatchedCriterionKind.php
 │   ├── MembershipResult.php
 │   ├── MembershipSpec.php
+│   ├── MembershipWork.php
 │   ├── NamedType.php
 │   ├── PatternScope.php
 │   ├── TemplateLayerDefinition.php
 │   ├── UnmatchedTypeJudgement.php
 │   └── UnmatchedTypeOccurrence.php
 ├── LayerAssignment/
+│   ├── AssignmentAnswers.php
+│   ├── AssignmentBinding.php
 │   ├── AssignmentReference.php
+│   ├── AssignmentView.php
 │   ├── CriterionAlternatives.php
+│   ├── DetachedAssignments.php
 │   ├── LayerAssignmentProjection.php
 │   ├── LayerExplanation.php
 │   └── ViewAssignment.php
@@ -430,7 +444,8 @@ and directory-listing snapshots are cleared when the analysed project is
 reanchored. `DeclarationRelations` owns declaration identity, kind and observed
 spelling; `DeclarationRelationIndex` ingests and indexes direct relation and
 attribute facts from graph, external and implicit sources.
-`Ancestry` owns the bounded parent/interface/trait closure, and
+`InstalledFacts` caches exact external answers and adds their direct relations
+on first lookup. `Ancestry` owns the bounded parent/interface closure, and
 `ImplicitStringability` derives PHP's implicit interface without making the
 factory a second graph model. `NameSpellingIndex` and `KnownTypes` stay in the
 same class-context subject because both answers are rebuilt from that run's
@@ -665,6 +680,86 @@ shadow facts. `ArchitecturePolicy` supplies only the final producer-enablement
 fact and owns the public inspection lifecycle; the projection does not publish
 findings or duplicate Console rendering.
 
+### Detached assignment observation
+
+`AssignmentCaptureInterface::usesConfiguration()` tests the identity of
+the resolved view set installed at preflight. Preparing or resetting a graph
+changes the binding key while preserving this identity. Resolving even the
+same document again creates a distinct set.
+
+`ArchitecturePolicy::captureAssignments()` runs only after the last live
+consumer. The caller must first check `usesInstall()` against the issuing
+reader and supply its independent reference source. Keep the same graph,
+binding, scope and finished schedule for closed replay. The prepared set
+retains its finished paths and a weak scope identity until reset; the policy
+keeps provisional view names for that generation. A disabled generation
+requires a configured reset, no query and no walk. It still gets an independent
+calculation. A prepared set with views requires the exact completed walk,
+including an empty walk when there were no classes. Without views there are
+observed names but no context completion, context comparison or assignment rows.
+
+`AssignmentBinding` prepares the live views and their debug projection together.
+Movement receives the same `ViewBinding` that prepared the head. For capture,
+a fresh binding reads canonical logical declarations in graph order.
+`AssignmentReference::detach()` compares ordered views, concrete definitions,
+empty templates, provisional names, permissions and the contexts already used
+by the accepted run. Only the independent binding may resolve additional names.
+Generation loss, disagreement, budget exhaustion, expansion refusal and late
+pattern evaluation failure discard the entire attempt. Other failures,
+including reader cancellation, propagate. Ordinary preparation has no budget
+and keeps its registry cache. `LayerRegistry::evaluate()` is the common pure
+walk; `AssignmentAnswers` projects its results and `LayerExplanation` to
+scalar fields and lists, keeping configuration provenance private.
+
+`DetachedAssignments` implements the readonly `AssignmentEvidence` contract.
+It retains immutable contexts per exact observed name and `AssignmentView`
+values per view. `observedNames()`, `viewNames()` and `metadata()` preserve
+encounter order. `policy()` includes coverage, refinement, cycle settings and
+ordered allow selectors. `LayerPolicy::relationNames()` supplies the expanded
+relation names for both descriptors and detached policy, preserving a null
+filter. `definitions()` exposes concrete criteria, including
+null for omitted exposure and an empty list for closed exposure. `context()`
+returns null without views. `assignments()` restarts at the first name and
+visits views in declaration order. `explain(name, view, zeroBasedLayerIndex)`
+includes both sides, duplicate alternatives and all exposure tests. Capture
+exhausts these reads before returning; it retains no row matrix, registry,
+reader, graph or binding. `equivalentTo()` compares the complete ordered
+inputs of those pure reads, including edge-only provenance.
+
+`Layer/ClassContext/Admission/AssignmentWork` belongs to one extra binding. It charges graph and prefix
+indices, external relationships, recursive paths, traversal queues, cuts and
+context sets before growth. Prefix admission uses the full spelling length
+per segment. Each factory build admits the full path and escaped cache key
+before a possible hit, including template filters that miss. Ancestry and
+implicit Stringable checks admit builtin name folds on each lookup, even for
+a shared ancestor. Completion admits observed path decoding and each coverage
+check admits its own escaped keys. Detachment retrieves one cached context
+per observed name when views exist. Row validation and explanations reuse
+that context across views and layers without rebuilding its key.
+`ExpansionWork` charges witnesses, tuple substitutions and one possible
+name-validation message for each tuple. A bounded binding declines excess
+expansion, collisions and invalid tuples before rendering contextual
+diagnostics. Ordinary expansion retains its detailed configuration errors.
+`MembershipWork` admits both sides of each authored entry before expansion
+or an early type query. This includes diagnostic names, the nested JSON
+encoding of their paths and the full origin chain, even for empty templates.
+It charges concrete layers again before retention. Each name can require four
+complete scans per side: the row, the explanation's membership decision,
+the independent side outcome and every individual alternative. Duplicate
+values count separately. Stringable checks, shadow comparisons, exposure
+tests and projection walks have their own charges within the same counters.
+Every potential pattern compilation is budgeted as a miss, including the
+substituted patterns of templates. Capture extraction reserves the full PCRE
+match and the non-overlapping captured values before evaluation. Patterns
+without variables request only the match status. Each replay uses fresh counters.
+Class keys account for intermediate escaped components even on cache hits.
+When an early `KnownTypes` query has pending names, the binding pays for
+both endpoints on every edge visited in each dependency stream.
+Counts and string byte allowances are conservative work limits, not PHP heap
+estimates. The normal expansion ceiling still applies.
+
+### Independent assignment reference
+
 `ArchitecturePolicy::assignmentReference()` creates a fresh `AssignmentReference`
 using an explicit supertype source without replacing the prepared policy or
 its install. Null models an absent install. Capture must supply the source
@@ -732,8 +827,13 @@ same matcher, preserving duplicates and positions. Exposure uses the context FQN
 and does not imply ownership. Neither iterator runs during ordinary checks.
 
 Callers must bound the work and buffer results until both requested streams finish.
-A late pattern failure invalidates the whole explanation. Compiled patterns may
-remain cached across queries. A future query adapter must contain native warnings
+A late pattern failure invalidates the whole explanation. `CapturePattern::matches()`
+uses a process cache of 1,024 slots with at most 4,096 string bytes per slot
+(4 MiB total, separate from the per-binding limits). The source, regex,
+literal prefix and both variable lists count. Oversized values bypass the
+cache. A slot hit requires the exact source string; a collision replaces only
+that slot. No policy reset clears a live match registry of another binding.
+A future query adapter must contain native warnings
 and keep raw exception text out of diagnostics.
 
 `LayerViolation/` owns only forbidden-edge findings. `LayerViolationRule` emits

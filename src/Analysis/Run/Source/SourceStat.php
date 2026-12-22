@@ -14,6 +14,14 @@ use Qualimetrix\Core\FileTarget\NativeCall;
  */
 final class SourceStat
 {
+    /** A refused probe cannot establish that the leaf is not a link. */
+    public static function observedLink(string $path): ?bool
+    {
+        [$link, $warning] = NativeCall::attempt(static fn(): bool => is_link($path));
+
+        return $warning === null ? $link : null;
+    }
+
     /** @return Sample|null */
     public static function capture(string $path): ?array
     {

@@ -14,13 +14,18 @@ use Qualimetrix\Infrastructure\Console\CacheLifecycle\CacheRunLifecycle;
 use Qualimetrix\Infrastructure\Console\Invocation\Configuration\Diagnostics\AnalysisPreflightProfile;
 use Qualimetrix\Infrastructure\Console\RunSetup\CapabilityState\AnalysisRuntimeConfigurator;
 use Qualimetrix\Infrastructure\Console\RunSetup\Execution\ResolvedRunConfiguration;
+use Qualimetrix\Infrastructure\Console\RunSetup\Observation\ObservedConfiguration;
 use Qualimetrix\Infrastructure\Console\RuntimePolicy\RuntimeEffects;
 use Qualimetrix\Infrastructure\Parallel\Contract\ParallelConfigurationStoreInterface;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use WeakReference;
 
-final readonly class RuntimeConfigurator
+final class RuntimeConfigurator
 {
+    /** @var WeakReference<ObservedConfiguration>|null */
+    private ?WeakReference $observation = null;
+
     public function __construct(
         private readonly AnalysisRuntimeConfigurator $analysisRuntimeConfigurator,
         private readonly CacheFactory $cacheFactory,
@@ -30,8 +35,23 @@ final readonly class RuntimeConfigurator
         private readonly CacheRunLifecycle $cacheLifecycle,
     ) {}
 
+    public function observeNextConfiguration(InputInterface $input, int $entries, int $bytes): ObservedConfiguration
+    {
+        $this->observation()?->invalidate();
+        $target = new ObservedConfiguration($input, $entries, $bytes);
+        $this->observation = WeakReference::create($target);
+
+        return $target;
+    }
+
+    public function observation(): ?ObservedConfiguration
+    {
+        return $this->observation?->get();
+    }
+
     public function resetRunState(): void
     {
+        $this->observation()?->reset();
         $this->cacheLifecycle->reset();
         $this->parallelConfigurationStore->reset();
         $this->analysisRuntimeConfigurator->resetRunState();
@@ -47,7 +67,7 @@ final readonly class RuntimeConfigurator
         ?AnalysisPreflightProfile $profile = null,
     ): void {
         $profile ??= AnalysisPreflightProfile::analysis();
-        $this->projectSourceConfigurator->configure($run->runConfiguration->projectRoot, $run->runConfiguration->paths);
+        $this->projectSourceConfigurator->configure($run->runConfiguration, $this->observation());
 
         // Pure preflight: no store or external-effect mutation is allowed
         // until every owner has accepted its immutable value.
@@ -69,6 +89,7 @@ final readonly class RuntimeConfigurator
         // These are fallible process/output effects. Failure aborts before
         // analysis; committed stores are reset at the next invocation entry.
         $this->effects->apply($runtimeLimits, $prepared?->architecturePolicy->warnings() ?? [], $input, $output);
+        $this->observation()?->bind($document, $run->runConfiguration, $input, $prepared?->architecturePolicy);
     }
 
     private function captureExcludedFindings(ConfigurationDocument $document, InputInterface $input, AnalysisPreflightProfile $profile): void

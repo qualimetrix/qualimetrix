@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\CheckScope;
 
+use Closure;
 use Qualimetrix\Analysis\Configuration\Contract\ConfigurationDocument;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Infrastructure\Console\CheckScope\Movement\MovementDemand;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisInputPathValidator;
+use Qualimetrix\Infrastructure\Console\RunSetup\Observation\ObservedConfiguration;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
 use Qualimetrix\Infrastructure\Git\GitReportOptions;
 use Qualimetrix\Infrastructure\Git\GitScopeResolver;
@@ -17,7 +19,11 @@ use Qualimetrix\Reporting\FindingProjection\Contract\ConfiguredFindingExclusions
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
-/** Accepts selected paths and finding projection against one resolved Git scope before analysis. */
+/**
+ * Accepts selected paths and finding projection against one resolved Git scope before analysis.
+ *
+ * @phpstan-import-type ProjectionConfirmation from ObservedConfiguration
+ */
 final readonly class CheckScopeResolver
 {
     public function __construct(
@@ -29,8 +35,16 @@ final readonly class CheckScopeResolver
         private MovementDemand $movement,
     ) {}
 
-    public function resolve(InputInterface $input, RunConfiguration $configuration, ConfigurationDocument $document, OutputInterface $output, ConfiguredFindingExclusions $exclusions, ?string $format = null): ResolvedCheckScope
-    {
+    /** @param ProjectionConfirmation|null $confirmProjection */
+    public function resolve(
+        InputInterface $input,
+        RunConfiguration $configuration,
+        ConfigurationDocument $document,
+        OutputInterface $output,
+        ConfiguredFindingExclusions $exclusions,
+        ?string $format = null,
+        ?Closure $confirmProjection = null,
+    ): ResolvedCheckScope {
         $report = CommandLineSpelling::option($input, 'report');
         $selection = $report === null || $report === '' ? null : $this->movement->selection();
         $scope = $this->gitScopeResolver->resolve(
@@ -53,7 +67,7 @@ final readonly class CheckScopeResolver
         foreach ($warnings as $warning) {
             $this->errorStream->write($output, \sprintf('<comment>Warning: %s</comment>', $warning));
         }
-        $projection = $this->projectionOptionsResolver->resolve($exclusions, $input, $scope);
+        $projection = $this->projectionOptionsResolver->resolve($exclusions, $input, $scope, $confirmProjection);
         return new ResolvedCheckScope($scope, $warnings, $measurement, $projection);
     }
 }

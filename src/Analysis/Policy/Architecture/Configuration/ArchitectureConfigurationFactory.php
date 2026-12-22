@@ -12,6 +12,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedOpaqueInterface
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureConfigurationWarning;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ResolvedArchitecturePolicyInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
@@ -84,6 +85,15 @@ final class ArchitectureConfigurationFactory
         $this->allowValidator = $allowValidator ?? new AllowValidator();
         $this->coverageValidator = $coverageValidator ?? new CoverageValidator();
         $this->exactAllowCycleValidator = $exactAllowCycleValidator ?? new ExactAllowCycleValidator();
+    }
+
+    public function viewsOf(ResolvedArchitecturePolicyInterface $policy): ViewSet
+    {
+        if (!$policy instanceof ArchitectureFactoryResult) {
+            throw new LogicException('ArchitecturePolicy accepts only a policy resolved by its Architecture factory.');
+        }
+
+        return $policy->views;
     }
 
     /**
@@ -245,7 +255,7 @@ final class ArchitectureConfigurationFactory
     {
         $names = [];
         foreach ($entries as $entry) {
-            $names[] = $entry instanceof TemplateLayerDefinition ? $entry->nameTemplate() : $entry->name();
+            $names[] = $entry instanceof LayerDefinition ? $entry->name() : $entry->nameTemplate();
         }
 
         return $names;

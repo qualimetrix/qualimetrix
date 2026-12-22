@@ -44,6 +44,11 @@ final class AssignmentSchedule
         $this->advance(self::READY, self::QUERY);
     }
 
+    public function measured(ProjectScopeJudgement $scope): bool
+    {
+        return $this->scope->get() === $scope;
+    }
+
     public function endQuery(): void
     {
         $this->advance(self::QUERY, self::QUERIED);

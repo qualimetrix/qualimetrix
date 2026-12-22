@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Run\Pipeline;
+namespace Qualimetrix\Analysis\Run\DependencyGraph;
 
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
@@ -13,7 +13,6 @@ use Qualimetrix\Analysis\Run\Collection\DeclarationTraversal;
 use Qualimetrix\Analysis\Run\Collection\SourceReader;
 use Qualimetrix\Analysis\Run\Collection\UnreadableSource;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
-use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisCoverage;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailure;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailureKind;
 use Qualimetrix\Analysis\Run\Contract\DependencyGraph\DependencyGraphAnalysisResult;
@@ -22,6 +21,8 @@ use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface;
 use Qualimetrix\Core\Ast\FileParserInterface;
 use Qualimetrix\Core\Ast\ParseException;
 use Qualimetrix\Core\Path\PathFactory;
+use Qualimetrix\Core\Path\RelativePath;
+use SplFileInfo;
 use Throwable;
 
 /**
@@ -50,55 +51,29 @@ final readonly class DependencyGraphAnalyzer implements DependencyGraphAnalyzerI
     {
         $projectRoot = $configuration->projectRoot->canonicalize();
         $discovery = $this->projectFiles->discover($configuration)->withoutReplay();
-        $files = $discovery->eligibleFiles;
-        $analyzedFiles = [];
-        $failures = [];
-        /** @var list<Dependency> $dependencies */
-        $dependencies = [];
-        /** @var list<ClassLikeDeclaration> $classLikeDeclarations */
-        $classLikeDeclarations = [];
-
-        foreach ($files as $file) {
+        $collection = new GraphCollection();
+        foreach ($discovery->eligibleFiles as $file) {
             $path = PathFactory::published(PathFactory::fromCliArgument($file->getPathname(), $projectRoot), $projectRoot);
-
-            $source = $this->sourceReader->read($file);
-            if ($source instanceof UnreadableSource) {
-                $failures[] = new AnalysisFailure($path, AnalysisFailureKind::UnreadableFile, $source->reason);
-
-                continue;
-            }
-
-            try {
-                $facts = $this->traversal->traverse($file, $source, $path);
-                array_push($dependencies, ...$facts['dependencies']);
-                array_push($classLikeDeclarations, ...$facts['declarations']);
-                $analyzedFiles[] = $path;
-            } catch (ParseException $e) {
-                $failures[] = new AnalysisFailure($path, AnalysisFailureKind::Parse, $e->getMessage());
-            } catch (Throwable $e) {
-                $failures[] = new AnalysisFailure($path, AnalysisFailureKind::Processing, $e->getMessage());
-            }
+            $collection->record($path, $this->fileFacts($file, $path));
         }
 
-        $coverage = new AnalysisCoverage($analyzedFiles, $discovery->generatedExcludedFiles, $failures, $discovery->namedExcluded);
+        return $collection->finish($discovery, $projectRoot, $this->graphBuilder);
+    }
 
-        // The graph export answers the same question about its own input as a
-        // check run does: an entry discovery refused is a hole in the graph,
-        // and `graph:export` already refuses to publish an incomplete one.
-        foreach ($discovery->skippedEntries as $skip) {
-            $coverage = $coverage->withSkipped(
-                $skip->relativeTo($projectRoot),
-                $skip->reason,
-                $skip->detail,
-            );
+    /** @return array{declarations: list<ClassLikeDeclaration>, dependencies: list<Dependency>}|AnalysisFailure */
+    private function fileFacts(SplFileInfo $file, RelativePath $path): array|AnalysisFailure
+    {
+        $source = $this->sourceReader->read($file);
+        if ($source instanceof UnreadableSource) {
+            return new AnalysisFailure($path, AnalysisFailureKind::UnreadableFile, $source->reason);
         }
 
-        $build = $this->graphBuilder->build($dependencies, $classLikeDeclarations);
-
-        return new DependencyGraphAnalysisResult(
-            $build->graph,
-            $coverage,
-            $build->mixedSpellings,
-        );
+        try {
+            return $this->traversal->traverse($file, $source, $path);
+        } catch (ParseException $e) {
+            return new AnalysisFailure($path, AnalysisFailureKind::Parse, $e->getMessage());
+        } catch (Throwable $e) {
+            return new AnalysisFailure($path, AnalysisFailureKind::Processing, $e->getMessage());
+        }
     }
 }

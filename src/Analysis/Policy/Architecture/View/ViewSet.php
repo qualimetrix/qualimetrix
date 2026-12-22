@@ -19,6 +19,8 @@ final class ViewSet
     /** @var array<string, ViewDefinition> */
     private readonly array $byName;
     private ?AssignmentSchedule $schedule = null;
+    /** @var array{queried:bool,paths:list<\Qualimetrix\Core\Symbol\SymbolPath>|null}|null */
+    private ?array $finished = null;
 
     private function __clone() {}
 
@@ -37,11 +39,20 @@ final class ViewSet
     /** @return array{queried: bool, paths: list<\Qualimetrix\Core\Symbol\SymbolPath>|null}|null */
     public function finishSchedule(ProjectScopeJudgement $scope, ?RuleExecutionIdentity $identity): ?array
     {
-        return $this->schedule?->finish($scope, $identity);
+        return $this->finished = $this->schedule?->finish($scope, $identity);
+    }
+
+    /** @param array{prepared:bool,queried:bool,paths:list<\Qualimetrix\Core\Symbol\SymbolPath>|null} $schedule */
+    public function accepts(ProjectScopeJudgement $scope, array $schedule): bool
+    {
+        return $this->schedule?->measured($scope) === true
+            && $this->finished === ['queried' => $schedule['queried'], 'paths' => $schedule['paths']]
+            && ($schedule['paths'] === null) === ($this->byName === []);
     }
 
     public function abortSchedule(): void
     {
+        $this->finished = null;
         $this->schedule?->abort();
     }
 
@@ -68,6 +79,11 @@ final class ViewSet
     public function all(): array
     {
         return array_values($this->byName);
+    }
+
+    public function count(): int
+    {
+        return \count($this->byName);
     }
 
     public function get(string $name): ViewDefinition
@@ -104,6 +120,14 @@ final class ViewSet
 
         $types = array_merge(...array_map(static fn(ViewDefinition $view): array => $view->namedTypes(), $views));
 
-        return $views[0]->registry()->contextFactory()->knownTypes()->unmatched($types, $scope);
+        $contexts = $views[0]->registry()->contextFactory();
+        if ($contexts->work !== null) {
+            // KnownTypes can ask the builtin registry once per distinct spelling.
+            foreach ($types as $type) {
+                $contexts->work->bytes(\strlen($type->fqn));
+            }
+        }
+
+        return $contexts->knownTypes()->unmatched($types, $scope);
     }
 }

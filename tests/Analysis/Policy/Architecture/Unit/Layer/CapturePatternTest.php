@@ -14,6 +14,15 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\CapturePattern;
 #[CoversClass(CapturePattern::class)]
 final class CapturePatternTest extends TestCase
 {
+    #[Test]
+    public function itChecksTheFullPatternOnACacheSlotCollision(): void
+    {
+        // Both keys map to slot 322 in the 1024-slot cache.
+        self::assertTrue(CapturePattern::matches('App\Type98', 'App\Type98'));
+        self::assertFalse(CapturePattern::matches('App\Type226', 'App\Type98'));
+        self::assertTrue(CapturePattern::matches('App\Type98', 'App\Type98'));
+    }
+
     // -------------------------------------------------------------------------
     // Variable extraction
     // -------------------------------------------------------------------------

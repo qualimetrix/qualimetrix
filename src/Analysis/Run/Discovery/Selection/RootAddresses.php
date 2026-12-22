@@ -12,9 +12,15 @@ final readonly class RootAddresses
      * @param array<string, bool> $links
      */
     public function __construct(
-        private array $addresses,
-        private array $links,
+        public array $addresses,
+        public array $links,
     ) {}
+
+    public function matchesObservation(): bool
+    {
+        // Even a readable leaf can require a denied parent for publication.
+        return (string) \ini_get('open_basedir') === '' && $this->matches();
+    }
 
     public function matches(): bool
     {

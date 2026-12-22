@@ -15,6 +15,7 @@ use Qualimetrix\Analysis\Run\Discovery\Observation\ObservedSelection;
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionCapture;
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionChecks;
 use Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection;
+use Qualimetrix\Analysis\Run\Observation\Admission\ObservationBudget;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 use SplFileInfo;
@@ -39,6 +40,39 @@ final readonly class ProjectFiles implements ProjectFilesInterface, ObservedProj
         $files = $this->discoverFiles($run, null, $capture);
 
         return new ObservedSelection($files, (new SelectionChecks())->finish($run->projectRoot, $files, $capture));
+    }
+
+    public function discoverBounded(RunConfiguration $run, int $maxEntries, int $maxBytes): ObservedSelection|DiscoveredProjectFiles
+    {
+        $budget = new ObservationBudget($maxEntries, $maxBytes);
+        $capture = new SelectionCapture($budget, $run->projectRoot->value());
+        $files = $this->discoverFiles($run, null, $capture);
+        if ($capture->lost || !self::fundRoutes($files, $budget)) {
+            return $files;
+        }
+
+        return new ObservedSelection($files, (new SelectionChecks())->finish($run->projectRoot, $files, $capture));
+    }
+
+    private static function fundRoutes(DiscoveredProjectFiles $files, ObservationBudget $budget): bool
+    {
+        $routes = $files->candidates->sources?->roots->addresses();
+        if ($routes === null) {
+            return false;
+        }
+        // Visit the actual retained keys once here and twice in SelectionChecks.
+        foreach ($routes->addresses as $input => $target) {
+            if (!$budget->reserve(3, 2 * \PHP_MAXPATHLEN, $target, $input, $input)) {
+                return false;
+            }
+        }
+        foreach ($routes->links as $input => $_) {
+            if (!$budget->reserve(3, 0, $input, $input)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function discoverFiles(RunConfiguration $run, ?RemovedNamespaceSurvey $removedNamespaces, ?SelectionCapture $capture): DiscoveredProjectFiles

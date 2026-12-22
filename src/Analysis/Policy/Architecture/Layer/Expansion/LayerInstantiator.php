@@ -7,6 +7,7 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Layer\Expansion;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CapturePattern;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentLimit;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ExcludeSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\InvalidLayerDefinitionException;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
@@ -20,7 +21,8 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
  * Keeping this operation separate from {@see LayerExpansionStage} gives the
  * substitution rules, validation, and error messages one owner.
  *
- * Surfaces a {@see ConfigurationRefusal} when:
+ * Ordinary expansion reports a {@see ConfigurationRefusal}; a private
+ * assignment binding declines with {@see AssignmentLimit} when:
  * - The tuple is incomplete (a variable referenced by the template is not
  *   bound). This typically happens under {@see \Qualimetrix\Analysis\Policy\Architecture\Layer\MatchMode::Any}
  *   with multiple capture-producing patterns binding different variables.
@@ -32,10 +34,11 @@ final class LayerInstantiator
 {
     /**
      * @param array<string, string> $bindings
+     * @param string|null $path Null for a private binding that discards diagnostics.
      *
-     * @throws ConfigurationRefusal
+     * @throws ConfigurationRefusal|AssignmentLimit
      */
-    public function instantiate(TemplateLayerDefinition $template, array $bindings, string $path = 'architecture.layers'): LayerDefinition
+    public function instantiate(TemplateLayerDefinition $template, array $bindings, ?string $path = 'architecture.layers'): LayerDefinition
     {
         // Pre-flight: every variable referenced by the template (in name OR
         // in any capture-producing pattern) must be bound. Under
@@ -46,6 +49,9 @@ final class LayerInstantiator
         // name retains literal `{var}` placeholders).
         $missing = array_values(array_diff($template->variables(), array_keys($bindings)));
         if ($missing !== []) {
+            if ($path === null) {
+                throw new AssignmentLimit();
+            }
             throw ConfigurationRefusal::atResolvedKey(
                 RefusedPosition::open(explode('.', $path), $template->nameTemplate()),
                 \sprintf(
@@ -76,6 +82,9 @@ final class LayerInstantiator
                 ),
             );
         } catch (InvalidLayerDefinitionException $e) {
+            if ($path === null) {
+                throw new AssignmentLimit();
+            }
             throw ConfigurationRefusal::atResolvedKey(
                 RefusedPosition::open(explode('.', $path), $template->nameTemplate()),
                 \sprintf(
