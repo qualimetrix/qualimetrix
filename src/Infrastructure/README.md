@@ -391,7 +391,8 @@ after manifest reset and before configuration resolution. Close the invocation
 even on preflight failure. `RunSetup/Observation/ObservedConfiguration` checks the same
 input, reset, configured run and effective namespace suppression. It admits
 CLI spellings in order before retaining each one. It computes the literal
-namespace flag once after ordinary preflight has accepted the input.
+namespace flag using the ordinary projection's decoded CLI selectors
+when the invocation requests projection confirmation.
 Git reports are excluded. `CaptureInvocation`
 returns a standalone refusal before analysis or a final result paired with
 an observation or refusal. Only the standalone case allows a caller to run
@@ -431,6 +432,8 @@ checks cannot detect every concurrent filesystem replacement. Hash-only
 checks stream in 64 KiB chunks. The distinct metadata byte allowance applies
 whether the ordinary reader needed the file or sealing requested it. Only
 additional parser inputs use the per-file parser cap and memory headroom.
+If PHP warns when interpreting `memory_limit`, the additional read refuses
+without repeating the startup warning. Known input limits take precedence.
 `InstallSession::limitExceeded()` retains the reason across seal and abort.
 `ManifestAdmission` bounds additional projections before the project decoder
 builds accepted mappings and issue lists. It separately charges the combined

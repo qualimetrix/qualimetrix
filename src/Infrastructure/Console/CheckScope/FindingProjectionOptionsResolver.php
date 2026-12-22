@@ -29,12 +29,17 @@ final readonly class FindingProjectionOptionsResolver
         $cliExcludePaths = CommandLineSpelling::options($input, 'suppress-path');
         $cliExcludeNamespaces = CommandLineSpelling::options($input, 'suppress-namespace');
         $decoder = new CliSelectorDecoder();
-        $exclusions = $configuredExclusions->withCommandLine(
-            array_map(fn(string $value) => $decoder->decodePath($value, '--suppress-path'), $cliExcludePaths),
-            '--suppress-path',
-            array_map(fn(string $value) => $decoder->decodeNamespace($value, '--suppress-namespace'), $cliExcludeNamespaces),
-            '--suppress-namespace',
-        );
+        $paths = array_map(fn(string $value) => $decoder->decodePath($value, '--suppress-path'), $cliExcludePaths);
+        $namespaces = [];
+        $firstLiteral = null;
+        foreach ($cliExcludeNamespaces as $value) {
+            $pattern = $decoder->decodeNamespace($value, '--suppress-namespace');
+            $namespaces[] = $pattern;
+            if ($firstLiteral === null && CliSelectorDecoder::isLiteralNamespace($pattern)) {
+                $firstLiteral = $value;
+            }
+        }
+        $exclusions = $configuredExclusions->withCommandLine($paths, '--suppress-path', $namespaces, '--suppress-namespace');
 
         $baselinePath = CommandLineSpelling::option($input, 'baseline');
 
@@ -46,7 +51,7 @@ final readonly class FindingProjectionOptionsResolver
             annotationSuppressionDisabled: (bool) $input->getOption('no-suppression-annotations'),
             gitScope: $scope->request,
         );
-        $confirmProjection?->__invoke($input, $cliExcludePaths, $cliExcludeNamespaces, $scope->request);
+        $confirmProjection?->__invoke($input, $cliExcludePaths, $cliExcludeNamespaces, $scope->request, $firstLiteral);
 
         return $options;
     }

@@ -14,9 +14,9 @@ use Qualimetrix\Core\Pattern\SelectorKind;
 /** Decodes the explicit `kind:value` selector scalar accepted by CLI options. */
 final class CliSelectorDecoder
 {
-    public function isLiteralNamespace(string $value, string $option): bool
+    public static function isLiteralNamespace(NamespacePattern $pattern): bool
     {
-        return $this->decodeNamespace($value, $option)->definition->kind !== SelectorKind::Regex;
+        return $pattern->definition->kind !== SelectorKind::Regex;
     }
 
     public function decodePath(string $value, string $option): PathPattern

@@ -45,7 +45,8 @@ require_once \dirname(__DIR__, 4) . '/scripts/subprocess/ChildProcess.php';
 final class SnapshotCheckTest extends TestCase
 {
     private const array NAMESPACES = ['subtree:Hidden', 'subtree:Excluded'];
-    private const int CONTROL_BYTES = 100_000;
+    // Three files and two root addresses need 25 physical widths plus lexical paths.
+    private const int CONTROL_BYTES = 150_000;
 
     private string $cwd;
     private string $root;
@@ -228,7 +229,7 @@ final class SnapshotCheckTest extends TestCase
     {
         $this->useIsolatedVendor();
         $this->assertControlCapture();
-        file_put_contents('qmx.yaml', "suppress_paths:\n" . str_repeat('  - exact: ' . str_repeat('A', 2000) . "\n", 60));
+        file_put_contents('qmx.yaml', "suppress_paths:\n" . str_repeat('  - exact: ' . str_repeat('A', 2000) . "\n", 80));
         $ordinary = $this->check();
         self::assertSame($ordinary, $this->check(1024, bytes: self::CONTROL_BYTES));
         self::assertSame(CaptureRefusal::Observation, $this->analyzer->outcome);
@@ -254,7 +255,7 @@ final class SnapshotCheckTest extends TestCase
     {
         $this->useIsolatedVendor();
         $this->assertControlCapture();
-        $options = ['--suppress-path' => array_fill(0, 60, 'exact:' . str_repeat('A', 2000))];
+        $options = ['--suppress-path' => array_fill(0, 80, 'exact:' . str_repeat('A', 2000))];
         $ordinary = $this->check(options: $options);
         self::assertSame($ordinary, $this->check(1024, bytes: self::CONTROL_BYTES, options: $options));
         self::assertSame(CaptureRefusal::Observation, $this->analyzer->outcome);
@@ -294,6 +295,24 @@ final class SnapshotCheckTest extends TestCase
         self::assertSame(['paths' => $paths, 'namespaces' => $namespaces], $capture->scope->suppressions);
     }
 
+    #[Test]
+    public function itUsesTheValidatedCliFlagWhenOnlyTheRawSpellingsFit(): void
+    {
+        $this->useIsolatedVendor();
+        $values = array_fill(0, 49, 'regex:' . str_repeat('A', 2000));
+        foreach ([false, true] as $literal) {
+            if ($literal) {
+                $values[] = 'exact:Hidden';
+            }
+            $options = ['--suppress-namespace' => $values];
+            self::assertSame($this->check(options: $options), $this->check(1024, bytes: self::CONTROL_BYTES, options: $options));
+            $capture = $this->analyzer->captured();
+            self::assertInstanceOf(AnalysisObservation::class, $capture);
+            self::assertSame($literal, $capture->scope->literalNamespaceSuppression);
+            self::assertSame($values, $capture->scope->suppressions['namespaces']);
+        }
+    }
+
     private function useIsolatedVendor(): void
     {
         // Avoid charging every sibling of the host's temporary directory during vendor lookup.
@@ -313,6 +332,7 @@ final class SnapshotCheckTest extends TestCase
     #[Test]
     #[TestWith([['--suppress-path' => ['bad-path'], '--suppress-namespace' => ['bad-name']], 'bad-path'])]
     #[TestWith([['--suppress-namespace' => ['bad-name']], 'bad-name'])]
+    #[TestWith([['--suppress-namespace' => ['exact:Hidden', 'regex:(']], 'regex:('])]
     #[TestWith([['--suppress-path' => [false]], '--suppress-path'])]
     #[TestWith([['--suppress-namespace' => [false]], '--suppress-namespace'])]
     #[TestWith([['--report' => false], '--report'])]

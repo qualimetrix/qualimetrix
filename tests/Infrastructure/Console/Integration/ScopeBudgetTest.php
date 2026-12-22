@@ -151,17 +151,82 @@ final class ScopeBudgetTest extends TestCase
                 }
                 if ($case !== 'missing') {
                     $git = $case === 'git' ? new GitScopeRequest('staged', $root, true, []) : null;
-                    $confirm($case === 'foreign input' ? self::createStub(InputInterface::class) : $input, [], [], $git);
+                    $confirm($case === 'foreign input' ? self::createStub(InputInterface::class) : $input, [], [], $git, null);
                 }
                 if ($case === 'duplicate') {
                     self::assertNotNull($configuration->identity($run));
-                    $confirm($input, [], [], null);
+                    $confirm($input, [], [], null, null);
                 }
                 self::assertNull($configuration->identity($run), $case);
                 self::assertFalse($configuration->unavailable(), $case);
             }
         } finally {
             $fixture->close();
+        }
+    }
+
+    #[Test]
+    public function itReservesEachDirectDecodeOnceAfterRetainingAllSpellings(): void
+    {
+        $root = AbsolutePath::fromString($this->root);
+        $fixture = PreparedAnalysis::start($root, [$root], ['only_rules' => ['architecture.layer-violation']]);
+        try {
+            $run = $fixture->prepared()->runConfiguration;
+            $document = new ConfigurationDocument([], $root);
+            $policy = self::createStub(ResolvedArchitecturePolicyInterface::class);
+            $value = 'regex:' . str_repeat('A', 2000);
+            $input = self::createStub(InputInterface::class);
+            $input->method('hasOption')->willReturnCallback(static fn(string $name): bool => $name === 'suppress-namespace');
+            $input->method('getOption')->willReturn([$value, $value]);
+            $bytes = 2 * (11 * \strlen($value) + 512);
+            $options = ObservedOptions::capture($input, 2, $bytes);
+            self::assertNotNull($options);
+            self::assertFalse($options->confirms([], [$value, $value], 'exact:Foreign'));
+            self::assertFalse($options->confirms([], [1 => $value, 2 => $value], null));
+            foreach ([$bytes - 1, $bytes] as $limit) {
+                $configuration = new ObservedConfiguration($input, 100, $limit);
+                $configuration->reset();
+                $configuration->bind($document, $run, $input, $policy);
+                self::assertFalse($configuration->unavailable());
+                $identity = $configuration->identity($run);
+                self::assertSame($limit === $bytes, $identity !== null);
+                self::assertSame($limit < $bytes, $configuration->unavailable());
+                self::assertSame($identity, $configuration->identity($run));
+            }
+
+            $confirmed = new ObservedConfiguration($input, 100, $bytes);
+            $confirmed->reset();
+            $confirmed->bind($document, $run, $input, $policy);
+            self::assertNotNull($confirmed->identity($run));
+            $confirmed->requestProjectionConfirmation($run)($input, [], [$value, $value], null, $value);
+            self::assertNull($confirmed->identity($run));
+            self::assertFalse($confirmed->unavailable());
+        } finally {
+            $fixture->close();
+        }
+    }
+
+    #[Test]
+    public function itDeclinesUnfundedMalformedSelectorsBeforeFormattingARefusal(): void
+    {
+        $input = self::createStub(InputInterface::class);
+        $input->method('hasOption')->willReturnCallback(static fn(string $name): bool => $name === 'suppress-namespace');
+        $input->method('getOption')->willReturn([str_repeat('A', 100_000)]);
+        $options = ObservedOptions::capture($input, 2, 100_000);
+        self::assertNotNull($options);
+        self::assertNull($options->hasLiteralNamespace());
+    }
+
+    #[Test]
+    public function itChargesOnlyTheDecodesNeededToFindTheFirstLiteral(): void
+    {
+        $input = self::createStub(InputInterface::class);
+        $input->method('hasOption')->willReturnCallback(static fn(string $name): bool => $name === 'suppress-namespace');
+        $input->method('getOption')->willReturn(['subtree:+++', 'bad-name']);
+        foreach ([2, 3] as $entries) {
+            $options = ObservedOptions::capture($input, $entries, 1000);
+            self::assertNotNull($options);
+            self::assertSame($entries === 3 ? true : null, $options->hasLiteralNamespace());
         }
     }
 

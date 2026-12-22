@@ -16,7 +16,7 @@ use Symfony\Component\Console\Input\InputInterface;
 /**
  * One reset and one successful configuration of the requested invocation.
  *
- * @phpstan-type ProjectionConfirmation Closure(InputInterface, list<string>, list<string>, ?GitScopeRequest): void
+ * @phpstan-type ProjectionConfirmation Closure(InputInterface, list<string>, list<string>, ?GitScopeRequest, ?string): void
  */
 final class ObservedConfiguration
 {
@@ -78,12 +78,15 @@ final class ObservedConfiguration
         }
         $this->projectionConfirmed = false;
 
-        return function (InputInterface $input, array $paths, array $namespaces, ?GitScopeRequest $git): void {
-            if ($this->projectionConfirmed !== false || $input !== $this->input || $git !== null || $this->options === null
-                || $paths !== $this->options->suppressions['paths'] || $namespaces !== $this->options->suppressions['namespaces']
+        return function (InputInterface $input, array $paths, array $namespaces, ?GitScopeRequest $git, ?string $firstLiteral) use ($run): void {
+            if ($this->projectionConfirmed !== false || $input !== $this->input || $git !== null
+                || $this->options?->confirms($paths, $namespaces, $firstLiteral) !== true
             ) {
                 $this->invalidate();
+
+                return;
             }
+            $this->literal = $run->hasLiteralNamespaceSuppression || $firstLiteral !== null;
             $this->projectionConfirmed = true;
         };
     }
@@ -111,8 +114,12 @@ final class ObservedConfiguration
     private function matchesLiteralFlag(RunConfiguration $effective, RunConfiguration $run, ObservedOptions $options): bool
     {
         try {
-            $this->literal ??= $run->hasLiteralNamespaceSuppression || $options->hasLiteralNamespace();
+            $this->literal ??= $run->hasLiteralNamespaceSuppression ? true : $options->hasLiteralNamespace();
         } catch (ConfigurationRefusal) {
+            // Direct preflight has no ordinary projection to confirm this spelling.
+            $this->literal = null;
+        }
+        if ($this->literal === null) {
             $this->unavailable = true;
             $this->fingerprint = null;
 
