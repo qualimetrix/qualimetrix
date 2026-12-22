@@ -114,19 +114,21 @@ final class AssignmentCaptureTest extends TestCase
     {
         $source = 'App\\' . str_repeat('S', 10000);
         $target = 'Lib\\' . str_repeat('T', 5000);
-        $graph = self::graph([$source => [[$target, DependencyType::Extends]]]);
+        $ordinaryOnly = 'Lib\Created';
+        $graph = self::graph([$source => [[$target, DependencyType::Extends], [$ordinaryOnly, DependencyType::New_]]]);
         $analysed = AnalysedDeclarations::of([]);
-        $entries = 2 * 2 * 2;
-        $bytes = 2 * 2 * 2 * (\strlen($source) + \strlen($target));
+        // Two queries, two endpoints per occurrence. Only the extends edge occurs twice.
+        $entries = 2 * 2 * 3;
+        $bytes = 2 * 2 * (3 * \strlen($source) + 2 * \strlen($target) + \strlen($ordinaryOnly));
         $known = new KnownTypes($graph, $analysed, work: new AssignmentWork($entries, $bytes));
-        $expected = [$source => true, $target => true];
-        self::assertSame($expected, $known->among([$source, $target]));
-        self::assertSame($expected, $known->among([$source, $target]));
+        $expected = [$source => true, $target => true, $ordinaryOnly => true];
+        self::assertSame($expected, $known->among([$source, $target, $ordinaryOnly]));
+        self::assertSame($expected, $known->among([$source, $target, $ordinaryOnly]));
         self::assertTrue($known->met('Exception'));
         self::assertSame([], $known->among([]));
         $ordinary = new ClassContextFactory();
         $ordinary->bindGraph($graph, []);
-        self::assertSame($expected, $ordinary->knownTypes()->among([$source, $target, 'Absent']));
+        self::assertSame($expected, $ordinary->knownTypes()->among([$source, $target, $ordinaryOnly, 'Absent']));
         $short = new KnownTypes($graph, $analysed, work: new AssignmentWork($entries - $missingEntries, $bytes - $missingBytes));
         self::assertTrue($short->met($target));
         $this->expectException(AssignmentLimit::class);
