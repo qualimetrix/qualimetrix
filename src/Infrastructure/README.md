@@ -432,6 +432,10 @@ PSR-4 map, including when a root's decoded sections were already cached.
 It preserves unmatched paths and refuses additional glob expansion.
 Additional declaration reads use a separate parser so the shared reader
 does not retain tokens from an observation after the read ends.
+Cold declaration search folds the request once and charges each named
+candidate it compares, including the conditional search after a miss.
+Relationship extraction charges the written spelling before resolution
+as well as the resolved spelling, even when repeated aliases collapse.
 
 The Composer root groups the manifest, root selection and autoload map used
 by both ordinary and isolated placement. Classmap and PSR-4 precedence depend

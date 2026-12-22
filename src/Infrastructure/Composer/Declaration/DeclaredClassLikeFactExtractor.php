@@ -19,9 +19,11 @@ final class DeclaredClassLikeFactExtractor
     {
         $spelling = $declaration->namespacedName?->toString()
             ?? throw new LogicException('A named declaration must carry its resolved name');
-        $parent = $declaration instanceof Stmt\Class_ && $declaration->extends !== null
-            ? ResolvedName::className($declaration->extends)
-            : null;
+        $parent = null;
+        if ($declaration instanceof Stmt\Class_ && $declaration->extends !== null) {
+            $budget?->require(1, \strlen($declaration->extends->name));
+            $parent = ResolvedName::className($declaration->extends);
+        }
         $budget?->require((int) ($parent !== null), \strlen($spelling) + \strlen((string) $parent));
         $interfaces = self::interfaces($declaration, $budget);
         [$traits, $aliasesToString] = self::traitFacts($declaration, $budget);
@@ -108,6 +110,8 @@ final class DeclaredClassLikeFactExtractor
     {
         $budget?->require(\count($names), 0);
         foreach ($names as $name) {
+            // The special-name check lowercases the original alias before consulting the resolved name.
+            $budget?->require(1, \strlen($name->name));
             $fqcn = ResolvedName::className($name);
             if ($fqcn === null) {
                 throw new LogicException('A class-name position did not resolve to a class');

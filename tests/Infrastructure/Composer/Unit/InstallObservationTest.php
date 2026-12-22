@@ -506,6 +506,40 @@ final class InstallObservationTest extends TestCase
     }
 
     #[Test]
+    #[TestWith([1, 3000, false])]
+    #[TestWith([2000, 3000, true])]
+    #[TestWith([2000, 10000, false])]
+    public function itBoundsColdSearchesForALongClassmapKey(int $count, int $entries, bool $overflow): void
+    {
+        $request = str_repeat('Z', 65536);
+        $source = '<?php ';
+        for ($i = 0; $i < $count; ++$i) {
+            $source .= 'class T' . $i . ' {} ';
+        }
+        $path = $this->root . '/lib/Types.php';
+        file_put_contents($path, str_pad($source, 40000));
+        mkdir($this->root . '/deps/composer', 0o700, true);
+        file_put_contents($this->root . '/deps/composer/autoload_classmap.php', "<?php return ['$request' => \$baseDir . '/lib/Types.php'];");
+        $this->limits = new InstallLimits($entries, 10000000, 100000);
+        $session = $this->start();
+        // Warm directory listings without recording an ordinary declaration answer.
+        self::assertSame($path, $this->map->fileFor($request));
+        try {
+            $answer = $session->reference()->supertypesOf($request);
+            self::assertFalse($overflow);
+            self::assertSame('the mapped source file does not declare the requested PHP identity', $answer->unreadable);
+            self::assertTrue($session->seal([], 0)?->reusable);
+        } catch (ExternalAnswerUnavailable) {
+            self::assertTrue($overflow);
+            self::assertNull($session->seal([], 0));
+        } finally {
+            $session->abort();
+        }
+        self::assertSame($overflow, $session->limitExceeded());
+        self::assertSame('the mapped source file does not declare the requested PHP identity', $this->reader->supertypesOf($request)->unreadable);
+    }
+
+    #[Test]
     public function itRefusesOversizeColdSourcesBeforeCallingTheParser(): void
     {
         $parser = $this->createMock(Parser::class);

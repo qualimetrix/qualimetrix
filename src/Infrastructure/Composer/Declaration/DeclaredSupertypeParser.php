@@ -37,10 +37,12 @@ final readonly class DeclaredSupertypeParser
             return ExternalSupertypes::unreadable('the mapped source file could not be parsed');
         }
 
-        $declaration = $this->unconditionalDeclaration($ast, $fqcn);
+        $budget?->require(1, \strlen($fqcn));
+        $identity = self::fold(ltrim($fqcn, '\\'), $budget);
+        $declaration = $this->unconditionalDeclaration($ast, $identity, $budget);
         if ($declaration === null) {
             return ExternalSupertypes::unreadable(
-                $this->containsDeclaration($ast, $fqcn)
+                $this->containsDeclaration($ast, $identity, $budget)
                     ? 'the mapped declaration is conditional'
                     : 'the mapped source file does not declare the requested PHP identity',
             );
@@ -56,17 +58,17 @@ final readonly class DeclaredSupertypeParser
     /**
      * @param array<int, Node> $ast
      */
-    private function unconditionalDeclaration(array $ast, string $fqcn): ?Stmt\ClassLike
+    private function unconditionalDeclaration(array $ast, string $identity, ?InstallBudget $budget): ?Stmt\ClassLike
     {
         foreach ($ast as $node) {
-            if ($node instanceof Stmt\ClassLike && self::declares($node, $fqcn)) {
+            if ($node instanceof Stmt\ClassLike && self::declares($node, $identity, $budget)) {
                 return $node;
             }
             if (!$node instanceof Stmt\Namespace_) {
                 continue;
             }
             foreach ($node->stmts as $statement) {
-                if ($statement instanceof Stmt\ClassLike && self::declares($statement, $fqcn)) {
+                if ($statement instanceof Stmt\ClassLike && self::declares($statement, $identity, $budget)) {
                     return $statement;
                 }
             }
@@ -78,19 +80,25 @@ final readonly class DeclaredSupertypeParser
     /**
      * @param array<int, Node> $ast
      */
-    private function containsDeclaration(array $ast, string $fqcn): bool
+    private function containsDeclaration(array $ast, string $identity, ?InstallBudget $budget): bool
     {
         return (new NodeFinder())->findFirst(
             $ast,
-            static fn(Node $node): bool => $node instanceof Stmt\ClassLike && self::declares($node, $fqcn),
+            static fn(Node $node): bool => $node instanceof Stmt\ClassLike && self::declares($node, $identity, $budget),
         ) !== null;
     }
 
-    private static function declares(Stmt\ClassLike $declaration, string $fqcn): bool
+    private static function declares(Stmt\ClassLike $declaration, string $identity, ?InstallBudget $budget): bool
     {
         $spelling = $declaration->namespacedName?->toString();
 
-        return $spelling !== null
-            && ClassNameSpelling::fold($spelling) === ClassNameSpelling::fold(ltrim($fqcn, '\\'));
+        return $spelling !== null && self::fold($spelling, $budget) === $identity;
+    }
+
+    private static function fold(string $spelling, ?InstallBudget $budget): string
+    {
+        $budget?->require(1, \strlen($spelling));
+
+        return ClassNameSpelling::fold($spelling);
     }
 }
