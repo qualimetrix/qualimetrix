@@ -709,8 +709,10 @@ limit B. Run uses up to six independent E/B allowances on the first attempt:
 
 The graph spelling journal and assignment schedule have separate allowances.
 These are conservative work and retention limits, not PHP heap limits.
-Physical route reservations use `PHP_MAXPATHLEN`; platform and path depth
-can affect admission. A failed transfer returns null from `take()` while the
+Physical route reservations use `PHP_MAXPATHLEN`. The per-candidate charge
+includes seven path buffers across discovery and publication. A wider
+platform limit can exhaust the same budget on a smaller tree, even when
+all paths are short. A failed transfer returns null from `take()` while the
 caller keeps the ordinary result and still closes the generation.
 
 `Preparation/RunPreparation` owns discovery, trait-failure recollection, graph
