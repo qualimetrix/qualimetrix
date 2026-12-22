@@ -314,7 +314,10 @@ namespace Qualimetrix\Core\FileTarget {
         };
     }
     function unlink($path) {
-        return !$GLOBALS['failRemoval'] && \unlink($path);
+        if ($GLOBALS['removal'] === 'warning') {
+            trigger_error('unlink warning', E_USER_WARNING);
+        }
+        return $GLOBALS['removal'] !== 'false' && \unlink($path);
     }
 }
 namespace {
@@ -326,11 +329,16 @@ namespace {
     $base = $argv[2];
     $source = "$base/$argv[3]";
     foreach ([false, true] as $sealed) {
-        foreach ([false, true] as $failRemoval) {
+        foreach (['success', 'false', 'warning', 'substitution'] as $removal) {
             foreach (['false', 'warning', 'throw'] as $case) {
                 $stage = StagedReplacement::createReserved(AbsolutePath::fromString($base), FileIdentity::fromStat(stat($base)), $argv[3]);
                 if ($sealed) {
                     $stage->seal(['sealed']);
+                }
+                if ($removal === 'substitution') {
+                    rename($source, "$base/original");
+                    file_put_contents($source, 'replacement');
+                    chmod($source, 0600);
                 }
                 $closes = 0;
                 $fault = $case;
@@ -339,8 +347,11 @@ namespace {
                     throw new \LogicException('Ignored close failure');
                 } catch (\RuntimeException $error) {
                     $reason = $error instanceof FileTargetFailure ? $error->reason : $error->getMessage();
-                    $expected = $failRemoval ? 'cannot remove reserved file'
-                        : ($case === 'throw' ? 'close exception' : 'cannot close reserved file');
+                    $expected = match ($removal) {
+                        'substitution' => 'reserved file changed',
+                        'false', 'warning' => 'cannot remove reserved file',
+                        'success' => $case === 'throw' ? 'close exception' : 'cannot close reserved file',
+                    };
                     if ($reason !== $expected) {
                         throw $error;
                     }
@@ -348,10 +359,17 @@ namespace {
                 $stage->discard();
                 unset($stage, $fault);
                 clearstatcache(true);
-                if ($closes !== 1 || file_exists($source) !== $failRemoval) {
+                $retained = in_array($removal, ['false', 'substitution'], true);
+                if ($closes !== 1 || file_exists($source) !== $retained) {
                     throw new \LogicException('Unexpected cleanup');
                 }
-                if ($failRemoval) {
+                if ($removal === 'substitution') {
+                    if (file_get_contents($source) !== 'replacement') {
+                        throw new \LogicException('Replacement changed');
+                    }
+                    unlink("$base/original");
+                }
+                if ($retained) {
                     unlink($source);
                 }
             }
