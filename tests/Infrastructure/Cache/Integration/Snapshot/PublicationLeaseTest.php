@@ -199,6 +199,63 @@ PHP, $phase, $fault);
     }
 
     #[Test]
+    #[TestWith(['rejoin', 'directory'])]
+    #[TestWith(['rejoin', 'catalog'])]
+    #[TestWith(['cleanup', 'directory'])]
+    #[TestWith(['cleanup', 'catalog'])]
+    public function itRequiresTheOriginalDirectoryAndCatalogAcrossIntervals(string $phase, string $fault): void
+    {
+        $this->probe(<<<'PHP'
+$lease->leaveCatalog();
+$path = $fault === 'directory' ? $directory : "$directory/catalog";
+$saved = $path . '.saved';
+check(rename($path, $saved), 'cannot retain original');
+try {
+    if ($fault === 'directory') {
+        check(mkdir($directory, 0700), 'replacement directory missing');
+        foreach (['catalog', 'state', 'writers'] as $name) {
+            check(rename("$saved/$name", "$directory/$name"), 'cannot retain original control in replacement');
+        }
+    } else {
+        check(touch($path) && chmod($path, 0600), 'replacement catalog missing');
+    }
+    clearstatcache(true);
+    check(fileinode($path) !== fileinode($saved), 'identity did not change');
+    refused(RootRefusal::Unsafe, $phase === 'rejoin'
+        ? fn() => $lease->reenterCatalog(0)
+        : fn() => $lease->enterCleanup(0));
+} finally {
+    if ($fault === 'directory') {
+        foreach (['catalog', 'state', 'writers'] as $name) {
+            rename("$directory/$name", "$saved/$name");
+        }
+        rmdir($directory);
+    } else {
+        unlink($path);
+    }
+    rename($saved, $path);
+}
+poisoned();
+PHP, $phase, $fault);
+    }
+
+    #[Test]
+    public function itKeepsTheInitialRefusalWhenAutomaticReleaseAlsoFails(): void
+    {
+        $this->probe(<<<'PHP'
+$failUnlock = 'false';
+$inject = static function ($event) use ($lease) {
+    if ($event === 'locked') {
+        $lease->cancel();
+    }
+};
+refused(RootRefusal::Cancelled, fn() => $lease->enter(0));
+check(isset($injected) && $lease->cleanupFailed(), 'lost automatic release failure');
+denied(fn() => $lease->enterCleanup(0));
+PHP, 'enter');
+    }
+
+    #[Test]
     #[DataProvider('integrityLosses')]
     public function itPreservesIntegrityFailureDespiteSimultaneousCancellation(string $phase, string $fault): void
     {

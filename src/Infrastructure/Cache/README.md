@@ -145,9 +145,11 @@ verifies the complete generation. Both phases retain the writer barrier.
 pair, after cancellation or after a clean native reentry timeout. It
 reuses an already held catalog lock or acquires it with its own deadline.
 Only `assertCleanup()` authorizes reconciliation of the caller's own
-operation. Identity loss or failed release ends all authority. A failed
-publication unlock reports `Unavailable` even under cancellation, and
-preserves the first explicit cause across silent failures. Stop all
+operation. Identity loss or failed release ends all authority. After
+successful `enter()`, a failed publication unlock reports `Unavailable`
+even under cancellation and preserves the first explicit cause across
+silent failures. A failed initial `enter()` retains its original refusal;
+check `cleanupFailed()` for a secondary release failure. Stop all
 mutations, explicitly abandon uncertain stages and release in `finally`.
 Keep the primary failure if release also fails. See
 [ADR 0169](../../../docs/adr/0169-publication-lease.md).
