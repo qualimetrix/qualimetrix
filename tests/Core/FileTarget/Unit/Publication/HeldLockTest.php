@@ -606,6 +606,30 @@ PHP);
     }
 
     #[Test]
+    #[DataProvider('allModes')]
+    public function itGivesReleasePriorityOverTheFinalContentionTimeout(string $method, int $mode): void
+    {
+        $this->probe($method, $mode, <<<'PHP'
+$lock = HeldLock::pending();
+$rival = fopen($path, 'r');
+check(flock($rival, LOCK_EX | LOCK_NB), 'rival did not acquire');
+$delay = static function ($us) use ($lock, $ordinary, &$now, &$onClock) {
+    $now += $us * 1000;
+    if ($ordinary) {
+        $lock->release();
+    } else {
+        // Existing-only acquisition verifies the descriptor again before consulting the clock.
+        $onClock = $lock->release(...);
+    }
+};
+refusal(fn() => $lock->$method($target, 0.001), 'IdentityChanged');
+check($attempts === 1 && $now >= 1000000, 'missed final timeout');
+fclose($rival);
+terminal($lock);
+PHP);
+    }
+
+    #[Test]
     #[DataProvider('existingModes')]
     public function itVerifiesTheLastContendedAttemptAndCapsTheWait(string $method, int $mode): void
     {

@@ -12590,6 +12590,9 @@ Available tests:
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itCreatesAnAbsentLockAndLeavesItForFutureOwners
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itFencesReplacementBeforeAndAfterAcquisition"exclusive"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itFencesReplacementBeforeAndAfterAcquisition"shared"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itGivesReleasePriorityOverTheFinalContentionTimeout"exclusive"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itGivesReleasePriorityOverTheFinalContentionTimeout"ordinary"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itGivesReleasePriorityOverTheFinalContentionTimeout"shared"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itKeepsTheInheritedLockUntilTheSurvivorClosesIt"exclusive"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itKeepsTheInheritedLockUntilTheSurvivorClosesIt"shared"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itKeepsWaitingForTheLockWhenWallClockJumpsForward"exclusive"
