@@ -48,3 +48,8 @@ No binding key belongs in a persisted record. The future writer still has to
 verify current ownership, reader identity, physical declarations, replay and
 configuration, exclude Git and audit, and release the preparation before
 reporting. The returned observations alone do not ensure one-time consumption.
+
+The observation controller measures WMC 41 against a design estimate of 35.
+Its guards check the same generation across acquisition, retry, execution and
+release. Splitting them would share mutable ownership across two objects.
+Keep those transitions together and reassess before adding another lifecycle.

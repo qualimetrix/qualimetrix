@@ -16,6 +16,7 @@ use Qualimetrix\Analysis\Evidence\CircularDependency\CircularDependencyOptions;
 use Qualimetrix\Analysis\Evidence\CircularDependency\CircularDependencyRule;
 use Qualimetrix\Analysis\Evidence\CircularDependency\Contract\CircularDependencyPreparationInterface;
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\ResolvedComputedMetricDefinitions;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Evidence\Duplication\CodeDuplicationOptions;
 use Qualimetrix\Analysis\Evidence\Duplication\CodeDuplicationRule;
@@ -62,12 +63,18 @@ use Qualimetrix\Analysis\Run\InlineDirectiveRun;
 use Qualimetrix\Analysis\Run\Observation\ObservedPreparation;
 use Qualimetrix\Analysis\Run\RuleProducerPreparation;
 use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Profiler\Contract\ProfilerInterface;
+use Qualimetrix\Core\Symbol\ClassType;
+use Qualimetrix\Core\Symbol\DeclarationOrdinal;
+use Qualimetrix\Core\Symbol\DeclarationPath;
+use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Infrastructure\Rule\ChannelUniverse;
 use Qualimetrix\Tests\Analysis\Finding\Support\ResolvedOptionsFixture;
 use stdClass;
 
 #[CoversClass(RuleProducerPreparation::class)]
+#[CoversClass(ObservedPreparation::class)]
 #[CoversClass(InlineDirectiveRun::class)]
 final class RuleProducerPreparationTest extends TestCase
 {
@@ -86,17 +93,22 @@ final class RuleProducerPreparationTest extends TestCase
         $controller->method('begin')->willReturn(true);
         $observation = new ObservedPreparation($controller, 10);
         self::assertTrue($observation->begin());
-        $binding = $policy->reset();
-        $observation->disabledPolicy($policy, $binding);
+        $this->preparation(architecture: $policy, disabled: ArchitectureChannels::HEAD_PRODUCERS)
+            ->prepareArchitecture(self::createStub(DependencyGraphInterface::class), self::createStub(ProfilerInterface::class), observation: $observation);
         $scope = new ProjectScopeJudgement();
         $observation->startSchedule($scope);
         if ($query) {
             $observation->expectQuery();
         }
         $facts = $observation->finish($scope, $identified ? new RuleExecutionIdentity() : null);
-        self::assertSame($configured && $identified && !$query
-            ? ['binding' => $binding, 'prepared' => false, 'queried' => false, 'paths' => null]
-            : null, $facts);
+        if (!$configured || !$identified || $query) {
+            self::assertNull($facts);
+
+            return;
+        }
+        self::assertNotNull($facts);
+        self::assertTrue($policy->isCurrentBinding($facts['binding']));
+        self::assertSame(['binding' => $facts['binding'], 'prepared' => false, 'queried' => false, 'paths' => null], $facts);
     }
 
     #[Test]
@@ -112,7 +124,15 @@ final class RuleProducerPreparationTest extends TestCase
         $controller->method('begin')->willReturn(true);
         $observation = new ObservedPreparation($controller, 10);
         self::assertTrue($observation->begin());
-        $observation->acceptedPolicy($policy, $binding, 2);
+        $graph = self::createStub(DependencyGraphInterface::class);
+        $name = SymbolPath::fromClassFqn('Repeated');
+        $file = RelativePath::fromString('Repeated.php');
+        $graph->method('getClassLikeDeclarations')->willReturn([
+            ClassLikeDeclaration::of(DeclarationPath::of($name, $file, DeclarationOrdinal::fromRank(0)), ClassType::Class_, false, false),
+            ClassLikeDeclaration::of(DeclarationPath::of($name, $file, DeclarationOrdinal::fromRank(1)), ClassType::Class_, false, false),
+        ]);
+        $policy->expects(self::once())->method('prepare')->with($graph, [$name])->willReturn($binding);
+        $this->preparation(architecture: $policy)->prepareArchitecture($graph, self::createStub(ProfilerInterface::class), observation: $observation);
         $observation->startSchedule($scope);
     }
 
@@ -417,7 +437,6 @@ final class RuleProducerPreparationTest extends TestCase
     }
 
     /**
-     * @param (LayerPolicyPreparationInterface&MockObject)|null $architecture
      * @param (CircularDependencyPreparationInterface&MockObject)|null $circular
      * @param list<string> $only
      * @param list<string> $disabled
