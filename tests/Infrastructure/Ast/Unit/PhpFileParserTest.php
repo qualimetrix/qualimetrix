@@ -13,11 +13,11 @@ use PhpParser\Node\Stmt\Declare_;
 use PhpParser\Node\Stmt\Expression;
 use PhpParser\Node\Stmt\Namespace_;
 use PhpParser\NodeFinder;
+use PhpParser\Parser;
+use PhpParser\ParserFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
-use PHPUnit\Framework\Constraint\IsType;
-use PHPUnit\Framework\NativeType;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Core\Ast\FileParserInterface;
 use Qualimetrix\Core\Ast\ParseException;
@@ -126,27 +126,63 @@ final class PhpFileParserTest extends TestCase
     }
 
     #[Test]
+    #[DataProvider('provideParserInputs')]
+    public function itReleasesDefaultParserTokensAfterEachAttempt(string $content, bool $valid): void
+    {
+        try {
+            $this->parser->parseContent(new SplFileInfo('/virtual/source.php'), $content);
+            self::assertTrue($valid);
+        } catch (ParseException) {
+            self::assertFalse($valid);
+        }
+
+        // Inspect the long-lived adapter without relying on allocator or GC timing.
+        $retainedTokens = 0;
+        foreach ((array) $this->parser as $property) {
+            if ($property instanceof Parser) {
+                $retainedTokens += \count($property->getTokens());
+            }
+        }
+        self::assertSame(0, $retainedTokens);
+    }
+
+    /** @return iterable<string, array{string, bool}> */
+    public static function provideParserInputs(): iterable
+    {
+        yield 'success' => ['<?php class A {}', true];
+        yield 'syntax error' => ['<?php class B {', false];
+    }
+
+    #[Test]
     public function itAllowsCustomParserInjection(): void
     {
-        // Test that a custom parser can be injected (for testing purposes)
-        $mockParser = $this->createMock(\PhpParser\Parser::class);
+        $mockParser = $this->createMock(Parser::class);
         $mockParser->expects(self::once())
             ->method('parse')
-            ->with(new IsType(NativeType::String))
+            ->with('<?php class A {}')
             ->willReturn([]);
 
-        $fileParser = new PhpFileParser($mockParser);
-        $file = new SplFileInfo($this->fixturesPath . '/ValidClass.php');
+        $parser = new PhpFileParser($mockParser);
+        self::assertSame([], $parser->parseContent(new SplFileInfo('/virtual/source.php'), '<?php class A {}'));
+    }
 
-        $ast = $this->parseFile($fileParser, $file);
+    #[Test]
+    public function itReusesTheInjectedParserAndLeavesItsTokensAvailable(): void
+    {
+        $injected = (new ParserFactory())->createForNewestSupportedVersion();
+        $parser = new PhpFileParser($injected);
+        $file = new SplFileInfo('/virtual/source.php');
 
-        self::assertSame([], $ast);
+        foreach (['First', 'Second'] as $name) {
+            $parser->parseContent($file, "<?php class {$name} {}");
+            self::assertContains($name, array_column($injected->getTokens(), 'text'));
+        }
     }
 
     #[Test]
     public function itThrowsExceptionWhenParserReturnsNull(): void
     {
-        $mockParser = self::createStub(\PhpParser\Parser::class);
+        $mockParser = self::createStub(Parser::class);
         $mockParser->method('parse')
             ->willReturn(null);
 
@@ -164,7 +200,7 @@ final class PhpFileParserTest extends TestCase
     {
         $originalException = new RuntimeException('Original error');
 
-        $mockParser = self::createStub(\PhpParser\Parser::class);
+        $mockParser = self::createStub(Parser::class);
         $mockParser->method('parse')
             ->willThrowException($originalException);
 

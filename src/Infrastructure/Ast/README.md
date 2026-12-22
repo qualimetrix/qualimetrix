@@ -3,6 +3,11 @@
 AST parsing and cache-backed parser adapters live here. Core owns the PHP
 file parser contract. DependencyModel owns the documented type syntax port.
 
+`PhpFileParser` creates a newest-supported PHP parser for each `parseContent()`
+call. PHP-Parser keeps its last token stream, so the adapter releases the
+default parser on both success and failure. An explicitly injected parser
+is reused across calls and its tokens remain available to the caller.
+
 `DocumentedTypeSyntaxFactory::create()` supplies `WorkerComposition` and
 `DependencyModelConfigurator` with a fresh `Docblock/PhpDocSyntax` instance.
 The first parsed block initializes the lexer and parser. Both survive file

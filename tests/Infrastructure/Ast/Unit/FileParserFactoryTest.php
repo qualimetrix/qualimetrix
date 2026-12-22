@@ -10,10 +10,12 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Core\Ast\FileParserInterface;
+use Qualimetrix\Core\Ast\ParseException;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Ast\CachedFileParser;
 use Qualimetrix\Infrastructure\Ast\FileParserFactory;
 use Qualimetrix\Infrastructure\Ast\PhpFileParser;
+use Qualimetrix\Infrastructure\Ast\WorkerParserFactory;
 use Qualimetrix\Infrastructure\Cache\CacheConfigurationStore;
 use Qualimetrix\Infrastructure\Cache\CacheFactory;
 use Qualimetrix\Infrastructure\Cache\CacheKeyGenerator;
@@ -30,6 +32,7 @@ use SplFileInfo;
  */
 #[CoversClass(FileParserFactory::class)]
 #[CoversClass(CachedFileParser::class)]
+#[CoversClass(WorkerParserFactory::class)]
 final class FileParserFactoryTest extends TestCase
 {
     private string $tempFile;
@@ -48,6 +51,37 @@ final class FileParserFactoryTest extends TestCase
             unlink($this->tempFile);
         }
         $this->removeDirectory($this->cacheDir);
+    }
+
+    #[Test]
+    public function itRecoversAfterInvalidContentAcrossParserAssemblies(): void
+    {
+        $file = new SplFileInfo($this->tempFile);
+        $directory = AbsolutePath::fromString($this->cacheDir);
+        $store = new CacheConfigurationStore();
+        $store->replace(new CacheConfiguration($directory, true));
+
+        foreach ([
+            $this->createParser($store),
+            WorkerParserFactory::create($directory),
+            WorkerParserFactory::create(null),
+            FileParserFactory::previousSource(),
+        ] as $index => $parser) {
+            $before = $parser->parseContent($file, '<?php class Before {}');
+            self::assertInstanceOf(Class_::class, $before[0]);
+            self::assertSame('Before', $before[0]->name?->toString());
+
+            try {
+                $parser->parseContent($file, '<?php class Broken {');
+                self::fail('Expected ParseException');
+            } catch (ParseException $error) {
+                self::assertSame($this->tempFile, $error->filePath->value());
+            }
+
+            $after = $parser->parseContent($file, "<?php class After{$index} {}");
+            self::assertInstanceOf(Class_::class, $after[0]);
+            self::assertSame("After{$index}", $after[0]->name?->toString());
+        }
     }
 
     #[Test]

@@ -20,14 +20,10 @@ use Throwable;
  */
 final class PhpFileParser implements FileParserInterface
 {
-    private readonly Parser $parser;
-
     public function __construct(
-        ?Parser $parser = null,
+        private readonly ?Parser $parser = null,
         private readonly LoggerInterface $logger = new NullLogger(),
-    ) {
-        $this->parser = $parser ?? (new ParserFactory())->createForNewestSupportedVersion();
-    }
+    ) {}
 
     /**
      * @return Node[]
@@ -42,8 +38,10 @@ final class PhpFileParser implements FileParserInterface
             'size' => \strlen($content),
         ]);
 
+        // PHP-Parser keeps the last token stream even after a syntax error.
+        $parser = $this->parser ?? (new ParserFactory())->createForNewestSupportedVersion();
         try {
-            $ast = $this->parser->parse($content);
+            $ast = $parser->parse($content);
         } catch (Throwable $e) {
             $this->logger->warning('Parse error', [
                 'file' => $filePath,
