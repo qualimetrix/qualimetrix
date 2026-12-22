@@ -90,11 +90,13 @@ final class Ancestry
 
     public function hasOwnDeclarationFacts(string $fqn): bool
     {
-        if ($this->relations->declarationOf($fqn) !== null || PhpBuiltinClassRegistry::canonicalName($fqn) !== null) {
+        if ($this->relations->declarationOf($fqn) !== null) {
             return true;
         }
+        $this->work?->bytes(\strlen($fqn));
 
-        return !$this->relations->installed->known($fqn) && $this->analysed->contains($fqn);
+        return PhpBuiltinClassRegistry::canonicalName($fqn) !== null
+            || (!$this->relations->installed->known($fqn) && $this->analysed->contains($fqn));
     }
 
     /**
@@ -148,6 +150,7 @@ final class Ancestry
      */
     private function supertypesOf(string $fqn, array &$unresolved, callable $phpAbove, array $alsoAbove = []): array
     {
+        $this->work?->bytes(\strlen($fqn));
         $phpRelations = $phpAbove($fqn);
         if (!$this->analysed->contains($fqn) && $phpRelations === null) {
             $this->relations->installed->lookup($fqn);
@@ -184,7 +187,12 @@ final class Ancestry
     {
         $declared = $this->relations->implementsOf($fqn);
 
-        return $declared !== [] ? $declared : PhpBuiltinClassHierarchy::interfacesOf($fqn) ?? [];
+        if ($declared !== []) {
+            return $declared;
+        }
+        $this->work?->bytes(\strlen($fqn));
+
+        return PhpBuiltinClassHierarchy::interfacesOf($fqn) ?? [];
     }
 
     private function hasReadableDeclaration(string $fqn): bool

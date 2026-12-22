@@ -94,6 +94,8 @@ final class ClassContextFactory
             throw new InvalidArgumentException('Expected an exact observed class name.');
         }
 
+        $this->work?->observedKey($observedFqn);
+
         return $this->contextCache[SymbolPath::fromClassFqn($observedFqn)->toCanonical()] ?? null;
     }
 
@@ -126,6 +128,7 @@ final class ClassContextFactory
 
     public function build(SymbolPath $class): ClassContext
     {
+        $this->work?->path($class);
         $fqn = self::fqnFor($class);
         if ($fqn === null) {
             return new ClassContext('', '');

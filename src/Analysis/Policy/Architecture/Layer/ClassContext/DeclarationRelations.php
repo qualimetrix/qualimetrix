@@ -28,7 +28,7 @@ final class DeclarationRelations
         DependencyGraphInterface $graph,
         private readonly NameSpellingIndex $spellings,
         Closure $lookup,
-        ?AssignmentWork $work = null,
+        private readonly ?AssignmentWork $work = null,
     ) {
         $this->relations = new DeclarationRelationIndex($graph, $this->nameOf(...), $work);
         $this->installed = new InstalledFacts($this->relations, $lookup, $work);
@@ -37,6 +37,8 @@ final class DeclarationRelations
 
     public function spellingOf(string $fqn): string
     {
+        $this->work?->bytes(\strlen($fqn));
+
         return PhpBuiltinClassRegistry::canonicalName($fqn)
             ?? $this->spellings->spellingOf($fqn)
             ?? $fqn;
@@ -45,7 +47,13 @@ final class DeclarationRelations
     /** @return list<string> */
     public function attributesOf(string $fqn): array
     {
-        return $this->relations->attributesOf($fqn) ?? PhpBuiltinClassHierarchy::attributesOf($fqn) ?? [];
+        $attributes = $this->relations->attributesOf($fqn);
+        if ($attributes !== null) {
+            return $attributes;
+        }
+        $this->work?->bytes(\strlen($fqn));
+
+        return PhpBuiltinClassHierarchy::attributesOf($fqn) ?? [];
     }
 
     /** @return list<string> */

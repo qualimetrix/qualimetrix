@@ -123,6 +123,7 @@ final readonly class NameSpellingIndex
             }
         }
         foreach ($this->spellings as $name) {
+            $this->work?->bytes(\strlen($name), 2);
             $path = SymbolPath::fromClassFqn($name);
             if (!isset($seen[$path->namespace][$path->type])) {
                 yield $path;
@@ -134,6 +135,7 @@ final readonly class NameSpellingIndex
     public function observedKeys(): iterable
     {
         foreach ($this->spellings as $name) {
+            $this->work?->observedKey($name);
             yield SymbolPath::fromClassFqn($name)->toCanonical();
         }
     }
@@ -155,6 +157,8 @@ final readonly class NameSpellingIndex
 
     public function spellingOf(string $name): ?string
     {
+        $this->work?->bytes(\strlen($name), 2);
+
         return $this->spellings[ClassNameSpelling::fold(ltrim($name, '\\'))] ?? null;
     }
 

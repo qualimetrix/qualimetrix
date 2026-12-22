@@ -120,6 +120,14 @@ final class ViewSet
 
         $types = array_merge(...array_map(static fn(ViewDefinition $view): array => $view->namedTypes(), $views));
 
-        return $views[0]->registry()->contextFactory()->knownTypes()->unmatched($types, $scope);
+        $contexts = $views[0]->registry()->contextFactory();
+        if ($contexts->work !== null) {
+            // KnownTypes can ask the builtin registry once per distinct spelling.
+            foreach ($types as $type) {
+                $contexts->work->bytes(\strlen($type->fqn));
+            }
+        }
+
+        return $contexts->knownTypes()->unmatched($types, $scope);
     }
 }

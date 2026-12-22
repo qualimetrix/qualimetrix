@@ -47,11 +47,17 @@ final class InstalledFacts
     {
         $facts = $this->lookup($fqn);
 
-        return $facts->placed && $facts->declaredSpelling === ltrim($fqn, '\\');
+        if (!$facts->placed) {
+            return false;
+        }
+        $this->work?->bytes(\strlen($fqn));
+
+        return $facts->declaredSpelling === ltrim($fqn, '\\');
     }
 
     public function spelling(string $fqn): ?string
     {
+        $this->work?->bytes(\strlen($fqn));
         $identity = ClassNameSpelling::fold($fqn);
         foreach ($this->answers as $facts) {
             $this->work?->reserve(1);

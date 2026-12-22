@@ -34,8 +34,12 @@ final readonly class ExpansionWork
     {
         $length = \strlen($fqn);
         foreach ($template->membership->patterns as $pattern) {
-            $this->work->reserve(substr_count($pattern, '{'));
-            $this->work->bytes($length);
+            $captures = substr_count($pattern, '{');
+            if ($captures > 0) {
+                $this->work->reserve($captures);
+                // The full match and all non-overlapping captured segments.
+                $this->work->bytes($length, 2);
+            }
         }
         foreach ($template->membership->exclude->patterns ?? [] as $pattern) {
             $this->substitution($pattern, $length);

@@ -198,7 +198,10 @@ final readonly class CapturePattern
             return null;
         }
 
-        $matched = preg_match($this->regex, $fqn, $matches);
+        $matches = [];
+        $matched = $this->variableNames === []
+            ? preg_match($this->regex, $fqn)
+            : preg_match($this->regex, $fqn, $matches);
         if ($matched === false) {
             throw new PatternEvaluationFailed(\sprintf(
                 'CapturePattern: PCRE compile/match failure for compiled regex %s (source pattern %s).',

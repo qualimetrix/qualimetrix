@@ -729,7 +729,14 @@ inputs of those pure reads, including edge-only provenance.
 `Layer/ClassContext/Admission/AssignmentWork` belongs to one extra binding. It charges graph and prefix
 indices, external relationships, recursive paths, traversal queues, cuts and
 context sets before growth. Prefix admission uses the full spelling length
-per segment. `ExpansionWork` charges witnesses and tuple substitutions;
+per segment. Each factory build admits the full path and escaped cache key
+before a possible hit, including template filters that miss. Ancestry and
+implicit Stringable checks admit builtin name folds on each lookup, even for
+a shared ancestor. Completion admits observed path decoding and each coverage
+check admits its own escaped keys. Detachment retrieves one cached context
+per observed name when views exist. Row validation and explanations reuse
+that context across views and layers without rebuilding its key.
+`ExpansionWork` charges witnesses and tuple substitutions;
 `MembershipWork` admits both sides of each authored entry before expansion
 or an early type query. This includes diagnostic names, the nested JSON
 encoding of their paths and the full origin chain, even for empty templates.
@@ -739,7 +746,9 @@ the independent side outcome and every individual alternative. Duplicate
 values count separately. Stringable checks, shadow comparisons, exposure
 tests and projection walks have their own charges within the same counters.
 Every potential pattern compilation is budgeted as a miss, including the
-substituted patterns of templates. Each replay uses fresh counters.
+substituted patterns of templates. Capture extraction reserves the full PCRE
+match and the non-overlapping captured values before evaluation. Patterns
+without variables request only the match status. Each replay uses fresh counters.
 Counts and string byte allowances are conservative work limits, not PHP heap
 estimates. The normal expansion ceiling still applies.
 

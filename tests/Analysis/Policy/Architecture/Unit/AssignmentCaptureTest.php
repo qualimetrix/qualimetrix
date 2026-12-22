@@ -61,6 +61,77 @@ final class AssignmentCaptureTest extends TestCase
     #[Test]
     #[TestWith([false])]
     #[TestWith([true])]
+    public function itChargesCachedBuildsEvenWhenTheTemplateProducesNoTuple(bool $filterMiss): void
+    {
+        $source = self::source();
+        $layers = [];
+        for ($i = 0; $i < 40; ++$i) {
+            $layers[] = [
+                'name' => 'module' . $i . '-{m}',
+                'match' => 'all',
+                'patterns' => $filterMiss ? ['App\{m}' . $i, 'Other' . $i] : ['Other' . $i . '\{m}'],
+            ];
+        }
+        $policy = self::policy($source, $layers);
+        $graph = self::graph(['App\\' . str_repeat('X', 10000) => []]);
+        $args = [$policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 100000];
+        self::assertNull($policy->captureAssignments(...$args, maxBytes: $filterMiss ? 1500000 : 2950000));
+        $result = $policy->captureAssignments(...$args, maxBytes: 4000000);
+        self::assertNotNull($result);
+        self::assertCount(40, $result->metadata('default')['emptyTemplates']);
+    }
+
+    #[Test]
+    public function itChargesTheSameInheritedInterfaceForEveryDescendant(): void
+    {
+        $interface = 'Lib\\' . str_repeat('I', 10000);
+        $edges = ['App\Base' => [[$interface, DependencyType::Implements]]];
+        for ($i = 0; $i < 100; ++$i) {
+            $edges['App\Child' . $i] = [['App\Base', DependencyType::Extends]];
+        }
+        $source = self::source();
+        $policy = self::policy($source, [['name' => 'app', 'patterns' => ['App']]]);
+        $args = [$policy->reset(), self::graph($edges), $source, new ProjectScopeJudgement(), self::DISABLED, 100000];
+        self::assertNull($policy->captureAssignments(...$args, maxBytes: 900000));
+        $result = $policy->captureAssignments(...$args, maxBytes: 2500000);
+        self::assertNotNull($result);
+        self::assertSame([$interface], $result->context('App\Child99')['interfaces'] ?? null);
+    }
+
+    #[Test]
+    public function itSharesOneObservedLookupAcrossStaticDecisionsInEveryView(): void
+    {
+        $source = self::source();
+        $name = 'App\\' . str_repeat('X', 10000);
+        $graph = self::graph([$name => []]);
+        $scope = new ProjectScopeJudgement();
+        $views = [];
+        for ($i = 0; $i < 32; ++$i) {
+            $views['view' . $i] = ['layers' => [
+                ['name' => 'miss', 'patterns' => ['Other']],
+                ['name' => 'app', 'patterns' => ['App'], 'exclude' => ['patterns' => ['App\**']], 'exposes' => ['Other', 'App']],
+            ]];
+        }
+        $policy = new ArchitecturePolicy(install: $source);
+        $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file(['views' => $views])));
+        $args = [$policy->reset(), $graph, $source, $scope, self::DISABLED, 100000];
+        // One missing escaped key would save at least 50,000 bytes.
+        self::assertNull($policy->captureAssignments(...$args, maxBytes: 520000));
+        $first = $policy->captureAssignments(...$args, maxBytes: 560000);
+        self::assertNotNull($first);
+        $second = $policy->captureAssignments(...$args, maxBytes: 560000);
+        self::assertNotNull($second);
+        self::assertTrue($first->equivalentTo($second));
+        self::assertCount(32, iterator_to_array($second->assignments()));
+        self::assertSame('DoesNotMatch', $second->explain($name, 'view31', 0)['positive']);
+        $why = $second->explain($name, 'view31', 1);
+        self::assertSame('Matches', $why['exclusion']);
+        self::assertSame([false, true], array_column($why['exposures'], 'matches'));
+    }
+
+    #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
     public function itReservesFourFullMissScansBeforeReadingAnyRow(bool $negative): void
     {
         $misses = array_fill(0, 200, 'Absent');
@@ -290,9 +361,9 @@ final class AssignmentCaptureTest extends TestCase
         $binding = $policy->reset();
         $shallow = self::graph([str_repeat('A', 81) => []]);
         $deep = self::graph([str_repeat('A\\', 40) . 'B' => []]);
-        $first = $policy->captureAssignments($binding, $shallow, $source, $scope, self::DISABLED, 1000, 2000);
+        $first = $policy->captureAssignments($binding, $shallow, $source, $scope, self::DISABLED, 1000, 5000);
         self::assertNotNull($first);
-        self::assertNull($policy->captureAssignments($binding, $deep, $source, $scope, self::DISABLED, 1000, 2000));
+        self::assertNull($policy->captureAssignments($binding, $deep, $source, $scope, self::DISABLED, 1000, 5000));
         self::assertNotNull($policy->captureAssignments($binding, $deep, $source, $scope, self::DISABLED, 1000, 20000));
         $policy = self::policy($source, [['name' => 'all', 'suffix' => array_fill(0, 200, 'A')]]);
         $binding = $policy->reset();
@@ -367,15 +438,19 @@ final class AssignmentCaptureTest extends TestCase
     #[Test]
     #[TestWith(['patterns'])]
     #[TestWith(['exposes'])]
+    #[TestWith(['exclude'])]
     public function itDiscardsTheEntireAttemptOnALatePatternFailure(string $key): void
     {
         $source = self::source();
         $layer = ['name' => 'all', 'patterns' => ['App']];
-        $layer[$key] = ['App', str_repeat('A', 100000)];
+        $patterns = ['App', str_repeat('A', 100000)];
+        $layer[$key] = $key === 'exclude' ? ['patterns' => $patterns] : $patterns;
         $policy = self::policy($source, [$layer]);
         $graph = self::graph(['App\A' => []]);
         $scope = new ProjectScopeJudgement();
-        self::assertNull($policy->captureAssignments($policy->reset(), $graph, $source, $scope, self::DISABLED, 10000, 10000000));
+        $binding = $policy->reset();
+        self::assertNull($policy->captureAssignments($binding, $graph, $source, $scope, self::DISABLED, 10000, 10000000));
+        self::assertNull($policy->captureAssignments($binding, $graph, $source, $scope, self::DISABLED, 10000, 10000000));
         self::assertNull($policy->getPreparedConfiguration());
     }
 

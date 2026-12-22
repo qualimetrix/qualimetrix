@@ -95,6 +95,7 @@ final class ImplicitStringability
         if ($fqn === 'Stringable') {
             return ['resolved' => true, 'status' => true, 'facts' => null];
         }
+        $this->work?->bytes(\strlen($fqn));
         $builtinInterfaces = PhpBuiltinClassHierarchy::interfacesOf($fqn);
         if ($builtinInterfaces !== null) {
             return [

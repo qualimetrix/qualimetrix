@@ -76,6 +76,13 @@ final class AssignmentWork
         $this->bytes(6);
     }
 
+    public function observedKey(string $name): void
+    {
+        // Trim and split the spelling, then escape each byte as at most %XX.
+        $this->bytes(\strlen($name), 5);
+        $this->bytes(6);
+    }
+
     public function prefixes(string $name): void
     {
         $length = \strlen($name);
