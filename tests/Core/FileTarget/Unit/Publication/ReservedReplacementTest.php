@@ -398,7 +398,7 @@ PHP;
     /** @return iterable<string, array{string}> */
     public static function scanFaults(): iterable
     {
-        foreach (['source', 'target', 'directory', 'limit', 'warning', 'postcheck'] as $fault) {
+        foreach (['source', 'target', 'directory', 'limit', 'warning', 'postcheck', 'source-spelling', 'target-spelling', 'published-spelling'] as $fault) {
             yield $fault => [$fault];
         }
     }
@@ -416,12 +416,24 @@ namespace Qualimetrix\Core\FileTarget {
             }
             return 'unrelated';
         }
-        return \readdir($stream);
+        $name = \readdir($stream);
+        $fault = $GLOBALS['fault'] ?? null;
+        if (($fault === 'source-spelling' && $name === basename($GLOBALS['source']))
+            || ($fault === 'target-spelling' && $name === 'ledger')
+            || ($fault === 'published-spelling' && $GLOBALS['guards'] === 1 && $name === 'ledger')) {
+            // Simulate a case-insensitive lookup even on a case-sensitive filesystem.
+            if (\lstat($GLOBALS['base'] . '/' . $name) === false) {
+                throw new \LogicException('Expected an accessible file');
+            }
+            $GLOBALS['changed'] = true;
+            return strtoupper($name);
+        }
+        return $name;
     }
     function closedir($stream) {
         \closedir($stream);
         global $fault, $base, $source, $target, $scans;
-        if (!isset($fault) || ++$scans !== ($fault === 'postcheck' ? 2 : 1)) {
+        if (!isset($fault) || str_ends_with($fault, '-spelling') || ++$scans !== ($fault === 'postcheck' ? 2 : 1)) {
             return;
         }
         $GLOBALS['changed'] = true;
@@ -456,7 +468,7 @@ namespace {
         $stage->replaceExisting($judged, static function () use (&$guards) { ++$guards; });
         throw new \LogicException('Missed injected scan fault');
     } catch (FileTargetFailure) {
-        if (!isset($changed) || $guards !== (int) ($fault === 'postcheck')
+        if (!isset($changed) || $guards !== (int) in_array($fault, ['postcheck', 'published-spelling'], true)
             || ($fault === 'limit' && $reads !== 16384)) {
             throw new \LogicException('Wrong refusal boundary');
         }
@@ -465,6 +477,13 @@ namespace {
     echo $stage->publicationState();
 }
 PHP;
+        if ($fault === 'published-spelling') {
+            self::assertSame('committed', $this->child($script, $fault));
+            self::assertSame('new', file_get_contents($this->destination));
+            self::assertFileDoesNotExist($this->source);
+
+            return;
+        }
         self::assertSame($fault === 'postcheck' ? 'committed' : 'pending', $this->child($script, $fault));
         self::assertSame(\in_array($fault, ['target', 'postcheck'], true) ? 'bad' : 'old', file_get_contents($this->destination));
         if ($fault === 'postcheck') {
