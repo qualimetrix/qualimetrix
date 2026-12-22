@@ -43,11 +43,10 @@ use PHPUnit\Framework\TestCase;
  * `installed.json`, not a hypothetical one, and
  * {@see self::itAttributesASharedPrefixToThePackageListedFirst} pins which
  * side of it wins. A namespace that no prefix claims is a
- * REFUSAL, not a skip: the one name in this tree that no installed package
- * owns, `Composer\InstalledVersions`, is served by Composer's own runtime and
- * has to be declared as `composer-runtime-api`, and nothing about a namespace
- * being unattributable makes it safe. {@see self::RUNTIME_PROVIDERS} is the
- * single row that encodes it.
+ * refusal unless an explicit runtime provider covers it. Composer serves
+ * `Composer\InstalledVersions` through `composer-runtime-api`. The mandatory
+ * random extension supplies `Random\RandomException` on all supported PHP
+ * versions. Attribute that exact type to PHP; leave its siblings unclaimed.
  *
  * Its known false refusal is a core-extension namespace used as a type — a
  * `Random\Randomizer` parameter, say, whose classes belong to no Composer
@@ -125,6 +124,8 @@ final class ShippedCodeReachesOnlyDeclaredPackagesTest extends TestCase
      * @var array<string, string> psr-4 prefix => the package to declare
      */
     private const array RUNTIME_PROVIDERS = ['Composer\\' => 'composer-runtime-api'];
+
+    private const array RUNTIME_TYPES = ['Random\\RandomException' => 'php'];
 
     /**
      * Printed with the shipped tree's verdict, so a reader of a red build
@@ -277,6 +278,8 @@ final class ShippedCodeReachesOnlyDeclaredPackagesTest extends TestCase
             namespace Planted;
 
             use Nowhere\Land\Contraption;
+            use Random\RandomException;
+            use Random\RandomExceptionSibling;
 
             final class UsesNothingInstalled
             {
@@ -295,9 +298,11 @@ final class ShippedCodeReachesOnlyDeclaredPackagesTest extends TestCase
             ['Planted\\'],
         )['refusals'];
 
-        self::assertCount(1, $refusals, implode("\n", $refusals));
-        self::assertStringContainsString('Nowhere\Land\Contraption', $refusals[0]);
-        self::assertStringContainsString('no installed package', $refusals[0]);
+        self::assertCount(2, $refusals, implode("\n", $refusals));
+        $joined = implode("\n", $refusals);
+        self::assertStringContainsString('Nowhere\Land\Contraption', $joined);
+        self::assertStringContainsString('Random\RandomExceptionSibling', $joined);
+        self::assertStringContainsString('no installed package', $joined);
     }
 
     /**
@@ -816,6 +821,7 @@ final class ShippedCodeReachesOnlyDeclaredPackagesTest extends TestCase
                         }
                     }
 
+                    $package ??= self::RUNTIME_TYPES[$name] ?? null;
                     if ($package === null) {
                         if ($refuseUnattributable) {
                             $refusals[] = \sprintf(

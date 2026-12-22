@@ -16,6 +16,8 @@ use Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootFailure;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootRefusal;
 use Qualimetrix\Subprocess\ChildProcess;
 
+require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
+
 #[CoversClass(RootDirectory::class)]
 #[CoversClass(DirectoryAuthority::class)]
 #[CoversClass(DirectoryInventory::class)]
