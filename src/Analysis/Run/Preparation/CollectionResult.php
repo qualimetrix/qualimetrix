@@ -12,10 +12,15 @@ use Qualimetrix\Analysis\Policy\Inline\Contract\Threshold\ThresholdDiagnostic;
 use Qualimetrix\Analysis\Run\Collection\MatchedSourceVersion;
 use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
 use Qualimetrix\Analysis\Run\Measurement\CompletedMeasurements;
+use Qualimetrix\Analysis\Run\Observation\ObservedPreparation;
 use Qualimetrix\Core\Path\RelativePath;
 use SplFileInfo;
 
-/** The measured state and source observations produced by collection. */
+/**
+ * The measured state and source observations produced by collection.
+ *
+ * @phpstan-import-type AssignmentFacts from ObservedPreparation
+ */
 final readonly class CollectionResult
 {
     /**
@@ -34,8 +39,9 @@ final readonly class CollectionResult
         public array $thresholdDiagnostics,
     ) {}
 
-    public function observations(PreparedSelection|CollectionEvidence|null $evidence): PreparedObservations
+    /** @param AssignmentFacts|null $assignment */
+    public function observations(PreparedSelection|CollectionEvidence|null $evidence, ?ObservedPreparation $observation, ?array $assignment): PreparedObservations
     {
-        return new PreparedObservations($evidence, $this->graphBuild->input);
+        return new PreparedObservations($evidence, $this->graphBuild->input, $observation?->confirm($assignment));
     }
 }

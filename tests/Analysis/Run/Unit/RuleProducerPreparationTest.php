@@ -30,7 +30,6 @@ use Qualimetrix\Analysis\Finding\Contract\RuleMetadata;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\RuleOptionsRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\UnmatchedTypeWarningInterface;
 use Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleOptions;
 use Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleRule;
 use Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessOptions;
@@ -365,7 +364,7 @@ final class RuleProducerPreparationTest extends TestCase
     }
 
     /**
-     * @param (LayerPolicyPreparationInterface&UnmatchedTypeWarningInterface&MockObject)|null $architecture
+     * @param (LayerPolicyPreparationInterface&MockObject)|null $architecture
      * @param (CircularDependencyPreparationInterface&MockObject)|null $circular
      * @param list<string> $only
      * @param list<string> $disabled
@@ -373,7 +372,7 @@ final class RuleProducerPreparationTest extends TestCase
      * @param array<string, mixed> $ruleOptions
      */
     private function preparation(
-        (LayerPolicyPreparationInterface&UnmatchedTypeWarningInterface)|null $architecture = null,
+        ?LayerPolicyPreparationInterface $architecture = null,
         ?CircularDependencyPreparationInterface $circular = null,
         array $only = [],
         array $disabled = [],
@@ -425,7 +424,7 @@ final class RuleProducerPreparationTest extends TestCase
         $producerGate = new RuleSelectorProducerGate($registry);
 
         return new RuleProducerPreparation(
-            $architecture ?? self::architectureStub(),
+            $architecture ?? self::createStub(LayerPolicyPreparationInterface::class),
             $circular ?? self::createStub(CircularDependencyPreparationInterface::class),
             new FileSetInspectionComposite(
                 $participants,
@@ -436,12 +435,9 @@ final class RuleProducerPreparationTest extends TestCase
         );
     }
 
-    private function architectureMock(): LayerPolicyPreparationInterface&UnmatchedTypeWarningInterface&MockObject
+    private function architectureMock(): LayerPolicyPreparationInterface&MockObject
     {
-        return $this->createMockForIntersectionOfInterfaces([
-            LayerPolicyPreparationInterface::class,
-            UnmatchedTypeWarningInterface::class,
-        ]);
+        return $this->createMock(LayerPolicyPreparationInterface::class);
     }
 
     /** @return array{\Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricReachCatalogInterface, \Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\ComputedMetricReachInterface} */
@@ -464,19 +460,5 @@ final class RuleProducerPreparationTest extends TestCase
                 }
             },
         ];
-    }
-
-    private static function architectureStub(): LayerPolicyPreparationInterface&UnmatchedTypeWarningInterface
-    {
-        return new class implements LayerPolicyPreparationInterface, UnmatchedTypeWarningInterface {
-            public function prepare(DependencyGraphInterface $graph, iterable $classUniverse): void {}
-
-            public function reset(): void {}
-
-            public function notJudgedWarning(\Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement $scope): ?string
-            {
-                return null;
-            }
-        };
     }
 }

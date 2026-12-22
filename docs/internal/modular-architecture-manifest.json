@@ -10822,7 +10822,7 @@
         },
         {
           "owner": "Analysis.Policy.Architecture",
-          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Contract\\UnmatchedTypeWarningInterface"
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Contract\\LayerPolicyPreparationInterface"
         },
         {
           "owner": "Analysis.Policy.Architecture",
@@ -10847,6 +10847,10 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\View\\AssignmentSchedule"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Observation\\ObservedPreparation"
         }
       ]
     },
@@ -11197,10 +11201,6 @@
         {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\InlineDirectiveRun"
-        },
-        {
-          "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Preparation\\RunPreparation"
         }
       ]
     },
@@ -11527,6 +11527,18 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\View\\ViewSet"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Observation\\ObservedPreparation"
+        },
+        {
+          "owner": "Analysis.Policy.Architecture",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\ArchitecturePolicy"
+        },
+        {
+          "owner": "Analysis.Policy.Architecture",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Contract\\LayerPolicyPreparationInterface"
         }
       ]
     },
@@ -15641,6 +15653,10 @@
         {
           "owner": "Infrastructure.DependencyInjection",
           "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Architecture\\ArchitectureConfigurator"
+        },
+        {
+          "owner": "Analysis.Run",
+          "source_fqcn": "Qualimetrix\\Analysis\\Run\\Observation\\ObservedPreparation"
         }
       ]
     },
@@ -15711,18 +15727,6 @@
         {
           "owner": "Infrastructure.DependencyInjection",
           "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Architecture\\ArchitectureConfigurator"
-        }
-      ]
-    },
-    "Qualimetrix\\Analysis\\Policy\\Architecture\\Contract\\UnmatchedTypeWarningInterface": {
-      "path": "src/Analysis/Policy/Architecture/Contract/UnmatchedTypeWarningInterface.php",
-      "kind": "interface",
-      "owner": "Analysis.Policy.Architecture",
-      "visibility": "contract",
-      "consumers": [
-        {
-          "owner": "Analysis.Run",
-          "source_fqcn": "Qualimetrix\\Analysis\\Run\\RuleProducerPreparation"
         }
       ]
     },
@@ -19657,6 +19661,13 @@
           ]
         }
       ]
+    },
+    "Qualimetrix\\Analysis\\Run\\Observation\\ObservedPreparation": {
+      "path": "src/Analysis/Run/Observation/ObservedPreparation.php",
+      "kind": "class",
+      "owner": "Analysis.Run",
+      "visibility": "internal",
+      "consumers": []
     },
     "Qualimetrix\\Analysis\\Run\\Pipeline\\AnalysisPipeline": {
       "path": "src/Analysis/Run/Pipeline/AnalysisPipeline.php",

@@ -41,7 +41,7 @@ final class ProjectScopeReadersTest extends TestCase
             ],
             'src/Analysis/Policy/Architecture/LayerDeclaration/UnmatchedExcludeDiagnostic.php' => [ArchitectureChannels::UNMATCHED_EXCLUDE_DIAGNOSTIC_NAME],
             'src/Analysis/Policy/Architecture/ArchitecturePolicy.php' => [],
-            'src/Analysis/Policy/Architecture/Contract/UnmatchedTypeWarningInterface.php' => [],
+            'src/Analysis/Policy/Architecture/Contract/LayerPolicyPreparationInterface.php' => [],
             'src/Analysis/Policy/Architecture/Layer/KnownTypes.php' => [],
             'src/Analysis/Policy/Architecture/View/AssignmentSchedule.php' => [],
             'src/Analysis/Policy/Architecture/View/ViewBinding.php' => [],
@@ -50,6 +50,7 @@ final class ProjectScopeReadersTest extends TestCase
             'src/Analysis/Evidence/Coupling/UnmatchedFramework/UnmatchedFrameworkNamespaceRule.php' => [UnmatchedFrameworkNamespaceRule::NAME],
             'src/Analysis/Evidence/Cohesion/LcomExcludedMethods.php' => ['cohesion.unmatched-exclude-method'],
             'src/Analysis/Run/ExcludeBinding/UnmatchedExcludeAudit.php' => [UnmatchedExcludeOptions::CHANNEL],
+            'src/Analysis/Run/Observation/ObservedPreparation.php' => [],
             'src/Analysis/Run/RuleProducerPreparation.php' => [],
             'src/Analysis/Finding/SuppressionBinding/ValueScopeJudgement.php' => [
                 UnboundSuppressionOptions::UNMATCHED_PATH,

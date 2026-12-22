@@ -14,7 +14,9 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuild;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ObservedGraphBuilderInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface;
+use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionPhaseOutput;
@@ -25,12 +27,14 @@ use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailureKind;
 use Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles;
 use Qualimetrix\Analysis\Run\Discovery\ScopeFacts;
 use Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection;
+use Qualimetrix\Analysis\Run\Observation\ObservedPreparation;
 use Qualimetrix\Analysis\Run\Preparation\CollectionAttempts;
 use Qualimetrix\Analysis\Run\Preparation\CollectionEvidence;
 use Qualimetrix\Analysis\Run\Preparation\DiscoveryResult;
 use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
+use Qualimetrix\Core\Profiler\Contract\ProfilerInterface;
 use Qualimetrix\Core\Symbol\DeclarationOrdinal;
 use Qualimetrix\Core\Symbol\DeclarationPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
@@ -57,6 +61,8 @@ final class CollectionEvidenceTest extends TestCase
     private AttemptProbe $probe;
     private AttemptGraphProbe $graphs;
     private RecordingLogger $logger;
+    /** @var Closure(string): void|null */
+    private ?Closure $onStop = null;
 
     protected function setUp(): void
     {
@@ -66,12 +72,19 @@ final class CollectionEvidenceTest extends TestCase
         $probe = $this->probe = new AttemptProbe();
         $graphs = $this->graphs = new AttemptGraphProbe();
         $logger = $this->logger = new RecordingLogger();
+        $profiler = self::createStub(ProfilerInterface::class);
+        $profiler->method('stop')->willReturnCallback(function (string $phase): void {
+            if ($this->onStop !== null) {
+                ($this->onStop)($phase);
+            }
+        });
         $this->fixture = PreparedAnalysis::start($root, [$root], [
             'only_rules' => ['duplication.clone', 'architecture.layer-violation'],
             'architecture' => ['layers' => [['name' => 'all', 'patterns' => ['**']]]],
-        ], static function (ContainerBuilder $container) use ($probe, $logger, $graphs): void {
+        ], static function (ContainerBuilder $container) use ($probe, $logger, $graphs, $profiler): void {
             $container->getAlias(CollectionOrchestratorInterface::class)->setPublic(true);
             $container->getDefinition(RunPreparation::class)->setArgument(8, $graphs);
+            $container->getDefinition(RunPreparation::class)->setArgument(9, $profiler);
             $container->getDefinition(RunPreparation::class)->setArgument(2, $probe)->setArgument(10, $logger);
         });
         $inner = $this->fixture->container()->get(CollectionOrchestratorInterface::class);
@@ -94,6 +107,100 @@ final class CollectionEvidenceTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['architecture-prepare', false])]
+    #[TestWith(['architecture-prepare', true])]
+    #[TestWith(['rules', false])]
+    #[TestWith(['analysis', false])]
+    #[TestWith(['analysis', true])]
+    #[TestWith(['retry', true])]
+    #[TestWith(['replace', true])]
+    public function itReleasesOnlyTheOwnedBindingEvenAcrossProfilerFailureAndRetry(string $phase, bool $replace): void
+    {
+        file_put_contents($this->directory . '/Valid.php', '<?php class Valid {}');
+        if ($phase === 'retry') {
+            file_put_contents($this->directory . '/Broken.php', '<?php trait T {} enum Broken { use T { x as y; } }');
+        }
+        $reader = $this->fixture->container()->get(ExternalSupertypeSourceInterface::class);
+        $policy = $this->fixture->container()->get(LayerPolicyPreparationInterface::class);
+        self::assertInstanceOf(DeclaredSupertypeReader::class, $reader);
+        self::assertInstanceOf(ArchitecturePolicy::class, $policy);
+        $attempts = $reader->declarationAttempts(50);
+        $failure = new LogicException('Profiler interrupted');
+        $foreign = null;
+        $at = match ($phase) {
+            'retry' => 'architecture-prepare',
+            'replace' => 'analysis',
+            default => $phase,
+        };
+        $this->onStop = static function (string $name) use ($at, $replace, $policy, &$foreign, $phase, $failure): void {
+            if ($name !== $at) {
+                return;
+            }
+            self::assertNotNull($policy->getPreparedConfiguration());
+            if ($replace) {
+                $foreign = $policy->reset();
+            }
+            if ($phase !== 'retry' && $phase !== 'replace') {
+                throw $failure;
+            }
+        };
+        try {
+            $pair = $this->preparation->prepareObserved($this->fixture->prepared()->runConfiguration, CollectionMode::Full, new ObservedPreparation($attempts, 10));
+            self::assertSame('replace', $phase);
+            self::assertNotNull($pair);
+            self::assertNotNull($pair[0]->observations?->graphInput);
+            self::assertNull($pair[0]->observations->assignment);
+            self::assertNotNull($attempts->finish());
+        } catch (LogicException $error) {
+            if ($phase === 'retry') {
+                self::assertStringContainsString('Lost the prepared layer policy', $error->getMessage());
+            } else {
+                self::assertSame($failure, $error);
+            }
+            self::assertNull($attempts->finish());
+        }
+        self::assertSame(['observed'], $this->graphs->calls);
+        self::assertNull($policy->getPreparedConfiguration());
+        if ($replace) {
+            self::assertNotNull($foreign);
+            self::assertTrue($policy->isCurrentBinding($foreign));
+        }
+    }
+
+    /** @param list<string>|null $expected */
+    #[Test]
+    #[TestWith(['function f() {}', 1, []])]
+    #[TestWith(['$a = new class {};', 1, []])]
+    #[TestWith(['class A {} class B {}', 1, null])]
+    #[TestWith(['class A {} class B {}', 2, ['A', 'B']])]
+    public function itKeepsEmptyWalksAndRefusesOnlyTheOverflowingSchedule(string $code, int $cap, ?array $expected): void
+    {
+        file_put_contents($this->directory . '/Valid.php', '<?php ' . $code);
+        $reader = $this->fixture->container()->get(ExternalSupertypeSourceInterface::class);
+        self::assertInstanceOf(DeclaredSupertypeReader::class, $reader);
+        $attempts = $reader->declarationAttempts(50);
+        $observation = new ObservedPreparation($attempts, $cap);
+        $configuration = $this->fixture->prepared()->runConfiguration;
+        $pair = $this->preparation->prepareObserved($configuration, CollectionMode::Full, $observation);
+        self::assertNotNull($pair);
+        self::assertNotNull($pair[0]->observations?->graphInput);
+        $facts = $pair[0]->observations->assignment;
+        if ($expected === null) {
+            self::assertNull($facts);
+        } else {
+            self::assertNotNull($facts);
+            self::assertNotNull($facts['paths']);
+            self::assertSame($expected, array_map(static fn(SymbolPath $path): string => $path->toString(), $facts['paths']));
+        }
+        self::assertNotNull($attempts->finish());
+        [$ordinary] = $this->preparation->prepare($configuration, shouldObserveSources: true);
+        self::assertEquals($ordinary->ruleExecution->published, $pair[0]->ruleExecution->published);
+        self::assertNull($ordinary->observations?->assignment);
+        $this->expectExceptionMessage('single-use');
+        $this->preparation->prepareObserved($configuration, CollectionMode::Full, $observation);
+    }
+
+    #[Test]
     public function itAbortsDeclarationObservationOnAFailureAfterGraphConstruction(): void
     {
         file_put_contents($this->directory . '/Valid.php', '<?php class Valid extends Other {}');
@@ -103,7 +210,7 @@ final class CollectionEvidenceTest extends TestCase
         $failure = new LogicException('After graph construction');
         $this->graphs->afterBuild = static fn(): never => throw $failure;
         try {
-            $this->preparation->prepareObserved($this->fixture->prepared()->runConfiguration, CollectionMode::Declarations, $attempts);
+            $this->preparation->prepareObserved($this->fixture->prepared()->runConfiguration, CollectionMode::Declarations, new ObservedPreparation($attempts, 1000));
             self::fail('Graph exception must propagate.');
         } catch (LogicException $error) {
             self::assertSame($failure, $error);
@@ -133,7 +240,7 @@ final class CollectionEvidenceTest extends TestCase
             self::assertSame(2, $count, 'Survivors must never use the foreign journal.');
         };
         try {
-            $this->preparation->prepareObserved($this->fixture->prepared()->runConfiguration, CollectionMode::Full, $attempts);
+            $this->preparation->prepareObserved($this->fixture->prepared()->runConfiguration, CollectionMode::Full, new ObservedPreparation($attempts, 1000));
             self::fail('Expected ownership loss to interrupt the retry.');
         } catch (LogicException $error) {
             self::assertStringContainsString('Lost the declaration interval', $error->getMessage());

@@ -79,9 +79,9 @@ reader, its parser, the source mask and the table of external facts.
 Only `movement.previous_graph_builder` uses `movement.previous_spelling`.
 `DesignConfigurator` anchors their shared map through `Declaration/DeclaredParentReader`.
 
-`ArchitectureConfigurator` binds preparation, assignment inspection and the pure
-`UnmatchedTypeWarningInterface` query to the same policy instance. Run requires
-the preparation/query intersection and checks exact channel publication before
+`ArchitectureConfigurator` binds preparation and assignment inspection to the
+same policy instance. `LayerPolicyPreparationInterface` also owns the warning
+query and schedule operations. Run checks exact channel publication before
 requesting a warning. Console requires final Finding enablement before projecting
 `policyDisabled`; neither consumer infers enablement from private rule options.
 

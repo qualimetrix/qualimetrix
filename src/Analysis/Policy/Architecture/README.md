@@ -19,8 +19,11 @@ External owners use only the contracts in `Contract/`:
 - `ArchitecturePolicyConfiguratorInterface` configures the policy from the
   immutable `ConfigurationDocument` and returns configuration
   warnings after the Console logger is available.
-- `LayerPolicyPreparationInterface` is the Run-owned sequential preparation
-  boundary. When no layer-policy producer runs, it clears state and does no
+- `LayerPolicyPreparationInterface` offers sequential preparation to Run.
+  Preparation and reset return fresh identity keys. Only the current key can
+  start or finish observation on the prepared set. With any views, completion
+  requires a physical walk, even when expansion produced no layers.
+  When no layer-policy producer runs, it clears state and does no
   class-universe or template-expansion work.
 - `MovementPreparationInterface` lets Run compare a previous graph with the
   prepared head, publish an empty or unavailable comparison, and clear results.
@@ -31,7 +34,7 @@ External owners use only the contracts in `Contract/`:
 - `UnassignedClassLayerRequirementInterface` judges completed Finding options and
   enablement before Console discovers files. Its implementation and mode semantics
   stay in `UnassignedClass/`.
-- `UnmatchedTypeWarningInterface` explains when authored layer types could not
+- `LayerPolicyPreparationInterface::notJudgedWarning` explains when authored layer types could not
   be judged. If publication selects the exact unmatched-type project channel,
   Run asks before rule execution and logs any warning after execution.
 - `ShadowExemption` names established first-match exemptions for inspection.
@@ -131,8 +134,7 @@ Architecture/
 │   ├── ResolvedArchitecturePolicyInterface.php
 │   ├── Movement/               # MovementPreparationInterface, MovementSelection, MovementStatus
 │   ├── ShadowExemption.php
-│   ├── UnassignedClassLayerRequirementInterface.php
-│   └── UnmatchedTypeWarningInterface.php
+│   └── UnassignedClassLayerRequirementInterface.php
 ├── Movement/
 │   ├── MembershipChangeRule.php, MembershipChangeOptions.php
 │   ├── NewDeclarationRule.php, NewDeclarationOptions.php

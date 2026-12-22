@@ -19,11 +19,11 @@ use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface;
 use Qualimetrix\Analysis\Run\Contract\Movement\MovementRequest;
-use Qualimetrix\Analysis\Run\Contract\Observation\DeclarationAttemptsInterface;
 use Qualimetrix\Analysis\Run\ExcludeBinding\UnmatchedExcludeAudit;
 use Qualimetrix\Analysis\Run\InlineDirectiveRun;
 use Qualimetrix\Analysis\Run\Measurement\RunMeasurement;
 use Qualimetrix\Analysis\Run\Movement\MovementComparison;
+use Qualimetrix\Analysis\Run\Observation\ObservedPreparation;
 use Qualimetrix\Analysis\Run\RuleProducerPreparation;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\PathFactory;
@@ -37,6 +37,8 @@ use Throwable;
 
 /**
  * Prepares one measured execution context shared by normal reporting and directive audit.
+ *
+ * @phpstan-import-type AssignmentFacts from ObservedPreparation
  *
  * @qmx-threshold coupling.cbo 34 -- Preparation combines discovery, collection retry, measured graph and one rule context. The execution and measurement subjects were separated; further splitting these connected inputs would move the same dependency set to another coordinator.
  * @qmx-threshold coupling.instability 0.939395 -- The preparation coordinator calls the participants needed for one measured context after measurement and publication were separated; its outward protocol retains a finite instability boundary.
@@ -87,26 +89,29 @@ final class RunPreparation
      *
      * @return array{PreparedRun, \Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement}|null
      */
-    public function prepareObserved(RunConfiguration $configuration, CollectionMode $mode, DeclarationAttemptsInterface $declarations): ?array
+    public function prepareObserved(RunConfiguration $configuration, CollectionMode $mode, ObservedPreparation $observation): ?array
     {
         if ($configuration->sourceVersions !== []) {
             throw new LogicException('Declaration observation excludes versioned source requests.');
         }
-        if (!$declarations->begin()) {
+        if (!$observation->begin()) {
             return null;
         }
 
         try {
-            return $this->run($configuration, $mode, null, true, $declarations);
+            $result = $this->run($configuration, $mode, null, true, $observation);
+            $observation->retire();
+
+            return $result;
         } catch (Throwable $failure) {
-            $declarations->abort();
+            $observation->abort();
 
             throw $failure;
         }
     }
 
     /** @return array{PreparedRun, \Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement} */
-    private function run(RunConfiguration $configuration, CollectionMode $mode, ?MovementRequest $movement, bool $shouldObserveSources, ?DeclarationAttemptsInterface $declarations): array
+    private function run(RunConfiguration $configuration, CollectionMode $mode, ?MovementRequest $movement, bool $shouldObserveSources, ?ObservedPreparation $observation): array
     {
         $profiler = $this->profiler;
         $comparison = $this->requestedComparison($movement);
@@ -125,7 +130,7 @@ final class RunPreparation
                 $discovery->measuredScope->judgement(),
                 $populationPublication,
             );
-            $collection = $this->collectWithTraitRetry($discovery->discoveredFiles->eligibleFiles, $discovery->publishedByInput, $configuration, $mode, $comparison, $attempts, $declarations);
+            $collection = $this->collectWithTraitRetry($discovery->discoveredFiles->eligibleFiles, $discovery->publishedByInput, $configuration, $mode, $comparison, $attempts, $observation);
 
             // Phase 5: Circular dependency preparation.
             $this->ruleProducerPreparation->prepareCircularDependencies(
@@ -173,10 +178,11 @@ final class RunPreparation
             $unmatchedTypeWarning = $this->ruleProducerPreparation->unmatchedTypeWarning(
                 $context->projectScope,
                 $populationPublication,
+                $observation,
             );
-            $ruleExecution = $this->executeRules($context, $unmatchedTypeWarning);
+            [$ruleExecution, $assignment] = $this->executeRules($context, $unmatchedTypeWarning, $observation);
         } catch (Throwable $failure) {
-            $this->ruleProducerPreparation->discardArchitecture();
+            $this->ruleProducerPreparation->discardArchitecture($observation);
 
             throw $failure;
         } finally {
@@ -208,7 +214,11 @@ final class RunPreparation
                 $populationPublication,
             ),
             sourceEvidence: ['versions' => $inspection['matchedVersions'], 'movement' => $outcome],
-            observations: $selection === null ? null : $collection->observations($selection->finish($discovery, $evidence)),
+            observations: $selection === null ? null : $collection->observations(
+                $selection->finish($discovery, $evidence),
+                $observation,
+                $assignment,
+            ),
         ), $discovery->measuredScope];
     }
 
@@ -255,12 +265,12 @@ final class RunPreparation
      * @param list<SplFileInfo> $files
      * @param array<string, RelativePath> $publishedByInput
      */
-    private function collectWithTraitRetry(array $files, array $publishedByInput, RunConfiguration $configuration, CollectionMode $mode, ?MovementComparison $comparison, ?CollectionAttempts $attempts, ?DeclarationAttemptsInterface $declarations): CollectionResult
+    private function collectWithTraitRetry(array $files, array $publishedByInput, RunConfiguration $configuration, CollectionMode $mode, ?MovementComparison $comparison, ?CollectionAttempts $attempts, ?ObservedPreparation $observation): CollectionResult
     {
         $compositionFailures = [];
         while (true) {
             try {
-                return $this->collectAttempt($files, $configuration, $mode, $compositionFailures, $comparison, $attempts);
+                return $this->collectAttempt($files, $configuration, $mode, $compositionFailures, $comparison, $attempts, $observation);
             } catch (TraitCompositionFailure $failure) {
                 $comparison?->discard();
                 $declaration = $failure->declaration;
@@ -285,8 +295,8 @@ final class RunPreparation
                 );
                 // The exception chain can retain the repository through trace arguments.
                 unset($failure);
-                $this->ruleProducerPreparation->discardArchitecture();
-                $declarations?->retryAfterTraitFailure();
+                $this->ruleProducerPreparation->discardArchitecture($observation);
+                $observation?->retryAfterTraitFailure();
                 $files = $remaining;
             }
         }
@@ -296,7 +306,7 @@ final class RunPreparation
      * @param list<SplFileInfo> $files
      * @param list<FileProcessingResult> $compositionFailures
      */
-    private function collectAttempt(array $files, RunConfiguration $configuration, CollectionMode $mode, array $compositionFailures, ?MovementComparison $comparison, ?CollectionAttempts $attempts): CollectionResult
+    private function collectAttempt(array $files, RunConfiguration $configuration, CollectionMode $mode, array $compositionFailures, ?MovementComparison $comparison, ?CollectionAttempts $attempts, ?ObservedPreparation $observation): CollectionResult
     {
         $repository = $this->runMeasurement->startRepository();
         $phaseStartTime = hrtime(true);
@@ -327,7 +337,7 @@ final class RunPreparation
         $this->profiler->stop('dependency');
         $this->reportMixedSpellings([...$repository->mixedSpellings(), ...$graphBuild->mixedSpellings]);
 
-        $this->ruleProducerPreparation->prepareArchitecture($graph, $this->profiler, $comparison);
+        $this->ruleProducerPreparation->prepareArchitecture($graph, $this->profiler, $comparison, $observation);
 
         $filesAnalyzed = $collectionResult->filesAnalyzed;
         $sourceOutcomes = $collectionResult->sourceOutcomes($compositionFailures);
@@ -349,12 +359,14 @@ final class RunPreparation
         );
     }
 
-    private function executeRules(AnalysisContext $context, ?string $unmatchedTypeWarning): \Qualimetrix\Analysis\Finding\Contract\RuleExecutionResult
+    /** @return array{\Qualimetrix\Analysis\Finding\Contract\RuleExecutionResult, AssignmentFacts|null} */
+    private function executeRules(AnalysisContext $context, ?string $unmatchedTypeWarning, ?ObservedPreparation $observation): array
     {
         $phaseStartTime = hrtime(true);
         $this->logger->debug('Starting analysis phase');
         $this->profiler->start('rules', 'pipeline');
         $execution = $this->ruleExecutor->execute($context);
+        $assignment = $observation?->finish($context->projectScope, $execution->executionIdentity);
         if ($unmatchedTypeWarning !== null) {
             $this->logger->warning($unmatchedTypeWarning);
         }
@@ -363,7 +375,7 @@ final class RunPreparation
             'violations' => \count($execution->published),
         ]);
 
-        return $execution;
+        return [$execution, $assignment];
     }
 
     /** @param array<string, int> $counts */

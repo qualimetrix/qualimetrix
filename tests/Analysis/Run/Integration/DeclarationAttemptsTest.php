@@ -16,6 +16,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInte
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
 use Qualimetrix\Analysis\Run\Contract\Progress\ProgressReporterInterface;
+use Qualimetrix\Analysis\Run\Observation\ObservedPreparation;
 use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Symbol\SymbolPath;
@@ -137,7 +138,7 @@ final class DeclarationAttemptsTest extends TestCase
         $previous = ini_set('zend.exception_ignore_args', $ignore);
         self::assertNotFalse($previous);
         try {
-            $pair = $this->preparation->prepareObserved($this->fixture->prepared()->runConfiguration, $mode, $attempts);
+            $pair = $this->preparation->prepareObserved($this->fixture->prepared()->runConfiguration, $mode, new ObservedPreparation($attempts, 1000));
             self::assertNotNull($pair);
             [$run] = $pair;
             self::assertSame($workers === 0 ? [2, 1] : [101, 100], $calls);
@@ -145,6 +146,13 @@ final class DeclarationAttemptsTest extends TestCase
             self::assertSame(['src/Broken.php'], $run->observations?->collection?->removedPaths);
             self::assertFalse($run->observations->collection->hasCompleteProof());
             self::assertSame([['Lib\Base', 'Lib\Base']], $run->observations->graphInput?->lookups);
+            $facts = $run->observations->assignment;
+            self::assertNotNull($facts);
+            self::assertTrue($facts['prepared']);
+            self::assertFalse($facts['queried']);
+            self::assertNotNull($facts['paths']);
+            self::assertCount(1, $facts['paths']);
+            self::assertSame('Valid', $facts['paths'][0]->toString());
             $this->parent('Third');
             $reference = $attempts->referenceSource();
             self::assertSame('Lib\Second', $reference->supertypesOf('Lib\Base')->parent);
@@ -194,7 +202,7 @@ final class DeclarationAttemptsTest extends TestCase
     {
         $configuration = $this->fixture->prepared()->runConfiguration;
         foreach ([-1, 0] as $limit) {
-            self::assertNull($this->preparation->prepareObserved($configuration, CollectionMode::Full, $this->reader->declarationAttempts($limit)));
+            self::assertNull($this->preparation->prepareObserved($configuration, CollectionMode::Full, new ObservedPreparation($this->reader->declarationAttempts($limit), 1000)));
         }
         $active = $this->reader->declarationAttempts(1);
         self::assertTrue($active->begin());
@@ -202,7 +210,7 @@ final class DeclarationAttemptsTest extends TestCase
         $versioned = $configuration->withSourceVersions(['src/Valid.php' => new BlobVersion(str_repeat('a', 40))]);
         foreach ([[$versioned, 1], [$configuration, 1], [$configuration, 0], [$configuration, -1]] as [$input, $limit]) {
             try {
-                $this->preparation->prepareObserved($input, CollectionMode::Full, $this->reader->declarationAttempts($limit));
+                $this->preparation->prepareObserved($input, CollectionMode::Full, new ObservedPreparation($this->reader->declarationAttempts($limit), 1000));
                 self::fail('Expected a preflight refusal.');
             } catch (LogicException $error) {
                 self::assertStringContainsString($input === $versioned ? 'versioned' : 'idle reader', $error->getMessage());
@@ -214,7 +222,7 @@ final class DeclarationAttemptsTest extends TestCase
         self::assertNull($ordinary->observations);
         self::assertSame(1, $this->starts);
         $attempts = $this->reader->declarationAttempts(1);
-        $pair = $this->preparation->prepareObserved($configuration, CollectionMode::Full, $attempts);
+        $pair = $this->preparation->prepareObserved($configuration, CollectionMode::Full, new ObservedPreparation($attempts, 1000));
         self::assertNotNull($pair);
         self::assertEquals($ordinary->ruleExecution->published, $pair[0]->ruleExecution->published);
         self::assertNull($attempts->finish());
@@ -237,7 +245,7 @@ final class DeclarationAttemptsTest extends TestCase
         $old = ini_set('zend.exception_ignore_args', $ignore);
         self::assertNotFalse($old);
         try {
-            $this->preparation->prepareObserved($this->fixture->prepared()->runConfiguration, CollectionMode::Full, $attempts);
+            $this->preparation->prepareObserved($this->fixture->prepared()->runConfiguration, CollectionMode::Full, new ObservedPreparation($attempts, 1000));
             self::fail('The exception must propagate.');
         } catch (LogicException $held) {
             self::assertSame($this->interruption, $held);
