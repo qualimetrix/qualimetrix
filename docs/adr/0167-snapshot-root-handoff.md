@@ -83,7 +83,12 @@ handler would duplicate process-wide behavior. Its 29 to 33 caller
 increase moves the existing exact CBO exception from warning to error.
 All coupling remains inbound, so the exception still applies. Keep the
 ClassRank ceiling at 5.764370, including the transitive dependency
-from the operation to the directory it created. `ClassNameSpelling` still has
+from the operation to the directory it created. Without that edge the
+measured share was 5.739097. Keeping just the inode would also admit
+a second inspection of the same directory. A transferable token would
+need separate issuance, binding and consumption checks. The elected
+operation already holds the exact object and consumes its three claims.
+`ClassNameSpelling` still has
 28 callers; its raw rank fell from 0.0027533 to 0.0027351 while the
 graph grew from 1,844 to 1,857 types. Its normalized share now needs
 5.079010. Core can remove each ceiling when its share falls below 5.

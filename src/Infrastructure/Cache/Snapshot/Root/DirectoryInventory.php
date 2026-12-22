@@ -25,7 +25,7 @@ final class DirectoryInventory
             }
         }
 
-        throw new RootFailure(RootRefusal::Busy);
+        throw new RootFailure(RootRefusal::Unstable);
     }
 
     /**
@@ -65,7 +65,7 @@ final class DirectoryInventory
         $second = self::scan($path, 4);
         $verify();
         if ($first !== $second) {
-            throw new RootFailure(RootRefusal::Busy);
+            throw new RootFailure(RootRefusal::Unstable);
         }
 
         return array_map(static fn(string $key): string => substr($key, 1), array_keys($first));

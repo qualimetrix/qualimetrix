@@ -121,6 +121,10 @@ Control validation checks physical ownership, mode, link count, device
 and inode, then verifies generation and ordered inode bindings. Paired
 bounded directory scans can detect inconsistent listings; PHP cannot
 distinguish two identical silent short reads from complete enumeration.
+Disagreeing scans return `Unstable` even under lock: a short read cannot
+prove interference. This differs from a stable partial set (`Incomplete`)
+and contention (`Busy`). Exhausting the parent retry after election can
+strand an empty directory. Preserve it and select another cache parent.
 No recovery, freeze transition, data records or destructive actions are
 enabled. See [ADR 0167](../../../docs/adr/0167-snapshot-root-handoff.md).
 

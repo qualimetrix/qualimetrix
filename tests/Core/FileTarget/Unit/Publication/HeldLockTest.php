@@ -749,6 +749,22 @@ PHP);
     }
 
     #[Test]
+    #[DataProvider('existingModes')]
+    public function itReportsSilentUnlockFailureAfterAutomaticRelease(string $method, int $mode): void
+    {
+        $this->probe($method, $mode, <<<'PHP'
+$lock = HeldLock::pending();
+$lock->$method($target, 0);
+$unlock = static fn() => false;
+swap($path);
+refusal($lock->assertHeld(...), 'IdentityChanged');
+check($lock->cleanupFailed(), 'lost automatic unlock failure');
+rename($path . '.original', $path);
+terminal($lock);
+PHP);
+    }
+
+    #[Test]
     public function itRemembersCleanupAcrossOrdinaryRetries(): void
     {
         $this->probe('acquireFor', \LOCK_EX, <<<'PHP'
@@ -913,6 +929,7 @@ if ($pid === 0) {
     }
     $lock->release();
     check($closes === 1, 'child did not close its copy');
+    check(!$lock->cleanupFailed(), 'child mistook skipped unlock for failure');
     exit(0);
 }
 check(pcntl_waitpid($pid, $status) === $pid && pcntl_wifexited($status) && pcntl_wexitstatus($status) === 0, 'child failed');

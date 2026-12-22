@@ -12617,6 +12617,8 @@ Available tests:
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itRemembersSilentCleanupFailuresWithoutChangingRelease"exclusive"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itRemembersSilentCleanupFailuresWithoutChangingRelease"ordinary"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itRemembersSilentCleanupFailuresWithoutChangingRelease"shared"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itReportsSilentUnlockFailureAfterAutomaticRelease"exclusive"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itReportsSilentUnlockFailureAfterAutomaticRelease"shared"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itRequiresAnExistingLiteralPhysicalName"exclusive"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itRequiresAnExistingLiteralPhysicalName"shared"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itStillReportsOrdinaryContentionAsUnopenable
@@ -13661,6 +13663,8 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRejectsShortReadsAndStateReplacementDuringClose
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itReportsUnlockFailureAlongsideFailedCatalogVerification#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itReportsUnlockFailureAlongsideFailedCatalogVerification#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itReportsUnlockFailureAlongsideFailedCatalogVerification#2
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itReportsUnlockFailureAlongsideFailedCatalogVerification#3
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\SnapshotRootTest::itAllowsExistingRootVerificationWithAnotherSharedBarrier
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\SnapshotRootTest::itBindsEachControlClaimToTheElectedOperationAndDirectory
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\SnapshotRootTest::itDoesNotRecreateAnEstablishedControl#0

@@ -389,9 +389,11 @@ PHP);
     }
 
     #[Test]
-    #[TestWith(['held'])]
-    #[TestWith(['acquiring'])]
-    public function itReportsUnlockFailureAlongsideFailedCatalogVerification(string $phase): void
+    #[TestWith(['held', 'throw'])]
+    #[TestWith(['acquiring', 'throw'])]
+    #[TestWith(['held', 'silent'])]
+    #[TestWith(['acquiring', 'silent'])]
+    public function itReportsUnlockFailureAlongsideFailedCatalogVerification(string $phase, string $fault): void
     {
         $this->probe(<<<'PHP'
 attempt('initialize');
@@ -399,34 +401,43 @@ $owner = pending();
 $replace = static function ($role) use ($directory) {
     if ($role === 'catalog') {
         check(rename("$directory/catalog", "$directory/saved"), 'rename failed');
+        $GLOBALS['replaced'] = true;
     }
 };
-$onUnlock = static function ($role) {
+$onUnlock = static function ($role) use ($event) {
     if ($role === 'catalog') {
         $GLOBALS['injected'] = true;
+        if ($event === 'silent') {
+            return false;
+        }
         throw new RuntimeException('injected unlock failure');
     }
 };
 try {
     if ($scenario === 'acquiring') {
         $onLocked = $replace;
+        $owner->enterWriter(0);
+        throw new RuntimeException('acquisition unexpectedly succeeded');
     }
     $owner->enterWriter(0);
+    check(!$owner->cleanupFailed(), 'premature cleanup failure');
     $replace('catalog');
     $owner->assertActive();
     throw new RuntimeException('accepted missing catalog');
 } catch (RootFailure $failure) {
     check($failure->reason === RootRefusal::Unsafe, $failure->getMessage());
-    check(isset($injected), 'missing injection');
+    check(isset($replaced, $injected), 'missing injection');
     check($owner->cleanupFailed(), 'lost automatic release failure');
     check(available('writers') && available('saved'), 'cleanup stopped early');
 } finally {
     unset($onLocked, $onUnlock);
     $owner->release();
-    rename("$directory/saved", "$directory/catalog");
+    if (isset($replaced)) {
+        rename("$directory/saved", "$directory/catalog");
+    }
 }
 attempt('enterExclusive');
-PHP, $phase);
+PHP, $phase, $fault);
     }
 
     #[Test]
@@ -466,7 +477,7 @@ $onCut = static function ($event) use ($parent) {
         };
     }
 };
-attempt('initialize', RootRefusal::Busy);
+attempt('initialize', RootRefusal::Unstable);
 check(scandir($directory) === ['.', '..'], 'unexpected control');
 attempt('initialize', RootRefusal::Incomplete);
 PHP);
@@ -814,8 +825,8 @@ function flock($handle, $operation, &$blocked = null) {
         if (($GLOBALS['silentUnlock'] ?? null) === $role) {
             return false;
         }
-        if (isset($onUnlock)) {
-            $onUnlock($role);
+        if (isset($onUnlock) && $onUnlock($role) === false) {
+            return false;
         }
     } elseif ($unsupported === $role) {
         $GLOBALS['failedLock'] = true;
