@@ -712,4 +712,8 @@ alone releases the generation it still owns. Direct `prepareObserved` callers
 retain their original retirement semantics. `RosterCapture` checks terminal
 coverage and joins exact graph declarations to measured sites in both
 directions. Compact selection winners keep a link bit per discovery index.
+The observed pipeline passes its spelling journal limits into the initial
+graph build. Overflow drops that journal and continues ordinary resolution.
+The direct collection probe keeps its reconciliation diagnostic; optional
+capture does not add it to the check log.
 These are concrete internal operations, not new lifecycle ports.

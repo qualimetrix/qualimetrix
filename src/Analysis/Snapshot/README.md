@@ -21,6 +21,18 @@ that independent pass. `ClosedInstall` supplies them to DependencyModel and
 Architecture during replay. It requires exact spelling, question order
 including configuration probes, and complete consumption of answers.
 
+`InstallLimits` supplies **per-pass** allowances. With `E = maxEntries`
+and `B = maxBytes`, installation evidence (including declaration events),
+the spelling journal, roster, scope, graph replay, reference binding and
+closed binding each get at most E charged entries and B charged bytes.
+The evaluation schedule additionally allows E paths. Installation reads
+have a separate cumulative B input allowance and a per-file cap.
+Together those counters allow up to 8E entries and 8B bytes of charged
+work for an accepted attempt. This sum is neither a heap bound nor a
+limit on ordinary analysis. Retries discard attempt-local work; the
+installation evidence counter spans attempts. Activation must measure
+the combined cost before choosing defaults.
+
 `AnalysisObservation` holds the scope, physical roster and declaration sites,
 original graph inputs, detached assignments and private replay evidence.
 `hasReuseProof()` reports availability of evidence, without checking the

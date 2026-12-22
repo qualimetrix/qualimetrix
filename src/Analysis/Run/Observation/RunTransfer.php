@@ -30,7 +30,10 @@ final class RunTransfer implements RunTransferInterface
 
     public static function controller(ObservationRequest $request): ObservedPreparation
     {
-        return new ObservedPreparation($request->attempts, $request->maxEntries, $request->spelling);
+        return new ObservedPreparation($request->attempts, $request->maxEntries, $request->spelling, [
+            'maxEntries' => $request->maxEntries,
+            'maxBytes' => $request->maxBytes,
+        ]);
     }
 
     public function take(): ?RunEvidence

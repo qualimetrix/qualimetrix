@@ -1648,6 +1648,7 @@ architecture:
         - 'Qualimetrix\Infrastructure\Console\RuntimePolicy\RuntimeLimitsController'
         - 'Qualimetrix\Infrastructure\Console\RuntimePolicy\RuntimeLoggerConfigurator'
         - 'Qualimetrix\Infrastructure\Console\Snapshot\CaptureInvocation'
+        - 'Qualimetrix\Infrastructure\Console\Snapshot\ScopeBudget'
         - 'Qualimetrix\Infrastructure\Console\Snapshot\SnapshotAnalysis'
         - 'Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorSections'
         - 'Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream'

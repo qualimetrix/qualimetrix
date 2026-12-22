@@ -55,6 +55,89 @@ final class InstallObservationTest extends TestCase
     }
 
     #[Test]
+    public function itCapturesBothCustomVendorFilesWithoutDemandOrLiveMapWarmup(): void
+    {
+        $custom = $this->root . '/deps/composer';
+        mkdir($custom, 0o700, true);
+        mkdir($this->root . '/vendor/composer', 0o700, true);
+        $files = ['installed.json' => '{"packages":[]}', 'autoload_classmap.php' => '<?php return [];'];
+        foreach ($files as $name => $bytes) {
+            file_put_contents($custom . '/' . $name, $bytes);
+            file_put_contents($this->root . '/vendor/composer/' . $name, 'wrong');
+        }
+
+        $proof = $this->start()->seal([], 0);
+        self::assertNotNull($proof);
+        self::assertTrue($proof->reusable);
+        self::assertSame([], $proof->answers);
+        self::assertSame([], $proof->demands);
+        self::assertArrayNotHasKey('placements', $proof->metadata);
+        foreach ($files as $name => $bytes) {
+            self::assertContains([$custom . '/' . $name, \strlen($bytes), hash('sha256', $bytes)], $proof->metadata['files']);
+        }
+        self::assertNotContains(hash('sha256', 'wrong'), array_column($proof->metadata['files'], 2));
+        file_put_contents($custom . '/autoload_classmap.php', '<?php return ["NewType" => $baseDir . "/new.php"];');
+        file_put_contents($this->root . '/new.php', '<?php class NewType {}');
+        self::assertTrue($this->reader->supertypesOf('NewType')->placed);
+    }
+
+    #[Test]
+    public function itRecordsMissingVendorFilesAndUsesEachLocatedRootsManifestInIsolation(): void
+    {
+        $nested = $this->root . '/nested';
+        mkdir($this->root . '/vendor/composer', 0o700, true);
+        file_put_contents($this->root . '/vendor/composer/installed.json', 'ignored');
+        mkdir($nested . '/packages/composer', 0o700, true);
+        file_put_contents($nested . '/composer.json', '{"name":false,"config":{"vendor-dir":"packages"}}');
+        $installed = $nested . '/packages/composer/installed.json';
+        file_put_contents($installed, '{');
+        $proof = $this->start([$nested])->seal([], 0);
+        self::assertNotNull($proof);
+        self::assertTrue($proof->reusable);
+        self::assertSame([], $this->manifests->observedIssues());
+        self::assertNotContains(hash('sha256', 'ignored'), array_column($proof->metadata['files'], 2));
+        self::assertContains([$installed, 1, hash('sha256', '{')], $proof->metadata['files']);
+        self::assertContains([$nested . '/packages/composer/autoload_classmap.php'], $proof->metadata['missing']);
+        self::assertContains([$this->root . '/deps/composer/installed.json'], $proof->metadata['missing']);
+        self::assertContains([$this->root . '/deps/composer/autoload_classmap.php'], $proof->metadata['missing']);
+    }
+
+    #[Test]
+    public function itUsesThePreflightAbsoluteVendorDirectoryAfterTheManifestChanges(): void
+    {
+        $vendor = $this->root . '/absolute';
+        mkdir($vendor . '/composer', 0o700, true);
+        file_put_contents($vendor . '/composer/installed.json', '{}');
+        file_put_contents($this->root . '/composer.json', json_encode(['config' => ['vendor-dir' => $vendor]], \JSON_THROW_ON_ERROR));
+        $session = $this->start();
+        file_put_contents($this->root . '/composer.json', '{}');
+        $proof = $session->seal([], 0);
+        self::assertNotNull($proof);
+        self::assertFalse($proof->reusable);
+        self::assertContains([$vendor . '/composer/installed.json', 2, hash('sha256', '{}')], $proof->metadata['files']);
+        self::assertContains([$vendor . '/composer/autoload_classmap.php'], $proof->metadata['missing']);
+    }
+
+    #[Test]
+    public function itNeverProvesAnAbsentVendorFileFromANonregularEntry(): void
+    {
+        mkdir($this->root . '/deps/composer/installed.json', 0o700, true);
+        self::assertNull($this->start()->seal([], 0));
+    }
+
+    #[Test]
+    #[TestWith(['installed.json'])]
+    #[TestWith(['autoload_classmap.php'])]
+    public function itRefusesOversizedVendorSentinelsWithoutDemand(string $name): void
+    {
+        mkdir($this->root . '/deps/composer', 0o700, true);
+        file_put_contents($this->root . '/deps/composer/' . $name, str_repeat('x', 65));
+        $this->limits = new InstallLimits(100000, 10000000, 64);
+        self::assertNull($this->start()->seal([], 0));
+        self::assertNull($this->manifests->inputs);
+    }
+
+    #[Test]
     public function itCapturesConsumedBytesPrecedenceAndOnlyRequiredAnswers(): void
     {
         mkdir($this->root . '/deps/composer', 0o700, true);
@@ -153,6 +236,7 @@ final class InstallObservationTest extends TestCase
         self::assertNotNull($proof);
         self::assertFalse($proof->reusable);
         self::assertSame(['Lib\ParentType'], $proof->demands);
+        self::assertNotContains([$file], $proof->metadata['missing']);
     }
 
     #[Test]

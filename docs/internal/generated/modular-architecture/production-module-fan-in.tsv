@@ -267,10 +267,10 @@ Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterfac
 Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementPreparationInterface	Analysis.Policy.Architecture	3	2
 Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementSelection	Analysis.Policy.Architecture	5	3
 Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementStatus	Analysis.Policy.Architecture	5	1
-Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentCaptureInterface	Analysis.Policy.Architecture	3	2
+Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentCaptureInterface	Analysis.Policy.Architecture	4	3
 Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence	Analysis.Policy.Architecture	2	1
 Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\ExternalAnswerUnavailable	Analysis.Policy.Architecture	4	2
-Qualimetrix\Analysis\Policy\Architecture\Contract\ResolvedArchitecturePolicyInterface	Analysis.Policy.Architecture	2	1
+Qualimetrix\Analysis\Policy\Architecture\Contract\ResolvedArchitecturePolicyInterface	Analysis.Policy.Architecture	3	1
 Qualimetrix\Analysis\Policy\Architecture\Contract\UnassignedClassLayerRequirementInterface	Analysis.Policy.Architecture	2	2
 Qualimetrix\Analysis\Policy\Baseline\Capture\BaselineCapture	Analysis.Policy.Baseline	1	1
 Qualimetrix\Analysis\Policy\Baseline\Capture\BaselineGenerator	Analysis.Policy.Baseline	2	2

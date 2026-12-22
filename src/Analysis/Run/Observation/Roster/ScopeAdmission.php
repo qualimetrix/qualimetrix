@@ -21,8 +21,36 @@ final readonly class ScopeAdmission
             }
         }
 
-        return $this->routes($facts) && $this->outside($facts)
+        return $this->judgement($facts, $scope) && $this->routes($facts) && $this->outside($facts)
             && $this->selectors($facts->selectorVerdicts) && $this->selectors($scope->excludeSelectors());
+    }
+
+    private function judgement(SelectionFacts $facts, ProjectScopeJudgement $scope): bool
+    {
+        foreach ([$scope->withheldBy(), $scope->selectorDoors()] as $doors) {
+            foreach ($doors as $door) {
+                if (!$this->budget->row($door->value)) {
+                    return false;
+                }
+            }
+        }
+        $removed = $scope->removedCode();
+        $walk = $facts->scopeFacts->removedCode;
+
+        return $this->names($removed->recordedNames())
+            && ($walk === null || $walk === $removed || $this->names($walk->recordedNames()));
+    }
+
+    /** @param iterable<string> $names */
+    private function names(iterable $names): bool
+    {
+        foreach ($names as $name) {
+            if (!$this->budget->row($name)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function routes(SelectionFacts $facts): bool

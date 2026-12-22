@@ -102,12 +102,11 @@ final readonly class InstallInputs
 
     public function sentinels(): void
     {
-        $extra = new self($this->proof, true);
-        foreach ($this->proof->pendingSentinels() as $path) {
-            if (is_file($path)) {
-                $extra->metadata($path);
+        foreach ($this->proof->pendingSentinels() as [$path, $resolved]) {
+            if ($resolved && is_file($path)) {
+                $this->metadata($path);
             } else {
-                $extra->missing($path);
+                $this->missing($path);
             }
         }
         foreach ($this->proof->identities() as $path => $identity) {

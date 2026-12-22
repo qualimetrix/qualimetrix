@@ -290,7 +290,7 @@ const P3_TEST_PATHS = [
     'tests/Analysis/Run/Unit/Contract/Coverage/AnalysisCoverageTest.php',
     'tests/Analysis/Run/Unit/Pipeline/AnalysisPipelineTest.php',
     'tests/Analysis/Run/Unit/Pipeline/AnalysisResultTest.php',
-    'tests/Analysis/Run/Unit/Pipeline/DependencyGraphAnalyzerTest.php',
+    'tests/Analysis/Run/Unit/DependencyGraph/DependencyGraphAnalyzerTest.php',
     'tests/Analysis/Run/Unit/RuleProducerPreparationTest.php',
     'tests/Analysis/Finding/Unit/RuleExclusionStatsTest.php',
     'tests/Analysis/Finding/Unit/RuleExecutionTest.php',

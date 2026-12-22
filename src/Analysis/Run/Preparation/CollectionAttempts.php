@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Preparation;
 
+use Psr\Log\LoggerInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuild;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ObservedGraphBuilderInterface;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionPhaseOutput;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailure;
+use Qualimetrix\Analysis\Run\Observation\ObservedPreparation;
 
 /** Invocation-local reconciliation of verified worker replies with discovery. */
 final class CollectionAttempts
@@ -52,13 +54,16 @@ final class CollectionAttempts
     }
 
     /** Called with the output just recorded in the same attempt. Do not retain it across retries. */
-    public function tryObservedBuild(DependencyGraphBuilderInterface $builder, CollectionPhaseOutput $output): ?DependencyGraphBuild
-    {
+    public function tryObservedBuild(
+        DependencyGraphBuilderInterface $builder,
+        CollectionPhaseOutput $output,
+        ?ObservedPreparation $observation = null,
+    ): ?DependencyGraphBuild {
         if (!$this->valid || $this->pending === null || !$builder instanceof ObservedGraphBuilderInterface) {
             return null;
         }
 
-        return $builder->buildObserved($output->dependencies, $output->classLikeDeclarations);
+        return $builder->buildObserved($output->dependencies, $output->classLikeDeclarations, ...($observation->graphLimits ?? []));
     }
 
     public function reject(string $path): void
@@ -75,7 +80,16 @@ final class CollectionAttempts
     }
 
     /** @param list<AnalysisFailure> $inspectionFailures */
-    public function finish(array $inspectionFailures): ?CollectionEvidence
+    public function finish(array $inspectionFailures, ?LoggerInterface $diagnostics = null): ?CollectionEvidence
+    {
+        $evidence = $this->evidence($inspectionFailures);
+        $diagnostics?->debug('Collection evidence reconciliation completed', ['roster_verified' => $evidence !== null]);
+
+        return $evidence;
+    }
+
+    /** @param list<AnalysisFailure> $inspectionFailures */
+    private function evidence(array $inspectionFailures): ?CollectionEvidence
     {
         if (!$this->valid || $this->pending === null) {
             return null;

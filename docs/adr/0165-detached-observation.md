@@ -36,6 +36,12 @@ preserves the original result. An incomplete physical proof may still support
 a historical observation. Establishing current freshness requires a separate
 validation against the requested project and its installation.
 
+The standalone graph export traverses files without the measured pipeline.
+Keeping its collection and coverage in `Run/DependencyGraph` separates that
+lifecycle from `Pipeline`'s common publication. Combining the two operations
+made the namespace depend on the union of traversal and reporting contracts
+even though neither operation calls the other.
+
 The shared contracts gain readers for physical site validation, measured
 scope, final publication and CLI identity. Their class ceilings admit only
 the current dependencies. Splitting the values would let readers combine
@@ -49,3 +55,9 @@ Analysis coupling floors (49.5 and 49.4). Recheck these when retiring the
 standalone graph analysis path. Remove each residual once distance is at
 most 0.50 or coupling health is at least 50. The Expansion cohesion and
 Preparation instability residuals no longer apply.
+
+The existing exact ClassRank exception for `ConfigurationRefusal` now covers
+an error-level share. Independent assignment binding must distinguish a
+configuration refusal from an unexpected failure. The common refusal carrier
+retains this responsibility. Reassess the exception if the carrier acquires
+policy decisions or once its share drops below the warning threshold.

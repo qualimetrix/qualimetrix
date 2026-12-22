@@ -682,6 +682,11 @@ findings or duplicate Console rendering.
 
 ### Detached assignment observation
 
+`AssignmentCaptureInterface::usesConfiguration()` tests the identity of
+the resolved view set installed at preflight. Preparing or resetting a graph
+changes the binding key while preserving this identity. Resolving even the
+same document again creates a distinct set.
+
 `ArchitecturePolicy::captureAssignments()` runs only after the last live
 consumer. The caller must first check `usesInstall()` against the issuing
 reader and supply its independent reference source. Keep the same graph,

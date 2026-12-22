@@ -15787,6 +15787,10 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunSetup\\CapabilityState\\PreparedAnalysisRuntimeConfiguration"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunSetup\\Observation\\ObservedConfiguration"
         }
       ]
     },
@@ -31784,6 +31788,10 @@
         {
           "owner": "Infrastructure.Composer",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\Observation\\InstallSession"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunSetup\\Observation\\ObservedConfiguration"
         }
       ]
     },
@@ -31971,8 +31979,15 @@
       "path": "src/Analysis/Run/Contract/Observation/RunTransferInterface.php",
       "kind": "interface",
       "owner": "Analysis.Run",
-      "visibility": "internal",
-      "consumers": []
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Console",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\CaptureInvocation",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Observation\\ObservedAnalysisInterface"
+        }
+      ]
     },
     "Qualimetrix\\Analysis\\Run\\Contract\\Observation\\SourceRoster": {
       "path": "src/Analysis/Run/Contract/Observation/SourceRoster.php",
@@ -32098,8 +32113,15 @@
       "path": "src/Analysis/Snapshot/Contract/Capture/AnalysisObservation.php",
       "kind": "class",
       "owner": "Analysis.Snapshot",
-      "visibility": "internal",
-      "consumers": []
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Console",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\CaptureInvocation",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Snapshot\\Contract\\Capture\\ObservationAssemblerInterface"
+        }
+      ]
     },
     "Qualimetrix\\Analysis\\Snapshot\\Contract\\Capture\\CaptureRefusal": {
       "path": "src/Analysis/Snapshot/Contract/Capture/CaptureRefusal.php",
@@ -32389,6 +32411,13 @@
       "path": "src/Infrastructure/DependencyInjection/Console/RunSetup/SnapshotConfigurator.php",
       "kind": "class",
       "owner": "Infrastructure.DependencyInjection",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Console\\Snapshot\\ScopeBudget": {
+      "path": "src/Infrastructure/Console/Snapshot/ScopeBudget.php",
+      "kind": "class",
+      "owner": "Infrastructure.Console",
       "visibility": "internal",
       "consumers": []
     }

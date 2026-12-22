@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Tests\Analysis\Run\Unit\Pipeline;
+namespace Qualimetrix\Tests\Analysis\Run\Unit\DependencyGraph;
 
 use PhpParser\Node;
 use PhpParser\ParserFactory;

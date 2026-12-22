@@ -41,4 +41,9 @@ final readonly class InstallIssuer
         $this->manifests->release($inputs);
         $inputs->proof->discard();
     }
+
+    public function sentinels(InstallInputs $inputs): void
+    {
+        $this->map->sentinels($inputs);
+    }
 }

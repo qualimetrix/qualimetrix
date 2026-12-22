@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\RunSetup\Observation;
 
 use Qualimetrix\Analysis\Configuration\Contract\ConfigurationDocument;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentCaptureInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ResolvedArchitecturePolicyInterface;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Infrastructure\Console\Invocation\CliSelectorDecoder;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
@@ -16,6 +18,7 @@ final class ObservedConfiguration
     private bool $reset = false;
     private bool $invalid = false;
     private ?RunConfiguration $configured = null;
+    private ?ResolvedArchitecturePolicyInterface $policy = null;
     private ?string $fingerprint = null;
     /** @var array{paths: list<string>, namespaces: list<string>} */
     private array $suppressions = ['paths' => [], 'namespaces' => []];
@@ -33,9 +36,9 @@ final class ObservedConfiguration
         $this->invalid = true;
     }
 
-    public function bind(ConfigurationDocument $document, RunConfiguration $run, InputInterface $input): void
+    public function bind(ConfigurationDocument $document, RunConfiguration $run, InputInterface $input, ?ResolvedArchitecturePolicyInterface $policy): void
     {
-        if (!$this->reset || $this->configured !== null || $input !== $this->input
+        if ($policy === null || !$this->reset || $this->configured !== null || $input !== $this->input
             || (CommandLineSpelling::option($input, 'report') ?? '') !== ''
         ) {
             $this->invalid = true;
@@ -43,11 +46,17 @@ final class ObservedConfiguration
             return;
         }
         $this->configured = $run;
+        $this->policy = $policy;
         $this->fingerprint = $document->observationFingerprint();
         $this->suppressions = [
             'paths' => CommandLineSpelling::options($input, 'suppress-path'),
             'namespaces' => CommandLineSpelling::options($input, 'suppress-namespace'),
         ];
+    }
+
+    public function matchesPolicy(object $policy): bool
+    {
+        return $policy instanceof AssignmentCaptureInterface && $this->policy !== null && $policy->usesConfiguration($this->policy);
     }
 
     /** @return array{string, array{paths: list<string>, namespaces: list<string>}}|null */

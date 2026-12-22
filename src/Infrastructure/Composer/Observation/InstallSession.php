@@ -84,7 +84,7 @@ final class InstallSession implements InstallSessionInterface
             if ($answers === null) {
                 return null;
             }
-            $this->inputs->sentinels();
+            $this->issuer->sentinels($this->inputs);
 
             return $this->current() ? new InstallEvidence(
                 $journal['configured'],

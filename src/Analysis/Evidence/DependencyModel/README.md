@@ -98,7 +98,12 @@ shares the ordered occurrences and declarations supplied to canonicalization,
 including repeated occurrences and edges later filtered out. Names are resolved
 FQNs, so PHP aliases and tokens cannot be reconstructed. `SpellingObservation`
 records only actual resolver calls, including misses, and releases the resolver
-with the build frame. A miss does not distinguish an absent declaration from an
+with the build frame. Optional `maxEntries` and `maxBytes` limit this journal
+per build. Each call costs one row and the byte lengths of the question and
+any positive answer. Overflow immediately drops the journal and leaves
+`DependencyGraphBuild::$input` null. The resolver still answers every ordinary
+question in the same build. Direct calls without limits keep their original
+behaviour. A miss does not distinguish an absent declaration from an
 unreadable one. Replay must derive the canonical map from these inputs and
 compare it with `canonicalByFold` before trusting the result.
 

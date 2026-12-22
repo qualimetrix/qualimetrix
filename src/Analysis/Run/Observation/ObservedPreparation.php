@@ -37,10 +37,12 @@ final class ObservedPreparation
         throw new LogicException('A preparation observation belongs to one live invocation.');
     }
 
+    /** @param array{maxEntries: int, maxBytes: int}|null $graphLimits */
     public function __construct(
         private readonly DeclarationAttemptsInterface $declarations,
         private readonly int $pathLimit,
         private readonly ?ExternalClassSpellingInterface $spelling = null,
+        public readonly ?array $graphLimits = null,
     ) {
         if ($pathLimit < 1) {
             throw new InvalidArgumentException('Assignment observation requires a positive path limit.');

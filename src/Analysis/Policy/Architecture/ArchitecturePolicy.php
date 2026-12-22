@@ -106,12 +106,12 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
         $capture = AssignmentBinding::forReference($this->configured, $this->prepared, $this->provisional);
         $result = $capture->capture($graph, $source, $scope, $schedule, $maxEntries, $maxBytes);
 
-        return $this->acceptedCapture($binding, $result);
+        return $this->binding === $binding ? $result : null;
     }
 
-    private function acceptedCapture(object $binding, ?AssignmentEvidence $result): ?AssignmentEvidence
+    public function usesConfiguration(ResolvedArchitecturePolicyInterface $resolved): bool
     {
-        return $this->isCurrentBinding($binding) ? $result : null;
+        return $this->configured === $this->factory->viewsOf($resolved);
     }
 
     public function startAssignmentSchedule(object $binding, ProjectScopeJudgement $scope, int $limit): bool

@@ -54,9 +54,13 @@ final class DependencyGraphBuilder implements ObservedGraphBuilderInterface, Spe
         return $this->assemble($dependencies, $classLikeDeclarations, null);
     }
 
-    public function buildObserved(array $dependencies, iterable $classLikeDeclarations): DependencyGraphBuild
-    {
-        return $this->assemble($dependencies, $classLikeDeclarations, new SpellingObservation($this->externalClassSpelling));
+    public function buildObserved(
+        array $dependencies,
+        iterable $classLikeDeclarations,
+        int $maxEntries = \PHP_INT_MAX,
+        int $maxBytes = \PHP_INT_MAX,
+    ): DependencyGraphBuild {
+        return $this->assemble($dependencies, $classLikeDeclarations, new SpellingObservation($this->externalClassSpelling, $maxEntries, $maxBytes));
     }
 
     /**
@@ -72,7 +76,7 @@ final class DependencyGraphBuilder implements ObservedGraphBuilderInterface, Spe
             $dependencies,
             $classLikeDeclarations,
         );
-        $input = $observation === null ? null : new GraphInputEvidence(
+        $input = $observation?->lookups === null ? null : new GraphInputEvidence(
             $dependencies,
             $classLikeDeclarations,
             $canonical->canonicalByFold,

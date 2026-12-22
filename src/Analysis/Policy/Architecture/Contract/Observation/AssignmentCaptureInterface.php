@@ -7,11 +7,14 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Contract\Observation;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ResolvedArchitecturePolicyInterface;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
 interface AssignmentCaptureInterface
 {
     public function usesInstall(ExternalSupertypeSourceInterface $source): bool;
+
+    public function usesConfiguration(ResolvedArchitecturePolicyInterface $resolved): bool;
 
     /**
      * @param array{prepared:bool,queried:bool,paths:list<SymbolPath>|null} $schedule

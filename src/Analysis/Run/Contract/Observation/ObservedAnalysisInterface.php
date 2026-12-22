@@ -14,7 +14,7 @@ interface ObservedAnalysisInterface
      * Null declines before discovery. A returned result is final even when take() declines.
      * Always close the transfer before reporting, including on failure.
      *
-     * @return array{AnalysisResult, RunTransferInterface}|null
+     * @return array{AnalysisResult,RunTransferInterface}|null
      */
     public function analyzeObserved(RunConfiguration $configuration, MetricRequirement $requirement, ObservationRequest $request): ?array;
 }

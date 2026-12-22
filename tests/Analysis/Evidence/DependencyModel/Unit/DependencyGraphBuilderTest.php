@@ -40,6 +40,44 @@ use WeakReference;
 final class DependencyGraphBuilderTest extends TestCase
 {
     #[Test]
+    public function itReleasesTheWholeSpellingJournalAndNeverResumesAfterOverflow(): void
+    {
+        $resolver = new class implements ExternalClassSpellingInterface {
+            public function declaredSpelling(string $className): ?string
+            {
+                return $className === 'Miss' ? null : strtoupper($className);
+            }
+        };
+        foreach ([[1, 100], [100, 9]] as [$entries, $bytes]) {
+            $journal = new SpellingObservation($resolver, $entries, $bytes);
+            self::assertNull($journal->declaredSpelling('Miss'));
+            self::assertSame([['Miss', null]], $journal->lookups);
+            self::assertSame('HIT', $journal->declaredSpelling('Hit'));
+            self::assertNull($journal->lookups);
+            self::assertSame('X', $journal->declaredSpelling('x'));
+            self::assertNull($journal->lookups);
+        }
+
+        $builder = self::builder($resolver);
+        $facts = [self::declaration('App')];
+        $edges = [
+            self::dependency('App', 'Miss', DependencyType::New_),
+            self::dependency('App', 'Hit', DependencyType::New_),
+            self::dependency('App', 'hit', DependencyType::New_),
+            self::dependency('App', 'x', DependencyType::New_),
+        ];
+        $ordinary = $builder->build($edges, $facts);
+        foreach ([[1, 100], [100, 9]] as [$entries, $bytes]) {
+            $overflow = $builder->buildObserved($edges, $facts, $entries, $bytes);
+            self::assertNull($overflow->input);
+            self::assertEquals($ordinary->graph, $overflow->graph);
+            self::assertEquals($ordinary->mixedSpellings, $overflow->mixedSpellings);
+        }
+        $exact = $builder->buildObserved($edges, $facts, 3, 12);
+        self::assertSame([['Miss', null], ['Hit', 'HIT'], ['x', 'X']], $exact->input?->lookups);
+    }
+
+    #[Test]
     public function itCapturesTheExactInputBeforeFoldingFilteringAndIndexing(): void
     {
         $facts = [self::declaration('App\A'), self::declaration('app\a'), self::declaration('App\Unused'), self::declaration('I', ClassType::Interface_)];

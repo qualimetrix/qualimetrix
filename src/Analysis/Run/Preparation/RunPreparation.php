@@ -158,10 +158,7 @@ final class RunPreparation
                 $collection->sourceOutcomes['matches'],
             );
 
-            $evidence = $attempts?->finish($inspection['failures']);
-            if ($shouldObserveSources) {
-                $this->logger->debug('Collection evidence reconciliation completed', ['roster_verified' => $evidence !== null]);
-            }
+            $evidence = $attempts?->finish($inspection['failures'], isset($observation->graphLimits) ? null : $this->logger);
             unset($attempts);
             $coverage = $discovery->coverage(
                 analyzedFiles: $collection->sourceOutcomes['files'],
@@ -342,7 +339,7 @@ final class RunPreparation
         ]);
         $comparison?->begin($collectionResult);
         $this->profiler->start('dependency', 'pipeline');
-        $graphBuild = $attempts?->tryObservedBuild($this->graphBuilder, $collectionResult)
+        $graphBuild = $attempts?->tryObservedBuild($this->graphBuilder, $collectionResult, $observation)
             ?? $this->graphBuilder->build($collectionResult->dependencies, $collectionResult->classLikeDeclarations);
         $graph = $graphBuild->graph;
         $this->profiler->stop('dependency');

@@ -13,6 +13,12 @@ use Psr\Log\LoggerInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
+use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
+use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
+use Qualimetrix\Analysis\Run\Contract\Collection\FileProcessingResult;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceRequest;
+use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\ExecutionStrategyInterface;
+use Qualimetrix\Analysis\Run\Contract\Collection\Strategy\StrategySelectorInterface;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
 use Qualimetrix\Analysis\Snapshot\Capture\ClosedInstall;
 use Qualimetrix\Analysis\Snapshot\Capture\ObservationAssembler;
@@ -20,6 +26,7 @@ use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\CaptureRefusal;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
 use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Infrastructure\Composer\Declaration\DeclaredSupertypeReader;
 use Qualimetrix\Infrastructure\Composer\Declaration\InstalledExternalClassSpelling;
 use Qualimetrix\Infrastructure\Composer\Observation\InstallObservation;
@@ -27,9 +34,11 @@ use Qualimetrix\Infrastructure\Console\Snapshot\CaptureInvocation;
 use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotAnalysis;
 use Qualimetrix\Infrastructure\Parallel\Strategy\AmphpParallelStrategy;
 use Qualimetrix\Infrastructure\Parallel\WorkerPool;
+use Qualimetrix\Infrastructure\Parallel\WorkerStartFailure;
 use Qualimetrix\Tests\Infrastructure\Console\Support\PreparedAnalysis;
 use Qualimetrix\Tests\TestSupport\Logging\Support\RecordingLogger;
 use RuntimeException;
+use SplFileInfo;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Reference;
@@ -117,7 +126,7 @@ final class ObservationTest extends TestCase
         $this->prepare($foreign);
         $pair = $this->invocation->analyze($this->fixture->prepared()->runConfiguration, MetricRequirement::Required);
         if ($foreign === 'builder') {
-            self::assertSame(CaptureRefusal::Installation, $pair);
+            self::assertSame(CaptureRefusal::Binding, $pair);
 
             return;
         }
@@ -203,11 +212,122 @@ final class ObservationTest extends TestCase
         self::assertInstanceOf(AnalysisObservation::class, $pair[1]);
         self::assertCount(101, $pair[1]->roster->evidence['outcomes']);
         self::assertCount(102, $pair[1]->roster->declarationLines);
-        self::assertContains('Worker process connected', array_column($workers->records, 'message'));
+        $this->assertWorkerRun($workers, 101, []);
+        self::assertTrue($pair[0]->measured->isComplete());
+        self::assertCount(101, $pair[0]->measured->coverage->analyzedFiles);
         self::assertTrue($pair[1]->hasReuseProof());
     }
 
-    private function prepare(?string $foreign = null, ?LoggerInterface $logger = null, int $entries = 100_000, ?RecordingLogger $workers = null): void
+    #[Test]
+    #[TestWith(['0'])]
+    #[TestWith(['1'])]
+    public function itDetachesWorkerAndFallbackResultsTogether(string $ignore): void
+    {
+        if (WorkerPool::unavailableCapability() !== null) {
+            self::markTestSkipped('Parallel worker transport is unavailable.');
+        }
+        file_put_contents($this->root . '/src/Caller.php', '<?php class Caller extends A {}');
+        $workers = new RecordingLogger();
+        $this->prepareInterruptedBatch($workers);
+        $previous = ini_set('zend.exception_ignore_args', $ignore);
+        self::assertNotFalse($previous);
+        try {
+            $pair = $this->invocation->analyze($this->fixture->prepared()->runConfiguration, MetricRequirement::Optional);
+        } finally {
+            ini_set('zend.exception_ignore_args', $previous);
+        }
+        $this->assertWorkerRun($workers, 2, ['Parallel worker replacement failed; processing 1 remaining files sequentially: interrupted submission']);
+        self::assertIsArray($pair);
+        [$analysis, $observation] = $pair;
+        self::assertInstanceOf(AnalysisObservation::class, $observation);
+        self::assertTrue($analysis->measured->isComplete());
+        $paths = [RelativePath::fromString('src/A.php'), RelativePath::fromString('src/Caller.php')];
+        self::assertEquals($paths, $analysis->measured->coverage->analyzedFiles);
+        $repository = WeakReference::create($analysis->measured->repository);
+        unset($analysis, $pair);
+        gc_collect_cycles();
+        self::assertNull($repository->get());
+        (new Filesystem())->remove($this->root);
+        self::assertTrue($observation->hasReuseProof());
+        self::assertEquals($paths, $observation->roster->coverage['analyzedFiles']);
+        self::assertSame([], $observation->roster->coverage['failures']);
+        self::assertCount(2, $observation->roster->evidence['outcomes']);
+        foreach ($observation->roster->evidence['outcomes'] as $index => $outcome) {
+            self::assertSame($index, $outcome->slot->ordinal);
+            self::assertEquals($paths[$index], $outcome->slot->publishedPath);
+            self::assertNotNull($outcome->proof);
+        }
+        self::assertCount(3, $observation->roster->declarationLines);
+        self::assertSame('declared', $observation->graph->statusByFold['caller']);
+        self::assertSame('external', $observation->graph->statusByFold['lib\base']);
+        self::assertArrayHasKey('Lib\Ancestor', $observation->install->answers);
+        self::assertNotEmpty($observation->assignments->explain('Caller', 'default', 0));
+    }
+
+    private function prepareInterruptedBatch(RecordingLogger $workers): void
+    {
+        $selector = self::createStub(StrategySelectorInterface::class);
+        $this->prepare(workers: $workers, selector: $selector);
+        $actual = $this->fixture->container()->get(StrategySelectorInterface::class);
+        self::assertInstanceOf(StrategySelectorInterface::class, $actual);
+        $selector->method('select')->willReturnCallback(static function (AbsolutePath $root, CollectionMode $mode) use ($actual): ExecutionStrategyInterface {
+            $parallel = $actual->select($root, $mode);
+            self::assertInstanceOf(AmphpParallelStrategy::class, $parallel);
+            $parallel->setMinFilesForParallel(2);
+            $strategy = self::createStub(ExecutionStrategyInterface::class);
+            $strategy->method('execute')->willReturnCallback(static function (array $files, callable $processor, callable $resolve) use ($parallel): array {
+                self::assertIsList($files);
+                self::assertContainsOnlyInstancesOf(SplFileInfo::class, $files);
+                $local = [];
+                $record = static function (SplFileInfo $file) use ($processor, &$local): FileProcessingResult {
+                    $local[] = $file->getFilename();
+
+                    return $processor($file);
+                };
+                // Interrupt submission after the first real worker task, before resolving the second slot.
+                $results = $parallel->execute($files, $record, static function (string $name, RelativePath $path) use ($resolve): ?SourceRequest {
+                    if ($path->value() === 'src/Caller.php') {
+                        throw new WorkerStartFailure('interrupted submission');
+                    }
+
+                    return $resolve($name, $path);
+                });
+                self::assertSame(['Caller.php'], $local);
+
+                return $results;
+            });
+
+            return $strategy;
+        });
+    }
+
+    /** @param list<string> $warnings */
+    private function assertWorkerRun(RecordingLogger $workers, int $files, array $warnings): void
+    {
+        $connected = false;
+        $starts = [];
+        $actualWarnings = [];
+        foreach ($workers->records as $record) {
+            if ($record['level'] === 'warning') {
+                $actualWarnings[] = $record['message'];
+            }
+            if ($record['message'] === 'Worker process connected') {
+                $pid = $record['context']['pid'];
+                self::assertIsInt($pid);
+                self::assertGreaterThan(0, $pid);
+                self::assertNotSame(getmypid(), $pid);
+                $connected = true;
+            }
+            if ($record['message'] === 'AmphpParallelStrategy: starting parallel processing') {
+                self::assertTrue($connected);
+                $starts[] = $record['context']['files_count'];
+            }
+        }
+        self::assertSame([$files], $starts);
+        self::assertSame($warnings, $actualWarnings);
+    }
+
+    private function prepare(?string $foreign = null, ?LoggerInterface $logger = null, int $entries = 100_000, ?RecordingLogger $workers = null, ?StrategySelectorInterface $selector = null): void
     {
         $this->fixture = PreparedAnalysis::start(
             AbsolutePath::fromString($this->root),
@@ -219,8 +339,12 @@ final class ObservationTest extends TestCase
                     ['name' => 'rest', 'patterns' => ['**']],
                 ]],
             ],
-            static function (ContainerBuilder $container) use ($foreign, $logger, $workers): void {
+            static function (ContainerBuilder $container) use ($foreign, $logger, $workers, $selector): void {
                 $container->getDefinition(SnapshotAnalysis::class)->setPublic(true);
+                if ($selector !== null) {
+                    $container->getAlias(StrategySelectorInterface::class)->setPublic(true);
+                    $container->findDefinition(CollectionOrchestratorInterface::class)->setArgument(1, $selector);
+                }
                 if ($workers !== null) {
                     $container->getDefinition(AmphpParallelStrategy::class)->setArgument('$logger', $workers);
                 }

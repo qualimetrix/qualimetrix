@@ -8,8 +8,15 @@ namespace Qualimetrix\Analysis\Evidence\DependencyModel\Contract;
 interface ObservedGraphBuilderInterface extends DependencyGraphBuilderInterface
 {
     /**
+     * Exhausting the spelling journal drops the input evidence only.
+     *
      * @param list<Dependency> $dependencies
      * @param iterable<ClassLikeDeclaration> $classLikeDeclarations
      */
-    public function buildObserved(array $dependencies, iterable $classLikeDeclarations): DependencyGraphBuild;
+    public function buildObserved(
+        array $dependencies,
+        iterable $classLikeDeclarations,
+        int $maxEntries = \PHP_INT_MAX,
+        int $maxBytes = \PHP_INT_MAX,
+    ): DependencyGraphBuild;
 }

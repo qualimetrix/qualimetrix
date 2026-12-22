@@ -37,16 +37,21 @@ final class RuntimeConfigurator
 
     public function observeNextConfiguration(InputInterface $input): ObservedConfiguration
     {
-        $this->observation?->get()?->invalidate();
+        $this->observer()?->invalidate();
         $target = new ObservedConfiguration($input);
         $this->observation = WeakReference::create($target);
 
         return $target;
     }
 
+    private function observer(): ?ObservedConfiguration
+    {
+        return $this->observation?->get();
+    }
+
     public function resetRunState(): void
     {
-        $this->observation?->get()?->reset();
+        $this->observer()?->reset();
         $this->cacheLifecycle->reset();
         $this->parallelConfigurationStore->reset();
         $this->analysisRuntimeConfigurator->resetRunState();
@@ -84,17 +89,7 @@ final class RuntimeConfigurator
         // These are fallible process/output effects. Failure aborts before
         // analysis; committed stores are reset at the next invocation entry.
         $this->effects->apply($runtimeLimits, $prepared?->architecturePolicy->warnings() ?? [], $input, $output);
-        $this->observe($document, $run, $input, $findingConfiguration);
-    }
-
-    private function observe(ConfigurationDocument $document, ResolvedRunConfiguration $run, InputInterface $input, ?FindingConfiguration $finding): void
-    {
-        $observer = $this->observation?->get();
-        if ($finding === null) {
-            $observer?->invalidate();
-        } else {
-            $observer?->bind($document, $run->runConfiguration, $input);
-        }
+        $this->observer()?->bind($document, $run->runConfiguration, $input, $prepared?->architecturePolicy);
     }
 
     private function captureExcludedFindings(ConfigurationDocument $document, InputInterface $input, AnalysisPreflightProfile $profile): void

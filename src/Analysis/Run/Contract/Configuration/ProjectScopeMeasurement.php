@@ -70,6 +70,16 @@ final readonly class ProjectScopeMeasurement
         return array_values([...$this->universe->reasons, ...$this->measuredReasons]);
     }
 
+    /** @return iterable<ProjectScopeReason> Both sets without allocating a combined list. */
+    public function reasonEntries(): iterable
+    {
+        foreach ([$this->universe->reasons, $this->measuredReasons] as $reasons) {
+            foreach ($reasons as $reason) {
+                yield $reason;
+            }
+        }
+    }
+
     public function withDiscoveredFiles(DiscoveredProjectFiles $files): self
     {
         $facts = $files->scopeFacts;

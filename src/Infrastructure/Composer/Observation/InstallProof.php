@@ -19,6 +19,9 @@ final class InstallProof
     /** @var list<string> */
     private array $roots = [];
 
+    /** @var array<string, array{string, ?string}> */
+    private array $vendors = [];
+
     /** @var array<string, true> */
     private array $observed = [];
 
@@ -46,7 +49,7 @@ final class InstallProof
         $this->record('project', [$project, $paths]);
         $this->record('roots', $located->roots);
         if ($this->budget->reserve(1 + \count($located->roots), 0)) {
-            $this->roots = [$project, ...$located->roots];
+            $this->roots = [$canonical === false ? $project : $canonical, ...$located->roots];
         }
         foreach ($located->omissions as $omission) {
             $this->record('omissions', (array) $omission);
@@ -58,6 +61,24 @@ final class InstallProof
     {
         if ($this->budget->reserve(1, \strlen($path))) {
             $this->observed[$path] = true;
+        }
+    }
+
+    public function vendor(string $root, string $path, ?string $resolved): void
+    {
+        $this->record('vendors', [$root, $path, $resolved]);
+        if ($this->budget->reserve(1, \strlen($root))) {
+            $this->vendors[$root] = [$path, $resolved];
+        }
+    }
+
+    /** @return iterable<string> */
+    public function pendingVendors(): iterable
+    {
+        foreach ($this->roots as $root) {
+            if (!isset($this->vendors[$root])) {
+                yield $root;
+            }
         }
     }
 
@@ -75,14 +96,24 @@ final class InstallProof
         }
     }
 
-    /** @return iterable<string> */
+    /** @return iterable<array{string, bool}> Path and whether its directory resolved with exact spelling. */
     public function pendingSentinels(): iterable
     {
         foreach ($this->roots as $root) {
             foreach (['composer.json', 'composer.lock'] as $name) {
                 $path = rtrim($root, '/') . '/' . $name;
                 if (!isset($this->observed[$path])) {
-                    yield $path;
+                    yield [$path, true];
+                }
+            }
+        }
+        foreach ($this->vendors as [$configured, $resolved]) {
+            $directory = rtrim($resolved ?? $configured, '/');
+            foreach (['/composer/installed.json', '/composer/autoload_classmap.php'] as $suffix) {
+                $this->budget->require(1, \strlen($directory) + \strlen($suffix));
+                $path = $directory . $suffix;
+                if (!isset($this->observed[$path])) {
+                    yield [$path, $resolved !== null];
                 }
             }
         }
@@ -132,7 +163,7 @@ final class InstallProof
     public function discard(): void
     {
         $this->anchor = null;
-        $this->roots = $this->observed = $this->identities = [];
+        $this->roots = $this->vendors = $this->observed = $this->identities = [];
         $this->facts = [];
         $this->budget->invalidate();
     }

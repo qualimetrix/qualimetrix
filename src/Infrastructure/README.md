@@ -394,9 +394,17 @@ are excluded. `CaptureInvocation` returns a standalone refusal before analysis
 or a final result paired with an observation or refusal. Never retry a pair.
 
 `Composer/Observation` records install metadata, placement and exact answers.
+Sealing checks installed package metadata and the generated classmap at
+each resolved vendor directory even when no placement question was asked.
 Extra reads use isolated lookup state and separate diagnostics. A missing
 answer prevents capture; incomplete physical proof prevents reuse. Metadata
 checks cannot detect every concurrent filesystem replacement.
+
+The Composer root groups the manifest, root selection and autoload map used
+by both ordinary and isolated placement. Classmap and PSR-4 precedence depend
+on the same ordered project roots and vendor resolution. Keep those readers
+together; declaration parsing and observation have separate state and
+lifetimes in `Declaration/` and `Observation/`.
 
 `DeclaredSupertypeReader::declarationAttempts()` lends a single-use
 `DeclarationAttempts` controller for the current reader. Only the reader can

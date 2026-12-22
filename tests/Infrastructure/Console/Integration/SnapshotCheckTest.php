@@ -26,6 +26,8 @@ use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\Filesystem\Filesystem;
 
+require_once \dirname(__DIR__, 4) . '/scripts/subprocess/ChildProcess.php';
+
 #[CoversClass(SnapshotAnalysis::class)]
 #[CoversClass(CaptureInvocation::class)]
 final class SnapshotCheckTest extends TestCase
@@ -126,7 +128,7 @@ final class SnapshotCheckTest extends TestCase
             '--suppress-namespace' => self::NAMESPACES,
             ...($git ? ['--report' => 'git:staged'] : []),
         ]);
-        $output = new SplitStreamConsoleOutput(stderrDecorated: false, verbosity: SplitStreamConsoleOutput::VERBOSITY_VERBOSE);
+        $output = new SplitStreamConsoleOutput(stderrDecorated: false, verbosity: SplitStreamConsoleOutput::VERBOSITY_VERY_VERBOSE);
         $this->manifest->beginInvocation();
         $invocation = null;
         if ($fileLimit !== null) {

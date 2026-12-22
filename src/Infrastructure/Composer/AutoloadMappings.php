@@ -29,7 +29,9 @@ final class AutoloadMappings
 
     public function isolated(): self
     {
-        $copy = new self(new GeneratedClassmap(), new NullLogger());
+        // Reference-only reads must never add diagnostics to the ordinary report.
+        $silent = new NullLogger();
+        $copy = new self(new GeneratedClassmap(logger: $silent), $silent);
         $copy->psr4 = clone $this->psr4;
         $copy->classmap = $this->classmap;
         $copy->loaded = $this->loaded;
@@ -73,11 +75,7 @@ final class AutoloadMappings
                 $this->logger->warning(\sprintf('Cannot use "%s": %s. Classes rejected by the manifest are treated as external.', $issue->source, $issue->kind->value === 'invalid-json' ? 'invalid JSON — ' . $issue->detail : $issue->detail));
             }
         }
-        $vendorPath = str_starts_with($manifest->vendorDirectory, '/')
-            ? $manifest->vendorDirectory
-            : $root . '/' . $manifest->vendorDirectory;
-        $vendor = $lookup->existingPath($vendorPath, $inputs);
-        $inputs?->proof->record('vendors', [$root, $vendorPath, $vendor]);
+        $vendor = $this->vendor($root, $manifest->vendorDirectory, $lookup, $inputs);
 
         $this->psr4->add($manifest->psr4Roots(), $root, $lookup, $inputs);
         if ($vendor === null) {
@@ -85,6 +83,25 @@ final class AutoloadMappings
         }
 
         $this->readVendor($root, $vendor, $lookup, $inputs);
+    }
+
+    /** Resolve just the remaining vendor directories without building any mappings. */
+    public function observeVendors(ComposerManifestReaderInterface $reader, ComposerClassPathLookup $lookup, InstallInputs $inputs): void
+    {
+        foreach ($inputs->proof->pendingVendors() as $root) {
+            $manifest = $reader->read(AbsolutePath::fromString($root));
+            $this->vendor($root, $manifest->vendorDirectory, $lookup, $inputs);
+        }
+    }
+
+    private function vendor(string $root, string $directory, ComposerClassPathLookup $lookup, ?InstallInputs $inputs): ?string
+    {
+        $inputs?->reserve(\strlen($root) + \strlen($directory) + 1);
+        $path = str_starts_with($directory, '/') ? $directory : $root . '/' . $directory;
+        $resolved = $lookup->existingPath($path, $inputs);
+        $inputs?->proof->vendor($root, $path, $resolved);
+
+        return $resolved;
     }
 
     private function readVendor(string $root, string $vendor, ComposerClassPathLookup $lookup, ?InstallInputs $inputs): void

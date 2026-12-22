@@ -6,7 +6,11 @@ namespace Qualimetrix\Analysis\Snapshot\Contract\Capture;
 
 use InvalidArgumentException;
 
-/** Separate the cumulative evidence budget from admission of a single cold read. */
+/**
+ * Per-pass limits. Each owner charges its own work before growth. The installation
+ * has separate allowances for evidence and cumulative cold input, with maxFileBytes
+ * additionally limiting each cold file. These limits do not bound PHP heap usage.
+ */
 final readonly class InstallLimits
 {
     public function __construct(
