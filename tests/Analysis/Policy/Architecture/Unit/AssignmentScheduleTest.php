@@ -165,6 +165,7 @@ final class AssignmentScheduleTest extends TestCase
     #[TestWith(['finish'])]
     #[TestWith(['abort'])]
     #[TestWith(['start'])]
+    #[TestWith(['control'])]
     #[TestWith(['warning', true])]
     #[TestWith(['finish', true])]
     #[TestWith(['abort', true])]
@@ -206,7 +207,8 @@ final class AssignmentScheduleTest extends TestCase
         $rows = self::collector($policy)->collect(new AnalysisContext($metrics, $graph, projectScope: $scope, executionIdentity: $identity));
         self::assertSame($isolated ? ['App\A', 'App\B'] : ['App\A', 'Lib\One', 'Lib\Two'], $calls);
         self::assertSame(2, $rows['first']->assignedHits['app']);
-        self::assertSame($action === 'control' ? ['queried' => false, 'paths' => $paths] : null, $views->finishSchedule($scope, $identity));
+        $expected = $action === 'control' ? ['queried' => false, 'paths' => $isolated ? $paths : []] : null;
+        self::assertSame($expected, $views->finishSchedule($scope, $identity));
     }
 
     #[Test]

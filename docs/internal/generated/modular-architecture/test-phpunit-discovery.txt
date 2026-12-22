@@ -9393,6 +9393,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itInvalidatesReentryDuringEitherWalkWithoutChangingJudgement#6
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itInvalidatesReentryDuringEitherWalkWithoutChangingJudgement#7
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itInvalidatesReentryDuringEitherWalkWithoutChangingJudgement#8
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itInvalidatesReentryDuringEitherWalkWithoutChangingJudgement#9
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itNeverSealsAmbiguousEvidence#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itNeverSealsAmbiguousEvidence#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itNeverSealsAmbiguousEvidence#2
