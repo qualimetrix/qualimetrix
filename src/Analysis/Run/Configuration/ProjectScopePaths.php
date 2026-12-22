@@ -15,6 +15,40 @@ use RuntimeException;
 final class ProjectScopePaths
 {
     /**
+     * @param list<string> $reachable
+     *
+     * @return non-empty-list<string>
+     */
+    public static function defaultPaths(array $reachable): array
+    {
+        return $reachable !== [] ? $reachable : ['.'];
+    }
+
+    /**
+     * Compare inferred paths without repeating filesystem admission.
+     *
+     * @param list<AbsolutePath> $paths
+     * @param list<string> $reachable
+     */
+    public static function matchesDefaults(AbsolutePath $root, array $paths, array $reachable, ?UniverseAdmission $admission): bool
+    {
+        $targets = self::defaultPaths($reachable);
+        if (\count($targets) !== \count($paths)) {
+            return false;
+        }
+        foreach ($targets as $index => $target) {
+            if ($admission !== null && !$admission->lexicalPath($root->value(), $target)) {
+                return false;
+            }
+            if (!PathFactory::fromCliArgument($target, $root)->equals($paths[$index])) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * The declared targets a walk from the project root reaches, in their
      * declared order and spelling — what a run with no `paths` analyses and
      * what initial scope measurement uses as its denominator.

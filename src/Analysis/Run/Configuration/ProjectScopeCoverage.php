@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Configuration;
 
+use InvalidArgumentException;
 use Qualimetrix\Analysis\Configuration\Contract\ConfigurationDocument;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestReaderInterface;
@@ -44,9 +45,19 @@ final readonly class ProjectScopeCoverage
     /** @param array{maxEntries:int, maxBytes:int}|null $limits */
     public static function matches(RunConfiguration $run, ?array $limits = null): bool
     {
-        if ($limits !== null && !self::canRecheck($run, ...$limits)) {
+        $admission = $limits === null ? null : self::admitRecheck($run, ...$limits);
+        if ($limits !== null && $admission === null) {
             return false;
         }
+        try {
+            return self::recheck($run, $admission);
+        } catch (ConfigurationRefusal|InvalidArgumentException) {
+            return false;
+        }
+    }
+
+    private static function recheck(RunConfiguration $run, ?UniverseAdmission $admission): bool
+    {
         clearstatcache(true);
         $original = $run->projectScope->universe;
         if (realpath($run->projectRoot->value()) !== $original->projectRoot->value()) {
@@ -58,31 +69,28 @@ final readonly class ProjectScopeCoverage
             }
         }
         $evidence = new ManifestScopeEvidence($original->manifestFacts, $run->autoloadDevPolicy);
-        try {
-            [$current] = self::universe($run->projectRoot, $run->paths, $original->pathsAuthorship(), $evidence);
-        } catch (ConfigurationRefusal) {
-            return false;
-        }
+        [$current, $reachable] = self::universe($run->projectRoot, $run->paths, $original->pathsAuthorship(), $evidence);
 
-        return self::pathFacts($current) === self::pathFacts($original);
+        return ($original->pathsAuthored || ProjectScopePaths::matchesDefaults($run->projectRoot, $run->paths, $reachable, $admission))
+            && self::pathFacts($current) === self::pathFacts($original);
     }
 
-    private static function canRecheck(RunConfiguration $run, int $maxEntries, int $maxBytes): bool
+    private static function admitRecheck(RunConfiguration $run, int $maxEntries, int $maxBytes): ?UniverseAdmission
     {
         $budget = new ObservationBudget($maxEntries, $maxBytes);
         $admission = new UniverseAdmission($budget);
         $scope = $run->projectScope;
         $root = $run->projectRoot->value();
         if (!self::inventory($scope, $budget) || !$admission->resolution($root)) {
-            return false;
+            return null;
         }
         foreach ($run->paths as $path) {
             if (!$admission->resolution($path->value())) {
-                return false;
+                return null;
             }
         }
 
-        return $admission->reconstruction($scope->universe, $root);
+        return $admission->reconstruction($scope->universe, $root) ? $admission : null;
     }
 
     public static function admits(ProjectScopeMeasurement $scope, int $maxEntries, int $maxBytes): bool

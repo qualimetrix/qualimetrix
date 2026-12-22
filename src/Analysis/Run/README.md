@@ -651,7 +651,11 @@ checks. These private paths and bindings must stay out of reports. See ADR 0158.
 `Preparation\SelectionReconciliation` joins the walk and collection results.
 `Observation\SelectionScope` requests observed discovery only from a
 capable provider. `ProjectScopeCoverage::matches()` replays path resolution
-with the captured manifest before discovery and at handoff. `SelectionChecks`
+with the captured manifest before discovery and at handoff. For inferred paths
+both checks compare the ordered lexical names against the reconstruction's
+reachable targets under the run's development policy. An empty default list
+selects the working root. Authored paths replace these defaults. `ProjectScopePaths`
+compares one target at a time without repeating filesystem admission. `SelectionChecks`
 rechecks the physical routes. `PreparedSelection` retains `SelectionFacts`
 and replaces admitted candidates with indices into the same collection
 only on complete agreement. `GeneratedFilePolicy::accepts()` judges the
@@ -667,6 +671,8 @@ limit B. Run uses up to six independent E/B allowances on the first attempt:
 1. Before discovery, `UniverseAdmission` charges the existing universe,
    mappings, issues, reasons and paths, then bounds reconstruction, including
    target expansion, physical resolutions and both comparison projections.
+   Each inferred path reserves the joined spelling, split and resolved
+   segments and output spellings before lexical normalization.
    Refusal selects a single ordinary walk.
 2. One discovery allowance covers roots, walk names, skips, both candidate
    passes, classifications, physical samples, rechecks and compact winner
@@ -751,8 +757,10 @@ publication the caller takes evidence at most once and closes the transfer
 in a finally block, even when evidence is unavailable. `ObservedPreparation`
 alone releases the generation it still owns. Direct `prepareObserved` callers
 retain their original retirement semantics. `RosterCapture` checks terminal
-coverage and joins exact graph declarations to measured sites in both
-directions. `RosterCapture::forTransfer()` pairs those sites with the live
+coverage and retains failures in coverage order as `[path, kind]` string
+pairs so numeric directory names keep their spelling. It joins exact graph
+declarations to measured sites in both directions. `RosterCapture::forTransfer()`
+pairs those sites with the live
 graph only while `RunEvidence::isCurrent()` confirms the accepted binding.
 `RunEvidence::graphLookups()` passes the ordered spelling questions and
 answers to installation sealing without exposing graph internals to the assembler.

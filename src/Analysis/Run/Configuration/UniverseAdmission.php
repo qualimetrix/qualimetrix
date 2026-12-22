@@ -83,6 +83,15 @@ final readonly class UniverseAdmission
             && $this->budget->row($path, $path, $path);
     }
 
+    public function lexicalPath(string $root, string $target): bool
+    {
+        // Joined input, split and resolved segments, imploded and absolute spelling.
+        $segments = substr_count($root, '/') + substr_count($target, '/') + 2;
+        $length = \strlen($root) + 1 + \strlen($target);
+
+        return $length <= intdiv(\PHP_INT_MAX, 5) && $this->budget->reserve(2 * $segments + 1, 5 * $length);
+    }
+
     private function route(string $root, string $path): bool
     {
         // Section flattening, deduplication, partition, resolution, reasons,

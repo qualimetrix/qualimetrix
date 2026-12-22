@@ -114,10 +114,11 @@ final readonly class RosterCapture
         $failures = [];
         foreach ($coverage->failures as $failure) {
             $name = $failure->path->value();
-            if (!$this->agrees($name, $failure->kind->value, $collected, $discovered)) {
+            $kind = $failure->kind->value;
+            if (!$this->budget->reserve(2, 0, $kind) || !$this->agrees($name, $kind, $collected, $discovered)) {
                 return null;
             }
-            $failures[$name] = $failure->kind->value;
+            $failures[] = [$name, $kind];
         }
 
         return [

@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Configuration\Pipeline\Stage\ComposerDiscoveryStage;
 use Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestFacts;
 use Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestReaderInterface;
 use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestSnapshotControlInterface;
@@ -70,14 +71,14 @@ final class SnapshotCheckTest extends TestCase
         $this->configure();
     }
 
-    private function configure(bool $scope = false, bool $namespace = false): ?SwitchableManifestReader
+    private function configure(bool $scope = false, bool $namespace = false, bool $discovery = false): ?SwitchableManifestReader
     {
         $this->diagnostics = ConsoleDiagnostics::fresh();
         $container = (new ContainerFactory())->configure($this->diagnostics);
         $container->getDefinition(SnapshotAnalysis::class)->setPublic(true);
         $container->register(SnapshotCheckAnalyzer::class)->setAutowired(true)->setPublic(true);
         $container->getDefinition(CheckCommand::class)->setArgument('$analyzer', new Reference(SnapshotCheckAnalyzer::class));
-        if ($scope || $namespace) {
+        if ($scope || $namespace || $discovery) {
             $container->register(SwitchableManifestReader::class)->setAutowired(true)->setPublic(true);
             $reader = new Reference(SwitchableManifestReader::class);
             if ($scope) {
@@ -85,6 +86,9 @@ final class SnapshotCheckTest extends TestCase
             }
             if ($namespace) {
                 $container->getDefinition(ProjectSourceConfigurator::class)->setArgument('$manifestReader', $reader);
+            }
+            if ($discovery) {
+                $container->getDefinition(ComposerDiscoveryStage::class)->setArgument('$composerReader', $reader);
             }
         }
         $container->compile();
@@ -102,7 +106,7 @@ final class SnapshotCheckTest extends TestCase
         $this->snapshot = $snapshot;
         $this->manifest = $manifest;
 
-        if (!$scope && !$namespace) {
+        if (!$scope && !$namespace && !$discovery) {
             return null;
         }
         $switch = $container->get(SwitchableManifestReader::class);
@@ -134,6 +138,34 @@ final class SnapshotCheckTest extends TestCase
             self::assertInstanceOf(AnalysisObservation::class, $this->analyzer->captured());
             self::assertFalse($this->analyzer->fallback);
         }
+    }
+
+    #[Test]
+    public function itAcceptsOnlyInferredPathsReproducedByTheMeasuredManifest(): void
+    {
+        $switch = $this->configure(discovery: true);
+        self::assertNotNull($switch);
+        $root = AbsolutePath::fromString($this->root);
+        mkdir('other');
+        file_put_contents('other/Other.php', '<?php class Other {}');
+        file_put_contents('composer.json', '{"autoload":{"classmap":["other/"]}}');
+        $switch->foreign = (new ComposerManifestReader())->read($root);
+        file_put_contents('composer.json', '{"autoload":{"classmap":["nested/"]}}');
+
+        $inferred = ['paths' => []];
+        $ordinary = $this->check(options: $inferred);
+        self::assertCount(0, $ordinary['violations']);
+        self::assertSame($ordinary, $this->check(1024, options: $inferred));
+        self::assertSame(CaptureRefusal::Observation, $this->analyzer->captured());
+        self::assertFalse($this->analyzer->fallback);
+
+        // An explicit selection supersedes discovery, even when it names the same foreign path.
+        $this->check(1024, options: ['paths' => ['other']]);
+        self::assertInstanceOf(AnalysisObservation::class, $this->analyzer->captured());
+        $switch->foreign = (new ComposerManifestReader())->read($root);
+        $result = $this->check(1024, options: $inferred);
+        self::assertCount(1, $result['violations']);
+        self::assertInstanceOf(AnalysisObservation::class, $this->analyzer->captured());
     }
 
     protected function tearDown(): void

@@ -138,6 +138,18 @@ final class PreparedSelectionTest extends TestCase
     }
 
     #[Test]
+    public function itKeepsNumericDirectoryNamesAsStringsInCoverageOrder(): void
+    {
+        symlink('src', $this->dir . '/123');
+        file_put_contents($this->dir . '/src/B.php', '<?php class {');
+        $run = $this->configure(['.']);
+        [$prepared] = $this->preparation->prepare($run, shouldObserveSources: true);
+        $roster = RosterCapture::capture($prepared, 1000, 100000);
+        self::assertNotNull($roster);
+        self::assertSame([['123', 'directory-symlink'], ['src/B.php', 'parse']], $roster->coverage['failures']);
+    }
+
+    #[Test]
     public function itKeepsProvedParseFailuresAndEmptyFilesBesideThePhysicalSites(): void
     {
         file_put_contents($this->dir . '/src/B.php', '<?php class {');
@@ -149,7 +161,7 @@ final class PreparedSelectionTest extends TestCase
         $roster = RosterCapture::capture($prepared, 1000, 100000);
         self::assertNotNull($roster);
         self::assertTrue($roster->reusable);
-        self::assertSame(['src/B.php' => 'parse'], $roster->coverage['failures']);
+        self::assertSame([['src/B.php', 'parse']], $roster->coverage['failures']);
         self::assertCount(3, $roster->evidence['outcomes']);
         self::assertSame(['declaration:class:A@src/A.php' => 1], $roster->declarationLines);
     }
@@ -188,7 +200,7 @@ final class PreparedSelectionTest extends TestCase
         self::assertNotNull($roster);
         self::assertFalse($roster->reusable);
         self::assertSame(['declaration:class:A@src/A.php' => 1], $roster->declarationLines);
-        self::assertSame($late ? ['src/A.php' => 'unreadable-file'] : [], $roster->coverage['failures']);
+        self::assertSame($late ? [['src/A.php', 'unreadable-file']] : [], $roster->coverage['failures']);
     }
 
     #[Test]

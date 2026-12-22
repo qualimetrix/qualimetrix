@@ -13,8 +13,11 @@ use Qualimetrix\Analysis\Run\Configuration\ProjectScopeCoverage;
 use Qualimetrix\Analysis\Run\Configuration\ProjectScopeDefaults;
 use Qualimetrix\Analysis\Run\Configuration\ProjectScopePaths;
 use Qualimetrix\Analysis\Run\Contract\Configuration\AutoloadDevPolicy;
+use Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy;
+use Qualimetrix\Analysis\Run\Contract\Configuration\PathsAuthorship;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeMeasurement;
 use Qualimetrix\Analysis\Run\Contract\Configuration\ProjectScopeState;
+use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
 use Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles;
 use Qualimetrix\Analysis\Run\Discovery\ScopeFacts;
 use Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection;
@@ -59,6 +62,94 @@ final class ProjectScopeCoverageTest extends TestCase
     protected function tearDown(): void
     {
         exec('rm -rf ' . escapeshellarg($this->tempDir));
+    }
+
+    #[Test]
+    public function itRechecksTheOrderedLexicalDefaultsOfTheCapturedManifest(): void
+    {
+        mkdir($this->tempDir . '/vendor');
+        symlink('src', $this->tempDir . '/alias');
+        $this->writeManifest([
+            'autoload' => ['classmap' => ['vendor', 'lib/../src', 'legacy']],
+            'autoload-dev' => ['classmap' => ['legacy', 'stubs']],
+        ]);
+        $production = $this->runWithPaths(['src', 'legacy']);
+        self::assertTrue(ProjectScopeCoverage::matches($production));
+        self::assertTrue(ProjectScopeCoverage::matches($this->runWithPaths(['src', 'legacy', 'stubs'], AutoloadDevPolicy::Include)));
+        self::assertFalse(ProjectScopeCoverage::matches($this->runWithPaths(['src', 'legacy'], AutoloadDevPolicy::Include)));
+        self::assertFalse(ProjectScopeCoverage::matches($this->runWithPaths(['src', 'legacy', 'stubs'])));
+        self::assertFalse(ProjectScopeCoverage::matches($this->runWithPaths(['alias', 'legacy'])));
+        self::assertFalse(ProjectScopeCoverage::matches($this->runWithPaths(['legacy', 'src'])));
+        self::assertTrue(ProjectScopeCoverage::matches($this->runWithPaths(['legacy', 'src'], origin: PathsAuthorship::Authored)));
+        unlink($this->tempDir . '/composer.json');
+        self::assertTrue(ProjectScopeCoverage::matches($production));
+    }
+
+    /** @param list<string> $paths */
+    private function runWithPaths(array $paths, AutoloadDevPolicy $policy = AutoloadDevPolicy::Exclude, PathsAuthorship $origin = PathsAuthorship::Inferred): RunConfiguration
+    {
+        [$root, $selected] = $this->configuration($paths, $policy);
+        $scope = $this->coverage()->measure($root, $selected, $policy, $origin);
+
+        return new RunConfiguration([], $root, GeneratedFilePolicy::Exclude, $scope, [], $policy);
+    }
+
+    #[Test]
+    public function itTreatsInvalidLexicalNormalizationDuringReconstructionAsDisagreement(): void
+    {
+        $invalid = str_repeat('../', substr_count($this->tempDir, '/') + 1) . 'outside';
+        $this->writeManifest([
+            'autoload' => ['classmap' => ['src']],
+            'autoload-dev' => ['classmap' => [$invalid]],
+        ]);
+        $production = $this->runWithPaths(['src']);
+        self::assertSame([$invalid], $production->projectScope->universe->manifestFacts->developmentTargets());
+        self::assertTrue(ProjectScopeCoverage::matches($production));
+        $changed = new RunConfiguration([], $production->projectRoot, GeneratedFilePolicy::Exclude, $production->projectScope, [], AutoloadDevPolicy::Include);
+        self::assertFalse(ProjectScopeCoverage::matches($changed));
+    }
+
+    #[Test]
+    public function itFundsEachLexicalComparisonFromTheRemainingReconstructionAllowance(): void
+    {
+        $this->writeManifest(['autoload' => ['classmap' => ['lib/../src', 'legacy']]]);
+        $inferred = $this->runWithPaths(['src', 'legacy']);
+        $authored = $this->runWithPaths(['src', 'legacy'], origin: PathsAuthorship::Authored);
+        $limits = ['maxEntries' => 10000, 'maxBytes' => 1000000];
+        foreach (['maxEntries', 'maxBytes'] as $key) {
+            $low = 0;
+            $high = $limits[$key];
+            while ($low + 1 < $high) {
+                $mid = intdiv($low + $high, 2);
+                if (ProjectScopeCoverage::matches($authored, [$key => $mid] + $limits)) {
+                    $high = $mid;
+                } else {
+                    $low = $mid;
+                }
+            }
+            self::assertTrue(ProjectScopeCoverage::matches($authored, [$key => $high] + $limits));
+            $cost = 0;
+            foreach (['lib/../src', 'legacy'] as $target) {
+                $joined = $this->tempDir . '/' . $target;
+                $cost += $key === 'maxBytes' ? 5 * \strlen($joined) : 2 * (substr_count($joined, '/') + 1) + 1;
+            }
+            self::assertFalse(ProjectScopeCoverage::matches($inferred, [$key => $high + $cost - 1] + $limits));
+            self::assertTrue(ProjectScopeCoverage::matches($inferred, [$key => $high + $cost] + $limits));
+        }
+    }
+
+    #[Test]
+    public function itRequiresTheWorkingRootWhenNoDefaultTargetsRemainUnderThePolicy(): void
+    {
+        $this->writeManifest(['autoload-dev' => ['classmap' => ['stubs']]]);
+        $root = AbsolutePath::fromString($this->tempDir);
+        $dev = AbsolutePath::fromString($this->tempDir . '/stubs');
+        $policy = AutoloadDevPolicy::Exclude;
+        foreach ([$root, $dev] as $choice) {
+            $scope = $this->coverage()->measure($root, [$choice], $policy, PathsAuthorship::Inferred);
+            $run = new RunConfiguration([], $root, GeneratedFilePolicy::Exclude, $scope, [], $policy);
+            self::assertSame($choice === $root, ProjectScopeCoverage::matches($run, ['maxEntries' => 1000, 'maxBytes' => 100000]));
+        }
     }
 
     #[Test]
