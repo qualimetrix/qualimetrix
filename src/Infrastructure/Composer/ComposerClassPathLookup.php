@@ -56,6 +56,7 @@ final class ComposerClassPathLookup
         }
 
         foreach ($this->roots as $root) {
+            $inputs?->reserve(\strlen($root) + 1);
             if ($resolved === $root || str_starts_with($resolved, $root . '/')) {
                 return $resolved;
             }
@@ -101,6 +102,7 @@ final class ComposerClassPathLookup
             return $current;
         }
         if ($segment === '..') {
+            $inputs?->reserve(\strlen($current) + 1);
             return \dirname(rtrim($current, '/')) . '/';
         }
 

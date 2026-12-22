@@ -157,6 +157,35 @@ final class ManifestAdmissionTest extends TestCase
     }
 
     #[Test]
+    public function itChargesEveryColdRootPrefixBeforeTestingMembership(): void
+    {
+        $path = (string) realpath(__FILE__);
+        $root = \dirname($path);
+        $lookup = new ComposerClassPathLookup();
+        $lookup->pointAt([$root]);
+        self::assertSame($path, $lookup->within($path));
+        $bytes = 128 * \strlen($path);
+        $cold = clone $lookup;
+        self::assertSame($path, $cold->within($path, new InstallInputs(new InstallProof(self::budget(10000, $bytes)), true)));
+
+        $roots = [];
+        for ($i = 0; $i < 128; ++$i) {
+            $roots[] = $path . $i;
+        }
+        $lookup->pointAt([...$roots, $root]);
+        self::assertSame($path, $lookup->within($path));
+        $cold = clone $lookup;
+        $budget = self::budget(10000, $bytes);
+        try {
+            $cold->within($path, new InstallInputs(new InstallProof($budget), true));
+            self::fail('Cold placement must pay for each root before constructing its prefix.');
+        } catch (DeclarationObservationUnavailable) {
+            self::assertTrue($budget->limitExceeded);
+        }
+        self::assertSame($path, $lookup->within($path));
+    }
+
+    #[Test]
     #[TestWith([2, false])]
     #[TestWith([3, false])]
     #[TestWith([4, true])]
@@ -176,9 +205,9 @@ final class ManifestAdmissionTest extends TestCase
             $lookup->pointAt([$root]);
             $vendor = $root . '/vendor';
             self::assertSame($vendor, $lookup->existingPath($vendor));
-            // Warm directory index: 12 + two per segment, eight for missing
+            // Warm directory index: 12 + two per segment, nine for missing
             // installed.json, 20 for the file and four for its two AST items.
-            $budget = self::budget(44 + 2 * substr_count($vendor, '/') + $remaining, 1000000);
+            $budget = self::budget(45 + 2 * substr_count($vendor, '/') + $remaining, 1000000);
             $inputs = new InstallInputs(new InstallProof($budget), true);
             $map = new AutoloadMappings(new GeneratedClassmap(), new NullLogger());
             try {

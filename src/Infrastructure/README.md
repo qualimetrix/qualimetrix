@@ -415,6 +415,9 @@ only increases in the maximum length at each path. Future reuse must still
 check an absence that had no subsequent probe.
 Sealing checks installed package metadata and the generated classmap at
 each resolved vendor directory even when no placement question was asked.
+Exact-case lookup may enumerate every ancestor directory on a cold path.
+Each enumerated name, each root prefix tested during cold placement and
+each parent constructed to prove absence consumes installation allowance.
 Extra reads use isolated lookup state and separate diagnostics. A missing
 answer prevents capture; incomplete physical proof prevents reuse. Metadata
 checks cannot detect every concurrent filesystem replacement. Hash-only
@@ -469,9 +472,11 @@ An interval cannot establish freshness on its own.
 
 After the last ordinary consumer, `referenceSource()` lends a `ReferenceDeclarations`
 source for the current interval. It reuses the first consistent answer to each
-exact request, including misses. A cold request goes through the ordinary reader.
-Its directory cache can hide later additions, so retire this anchor after the
-reference calculation and verify placement independently for freshness.
+exact request, including misses. A standalone journal sends a cold request
+through the ordinary reader. An installation session uses an isolated map
+that inherits existing answers and keeps new lookups out of live caches.
+Cached directory listings can hide later additions, so retire this anchor
+after the reference calculation and verify placement independently for freshness.
 
 `referenceDemands` records configuration answers and exact names in request
 order. `events` records ordinary questions and reads, including cold reads made

@@ -18923,6 +18923,12 @@
         {
           "owner": "Infrastructure.Console",
           "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\CaptureInvocation",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Configuration\\RunConfiguration"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "relation": "contract_surface",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunSetup\\ProjectSourceConfigurator",
           "carrier_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Configuration\\RunConfiguration"
         }

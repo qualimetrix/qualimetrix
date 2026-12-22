@@ -209,6 +209,22 @@ final class InstallObservationTest extends TestCase
     }
 
     #[Test]
+    public function itStopsBeforeWalkingAnUnboundedMissingVendorChainWithoutDemand(): void
+    {
+        $prefix = '/qmx-missing-' . bin2hex(random_bytes(8)) . '/';
+        $this->limits = new InstallLimits(100_000, 1_000_000, 10000);
+        foreach ([str_repeat('x/', 2048), str_repeat('x', 4095) . '/'] as $index => $tail) {
+            $vendor = $prefix . $tail . 'end';
+            file_put_contents($this->root . '/composer.json', json_encode(['config' => ['vendor-dir' => $vendor]], \JSON_THROW_ON_ERROR));
+            $session = $this->start();
+            $proof = $session->seal([], 0);
+            self::assertSame($index === 0, $session->limitExceeded());
+            self::assertSame($index === 0, $proof === null);
+            self::assertNull($this->manifests->inputs);
+        }
+    }
+
+    #[Test]
     #[TestWith([null, '[]'])]
     #[TestWith(['[]', null])]
     #[TestWith([null, ''])]

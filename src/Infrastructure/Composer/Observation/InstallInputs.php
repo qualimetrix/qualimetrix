@@ -36,19 +36,32 @@ final readonly class InstallInputs
     public function missing(string $path): void
     {
         $this->proof->missing($path);
-        $this->reserve(0, 0);
-        $parent = \dirname($path);
-        while (!is_dir($parent) && $parent !== \dirname($parent)) {
-            if (is_link($parent) || file_exists($parent)) {
-                $this->uncertain();
+        $parent = $this->existingParent($path);
+        if ($parent === null) {
+            $this->uncertain();
 
-                return;
-            }
-            $parent = \dirname($parent);
+            return;
         }
         if (is_link($path) || file_exists($path) || !is_readable($parent) || !is_executable($parent)) {
             $this->uncertain();
         }
+    }
+
+    private function existingParent(string $path): ?string
+    {
+        // Even a passive miss walks ancestors solely for the proof. Charge each prefix before dirname.
+        while ($this->proof->budget->reserve(1, \strlen($path))) {
+            $parent = \dirname($path);
+            if (is_dir($parent) || $parent === $path) {
+                return $parent;
+            }
+            if (is_link($parent) || file_exists($parent)) {
+                return null;
+            }
+            $path = $parent;
+        }
+
+        return null;
     }
 
     public function metadata(string $path): string|false

@@ -44,7 +44,9 @@ CLI spelling and discovery counters span attempts. Architecture separately
 limits its process cache to 1,024 slots of 4,096 string bytes each.
 Physical path reservations scale with `PHP_MAXPATHLEN` (1,024 on the
 development macOS build and 4,096 on Linux). Activation must measure the
-combined cost on both platforms before choosing defaults.
+combined cost on both platforms before choosing defaults. Include projects
+under crowded parent directories: even with no declaration requests, a
+cold vendor check charges the names listed in each ancestor directory.
 
 `AnalysisObservation` holds the scope, physical roster and declaration sites,
 original graph inputs, detached assignments and private replay evidence.
