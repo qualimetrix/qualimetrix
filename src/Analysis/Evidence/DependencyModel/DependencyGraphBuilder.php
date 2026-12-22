@@ -10,6 +10,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuild;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\GraphInputEvidence;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\SpellingBindingInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ObservedGraphBuilderInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Projection\OrdinaryGraph;
 use Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry;
@@ -33,9 +34,14 @@ use Traversable;
  * what a class declares is a fact about the class, and a layer criterion
  * naming `\JsonSerializable` has nothing else to read it from.
  */
-final class DependencyGraphBuilder implements ObservedGraphBuilderInterface
+final class DependencyGraphBuilder implements ObservedGraphBuilderInterface, SpellingBindingInterface
 {
     public function __construct(private readonly ExternalClassSpellingInterface $externalClassSpelling) {}
+
+    public function usesSpelling(ExternalClassSpellingInterface $source): bool
+    {
+        return $this->externalClassSpelling === $source;
+    }
 
     /**
      * Builds a dependency graph from a collection of dependencies.

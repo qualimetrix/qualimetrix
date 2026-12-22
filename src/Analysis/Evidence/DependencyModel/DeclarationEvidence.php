@@ -7,6 +7,7 @@ namespace Qualimetrix\Analysis\Evidence\DependencyModel;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
+use Qualimetrix\Core\Symbol\ClassType;
 
 /**
  * Exact named declaration facts and the dependencies declarations state about themselves.
@@ -20,6 +21,31 @@ final readonly class DeclarationEvidence
      * @param list<ClassLikeDeclaration> $classLikeDeclarations
      */
     public function __construct(private array $dependencies, private array $classLikeDeclarations) {}
+
+    /**
+     * @param list<ClassLikeDeclaration> $declarations
+     *
+     * @return array<string, true>
+     */
+    public static function namedClassIndex(array $declarations): array
+    {
+        $namedClasses = [];
+        foreach ($declarations as $declaration) {
+            if ($declaration->type === ClassType::Class_) {
+                $namedClasses[$declaration->declaration->toCanonical()] = true;
+            }
+        }
+
+        return $namedClasses;
+    }
+
+    /** @param array<string, true> $namedClasses */
+    public static function isNamedClassSelfExtends(Dependency $dependency, array $namedClasses): bool
+    {
+        return $dependency->type === DependencyType::Extends
+            && !$dependency->interfaceExtends && !$dependency->describesNestedAnonymousClass
+            && isset($namedClasses[$dependency->source->toCanonical()]);
+    }
 
     /**
      * @param array<Dependency> $dependencies
