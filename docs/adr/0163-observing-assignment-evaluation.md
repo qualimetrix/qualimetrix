@@ -34,6 +34,9 @@ The prototype stored each path directly in the schedule. The batch transfer
 changed the View namespace CBO from 16 to 15 because the list element type
 is documented rather than a native parameter. The schedule still depends
 on immutable symbol paths supplied by the trusted class walk.
+At the next new native namespace dependency in `View`, revisit the placement
+of `AssignmentSchedule` and its callers before expanding this group. The
+namespace warning threshold is 16.
 
 ## Consequences
 

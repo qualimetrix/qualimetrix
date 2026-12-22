@@ -26,6 +26,7 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\Attribute\CliAlias;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet;
 use Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionSurface;
+use Qualimetrix\Analysis\Finding\Contract\Rule\RuleExecutionIdentity;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface;
 use Qualimetrix\Analysis\Finding\Contract\RuleMetadata;
@@ -126,6 +127,7 @@ final class RuleExecutionTest extends TestCase
         $validator = new class implements ConfigurationValidatorInterface {
             /** @var WeakReference<AnalysisContext>|null */
             public ?WeakReference $child = null;
+            public ?RuleExecutionIdentity $identity = null;
             public bool $interrupt = false;
 
             public static function producerRuleName(): string
@@ -146,6 +148,7 @@ final class RuleExecutionTest extends TestCase
             public function validate(AnalysisContext $context): array
             {
                 $this->child = WeakReference::create($context);
+                $this->identity = $context->executionIdentity;
                 if ($this->interrupt) {
                     throw new LogicException('Validator failed after collection.');
                 }
@@ -167,6 +170,7 @@ final class RuleExecutionTest extends TestCase
         self::assertNotNull($validator->child);
         self::assertNull($validator->child->get());
         self::assertNotNull($first->executionIdentity);
+        self::assertSame($first->executionIdentity, $validator->identity);
         self::assertNull($context->executionIdentity);
         self::assertSame(['queried' => false, 'paths' => []], $views->finishSchedule($context->projectScope, $first->executionIdentity));
         $second = $execution->execute($context);
@@ -196,7 +200,9 @@ final class RuleExecutionTest extends TestCase
             $current->abortSchedule();
             self::assertSame('Validator failed after collection.', $failure->getMessage());
         }
-        self::assertNull($current->finishSchedule($next->projectScope, $first->executionIdentity));
+        self::assertNotNull($validator->identity);
+        self::assertNotSame($second->executionIdentity, $validator->identity);
+        self::assertNull($current->finishSchedule($next->projectScope, $validator->identity));
     }
 
     /**

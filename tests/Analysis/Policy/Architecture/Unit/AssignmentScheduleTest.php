@@ -154,7 +154,10 @@ final class AssignmentScheduleTest extends TestCase
             };
         }
         self::assertNull($views->finishSchedule($scope, $identity));
-        self::assertNull($views->finishSchedule($scope, $context->executionIdentity));
+        if ($action === 'foreign') {
+            // A rejected finish must revoke the slot even for the correct identity.
+            self::assertNull($views->finishSchedule($scope, $context->executionIdentity));
+        }
     }
 
     #[Test]
@@ -162,21 +165,30 @@ final class AssignmentScheduleTest extends TestCase
     #[TestWith(['finish'])]
     #[TestWith(['abort'])]
     #[TestWith(['start'])]
-    public function itInvalidatesReentryDuringTheEdgeWalkWithoutChangingJudgement(string $action): void
+    #[TestWith(['warning', true])]
+    #[TestWith(['finish', true])]
+    #[TestWith(['abort', true])]
+    #[TestWith(['start', true])]
+    #[TestWith(['control', true])]
+    public function itInvalidatesReentryDuringEitherWalkWithoutChangingJudgement(string $action, bool $isolated = false): void
     {
         $source = self::createStub(ExternalSupertypeSourceInterface::class);
         $source->method('isConfigured')->willReturn(true);
         $policy = self::policy($source);
-        $graph = AdjacencyGraphBuilder::typed(['App\A' => [['Lib\One', DependencyType::Docblock], ['Lib\Two', DependencyType::Docblock]]]);
-        $policy->prepare($graph, [SymbolPath::fromClassFqn('App\A')]);
+        $paths = [SymbolPath::fromClassFqn('App\A'), SymbolPath::fromClassFqn('App\B')];
+        $graph = $isolated ? AdjacencyGraphBuilder::empty() : AdjacencyGraphBuilder::typed([
+            'App\A' => [['Lib\One', DependencyType::Docblock], ['Lib\Two', DependencyType::Docblock]],
+        ]);
+        $policy->prepare($graph, $paths);
         $views = $policy->getPreparedConfiguration();
         self::assertNotNull($views);
         $scope = new ProjectScopeJudgement();
         $identity = new RuleExecutionIdentity();
         $calls = [];
-        $source->method('supertypesOf')->willReturnCallback(static function (string $name) use (&$calls, $action, $policy, $scope, $views, $identity): ExternalSupertypes {
+        $trigger = $isolated ? 'App\A' : 'Lib\Two';
+        $source->method('supertypesOf')->willReturnCallback(static function (string $name) use (&$calls, $action, $policy, $scope, $views, $identity, $trigger): ExternalSupertypes {
             $calls[] = $name;
-            if ($name === 'Lib\Two') {
+            if ($name === $trigger && $action !== 'control') {
                 match ($action) {
                     'warning' => $policy->notJudgedWarning($scope),
                     'finish' => self::assertNull($views->finishSchedule($scope, $identity)),
@@ -188,11 +200,13 @@ final class AssignmentScheduleTest extends TestCase
 
             return ExternalSupertypes::notPlaced();
         });
-        self::assertTrue($views->startSchedule($scope, 1));
-        $rows = self::collector($policy)->collect(new AnalysisContext(new InMemoryMetricRepository(), $graph, projectScope: $scope, executionIdentity: $identity));
-        self::assertSame(['App\A', 'Lib\One', 'Lib\Two'], $calls);
+        $metrics = self::createStub(MetricRepositoryInterface::class);
+        $metrics->method('allLogicalClasses')->willReturn($isolated ? [new SymbolInfo($paths[0], null, null), new SymbolInfo($paths[1], null, null)] : []);
+        self::assertTrue($views->startSchedule($scope, 2));
+        $rows = self::collector($policy)->collect(new AnalysisContext($metrics, $graph, projectScope: $scope, executionIdentity: $identity));
+        self::assertSame($isolated ? ['App\A', 'App\B'] : ['App\A', 'Lib\One', 'Lib\Two'], $calls);
         self::assertSame(2, $rows['first']->assignedHits['app']);
-        self::assertNull($views->finishSchedule($scope, $identity));
+        self::assertSame($action === 'control' ? ['queried' => false, 'paths' => $paths] : null, $views->finishSchedule($scope, $identity));
     }
 
     #[Test]
