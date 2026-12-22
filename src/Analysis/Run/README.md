@@ -55,6 +55,8 @@ Run/
 │   ├── CollectionDemandResolver.php
 │   ├── RunMeasurement.php
 │   └── CompletedMeasurements.php
+├── Observation/
+│   └── ObservedPreparation.php # invocation-local policy and declaration ownership
 ├── Preparation/                # discovery, collection retries and the shared measured rule context
 │   ├── CollectionAttempts.php
 │   ├── CollectionEvidence.php
@@ -373,7 +375,8 @@ duration negative.
 - `Contract\Observation\DeclarationAttemptsInterface` correlates external
   declarations with collection attempts. Infrastructure Composer implements
   this protocol on a single-use controller. `RunPreparation::prepareObserved`
-  accepts the controller explicitly, rejects source versions and takes no
+  accepts a fresh `Observation\ObservedPreparation` wrapping the controller
+  and a positive class iteration cap, rejects source versions and takes no
   Movement request. A declined start returns null before discovery. Ownership
   errors propagate. Callers must also exclude Git requests with no versions.
   Before activation, the coordinator must verify that the controller comes
@@ -419,8 +422,8 @@ duration negative.
   coordinates final producer enablement, reset and
   profiling with file-set inspection while `AnalysisPipeline` retains the
   complete phase order. It stores no capability result. Its Architecture input
-  implements the preparation and `UnmatchedTypeWarningInterface` promises on
-  the same object. The pipeline asks the pure warning query against the captured
+  implements `LayerPolicyPreparationInterface` on the same instance that owns
+  the prepared views. The pipeline asks the warning query against the captured
   publication only when `ChannelPublication` publishes
   `architecture.layer-declaration` / `architecture.unmatched-type` / `project`,
   then logs a returned warning after execution. The rule and preparation perform
@@ -663,6 +666,12 @@ The configured layers remain available for the next attempt.
 states with its captured input roster. `CollectionResult` carries the accepted
 graph build through preparation. Only an observed run with a verified roster
 and a capable builder retains its original inputs in `PreparedObservations::graphInput`.
+Only `prepareObserved` can additionally provide `assignment`: a current
+process-local binding key, producer preparation decision, actual early query
+and class paths in evaluation order. Null means unavailable. Disabled producers
+and a prepared empty view set both have null paths; `prepared` distinguishes
+them. A completed walk over no classes has an empty list. Validate the key
+again before using these facts. See [ADR 0164](../../../docs/adr/0164-accepted-assignment-schedule.md).
 `CollectionAttempts` checks eligibility immediately after recording the same
 output. An empty roster qualifies; an inconsistent one requires ordinary
 construction. A graph exception propagates without a second build. Recollection

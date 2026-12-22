@@ -16,21 +16,25 @@ use Qualimetrix\Analysis\Evidence\CircularDependency\CircularDependencyOptions;
 use Qualimetrix\Analysis\Evidence\CircularDependency\CircularDependencyRule;
 use Qualimetrix\Analysis\Evidence\CircularDependency\Contract\CircularDependencyPreparationInterface;
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\ResolvedComputedMetricDefinitions;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Evidence\Duplication\CodeDuplicationOptions;
 use Qualimetrix\Analysis\Evidence\Duplication\CodeDuplicationRule;
 use Qualimetrix\Analysis\Evidence\Measurement\Repository\InMemoryMetricRepository;
 use Qualimetrix\Analysis\Finding\Contract\Channel\LevelActivity;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
+use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
+use Qualimetrix\Analysis\Finding\Contract\Rule\RuleExecutionIdentity;
 use Qualimetrix\Analysis\Finding\Contract\RuleExclusionStats;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionResult;
 use Qualimetrix\Analysis\Finding\Contract\RuleMetadata;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\RuleOptionsRegistry;
+use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
+use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureFactoryResult;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\UnmatchedTypeWarningInterface;
 use Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleOptions;
 use Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleRule;
 use Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessOptions;
@@ -46,24 +50,92 @@ use Qualimetrix\Analysis\Policy\Architecture\Movement\NewDeclarationOptions;
 use Qualimetrix\Analysis\Policy\Architecture\Movement\NewDeclarationRule;
 use Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassOptions;
 use Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassRule;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveSweepScope;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\InlineDirectivePolicyInterface;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\ThresholdDirectiveAuditInput;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\ThresholdDirectiveAuditInterface;
 use Qualimetrix\Analysis\Run\Contract\FileSetInspectionParticipantInterface;
+use Qualimetrix\Analysis\Run\Contract\Observation\DeclarationAttemptsInterface;
 use Qualimetrix\Analysis\Run\FileSetInspection\FileSetInspectionComposite;
 use Qualimetrix\Analysis\Run\FileSetInspection\RuleSelectorProducerGate;
 use Qualimetrix\Analysis\Run\InlineDirectiveRun;
+use Qualimetrix\Analysis\Run\Observation\ObservedPreparation;
 use Qualimetrix\Analysis\Run\RuleProducerPreparation;
 use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Profiler\Contract\ProfilerInterface;
+use Qualimetrix\Core\Symbol\ClassType;
+use Qualimetrix\Core\Symbol\DeclarationOrdinal;
+use Qualimetrix\Core\Symbol\DeclarationPath;
+use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Infrastructure\Rule\ChannelUniverse;
 use Qualimetrix\Tests\Analysis\Finding\Support\ResolvedOptionsFixture;
+use stdClass;
 
 #[CoversClass(RuleProducerPreparation::class)]
+#[CoversClass(ObservedPreparation::class)]
 #[CoversClass(InlineDirectiveRun::class)]
 final class RuleProducerPreparationTest extends TestCase
 {
+    #[Test]
+    #[TestWith([false, true, false])]
+    #[TestWith([true, false, false])]
+    #[TestWith([true, true, true])]
+    #[TestWith([true, true, false])]
+    public function itRequiresConfigurationIdentityAndQueryAgreementEvenWhenDisabled(bool $configured, bool $identified, bool $query): void
+    {
+        $policy = new ArchitecturePolicy();
+        if ($configured) {
+            $policy->replace(new ArchitectureFactoryResult(new ViewSet([])));
+        }
+        $controller = self::createStub(DeclarationAttemptsInterface::class);
+        $controller->method('begin')->willReturn(true);
+        $observation = new ObservedPreparation($controller, 10);
+        self::assertTrue($observation->begin());
+        $this->preparation(architecture: $policy, disabled: ArchitectureChannels::HEAD_PRODUCERS)
+            ->prepareArchitecture(self::createStub(DependencyGraphInterface::class), self::createStub(ProfilerInterface::class), observation: $observation);
+        $scope = new ProjectScopeJudgement();
+        $observation->startSchedule($scope);
+        if ($query) {
+            $observation->expectQuery();
+        }
+        $facts = $observation->finish($scope, $identified ? new RuleExecutionIdentity() : null);
+        if (!$configured || !$identified || $query) {
+            self::assertNull($facts);
+
+            return;
+        }
+        self::assertNotNull($facts);
+        self::assertTrue($policy->isCurrentBinding($facts['binding']));
+        self::assertSame(['binding' => $facts['binding'], 'prepared' => false, 'queried' => false, 'paths' => null], $facts);
+    }
+
+    #[Test]
+    public function itRestrictsTheClassWalkToThePhysicalDeclarationCount(): void
+    {
+        $policy = $this->createMock(LayerPolicyPreparationInterface::class);
+        $policy->method('isConfigured')->willReturn(true);
+        $policy->method('isCurrentBinding')->willReturn(true);
+        $scope = new ProjectScopeJudgement();
+        $binding = new stdClass();
+        $policy->expects(self::once())->method('startAssignmentSchedule')->with($binding, $scope, 2)->willReturn(true);
+        $controller = self::createStub(DeclarationAttemptsInterface::class);
+        $controller->method('begin')->willReturn(true);
+        $observation = new ObservedPreparation($controller, 10);
+        self::assertTrue($observation->begin());
+        $graph = self::createStub(DependencyGraphInterface::class);
+        $name = SymbolPath::fromClassFqn('Repeated');
+        $file = RelativePath::fromString('Repeated.php');
+        $graph->method('getClassLikeDeclarations')->willReturn([
+            ClassLikeDeclaration::of(DeclarationPath::of($name, $file, DeclarationOrdinal::fromRank(0)), ClassType::Class_, false, false),
+            ClassLikeDeclaration::of(DeclarationPath::of($name, $file, DeclarationOrdinal::fromRank(1)), ClassType::Class_, false, false),
+        ]);
+        $policy->expects(self::once())->method('prepare')->with($graph, [$name])->willReturn($binding);
+        $this->preparation(architecture: $policy)->prepareArchitecture($graph, self::createStub(ProfilerInterface::class), observation: $observation);
+        $observation->startSchedule($scope);
+    }
+
     #[Test]
     public function itSkipsCircularDependencyDetectionWhenRuleDisabled(): void
     {
@@ -365,7 +437,6 @@ final class RuleProducerPreparationTest extends TestCase
     }
 
     /**
-     * @param (LayerPolicyPreparationInterface&UnmatchedTypeWarningInterface&MockObject)|null $architecture
      * @param (CircularDependencyPreparationInterface&MockObject)|null $circular
      * @param list<string> $only
      * @param list<string> $disabled
@@ -373,7 +444,7 @@ final class RuleProducerPreparationTest extends TestCase
      * @param array<string, mixed> $ruleOptions
      */
     private function preparation(
-        (LayerPolicyPreparationInterface&UnmatchedTypeWarningInterface)|null $architecture = null,
+        ?LayerPolicyPreparationInterface $architecture = null,
         ?CircularDependencyPreparationInterface $circular = null,
         array $only = [],
         array $disabled = [],
@@ -425,7 +496,7 @@ final class RuleProducerPreparationTest extends TestCase
         $producerGate = new RuleSelectorProducerGate($registry);
 
         return new RuleProducerPreparation(
-            $architecture ?? self::architectureStub(),
+            $architecture ?? self::createStub(LayerPolicyPreparationInterface::class),
             $circular ?? self::createStub(CircularDependencyPreparationInterface::class),
             new FileSetInspectionComposite(
                 $participants,
@@ -436,12 +507,9 @@ final class RuleProducerPreparationTest extends TestCase
         );
     }
 
-    private function architectureMock(): LayerPolicyPreparationInterface&UnmatchedTypeWarningInterface&MockObject
+    private function architectureMock(): LayerPolicyPreparationInterface&MockObject
     {
-        return $this->createMockForIntersectionOfInterfaces([
-            LayerPolicyPreparationInterface::class,
-            UnmatchedTypeWarningInterface::class,
-        ]);
+        return $this->createMock(LayerPolicyPreparationInterface::class);
     }
 
     /** @return array{\Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricReachCatalogInterface, \Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\ComputedMetricReachInterface} */
@@ -464,19 +532,5 @@ final class RuleProducerPreparationTest extends TestCase
                 }
             },
         ];
-    }
-
-    private static function architectureStub(): LayerPolicyPreparationInterface&UnmatchedTypeWarningInterface
-    {
-        return new class implements LayerPolicyPreparationInterface, UnmatchedTypeWarningInterface {
-            public function prepare(DependencyGraphInterface $graph, iterable $classUniverse): void {}
-
-            public function reset(): void {}
-
-            public function notJudgedWarning(\Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement $scope): ?string
-            {
-                return null;
-            }
-        };
     }
 }

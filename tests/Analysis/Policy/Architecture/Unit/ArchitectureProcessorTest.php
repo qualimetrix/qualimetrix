@@ -12,6 +12,7 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
+use Qualimetrix\Analysis\Finding\Contract\Rule\RuleExecutionIdentity;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureFactoryResult;
@@ -189,6 +190,29 @@ final class ArchitectureProcessorTest extends TestCase
         self::assertNull($this->processor->getPreparedConfiguration());
         $this->processor->prepare(self::emptyGraph(), []);
         self::assertNotSame($contexts->contextFactory(), $this->processor->getPreparedConfiguration()?->get('contexts')->registry()->contextFactory());
+    }
+
+    #[Test]
+    public function itAcceptsAnAbsentWalkOnlyForTheCurrentZeroViewBinding(): void
+    {
+        $scope = new ProjectScopeJudgement();
+        $identity = new RuleExecutionIdentity();
+        self::assertFalse($this->processor->isConfigured());
+        $this->replace(self::configurationWithOneStaticLayer());
+        $first = $this->processor->prepare(self::emptyGraph(), []);
+        self::assertTrue($this->processor->startAssignmentSchedule($first, $scope, 1));
+        self::assertNull($this->processor->finishAssignmentSchedule($first, $scope, $identity));
+        $this->processor->replace(new ArchitectureFactoryResult(new ViewSet([])));
+        self::assertTrue($this->processor->isConfigured());
+        self::assertFalse($this->processor->hasDeclaredLayers());
+        $next = $this->processor->prepare(self::emptyGraph(), []);
+        self::assertTrue($this->processor->startAssignmentSchedule($next, $scope, 1));
+        self::assertFalse($this->processor->startAssignmentSchedule($first, $scope, 1));
+        self::assertNull($this->processor->finishAssignmentSchedule($first, $scope, $identity));
+        self::assertSame(['queried' => false, 'paths' => null], $this->processor->finishAssignmentSchedule($next, $scope, $identity));
+        $other = $this->processor->prepare(self::emptyGraph(), []);
+        self::assertTrue($this->processor->startAssignmentSchedule($other, $scope, 1));
+        self::assertNull($this->processor->finishAssignmentSchedule($other, new ProjectScopeJudgement(), $identity));
     }
 
     #[Test]

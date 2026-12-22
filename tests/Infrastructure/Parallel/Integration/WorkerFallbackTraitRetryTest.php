@@ -22,6 +22,7 @@ use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisCoverage;
 use Qualimetrix\Analysis\Run\Contract\Movement\BaseSourceInterface;
 use Qualimetrix\Analysis\Run\Contract\Movement\MovementRequest;
 use Qualimetrix\Analysis\Run\Contract\Progress\ProgressReporterInterface;
+use Qualimetrix\Analysis\Run\Observation\ObservedPreparation;
 use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
@@ -89,9 +90,12 @@ final class WorkerFallbackTraitRetryTest extends TestCase
             self::assertInstanceOf(DeclaredSupertypeReader::class, $reader);
             self::assertInstanceOf(RunPreparation::class, $preparation);
             $attempts = $reader->declarationAttempts(20);
-            $pair = $preparation->prepareObserved($fixture->prepared()->runConfiguration, $mode, $attempts);
+            $pair = $preparation->prepareObserved($fixture->prepared()->runConfiguration, $mode, new ObservedPreparation($attempts, 1000));
             self::assertNotNull($pair);
             self::assertSame(['A.php', 'B.php'], $pair[0]->observations?->collection?->removedPaths);
+            self::assertNotNull($pair[0]->observations->assignment);
+            self::assertTrue($pair[0]->observations->assignment['prepared']);
+            self::assertNull($pair[0]->observations->assignment['paths']);
             self::assertSame(2, $attempts->retries);
             self::assertSame(['ExternalBase'], array_column($attempts->finish()['events'] ?? [], 'request'));
         } finally {
@@ -204,6 +208,7 @@ final class WorkerFallbackTraitRetryTest extends TestCase
             [$run] = $preparation->prepare($fixture->prepared()->runConfiguration->withSourceVersions($versions), $mode, $request, shouldObserveSources: $versions !== []);
             if ($versions !== []) {
                 self::assertNotNull($run->observations);
+                self::assertNull($run->observations->assignment);
                 $input = $run->observations->graphInput;
                 self::assertNotNull($input);
                 self::assertCount(1, $input->declarations);

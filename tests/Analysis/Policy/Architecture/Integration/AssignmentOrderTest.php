@@ -15,6 +15,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInte
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding;
 use Qualimetrix\Analysis\Run\Contract\Collection\CollectionMode;
+use Qualimetrix\Analysis\Run\Observation\ObservedPreparation;
 use Qualimetrix\Analysis\Run\Preparation\RunPreparation;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Symbol\SymbolPath;
@@ -79,7 +80,7 @@ final class AssignmentOrderTest extends TestCase
             self::assertInstanceOf(ArchitecturePolicy::class, $policy);
             foreach ([CollectionMode::Full, CollectionMode::Declarations] as $mode) {
                 $attempts = $reader->declarationAttempts(100);
-                $pair = $preparation->prepareObserved($fixture->prepared()->runConfiguration, $mode, $attempts);
+                $pair = $preparation->prepareObserved($fixture->prepared()->runConfiguration, $mode, new ObservedPreparation($attempts, 1000));
                 self::assertNotNull($pair);
                 $context = $pair[0]->context;
                 $graph = $context->dependencyGraph;
@@ -89,16 +90,19 @@ final class AssignmentOrderTest extends TestCase
                     $path = $declaration->logical->symbolPath;
                     $classes[$path->toString()] = $path;
                 }
-                $metrics = [];
-                foreach ($context->metrics->allLogicalClasses() as $info) {
-                    $metrics[] = $info->symbolPath;
-                }
+                $facts = $pair[0]->observations?->assignment;
+                self::assertNotNull($facts);
+                self::assertTrue($policy->isCurrentBinding($facts['binding']));
+                self::assertSame(!$disabled, $facts['prepared']);
+                self::assertSame($queried, $facts['queried']);
+                self::assertSame($disabled, $facts['paths'] === null);
+                $metrics = $facts['paths'] ?? [];
                 self::assertSame(['A', 'Lower', 'B'], array_keys($classes));
                 $order = $valid ? ['A', 'Lower', 'B'] : ['A', 'B', 'Lower'];
-                self::assertSame($order, array_map(static fn(SymbolPath $path): string => $path->toString(), $metrics));
+                self::assertSame($disabled ? [] : $order, array_map(static fn(SymbolPath $path): string => $path->toString(), $metrics));
                 $source = $attempts->referenceSource();
-                $scope = $queried ? $context->projectScope : null;
-                $reference = $policy->assignmentReference($graph, $classes, $source, $scope, $disabled ? [] : $metrics);
+                $scope = $facts['queried'] ? $context->projectScope : null;
+                $reference = $policy->assignmentReference($graph, $classes, $source, $scope, $metrics);
                 // Isolates have no external demands that would reveal their first-use order.
                 $factory = (new ReflectionProperty($reference, 'contexts'))->getValue($reference);
                 self::assertInstanceOf(ClassContextFactory::class, $factory);

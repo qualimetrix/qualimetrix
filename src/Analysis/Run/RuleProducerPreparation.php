@@ -13,7 +13,6 @@ use Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\UnmatchedTypeWarningInterface;
 use Qualimetrix\Analysis\Run\Collection\MatchedSourceVersion;
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceVersionInterface;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailure;
@@ -21,6 +20,7 @@ use Qualimetrix\Analysis\Run\FileSetInspection\FileSetInspectionComposite;
 use Qualimetrix\Analysis\Run\FileSetInspection\FileSetSourceRecheck;
 use Qualimetrix\Analysis\Run\FileSetInspection\RuleSelectorProducerGate;
 use Qualimetrix\Analysis\Run\Movement\MovementComparison;
+use Qualimetrix\Analysis\Run\Observation\ObservedPreparation;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Profiler\Contract\ProfilerInterface;
@@ -43,7 +43,7 @@ final readonly class RuleProducerPreparation
      *                                               that one subject has one construction.
      */
     public function __construct(
-        private LayerPolicyPreparationInterface&UnmatchedTypeWarningInterface $layerPolicyPreparation,
+        private LayerPolicyPreparationInterface $layerPolicyPreparation,
         private CircularDependencyPreparationInterface $circularDependencyPreparation,
         private FileSetInspectionComposite $fileSetInspection,
         private RuleSelectorProducerGate $producerGate,
@@ -54,6 +54,7 @@ final readonly class RuleProducerPreparation
         DependencyGraphInterface $graph,
         ProfilerInterface $profiler,
         ?MovementComparison $comparison = null,
+        ?ObservedPreparation $observation = null,
     ): void {
         $enabled = $comparison !== null;
 
@@ -72,19 +73,25 @@ final readonly class RuleProducerPreparation
         }
 
         if (!$enabled) {
-            $this->discardArchitecture();
+            $binding = $this->layerPolicyPreparation->reset();
+            $observation?->disabledPolicy($this->layerPolicyPreparation, $binding);
 
             return;
         }
 
         $profiler->start('architecture-prepare', 'pipeline');
-        $this->layerPolicyPreparation->prepare($graph, self::collectClassPaths($graph));
+        [$paths, $count] = self::collectClassPaths($graph);
+        $binding = $this->layerPolicyPreparation->prepare($graph, $paths);
+        $observation?->acceptedPolicy($this->layerPolicyPreparation, $binding, $count);
         $profiler->stop('architecture-prepare');
     }
 
-    public function discardArchitecture(): void
+    public function discardArchitecture(?ObservedPreparation $observation): void
     {
-        $this->layerPolicyPreparation->reset();
+        // Observed failures unwind through the invocation's exact generation.
+        if ($observation === null) {
+            $this->layerPolicyPreparation->reset();
+        }
     }
 
     /** @return list<string> */
@@ -96,17 +103,18 @@ final readonly class RuleProducerPreparation
     /**
      * Include isolated declarations and exclude external dependency endpoints.
      *
-     * @return list<SymbolPath>
+     * @return array{list<SymbolPath>, int} Logical universe and physical declaration count.
      */
     private static function collectClassPaths(DependencyGraphInterface $graph): array
     {
         $paths = [];
-        foreach ($graph->getClassLikeDeclarations() as $declaration) {
+        $declarations = $graph->getClassLikeDeclarations();
+        foreach ($declarations as $declaration) {
             $path = $declaration->logical->symbolPath;
             $paths[$path->toCanonical()] = $path;
         }
 
-        return array_values($paths);
+        return [array_values($paths), \count($declarations)];
     }
 
     public function prepareCircularDependencies(
@@ -124,15 +132,19 @@ final readonly class RuleProducerPreparation
         $profiler->stop('cycles');
     }
 
-    public function unmatchedTypeWarning(ProjectScopeJudgement $scope, ChannelPublication $publication): ?string
+    public function unmatchedTypeWarning(ProjectScopeJudgement $scope, ChannelPublication $publication, ?ObservedPreparation $observation): ?string
     {
-        if (!$publication->publishes(
+        $published = $publication->publishes(
             ArchitectureChannels::LAYER_DECLARATION_PRODUCER_NAME,
             new FindingChannel(ArchitectureChannels::UNMATCHED_TYPE_DIAGNOSTIC_NAME),
             SymbolLevel::Project,
-        )) {
+        );
+        $observation?->startSchedule($scope);
+        if (!$published) {
             return null;
         }
+
+        $observation?->expectQuery();
 
         return $this->layerPolicyPreparation->notJudgedWarning($scope);
     }

@@ -213,6 +213,7 @@ What follows from the decision: trade-offs, constraints, and implications.
 - [0161 — External declarations across retries](0161-external-declarations-across-retries.md) — keep only the accepted attempt's external declaration answers.
 - [0162 — Assignment evaluation order](0162-assignment-evaluation-order.md) — reproduce the early diagnostic query and class walk on an independent binding.
 - [0163 — Observing assignment evaluation](0163-observing-assignment-evaluation.md) — correlate the measured walk with one execution of the rules.
+- [0164 — Accepted assignment schedule](0164-accepted-assignment-schedule.md) — bind the observed execution to the surviving collection attempt.
 
 ## Superseded history
 

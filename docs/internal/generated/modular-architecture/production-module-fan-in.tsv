@@ -174,7 +174,7 @@ Qualimetrix\Analysis\Finding\Contract\ProjectScope\ExcludeSelectorOutcome	Analys
 Qualimetrix\Analysis\Finding\Contract\ProjectScope\ExcludeSelectorVerdict	Analysis.Finding	3	1
 Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeChannels	Analysis.Finding	3	3
 Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeDoor	Analysis.Finding	1	1
-Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement	Analysis.Finding	11	2
+Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement	Analysis.Finding	12	2
 Qualimetrix\Analysis\Finding\Contract\ProjectScope\RemovedCodeNamespaces	Analysis.Finding	2	1
 Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageFacts	Analysis.Finding	11	3
 Qualimetrix\Analysis\Finding\Contract\ProjectScope\SubjectCoverageObservation	Analysis.Finding	4	2
@@ -183,7 +183,7 @@ Qualimetrix\Analysis\Finding\Contract\RuleEnablement	Analysis.Finding	3	2
 Qualimetrix\Analysis\Finding\Contract\RuleExclusionAttribution	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\RuleExclusionStats	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface	Analysis.Finding	10	4
-Qualimetrix\Analysis\Finding\Contract\RuleExecutionResult	Analysis.Finding	7	3
+Qualimetrix\Analysis\Finding\Contract\RuleExecutionResult	Analysis.Finding	6	3
 Qualimetrix\Analysis\Finding\Contract\RuleMetadata	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\RuleOptionForms	Analysis.Finding	3	1
 Qualimetrix\Analysis\Finding\Contract\RulePublicationInterface	Analysis.Finding	7	4
@@ -231,7 +231,7 @@ Qualimetrix\Analysis\Finding\Contract\Rule\ProducerName	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Rule\RuleChannelRegistryInterface	Analysis.Finding	3	2
 Qualimetrix\Analysis\Finding\Contract\Rule\RuleDescriptionReader	Analysis.Finding	1	1
 Qualimetrix\Analysis\Finding\Contract\Rule\RuleDocsPageReader	Analysis.Finding	1	1
-Qualimetrix\Analysis\Finding\Contract\Rule\RuleExecutionIdentity	Analysis.Finding	2	1
+Qualimetrix\Analysis\Finding\Contract\Rule\RuleExecutionIdentity	Analysis.Finding	5	2
 Qualimetrix\Analysis\Finding\Contract\Rule\RuleNameReader	Analysis.Finding	7	4
 Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface	Analysis.Finding	51	17
 Qualimetrix\Analysis\Finding\Contract\Rule\RuleRemediationMinutesReader	Analysis.Finding	2	2
@@ -261,13 +261,12 @@ Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentInspectorInterf
 Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentMatch	Analysis.Policy.Architecture	2	1
 Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentShadowVerdict	Analysis.Policy.Architecture	2	1
 Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignments	Analysis.Policy.Architecture	4	1
-Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface	Analysis.Policy.Architecture	3	2
+Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface	Analysis.Policy.Architecture	4	2
 Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementPreparationInterface	Analysis.Policy.Architecture	3	2
 Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementSelection	Analysis.Policy.Architecture	5	3
 Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementStatus	Analysis.Policy.Architecture	5	1
 Qualimetrix\Analysis\Policy\Architecture\Contract\ResolvedArchitecturePolicyInterface	Analysis.Policy.Architecture	2	1
 Qualimetrix\Analysis\Policy\Architecture\Contract\UnassignedClassLayerRequirementInterface	Analysis.Policy.Architecture	2	2
-Qualimetrix\Analysis\Policy\Architecture\Contract\UnmatchedTypeWarningInterface	Analysis.Policy.Architecture	1	1
 Qualimetrix\Analysis\Policy\Baseline\Capture\BaselineCapture	Analysis.Policy.Baseline	1	1
 Qualimetrix\Analysis\Policy\Baseline\Capture\BaselineGenerator	Analysis.Policy.Baseline	2	2
 Qualimetrix\Analysis\Policy\Baseline\Ceiling\BaselineCeilingStage	Analysis.Policy.Baseline	1	1

@@ -8,6 +8,7 @@ use LogicException;
 use Qualimetrix\Analysis\Configuration\Contract\ConfigurationDocument;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
+use Qualimetrix\Analysis\Finding\Contract\Rule\RuleExecutionIdentity;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitecturePolicyConfiguratorInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
@@ -15,7 +16,6 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentInspectorIn
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignments;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ResolvedArchitecturePolicyInterface;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\UnmatchedTypeWarningInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentReference;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\LayerAssignmentProjection;
@@ -23,13 +23,15 @@ use Qualimetrix\Analysis\Policy\Architecture\Movement\MovementPreparation;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use Qualimetrix\Core\Symbol\SymbolPath;
+use stdClass;
 
 /** Instance-owned declared-layer policy configuration and prepared state. */
-final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterface, LayerPolicyPreparationInterface, LayerAssignmentInspectorInterface, UnmatchedTypeWarningInterface
+final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterface, LayerPolicyPreparationInterface, LayerAssignmentInspectorInterface
 {
     private ?ViewSet $configured = null;
 
     private ?ViewSet $prepared = null;
+    private ?object $binding = null;
 
     /**
      * @param ExternalSupertypeSourceInterface|null $install The analysed project's Composer install,
@@ -62,9 +64,41 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
         $this->configured = $policy->views;
     }
 
-    public function prepare(DependencyGraphInterface $graph, iterable $classUniverse): void
+    /** @phpstan-impure */
+    public function prepare(DependencyGraphInterface $graph, iterable $classUniverse): object
     {
         $this->prepareClasses($graph, $classUniverse);
+
+        return $this->binding = new stdClass();
+    }
+
+    public function isConfigured(): bool
+    {
+        return $this->configured !== null;
+    }
+
+    public function isCurrentBinding(object $binding): bool
+    {
+        return $this->binding === $binding;
+    }
+
+    public function startAssignmentSchedule(object $binding, ProjectScopeJudgement $scope, int $limit): bool
+    {
+        return $this->binding === $binding && $this->prepared?->startSchedule($scope, $limit) === true;
+    }
+
+    /** @return array{queried: bool, paths: list<SymbolPath>|null}|null */
+    public function finishAssignmentSchedule(object $binding, ProjectScopeJudgement $scope, ?RuleExecutionIdentity $identity): ?array
+    {
+        if ($this->binding !== $binding || $this->prepared === null) {
+            return null;
+        }
+        $schedule = $this->prepared->finishSchedule($scope, $identity);
+        if ($schedule === null || ($schedule['paths'] === null) !== ($this->prepared->all() === [])) {
+            return null;
+        }
+
+        return $schedule;
     }
 
     /**
@@ -160,10 +194,13 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
         );
     }
 
-    public function reset(): void
+    /** @phpstan-impure */
+    public function reset(): object
     {
         $this->prepared?->abortSchedule();
         $this->movement->reset();
         $this->prepared = null;
+
+        return $this->binding = new stdClass();
     }
 }

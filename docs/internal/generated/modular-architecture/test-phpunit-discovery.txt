@@ -9335,6 +9335,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureConfigurationTest::itIsNotEmptyWhenAtLeastOneLayerIsDeclared
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureConfigurationTest::itKeepsTheNamedViewAndLayerWritersThroughExpansion
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureConfigurationTest::itNamesNoWriterByDefault
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itAcceptsAnAbsentWalkOnlyForTheCurrentZeroViewBinding
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itAddressesExpansionFailuresAtTheAuthoredDefaultLayers
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itClearsThePreparedStateOnReplace
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itImplementsTheLayerPolicyPreparationContract
@@ -11631,10 +11632,23 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itCannotRecoverEvidenceAfterAnAttemptFailsBeforeDelivery
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itDropsRejectedSurvivorsBeforeCapturingTheirReplacement#0
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itDropsRejectedSurvivorsBeforeCapturingTheirReplacement#1
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itKeepsEmptyWalksAndRefusesOnlyTheOverflowingSchedule#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itKeepsEmptyWalksAndRefusesOnlyTheOverflowingSchedule#1
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itKeepsEmptyWalksAndRefusesOnlyTheOverflowingSchedule#2
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itKeepsEmptyWalksAndRefusesOnlyTheOverflowingSchedule#3
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itKeepsLateFailuresEvenWhenCoverageMasksThem#0
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itKeepsLateFailuresEvenWhenCoverageMasksThem#1
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itRechecksUncollectedRoutesAtHandoff#0
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itRechecksUncollectedRoutesAtHandoff#1
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itReleasesOnlyTheOwnedBindingEvenAcrossProfilerFailureAndRetry#0
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itReleasesOnlyTheOwnedBindingEvenAcrossProfilerFailureAndRetry#1
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itReleasesOnlyTheOwnedBindingEvenAcrossProfilerFailureAndRetry#2
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itReleasesOnlyTheOwnedBindingEvenAcrossProfilerFailureAndRetry#3
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itReleasesOnlyTheOwnedBindingEvenAcrossProfilerFailureAndRetry#4
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itReleasesOnlyTheOwnedBindingEvenAcrossProfilerFailureAndRetry#5
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itReleasesOnlyTheOwnedBindingEvenAcrossProfilerFailureAndRetry#6
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itReleasesOnlyTheOwnedBindingEvenAcrossProfilerFailureAndRetry#7
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itReleasesOnlyTheOwnedBindingEvenAcrossProfilerFailureAndRetry#8
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itRequiresOriginalDiscoveryNamesAndOneResultPerAttempt
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itStopsBeforeRecollectionWhenTheDeclarationIntervalWasReplaced
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itWithholdsInconsistentEvidenceWithoutLosingCoverage
@@ -12321,8 +12335,13 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyForEachHeadProducerAlone#4
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyWhenLayerViolationRuleIsEnabled
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesTheArchitectureProducerWhenOnlyADiagnosticChannelIsSelected
+ - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itRequiresConfigurationIdentityAndQueryAgreementEvenWhenDisabled#0
+ - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itRequiresConfigurationIdentityAndQueryAgreementEvenWhenDisabled#1
+ - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itRequiresConfigurationIdentityAndQueryAgreementEvenWhenDisabled#2
+ - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itRequiresConfigurationIdentityAndQueryAgreementEvenWhenDisabled#3
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itResetsArchitecturePreparationWithoutDoingWorkWhenEveryLayerPolicyProducerIsDisabled
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itResetsCircularDependencyPreparationWithoutDoingWorkWhenRuleIsDisabled
+ - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itRestrictsTheClassWalkToThePhysicalDeclarationCount
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itSkipsArchitecturePreparationWhenAllLayerProducersAreSwitchedOffByTheirOptions#0
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itSkipsArchitecturePreparationWhenAllLayerProducersAreSwitchedOffByTheirOptions#1
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itSkipsCircularDependencyDetectionWhenRuleDisabled
