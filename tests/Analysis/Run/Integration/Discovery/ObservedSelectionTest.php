@@ -104,7 +104,7 @@ final class ObservedSelectionTest extends TestCase
         self::assertTrue($capture->lost);
         $capture->classified('src/A.php', 'eligible');
         $capture->discard(0, 'regular-target');
-        $capture->skipped('S.php', EntryKind::FileLink);
+        $capture->skipped('S.php', EntryKind::FileLink, $this->dir . '/S.php');
         foreach ((array) $capture as $field) {
             if (\is_array($field)) {
                 self::assertSame([], $field);
@@ -112,6 +112,97 @@ final class ObservedSelectionTest extends TestCase
         }
         self::assertSame([], $capture->finish($problem));
         self::assertSame('missing-pass', $problem);
+    }
+
+    #[Test]
+    public function itFundsBothRouteChecksForEmptyDirectoryAliases(): void
+    {
+        $deep = str_repeat('deep/', 80) . 'empty';
+        mkdir($this->dir . '/' . $deep, 0o700, true);
+        symlink($deep, $this->dir . '/one');
+        symlink($deep, $this->dir . '/two');
+        $run = $this->configure(['one', 'two']);
+        $root = \strlen($this->dir);
+        $alias = $root + 4;
+        $target = $root + 1 + \strlen($deep);
+        // Three addresses, two link flags and two written roots.
+        $bytes = 6 * \PHP_MAXPATHLEN + 3 * $root + 2 * (5 * $alias + $target);
+        $this->assertAdmission($run, 17, $bytes);
+    }
+
+    #[Test]
+    public function itFundsTheParentOfANamedFileLinkWithoutRepeatingTheFilter(): void
+    {
+        $file = $this->dir . '/src/A.php';
+        file_put_contents($file, '<?php');
+        symlink('A.php', $this->dir . '/src/L.php');
+        $run = $this->configure(['src/L.php']);
+        $root = \strlen($this->dir);
+        $input = \strlen($file);
+        $parent = \strlen($this->dir . '/src');
+        $routes = 6 * \PHP_MAXPATHLEN + 3 * ($root + $parent) + 6 * $input;
+        $candidate = 7 * \PHP_MAXPATHLEN + 9 * $input + $root + 4 * \strlen('src/L.php') + 73;
+        $filter = $this->createMock(GeneratedFileFilterInterface::class);
+        $filter->expects(self::exactly(2))->method('isGenerated')->willReturn(false);
+        $service = new ProjectFiles(new ProjectWalk(new EntryInspector()), $filter);
+        $pair = $service->discoverBounded($run, 25, $routes + $candidate);
+        self::assertInstanceOf(ObservedSelection::class, $pair);
+        self::assertNull($pair->evidence->problem);
+        $files = $service->discoverBounded($run, 25, $routes + $candidate - 1);
+        self::assertInstanceOf(DiscoveredProjectFiles::class, $files);
+        self::assertEquals($pair->files, $files);
+    }
+
+    #[Test]
+    #[TestWith(['src'])]
+    #[TestWith(['alias-with-a-longer-spelling'])]
+    public function itChargesTheWinningSpellingForRepeatedSkipsAndCandidates(string $first): void
+    {
+        $alias = 'alias-with-a-longer-spelling';
+        symlink('src', $this->dir . '/' . $alias);
+        $deep = str_repeat('deep/', 80);
+        mkdir($this->dir . '/src/' . $deep, 0o700, true);
+        foreach (['A.php', 'B.php'] as $name) {
+            file_put_contents($this->dir . '/src/' . $deep . $name, '<?php');
+        }
+        for ($i = 0; $i < 20; ++$i) {
+            symlink('A.php', $this->dir . '/src/' . $deep . "S$i.php");
+        }
+        $run = $this->configure([$first, $first === 'src' ? $alias : 'src']);
+        $root = \strlen($this->dir);
+        $src = $root + 4;
+        $other = $root + 1 + \strlen($alias);
+        $bytes = 6 * \PHP_MAXPATHLEN + 3 * $root + 7 * $src + 5 * $other;
+        $prefix = $this->dir . '/' . $first . '/' . $deep;
+        foreach (['A.php', 'B.php'] as $name) {
+            $input = \strlen($prefix . $name);
+            $published = \strlen('src/' . $deep . $name);
+            $physical = $root + 1 + $published;
+            $bytes += 7 * \PHP_MAXPATHLEN + 8 * $input + $physical + $root + 4 * $published + 73;
+        }
+        for ($i = 0; $i < 20; ++$i) {
+            $input = \strlen($prefix . "S$i.php");
+            $published = \strlen('src/' . $deep . "S$i.php");
+            $bytes += 12 * \PHP_MAXPATHLEN + 10 * $input + 2 * $root + 4 * $published + 128;
+        }
+        $pair = $this->assertAdmission($run, 17 + 2 * 12 + 20 * 12, $bytes);
+        self::assertSame($prefix . 'A.php', $pair->files->eligibleFiles[0]->getPathname());
+        self::assertSame($prefix . 'S0.php', $pair->files->skippedEntries[0]->path->value());
+        self::assertCount(20, $pair->files->skippedEntries);
+    }
+
+    private function assertAdmission(RunConfiguration $run, int $entries, int $bytes): ObservedSelection
+    {
+        $pair = $this->service->discoverBounded($run, $entries, $bytes);
+        self::assertInstanceOf(ObservedSelection::class, $pair);
+        self::assertNull($pair->evidence->problem);
+        foreach ([[$entries, $bytes - 1], [$entries - 1, $bytes]] as [$e, $b]) {
+            $files = $this->service->discoverBounded($run, $e, $b);
+            self::assertInstanceOf(DiscoveredProjectFiles::class, $files);
+            self::assertEquals($pair->files, $files);
+        }
+
+        return $pair;
     }
 
     #[Test]
@@ -179,6 +270,7 @@ final class ObservedSelectionTest extends TestCase
     #[Test]
     public function itKeepsTheWinnerWhenAccessIsRestrictedDuringFiltering(): void
     {
+        mkdir($this->dir . '-outside');
         file_put_contents($this->dir . '/src/A.php', '<?php');
         symlink('A.php', $this->dir . '/src/S.php');
         $result = ChildProcess::run([
@@ -200,15 +292,23 @@ final class ObservedSelectionTest extends TestCase
         $run = $fixture->prepared()->runConfiguration;
         $fixture->close();
         $walk = new ProjectWalk(new EntryInspector());
-        $before = (new ProjectFiles($walk, new GeneratedFileFilter()))->discoverObserved($run);
+        $before = (new ProjectFiles($walk, new GeneratedFileFilter()))->discoverBounded($run, 1000, 1000000);
+        self::assertInstanceOf(ObservedSelection::class, $before);
         self::assertNull($before->evidence->problem);
-        $filter = new class implements GeneratedFileFilterInterface {
+        // Load the assertions before restricting access to a sibling of the fixture.
+        self::assertNotNull($before->files->candidates->sources);
+        self::assertFalse($before->evidence->candidates[0]->linkFlags[0]);
+        self::assertStringContainsString('src/A.php', $before->files->eligibleFiles[0]->getPathname());
+        self::assertSame(1, \count($before->files->eligibleFiles));
+        $filter = new class ($dir . '-outside') implements GeneratedFileFilterInterface {
             public int $calls = 0;
+
+            public function __construct(private string $allowed) {}
 
             public function isGenerated(SplFileInfo $file): bool
             {
                 ++$this->calls;
-                TestCase::assertNotFalse(ini_set('open_basedir', \dirname(__DIR__, 5)));
+                TestCase::assertNotFalse(ini_set('open_basedir', $this->allowed));
 
                 return false;
             }
@@ -231,7 +331,7 @@ final class ObservedSelectionTest extends TestCase
             return true;
         });
         try {
-            self::assertFalse($before->files->candidates->sources?->roots->aliasesMatch());
+            self::assertFalse($before->files->candidates->sources->roots->aliasesMatch());
         } finally {
             restore_error_handler();
         }

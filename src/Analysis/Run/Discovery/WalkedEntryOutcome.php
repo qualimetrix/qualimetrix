@@ -35,7 +35,7 @@ final class WalkedEntryOutcome
 
     private ?AbsolutePath $unlistableOutsideRoot = null;
 
-    /** @param (Closure(string, EntryKind): void)|null $onSkip */
+    /** @param (Closure(string, EntryKind, string): void)|null $onSkip */
     public function __construct(private readonly ExcludeSelectorLedger $ledger, private readonly ?Closure $onSkip = null) {}
 
     /** @return iterable<string> Walk order without projecting a second unbounded list. */
@@ -144,7 +144,7 @@ final class WalkedEntryOutcome
     {
         if (!isset($this->skipped[$relative->value()])) {
             if ($this->onSkip !== null) {
-                ($this->onSkip)($relative->value(), $kind);
+                ($this->onSkip)($relative->value(), $kind, $skip->path->value());
             }
             $this->skipped[$relative->value()] = $skip;
         }

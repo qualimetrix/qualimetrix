@@ -38,8 +38,9 @@ final class SelectionCapture
     private bool $finished = false;
     public private(set) bool $lost = false;
 
-    public function __construct(private readonly ?ObservationBudget $budget = null) {}
+    public function __construct(private readonly ?ObservationBudget $budget = null, private readonly string $projectRoot = '') {}
 
+    /** @phpstan-impure */
     private function reserve(int $entries, int $bytes, string|false ...$parts): bool
     {
         if ($this->lost) {
@@ -66,12 +67,27 @@ final class SelectionCapture
         }
     }
 
-    public function skipped(string $name, EntryKind $kind): void
+    public function skipped(string $name, EntryKind $kind, string $input): void
     {
-        // Both skip projections, name/kind indexes, published names and recheck.
-        if ($this->reserve(12, 4 * \PHP_MAXPATHLEN, $name, $name, $name, $name)) {
+        // Two target probes and publications, plus the name and kind indexes.
+        if ($this->reserve(12, 2 * \PHP_MAXPATHLEN, $name, $name, $name, $name, $input, $input)
+            && $this->publication($input) && $this->publication($input)) {
             $this->skips[$name] ??= $kind;
         }
+    }
+
+    /** @phpstan-impure */
+    private function publication(string $input): bool
+    {
+        // PathFactory::published resolves parent and root. The parent prefix,
+        // join and relative prefix + result each need at most one more physical
+        // width plus a leaf. Only parent "/" can introduce a double slash:
+        // its split, resolved, imploded and absolute forms scale with the leaf.
+        // Include dirname + basename and the two written names on refusal.
+        $width = max(\PHP_MAXPATHLEN, \strlen($input));
+
+        return $this->reserve(0, 2 * \PHP_MAXPATHLEN + 64, $input, $input, $input, $input, $this->projectRoot)
+            && $this->reserve(0, $width) && $this->reserve(0, $width) && $this->reserve(0, $width);
     }
 
     public function walked(WalkedEntryOutcome $outcome): void
@@ -91,7 +107,10 @@ final class SelectionCapture
     /** @param array{string, bool, string|false} $observation Lexical path, link flag, regular target */
     public function candidate(array $observation): void
     {
-        if ($this->reserve(1, 0, $observation[0], $observation[2])) {
+        $input = $observation[0];
+        // First pass, two samples, the order index and one republication.
+        if ($this->reserve(1, 2 * \PHP_MAXPATHLEN, $input, $observation[2], $input, $input, $input)
+            && $this->publication($input)) {
             $this->first[] = $observation;
         }
     }
@@ -99,9 +118,8 @@ final class SelectionCapture
     /** @param array{string, bool, string|false} $observation Published name, link flag, link target */
     public function published(int $index, array $observation): void
     {
-        // Reserve the final sample, physical recheck, order index and compact
-        // winner row/bit before recording the second pass, even for losers.
-        if ($this->reserve(8, 3 * \PHP_MAXPATHLEN + 1, $observation[0], $observation[2])) {
+        // Second pass and compact winner row/bit, even for losers.
+        if ($this->reserve(8, 1, $observation[0], $observation[2])) {
             $this->second[$index] = $observation;
         }
     }

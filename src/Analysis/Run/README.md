@@ -684,7 +684,11 @@ limit B. Run uses up to six independent E/B allowances on the first attempt:
    Refusal selects a single ordinary walk.
 2. One discovery allowance covers roots, walk names, skips, both candidate
    passes, classifications, physical samples, rechecks and compact winner
-   indexes and link bits. On overflow the recorder drops its arrays immediately.
+   indexes and link bits. Charge each skipped entry using its absolute input
+   and published name. Include intermediate paths for both skip projections
+   and candidate republication. Before the first physical check, admit both
+   visits to the recorded addresses, including alias parents and empty roots.
+   On overflow the recorder drops its arrays immediately.
    Ordinary candidate selection and generated filtering finish once.
 3. Before any collection observation, reserve for all eligible files, including
    coordinator and worker routes, 16-byte correlations, 64-byte digests and

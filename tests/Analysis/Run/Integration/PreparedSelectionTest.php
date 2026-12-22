@@ -331,6 +331,9 @@ final class PreparedSelectionTest extends TestCase
         $limits = ['maxEntries' => 1000, 'maxBytes' => 1000000];
         $files = new ProjectFiles(new ProjectWalk(new EntryInspector()), new GeneratedFileFilter());
         $control = new SelectionScope($run, $limits);
+        // Exercise the same assertions before the child loses access to the autoloader.
+        self::assertFalse($control->confirmed());
+        self::assertSame($dir, $run->projectRoot->value());
         $pair = $control->discover($files);
         self::assertInstanceOf(ObservedSelection::class, $pair);
         self::assertNull($pair->evidence->problem);
@@ -372,8 +375,8 @@ final class PreparedSelectionTest extends TestCase
         if ($when === 'late') {
             self::assertSame($pair, $scope->discover($provider));
         }
-        $allowed = \dirname(__DIR__, 4) . ($deny === 'external' ? \PATH_SEPARATOR . $dir : '');
-        self::assertNotFalse(ini_set('open_basedir', $allowed));
+        $allowed = $deny === 'external' ? $dir : $dir . '-outside';
+        self::assertSame('', ini_set('open_basedir', $allowed));
         if ($when === 'early') {
             self::assertSame($pair->files, $scope->discover($provider));
         }
@@ -431,7 +434,7 @@ final class PreparedSelectionTest extends TestCase
         file_put_contents($this->dir . '/' . $path . '/A.php', '<?php class A {}');
         file_put_contents($this->dir . '/composer.json', '{"autoload":{"psr-4":{"App\\\\":"src/"}}}');
         $run = $this->configure([$path]);
-        $limits = ['maxEntries' => 500, 'maxBytes' => 50000];
+        $limits = ['maxEntries' => 500, 'maxBytes' => 100000];
         self::assertTrue(ProjectScopeCoverage::matches($run, $limits));
         $owner = new ObservedPreparation(self::createStub(DeclarationAttemptsInterface::class), 500, graphLimits: $limits);
         $selection = new SelectionReconciliation($run, $owner);
