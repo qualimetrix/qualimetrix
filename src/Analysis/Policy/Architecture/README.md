@@ -736,7 +736,10 @@ a shared ancestor. Completion admits observed path decoding and each coverage
 check admits its own escaped keys. Detachment retrieves one cached context
 per observed name when views exist. Row validation and explanations reuse
 that context across views and layers without rebuilding its key.
-`ExpansionWork` charges witnesses and tuple substitutions;
+`ExpansionWork` charges witnesses, tuple substitutions and one possible
+name-validation message for each tuple. A bounded binding declines excess
+expansion, collisions and invalid tuples before rendering contextual
+diagnostics. Ordinary expansion retains its detailed configuration errors.
 `MembershipWork` admits both sides of each authored entry before expansion
 or an early type query. This includes diagnostic names, the nested JSON
 encoding of their paths and the full origin chain, even for empty templates.

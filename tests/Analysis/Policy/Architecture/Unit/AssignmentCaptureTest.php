@@ -11,6 +11,7 @@ use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Provenance;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
@@ -39,6 +40,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentBinding;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\DetachedAssignments;
 use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
+use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use Qualimetrix\Core\Path\RelativePath;
@@ -62,6 +64,29 @@ use WeakReference;
 final class AssignmentCaptureTest extends TestCase
 {
     private const array DISABLED = ['prepared' => false, 'queried' => false, 'paths' => null];
+
+    #[Test]
+    public function itDeclinesExcessExpansionBeforeRenderingTheViewStatistics(): void
+    {
+        $name = str_repeat('A', 10000);
+        $template = new TemplateLayerDefinition('module-{m}', new MembershipSpec(['App\{m}\**']));
+        $view = new ViewDefinition(new LayerRegistry([]), new LayerPolicy([]), CoverageMode::Ignore, [$template], named: new NamedView($name));
+        $binding = AssignmentBinding::forReference(new ViewSet([$view], 1));
+        $graph = self::graph(['App\A\X' => [], 'App\B\Y' => []]);
+        $paths = array_map(SymbolPath::fromClassFqn(...), ['App\A\X', 'App\B\Y']);
+        $args = [$graph, $paths, null, null, []];
+        try {
+            $binding->reference(...$args);
+            self::fail('The ordinary reference must report the expansion ceiling.');
+        } catch (ConfigurationRefusal $error) {
+            self::assertStringContainsString('Observed through view "' . $name . '": ' . $name . '=2.', $error->getMessage());
+        }
+        $control = AssignmentBinding::forReference(new ViewSet([$view], 2));
+        self::assertSame(['App\A\X', 'App\B\Y'], $control->reference(...$args, work: new AssignmentWork(10000, 30000))->observedNames());
+        self::assertNull($binding->capture($graph, self::source(), new ProjectScopeJudgement(), self::DISABLED, 10000, 30000));
+        $this->expectException(AssignmentLimit::class);
+        $binding->reference(...$args, work: new AssignmentWork(10000, 30000));
+    }
 
     #[Test]
     public function itAdmitsBothEscapePassesAndEveryClassKeyCopyEvenOnCacheHits(): void

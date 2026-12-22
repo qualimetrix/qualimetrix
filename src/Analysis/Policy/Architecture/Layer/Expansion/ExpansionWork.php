@@ -58,6 +58,11 @@ final readonly class ExpansionWork
             $this->work->bytes(\strlen($name) + \strlen($value) + 2, 2);
         }
         $this->substitution($template->nameTemplate, $longest);
+        // LayerDefinition validates before the private binding can discard its error.
+        // Its message includes one expanded name, the fixed grammar and wording.
+        $this->work->bytes(256);
+        $this->work->bytes(\strlen($template->nameTemplate));
+        $this->work->bytes($longest, substr_count($template->nameTemplate, '{'));
         foreach ([$template->membership->patterns, $template->membership->exclude->patterns ?? [], $template->exposedPatterns ?? []] as $patterns) {
             $this->work->reserve(\count($patterns));
             foreach ($patterns as $pattern) {
