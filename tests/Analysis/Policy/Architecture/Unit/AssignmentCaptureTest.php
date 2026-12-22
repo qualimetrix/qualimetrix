@@ -25,7 +25,10 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\ExternalAnswer
 use Qualimetrix\Analysis\Policy\Architecture\Layer\CapturePattern;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentLimit;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\AnalysedDeclarations;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ExcludeSpec;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\KnownTypes;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
@@ -51,12 +54,84 @@ use WeakReference;
 
 #[CoversClass(AssignmentBinding::class)]
 #[CoversClass(AssignmentWork::class)]
+#[CoversClass(ClassContextFactory::class)]
+#[CoversClass(KnownTypes::class)]
 #[CoversClass(MembershipWork::class)]
 #[CoversClass(CapturePattern::class)]
 #[CoversClass(DetachedAssignments::class)]
 final class AssignmentCaptureTest extends TestCase
 {
     private const array DISABLED = ['prepared' => false, 'queried' => false, 'paths' => null];
+
+    #[Test]
+    public function itAdmitsBothEscapePassesAndEveryClassKeyCopyEvenOnCacheHits(): void
+    {
+        $namespace = str_repeat("\xFF", 10000);
+        $path = SymbolPath::forClass($namespace, 'X');
+        $length = \strlen($namespace) + 2;
+        $canonical = 2 * (3 * $length) + 3 * (3 * $length + 1) + 6;
+        $cost = 3 * $length + $canonical;
+        $funded = new ClassContextFactory(new AssignmentWork(4, 2 * $cost));
+        self::assertSame($funded->build($path), $funded->build($path));
+        $short = new ClassContextFactory(new AssignmentWork(4, 2 * $cost - 1));
+        self::assertSame($namespace . '\X', $short->build($path)->fqn);
+        $this->expectException(AssignmentLimit::class);
+        $short->build($path);
+    }
+
+    #[Test]
+    public function itAdmitsTrimSplitAndEscapingForEachObservedKey(): void
+    {
+        $name = 'App\\' . str_repeat("%\xFF", 5000);
+        $length = \strlen($name);
+        $cost = 2 * $length + 2 * (3 * $length) + 3 * (3 * $length + 1) + 6;
+        $work = new AssignmentWork(1, 2 * $cost);
+        $work->observedKey($name);
+        $work->observedKey($name);
+        $short = new AssignmentWork(1, 2 * $cost - 1);
+        $short->observedKey($name);
+        $this->expectException(AssignmentLimit::class);
+        $short->observedKey($name);
+    }
+
+    #[Test]
+    public function itSharesTheBindingAllowanceAcrossKnownTypeQueries(): void
+    {
+        $target = 'Lib\\' . str_repeat('T', 10000);
+        $factory = new ClassContextFactory(new AssignmentWork(10000, 500000));
+        $factory->bindGraph(self::graph(['App\A' => [[$target, DependencyType::Extends]]]), []);
+        self::assertTrue($factory->knownTypes()->met($target));
+        $this->expectException(AssignmentLimit::class);
+        for ($i = 0; $i < 13; ++$i) {
+            $factory->knownTypes()->met($target);
+        }
+    }
+
+    #[Test]
+    #[TestWith([1, 0])]
+    #[TestWith([0, 1])]
+    public function itChargesBothEndpointsOnEveryPendingQueryInBothStreams(int $missingEntries, int $missingBytes): void
+    {
+        $source = 'App\\' . str_repeat('S', 10000);
+        $target = 'Lib\\' . str_repeat('T', 5000);
+        $graph = self::graph([$source => [[$target, DependencyType::Extends]]]);
+        $analysed = AnalysedDeclarations::of([]);
+        $entries = 2 * 2 * 2;
+        $bytes = 2 * 2 * 2 * (\strlen($source) + \strlen($target));
+        $known = new KnownTypes($graph, $analysed, work: new AssignmentWork($entries, $bytes));
+        $expected = [$source => true, $target => true];
+        self::assertSame($expected, $known->among([$source, $target]));
+        self::assertSame($expected, $known->among([$source, $target]));
+        self::assertTrue($known->met('Exception'));
+        self::assertSame([], $known->among([]));
+        $ordinary = new ClassContextFactory();
+        $ordinary->bindGraph($graph, []);
+        self::assertSame($expected, $ordinary->knownTypes()->among([$source, $target, 'Absent']));
+        $short = new KnownTypes($graph, $analysed, work: new AssignmentWork($entries - $missingEntries, $bytes - $missingBytes));
+        self::assertTrue($short->met($target));
+        $this->expectException(AssignmentLimit::class);
+        $short->met($target);
+    }
 
     #[Test]
     #[TestWith([false])]
@@ -75,8 +150,8 @@ final class AssignmentCaptureTest extends TestCase
         $policy = self::policy($source, $layers);
         $graph = self::graph(['App\\' . str_repeat('X', 10000) => []]);
         $args = [$policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 100000];
-        self::assertNull($policy->captureAssignments(...$args, maxBytes: $filterMiss ? 1500000 : 2950000));
-        $result = $policy->captureAssignments(...$args, maxBytes: 4000000);
+        self::assertNull($policy->captureAssignments(...$args, maxBytes: $filterMiss ? 8300000 : 9100000));
+        $result = $policy->captureAssignments(...$args, maxBytes: 9200000);
         self::assertNotNull($result);
         self::assertCount(40, $result->metadata('default')['emptyTemplates']);
     }
@@ -92,8 +167,8 @@ final class AssignmentCaptureTest extends TestCase
         $source = self::source();
         $policy = self::policy($source, [['name' => 'app', 'patterns' => ['App']]]);
         $args = [$policy->reset(), self::graph($edges), $source, new ProjectScopeJudgement(), self::DISABLED, 100000];
-        self::assertNull($policy->captureAssignments(...$args, maxBytes: 900000));
-        $result = $policy->captureAssignments(...$args, maxBytes: 2500000);
+        self::assertNull($policy->captureAssignments(...$args, maxBytes: 2500000));
+        $result = $policy->captureAssignments(...$args, maxBytes: 2600000);
         self::assertNotNull($result);
         self::assertSame([$interface], $result->context('App\Child99')['interfaces'] ?? null);
     }
@@ -115,11 +190,11 @@ final class AssignmentCaptureTest extends TestCase
         $policy = new ArchitecturePolicy(install: $source);
         $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file(['views' => $views])));
         $args = [$policy->reset(), $graph, $source, $scope, self::DISABLED, 100000];
-        // One missing escaped key would save at least 50,000 bytes.
-        self::assertNull($policy->captureAssignments(...$args, maxBytes: 520000));
-        $first = $policy->captureAssignments(...$args, maxBytes: 560000);
+        // One missing escaped key would save at least 150,000 bytes.
+        self::assertNull($policy->captureAssignments(...$args, maxBytes: 1150000));
+        $first = $policy->captureAssignments(...$args, maxBytes: 1200000);
         self::assertNotNull($first);
-        $second = $policy->captureAssignments(...$args, maxBytes: 560000);
+        $second = $policy->captureAssignments(...$args, maxBytes: 1200000);
         self::assertNotNull($second);
         self::assertTrue($first->equivalentTo($second));
         self::assertCount(32, iterator_to_array($second->assignments()));
@@ -361,14 +436,14 @@ final class AssignmentCaptureTest extends TestCase
         $binding = $policy->reset();
         $shallow = self::graph([str_repeat('A', 81) => []]);
         $deep = self::graph([str_repeat('A\\', 40) . 'B' => []]);
-        $first = $policy->captureAssignments($binding, $shallow, $source, $scope, self::DISABLED, 1000, 5000);
+        $first = $policy->captureAssignments($binding, $shallow, $source, $scope, self::DISABLED, 1000, 10000);
         self::assertNotNull($first);
-        self::assertNull($policy->captureAssignments($binding, $deep, $source, $scope, self::DISABLED, 1000, 5000));
+        self::assertNull($policy->captureAssignments($binding, $deep, $source, $scope, self::DISABLED, 1000, 10000));
         self::assertNotNull($policy->captureAssignments($binding, $deep, $source, $scope, self::DISABLED, 1000, 20000));
         $policy = self::policy($source, [['name' => 'all', 'suffix' => array_fill(0, 200, 'A')]]);
         $binding = $policy->reset();
-        self::assertNull($policy->captureAssignments($binding, $shallow, $source, $scope, self::DISABLED, 500, 10000));
-        $changed = $policy->captureAssignments($binding, $shallow, $source, $scope, self::DISABLED, 2000, 10000);
+        self::assertNull($policy->captureAssignments($binding, $shallow, $source, $scope, self::DISABLED, 500, 20000));
+        $changed = $policy->captureAssignments($binding, $shallow, $source, $scope, self::DISABLED, 2000, 20000);
         self::assertNotNull($changed);
         self::assertFalse($first->equivalentTo($changed));
     }

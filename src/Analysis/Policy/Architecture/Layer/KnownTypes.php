@@ -8,11 +8,11 @@ use Closure;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\AnalysedDeclarations;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\NameSpellingIndex;
 use Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry;
-use Qualimetrix\Core\Symbol\SymbolPath;
 
 /**
  * The types one run met at all: a declaration it analysed, a class or
@@ -60,6 +60,7 @@ final readonly class KnownTypes
         private ?Closure $installDeclares = null,
         private ?NameSpellingIndex $spellings = null,
         private ?Closure $installSpelling = null,
+        private ?AssignmentWork $work = null,
     ) {}
 
     public function installConsulted(): bool
@@ -172,20 +173,27 @@ final readonly class KnownTypes
         $met = [];
         foreach ([$this->graph->getAllDependencies(), $this->graph->getDeclarationDependencies()] as $dependencies) {
             foreach ($dependencies as $dependency) {
-                $met += array_intersect_key(
-                    [self::fqnOf($dependency->sourceLogical()) => true, self::fqnOf($dependency->targetLogical()) => true],
-                    $pending,
-                );
+                $this->work?->reserve(2);
+                foreach ([$dependency->sourceLogical(), $dependency->targetLogical()] as $end) {
+                    $name = $this->fqnOf($end->namespace, $end->type);
+                    if (isset($pending[$name])) {
+                        $met[$name] = true;
+                    }
+                }
             }
         }
 
         return $met;
     }
 
-    private static function fqnOf(SymbolPath $end): string
+    private function fqnOf(?string $namespace, ?string $type): string
     {
-        return $end->type === null || $end->type === ''
-            ? ''
-            : trim(($end->namespace ?? '') . '\\' . $end->type, '\\');
+        if ($type === null || $type === '') {
+            return '';
+        }
+        $namespace ??= '';
+        $this->work?->bytes(\strlen($namespace) + 1 + \strlen($type), 2);
+
+        return trim($namespace . '\\' . $type, '\\');
     }
 }

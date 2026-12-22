@@ -749,6 +749,9 @@ Every potential pattern compilation is budgeted as a miss, including the
 substituted patterns of templates. Capture extraction reserves the full PCRE
 match and the non-overlapping captured values before evaluation. Patterns
 without variables request only the match status. Each replay uses fresh counters.
+Class keys account for intermediate escaped components even on cache hits.
+When an early `KnownTypes` query has pending names, the binding pays for
+both endpoints on every edge visited in each dependency stream.
 Counts and string byte allowances are conservative work limits, not PHP heap
 estimates. The normal expansion ceiling still applies.
 

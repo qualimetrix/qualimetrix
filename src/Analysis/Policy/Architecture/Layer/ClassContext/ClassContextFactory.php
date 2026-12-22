@@ -209,6 +209,7 @@ final class ClassContextFactory
             $installDeclares,
             $this->nameSpellings,
             $declaredSpelling,
+            $this->work,
         );
     }
 

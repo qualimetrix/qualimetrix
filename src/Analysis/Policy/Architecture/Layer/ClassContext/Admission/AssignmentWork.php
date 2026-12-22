@@ -71,16 +71,26 @@ final class AssignmentWork
     public function path(SymbolPath $path): void
     {
         $this->reserve(2);
-        // Full name, folded key and escaped class key, before concatenation.
-        $this->bytes(\strlen($path->namespace ?? '') + \strlen($path->type ?? '') + 1, 5);
-        $this->bytes(6);
+        $length = \strlen($path->namespace ?? '') + \strlen($path->type ?? '') + 1;
+        // Joined FQN, trimmed spelling and folded identity.
+        $this->bytes($length, 3);
+        $this->classKey($length);
     }
 
     public function observedKey(string $name): void
     {
-        // Trim and split the spelling, then escape each byte as at most %XX.
-        $this->bytes(\strlen($name), 5);
-        $this->bytes(6);
+        $length = \strlen($name);
+        $this->bytes($length, 2); // Leading trim and split components.
+        $this->classKey($length);
+    }
+
+    private function classKey(int $length): void
+    {
+        // Percent replacement and invalid-byte rewrite each expand original bytes at most threefold.
+        $this->bytes($length, 2, 3);
+        // Namespace prefix, qualified name and class key each include at most one separator.
+        $this->bytes($length, 3, 3);
+        $this->bytes(3 + 6);
     }
 
     public function prefixes(string $name): void
