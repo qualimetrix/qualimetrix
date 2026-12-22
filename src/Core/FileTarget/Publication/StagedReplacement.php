@@ -100,11 +100,6 @@ final class StagedReplacement
             return;
         }
         $this->released = true;
-        $handle = $this->temporary->takeHandle();
-        try {
-            $reservation->removeSource($handle, $this->linked);
-        } finally {
-            fclose($handle);
-        }
+        $reservation->removeAndClose($this->temporary->takeHandle(), $this->linked);
     }
 }

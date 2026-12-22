@@ -293,6 +293,77 @@ final class ReservedStageTest extends TestCase
     }
 
     #[Test]
+    public function itChecksDiscardCloseOnceAndPreservesAnEarlierRemovalFailure(): void
+    {
+        $script = <<<'PHP'
+namespace Qualimetrix\Core\FileTarget {
+    function fclose($handle) {
+        $info = stream_get_meta_data($handle);
+        $ok = \fclose($handle);
+        if (!isset($GLOBALS['fault']) || $info['uri'] !== $GLOBALS['source']) {
+            return $ok;
+        }
+        ++$GLOBALS['closes'];
+        if (str_starts_with($info['mode'], 'r') !== $GLOBALS['sealed']) {
+            throw new \LogicException('Wrong handle');
+        }
+        return match ($GLOBALS['fault']) {
+            'false' => false,
+            'warning' => trigger_error('close warning', E_USER_WARNING),
+            'throw' => throw new \RuntimeException('close exception'),
+        };
+    }
+    function unlink($path) {
+        return !$GLOBALS['failRemoval'] && \unlink($path);
+    }
+}
+namespace {
+    use Qualimetrix\Core\FileTarget\FileIdentity;
+    use Qualimetrix\Core\FileTarget\FileTargetFailure;
+    use Qualimetrix\Core\FileTarget\Publication\StagedReplacement;
+    use Qualimetrix\Core\Path\AbsolutePath;
+    require $argv[1];
+    $base = $argv[2];
+    $source = "$base/$argv[3]";
+    foreach ([false, true] as $sealed) {
+        foreach ([false, true] as $failRemoval) {
+            foreach (['false', 'warning', 'throw'] as $case) {
+                $stage = StagedReplacement::createReserved(AbsolutePath::fromString($base), FileIdentity::fromStat(stat($base)), $argv[3]);
+                if ($sealed) {
+                    $stage->seal(['sealed']);
+                }
+                $closes = 0;
+                $fault = $case;
+                try {
+                    $stage->discard();
+                    throw new \LogicException('Ignored close failure');
+                } catch (\RuntimeException $error) {
+                    $reason = $error instanceof FileTargetFailure ? $error->reason : $error->getMessage();
+                    $expected = $failRemoval ? 'cannot remove reserved file'
+                        : ($case === 'throw' ? 'close exception' : 'cannot close reserved file');
+                    if ($reason !== $expected) {
+                        throw $error;
+                    }
+                }
+                $stage->discard();
+                unset($stage, $fault);
+                clearstatcache(true);
+                if ($closes !== 1 || file_exists($source) !== $failRemoval) {
+                    throw new \LogicException('Unexpected cleanup');
+                }
+                if ($failRemoval) {
+                    unlink($source);
+                }
+            }
+        }
+    }
+    echo 'checked';
+}
+PHP;
+        self::assertSame('checked', $this->runChild($script));
+    }
+
+    #[Test]
     public function itChecksBothLinkedNamesAfterEnumerationBeforeRemovingTheStage(): void
     {
         $script = <<<'PHP'

@@ -106,7 +106,29 @@ final readonly class SiblingCreation
     }
 
     /** @param resource $handle */
-    public function removeSource(mixed $handle, ?string $linked): void
+    public function removeAndClose(mixed $handle, ?string $linked): void
+    {
+        $failure = null;
+        try {
+            $this->removeSource($handle, $linked);
+        } catch (Throwable $error) {
+            $failure = $error;
+        }
+        try {
+            [$closed, $warning] = NativeCall::attempt(static fn() => fclose($handle));
+        } catch (Throwable $error) {
+            throw $failure ?? $error;
+        }
+        if ($failure !== null) {
+            throw $failure;
+        }
+        if (!$closed || $warning !== null) {
+            throw new FileTargetFailure(FileTargetFailureKind::Unopenable, $this->path->value(), 'cannot close reserved file', $warning ?? 'unknown error');
+        }
+    }
+
+    /** @param resource $handle */
+    private function removeSource(mixed $handle, ?string $linked): void
     {
         $this->verifyPrivate($handle, null, $linked);
         $path = $this->path->value();

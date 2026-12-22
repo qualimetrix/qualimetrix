@@ -1111,7 +1111,10 @@ open. There is no random fallback. `identity()` observes the privately held
 file before writing or after sealing, while it has exactly one name.
 Reserved destruction and `abandon()` close without unlinking. Call
 `discard()` explicitly under the reservation's writer barrier to attempt
-removal of the source. Verify absence independently before retiring the
+removal of the source. The first owned removal attempt checks descriptor
+closure even when verification or unlink fails. The first error wins.
+A close failure can follow a successful unlink; never retry the removal.
+Verify absence independently before retiring the
 reservation. A failed open, abandoned write or uncertain link can leave
 residue. See [ADR 0168](../../docs/adr/0168-reserved-staging.md).
 
