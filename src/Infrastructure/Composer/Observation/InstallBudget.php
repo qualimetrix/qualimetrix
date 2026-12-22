@@ -113,16 +113,31 @@ final class InstallBudget
 
     public function admit(int $size): void
     {
-        $memory = ini_parse_quantity((string) \ini_get('memory_limit'));
         if (!$this->valid || $size < 0) {
             throw new DeclarationObservationUnavailable();
         }
-        if ($size > $this->limits->maxFileBytes || $size > $this->input
-            || ($memory > 0 && $size > intdiv($memory - memory_get_usage(true), 64))
-        ) {
+        if ($size > $this->limits->maxFileBytes || $size > $this->input || !$this->hasHeadroom($size)) {
             $this->exhaust();
             throw new DeclarationObservationUnavailable();
         }
         $this->input -= $size;
+    }
+
+    private function hasHeadroom(int $size): bool
+    {
+        // PHP accepts some malformed limits with a warning and a fallback integer.
+        $limit = (string) \ini_get('memory_limit');
+        set_error_handler(function (): never {
+            $this->invalidate();
+
+            throw new DeclarationObservationUnavailable();
+        }, \E_WARNING);
+        try {
+            $memory = ini_parse_quantity($limit);
+        } finally {
+            restore_error_handler();
+        }
+
+        return $memory <= 0 || $size <= intdiv($memory - memory_get_usage(true), 64);
     }
 }

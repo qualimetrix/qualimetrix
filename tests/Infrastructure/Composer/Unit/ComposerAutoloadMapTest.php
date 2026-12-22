@@ -63,12 +63,21 @@ final class ComposerAutoloadMapTest extends TestCase
                 exit(1);
             }
             $source = $attempts->referenceSource();
-            if (ini_set('open_basedir', $argv[1] . PATH_SEPARATOR . $root) === false) {
+            // Preload the refusal so even a TMPDIR inside the checkout can be denied.
+            if (!class_exists(DeclarationObservationUnavailable::class) || ini_set('open_basedir', $root) === false) {
                 exit(2);
             }
             set_error_handler(static function (int $level, string $message): never {
                 throw new ErrorException($message);
             });
+            try {
+                is_dir(dirname($root));
+                exit(7);
+            } catch (ErrorException $error) {
+                if (!str_contains($error->getMessage(), 'open_basedir')) {
+                    throw $error;
+                }
+            }
             try {
                 $map->sentinels($inputs);
                 exit(3);

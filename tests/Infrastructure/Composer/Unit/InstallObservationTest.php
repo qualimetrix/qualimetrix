@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Infrastructure\Composer\Unit;
 
+use ArrayObject;
 use PhpParser\Parser;
 use PhpParser\ParserFactory;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -62,6 +65,49 @@ final class InstallObservationTest extends TestCase
     protected function tearDown(): void
     {
         (new Filesystem())->remove($this->root);
+    }
+
+    #[Test]
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function itDeclinesAmbiguousMemoryWithoutRetryOrLosingKnownSizeRefusals(): void
+    {
+        $warnings = new ArrayObject();
+        set_error_handler(static function (int $level, string $message) use ($warnings): bool {
+            $warnings->append($message);
+
+            return true;
+        });
+        try {
+            self::assertNotFalse(ini_set('memory_limit', '128M'));
+            $limits = new InstallLimits(10, 10, 8);
+            $partial = new InstallBudget($limits);
+            $partial->admit(8);
+            trigger_error('after valid admission', \E_USER_WARNING);
+            self::assertSame(['after valid admission'], $warnings->exchangeArray([]));
+
+            self::assertNotFalse(ini_set('memory_limit', '134217728X'));
+            self::assertCount(1, $warnings->exchangeArray([]));
+            $ambiguous = new InstallBudget($limits);
+            foreach ([[$partial, 3, true], [new InstallBudget($limits), 9, true], [$ambiguous, 1, false]] as [$budget, $size, $overflow]) {
+                try {
+                    $budget->admit($size);
+                    self::fail('An ambiguous memory limit must not authorize an additional read.');
+                } catch (DeclarationObservationUnavailable) {
+                    self::assertSame([], $warnings->getArrayCopy());
+                    self::assertSame($overflow, $budget->limitExceeded);
+                    self::assertFalse($budget->valid);
+                }
+            }
+            trigger_error('after refusal', \E_USER_WARNING);
+            self::assertSame(['after refusal'], $warnings->getArrayCopy());
+            self::assertNotFalse(ini_set('memory_limit', '-1'));
+            (new InstallBudget($limits))->admit(1);
+            $this->expectException(DeclarationObservationUnavailable::class);
+            $ambiguous->admit(1);
+        } finally {
+            restore_error_handler();
+        }
     }
 
     #[Test]
