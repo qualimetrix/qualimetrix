@@ -9372,6 +9372,39 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itRequiresConsistentBindingsAndReleasesMatchesBeforeYield#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itRequiresConsistentBindingsAndReleasesMatchesBeforeYield#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itRequiresConsistentBindingsAndReleasesMatchesBeforeYield#2
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itCannotRepairAPrematureOrUncorrelatedFinish#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itCannotRepairAPrematureOrUncorrelatedFinish#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itCannotRepairAPrematureOrUncorrelatedFinish#2
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itCannotRepairAPrematureOrUncorrelatedFinish#3
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itCannotRepairAPrematureOrUncorrelatedFinish#4
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itCannotRepairAPrematureOrUncorrelatedFinish#5
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itCapturesEveryIterationOnceAcrossViewsAndMemoHits#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itCapturesEveryIterationOnceAcrossViewsAndMemoHits#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itCapturesEveryIterationOnceAcrossViewsAndMemoHits#2
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itCapturesEveryIterationOnceAcrossViewsAndMemoHits#3
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itDiscardsPartialEnumerationEvenWithARetainedException#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itDiscardsPartialEnumerationEvenWithARetainedException#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itInvalidatesReentryDuringEitherWalkWithoutChangingJudgement#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itInvalidatesReentryDuringEitherWalkWithoutChangingJudgement#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itInvalidatesReentryDuringEitherWalkWithoutChangingJudgement#2
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itInvalidatesReentryDuringEitherWalkWithoutChangingJudgement#3
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itInvalidatesReentryDuringEitherWalkWithoutChangingJudgement#4
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itInvalidatesReentryDuringEitherWalkWithoutChangingJudgement#5
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itInvalidatesReentryDuringEitherWalkWithoutChangingJudgement#6
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itInvalidatesReentryDuringEitherWalkWithoutChangingJudgement#7
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itInvalidatesReentryDuringEitherWalkWithoutChangingJudgement#8
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itInvalidatesReentryDuringEitherWalkWithoutChangingJudgement#9
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itNeverSealsAmbiguousEvidence#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itNeverSealsAmbiguousEvidence#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itNeverSealsAmbiguousEvidence#2
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itNeverSealsAmbiguousEvidence#3
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itNeverSealsAmbiguousEvidence#4
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itNeverSealsAmbiguousEvidence#5
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itNeverSealsAmbiguousEvidence#6
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itNeverSealsAmbiguousEvidence#7
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itNeverSealsAmbiguousEvidence#8
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itRejectsAnIncompleteTransferAndReleasesTheOpeningScope
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentScheduleTest::itSeparatesAnAbsentWalkFromAnInvalidInterval
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itBuildsAMinimalContextForANamespacePathEvenWithABoundGraph
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itBuildsAMinimalContextWithoutABoundGraph
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itCollectsDirectAttributesInterfacesAndParentFromTheGraph

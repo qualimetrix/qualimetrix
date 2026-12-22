@@ -37,6 +37,7 @@ final readonly class AnalysisContext
         public array $thresholdOverrides = [],
         public ProjectScopeJudgement $projectScope = new ProjectScopeJudgement(),
         private ?PopulationSession $populationSession = null,
+        public ?RuleExecutionIdentity $executionIdentity = null,
     ) {
         $winners = [];
         foreach ($thresholdOverrides as $overrides) {
@@ -52,9 +53,9 @@ final readonly class AnalysisContext
     }
 
     /** @internal Finding execution binds a fresh accounting session. */
-    public function withPopulationTrace(PopulationSession $session): self
+    public function withPopulationTrace(PopulationSession $session, ?RuleExecutionIdentity $identity = null): self
     {
-        return new self($this->metrics, $this->dependencyGraph, $this->namespaceTree, $this->thresholdOverrides, $this->projectScope, $session);
+        return new self($this->metrics, $this->dependencyGraph, $this->namespaceTree, $this->thresholdOverrides, $this->projectScope, $session, $identity);
     }
 
     public function requiresEvidence(string $producer, FindingChannel $channel, SymbolLevel $level): bool

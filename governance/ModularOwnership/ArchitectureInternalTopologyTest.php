@@ -73,6 +73,7 @@ final class ArchitectureInternalTopologyTest extends TestCase
         'Qualimetrix\Analysis\Policy\Architecture\Allow\AllowListEntry',
         'Qualimetrix\Analysis\Policy\Architecture\Allow\AllowTarget',
         'Qualimetrix\Analysis\Policy\Architecture\Configuration\AllowValidator',
+        'Qualimetrix\Analysis\Policy\Architecture\View\AssignmentSchedule',
         'Qualimetrix\Analysis\Policy\Architecture\View\NamedView',
         'Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding',
         'Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition',

@@ -10843,6 +10843,10 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\View\\ViewSet"
+        },
+        {
+          "owner": "Analysis.Policy.Architecture",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\View\\AssignmentSchedule"
         }
       ]
     },
@@ -11507,6 +11511,22 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Movement\\Publication\\HeadSites"
+        }
+      ]
+    },
+    "Qualimetrix\\Analysis\\Finding\\Contract\\Rule\\RuleExecutionIdentity": {
+      "path": "src/Analysis/Finding/Contract/Rule/RuleExecutionIdentity.php",
+      "kind": "class",
+      "owner": "Analysis.Finding",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Analysis.Policy.Architecture",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\View\\AssignmentSchedule"
+        },
+        {
+          "owner": "Analysis.Policy.Architecture",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\View\\ViewSet"
         }
       ]
     },
@@ -16219,6 +16239,13 @@
     },
     "Qualimetrix\\Analysis\\Policy\\Architecture\\View\\ViewDefinition": {
       "path": "src/Analysis/Policy/Architecture/View/ViewDefinition.php",
+      "kind": "class",
+      "owner": "Analysis.Policy.Architecture",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Policy\\Architecture\\View\\AssignmentSchedule": {
+      "path": "src/Analysis/Policy/Architecture/View/AssignmentSchedule.php",
       "kind": "class",
       "owner": "Analysis.Policy.Architecture",
       "visibility": "internal",

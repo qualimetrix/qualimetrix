@@ -2528,6 +2528,7 @@ function documentationDisposition(string $path): array
         'docs/adr/0160-reconciling-source-selection.md' => 'Analysis.Run',
         'docs/adr/0161-external-declarations-across-retries.md' => 'Analysis.Run',
         'docs/adr/0162-assignment-evaluation-order.md' => 'Analysis.Policy.Architecture',
+        'docs/adr/0163-observing-assignment-evaluation.md' => 'Analysis.Policy.Architecture',
         'src/Analysis/README.md' => 'Analysis.Run',
         'src/Analysis/Configuration/README.md' => 'Analysis.Configuration',
         'src/Analysis/ProjectManifest/README.md' => 'Analysis.ProjectManifest',

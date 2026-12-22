@@ -250,6 +250,7 @@ Architecture/
 │   ├── UnassignedClassRule.php
 │   └── UnassignedClassSummary.php
 ├── View/
+│   ├── AssignmentSchedule.php
 │   ├── CoverageMode.php
 │   ├── NamedView.php
 │   ├── ViewBinding.php
@@ -295,6 +296,11 @@ declaration can still be published with unknown membership.
 ## Configuration and lifecycle
 
 `View/` owns `ViewSet`, its ordered `ViewDefinition` entries and `CoverageMode`.
+`AssignmentSchedule` belongs to one prepared set because it spans the early
+query and the physical evidence walk. The collector misses the early query;
+the policy never enumerates the metric classes. Neither service has the
+binding's lifetime. Keep the six view files together while the schedule
+serves only that binding (ADR 0163).
 `NamedView` retains the explicit name, refinement and cycle policy. This keeps
 an explicit `views.default` distinct from shorthand when locating errors.
 `ArchitecturePolicy` installs and prepares a set, binding one fresh class
@@ -622,6 +628,18 @@ losses. Analysed-class assignments remain separate from dependency-edge hits,
 because overlap requires at least one class owned by the late layer. `ClassWalkEvidence` and
 `EdgeWalkEvidence` carry the two halves of that observation; `LayerEdge`
 and `ShadowedClass` retain their exact dependency and criterion facts.
+
+Only an explicit `ViewSet::startSchedule()` observes a prepared set. Open
+before the preliminary query with the measured scope and a positive path
+limit. Every yielded class counts, including repeats. The class walk hands
+over the list once after the tallies succeed. Memo hits add nothing. Finish
+once with that scope and the execution identity from the direct result, or
+abort on failure. Reset revokes the old schedule. Null means the whole
+observation failed. A successful array records `queried` and `paths`: null
+paths mean no class walk, an empty list means a completed empty walk.
+Only a physical walk can be compared with the execution identity. Callers
+must establish the result's provenance independently before publication.
+
 `DiagnosticSampleList` formats bounded samples without policy semantics.
 The collector reads five independent enabled gates through `RuleOptionsInterface`
 and returns no evidence when all five are off or no layers are declared.
