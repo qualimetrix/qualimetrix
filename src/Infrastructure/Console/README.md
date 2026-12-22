@@ -294,7 +294,8 @@ for its configured run. After successful projection preflight,
 decoding, the first literal namespace spelling identified before
 deduplication and Git scope presence to that invocation's callback. A missing,
 duplicate or foreign confirmation, a change in spelling, order or multiplicity,
-or a Git scope refuses capture before analysis. Direct `AnalysisPreflight`
+or a Git scope refuses capture before analysis. Duplicate compiled selectors
+are released before baseline preflight. Direct `AnalysisPreflight`
 does not request confirmation. When it needs to decode a namespace, it
 reserves space for intermediate representations from the remaining CLI
 allowance first. Only ordinary preflight reports invalid input.
