@@ -9397,6 +9397,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesCompiledExposureAndReleasesADeclinedAttempt
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesTheSameInheritedInterfaceForEveryDescendant
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChecksAllFactorsBeforeMultiplication
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itDeclinesExcessExpansionBeforeRenderingTheViewStatistics
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itDiscardsTheEntireAttemptOnALatePatternFailure#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itDiscardsTheEntireAttemptOnALatePatternFailure#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itDiscardsTheEntireAttemptOnALatePatternFailure#2
@@ -10019,6 +10020,10 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itFailsWithAnActionableMessageOnDisjointBindingPatternsUnderMatchAny
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itFiltersTheTupleSetByANonPatternSuffixUnderMatchAll
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itInterleavesStaticAndTemplateEntriesInDeclarationOrder
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itOnlyFormatsExpansionDiagnosticsForOrdinaryBindings#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itOnlyFormatsExpansionDiagnosticsForOrdinaryBindings#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itOnlyFormatsExpansionDiagnosticsForOrdinaryBindings#2
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itPrepaysOneValidationMessageForTheExpandedNameOnly
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itProducesAnActionableErrorWhenTheSubstitutedNameStartsWithANonLetter
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itProducesAnEmptyStateFromTheEmptyResultFactory
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerExpansionStageTest::itProducesOneLayerPerObservedModuleForASingleVariableTemplate
@@ -14921,10 +14926,12 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itCapturesWithoutPlacementRequests
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itChargesManifestMappingsEvenWhenTheTargetsCoincide
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itChargesOnlyTheDecodesNeededToFindTheFirstLiteral
- - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itChargesRepeatedCliSpellingsByBytes#0
- - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itChargesRepeatedCliSpellingsByBytes#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itChargesRepeatedCliSpellingsByBytesAndEntries#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itChargesRepeatedCliSpellingsByBytesAndEntries#1
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itChargesTheBytesOfEachRetainedPrefix
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itDeclinesAnEffectiveRunMissingTheLiteralNamespaceFlagBeforeAnalysis
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itDeclinesExcessCliSpellingsBeforeAnalysis#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itDeclinesExcessCliSpellingsBeforeAnalysis#1
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itDeclinesUnfundedMalformedSelectorsBeforeFormattingARefusal
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itDefersNamespaceRefusalUntilIdentityAndDeclinesInvalidEmbeddedSpellingAtBind
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itRequiresExactlyOneConfirmationFromTheBoundCheckWithoutGit
@@ -15064,6 +15071,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\CheckScopeResolverTest::itDoesNotComputeWarningsWhenGitScopeResolutionFails
  - Qualimetrix\Tests\Infrastructure\Console\Unit\CheckScopeResolverTest::itRefusesAReportValueItCannotReadAsWritten"a list"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\CheckScopeResolverTest::itRefusesAReportValueItCannotReadAsWritten"a number, read as its digits"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\CheckScopeResolverTest::itReleasesDuplicateSelectorsBeforeBaselinePreflight
  - Qualimetrix\Tests\Infrastructure\Console\Unit\CheckScopeResolverTest::itReturnsTheUnchangedGitScopeWithWarnings
  - Qualimetrix\Tests\Infrastructure\Console\Unit\CheckScopeResolverTest::itUsesTheInitialMeasurementWithoutReadingAfterGitResolution
  - Qualimetrix\Tests\Infrastructure\Console\Unit\CheckScopeResolverTest::itWarnsAboutAutoloadEntriesUnderAPrunedDirectoryOnAWholeProjectRun
