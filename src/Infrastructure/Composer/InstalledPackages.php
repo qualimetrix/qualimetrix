@@ -16,7 +16,9 @@ final readonly class InstalledPackages
     /** @return iterable<array{mixed, string}> */
     public function mappings(string $vendor, ?InstallInputs $inputs): iterable
     {
+        $inputs?->reserve(\strlen($vendor) + \strlen('/composer/'));
         $base = $vendor . '/composer/';
+        $inputs?->reserve(\strlen($base) + \strlen('installed.json'));
         $packages = $this->decode($base . 'installed.json', $inputs)['packages'] ?? null;
         if (!\is_array($packages)) {
             return;

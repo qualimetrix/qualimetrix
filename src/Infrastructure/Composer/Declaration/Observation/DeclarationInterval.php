@@ -60,7 +60,7 @@ final class DeclarationInterval
     public function additional(string $request): DeclarationRead
     {
         $reader = $this->owner();
-        if ($this->inputs === null) {
+        if ($this->inputs === null || !InstallInputs::canObservePaths()) {
             throw new DeclarationObservationUnavailable();
         }
         $map = $this->map->get() ?? throw new DeclarationObservationUnavailable();

@@ -101,8 +101,12 @@ final class AutoloadMappings
 
     private function vendor(string $root, string $directory, ComposerClassPathLookup $lookup, ?InstallInputs $inputs): ?string
     {
-        $inputs?->reserve(\strlen($root) + \strlen($directory) + 1);
-        $path = str_starts_with($directory, '/') ? $directory : $root . '/' . $directory;
+        $path = $directory;
+        if (!str_starts_with($directory, '/')) {
+            $inputs?->reserve(\strlen($root) + 1);
+            $inputs?->reserve(\strlen($directory), 0);
+            $path = "{$root}/{$directory}";
+        }
         $resolved = $lookup->existingPath($path, $inputs);
         $inputs?->proof->vendor($root, $path, $resolved);
         $inputs?->reserve(0, 0);

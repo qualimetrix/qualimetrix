@@ -11,6 +11,13 @@ final readonly class InstallInputs
 {
     public function __construct(public InstallProof $proof, public bool $additional = false) {}
 
+    public static function canObservePaths(): bool
+    {
+        // Exact placement must enumerate ancestors from the filesystem root.
+        // PHP allows the caller to tighten this restriction during an invocation.
+        return (string) \ini_get('open_basedir') === '';
+    }
+
     public function reserve(int $bytes = 0, int $entries = 1): void
     {
         if ($this->additional) {
@@ -35,6 +42,11 @@ final readonly class InstallInputs
 
     public function missing(string $path): void
     {
+        if (!self::canObservePaths()) {
+            $this->uncertain();
+
+            return;
+        }
         $this->proof->missing($path);
         $parent = $this->existingParent($path);
         if ($parent === null) {

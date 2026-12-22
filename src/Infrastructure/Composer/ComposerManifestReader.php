@@ -67,10 +67,15 @@ final class ComposerManifestReader implements ComposerManifestReaderInterface, M
 
     public function projectKey(string $project): ?string
     {
+        if (!InstallInputs::canObservePaths() || $this->inputs?->additional !== false
+            || !$this->inputs->proof->budget->reserve(1, \PHP_MAXPATHLEN)
+        ) {
+            return null;
+        }
         $canonical = realpath($project);
         $key = $canonical === false ? $project : $canonical;
 
-        return $this->inputs?->additional === false && isset($this->snapshots[$key]) ? $key : null;
+        return isset($this->snapshots[$key]) ? $key : null;
     }
 
     public function matchesProject(string $key, object $manifest): bool
@@ -81,6 +86,7 @@ final class ComposerManifestReader implements ComposerManifestReaderInterface, M
     public function read(AbsolutePath $root): ComposerManifestFacts
     {
         $this->fresh = false;
+        $this->inputs?->reserve(\PHP_MAXPATHLEN);
         $canonical = realpath($root->value());
         $root = $canonical === false ? $root : AbsolutePath::fromString($canonical);
         $key = $root->value();
@@ -98,18 +104,19 @@ final class ComposerManifestReader implements ComposerManifestReaderInterface, M
     private function load(AbsolutePath $root, string $key): ComposerManifestFacts
     {
         $this->inputs?->reserve(\strlen($key));
+        $this->inputs?->reserve(\strlen($key) + \strlen('/composer.json'));
         $source = rtrim($key, '/') . '/composer.json';
         if (!file_exists($source) && !is_link($source)) {
             $this->inputs?->missing($source);
 
-            return $this->unavailable($root, ManifestReadState::Absent, ManifestIssueKind::Absent, 'No composer.json exists at this root.');
+            return $this->unavailable($root, $source, ManifestReadState::Absent, ManifestIssueKind::Absent, 'No composer.json exists at this root.');
         }
 
         $bytes = $this->contents($source);
         if ($bytes === false) {
             $this->inputs?->record('unreadable', [$source]);
 
-            return $this->unavailable($root, ManifestReadState::Unreadable, ManifestIssueKind::Unreadable, 'The manifest exists but could not be opened as a file.');
+            return $this->unavailable($root, $source, ManifestReadState::Unreadable, ManifestIssueKind::Unreadable, 'The manifest exists but could not be opened as a file.');
         }
 
         return $this->decode($root, $key, $bytes);
@@ -156,10 +163,10 @@ final class ComposerManifestReader implements ComposerManifestReaderInterface, M
         return $issues;
     }
 
-    private function unavailable(AbsolutePath $root, ManifestReadState $state, ManifestIssueKind $kind, string $detail): ComposerManifestFacts
+    private function unavailable(AbsolutePath $root, string $source, ManifestReadState $state, ManifestIssueKind $kind, string $detail): ComposerManifestFacts
     {
         return new ComposerManifestFacts($root, $state, null, 'vendor', new ComposerAutoloadSection([], false), new ComposerAutoloadSection([], false), [
-            new ManifestIssue($kind, rtrim($root->value(), '/') . '/composer.json', [], $detail),
+            new ManifestIssue($kind, $source, [], $detail),
         ]);
     }
 }

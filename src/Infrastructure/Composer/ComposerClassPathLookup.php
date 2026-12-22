@@ -67,7 +67,6 @@ final class ComposerClassPathLookup
 
     public function existingPath(string $path, ?InstallInputs $inputs = null): ?string
     {
-        $inputs?->reserve(\strlen($path), 1 + substr_count($path, '/'));
         $resolved = $this->resolve($path, $inputs);
         $inputs?->record('paths', [$path, $resolved]);
 
@@ -80,6 +79,9 @@ final class ComposerClassPathLookup
             return null;
         }
 
+        // The suffix and its split segments coexist until traversal starts.
+        $inputs?->reserve(\strlen($path) - 1);
+        $inputs?->reserve(\strlen($path) - 1, substr_count($path, '/'));
         $current = '/';
         foreach (explode('/', substr($path, 1)) as $segment) {
             $current = $this->nextExactSegment($current, $segment, $inputs);
@@ -88,7 +90,14 @@ final class ComposerClassPathLookup
             }
         }
 
-        $resolved = realpath($current);
+        return $this->physicalPath($current, $inputs);
+    }
+
+    private function physicalPath(string $path, ?InstallInputs $inputs): ?string
+    {
+        // Even a directory index hit resolves links, whose targets can be longer.
+        $inputs?->reserve(\PHP_MAXPATHLEN);
+        $resolved = realpath($path);
         if ($resolved === false) {
             $inputs?->uncertain();
         }
@@ -101,12 +110,12 @@ final class ComposerClassPathLookup
         if ($segment === '' || $segment === '.') {
             return $current;
         }
+        $inputs?->reserve(\strlen($current));
+        $parent = rtrim($current, '/');
         if ($segment === '..') {
-            $inputs?->reserve(\strlen($current) + 1);
-            return \dirname(rtrim($current, '/')) . '/';
+            return self::parentDirectory($parent, $inputs);
         }
 
-        $parent = rtrim($current, '/');
         $parent = $parent === '' ? '/' : $parent;
         if (!\in_array($segment, $this->entriesOf($parent, $inputs), true)) {
             return null;
@@ -114,16 +123,23 @@ final class ComposerClassPathLookup
 
         $inputs?->reserve(\strlen($parent) + \strlen($segment) + 1);
 
-        return ($parent === '/' ? '' : $parent) . '/' . $segment;
+        return $parent === '/' ? '/' . $segment : "{$parent}/{$segment}";
+    }
+
+    private static function parentDirectory(string $trimmed, ?InstallInputs $inputs): string
+    {
+        $length = max(1, \strlen($trimmed));
+        $inputs?->reserve($length);
+        $inputs?->reserve($length + 1);
+
+        return \dirname($trimmed) . '/';
     }
 
     /** @return list<string> */
     private function entriesOf(string $directory, ?InstallInputs $inputs): array
     {
-        $key = realpath($directory);
-        if ($key === false) {
-            $inputs?->uncertain();
-
+        $key = $this->physicalPath($directory, $inputs);
+        if ($key === null) {
             return [];
         }
         if (isset($this->inherited[$key])) {

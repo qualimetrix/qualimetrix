@@ -144,29 +144,32 @@ final class InstallProof
     public function pendingSentinels(): iterable
     {
         foreach ($this->roots as $root) {
-            foreach (['composer.json', 'composer.lock'] as $name) {
-                $path = rtrim($root, '/') . '/' . $name;
-                if ($this->observed[$path]->pending ?? true) {
-                    yield [$path, true];
-                }
+            foreach ($this->pendingAt($root, ['/composer.json', '/composer.lock']) as $path) {
+                yield [$path, true];
             }
         }
-        foreach ($this->pendingVendorSentinels() as $sentinel) {
-            yield $sentinel;
+        foreach ($this->vendors as [$configured, $resolved]) {
+            $suffixes = ['/composer/installed.json', '/composer/autoload_classmap.php'];
+            foreach ($this->pendingAt($resolved ?? $configured, $suffixes) as $path) {
+                yield [$path, $resolved !== null];
+            }
         }
     }
 
-    /** @return iterable<array{string, bool}> */
-    private function pendingVendorSentinels(): iterable
+    /**
+     * @param list<string> $suffixes
+     *
+     * @return iterable<string>
+     */
+    private function pendingAt(string $directory, array $suffixes): iterable
     {
-        foreach ($this->vendors as [$configured, $resolved]) {
-            $directory = rtrim($resolved ?? $configured, '/');
-            foreach (['/composer/installed.json', '/composer/autoload_classmap.php'] as $suffix) {
-                $this->budget->require(1, \strlen($directory) + \strlen($suffix));
-                $path = $directory . $suffix;
-                if ($this->observed[$path]->pending ?? true) {
-                    yield [$path, $resolved !== null];
-                }
+        $this->budget->require(1, \strlen($directory));
+        $directory = rtrim($directory, '/');
+        foreach ($suffixes as $suffix) {
+            $this->budget->require(1, \strlen($directory) + \strlen($suffix));
+            $path = $directory . $suffix;
+            if ($this->observed[$path]->pending ?? true) {
+                yield $path;
             }
         }
     }

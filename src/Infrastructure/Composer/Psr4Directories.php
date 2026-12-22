@@ -32,8 +32,11 @@ final class Psr4Directories
 
     private function candidate(string $prefix, string $base, string $path, ComposerClassPathLookup $lookup, ?InstallInputs $inputs): void
     {
-        $inputs?->reserve(\strlen($base) + \strlen($path) + 1);
-        $directory = $lookup->existingPath(rtrim($base . '/' . $path, '/'), $inputs);
+        $inputs?->reserve(\strlen($base) + 1);
+        $inputs?->reserve(\strlen($path), 0);
+        $joined = "{$base}/{$path}";
+        $inputs?->reserve(\strlen($joined));
+        $directory = $lookup->existingPath(rtrim($joined, '/'), $inputs);
         if ($directory === null) {
             return;
         }
@@ -55,7 +58,10 @@ final class Psr4Directories
                 continue;
             }
 
-            $inputs?->reserve(\strlen($normalized) + 4);
+            $suffix = \strlen($normalized) - \strlen($prefix);
+            $inputs?->reserve($suffix);
+            $inputs?->reserve($suffix);
+            $inputs?->reserve($suffix + 4);
             $relative = str_replace('\\', '/', substr($normalized, \strlen($prefix))) . '.php';
 
             $candidate = $this->firstFile($directories, $relative, $lookup, $inputs);
@@ -71,8 +77,9 @@ final class Psr4Directories
     private function firstFile(array $directories, string $relative, ComposerClassPathLookup $lookup, ?InstallInputs $inputs): ?string
     {
         foreach ($directories as $directory) {
-            $inputs?->reserve(\strlen($directory) + \strlen($relative) + 1);
-            $candidate = $lookup->within($directory . '/' . $relative, $inputs);
+            $inputs?->reserve(\strlen($directory) + 1);
+            $inputs?->reserve(\strlen($relative), 0);
+            $candidate = $lookup->within("{$directory}/{$relative}", $inputs);
             if ($candidate === null) {
                 continue;
             }

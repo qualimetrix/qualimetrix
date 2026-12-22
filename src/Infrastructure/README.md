@@ -416,8 +416,15 @@ check an absence that had no subsequent probe.
 Sealing checks installed package metadata and the generated classmap at
 each resolved vendor directory even when no placement question was asked.
 Exact-case lookup may enumerate every ancestor directory on a cold path.
+`InstallObservation` declines to attach when `open_basedir` is set.
+Access to the project alone does not establish access to its ancestors.
+If PHP tightens the restriction later, extra placement and sentinel checks
+decline silently and passive probes cannot establish reusable evidence.
+Ordinary Composer diagnostics still belong to the live reader.
 Each enumerated name, each root prefix tested during cold placement and
 each parent constructed to prove absence consumes installation allowance.
+This includes intermediate PSR-4 suffixes, physical path segments and
+sentinel names constructed before checking for prior observations.
 Extra reads use isolated lookup state and separate diagnostics. A missing
 answer prevents capture; incomplete physical proof prevents reuse. Metadata
 checks cannot detect every concurrent filesystem replacement. Hash-only

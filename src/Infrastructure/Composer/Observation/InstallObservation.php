@@ -21,6 +21,9 @@ final readonly class InstallObservation implements InstallObservationInterface
 
     public function open(InstallLimits $limits): ?InstallSessionInterface
     {
+        if (!InstallInputs::canObservePaths()) {
+            return null;
+        }
         $inputs = new InstallInputs(new InstallProof(new InstallBudget($limits)));
         if (!$this->reader->uses($this->map) || !$this->map->uses($this->manifests) || !$this->manifests->observe($inputs)) {
             return null;

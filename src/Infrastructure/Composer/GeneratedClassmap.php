@@ -45,8 +45,10 @@ final readonly class GeneratedClassmap
      */
     public function read(string $projectRoot, string $vendorDirectory, ?InstallInputs $inputs = null): array
     {
+        $inputs?->reserve(\strlen($vendorDirectory));
         $vendorDirectory = rtrim($vendorDirectory, '/');
 
+        $inputs?->reserve(\strlen($vendorDirectory) + \strlen('/composer/autoload_classmap.php'));
         $statements = $this->statements($vendorDirectory . '/composer/autoload_classmap.php', $inputs);
 
         if ($statements === null) {
@@ -55,6 +57,7 @@ final readonly class GeneratedClassmap
 
         // Entries are `$vendorDir . '/…'` concatenations rather than plain
         // strings, so the two variables the file defines are substituted here.
+        $inputs?->reserve(\strlen($projectRoot));
         $entries = new ClassmapEntries($this->path, [
             'vendorDir' => $vendorDirectory,
             'baseDir' => rtrim($projectRoot, '/'),

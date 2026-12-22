@@ -19,15 +19,19 @@ use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallSessionInterface;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Composer\ComposerAutoloadMap;
+use Qualimetrix\Infrastructure\Composer\ComposerClassPathLookup;
 use Qualimetrix\Infrastructure\Composer\ComposerManifestReader;
 use Qualimetrix\Infrastructure\Composer\Declaration\DeclaredSupertypeReader;
 use Qualimetrix\Infrastructure\Composer\Declaration\InstalledExternalClassSpelling;
 use Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationObservationUnavailable;
+use Qualimetrix\Infrastructure\Composer\LocatedComposerRoots;
 use Qualimetrix\Infrastructure\Composer\Observation\InstallBudget;
 use Qualimetrix\Infrastructure\Composer\Observation\InstallFile;
 use Qualimetrix\Infrastructure\Composer\Observation\InstallInputs;
 use Qualimetrix\Infrastructure\Composer\Observation\InstallObservation;
 use Qualimetrix\Infrastructure\Composer\Observation\InstallProof;
+use Qualimetrix\Infrastructure\Composer\Observation\MetadataPresence;
+use Qualimetrix\Infrastructure\Composer\Psr4Directories;
 use RuntimeException;
 use stdClass;
 use Symfony\Component\Filesystem\Filesystem;
@@ -58,6 +62,90 @@ final class InstallObservationTest extends TestCase
     protected function tearDown(): void
     {
         (new Filesystem())->remove($this->root);
+    }
+
+    #[Test]
+    public function itChargesEachMatchingPrefixAndEachInheritedMiss(): void
+    {
+        $lookup = new ComposerClassPathLookup();
+        $map = new Psr4Directories();
+        $prefixes = [str_repeat('L', 512) . '\\', ''];
+        $name = $prefixes[0] . str_repeat('Z', 65536) . '\\Leaf';
+        $map->add([$prefixes[0] => '.', '' => '.', 'Other\\' => '.'], '', $lookup, null);
+        self::assertNull($map->place($name, $lookup, null));
+        $cold = clone $lookup;
+        $bytes = 0;
+        foreach ($prefixes as $prefix) {
+            $suffix = \strlen($name) - \strlen($prefix);
+            $path = 2 + $suffix + 4; // "//" followed by the relative PHP file.
+            $bytes += 3 * $suffix + 4 + $path;
+            $bytes += 2 * ($path - 1) + 1 + \PHP_MAXPATHLEN + \strlen('paths') + $path;
+        }
+        $this->assertPlacementBytes(2 * $bytes, static function (InstallInputs $inputs) use ($map, $name, $cold): void {
+            self::assertNull($map->place($name, $cold, $inputs));
+            self::assertNull($map->place($name, $cold, $inputs));
+        });
+    }
+
+    #[Test]
+    public function itChargesRegistrationBeforeTrimmingAndResolvingTheDirectory(): void
+    {
+        $path = '.' . str_repeat('/', 10000);
+        $bytes = 2 * (1 + \strlen($path)) + 2 + \PHP_MAXPATHLEN + \strlen('paths/./') + \strlen('psr4/') + 1;
+        $this->assertPlacementBytes($bytes, static function (InstallInputs $inputs) use ($path): void {
+            (new Psr4Directories())->add(['' => $path], '', new ComposerClassPathLookup(), $inputs);
+            self::assertSame([['', '/']], $inputs->proof->facts()['psr4']);
+        });
+    }
+
+    #[Test]
+    public function itChargesEveryParentStepAndRootTestBeforeReturningAResolvedPath(): void
+    {
+        $lookup = new ComposerClassPathLookup();
+        $lookup->pointAt(['/other', '/']);
+        $path = str_repeat('/..', 100);
+        $bytes = 2 * (\strlen($path) - 1) + 100 * (1 + 1 + 2) + \PHP_MAXPATHLEN
+            + \strlen('paths') + \strlen($path) + 1 + \strlen('/other/') + 2;
+        $this->assertPlacementBytes($bytes, static function (InstallInputs $inputs) use ($lookup, $path): void {
+            self::assertSame('/', $lookup->within($path, $inputs));
+        });
+    }
+
+    #[Test]
+    public function itChargesRepeatedSentinelConstructionEvenWhenAllFilesAreKnown(): void
+    {
+        $root = '/project/';
+        $vendor = '/project/deps/';
+        $paths = ['/project/composer.json', '/project/composer.lock', '/project/deps/composer/installed.json', '/project/deps/composer/autoload_classmap.php'];
+        $names = array_sum(array_map('strlen', $paths));
+        $setup = \strlen('projectrootsvendors') + 4 * \strlen($root) + 2 * \strlen($vendor) + $names;
+        $pass = \strlen($root) + \strlen($vendor) + $names;
+        $this->assertPlacementBytes($setup + 2 * $pass, static function (InstallInputs $inputs) use ($root, $vendor, $paths): void {
+            $proof = $inputs->proof;
+            $proof->bind(new stdClass(), $root, $root, [], new LocatedComposerRoots([], []));
+            $proof->vendor($root, $vendor, $vendor);
+            foreach ($paths as $path) {
+                $proof->observed($path, MetadataPresence::Missing);
+            }
+            self::assertSame([], iterator_to_array($proof->pendingSentinels()));
+            self::assertSame([], iterator_to_array($proof->pendingSentinels()));
+        });
+    }
+
+    /** @param callable(InstallInputs): void $run */
+    private function assertPlacementBytes(int $bytes, callable $run): void
+    {
+        foreach ([$bytes - 1, $bytes] as $limit) {
+            $budget = new InstallBudget(new InstallLimits(10000, $limit, 1));
+            try {
+                $run(new InstallInputs(new InstallProof($budget), true));
+                self::assertSame($bytes, $limit);
+                self::assertTrue($budget->valid);
+            } catch (DeclarationObservationUnavailable) {
+                self::assertSame($bytes - 1, $limit);
+                self::assertTrue($budget->limitExceeded);
+            }
+        }
     }
 
     #[Test]

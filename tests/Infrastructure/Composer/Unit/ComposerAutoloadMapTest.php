@@ -11,6 +11,7 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Infrastructure\Composer\ComposerAutoloadMap;
 use Qualimetrix\Infrastructure\Composer\ComposerClassPathLookup;
 use RuntimeException;
+use Symfony\Component\Process\Process;
 
 #[CoversClass(ComposerAutoloadMap::class)]
 #[CoversClass(ComposerClassPathLookup::class)]
@@ -30,6 +31,68 @@ final class ComposerAutoloadMapTest extends TestCase
     protected function tearDown(): void
     {
         self::removeTree($this->root);
+    }
+
+    #[Test]
+    public function itDeclinesExtraInstallProbesSilentlyWhenAccessIsRestricted(): void
+    {
+        $this->writeManifest(['name' => 'fixture/project']);
+        // A tightened open_basedir cannot be relaxed in the test runner.
+        $script = <<<'PHP'
+            use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
+            use Qualimetrix\Core\Path\AbsolutePath;
+            use Qualimetrix\Infrastructure\Composer\ComposerAutoloadMap;
+            use Qualimetrix\Infrastructure\Composer\ComposerManifestReader;
+            use Qualimetrix\Infrastructure\Composer\Declaration\DeclaredSupertypeReader;
+            use Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationObservationUnavailable;
+            use Qualimetrix\Infrastructure\Composer\Observation\InstallObservation;
+
+            require $argv[1] . '/vendor/autoload.php';
+            $root = realpath($argv[2]);
+            $manifests = new ComposerManifestReader();
+            $map = new ComposerAutoloadMap($manifests);
+            $observer = new InstallObservation($manifests, $map, new DeclaredSupertypeReader($map));
+            $limits = new InstallLimits(100000, 10000000, 10000);
+            $manifests->beginInvocation();
+            $session = $observer->open($limits);
+            $manifests->read(AbsolutePath::fromString($root));
+            $map->pointAt($root, []);
+            $inputs = $map->inputs();
+            $attempts = $session->attempts();
+            if (!$attempts->begin()) {
+                exit(1);
+            }
+            $source = $attempts->referenceSource();
+            if (ini_set('open_basedir', $argv[1] . PATH_SEPARATOR . $root) === false) {
+                exit(2);
+            }
+            set_error_handler(static function (int $level, string $message): never {
+                throw new ErrorException($message);
+            });
+            try {
+                $map->sentinels($inputs);
+                exit(3);
+            } catch (DeclarationObservationUnavailable) {
+            }
+            try {
+                $source->supertypesOf('Missing');
+                exit(4);
+            } catch (DeclarationObservationUnavailable) {
+            }
+            $inputs->missing(dirname($root) . '/missing/composer.json');
+            if ($inputs->proof->complete || $manifests->projectKey($root) !== null) {
+                exit(5);
+            }
+            $session->abort();
+            $manifests->beginInvocation();
+            if ($observer->open($limits) !== null || $map->inputs() !== null) {
+                exit(6);
+            }
+            PHP;
+        $process = new Process([\PHP_BINARY, '-r', $script, \dirname(__DIR__, 4), $this->root]);
+        $process->run();
+        self::assertSame(0, $process->getExitCode(), $process->getErrorOutput() . $process->getOutput());
+        self::assertSame('', $process->getErrorOutput() . $process->getOutput());
     }
 
     #[Test]

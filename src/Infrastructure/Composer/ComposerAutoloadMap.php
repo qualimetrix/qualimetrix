@@ -106,6 +106,9 @@ final class ComposerAutoloadMap implements AnalysedInstallAnchorInterface
 
     public function sentinels(InstallInputs $inputs): void
     {
+        if (!InstallInputs::canObservePaths()) {
+            throw new DeclarationObservationUnavailable();
+        }
         $extra = new InstallInputs($inputs->proof, true);
         $copy = $this->isolated($extra);
         $copy->mappings->observeVendors($copy->manifestReader, $copy->classPathLookup, $extra);

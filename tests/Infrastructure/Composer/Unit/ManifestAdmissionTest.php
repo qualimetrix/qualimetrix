@@ -98,9 +98,9 @@ final class ManifestAdmissionTest extends TestCase
     }
 
     #[Test]
-    #[TestWith([88])]
-    #[TestWith([89])]
-    #[TestWith([90])]
+    #[TestWith([91])]
+    #[TestWith([92])]
+    #[TestWith([93])]
     public function itKeepsTheInheritedManifestIndexSeparateAndReservesTheColdCacheWrite(int $entries): void
     {
         $root = sys_get_temp_dir() . '/qmx_manifest_' . bin2hex(random_bytes(8));
@@ -115,17 +115,17 @@ final class ManifestAdmissionTest extends TestCase
             $budget = self::budget($entries, 1000000);
             $cold = $live->isolated(new InstallInputs(new InstallProof($budget), true));
             self::assertSame($known, $cold->read($parent));
-            // 21 input slots including the path index, 64 decoder slots for {}, four proof slots, then one cache slot.
+            // Two resolutions, one manifest join, 21 input slots, 64 decoder slots, four proof slots and one cache slot.
             try {
                 $cold->read($nested);
-                self::assertSame(90, $entries);
+                self::assertSame(93, $entries);
             } catch (DeclarationObservationUnavailable) {
-                self::assertLessThan(90, $entries);
+                self::assertLessThan(93, $entries);
                 self::assertTrue($budget->limitExceeded);
             }
             $snapshots = new ReflectionProperty($live, 'snapshots');
             self::assertCount(1, $snapshots->getValue($live));
-            self::assertCount($entries === 90 ? 1 : 0, $snapshots->getValue($cold));
+            self::assertCount($entries === 93 ? 1 : 0, $snapshots->getValue($cold));
             file_put_contents($root . '/nested/composer.json', '{"name":"changed"}');
             self::assertSame('changed', $live->read($nested)->name);
         } finally {
@@ -164,7 +164,7 @@ final class ManifestAdmissionTest extends TestCase
         $lookup = new ComposerClassPathLookup();
         $lookup->pointAt([$root]);
         self::assertSame($path, $lookup->within($path));
-        $bytes = 128 * \strlen($path);
+        $bytes = 128 * \strlen($path) + (1 + substr_count($path, '/')) * \PHP_MAXPATHLEN;
         $cold = clone $lookup;
         self::assertSame($path, $cold->within($path, new InstallInputs(new InstallProof(self::budget(10000, $bytes)), true)));
 
@@ -205,9 +205,9 @@ final class ManifestAdmissionTest extends TestCase
             $lookup->pointAt([$root]);
             $vendor = $root . '/vendor';
             self::assertSame($vendor, $lookup->existingPath($vendor));
-            // Warm directory index: 12 + two per segment, nine for missing
-            // installed.json, 20 for the file and four for its two AST items.
-            $budget = self::budget(45 + 2 * substr_count($vendor, '/') + $remaining, 1000000);
+            // Warm index: 12 base, two resolutions, five metadata path operations,
+            // nine for missing installed.json, 20 for the file and four for its AST items.
+            $budget = self::budget(52 + 4 * substr_count($vendor, '/') + $remaining, 1000000);
             $inputs = new InstallInputs(new InstallProof($budget), true);
             $map = new AutoloadMappings(new GeneratedClassmap(), new NullLogger());
             try {
