@@ -665,7 +665,7 @@
       {
         "channel": "health.coupling",
         "magnitudes": [
-          49.5
+          49.4
         ]
       }
     ],
@@ -703,7 +703,7 @@
       {
         "channel": "health.coupling",
         "magnitudes": [
-          49.7
+          49.5
         ]
       }
     ],
@@ -815,14 +815,6 @@
         ]
       }
     ],
-    "ns:Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\Expansion": [
-      {
-        "channel": "health.cohesion",
-        "magnitudes": [
-          47.5
-        ]
-      }
-    ],
     "ns:Qualimetrix\\Analysis\\Policy\\Architecture\\Movement\\Pairing": [
       {
         "channel": "coupling.distance",
@@ -921,7 +913,7 @@
       {
         "channel": "coupling.distance",
         "magnitudes": [
-          0.5430622009569378
+          0.5477855477855478
         ]
       }
     ],
@@ -954,12 +946,6 @@
         "channel": "coupling.cbo",
         "magnitudes": [
           24
-        ]
-      },
-      {
-        "channel": "coupling.instability",
-        "magnitudes": [
-          0.9487179487179487
         ]
       }
     ],

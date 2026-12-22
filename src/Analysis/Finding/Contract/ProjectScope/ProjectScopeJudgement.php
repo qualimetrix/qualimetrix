@@ -6,7 +6,11 @@ namespace Qualimetrix\Analysis\Finding\Contract\ProjectScope;
 
 use LogicException;
 
-/** Measured scope questions derived from one set of withholding doors. */
+/**
+ * Measured scope questions derived from one set of withholding doors.
+ *
+ * @qmx-threshold coupling.cbo 25 -- Live diagnostics, assignment replay and roster validation must consult the same measured verdict. The four outgoing dependencies describe that verdict.
+ */
 final readonly class ProjectScopeJudgement
 {
     /**

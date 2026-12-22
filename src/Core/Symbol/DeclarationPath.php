@@ -16,7 +16,7 @@ use Qualimetrix\Core\SourceText\SourceBytes;
  * leaves its identity alone. There is no default: dropping the argument during
  * a migration must not silently mean "the first one".
  *
- * @qmx-threshold coupling.cbo 23 -- This public fact or option contract combines its declaration vocabulary with bounded implementation dependencies; its incoming readers do not independently justify a popularity exception.
+ * @qmx-threshold coupling.cbo 24 -- Physical site reconciliation also needs the file, logical path and ordinal together. Keep the next dependency on this shared identity visible.
  */
 final readonly class DeclarationPath
 {
