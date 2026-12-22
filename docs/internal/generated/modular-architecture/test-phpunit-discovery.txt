@@ -12639,6 +12639,7 @@ Available tests:
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itAbandonsOnceEvenWhenTheExceptionRetainsTheOwnerBeyondFinally
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itAllowsOnlyOneExclusiveCreatorAndDeniesAnInheritedReservation
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itCanDiscardAfterCancellationWithoutRetryingTheLink
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itChecksBothLinkedNamesAfterEnumerationBeforeRemovingTheStage
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itClosesOnOpeningAndCleanupFaultsWithoutRetryOrDelayedRemoval
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itHoldsOnePrivateInodeAndRemovesOnlyTheSourceAfterCommit
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itNeverUnlinksImplicitlyAndNeverOverwritesAnAppearingDestination

@@ -81,26 +81,34 @@ final readonly class SiblingCreation
     {
         $this->assertPrivateParent();
         $path = $this->path->value();
+        $names = $linked === null ? [$path] : [$linked, $path];
+        // Finish directory reads before sampling either inode. Check the removal target last.
+        self::assertListed($names);
+        $this->assertPrivateParent();
         [$opened, $warning] = NativeCall::attempt(static fn() => fstat($handle));
         if ($warning !== null || $opened === false || $opened['ino'] === 0) {
             throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $path, 'cannot inspect reserved descriptor');
         }
-        $names = $linked === null ? [$path] : [$path, $linked];
         $expected = [$this->parent->device, $opened['ino'], 0100600, $this->uid, \count($names), $size ?? $opened['size']];
         self::assertFile($opened, $expected, $path);
         foreach ($names as $name) {
-            // A case-only rename can leave lstat and realpath unchanged.
-            if (SiblingIdentity::listed($name) !== [true, null]) {
-                throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $name, 'reserved spelling changed');
-            }
             self::assertFile(self::inspect($name), $expected, $name);
         }
-        $this->assertPrivateParent();
         if ($this->pid !== getmypid()) {
             throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $path, 'reserved owner changed');
         }
 
         return FileIdentity::fromStat($opened);
+    }
+
+    /** @param list<string> $names */
+    private static function assertListed(array $names): void
+    {
+        foreach ($names as $name) {
+            if (SiblingIdentity::listed($name) !== [true, null]) {
+                throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $name, 'reserved spelling changed');
+            }
+        }
     }
 
     /**

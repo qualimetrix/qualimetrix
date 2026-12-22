@@ -293,6 +293,61 @@ final class ReservedStageTest extends TestCase
     }
 
     #[Test]
+    public function itChecksBothLinkedNamesAfterEnumerationBeforeRemovingTheStage(): void
+    {
+        $script = <<<'PHP'
+namespace Qualimetrix\Core\FileTarget {
+    function closedir($handle) {
+        \closedir($handle);
+        if (isset($GLOBALS['replace']) && ++$GLOBALS['scans'] === 2) {
+            $GLOBALS['replace']();
+        }
+    }
+}
+namespace {
+    use Qualimetrix\Core\FileTarget\FileIdentity;
+    use Qualimetrix\Core\FileTarget\FileTargetFailure;
+    use Qualimetrix\Core\FileTarget\Publication\StagedReplacement;
+    use Qualimetrix\Core\FileTarget\Resolution\TargetPath;
+    use Qualimetrix\Core\Path\AbsolutePath;
+    require $argv[1];
+    $base = $argv[2];
+    $source = "$base/$argv[3]";
+    $target = "$base/record";
+    foreach ([$source, $target] as $path) {
+        $stage = StagedReplacement::createReserved(AbsolutePath::fromString($base), FileIdentity::fromStat(stat($base)), $argv[3]);
+        $stage->seal(['sealed']);
+        $inode = $stage->identity()->inode;
+        $stage->publishNew(TargetPath::resolve($target), static function () {});
+        $scans = 0;
+        $replace = static function () use ($path, $base) {
+            rename($path, "$base/moved");
+            file_put_contents($path, 'decoy!');
+            chmod($path, 0600);
+        };
+        try {
+            $stage->discard();
+            throw new \LogicException('Unverified removal');
+        } catch (FileTargetFailure) {
+            clearstatcache(true);
+            if ($scans !== 2 || file_get_contents($path) !== 'decoy!' || fileinode("$base/moved") !== $inode
+                || fileinode($path === $source ? $target : $source) !== $inode) {
+                throw new \LogicException('Lost a file or missed the substitution');
+            }
+        } finally {
+            unset($replace);
+        }
+        unlink($source);
+        unlink($target);
+        unlink("$base/moved");
+    }
+    echo 'preserved';
+}
+PHP;
+        self::assertSame('preserved', $this->runChild($script));
+    }
+
+    #[Test]
     public function itPreservesTheReservationIfTheParentChangesDuringEnumeration(): void
     {
         $script = <<<'PHP'
