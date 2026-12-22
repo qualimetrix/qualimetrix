@@ -20,12 +20,17 @@ the profiler stops. A retry releases the owned generation before rotating
 the declaration interval. Losing that generation prevents recollection.
 Exceptions through final assembly abort observation without resetting a
 replacement generation.
+Before acquisition the caller still owns any earlier preparation and must
+release it after its last use. A failed discovery cannot retire it.
 
 The internal `LayerPolicyPreparationInterface` absorbs the former
 `UnmatchedTypeWarningInterface`. All consumers required both on the same
 instance. As a timing clarification to ADR 0103, the publication decision
 and warning query precede execution. Only logging follows it. Run compares
 the decision with the observed query even when the warning is null.
+The private execution helper returns a pair. Its `RuleExecutionResult` type
+is checked by PHPStan through the tuple annotation; the native import
+inventory now sees that type at `PreparedRun` rather than the helper.
 
 Run closes the schedule with the immediate execution result before logging
 and rechecks ownership after selection reconciliation. A prepared nonempty

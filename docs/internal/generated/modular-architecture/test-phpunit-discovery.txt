@@ -11647,6 +11647,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itReleasesOnlyTheOwnedBindingEvenAcrossProfilerFailureAndRetry#4
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itReleasesOnlyTheOwnedBindingEvenAcrossProfilerFailureAndRetry#5
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itReleasesOnlyTheOwnedBindingEvenAcrossProfilerFailureAndRetry#6
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itReleasesOnlyTheOwnedBindingEvenAcrossProfilerFailureAndRetry#7
+ - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itReleasesOnlyTheOwnedBindingEvenAcrossProfilerFailureAndRetry#8
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itRequiresOriginalDiscoveryNamesAndOneResultPerAttempt
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itStopsBeforeRecollectionWhenTheDeclarationIntervalWasReplaced
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itWithholdsInconsistentEvidenceWithoutLosingCoverage
@@ -12333,8 +12335,13 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyForEachHeadProducerAlone#4
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesArchitecturePolicyWhenLayerViolationRuleIsEnabled
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itPreparesTheArchitectureProducerWhenOnlyADiagnosticChannelIsSelected
+ - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itRequiresConfigurationIdentityAndQueryAgreementEvenWhenDisabled#0
+ - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itRequiresConfigurationIdentityAndQueryAgreementEvenWhenDisabled#1
+ - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itRequiresConfigurationIdentityAndQueryAgreementEvenWhenDisabled#2
+ - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itRequiresConfigurationIdentityAndQueryAgreementEvenWhenDisabled#3
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itResetsArchitecturePreparationWithoutDoingWorkWhenEveryLayerPolicyProducerIsDisabled
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itResetsCircularDependencyPreparationWithoutDoingWorkWhenRuleIsDisabled
+ - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itRestrictsTheClassWalkToThePhysicalDeclarationCount
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itSkipsArchitecturePreparationWhenAllLayerProducersAreSwitchedOffByTheirOptions#0
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itSkipsArchitecturePreparationWhenAllLayerProducersAreSwitchedOffByTheirOptions#1
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itSkipsCircularDependencyDetectionWhenRuleDisabled

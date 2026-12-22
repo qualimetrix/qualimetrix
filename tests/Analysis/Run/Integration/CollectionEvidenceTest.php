@@ -14,6 +14,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuild;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ObservedGraphBuilderInterface;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface;
+use Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
@@ -27,6 +28,7 @@ use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisFailureKind;
 use Qualimetrix\Analysis\Run\Contract\Discovery\DiscoveredProjectFiles;
 use Qualimetrix\Analysis\Run\Discovery\ScopeFacts;
 use Qualimetrix\Analysis\Run\Discovery\Selection\CandidateSelection;
+use Qualimetrix\Analysis\Run\ExcludeBinding\UnmatchedExcludeAudit;
 use Qualimetrix\Analysis\Run\Observation\ObservedPreparation;
 use Qualimetrix\Analysis\Run\Preparation\CollectionAttempts;
 use Qualimetrix\Analysis\Run\Preparation\CollectionEvidence;
@@ -63,6 +65,7 @@ final class CollectionEvidenceTest extends TestCase
     private RecordingLogger $logger;
     /** @var Closure(string): void|null */
     private ?Closure $onStop = null;
+    private ?LogicException $assemblyFailure = null;
 
     protected function setUp(): void
     {
@@ -73,6 +76,8 @@ final class CollectionEvidenceTest extends TestCase
         $graphs = $this->graphs = new AttemptGraphProbe();
         $logger = $this->logger = new RecordingLogger();
         $profiler = self::createStub(ProfilerInterface::class);
+        $exclude = self::createStub(RuleOptionsInterface::class);
+        $exclude->method('isEnabled')->willReturnCallback(fn(): bool => $this->assemblyFailure === null ? false : throw $this->assemblyFailure);
         $profiler->method('stop')->willReturnCallback(function (string $phase): void {
             if ($this->onStop !== null) {
                 ($this->onStop)($phase);
@@ -81,7 +86,8 @@ final class CollectionEvidenceTest extends TestCase
         $this->fixture = PreparedAnalysis::start($root, [$root], [
             'only_rules' => ['duplication.clone', 'architecture.layer-violation'],
             'architecture' => ['layers' => [['name' => 'all', 'patterns' => ['**']]]],
-        ], static function (ContainerBuilder $container) use ($probe, $logger, $graphs, $profiler): void {
+        ], static function (ContainerBuilder $container) use ($probe, $logger, $graphs, $profiler, $exclude): void {
+            $container->getDefinition(RunPreparation::class)->setArgument(1, new UnmatchedExcludeAudit($exclude));
             $container->getAlias(CollectionOrchestratorInterface::class)->setPublic(true);
             $container->getDefinition(RunPreparation::class)->setArgument(8, $graphs);
             $container->getDefinition(RunPreparation::class)->setArgument(9, $profiler);
@@ -112,6 +118,8 @@ final class CollectionEvidenceTest extends TestCase
     #[TestWith(['rules', false])]
     #[TestWith(['analysis', false])]
     #[TestWith(['analysis', true])]
+    #[TestWith(['assembly', false])]
+    #[TestWith(['assembly', true])]
     #[TestWith(['retry', true])]
     #[TestWith(['replace', true])]
     public function itReleasesOnlyTheOwnedBindingEvenAcrossProfilerFailureAndRetry(string $phase, bool $replace): void
@@ -129,10 +137,10 @@ final class CollectionEvidenceTest extends TestCase
         $foreign = null;
         $at = match ($phase) {
             'retry' => 'architecture-prepare',
-            'replace' => 'analysis',
+            'replace', 'assembly' => 'analysis',
             default => $phase,
         };
-        $this->onStop = static function (string $name) use ($at, $replace, $policy, &$foreign, $phase, $failure): void {
+        $this->onStop = function (string $name) use ($at, $replace, $policy, &$foreign, $phase, $failure): void {
             if ($name !== $at) {
                 return;
             }
@@ -140,7 +148,9 @@ final class CollectionEvidenceTest extends TestCase
             if ($replace) {
                 $foreign = $policy->reset();
             }
-            if ($phase !== 'retry' && $phase !== 'replace') {
+            if ($phase === 'assembly') {
+                $this->assemblyFailure = $failure;
+            } elseif ($phase !== 'retry' && $phase !== 'replace') {
                 throw $failure;
             }
         };
@@ -189,6 +199,7 @@ final class CollectionEvidenceTest extends TestCase
             self::assertNull($facts);
         } else {
             self::assertNotNull($facts);
+            self::assertNull($observation->confirm($facts));
             self::assertNotNull($facts['paths']);
             self::assertSame($expected, array_map(static fn(SymbolPath $path): string => $path->toString(), $facts['paths']));
         }

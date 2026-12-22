@@ -22,12 +22,16 @@ use Qualimetrix\Analysis\Evidence\Duplication\CodeDuplicationRule;
 use Qualimetrix\Analysis\Evidence\Measurement\Repository\InMemoryMetricRepository;
 use Qualimetrix\Analysis\Finding\Contract\Channel\LevelActivity;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
+use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
+use Qualimetrix\Analysis\Finding\Contract\Rule\RuleExecutionIdentity;
 use Qualimetrix\Analysis\Finding\Contract\RuleExclusionStats;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionResult;
 use Qualimetrix\Analysis\Finding\Contract\RuleMetadata;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\RuleOptionsRegistry;
+use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
+use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureFactoryResult;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleOptions;
@@ -45,24 +49,73 @@ use Qualimetrix\Analysis\Policy\Architecture\Movement\NewDeclarationOptions;
 use Qualimetrix\Analysis\Policy\Architecture\Movement\NewDeclarationRule;
 use Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassOptions;
 use Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassRule;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewSet;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveSweepScope;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\InlineDirectivePolicyInterface;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\ThresholdDirectiveAuditInput;
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\ThresholdDirectiveAuditInterface;
 use Qualimetrix\Analysis\Run\Contract\FileSetInspectionParticipantInterface;
+use Qualimetrix\Analysis\Run\Contract\Observation\DeclarationAttemptsInterface;
 use Qualimetrix\Analysis\Run\FileSetInspection\FileSetInspectionComposite;
 use Qualimetrix\Analysis\Run\FileSetInspection\RuleSelectorProducerGate;
 use Qualimetrix\Analysis\Run\InlineDirectiveRun;
+use Qualimetrix\Analysis\Run\Observation\ObservedPreparation;
 use Qualimetrix\Analysis\Run\RuleProducerPreparation;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Profiler\Contract\ProfilerInterface;
 use Qualimetrix\Infrastructure\Rule\ChannelUniverse;
 use Qualimetrix\Tests\Analysis\Finding\Support\ResolvedOptionsFixture;
+use stdClass;
 
 #[CoversClass(RuleProducerPreparation::class)]
 #[CoversClass(InlineDirectiveRun::class)]
 final class RuleProducerPreparationTest extends TestCase
 {
+    #[Test]
+    #[TestWith([false, true, false])]
+    #[TestWith([true, false, false])]
+    #[TestWith([true, true, true])]
+    #[TestWith([true, true, false])]
+    public function itRequiresConfigurationIdentityAndQueryAgreementEvenWhenDisabled(bool $configured, bool $identified, bool $query): void
+    {
+        $policy = new ArchitecturePolicy();
+        if ($configured) {
+            $policy->replace(new ArchitectureFactoryResult(new ViewSet([])));
+        }
+        $controller = self::createStub(DeclarationAttemptsInterface::class);
+        $controller->method('begin')->willReturn(true);
+        $observation = new ObservedPreparation($controller, 10);
+        self::assertTrue($observation->begin());
+        $binding = $policy->reset();
+        $observation->disabledPolicy($policy, $binding);
+        $scope = new ProjectScopeJudgement();
+        $observation->startSchedule($scope);
+        if ($query) {
+            $observation->expectQuery();
+        }
+        $facts = $observation->finish($scope, $identified ? new RuleExecutionIdentity() : null);
+        self::assertSame($configured && $identified && !$query
+            ? ['binding' => $binding, 'prepared' => false, 'queried' => false, 'paths' => null]
+            : null, $facts);
+    }
+
+    #[Test]
+    public function itRestrictsTheClassWalkToThePhysicalDeclarationCount(): void
+    {
+        $policy = $this->createMock(LayerPolicyPreparationInterface::class);
+        $policy->method('isConfigured')->willReturn(true);
+        $policy->method('isCurrentBinding')->willReturn(true);
+        $scope = new ProjectScopeJudgement();
+        $binding = new stdClass();
+        $policy->expects(self::once())->method('startAssignmentSchedule')->with($binding, $scope, 2)->willReturn(true);
+        $controller = self::createStub(DeclarationAttemptsInterface::class);
+        $controller->method('begin')->willReturn(true);
+        $observation = new ObservedPreparation($controller, 10);
+        self::assertTrue($observation->begin());
+        $observation->acceptedPolicy($policy, $binding, 2);
+        $observation->startSchedule($scope);
+    }
+
     #[Test]
     public function itSkipsCircularDependencyDetectionWhenRuleDisabled(): void
     {
