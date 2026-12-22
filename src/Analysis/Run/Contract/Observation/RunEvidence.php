@@ -24,4 +24,9 @@ final readonly class RunEvidence
         public LayerPolicyPreparationInterface $policy,
         public array $assignment,
     ) {}
+
+    public function isCurrent(): bool
+    {
+        return $this->policy->isCurrentBinding($this->assignment['binding']);
+    }
 }

@@ -17,10 +17,31 @@ final class InstallBudget
     public private(set) bool $valid = true;
     public private(set) bool $limitExceeded = false;
 
-    public function __construct(public readonly InstallLimits $limits)
+    public function __construct(private readonly InstallLimits $limits)
     {
         $this->entries = $limits->maxEntries;
         $this->bytes = $this->input = $this->metadata = $limits->maxBytes;
+    }
+
+    public function maxEntries(): int
+    {
+        return $this->limits->maxEntries;
+    }
+
+    /** Charge repeated temporary representations without forming an overflowing product. */
+    public function requireCopies(int $copies, int $entries, int $bytes): void
+    {
+        if ($copies === 0) {
+            $this->require(0, 0);
+
+            return;
+        }
+        if ($entries > intdiv($this->entries, $copies) || $bytes > intdiv($this->bytes, $copies)) {
+            $this->exhaust();
+
+            throw new DeclarationObservationUnavailable();
+        }
+        $this->require($entries * $copies, $bytes * $copies);
     }
 
     public function reserve(int $entries, int $bytes): bool

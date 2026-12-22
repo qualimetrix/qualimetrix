@@ -18,11 +18,22 @@ final class ComposerClassPathLookup
     /** @var array<string, list<string>> */
     private array $directoryEntries = [];
 
+    /** @var array<string, list<string>> */
+    private array $inherited = [];
+
+    public function __clone(): void
+    {
+        // Keep the live index read-only. Adding a cold key must not copy the whole table.
+        $this->inherited = $this->directoryEntries;
+        $this->directoryEntries = [];
+    }
+
     /** @param list<string> $roots */
     public function pointAt(array $roots): void
     {
         $this->roots = $roots;
         $this->directoryEntries = [];
+        $this->inherited = [];
     }
 
     public function isConfigured(): bool
@@ -57,7 +68,7 @@ final class ComposerClassPathLookup
     {
         $inputs?->reserve(\strlen($path), 1 + substr_count($path, '/'));
         $resolved = $this->resolve($path, $inputs);
-        $inputs?->proof->record('paths', [$path, $resolved]);
+        $inputs?->record('paths', [$path, $resolved]);
 
         return $resolved;
     }
@@ -113,6 +124,10 @@ final class ComposerClassPathLookup
 
             return [];
         }
+        if (isset($this->inherited[$key])) {
+            return $this->inherited[$key];
+        }
+
         return $this->directoryEntries[$key] ??= $this->enumerate($key, $inputs);
     }
 

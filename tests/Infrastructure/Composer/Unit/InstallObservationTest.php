@@ -28,7 +28,9 @@ use Qualimetrix\Infrastructure\Composer\Observation\InstallFile;
 use Qualimetrix\Infrastructure\Composer\Observation\InstallInputs;
 use Qualimetrix\Infrastructure\Composer\Observation\InstallObservation;
 use Qualimetrix\Infrastructure\Composer\Observation\InstallProof;
+use RuntimeException;
 use Symfony\Component\Filesystem\Filesystem;
+use WeakReference;
 
 #[CoversClass(InstallObservation::class)]
 final class InstallObservationTest extends TestCase
@@ -310,11 +312,71 @@ final class InstallObservationTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['vendor'])]
+    #[TestWith(['production'])]
+    #[TestWith(['development'])]
+    public function itRefusesWideNestedManifestsWithoutPublishingIssuesOrWarmingTheReader(string $section): void
+    {
+        $nested = $this->root . '/nested';
+        mkdir($nested . '/custom/composer', 0o700, true);
+        $document = ['config' => ['vendor-dir' => 'custom']];
+        if ($section === 'vendor') {
+            $document['autoload']['files'] = array_fill(0, 5000, false);
+        } else {
+            $paths = array_map(static fn(int $index): string => 'p' . $index, range(1, 5000));
+            $document[$section === 'production' ? 'autoload' : 'autoload-dev']['psr-4'] = ['Nested\\' => $paths];
+        }
+        file_put_contents($nested . '/composer.json', json_encode($document, \JSON_THROW_ON_ERROR));
+        $this->limits = new InstallLimits(100000, 1000000000, 1000000);
+        $session = $this->start([$nested]);
+        if ($section !== 'vendor') {
+            try {
+                $session->reference()->supertypesOf('Nested\Example');
+                self::fail('Cold placement must refuse the nested projection.');
+            } catch (ExternalAnswerUnavailable) {
+                self::assertTrue($session->limitExceeded());
+            }
+        }
+        self::assertNull($session->seal([], 0));
+        self::assertTrue($session->limitExceeded());
+        self::assertSame([], $this->manifests->observedIssues());
+        file_put_contents($nested . '/composer.json', '{"config":{"vendor-dir":"fresh"}}');
+        self::assertSame('fresh', $this->manifests->read(AbsolutePath::fromString($nested))->vendorDirectory);
+        self::assertSame('Lib\ParentType', $this->reader->supertypesOf('Lib\Base')->parent);
+        self::assertTrue($this->start([$nested])->seal([], 0)?->reusable);
+    }
+
+    #[Test]
+    public function itChargesAPreviouslyDecodedMapBeforeItsFirstExtraMerge(): void
+    {
+        $paths = array_map(static fn(int $index): string => 'p' . $index, range(1, 100));
+        file_put_contents($this->root . '/composer.json', json_encode([
+            'autoload' => ['psr-4' => ['Lib\\' => ['lib']]],
+            'autoload-dev' => ['psr-4' => ['Lib\\' => $paths]],
+        ], \JSON_THROW_ON_ERROR));
+        $this->limits = new InstallLimits(256, 10000000, 1);
+        $session = $this->start();
+        $this->expectException(ExternalAnswerUnavailable::class);
+        try {
+            $session->reference()->supertypesOf('Lib\Base');
+        } finally {
+            self::assertTrue($session->limitExceeded());
+            self::assertNull($session->seal([], 0));
+            self::assertSame('Lib\ParentType', $this->reader->supertypesOf('Lib\Base')->parent);
+        }
+    }
+
+    #[Test]
     public function itRefusesOversizeColdSourcesBeforeCallingTheParser(): void
     {
         $parser = $this->createMock(Parser::class);
         $parser->expects(self::once())->method('parse')->willReturnCallback((new ParserFactory())->createForHostVersion()->parse(...));
-        $this->reader = new DeclaredSupertypeReader($this->map, $parser);
+        $created = 0;
+        $this->reader = new DeclaredSupertypeReader($this->map, additionalParserFactory: static function () use (&$created, $parser): Parser {
+            ++$created;
+
+            return $parser;
+        });
         $this->limits = new InstallLimits(100000, 10000000, 64);
         file_put_contents($this->root . '/lib/ParentType.php', str_repeat(' ', 65));
         $session = $this->start();
@@ -326,9 +388,119 @@ final class InstallObservationTest extends TestCase
         try {
             $reference->supertypesOf($base->parent);
         } finally {
+            self::assertSame(1, $created);
             self::assertNull($session->seal([], 0));
             self::assertTrue($session->limitExceeded());
         }
+    }
+
+    #[Test]
+    public function itDoesNotCreateAnAdditionalParserForAnOversizedFirstQuestion(): void
+    {
+        $this->reader = new DeclaredSupertypeReader(
+            $this->map,
+            additionalParserFactory: static fn(): never => self::fail('Oversized bytes reached the parser factory.'),
+        );
+        $this->limits = new InstallLimits(100000, 10000000, 1);
+        $session = $this->start();
+        $this->expectException(ExternalAnswerUnavailable::class);
+        try {
+            $session->reference()->supertypesOf('Lib\Base');
+        } finally {
+            $session->abort();
+            self::assertTrue($session->limitExceeded());
+        }
+    }
+
+    #[Test]
+    #[TestWith(['seal'])]
+    #[TestWith(['abort'])]
+    #[TestWith(['malformed'])]
+    public function itKeepsTheSharedParserTokensAcrossAdditionalReads(string $finish): void
+    {
+        $live = (new ParserFactory())->createForHostVersion();
+        $this->reader = new DeclaredSupertypeReader($this->map, $live);
+        $body = '<?php /*' . str_repeat('onlyCold', 1024) . '*/ namespace Lib; class Extra {';
+        file_put_contents($this->root . '/lib/Extra.php', $body . ($finish === 'malformed' ? '' : '}'));
+        $session = $this->start();
+        self::assertSame('Lib\Base', $this->reader->supertypesOf('Lib\Base')->declaredSpelling);
+        $tokens = $live->getTokens();
+        self::assertNotEmpty($tokens);
+        $answer = $session->reference()->supertypesOf('Lib\Extra');
+        self::assertSame($finish === 'malformed', $answer->unreadable !== null);
+        self::assertSame($tokens, $live->getTokens());
+        if ($finish === 'abort') {
+            $session->abort();
+        } else {
+            self::assertNotNull($session->seal([], 0));
+        }
+        unset($session, $answer);
+        self::assertSame($tokens, $live->getTokens());
+    }
+
+    #[Test]
+    public function itReleasesTheAdditionalParserAfterEachReadBeforeSealing(): void
+    {
+        $parsers = [];
+        $this->reader = new DeclaredSupertypeReader($this->map, additionalParserFactory: static function () use (&$parsers): Parser {
+            $parser = (new ParserFactory())->createForHostVersion();
+            $parsers[] = WeakReference::create($parser);
+
+            return $parser;
+        });
+        file_put_contents($this->root . '/lib/ParentType.php', '<?php namespace Lib; class ParentType {}');
+        $session = $this->start();
+        $source = $session->reference();
+        foreach (['Lib\Base', 'Lib\ParentType'] as $index => $name) {
+            self::assertSame($name, $source->supertypesOf($name)->declaredSpelling);
+            gc_collect_cycles();
+            self::assertCount($index + 1, $parsers);
+            foreach ($parsers as $weak) {
+                self::assertNull($weak->get());
+            }
+        }
+        self::assertNotNull($session->seal([], 0));
+    }
+
+    #[Test]
+    #[TestWith(['throw'])]
+    #[TestWith(['abort'])]
+    #[TestWith(['reenter'])]
+    public function itRevokesFailedAdditionalReadsWithoutReplacingTheLiveParser(string $action): void
+    {
+        $live = (new ParserFactory())->createForHostVersion();
+        $additional = self::createStub(Parser::class);
+        $this->reader = new DeclaredSupertypeReader($this->map, $live, additionalParserFactory: static fn(): Parser => $additional);
+        file_put_contents($this->root . '/lib/Extra.php', '<?php namespace Lib; class Extra {}');
+        $session = $this->start();
+        $this->reader->supertypesOf('Lib\Base');
+        $tokens = $live->getTokens();
+        $source = $session->reference();
+        $additional->method('parse')->willReturnCallback(static function () use ($action, $session, $source): array {
+            if ($action === 'throw') {
+                throw new RuntimeException('Unexpected additional parse failure');
+            }
+            if ($action === 'abort') {
+                $session->abort();
+            } else {
+                $source->isConfigured();
+            }
+
+            return [];
+        });
+        try {
+            $source->supertypesOf('Lib\Extra');
+            self::fail('The failed read must not return an answer.');
+        } catch (ExternalAnswerUnavailable) {
+            self::assertNotSame('throw', $action);
+        } catch (RuntimeException $error) {
+            self::assertSame('throw', $action);
+            self::assertSame('Unexpected additional parse failure', $error->getMessage());
+        }
+        self::assertNull($session->seal([], 0));
+        self::assertFalse($session->limitExceeded());
+        self::assertSame($tokens, $live->getTokens());
+        self::assertSame('Lib\Extra', $this->reader->supertypesOf('Lib\Extra')->declaredSpelling);
     }
 
     #[Test]

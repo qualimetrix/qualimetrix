@@ -44,12 +44,12 @@ final readonly class ConfigurationDocument
         return $this->resolved;
     }
 
-    /** SHA-256 of the resolved analysis inputs, or null for an unsupported node or value. */
-    public function observationFingerprint(): ?string
+    /** SHA-256 of resolved analysis inputs, or null for unsupported data or exhausted limits. */
+    public function observationFingerprint(int $maxEntries, int $maxBytes): ?string
     {
         return ObservationFingerprint::of($this->resolved, [
             ConfigSchema::FORMAT, ConfigSchema::PARALLEL, 'cache', ConfigSchema::FAIL_ON, ConfigSchema::MEMORY_LIMIT,
-        ]);
+        ], $maxEntries, $maxBytes);
     }
 
     /** @return list<ConfigurationDiagnostic> */

@@ -18,6 +18,13 @@ final readonly class InstallInputs
         }
     }
 
+    /** @param array<mixed> $values */
+    public function record(string $kind, array $values): void
+    {
+        $this->proof->record($kind, $values);
+        $this->reserve(0, 0);
+    }
+
     public function uncertain(): void
     {
         $this->proof->complete = false;
@@ -29,7 +36,7 @@ final readonly class InstallInputs
     public function missing(string $path): void
     {
         $this->proof->observed($path);
-        $this->proof->record('missing', [$path]);
+        $this->record('missing', [$path]);
         $parent = \dirname($path);
         while (!is_dir($parent) && $parent !== \dirname($parent)) {
             if (is_link($parent) || file_exists($parent)) {
@@ -51,7 +58,7 @@ final readonly class InstallInputs
         if (!$this->additional && $bytes !== false && !$this->proof->admitMetadata($path, \strlen($bytes))) {
             return $bytes;
         }
-        $this->proof->record('files', [
+        $this->record('files', [
             $path,
             $bytes === false ? null : \strlen($bytes),
             $bytes === false ? null : hash('sha256', $bytes),
@@ -141,7 +148,7 @@ final readonly class InstallInputs
         }
         $digest = InstallFile::digestExactly($path, $before);
         $this->proof->consumed($path, InstallFile::identity($before));
-        $this->proof->record('files', [$path, $before['size'], $digest]);
+        $this->record('files', [$path, $before['size'], $digest]);
         $this->reserve();
     }
 }

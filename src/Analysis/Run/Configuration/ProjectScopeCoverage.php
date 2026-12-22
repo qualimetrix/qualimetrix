@@ -94,7 +94,7 @@ final readonly class ProjectScopeCoverage
             && $budget->row($scope->universe->projectRoot->value())
             && $budget->fields($scope->paths)
             && (new UniverseAdmission($budget))->derivedMap($scope->universe)
-            && $scope->installedConfigurationSources === $scope->judgement()->installedConfigurationSources();
+            && $scope->hasConsistentInstalledSources();
     }
 
     private static function inventory(ProjectScopeMeasurement $scope, ObservationBudget $budget): bool

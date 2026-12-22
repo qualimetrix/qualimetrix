@@ -46,34 +46,16 @@ final class RunTransfer implements RunTransferInterface
         $scope = $this->measured?->projectScope;
         $this->measured = null;
         $this->prepared = null;
-        if ($run === null || $this->owner === null || $scope === null || $scope->judgement() !== $run->context->projectScope) {
+        if ($run === null || $this->owner === null || $scope === null) {
             return null;
         }
         if (!ProjectScopeCoverage::admits($scope, $this->maxEntries, $this->maxBytes)) {
             return null;
         }
 
-        return $this->evidence($run, $this->owner);
-    }
+        $evidence = RosterCapture::forTransfer($run, $this->owner, $this->maxEntries, $this->maxBytes);
 
-    private function evidence(PreparedRun $run, ObservedPreparation $owner): ?RunEvidence
-    {
-        if ($run->observations === null) {
-            return null;
-        }
-        $assignment = $run->observations->assignment;
-        $input = $run->observations->graphInput;
-        $graph = $run->context->dependencyGraph;
-        $policy = $owner->current();
-        if ($input === null || $graph === null || $assignment === null || $policy === null) {
-            return null;
-        }
-        $roster = RosterCapture::capture($run, $this->maxEntries, $this->maxBytes);
-        if ($roster === null || !$policy->isCurrentBinding($assignment['binding'])) {
-            return null;
-        }
-
-        return new RunEvidence($roster, $graph, $input, $policy, $assignment);
+        return $evidence !== null && $scope->judgement() === $evidence->roster->scope ? $evidence : null;
     }
 
     public function close(): void

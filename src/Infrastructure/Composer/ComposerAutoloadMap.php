@@ -115,7 +115,7 @@ final class ComposerAutoloadMap implements AnalysedInstallAnchorInterface
         $inputs?->reserve(\strlen($fqcn));
         $this->mappings->load($this->manifestReader, $this->classPathLookup, $inputs);
         $file = $this->mappings->place($fqcn, $this->classPathLookup, $inputs);
-        $inputs?->proof->record('placements', [$fqcn, $file]);
+        $inputs?->record('placements', [$fqcn, $file]);
 
         return $file;
     }

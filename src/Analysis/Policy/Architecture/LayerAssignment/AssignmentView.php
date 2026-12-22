@@ -7,6 +7,7 @@ namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ExcludeSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
@@ -68,7 +69,7 @@ final readonly class AssignmentView
                 $work->bytes(\strlen($target->target->originalString()));
                 $targets[] = [
                     'target' => $target->target->originalString(),
-                    'relations' => $target->relations === null ? null : array_map(static fn($kind): string => $kind->value, $target->relations),
+                    'relations' => LayerPolicy::relationNames($target),
                     'allowCrossInstance' => $target->allowCrossInstance,
                 ];
             }

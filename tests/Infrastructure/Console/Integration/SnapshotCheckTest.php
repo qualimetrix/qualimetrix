@@ -6,6 +6,7 @@ namespace Qualimetrix\Tests\Infrastructure\Console\Integration;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestSnapshotControlInterface;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
@@ -16,6 +17,8 @@ use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\CaptureRefusal;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
+use Qualimetrix\Infrastructure\Console\Application\Application;
+use Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostics;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\CaptureInvocation;
 use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotAnalysis;
@@ -33,10 +36,12 @@ require_once \dirname(__DIR__, 4) . '/scripts/subprocess/ChildProcess.php';
 final class SnapshotCheckTest extends TestCase
 {
     private const array NAMESPACES = ['subtree:Hidden', 'subtree:Excluded'];
+    private const int CONTROL_BYTES = 100_000;
 
     private string $cwd;
     private string $root;
     private CheckCommand $command;
+    private ConsoleDiagnostics $diagnostics;
     private SnapshotCheckAnalyzer $analyzer;
     private SnapshotAnalysis $snapshot;
     private ManifestSnapshotControlInterface $manifest;
@@ -54,7 +59,8 @@ final class SnapshotCheckTest extends TestCase
             file_put_contents("nested/$name.php", "<?php namespace $name; class Example { function run() { goto end; end: return; } }");
         }
 
-        $container = (new ContainerFactory())->configure();
+        $this->diagnostics = ConsoleDiagnostics::fresh();
+        $container = (new ContainerFactory())->configure($this->diagnostics);
         $container->getDefinition(SnapshotAnalysis::class)->setPublic(true);
         $container->register(SnapshotCheckAnalyzer::class)->setAutowired(true)->setPublic(true);
         $container->getDefinition(CheckCommand::class)->setArgument('$analyzer', new Reference(SnapshotCheckAnalyzer::class));
@@ -118,7 +124,7 @@ final class SnapshotCheckTest extends TestCase
     }
 
     #[Test]
-    public function itFallsBackOnceWhenRepeatableOptionsExhaustObservationBeforeAnalysis(): void
+    public function itPrefersMissingFingerprintToSimultaneousInstallationOverflow(): void
     {
         $ordinary = $this->check();
         self::assertSame($ordinary, $this->check(1024, entries: 1));
@@ -127,6 +133,115 @@ final class SnapshotCheckTest extends TestCase
         self::assertSame($ordinary, $this->check(1024));
         self::assertFalse($this->analyzer->fallback);
         self::assertInstanceOf(AnalysisObservation::class, $this->analyzer->captured());
+    }
+
+    #[Test]
+    public function itFallsBackOnceWhenOnlyTheDocumentExceedsTheAllowance(): void
+    {
+        $this->useIsolatedVendor();
+        $this->assertControlCapture();
+        file_put_contents('qmx.yaml', "suppress_paths:\n" . str_repeat('  - exact: ' . str_repeat('A', 2000) . "\n", 60));
+        $ordinary = $this->check();
+        self::assertSame($ordinary, $this->check(1024, bytes: self::CONTROL_BYTES));
+        self::assertSame(CaptureRefusal::Observation, $this->analyzer->outcome);
+        self::assertTrue($this->analyzer->fallback);
+        self::assertSame($ordinary, $this->check(1024));
+        self::assertInstanceOf(AnalysisObservation::class, $this->analyzer->captured());
+    }
+
+    #[Test]
+    public function itPreservesEarlyInstallationOverflowWithAnAdmittedDocument(): void
+    {
+        $this->useIsolatedVendor();
+        $this->assertControlCapture();
+        file_put_contents('composer.json', str_repeat(' ', self::CONTROL_BYTES + 1) . file_get_contents('composer.json'));
+        $ordinary = $this->check();
+        self::assertSame($ordinary, $this->check(1024, bytes: self::CONTROL_BYTES));
+        self::assertSame(CaptureRefusal::InstallationLimit, $this->analyzer->outcome);
+        self::assertTrue($this->analyzer->fallback);
+    }
+
+    #[Test]
+    public function itFallsBackOnceWhenOnlyCliSpellingsExceedTheAllowance(): void
+    {
+        $this->useIsolatedVendor();
+        $this->assertControlCapture();
+        $options = ['--suppress-path' => array_fill(0, 60, 'exact:' . str_repeat('A', 2000))];
+        $ordinary = $this->check(options: $options);
+        self::assertSame($ordinary, $this->check(1024, bytes: self::CONTROL_BYTES, options: $options));
+        self::assertSame(CaptureRefusal::Observation, $this->analyzer->outcome);
+        self::assertTrue($this->analyzer->fallback);
+        $this->assertControlCapture();
+    }
+
+    private function useIsolatedVendor(): void
+    {
+        // Avoid charging every sibling of the host's temporary directory during vendor lookup.
+        $config = ['vendor-dir' => '/qmx-missing-' . bin2hex(random_bytes(8))];
+        file_put_contents('composer.json', json_encode(['config' => $config, 'autoload' => ['classmap' => ['nested/']]], \JSON_THROW_ON_ERROR));
+        file_put_contents('nested/composer.json', json_encode(['config' => $config], \JSON_THROW_ON_ERROR));
+    }
+
+    private function assertControlCapture(): void
+    {
+        $this->check(1024, bytes: self::CONTROL_BYTES);
+        self::assertFalse($this->analyzer->fallback);
+        self::assertInstanceOf(AnalysisObservation::class, $this->analyzer->captured());
+    }
+
+    /** @param array<string, mixed> $options */
+    #[Test]
+    #[TestWith([['--suppress-path' => ['bad-path'], '--suppress-namespace' => ['bad-name']], 'bad-path'])]
+    #[TestWith([['--suppress-namespace' => ['bad-name']], 'bad-name'])]
+    #[TestWith([['--suppress-path' => [false]], '--suppress-path'])]
+    #[TestWith([['--suppress-namespace' => [false]], '--suppress-namespace'])]
+    #[TestWith([['--report' => false], '--report'])]
+    public function itLeavesTheFirstRefusalAndVerboseDiagnosticsToCheck(array $options, string $first): void
+    {
+        $ordinary = $this->refusal($options, false);
+        self::assertSame(3, $ordinary[0]);
+        self::assertStringContainsString($first, $ordinary[1] . $ordinary[2]);
+        if ($first === 'bad-name') {
+            self::assertStringContainsString('Configuration loaded from:', $ordinary[2]);
+        }
+        self::assertSame($ordinary, $this->refusal($options, true));
+        $this->check(1024);
+        self::assertInstanceOf(AnalysisObservation::class, $this->analyzer->captured());
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     *
+     * @return array{int, string, string}
+     */
+    private function refusal(array $options, bool $observe): array
+    {
+        $input = new ArrayInput([
+            'command' => 'check', 'paths' => ['nested'], '--format' => 'json',
+            '--no-cache' => true, '--workers' => '0', '--only-rule' => ['code-smell.goto'],
+            ...$options,
+        ]);
+        $output = new SplitStreamConsoleOutput(stderrDecorated: false, verbosity: SplitStreamConsoleOutput::VERBOSITY_VERY_VERBOSE);
+        $control = self::createStub(ManifestSnapshotControlInterface::class);
+        $control->method('beginInvocation')->willReturnCallback(function () use ($input, $observe): void {
+            $this->manifest->beginInvocation();
+            if ($observe) {
+                $this->analyzer->invocation = $this->snapshot->open($input, new InstallLimits(100_000, self::CONTROL_BYTES, 1024));
+            }
+        });
+        $application = new Application($this->diagnostics->errorStream, $this->diagnostics->refusalPresenter, static fn() => $control);
+        $application->addCommand($this->command);
+        $this->analyzer->calls = 0;
+        try {
+            $exit = $application->doRun($input, $output);
+            self::assertSame($observe, $this->analyzer->invocation !== null);
+            self::assertSame(0, $this->analyzer->calls);
+
+            return [$exit, $output->standardOutputContent(), $output->errorOutputContent()];
+        } finally {
+            $this->analyzer->invocation?->close();
+            $this->analyzer->invocation = null;
+        }
     }
 
     #[Test]
@@ -140,8 +255,12 @@ final class SnapshotCheckTest extends TestCase
         self::assertTrue($this->analyzer->fallback);
     }
 
-    /** @return array{exit: int, stderr: string, projectScope: array<mixed>, configurationDiagnostics: array<mixed>, violations: array<mixed>} */
-    private function check(?int $fileLimit = null, bool $git = false, int $entries = 100_000, int $bytes = 10_000_000): array
+    /**
+     * @param array<string, list<string>> $options
+     *
+     * @return array{exit: int, stderr: string, stdout: string, violations: array<mixed>}
+     */
+    private function check(?int $fileLimit = null, bool $git = false, int $entries = 100_000, int $bytes = 10_000_000, array $options = []): array
     {
         $input = new ArrayInput([
             'paths' => ['nested'],
@@ -151,6 +270,7 @@ final class SnapshotCheckTest extends TestCase
             '--only-rule' => ['code-smell.goto'],
             '--suppress-namespace' => self::NAMESPACES,
             ...($git ? ['--report' => 'git:staged'] : []),
+            ...$options,
         ]);
         $output = new SplitStreamConsoleOutput(stderrDecorated: false, verbosity: SplitStreamConsoleOutput::VERBOSITY_VERY_VERBOSE);
         $this->manifest->beginInvocation();
@@ -161,6 +281,7 @@ final class SnapshotCheckTest extends TestCase
         }
         $this->analyzer->invocation = $invocation;
         $this->analyzer->outcome = null;
+        $this->analyzer->calls = 0;
         try {
             $exit = $this->command->run($input, $output);
         } finally {
@@ -174,17 +295,26 @@ final class SnapshotCheckTest extends TestCase
         );
         self::assertNotNull($stderr);
         self::assertLessThan(3, $exit, $stderr);
+        self::assertSame(1, $this->analyzer->calls);
         self::assertSame([], $this->manifest->observedIssues());
-        $report = json_decode($output->standardOutputContent(), true, flags: \JSON_THROW_ON_ERROR);
+        $stdout = $output->standardOutputContent();
+        $report = json_decode($stdout, true, flags: \JSON_THROW_ON_ERROR);
         self::assertIsArray($report['projectScope']);
         self::assertIsArray($report['configurationDiagnostics']);
         self::assertIsArray($report['violations']);
+        self::assertIsString($report['meta']['timestamp']);
+        $normalized = preg_replace(
+            ['/("duration":\s*)[0-9.]+/', '/("timestamp":\s*)"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d"/'],
+            ['$1<elapsed>', '$1<timestamp>'],
+            $stdout,
+            1,
+        );
+        self::assertNotNull($normalized);
 
         return [
             'exit' => $exit,
             'stderr' => $stderr,
-            'projectScope' => $report['projectScope'],
-            'configurationDiagnostics' => $report['configurationDiagnostics'],
+            'stdout' => $normalized,
             'violations' => $report['violations'],
         ];
     }
@@ -192,6 +322,7 @@ final class SnapshotCheckTest extends TestCase
 
 final class SnapshotCheckAnalyzer implements AnalysisPipelineInterface
 {
+    public int $calls = 0;
     public ?CaptureInvocation $invocation = null;
     public AnalysisObservation|CaptureRefusal|null $outcome = null;
     public bool $fallback = false;
@@ -209,6 +340,7 @@ final class SnapshotCheckAnalyzer implements AnalysisPipelineInterface
         MetricRequirement $requirement = MetricRequirement::Required,
         ?MovementRequest $movement = null,
     ): AnalysisResult {
+        ++$this->calls;
         $this->withoutVersions = $configuration->sourceVersions === [];
         $this->fallback = false;
         if ($this->invocation !== null) {

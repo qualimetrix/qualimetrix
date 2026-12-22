@@ -7,6 +7,7 @@ namespace Qualimetrix\Infrastructure\Composer;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Qualimetrix\Analysis\ProjectManifest\Contract\ComposerManifestReaderInterface;
+use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestIssueKind;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Composer\Observation\InstallInputs;
 
@@ -64,15 +65,19 @@ final class AutoloadMappings
 
         // Longest prefix first, so a more specific declaration wins over a
         // shorter one that also matches.
-        $this->psr4->prioritize();
+        $this->psr4->prioritize($inputs);
     }
 
     private function readProject(string $root, ComposerManifestReaderInterface $reader, ComposerClassPathLookup $lookup, ?InstallInputs $inputs): void
     {
         $manifest = $reader->read(AbsolutePath::fromString($root));
-        foreach ($manifest->issues as $issue) {
-            if ($issue->kind !== \Qualimetrix\Analysis\ProjectManifest\Contract\ManifestIssueKind::Absent) {
-                $this->logger->warning(\sprintf('Cannot use "%s": %s. Classes rejected by the manifest are treated as external.', $issue->source, $issue->kind->value === 'invalid-json' ? 'invalid JSON — ' . $issue->detail : $issue->detail));
+        if ($inputs?->additional === true) {
+            ManifestAdmission::beforeMerge($inputs->proof->budget, $manifest);
+        } else {
+            foreach ($manifest->issues as $issue) {
+                if ($issue->kind !== ManifestIssueKind::Absent) {
+                    $this->logger->warning(\sprintf('Cannot use "%s": %s. Classes rejected by the manifest are treated as external.', $issue->source, $issue->kind->value === 'invalid-json' ? 'invalid JSON — ' . $issue->detail : $issue->detail));
+                }
             }
         }
         $vendor = $this->vendor($root, $manifest->vendorDirectory, $lookup, $inputs);
@@ -100,6 +105,7 @@ final class AutoloadMappings
         $path = str_starts_with($directory, '/') ? $directory : $root . '/' . $directory;
         $resolved = $lookup->existingPath($path, $inputs);
         $inputs?->proof->vendor($root, $path, $resolved);
+        $inputs?->reserve(0, 0);
 
         return $resolved;
     }
@@ -112,7 +118,8 @@ final class AutoloadMappings
         }
 
         foreach ($this->generatedClassmap->read($root, $vendor, $inputs) as $fqcn => $file) {
-            $inputs?->proof->record('classmap', [$fqcn, $file]);
+            $inputs?->record('classmap', [$fqcn, $file]);
+            $inputs?->reserve(\strlen((string) $fqcn) + \strlen($file));
             $this->classmap[$fqcn] ??= $file;
         }
     }

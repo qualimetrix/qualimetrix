@@ -23,7 +23,8 @@ final readonly class InstalledPackages
         }
         foreach ($packages as $package) {
             if (\is_array($package)) {
-                yield [$package['autoload']['psr-4'] ?? null, $this->directory($base, $package['install-path'] ?? '', $inputs)];
+                $directory = $this->directory($base, $package['install-path'] ?? '', $inputs);
+                yield [$package['autoload']['psr-4'] ?? null, $directory];
             }
         }
     }
@@ -34,7 +35,7 @@ final readonly class InstalledPackages
             if (!\is_string($path)) {
                 throw new DeclarationObservationUnavailable();
             }
-            $inputs->reserve(\strlen($base) + \strlen($path));
+            $inputs->reserve(\strlen($base) + \strlen($path), 3);
         }
 
         return $base . $path;
@@ -79,7 +80,15 @@ final readonly class InstalledPackages
         if (\is_array($decoded)) {
             return $decoded;
         }
+        if ($inputs?->additional !== true) {
+            $this->invalid($file);
+        }
 
+        return [];
+    }
+
+    private function invalid(string $file): void
+    {
         $this->logger->warning(\sprintf(
             'Cannot use "%s": %s. Classes it would place are treated as if the file declared nothing.',
             $file,
@@ -87,7 +96,5 @@ final readonly class InstalledPackages
                 ? 'the top-level value is not a JSON object'
                 : 'invalid JSON — ' . json_last_error_msg(),
         ));
-
-        return [];
     }
 }

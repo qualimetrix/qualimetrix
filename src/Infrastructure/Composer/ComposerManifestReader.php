@@ -20,6 +20,9 @@ final class ComposerManifestReader implements ComposerManifestReaderInterface, M
 {
     /** @var array<string, ComposerManifestFacts> */
     private array $snapshots = [];
+
+    /** @var array<string, ComposerManifestFacts> Read-only inherited snapshots; cold writes use a separate index. */
+    private array $inherited = [];
     public private(set) ?InstallInputs $inputs = null;
     private bool $fresh = false;
 
@@ -31,6 +34,7 @@ final class ComposerManifestReader implements ComposerManifestReaderInterface, M
         $this->inputs = null;
         $this->fresh = true;
         $this->snapshots = [];
+        $this->inherited = [];
     }
 
     public function observe(InstallInputs $inputs): bool
@@ -54,7 +58,7 @@ final class ComposerManifestReader implements ComposerManifestReaderInterface, M
     public function isolated(InstallInputs $inputs): self
     {
         $copy = new self($this->decoder);
-        $copy->snapshots = $this->snapshots;
+        $copy->inherited = $this->snapshots;
         $copy->inputs = $inputs;
 
         return $copy;
@@ -66,11 +70,15 @@ final class ComposerManifestReader implements ComposerManifestReaderInterface, M
         $canonical = realpath($root->value());
         $root = $canonical === false ? $root : AbsolutePath::fromString($canonical);
         $key = $root->value();
-        if (isset($this->snapshots[$key])) {
-            return $this->snapshots[$key];
+        $known = $this->snapshots[$key] ?? $this->inherited[$key] ?? null;
+        if ($known !== null) {
+            return $known;
         }
 
-        return $this->snapshots[$key] = $this->load($root, $key);
+        $facts = $this->load($root, $key);
+        $this->inputs?->reserve(\strlen($key));
+
+        return $this->snapshots[$key] = $facts;
     }
 
     private function load(AbsolutePath $root, string $key): ComposerManifestFacts
@@ -85,13 +93,21 @@ final class ComposerManifestReader implements ComposerManifestReaderInterface, M
 
         $bytes = $this->contents($source);
         if ($bytes === false) {
-            $this->inputs?->proof->record('unreadable', [$source]);
+            $this->inputs?->record('unreadable', [$source]);
 
             return $this->unavailable($root, ManifestReadState::Unreadable, ManifestIssueKind::Unreadable, 'The manifest exists but could not be opened as a file.');
         }
 
+        return $this->decode($root, $key, $bytes);
+    }
+
+    private function decode(AbsolutePath $root, string $key, string $bytes): ComposerManifestFacts
+    {
+        if ($this->inputs?->additional === true) {
+            ManifestAdmission::beforeDecode($this->inputs->proof->budget, $key, $bytes);
+        }
         $facts = $this->decoder->decode($root, $bytes);
-        $this->inputs?->proof->record('manifests', [$key, $facts->state->value, $facts->vendorDirectory]);
+        $this->inputs?->record('manifests', [$key, $facts->state->value, $facts->vendorDirectory]);
 
         return new ComposerManifestFacts(
             $root,
@@ -163,15 +179,15 @@ final class ComposerManifestReader implements ComposerManifestReaderInterface, M
         if (!str_contains($path, '*')) {
             return [];
         }
-        $absolute = str_starts_with($path, '/') ? $path : $root . '/' . $path;
         if ($this->inputs?->additional === true) {
             $this->inputs->uncertain();
         }
+        $absolute = str_starts_with($path, '/') ? $path : $root . '/' . $path;
         $matches = glob($absolute, \GLOB_ONLYDIR);
         if ($this->inputs !== null) {
             // glob() can quietly omit inaccessible directories.
             $this->inputs->proof->complete = false;
-            $this->inputs->proof->record('globs', [$absolute, $matches]);
+            $this->inputs->record('globs', [$absolute, $matches]);
         }
         if ($matches === false) {
             return [];

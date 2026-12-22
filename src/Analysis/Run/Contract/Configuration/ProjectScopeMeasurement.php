@@ -59,6 +59,11 @@ final readonly class ProjectScopeMeasurement
         return $this->judgement ?? throw new LogicException('Project scope has not been measured against discovered files');
     }
 
+    public function hasConsistentInstalledSources(): bool
+    {
+        return $this->installedConfigurationSources === $this->judgement()->installedConfigurationSources();
+    }
+
     public function valueScopeJudgement(): ValueScopeJudgement
     {
         return $this->valueScopeJudgement ?? throw new LogicException('Value scope requires measured project scope');

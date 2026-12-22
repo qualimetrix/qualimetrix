@@ -7,6 +7,7 @@ namespace Qualimetrix\Analysis\Run\Observation\Roster;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\GraphInputEvidence;
 use Qualimetrix\Analysis\Run\Observation\Admission\ObservationBudget;
 use Qualimetrix\Core\Symbol\DeclarationPath;
+use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\SymbolInfo;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Core\Symbol\SymbolType;
@@ -41,7 +42,7 @@ final readonly class DeclarationSites
         $declarations = [];
         foreach ($graph->declarations as $class) {
             $path = $class->declaration;
-            if (!isset($sources[$path->file->value()]) || !self::sameClass($path->logical, $class->logical->symbolPath)) {
+            if (!isset($sources[$path->file->value()]) || !self::sameClass($path->logical, $class->logical)) {
                 return null;
             }
             $key = $this->key($path);
@@ -119,8 +120,12 @@ final readonly class DeclarationSites
             ? $path->toCanonical() : null;
     }
 
-    private static function sameClass(SymbolPath $left, SymbolPath $right): bool
+    private static function sameClass(SymbolPath $left, SymbolPath|LogicalClassPath $right): bool
     {
+        if ($right instanceof LogicalClassPath) {
+            $right = $right->symbolPath;
+        }
+
         return $left->getType() === SymbolType::Class_ && $right->getType() === SymbolType::Class_
             && $left->namespace === $right->namespace && $left->type === $right->type;
     }

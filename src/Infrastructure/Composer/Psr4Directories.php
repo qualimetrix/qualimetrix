@@ -18,28 +18,33 @@ final class Psr4Directories
             return;
         }
         foreach ($section as $prefix => $paths) {
+            if (!\is_string($prefix)) {
+                continue;
+            }
+            $inputs?->reserve(\strlen($prefix));
             foreach ((array) $paths as $path) {
-                if (!\is_string($prefix) || !\is_string($path)) {
-                    continue;
-                }
-                $inputs?->reserve(\strlen($base) + \strlen($path) + 1);
-                $directory = $lookup->existingPath(rtrim($base . '/' . $path, '/'), $inputs);
-                if ($directory !== null) {
-                    $this->append($prefix, $directory, $inputs);
+                if (\is_string($path)) {
+                    $this->candidate($prefix, $base, $path, $lookup, $inputs);
                 }
             }
         }
     }
 
-    private function append(string $prefix, string $directory, ?InstallInputs $inputs): void
+    private function candidate(string $prefix, string $base, string $path, ComposerClassPathLookup $lookup, ?InstallInputs $inputs): void
     {
-        $inputs?->proof->record('psr4', [$prefix, $directory]);
-        $inputs?->reserve();
+        $inputs?->reserve(\strlen($base) + \strlen($path) + 1);
+        $directory = $lookup->existingPath(rtrim($base . '/' . $path, '/'), $inputs);
+        if ($directory === null) {
+            return;
+        }
+        $inputs?->record('psr4', [$prefix, $directory]);
+        $inputs?->reserve(\strlen($prefix) + \strlen($directory), 2);
         $this->psr4[$prefix][] = $directory;
     }
 
-    public function prioritize(): void
+    public function prioritize(?InstallInputs $inputs): void
     {
+        $inputs?->reserve(0, \count($this->psr4));
         krsort($this->psr4);
     }
 

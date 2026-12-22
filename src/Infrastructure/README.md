@@ -390,8 +390,9 @@ Factory with runtime configuration awareness.
 after manifest reset and before configuration resolution. Close the invocation
 even on preflight failure. `RunSetup/Observation/ObservedConfiguration` checks the same
 input, reset, configured run and effective namespace suppression. It admits
-CLI spellings in order before retaining or decoding each one. The literal
-namespace flag is computed once. Git reports are excluded. `CaptureInvocation`
+CLI spellings in order before retaining each one. It computes the literal
+namespace flag once after ordinary preflight has accepted the input.
+Git reports are excluded. `CaptureInvocation`
 returns a standalone refusal before analysis or a final result paired with
 an observation or refusal. Only the standalone case allows a caller to run
 ordinary analysis after closing the session. The integration test exercises
@@ -407,6 +408,11 @@ checks stream in 64 KiB chunks. The distinct metadata byte allowance applies
 whether the ordinary reader needed the file or sealing requested it. Only
 additional parser inputs use the per-file parser cap and memory headroom.
 `InstallSession::limitExceeded()` retains the reason across seal and abort.
+`ManifestAdmission` bounds additional projections before the project decoder
+builds accepted mappings and issue lists. It separately charges the combined
+PSR-4 map, including when a root's decoded sections were already cached.
+Additional declaration reads use a separate parser so the shared reader
+does not retain tokens from an observation after the read ends.
 
 The Composer root groups the manifest, root selection and autoload map used
 by both ordinary and isolated placement. Classmap and PSR-4 precedence depend

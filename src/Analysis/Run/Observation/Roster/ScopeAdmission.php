@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Observation\Roster;
 
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ExcludeSelectorVerdict;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionFacts;
@@ -108,11 +109,20 @@ final readonly class ScopeAdmission
     {
         foreach ([$selector->sources, $selector->coveredBySources] as $origins) {
             foreach ($origins as $origin) {
-                for ($current = $origin; $current !== null; $current = $current->importer()) {
-                    if (!$this->budget->row($current->locator(), $current->authoredExpression())) {
-                        return false;
-                    }
+                if (!$this->chain($origin)) {
+                    return false;
                 }
+            }
+        }
+
+        return true;
+    }
+
+    private function chain(ConfigurationOrigin $origin): bool
+    {
+        for ($current = $origin; $current !== null; $current = $current->importer()) {
+            if (!$this->budget->row($current->locator(), $current->authoredExpression())) {
+                return false;
             }
         }
 

@@ -30,7 +30,7 @@ final readonly class RequiredAnswers
                 continue;
             }
             $name = $event->request;
-            if ($event->graph && !$this->matches($event, $questions, $index++)) {
+            if ($event->graph && !$event->answers($questions, $index++)) {
                 return null;
             }
             if ($event->graph || isset($required[$name])) {
@@ -57,11 +57,5 @@ final readonly class RequiredAnswers
         }
 
         return $required;
-    }
-
-    /** @param list<array{string, ?string}> $questions */
-    private function matches(DeclarationRead $event, array $questions, int $index): bool
-    {
-        return ($questions[$index] ?? null) === [$event->request, $event->answer->declaredSpelling];
     }
 }

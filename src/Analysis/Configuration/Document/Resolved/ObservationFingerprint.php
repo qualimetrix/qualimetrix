@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Configuration\Document\Resolved;
 
-use HashContext;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Provenance;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedDocument;
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
-use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedWriteHistoryInterface;
+use UnexpectedValueException;
 
 /** @internal */
 final class ObservationFingerprint
@@ -24,127 +23,163 @@ final class ObservationFingerprint
     /** @var array<int, int> document precedence => first encounter number */
     private array $layers = [];
 
-    private function __construct(private readonly HashContext $hash) {}
+    private function __construct(private readonly FingerprintStream $stream) {}
 
     /** @param list<string> $delivery */
-    public static function of(ResolvedDocument $document, array $delivery): ?string
+    public static function of(ResolvedDocument $document, array $delivery, int $maxEntries, int $maxBytes): ?string
     {
-        $input = new self(hash_init('sha256'));
-        $roots = array_diff_key($document->roots(), array_flip($delivery));
-        if (!$input->nodes($roots)) {
+        $input = new self(new FingerprintStream($maxEntries, $maxBytes));
+        try {
+            $input->nodes($document->roots(), 0, $delivery);
+            $input->precedence();
+        } catch (UnexpectedValueException) {
             return null;
         }
 
-        // Selection compares writers across roots. Keep relative precedence even
-        // when an intervening layer wrote only delivery settings.
-        ksort($input->layers, \SORT_NUMERIC);
-        $input->value(array_values($input->layers));
-
-        return hash_final($input->hash);
+        return $input->stream->finish();
     }
 
-    /** @param array<array-key, ResolvedValueInterface> $nodes */
-    private function nodes(array $nodes): bool
+    /**
+     * @param array<array-key, ResolvedValueInterface> $nodes
+     * @param list<string> $delivery
+     */
+    private function nodes(array $nodes, int $depth, array $delivery = []): void
     {
-        $this->value(\count($nodes));
-        foreach ($nodes as $key => $node) {
-            $this->value($key);
-            if (!$this->node($node)) {
-                return false;
+        if ($depth >= 512) {
+            throw new UnexpectedValueException();
+        }
+        $count = \count($nodes);
+        foreach ($delivery as $root) {
+            if (isset($nodes[$root])) {
+                --$count;
             }
         }
-
-        return true;
+        $this->stream->scalar($count);
+        foreach ($nodes as $key => $node) {
+            if (\in_array($key, $delivery, true)) {
+                continue;
+            }
+            $this->stream->entry();
+            $this->stream->scalar($key);
+            $this->node($node, $depth);
+        }
     }
 
-    private function node(ResolvedValueInterface $node): bool
+    private function node(ResolvedValueInterface $node, int $depth): void
     {
-        if (!isset(self::SHAPES[$node::class])) {
-            return false;
+        $this->stream->shape(self::SHAPES[$node::class] ?? throw new UnexpectedValueException());
+        if ($node instanceof ResolvedOpaque) {
+            $writes = $node->contributions();
+            $this->stream->scalar(\count($writes));
+            foreach ($writes as $write) {
+                $this->writer($write['provenance']);
+            }
+            $this->writes($writes);
+            return;
         }
-        hash_update($this->hash, self::SHAPES[$node::class]);
+
         $writers = $node->contributors();
-        $this->value(\count($writers));
+        $this->stream->scalar(\count($writers));
         foreach ($writers as $writer) {
             $this->writer($writer);
         }
 
-        if ($node instanceof ResolvedWriteHistoryInterface && !$this->writes($node->writes())) {
-            return false;
+        if ($node instanceof ResolvedList) {
+            $history = $node->explicitHistory();
+            if ($history === null) {
+                $this->stream->scalar(1);
+                $this->writer($writers[0]);
+                $this->plain($node, 0);
+            } else {
+                $this->writes($history);
+            }
+            $this->nodes($node->items(), $depth + 1);
+        } elseif ($node instanceof ResolvedScalar) {
+            $this->writes($node->writes());
+            $this->stream->raw($node->value);
+        } elseif ($node instanceof ResolvedMap) {
+            $this->nodes($node->entries(), $depth + 1);
+        } else {
+            $this->stream->scalar(null);
         }
-
-        return $this->contents($node);
     }
 
-    private function contents(ResolvedValueInterface $node): bool
+    /** Stream the implicit list write without projecting any subtree through plain(). */
+    private function plain(ResolvedValueInterface $node, int $depth, int|string|null $key = null): void
     {
-        return match (true) {
-            $node instanceof ResolvedMap => $this->nodes($node->entries()),
-            $node instanceof ResolvedList => $this->nodes($node->items()),
-            $node instanceof ResolvedBareName => $this->value(null),
-            $node instanceof ResolvedOpaque => $this->writes($node->contributions()),
-            $node instanceof ResolvedScalar => $this->value($node->value),
-            default => false,
+        $this->stream->entry();
+        if ($key !== null) {
+            $this->stream->scalar($key);
+        }
+        if ($node instanceof ResolvedOpaque) {
+            $this->stream->beginArray(\count($node->contributions()), $depth);
+            foreach ($node->contributions() as $index => $write) {
+                $this->stream->raw($write['value'], $depth + 1, $index);
+            }
+            return;
+        }
+        if ($node instanceof ResolvedScalar || $node instanceof ResolvedBareName) {
+            $this->stream->scalar($node->plain());
+            return;
+        }
+
+        $children = match (true) {
+            $node instanceof ResolvedMap => $node->entries(),
+            $node instanceof ResolvedList => $node->items(),
+            default => throw new UnexpectedValueException(),
         };
+        $this->stream->beginArray(\count($children), $depth);
+        foreach ($children as $index => $child) {
+            $this->plain($child, $depth + 1, $index);
+        }
     }
 
     /** @param list<array{provenance: Provenance, value: mixed}> $writes */
-    private function writes(array $writes): bool
+    private function writes(array $writes): void
     {
-        $this->value(\count($writes));
+        $this->stream->scalar(\count($writes));
         foreach ($writes as $write) {
             $this->writer($write['provenance']);
-            if (!$this->value($write['value'])) {
-                return false;
-            }
+            $this->stream->raw($write['value']);
         }
-
-        return true;
     }
 
     private function writer(Provenance $writer): void
     {
-        $this->layers[$writer->layerIndex] ??= \count($this->layers);
-        $this->value($this->layers[$writer->layerIndex]);
-        $this->value($writer->path);
-        for ($origin = $writer->origin; $origin !== null; $origin = $origin->importer()) {
-            $this->value([$origin->source()->value, $origin->locator(), $origin->authoredExpression()]);
+        $this->stream->entry();
+        if (!isset($this->layers[$writer->layerIndex])) {
+            $this->stream->entry();
+            $this->layers[$writer->layerIndex] = \count($this->layers);
         }
-        $this->value(null);
-    }
-
-    /** Frame raw bytes and binary64 numbers independently of UTF-8, locale and PHP precision settings. */
-    private function value(mixed $value, int $depth = 0): bool
-    {
-        return match (true) {
-            $value === null => hash_update($this->hash, 'n'),
-            \is_bool($value) => hash_update($this->hash, $value ? 't' : 'f'),
-            \is_int($value) => hash_update($this->hash, 'i' . $value . ';'),
-            \is_float($value) => hash_update($this->hash, 'd' . pack('E', $value)),
-            \is_string($value) => $this->text($value),
-            \is_array($value) => $depth < 512 && $this->collection($value, $depth),
-            default => false,
-        };
-    }
-
-    private function text(string $value): bool
-    {
-        hash_update($this->hash, 's' . \strlen($value) . ':');
-
-        return hash_update($this->hash, $value);
-    }
-
-    /** @param array<array-key, mixed> $values */
-    private function collection(array $values, int $depth): bool
-    {
-        hash_update($this->hash, 'a' . \count($values) . ':');
-        foreach ($values as $key => $value) {
-            $this->value($key);
-            if (!$this->value($value, $depth + 1)) {
-                return false;
+        $this->stream->scalar($this->layers[$writer->layerIndex]);
+        if ($writer->path === null) {
+            $this->stream->scalar(null);
+        } else {
+            $this->stream->beginArray(\count($writer->path));
+            foreach ($writer->path as $index => $part) {
+                $this->stream->raw($part, key: $index);
             }
         }
+        for ($origin = $writer->origin; $origin !== null; $origin = $origin->importer()) {
+            $this->stream->entry();
+            $this->stream->beginArray(3);
+            foreach ([$origin->source()->value, $origin->locator(), $origin->authoredExpression()] as $index => $field) {
+                $this->stream->scalar($index);
+                $this->stream->scalar($field);
+            }
+        }
+        $this->stream->scalar(null);
+    }
 
-        return true;
+    /** Each admitted slot pays for its position in the final precedence sequence. */
+    private function precedence(): void
+    {
+        ksort($this->layers, \SORT_NUMERIC);
+        $this->stream->beginArray(\count($this->layers));
+        $position = 0;
+        foreach ($this->layers as $number) {
+            $this->stream->scalar($position++);
+            $this->stream->scalar($number);
+        }
     }
 }

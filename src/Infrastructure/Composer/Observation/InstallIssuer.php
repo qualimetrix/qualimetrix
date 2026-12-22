@@ -22,7 +22,7 @@ final readonly class InstallIssuer
 
     public function issue(InstallInputs $inputs): DeclarationAttempts
     {
-        return $this->reader->declarationAttempts($inputs->proof->budget->limits->maxEntries, $inputs);
+        return $this->reader->declarationAttempts($inputs->proof->budget->maxEntries(), $inputs);
     }
 
     public function current(InstallInputs $inputs): bool

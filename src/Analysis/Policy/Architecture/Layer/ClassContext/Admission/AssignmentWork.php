@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission;
 
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
+use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
 /** One additional binding, from graph admission through the last explanation. */
@@ -43,8 +44,7 @@ final class AssignmentWork
         $this->reserve(\count($declarations), 5);
         $paths = [];
         foreach ($declarations as $declaration) {
-            $path = $declaration->logical->symbolPath;
-            $this->path($path);
+            $path = $this->admitClass($declaration->logical);
             $paths[$path->toCanonical()] = $path;
         }
         foreach ($graph->getOrdinaryClasses() as $class) {
@@ -59,6 +59,13 @@ final class AssignmentWork
         }
 
         return array_values($paths);
+    }
+
+    private function admitClass(LogicalClassPath $class): SymbolPath
+    {
+        $this->path($class->symbolPath);
+
+        return $class->symbolPath;
     }
 
     public function path(SymbolPath $path): void

@@ -715,7 +715,9 @@ scalar fields and lists, keeping configuration provenance private.
 It retains immutable contexts per exact observed name and `AssignmentView`
 values per view. `observedNames()`, `viewNames()` and `metadata()` preserve
 encounter order. `policy()` includes coverage, refinement, cycle settings and
-ordered allow selectors. `definitions()` exposes concrete criteria, including
+ordered allow selectors. `LayerPolicy::relationNames()` supplies the expanded
+relation names for both descriptors and detached policy, preserving a null
+filter. `definitions()` exposes concrete criteria, including
 null for omitted exposure and an empty list for closed exposure. `context()`
 returns null without views. `assignments()` restarts at the first name and
 visits views in declaration order. `explain(name, view, zeroBasedLayerIndex)`

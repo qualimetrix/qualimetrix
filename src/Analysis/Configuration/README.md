@@ -64,6 +64,7 @@ Configuration/
 │   └── ConfigurationDocument.php
 ├── Document/
 │   ├── Resolved/
+│   │   ├── FingerprintStream.php
 │   │   ├── ObservationFingerprint.php
 │   │   ├── ResolvedBareName.php
 │   │   ├── ResolvedList.php
@@ -142,14 +143,22 @@ facts depend on neither operation.
 
 ## Resolution model
 
-`ConfigurationDocument::observationFingerprint()` returns a SHA-256 digest of
+`ConfigurationDocument::observationFingerprint(int $maxEntries, int $maxBytes)` returns a SHA-256 digest of
 the ordered resolved roots except `format`, `parallel`, `cache`, `fail_on` and
 `memory_limit`. New roots participate by default. It includes node shapes,
 typed values, write histories, opaque contributions, authored paths, source
 and importer names, CLI expressions and relative writer precedence. Line
-numbers and gaps between contributing layers do not participate. Unsupported
-nodes, unsupported values and raw arrays nested beyond 512 levels return
-`null`. Only the digest leaves Configuration. Invocation identity, discovery,
+numbers and gaps between contributing layers do not participate.
+
+`ObservationFingerprint` streams implicit list writes and opaque contributions
+directly. `FingerprintStream` counts each visited node, contributor, write,
+raw value (including array containers and items), path component, origin
+and distinct layer slot. Each slot covers its final precedence position.
+Keys and fixed framing share their enclosing entry. Each string occurrence,
+including keys and origin fields, consumes its byte length before hashing.
+Unsupported data, exhausted limits, resolved nodes deeper than 512 levels
+and raw arrays nested beyond 512 levels return `null` without affecting
+ordinary resolution. Only the digest leaves Configuration. Invocation identity, discovery,
 runtime selection and options outside the document are bound separately.
 
 `ConfigurationPipelineInterface` runs ordered stages over a

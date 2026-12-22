@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Composer\Declaration;
 
+use Closure;
 use PhpParser\Parser;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
 use Qualimetrix\Infrastructure\Composer\Comparison\ComparedInstall;
@@ -31,10 +32,12 @@ final class DeclaredSupertypeReader implements ObservedDeclarationReaderInterfac
 
     private function __clone() {}
 
+    /** @param (Closure(): Parser)|null $additionalParserFactory */
     public function __construct(
         private readonly ComposerAutoloadMap $map,
         ?Parser $parser = null,
         private readonly ?ComparedInstall $comparison = null,
+        private readonly ?Closure $additionalParserFactory = null,
     ) {
         $this->parser = new DeclaredSupertypeParser($parser);
         $this->observation = new DeclarationObservation(new DeclarationOrigin($this, $map, $comparison));
@@ -103,6 +106,9 @@ final class DeclaredSupertypeReader implements ObservedDeclarationReaderInterfac
 
     public function additional(string $fqcn, string $path, string $bytes, InstallBudget $budget): DeclarationRead
     {
-        return new DeclarationRead($fqcn, $this->parser->parse($bytes, $fqcn, $budget), $path, $bytes);
+        // The parser retains its last tokens, including on some failures.
+        $parser = new DeclaredSupertypeParser($this->additionalParserFactory === null ? null : ($this->additionalParserFactory)());
+
+        return new DeclarationRead($fqcn, $parser->parse($bytes, $fqcn, $budget), $path, $bytes);
     }
 }

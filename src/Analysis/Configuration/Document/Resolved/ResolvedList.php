@@ -31,6 +31,12 @@ final readonly class ResolvedList implements ResolvedListInterface, ResolvedWrit
         return $this->history ?? [['provenance' => $this->writers[0], 'value' => $this->plain()]];
     }
 
+    /** @return ?non-empty-list<array{provenance: Provenance, value: list<mixed>}> null for a single implicit write */
+    public function explicitHistory(): ?array
+    {
+        return $this->history;
+    }
+
     /** @return list<ResolvedValueInterface> */
     public function items(): array
     {

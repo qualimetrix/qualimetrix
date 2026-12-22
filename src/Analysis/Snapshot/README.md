@@ -25,14 +25,15 @@ including configuration probes, and complete consumption of answers.
 and `B = maxBytes`, installation evidence (including declaration events),
 the spelling journal, roster, measured scope, graph replay, reference binding
 and closed binding each get at most E charged entries and B charged bytes.
-Six further passes each have E/B: CLI suppressions, fingerprint and path
-exclusions, discovery, collection, and the two scope reconstructions.
+Seven further passes each have E/B: resolved document fingerprinting, CLI
+suppressions, the resulting digest and displayed path exclusions, discovery,
+collection, and the two scope reconstructions.
 The schedule allows E paths. Distinct installation metadata and cumulative
 cold parser input each have B bytes. Only cold parser input also has a
 per-file cap. `InstallationLimit` distinguishes exhausted installation
 allowances from a missing binding or unavailable evidence.
 
-Together those counters allow up to 14E entries and 15B bytes of charged
+Together those counters allow up to 15E entries and 16B bytes of charged
 work for an accepted attempt. They bound the recorded work, not PHP heap
 or ordinary analysis. Retries can repeat attempt-local work. Installation,
 CLI spelling and discovery counters span attempts. Architecture separately

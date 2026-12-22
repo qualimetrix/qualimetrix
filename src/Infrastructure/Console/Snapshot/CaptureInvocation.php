@@ -49,7 +49,7 @@ final class CaptureInvocation
         try {
             $identity = $this->configuration->identity($run);
             if ($identity === null) {
-                return $this->configuration->limitExceeded() ? CaptureRefusal::Observation : CaptureRefusal::Configuration;
+                return $this->configuration->unavailable() ? CaptureRefusal::Observation : CaptureRefusal::Configuration;
             }
 
             return $this->observe($run, $requirement, $identity, $this->configuration);
@@ -99,11 +99,11 @@ final class CaptureInvocation
         }
         $exclusions = [];
         foreach ($run->pathExcludes as $selector) {
-            $definition = $selector->definition;
-            if (!$budget->row($definition->kind->value, ':', $definition->value)) {
+            $display = $budget->display($selector);
+            if ($display === null) {
                 return null;
             }
-            $exclusions[] = $definition->display();
+            $exclusions[] = $display;
         }
 
         return new CaptureScope(

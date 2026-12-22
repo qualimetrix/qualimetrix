@@ -103,7 +103,7 @@ final readonly class GeneratedClassmap
         }
 
         if ($size > self::MAX_BYTES) {
-            $inputs?->proof->record('skipped', [$file, $size]);
+            $inputs?->record('skipped', [$file, $size]);
             $inputs?->uncertain();
             $this->logger->warning(\sprintf(
                 'Skipped "%s": %d bytes exceeds the %d-byte limit a run reads. '
@@ -125,7 +125,10 @@ final readonly class GeneratedClassmap
         try {
             return (new ParserFactory())->createForHostVersion()->parse($source) ?? [];
         } catch (Throwable $error) {
-            if ($inputs?->additional === true && !$error instanceof ParserError) {
+            if ($inputs?->additional === true) {
+                if ($error instanceof ParserError) {
+                    return null;
+                }
                 throw $error;
             }
             $this->logger->warning(\sprintf(

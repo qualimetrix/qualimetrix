@@ -50,4 +50,10 @@ final readonly class DeclarationRead
             && $this->length === $other->length
             && (array) $this->answer === (array) $other->answer;
     }
+
+    /** @param list<array{string, ?string}> $questions */
+    public function answers(array $questions, int $index): bool
+    {
+        return ($questions[$index] ?? null) === [$this->request, $this->answer->declaredSpelling];
+    }
 }

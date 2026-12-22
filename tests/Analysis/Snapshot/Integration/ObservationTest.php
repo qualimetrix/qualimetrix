@@ -155,9 +155,18 @@ final class ObservationTest extends TestCase
     #[Test]
     public function itDistinguishesPreflightExhaustionFromAnUnrelatedGraphBuilder(): void
     {
-        $this->prepare(entries: 1);
+        file_put_contents($this->root . '/composer.json', str_repeat(' ', 1_000_000), \FILE_APPEND);
+        $this->prepare(bytes: 1_000_000);
         $outcome = $this->invocation->analyze($this->fixture->prepared()->runConfiguration, MetricRequirement::Required);
         self::assertSame(CaptureRefusal::InstallationLimit, $outcome);
+    }
+
+    #[Test]
+    public function itDeclinesTheDocumentFirstWhenBothPreflightAllowancesAreExhausted(): void
+    {
+        $this->prepare(entries: 1);
+        $outcome = $this->invocation->analyze($this->fixture->prepared()->runConfiguration, MetricRequirement::Required);
+        self::assertSame(CaptureRefusal::Observation, $outcome);
     }
 
     #[Test]
@@ -335,7 +344,7 @@ final class ObservationTest extends TestCase
         self::assertSame($warnings, $actualWarnings);
     }
 
-    private function prepare(?string $foreign = null, ?LoggerInterface $logger = null, int $entries = 100_000, ?RecordingLogger $workers = null, ?StrategySelectorInterface $selector = null): void
+    private function prepare(?string $foreign = null, ?LoggerInterface $logger = null, int $entries = 100_000, ?RecordingLogger $workers = null, ?StrategySelectorInterface $selector = null, int $bytes = 10_000_000): void
     {
         $this->fixture = PreparedAnalysis::start(
             AbsolutePath::fromString($this->root),
@@ -375,10 +384,10 @@ final class ObservationTest extends TestCase
                     ),
                 };
             },
-            function (ContainerBuilder $container, ArrayInput $input) use ($entries): void {
+            function (ContainerBuilder $container, ArrayInput $input) use ($entries, $bytes): void {
                 $capture = $container->get(SnapshotAnalysis::class);
                 self::assertInstanceOf(SnapshotAnalysis::class, $capture);
-                $invocation = $capture->open($input, new InstallLimits($entries, 10_000_000, 1_000_000));
+                $invocation = $capture->open($input, new InstallLimits($entries, $bytes, 1_000_000));
                 self::assertNotNull($invocation);
                 $this->invocation = $invocation;
             },

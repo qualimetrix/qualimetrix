@@ -28,7 +28,7 @@ final readonly class ObservationAssembler implements ObservationAssemblerInterfa
     ): AnalysisObservation|CaptureRefusal {
         if (!$scope->covers($run->roster)
             || !$install->matches($request->spelling, $run->policy)
-            || !$run->policy->isCurrentBinding($run->assignment['binding'])
+            || !$run->isCurrent()
         ) {
             return $install->limitExceeded() ? CaptureRefusal::InstallationLimit : CaptureRefusal::Binding;
         }
@@ -63,7 +63,7 @@ final readonly class ObservationAssembler implements ObservationAssemblerInterfa
         // Context coverage requires the accepted graph instance on both passes.
         $replay = $this->assignments($run, $request, $schedule, $closed);
         if ($replay === null || !$closed->exhausted() || !$reference->equivalentTo($replay)
-            || !$run->policy->isCurrentBinding($run->assignment['binding'])
+            || !$run->isCurrent()
         ) {
             return CaptureRefusal::Replay;
         }

@@ -16,6 +16,7 @@ use Qualimetrix\Analysis\Snapshot\Contract\Capture\CaptureRefusal;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Console\RunSetup\Observation\ObservedConfiguration;
+use Qualimetrix\Infrastructure\Console\RunSetup\Observation\ObservedOptions;
 use Qualimetrix\Infrastructure\Console\Snapshot\CaptureInvocation;
 use Qualimetrix\Infrastructure\Console\Snapshot\ScopeBudget;
 use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotAnalysis;
@@ -28,6 +29,7 @@ use Symfony\Component\Filesystem\Filesystem;
 #[CoversClass(CaptureInvocation::class)]
 #[CoversClass(ScopeBudget::class)]
 #[CoversClass(ObservedConfiguration::class)]
+#[CoversClass(ObservedOptions::class)]
 final class ScopeBudgetTest extends TestCase
 {
     private string $root;
@@ -91,29 +93,50 @@ final class ScopeBudgetTest extends TestCase
     #[Test]
     public function itStopsReadingCliValuesAtTheFirstUnadmittedEntry(): void
     {
+        $input = self::createStub(InputInterface::class);
+        $input->method('hasOption')->willReturnCallback(static fn(string $name): bool => $name !== 'report');
+        $input->method('getOption')->willReturnMap([
+            ['suppress-path', 42],
+            ['suppress-namespace', ['invalid-selector', false]],
+        ]);
+        // Reading the tail would throw on spelling. Exercise CLI admission independently of the digest.
+        self::assertNull(ObservedOptions::capture($input, 1, 100));
+        self::assertNull(ObservedOptions::capture($input, 3, 2));
+    }
+
+    #[Test]
+    public function itDefersNamespaceRefusalUntilIdentityAndDeclinesInvalidEmbeddedSpellingAtBind(): void
+    {
         $root = AbsolutePath::fromString($this->root);
         $fixture = PreparedAnalysis::start($root, [$root], ['only_rules' => ['architecture.layer-violation']]);
         try {
             $run = $fixture->prepared()->runConfiguration;
             $document = new ConfigurationDocument([], $root);
             $policy = self::createStub(ResolvedArchitecturePolicyInterface::class);
-            $input = self::createStub(InputInterface::class);
-            $input->method('hasOption')->willReturnCallback(static fn(string $name): bool => $name !== 'report');
-            $input->method('getOption')->willReturnMap([
-                ['suppress-path', 42],
-                ['suppress-namespace', ['invalid-selector', false]],
-            ]);
-            // The unadmitted selector would throw on decoding, the tail on spelling.
-            foreach ([[1, 100], [3, 2]] as [$entries, $bytes]) {
-                $configuration = new ObservedConfiguration($input, $entries, $bytes);
+            foreach (['report' => false, 'suppress-path' => [false], 'suppress-namespace' => 'invalid-selector'] as $option => $value) {
+                $input = self::createStub(InputInterface::class);
+                $input->method('hasOption')->willReturnCallback(static fn(string $name): bool => $name === $option);
+                $input->method('getOption')->willReturn($value);
+                $configuration = new ObservedConfiguration($input, 100, 1000);
                 $configuration->reset();
                 $configuration->bind($document, $run, $input, $policy);
-                self::assertTrue($configuration->limitExceeded());
+                self::assertSame($option !== 'suppress-namespace', $configuration->unavailable());
                 self::assertNull($configuration->identity($run));
+                self::assertTrue($configuration->unavailable());
             }
         } finally {
             $fixture->close();
         }
+    }
+
+    #[Test]
+    public function itDeclinesAnEffectiveRunMissingTheLiteralNamespaceFlagBeforeAnalysis(): void
+    {
+        self::assertSame(CaptureRefusal::Configuration, $this->capture(
+            ['--suppress-namespace' => ['exact:Added']],
+            early: true,
+            configuredNamespaces: [],
+        ));
     }
 
     #[Test]
@@ -127,8 +150,11 @@ final class ScopeBudgetTest extends TestCase
         self::assertSame(CaptureRefusal::Observation, $this->capture([$option => array_fill(0, 501, $value)], early: true));
     }
 
-    /** @param array<string, list<string>> $options */
-    private function capture(array $options = [], int $entries = 500, int $bytes = 10000000, bool $early = false): AnalysisObservation|CaptureRefusal
+    /**
+     * @param array<string, list<string>> $options
+     * @param list<array{exact: string}> $configuredNamespaces
+     */
+    private function capture(array $options = [], int $entries = 500, int $bytes = 10000000, bool $early = false, array $configuredNamespaces = [['exact' => 'Removed1']]): AnalysisObservation|CaptureRefusal
     {
         $invocation = null;
         $limits = new InstallLimits($entries, $bytes, 1000000);
@@ -138,7 +164,7 @@ final class ScopeBudgetTest extends TestCase
             [
                 'only_rules' => ['architecture.layer-violation'],
                 'exclude' => [['exact' => 'src/Excluded.php']],
-                'suppress_namespaces' => [['exact' => 'Removed1']],
+                'suppress_namespaces' => $configuredNamespaces,
                 'architecture' => ['layers' => [['name' => 'all', 'patterns' => ['**']]]],
             ],
             static function (ContainerBuilder $container): void {

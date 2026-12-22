@@ -177,7 +177,8 @@ Console/
 │   │   ├── AnalysisPreflight.php
 │   │   └── PreparedAnalysisInput.php
 │   ├── Observation/
-│   │   └── ObservedConfiguration.php
+│   │   ├── ObservedConfiguration.php
+│   │   └── ObservedOptions.php
 │   ├── ProjectSourceConfigurator.php
 │   └── RuntimeConfigurator.php
 ├── RunTarget/
@@ -284,10 +285,17 @@ are fallible and do not roll committed stores back. `CacheRunLifecycle` resets
 cache state and reports discarded entries once across both session and loader
 completion. The committed ComputedMetrics catalog intentionally has no reset.
 
-The optional `SnapshotAnalysis` adapter observes one configured run. It
-preserves repeated CLI suppressions in order and validates the effective
-literal namespace flag. Run owns measured scope admission. Console charges
-the configuration fingerprint and displayed exclusions separately. The
+The optional `SnapshotAnalysis` adapter observes one configured run. At bind,
+`ObservedConfiguration` requests a bounded document fingerprint, then
+`ObservedOptions` uses an independent allowance for repeated CLI suppression
+spellings in order.
+Only ordinary preflight reports invalid input. The first identity check after
+preflight derives the literal namespace flag; subsequent checks reuse that
+flag and compare it with the effective run. A missing digest or exhausted
+CLI allowance yields `Observation` before checking installation limits.
+A different configuration or Git report yields `Configuration`. Run owns
+measured scope admission. `ScopeBudget` charges the digest and each exclusion
+before constructing its display string. The
 [session lifecycle](../README.md#composer-declaration-observations) permits
 ordinary fallback only after a standalone refusal before analysis.
 
