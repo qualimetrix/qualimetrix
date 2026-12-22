@@ -360,6 +360,36 @@ PHP, $change);
     }
 
     #[Test]
+    #[TestWith(['writers'])]
+    #[TestWith(['catalog'])]
+    public function itPreservesTheFirstExplicitCleanupCauseAlongsideSilentFailure(string $throwing): void
+    {
+        $this->probe(<<<'PHP'
+attempt('initialize');
+$owner = pending();
+$owner->enterWriter(0);
+$cause = new RuntimeException('unlock interrupted');
+$seen = [];
+$onUnlock = static function ($role) use ($scenario, $cause, &$seen) {
+    $seen[] = $role;
+    if ($role === $scenario) {
+        throw $cause;
+    }
+    return false;
+};
+try {
+    $owner->release();
+    throw new RuntimeException('missing cleanup failure');
+} catch (RootFailure $failure) {
+    check($seen === ['catalog', 'writers'], 'incomplete cleanup');
+    check($owner->cleanupFailed() && $failure->getPrevious() === $cause, 'lost explicit failure');
+}
+unset($onUnlock);
+attempt('enterExclusive');
+PHP, $throwing);
+    }
+
+    #[Test]
     public function itKeepsTheCallersFailureDuringSilentUnlockFailure(): void
     {
         $this->probe(<<<'PHP'

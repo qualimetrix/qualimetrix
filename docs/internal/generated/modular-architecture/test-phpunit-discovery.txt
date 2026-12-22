@@ -12654,6 +12654,7 @@ Available tests:
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itPreservesAmbiguousObjectsAndRefusesMutation"parent before seal"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itPreservesAmbiguousObjectsAndRefusesMutation"permissions after seal"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itPreservesAmbiguousObjectsAndRefusesMutation"permissions before seal"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itPreservesTheReservationIfTheParentChangesDuringEnumeration
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itRefusesBeforeResolutionCanCreateAnOwnerProbe
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itRequiresExactVacancyAndTheOriginalPhysicalParentBeforeOpening
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\StagedReplacementTest::itCannotReuseASealAfterProducerFailureOrDiscard
@@ -13642,6 +13643,10 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogIntervalTest::itKeepsTheBarrierAfterInvalidReentryAndDeniesASecondAdmission
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogIntervalTest::itPreservesOnlyCleanupAuthorityOnCancellation#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogIntervalTest::itPreservesOnlyCleanupAuthorityOnCancellation#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itClosesTheInitialPairOnInterruption#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itClosesTheInitialPairOnInterruption#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itClosesTheInitialPairOnInterruption#2
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itClosesTheInitialPairOnInterruption#3
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itDefersReentrantInterruptionToTheOwningTransition"assertCleanup: cancel"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itDefersReentrantInterruptionToTheOwningTransition"assertCleanup: release"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itDefersReentrantInterruptionToTheOwningTransition"cleanup: cancel"
@@ -13662,22 +13667,35 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPoisonsOnFailedCatalogUnlockEvenAfterNativeContention"drop: throw"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPoisonsOnFailedCatalogUnlockEvenAfterNativeContention"rejoin: false"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPoisonsOnFailedCatalogUnlockEvenAfterNativeContention"rejoin: throw"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"assertCleanup: binding"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"assertCleanup: frozen"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"assertCleanup: invalid"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"assertCleanup: replaced"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"assertCleanup: writers"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"cleanup: binding"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"cleanup: frozen"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"cleanup: invalid"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"cleanup: replaced"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"cleanup: writers"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"enter: binding"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"enter: frozen"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"enter: invalid"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"enter: replaced"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"enter: writers"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"leave: binding"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"leave: frozen"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"leave: invalid"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"leave: replaced"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"leave: writers"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"rejoin: binding"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"rejoin: frozen"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"rejoin: invalid"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"rejoin: replaced"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itPreservesIntegrityFailureDespiteSimultaneousCancellation"rejoin: writers"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itReportsFailedUnlockEvenWhenCancellationIsLatched#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itReportsFailedUnlockEvenWhenCancellationIsLatched#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itReportsFailedUnlockEvenWhenCancellationIsLatched#2
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itReportsFailedUnlockEvenWhenCancellationIsLatched#3
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itAllowsOneAstDetachBetweenParentScansAfterElection
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itClosesOnlyItsOwnControlStreamsAcrossNestedCalls"exclusive"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itClosesOnlyItsOwnControlStreamsAcrossNestedCalls"writer"
@@ -13719,6 +13737,8 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itPreservesLinkedControlsWhenStageRemovalFails"barrier"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itPreservesLinkedControlsWhenStageRemovalFails"marker"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itPreservesLinkedControlsWhenStageRemovalFails"metadata"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itPreservesTheFirstExplicitCleanupCauseAlongsideSilentFailure#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itPreservesTheFirstExplicitCleanupCauseAlongsideSilentFailure#1
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRechecksDirectoryAuthorityAfterClosingState#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRechecksDirectoryAuthorityAfterClosingState#1
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRechecksDirectoryAuthorityAfterClosingState#2

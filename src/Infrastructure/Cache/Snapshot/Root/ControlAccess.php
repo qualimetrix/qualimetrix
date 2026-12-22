@@ -115,7 +115,7 @@ final class ControlAccess
             $this->lifetime->recordCleanup($failure);
         }
         if ($lock?->cleanupFailed() === true) {
-            $this->lifetime->recordCleanup(new RootFailure(RootRefusal::Unavailable));
+            $this->lifetime->recordCleanup(null);
         }
     }
 

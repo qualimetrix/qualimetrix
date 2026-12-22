@@ -19,6 +19,7 @@ final class RootLifetime
     private ?RootDirectory $created = null;
     private int $nextControl = 0;
     private ?Throwable $cleanup = null;
+    private bool $cleanupFailed = false;
     private readonly int $pid;
 
     public function __construct()
@@ -139,27 +140,31 @@ final class RootLifetime
         $this->working = false;
     }
 
-    public function recordCleanup(Throwable $failure): void
+    public function recordCleanup(?Throwable $failure): void
     {
+        $this->cleanupFailed = true;
         $this->cleanup ??= $failure;
     }
 
     public function cleanupFailed(): bool
     {
-        return $this->cleanup !== null;
+        return $this->cleanupFailed;
     }
 
     public function checkCleanup(): void
     {
-        if ($this->cleanup !== null) {
+        if ($this->cleanupFailed) {
             $this->checkOutcome();
         }
     }
 
     public function checkOutcome(): void
     {
-        $this->checkCancellation();
-        if ($this->cleanup !== null) {
+        // A publication must distinguish lost authority from cancellation eligible for cleanup.
+        if (!$this->deferred) {
+            $this->checkCancellation();
+        }
+        if ($this->cleanupFailed) {
             throw new RootFailure(RootRefusal::Unavailable, $this->cleanup);
         }
     }

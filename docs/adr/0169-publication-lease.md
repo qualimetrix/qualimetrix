@@ -28,6 +28,21 @@ cleanup, unsupported locking or an unknown failure, attempt catalog
 release and deny all further work. Keep writers until explicit release.
 No guarantee of fair scheduling or eventual exclusive acquisition.
 
+## Cohesion
+
+The root contains 13 classes and three enums: directory validation and
+election (3), control verification and locking (3), bootstrap and the
+two ownership lifetimes (5 including `CatalogInterval` and `RootLifetime`),
+state and refusal values (5 including the three enums). Both facades
+use `CatalogInterval` to validate the same physical pair. An adjustment
+to the final marker check must preserve both short and long admissions.
+Moving the interval into a publication-only directory would split that
+change across the boundary. Only `PublicationLease` and `PublicationPhase`
+are specific to long ownership. The lease and interval each measure TCC
+and LCC of 1. Keep them here while they coordinate only root controls.
+Put ledger records, transaction dispositions and payload work outside
+Root; revisit the split before adding another ownership mode.
+
 ## Consequences
 
 The lease authorizes phases only. A future caller must register its own

@@ -38,9 +38,10 @@ final class PublicationLease
             $deadline = $this->lifetime->deadline($seconds);
             $directory = RootDirectory::inspect($this->parent, $this->working);
             $files = ControlSet::acquire($directory, $this->access, $deadline, BarrierMode::Shared);
-            $this->interval = new CatalogInterval($files, $this->access);
             $this->lifetime->guard();
             $this->lifetime->deferCancellation();
+            $this->interval = new CatalogInterval($files, $this->access);
+            $this->lifetime->checkCancellation();
             $this->phase = PublicationPhase::Pair;
             $this->lifetime->end();
         } catch (Throwable $failure) {

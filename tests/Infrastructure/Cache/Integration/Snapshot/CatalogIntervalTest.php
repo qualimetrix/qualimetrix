@@ -101,6 +101,7 @@ final class CatalogIntervalTest extends TestCase
             $a->leaveCatalog();
             $b->enter(0);
             $b->leaveCatalog();
+            $baseline = \count(get_resources('stream'));
             for ($i = 0; $i < 5; ++$i) {
                 foreach ([$a, $b] as $owner) {
                     $owner->assertBarrier();
@@ -109,7 +110,9 @@ final class CatalogIntervalTest extends TestCase
                     $owner->reenterCatalog(0);
                     $owner->assertActive();
                     $this->locks(true, true);
+                    self::assertCount($baseline + 1, get_resources('stream'));
                     $owner->leaveCatalog();
+                    self::assertCount($baseline, get_resources('stream'));
                 }
             }
             $a->release();

@@ -293,6 +293,48 @@ final class ReservedStageTest extends TestCase
     }
 
     #[Test]
+    public function itPreservesTheReservationIfTheParentChangesDuringEnumeration(): void
+    {
+        $script = <<<'PHP'
+namespace Qualimetrix\Core\FileTarget {
+    function closedir($handle) {
+        \closedir($handle);
+        if (isset($GLOBALS['change'])) {
+            $GLOBALS['changed'] = chmod($GLOBALS['change'], 0755);
+            unset($GLOBALS['change']);
+        }
+    }
+}
+namespace {
+    use Qualimetrix\Core\FileTarget\FileIdentity;
+    use Qualimetrix\Core\FileTarget\FileTargetFailure;
+    use Qualimetrix\Core\FileTarget\Publication\StagedReplacement;
+    use Qualimetrix\Core\Path\AbsolutePath;
+    require $argv[1];
+    $dir = AbsolutePath::fromString($argv[2]);
+    $stage = StagedReplacement::createReserved($dir, FileIdentity::fromStat(stat($argv[2])), $argv[3]);
+    foreach ([$stage->identity(...), $stage->discard(...)] as $action) {
+        $changed = false;
+        $change = $argv[2];
+        try {
+            $action();
+            throw new \LogicException('Accepted a non-private parent');
+        } catch (FileTargetFailure $failure) {
+            if (!$changed || !file_exists($argv[2] . '/' . $argv[3])) {
+                throw new \LogicException('Missing change or lost source');
+            }
+        } finally {
+            chmod($argv[2], 0700);
+        }
+    }
+    echo 'preserved';
+}
+PHP;
+        self::assertSame('preserved', $this->runChild($script));
+        self::assertFileExists($this->source);
+    }
+
+    #[Test]
     public function itRefusesBeforeResolutionCanCreateAnOwnerProbe(): void
     {
         $script = <<<'PHP'

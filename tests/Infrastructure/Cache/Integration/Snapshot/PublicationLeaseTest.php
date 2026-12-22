@@ -7,6 +7,7 @@ namespace Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\PublicationLease;
 use Qualimetrix\Subprocess\ChildProcess;
@@ -130,11 +131,71 @@ PHP, $phase, $fault);
     /** @return iterable<string, array{string, string}> */
     public static function integrityLosses(): iterable
     {
-        foreach (['leave', 'rejoin', 'cleanup', 'assertCleanup'] as $phase) {
-            foreach (['frozen', 'invalid', 'replaced', 'writers'] as $fault) {
+        foreach (['enter', 'leave', 'rejoin', 'cleanup', 'assertCleanup'] as $phase) {
+            foreach (['frozen', 'invalid', 'binding', 'replaced', 'writers'] as $fault) {
                 yield "$phase: $fault" => [$phase, $fault];
             }
         }
+    }
+
+    #[Test]
+    #[TestWith(['cancel', 'locked'])]
+    #[TestWith(['release', 'locked'])]
+    #[TestWith(['cancel', 'read'])]
+    #[TestWith(['release', 'read'])]
+    public function itClosesTheInitialPairOnInterruption(string $action, string $cut): void
+    {
+        $this->probe(<<<'PHP'
+[$action, $cut] = explode(':', $fault);
+$inject = static function ($event) use ($lease, $action, $cut) {
+    if ($event === $cut) {
+        $GLOBALS['hit'] = true;
+        $lease->$action();
+    }
+};
+refused(RootRefusal::Cancelled, fn() => $lease->enter(0));
+check(isset($hit) && available($w) && available($m), 'initial cancellation lost');
+denied(fn() => $lease->enter(0));
+denied(fn() => $lease->enterCleanup(0));
+PHP, 'enter', "$action:$cut");
+    }
+
+    #[Test]
+    #[TestWith(['drop', 'false'])]
+    #[TestWith(['drop', 'throw'])]
+    #[TestWith(['release', 'false'])]
+    #[TestWith(['release', 'throw'])]
+    public function itReportsFailedUnlockEvenWhenCancellationIsLatched(string $phase, string $fault): void
+    {
+        $this->probe(<<<'PHP'
+$failUnlock = $fault;
+$inject = static function ($event) use ($lease) {
+    if ($event === 'unlock') {
+        $lease->cancel();
+        $GLOBALS['cancelled'] = true;
+    }
+};
+if ($phase === 'release') {
+    unset($watch);
+    $lease->cancel();
+}
+try {
+    $phase === 'drop' ? $lease->leaveCatalog() : $lease->release();
+    throw new \LogicException('ignored unlock failure');
+} catch (RootFailure $failure) {
+    check(isset($cancelled, $injected) && $lease->cleanupFailed(), 'missed combined failure');
+    check($failure->reason === RootRefusal::Unavailable, 'cancellation hid failed unlock');
+    if ($fault === 'throw') {
+        check($failure->getPrevious()?->getMessage() === 'injected unlock failure', 'lost unlock cause');
+    }
+}
+unset($failUnlock, $inject);
+if ($phase === 'drop') {
+    poisoned();
+} else {
+    check(available($w) && available($m), 'terminal release retained controls');
+}
+PHP, $phase, $fault);
     }
 
     #[Test]
@@ -149,7 +210,12 @@ if ($phase === 'rejoin' || $phase === 'cleanup') {
 }
 $path = "$directory/state";
 $original = file_get_contents($path);
-if ($fault === 'frozen' || $fault === 'invalid') {
+if ($fault === 'binding') {
+    $lines = explode("\n", $original);
+    [$lines[4], $lines[5]] = [$lines[5], $lines[4]];
+    $body = implode("\n", array_slice($lines, 0, 6)) . "\n";
+    check(file_put_contents($path, $body . hash('sha256', $body) . "\n") === strlen($original), 'binding change failed');
+} elseif ($fault === 'frozen' || $fault === 'invalid') {
     $body = str_replace("\nactive\n", "\nfrozen\n", substr($original, 0, -65));
     $bytes = $fault === 'frozen' ? $body . hash('sha256', $body) . "\n" : substr_replace($original, '!', -2, 1);
     check(file_put_contents($path, $bytes) === strlen($original), 'failed to alter marker');
@@ -170,10 +236,11 @@ $inject = static function ($event) use ($cut, $lease, $fault, $path, $directory)
 };
 $reason = match ($fault) {
     'frozen' => RootRefusal::Frozen,
-    'invalid' => RootRefusal::Invalid,
+    'invalid', 'binding' => RootRefusal::Invalid,
     'replaced', 'writers' => RootRefusal::Unsafe,
 };
 $operation = match ($phase) {
+    'enter' => fn() => $lease->enter(0),
     'leave' => fn() => $lease->leaveCatalog(),
     'rejoin' => fn() => $lease->reenterCatalog(0),
     'cleanup' => fn() => $lease->enterCleanup(0),
@@ -183,10 +250,15 @@ refused($reason, $operation);
 unset($inject);
 check(isset($hit) && in_array('read', $events, true), "missed cancellation or validation: $phase");
 check(!in_array($fault, ['replaced', 'writers'], true) || isset($changed), 'missed control replacement');
-check(array_slice($events, -2) === ['unlock', 'closed'], 'lost M close');
+check(array_slice($events, -2) === ($phase === 'enter' ? ['closed', 'unlockW'] : ['unlock', 'closed']), 'lost M close');
 check(!$lease->cleanupFailed(), 'integrity loss reported as close failure');
 check(file_put_contents($path, $original) === strlen($original), 'restore failed');
-poisoned();
+if ($phase === 'enter') {
+    check(available($w) && available($m), 'failed admission retained locks');
+    denied(fn() => $lease->enter(0));
+} else {
+    poisoned();
+}
 PHP, $phase, $fault);
     }
 
@@ -422,7 +494,7 @@ $root->release();
 $lease = PublicationLease::pending($base, $cwd);
 $w = fopen("$directory/writers", 're');
 $m = fopen("$directory/catalog", 're');
-if ($phase !== 'observer') {
+if ($phase !== 'observer' && $phase !== 'enter') {
     $lease->enter(0);
     $watch = true;
 }

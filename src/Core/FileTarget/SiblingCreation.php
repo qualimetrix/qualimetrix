@@ -95,6 +95,7 @@ final readonly class SiblingCreation
             }
             self::assertFile(self::inspect($name), $expected, $name);
         }
+        $this->assertPrivateParent();
         if ($this->pid !== getmypid()) {
             throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $path, 'reserved owner changed');
         }
