@@ -32,7 +32,7 @@ final readonly class RootDirectory
         DirectoryInventory::parent($this->authority->parent->value(), $this->identity, $this->checkIdentity(...));
     }
 
-    private function checkIdentity(): void
+    public function checkIdentity(): void
     {
         $this->authority->verify();
         $path = $this->path->value();
@@ -45,8 +45,11 @@ final readonly class RootDirectory
         }
     }
 
-    /** @param Closure(): void $beforeMkdir */
-    public function create(Closure $beforeMkdir): self
+    /**
+     * @param Closure(): void $beforeMkdir
+     * @param (Closure(): void)|null $onElection
+     */
+    public function create(Closure $beforeMkdir, ?Closure $onElection = null): self
     {
         if ($this->identity !== null) {
             throw new RootFailure(RootRefusal::Busy);
@@ -61,6 +64,9 @@ final readonly class RootDirectory
         if (!$created) {
             clearstatcache(true);
             throw new RootFailure(file_exists($path) || is_link($path) ? RootRefusal::Busy : RootRefusal::Unavailable);
+        }
+        if ($onElection !== null) {
+            $onElection();
         }
         if ($warning !== null) {
             throw new RootFailure(RootRefusal::Unavailable);

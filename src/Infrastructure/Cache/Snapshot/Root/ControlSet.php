@@ -81,6 +81,7 @@ final readonly class ControlSet
         $state = $this->marker?->readState() ?? throw new RootFailure(RootRefusal::Incomplete);
         $access->verify($this->writers, $this->catalog);
         $this->marker->verify();
+        $this->directory->checkIdentity();
         if ($state->directory !== $this->directory->identity?->inode
             || $state->writers !== $this->writers->identity->inode
             || $state->catalog !== $this->catalog->identity->inode) {

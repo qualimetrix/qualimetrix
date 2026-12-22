@@ -24,10 +24,7 @@ final class ControlAccess
     /** @param Closure(): void $verifyStage */
     public function publish(RootDirectory $directory, string $name, string $bytes, Closure $verifyStage): void
     {
-        $this->lifetime->guard();
-        if (!\in_array($name, ['writers', 'catalog', 'state'], true)) {
-            throw new RootFailure(RootRefusal::Unsafe);
-        }
+        $this->lifetime->claimControl($directory, $name);
         $path = $directory->path->value() . '/' . $name;
         $absent = self::literal($path, TargetKind::Absent);
         $this->lifetime->guard();
@@ -89,6 +86,9 @@ final class ControlAccess
             } catch (Throwable $failure) {
                 $this->lifetime->recordCleanup($failure);
             }
+        }
+        if ($this->catalog?->cleanupFailed() === true || $this->writers?->cleanupFailed() === true) {
+            $this->lifetime->recordCleanup(new RootFailure(RootRefusal::Unavailable));
         }
     }
 

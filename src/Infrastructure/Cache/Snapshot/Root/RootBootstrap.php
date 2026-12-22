@@ -14,8 +14,7 @@ final readonly class RootBootstrap
         if ($directory->identity !== null) {
             return $this->existing($directory, $deadline);
         }
-        $created = $directory->create($this->lifetime->guard(...));
-        $this->lifetime->elected();
+        $created = $this->lifetime->create($directory);
         $this->lifetime->guard();
         $pair = $this->createPair($created);
         $this->access->acquire($pair->writers, $pair->catalog, $deadline, BarrierMode::Exclusive);
@@ -37,7 +36,7 @@ final readonly class RootBootstrap
     private function existing(RootDirectory $directory, float $deadline): RootState
     {
         $files = ControlSet::complete($directory);
-        $this->access->acquire($files->writers, $files->catalog, $deadline, BarrierMode::Exclusive);
+        $this->access->acquire($files->writers, $files->catalog, $deadline, BarrierMode::Shared);
 
         return $files->activeState($this->access);
     }

@@ -107,9 +107,15 @@ operations and `release()` in `finally`. `cancel()` records a request;
 it never releases a writer's barrier in the middle of protected work.
 After winning `mkdir`, finish the bounded handoff before reporting
 cooperative cancellation. A thrown interruption can leave partial controls.
-`completed()` reports verification, `cleanupFailed()` reports release errors.
+`completed()` records that the initial verification produced a state.
+It survives cancellation or later loss of ownership and grants no rights.
+`cleanupFailed()` reports observed stage and lock release errors, including
+automatic lock release on acquisition or verification failure.
 Successful explicit release stays silent after cancellation. If release
 fails, a pending cancellation takes precedence over the cleanup error.
+Keep the first work exception when releasing in `finally`: callers must
+catch release failures separately during unwinding. Only render the
+public refusal reason. Nested diagnostics can contain local paths.
 
 Control validation checks physical ownership, mode, link count, device
 and inode, then verifies generation and ordered inode bindings. Paired

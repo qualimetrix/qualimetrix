@@ -730,6 +730,46 @@ PHP);
     }
 
     #[Test]
+    #[DataProvider('allModes')]
+    public function itRemembersSilentCleanupFailuresWithoutChangingRelease(string $method, int $mode): void
+    {
+        $this->probe($method, $mode, <<<'PHP'
+foreach (['none', 'unlock', 'close'] as $fault) {
+    $lock = HeldLock::pending();
+    $unlock = static fn($handle) => $fault !== 'unlock' && flock($handle, LOCK_UN);
+    $close = static fn($handle) => fclose($handle) && $fault !== 'close';
+    $lock->$method($target, 0);
+    check(!$lock->cleanupFailed(), 'premature cleanup failure');
+    $lock->release();
+    $lock->release();
+    check($lock->cleanupFailed() === ($fault !== 'none'), 'wrong cleanup outcome: ' . $fault);
+    independent();
+}
+PHP);
+    }
+
+    #[Test]
+    public function itRemembersCleanupAcrossOrdinaryRetries(): void
+    {
+        $this->probe('acquireFor', \LOCK_EX, <<<'PHP'
+$lock = HeldLock::pending();
+$acquire = static function ($handle, $operation, &$blocked) {
+    if ($GLOBALS['attempts'] === 1) {
+        $blocked = 1;
+        return false;
+    }
+    return flock($handle, $operation, $blocked);
+};
+$close = static fn($handle) => fclose($handle) && $GLOBALS['attempts'] !== 1;
+$lock->acquireFor($target, 1);
+check($attempts === 2 && $lock->cleanupFailed(), 'lost retry cleanup');
+$lock->release();
+check($lock->cleanupFailed(), 'successful release erased cleanup');
+independent();
+PHP);
+    }
+
+    #[Test]
     #[DataProvider('existingModes')]
     public function itClosesOnceOnReentryAndPreservesTheFirstFailure(string $method, int $mode): void
     {
@@ -779,6 +819,7 @@ foreach (['verification', 'recheck', 'explicit', 'destructor'] as $case) {
     }
     if (isset($lock)) {
         terminal($lock);
+        check($lock->cleanupFailed(), 'forgot release exception');
     } else {
         independent();
     }
@@ -819,6 +860,7 @@ foreach ($ordinary ? ['busy'] : ['busy', 'success', 'unlock'] as $case) {
     $interrupted = false;
     $unlock = static function ($handle) use ($case, &$interrupted) {
         if ($case === 'unlock') {
+            check(flock($handle, LOCK_UN), 'unlock failed before signal');
             try {
                 interrupt();
             } catch (Throwable $e) {
@@ -831,6 +873,7 @@ foreach ($ordinary ? ['busy'] : ['busy', 'success', 'unlock'] as $case) {
     if ($case === 'unlock') {
         refusal(fn() => $lock->$method($target, 0), 'IdentityChanged');
         check($interrupted, 'missing cleanup interruption');
+        check($lock->cleanupFailed(), 'missing interrupted cleanup');
         rename($path . '.original', $path);
     } else {
         try {

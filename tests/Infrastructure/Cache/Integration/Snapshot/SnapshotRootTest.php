@@ -109,6 +109,40 @@ final class SnapshotRootTest extends TestCase
         $access = new ControlAccess($lifetime);
         self::refuses(static fn() => $access->publish($directory, 'other', '', static function (): void {}), RootRefusal::Unsafe);
         self::assertFileDoesNotExist($this->directory . '/other');
+        unlink($this->directory . '/writers');
+        self::refuses(static fn() => $access->publish($directory, 'writers', '', static function (): void {}), RootRefusal::Unsafe);
+        self::assertFileDoesNotExist($this->directory . '/writers');
+    }
+
+    #[Test]
+    public function itBindsEachControlClaimToTheElectedOperationAndDirectory(): void
+    {
+        $parent = AbsolutePath::fromString($this->parent);
+        $working = AbsolutePath::fromString($this->cwd);
+        $winner = new RootLifetime();
+        $winner->begin();
+        $created = $winner->create(RootDirectory::inspect($parent, $working));
+        $inspected = RootDirectory::inspect($parent, $working);
+        self::refuses(static fn() => $winner->claimControl($inspected, 'writers'), RootRefusal::Unsafe);
+        self::refuses(static fn() => $winner->claimControl($created, 'state'), RootRefusal::Unsafe);
+        foreach (['writers', 'catalog', 'state'] as $name) {
+            $winner->claimControl($created, $name);
+            self::refuses(static fn() => $winner->claimControl($created, $name), RootRefusal::Unsafe);
+        }
+    }
+
+    #[Test]
+    public function itAllowsExistingRootVerificationWithAnotherSharedBarrier(): void
+    {
+        $state = $this->pending()->initialize(0);
+        $barrier = fopen($this->directory . '/writers', 're');
+        self::assertIsResource($barrier);
+        try {
+            self::assertTrue(flock($barrier, \LOCK_SH | \LOCK_NB));
+            self::assertEquals($state, $this->pending()->initialize(0));
+        } finally {
+            fclose($barrier);
+        }
     }
 
     #[Test]

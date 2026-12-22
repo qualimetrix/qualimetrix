@@ -12613,6 +12613,10 @@ Available tests:
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itReleasesDuringExhaustionInsideFlockBeforeSendingDiagnostics"exclusive"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itReleasesDuringExhaustionInsideFlockBeforeSendingDiagnostics"ordinary"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itReleasesDuringExhaustionInsideFlockBeforeSendingDiagnostics"shared"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itRemembersCleanupAcrossOrdinaryRetries
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itRemembersSilentCleanupFailuresWithoutChangingRelease"exclusive"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itRemembersSilentCleanupFailuresWithoutChangingRelease"ordinary"
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itRemembersSilentCleanupFailuresWithoutChangingRelease"shared"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itRequiresAnExistingLiteralPhysicalName"exclusive"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itRequiresAnExistingLiteralPhysicalName"shared"
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\HeldLockTest::itStillReportsOrdinaryContentionAsUnopenable
@@ -13610,18 +13614,26 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\PhpFileParserTest::itThrowsExceptionForInvalidSyntax
  - Qualimetrix\Tests\Infrastructure\Ast\Unit\PhpFileParserTest::itThrowsExceptionWhenParserReturnsNull
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itAllowsOneAstDetachBetweenParentScansAfterElection
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itClosesOnlyItsOwnControlStreamsAcrossNestedCalls"exclusive"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itClosesOnlyItsOwnControlStreamsAcrossNestedCalls"writer"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itCompletesHandoffBeforeReportingCancellationDuringStatePublication"after link"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itCompletesHandoffBeforeReportingCancellationDuringStatePublication"before link"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itCompletesHandoffBeforeReportingCancellationDuringStatePublication"inside link"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itDefersReentrantReleaseDuringAcquisition"barrier"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itDefersReentrantReleaseDuringAcquisition"metadata"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itDoesNotPublishAfterLosingTheMkdirElection
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itElectsOneCreatorAmongSimultaneousMkdirAttempts
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itFencesInheritedOwnershipAndKeepsBothLocksThroughCancellation"exclusive"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itFencesInheritedOwnershipAndKeepsBothLocksThroughCancellation"writer"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itFinishesElectedBootstrapAndRetainsCancellationAcrossUnlockFailure
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itKeepsTheCallersFailureDuringSilentUnlockFailure
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itKeepsTheOriginalBarrierUntilCatalogCloseEvenOnReentry"exclusive: catalog"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itKeepsTheOriginalBarrierUntilCatalogCloseEvenOnReentry"exclusive: release"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itKeepsTheOriginalBarrierUntilCatalogCloseEvenOnReentry"exclusive: writers"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itKeepsTheOriginalBarrierUntilCatalogCloseEvenOnReentry"writer: catalog"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itKeepsTheOriginalBarrierUntilCatalogCloseEvenOnReentry"writer: release"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itKeepsTheOriginalBarrierUntilCatalogCloseEvenOnReentry"writer: writers"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itNeverMistakesItsOwnDirectoryForARivalAfterRepeatedChurn
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itNeverRepairsBootstrapAfterUnsupportedLocking"barrier"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itNeverRepairsBootstrapAfterUnsupportedLocking"metadata"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itOnlyReopensCompleteControlsAfterKillingTheCreator"barrier release"
@@ -13639,8 +13651,18 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itOnlyReopensCompleteControlsAfterKillingTheCreator"link writers"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itPreservesHeldCancellationWhenCatalogUnlockFails"exclusive"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itPreservesHeldCancellationWhenCatalogUnlockFails"writer"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itPreservesLinkedControlsWhenStageRemovalFails"barrier"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itPreservesLinkedControlsWhenStageRemovalFails"marker"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itPreservesLinkedControlsWhenStageRemovalFails"metadata"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRechecksDirectoryAuthorityAfterClosingState#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRechecksDirectoryAuthorityAfterClosingState#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRechecksDirectoryAuthorityAfterClosingState#2
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRejectsAnotherInitializerWhileTheWinnerIsStillInMkdir
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRejectsShortReadsAndStateReplacementDuringClose
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itReportsUnlockFailureAlongsideFailedCatalogVerification#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itReportsUnlockFailureAlongsideFailedCatalogVerification#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\SnapshotRootTest::itAllowsExistingRootVerificationWithAnotherSharedBarrier
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\SnapshotRootTest::itBindsEachControlClaimToTheElectedOperationAndDirectory
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\SnapshotRootTest::itDoesNotRecreateAnEstablishedControl#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\SnapshotRootTest::itDoesNotRecreateAnEstablishedControl#1
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\SnapshotRootTest::itDoesNotRecreateAnEstablishedControl#2

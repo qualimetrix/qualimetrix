@@ -1040,6 +1040,12 @@ retries if the name no longer matches the descriptor after locking.
 That same object holds each descriptor before attempting the lock, including
 the interval between successful acquisition and name verification. Release
 is terminal and idempotent. Only the owner process explicitly unlocks.
+`cleanupFailed()` remembers a PHP `false` or exception from any unlock
+or close, including ordinary retries and automatic release. Releasing
+again preserves the flag. An interruption can arrive after a successful
+unlock; PHP can also hide an underlying close error. The flag records
+what PHP reported and cannot establish kernel ownership. Native false
+alone does not change the ordinary caller's exception behavior.
 Ordinary creation checks ownership before linking the temporary file.
 Release cannot revoke a link operation already in flight. Its permanent
 name must remain available to other writers even if acquisition fails.

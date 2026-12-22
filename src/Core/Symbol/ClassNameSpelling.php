@@ -7,7 +7,7 @@ namespace Qualimetrix\Core\Symbol;
 use InvalidArgumentException;
 
 /**
- * @qmx-threshold coupling.class-rank 5.079403 -- Graph admission and replay share canonical ASCII folding. Compare caller count and raw rank before attributing normalized growth to new dependencies.
+ * @qmx-threshold coupling.class-rank 5.079010 -- Graph admission and replay share canonical ASCII folding. Compare caller count and raw rank before attributing normalized growth to new dependencies.
  */
 final class ClassNameSpelling
 {

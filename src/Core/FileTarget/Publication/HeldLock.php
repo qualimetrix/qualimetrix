@@ -18,6 +18,7 @@ final class HeldLock
     private bool $pending = true;
     private bool $released = false;
     private bool $attempted = false;
+    private bool $cleanupFailed = false;
     private ?LockFile $held = null;
 
     private function __construct(private readonly int $ownerPid) {}
@@ -172,6 +173,11 @@ final class HeldLock
         }
     }
 
+    public function cleanupFailed(): bool
+    {
+        return $this->cleanupFailed;
+    }
+
     private function finish(): ?Throwable
     {
         $this->released = true;
@@ -192,15 +198,19 @@ final class HeldLock
         $this->attempted = false;
         $failure = null;
         try {
-            if ($attempted && $this->ownerPid === getmypid()) {
-                flock($handle, \LOCK_UN);
+            if ($attempted && $this->ownerPid === getmypid() && !flock($handle, \LOCK_UN)) {
+                $this->cleanupFailed = true;
             }
         } catch (Throwable $error) {
+            $this->cleanupFailed = true;
             $failure = $error;
         }
         try {
-            fclose($handle);
+            if (!fclose($handle)) {
+                $this->cleanupFailed = true;
+            }
         } catch (Throwable $error) {
+            $this->cleanupFailed = true;
             $failure ??= $error;
         }
 

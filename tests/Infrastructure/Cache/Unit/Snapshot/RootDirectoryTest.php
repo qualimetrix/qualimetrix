@@ -313,7 +313,7 @@ final class RootDirectoryTest extends TestCase
         self::assertSame(0, $result['exitCode'], $result['stderr']);
         self::assertSame([
             'warning:Unavailable:1', 'close:Unavailable:1', 'dots:Limit:1', 'duplicate:Unsafe:1',
-            'bytes:Limit:1', 'short:Incomplete:2', 'reserved:Busy:2', 'churn:Busy:4',
+            'bytes:Limit:1', 'short:Busy:2', 'reserved:Busy:2', 'churn:Busy:4',
             'full:Limit:1', 'existing:ok:2', 'excess:Limit:1', 'room:ok:2', 'rename:ok:4',
         ], explode("\n", trim($result['stdout'])));
         self::assertDirectoryExists($this->parent . '/.clearing-0123456789abcdef');

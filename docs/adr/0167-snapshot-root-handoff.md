@@ -18,6 +18,10 @@ initialize it. This is the single exception to reservation before
 creation: one directory, three controls and at most one temporary
 sibling at a time. No project data may be written during bootstrap.
 Core seals and publishes each control by exclusive link.
+Record election at successful `mkdir` before rechecking the directory.
+The operation may claim each control once in order, only for the exact
+directory it created. Exhausted retries after election leave a partial
+root. Never retry as a competing initializer in that case.
 
 The creator establishes two empty files, `writers` and `catalog`, locks
 both exclusively in that order, then publishes `state`. Admission
@@ -36,7 +40,8 @@ and the lowercase SHA-256 digest of all preceding bytes. The limit is
 numbers can change across mounts. A copied or restored directory with
 different inodes cannot authorize a writer.
 
-Writers hold a shared barrier before acquiring the exclusive catalog
+Verification of an existing root requires no writer quiescence. It and
+writers hold a shared barrier before acquiring the exclusive catalog
 lock. Exclusive operations take both exclusively. Release catalog first,
 even on failure or repeated cancellation. The barrier's descriptor is
 private to the operation. While catalog is held, verify the barrier
@@ -77,7 +82,8 @@ authority and split election from its outcome. A second warning
 handler would duplicate process-wide behavior. Its 29 to 33 caller
 increase moves the existing exact CBO exception from warning to error.
 All coupling remains inbound, so the exception still applies. Keep the
-ClassRank ceiling at 5.739097. `ClassNameSpelling` still has
-28 callers; its raw rank fell from 0.0027533 to 0.0027353 while the
+ClassRank ceiling at 5.764370, including the transitive dependency
+from the operation to the directory it created. `ClassNameSpelling` still has
+28 callers; its raw rank fell from 0.0027533 to 0.0027351 while the
 graph grew from 1,844 to 1,857 types. Its normalized share now needs
-5.079403. Core can remove each ceiling when its share falls below 5.
+5.079010. Core can remove each ceiling when its share falls below 5.

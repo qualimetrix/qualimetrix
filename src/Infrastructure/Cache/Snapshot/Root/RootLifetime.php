@@ -14,6 +14,8 @@ final class RootLifetime
     private bool $closed = false;
     private bool $cancelled = false;
     private bool $elected = false;
+    private ?RootDirectory $created = null;
+    private int $nextControl = 0;
     private ?Throwable $cleanup = null;
     private readonly int $pid;
 
@@ -25,6 +27,8 @@ final class RootLifetime
         }
         $this->pid = $pid;
     }
+
+    private function __clone() {}
 
     public function begin(): void
     {
@@ -40,10 +44,25 @@ final class RootLifetime
         $this->working = false;
     }
 
-    public function elected(): void
+    public function create(RootDirectory $directory): RootDirectory
     {
-        // Successful mkdir starts the bounded handoff. Finish the controls even on cooperative cancellation.
-        $this->elected = true;
+        if ($this->elected) {
+            throw new RootFailure(RootRefusal::Unsafe);
+        }
+
+        return $this->created = $directory->create($this->guard(...), function (): void {
+            // A failed post-election inspection must never take the rival's path.
+            $this->elected = true;
+        });
+    }
+
+    public function claimControl(RootDirectory $directory, string $name): void
+    {
+        $this->guard();
+        if ($this->created !== $directory || (['writers', 'catalog', 'state'][$this->nextControl] ?? null) !== $name) {
+            throw new RootFailure(RootRefusal::Unsafe);
+        }
+        ++$this->nextControl;
     }
 
     public function isCreator(): bool

@@ -7,6 +7,7 @@ namespace Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\SnapshotRoot;
 use Qualimetrix\Subprocess\ChildProcess;
@@ -59,6 +60,206 @@ final class RootProcessTest extends TestCase
         yield 'catalog release' => ['unlock:catalog'];
         yield 'barrier release' => ['unlock:writers'];
         yield 'handoff' => ['returned'];
+    }
+
+    #[Test]
+    #[DataProvider('modes')]
+    public function itClosesOnlyItsOwnControlStreamsAcrossNestedCalls(string $mode): void
+    {
+        $this->probe(<<<'PHP'
+function controls() {
+    $files = [];
+    foreach (get_resources('stream') as $id => $stream) {
+        $uri = stream_get_meta_data($stream)['uri'] ?? '';
+        if (dirname($uri) === $GLOBALS['directory']) {
+            $files[$id] = basename($uri);
+        }
+    }
+    ksort($files);
+    return $files;
+}
+attempt('initialize');
+check(controls() === [], 'initializer leaked control streams');
+$sentinel = fopen("$directory/state", 're');
+$before = controls();
+check(array_values($before) === ['state'], 'missing independent stream');
+$owner = pending();
+try {
+    $owner->$scenario(0);
+    $held = controls();
+    $opened = array_values(array_diff_key($held, $before));
+    sort($opened);
+    check($opened === ['catalog', 'writers'], 'wrong held streams');
+    attempt('enterWriter', RootRefusal::Busy);
+    check(controls() === $held, 'nested refusal changed control streams');
+    $owner->assertActive();
+    $onUnlock = static function ($role) use ($owner) {
+        if ($role === 'catalog') {
+            $owner->release();
+            $GLOBALS['nested'] = controls();
+        }
+    };
+} finally {
+    $owner->release();
+}
+check(isset($nested) && $nested === $held, 'nested release changed control streams');
+check(controls() === $before, 'release changed the initial stream set');
+fclose($sentinel);
+PHP, $mode);
+    }
+
+    #[Test]
+    public function itElectsOneCreatorAmongSimultaneousMkdirAttempts(): void
+    {
+        $this->probe(<<<'PHP'
+[$coordinator, $worker] = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, 0);
+[$start, $gate] = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, 0);
+$pids = [];
+for ($i = 0; $i < 3; ++$i) {
+    $pid = pcntl_fork();
+    check($pid >= 0, 'fork failed');
+    if ($pid !== 0) {
+        $pids[] = $pid;
+        continue;
+    }
+    pcntl_alarm(5);
+    fclose($coordinator);
+    fclose($start);
+    $beforeMkdir = static function () use ($worker, $gate) {
+        check(fwrite($worker, 'R') === 1, 'ready failed');
+        // Closing the start endpoint broadcasts EOF to all contenders.
+        check(fread($gate, 1) === '' && feof($gate), 'missing start');
+    };
+    $onCut = static function ($event) use ($worker) {
+        if ($event === 'mkdir') {
+            $GLOBALS['won'] = true;
+            check(fwrite($worker, 'W') === 1, 'winner signal failed');
+            check(fread($worker, 1) === 'P', 'premature publication');
+        }
+        check(isset($GLOBALS['won']), "loser mutated the root: $event");
+    };
+    $owner = pending();
+    try {
+        $owner->initialize(0);
+        check(isset($won), 'loser initialized the empty root');
+    } catch (RootFailure $failure) {
+        check(!isset($won) && $failure->reason === RootRefusal::Incomplete, $failure->getMessage());
+        check(fwrite($worker, 'L') === 1, 'loser signal failed');
+    } finally {
+        $owner->release();
+    }
+    exit(0);
+}
+fclose($worker);
+fclose($gate);
+stream_set_timeout($coordinator, 3);
+try {
+    check(stream_get_contents($coordinator, 3) === 'RRR', 'mkdir barrier failed');
+    fclose($start);
+    $results = str_split(stream_get_contents($coordinator, 3));
+    sort($results);
+    check($results === ['L', 'L', 'W'], 'unexpected election: ' . implode($results));
+    check(array_keys(inventory()) === ['.'], 'published before handoff');
+    check(fwrite($coordinator, 'P') === 1, 'winner release failed');
+} finally {
+    if (is_resource($start)) {
+        fclose($start);
+    }
+    fclose($coordinator);
+    $ok = true;
+    foreach ($pids as $pid) {
+        $ok = pcntl_waitpid($pid, $status) === $pid && pcntl_wifexited($status) && pcntl_wexitstatus($status) === 0 && $ok;
+    }
+}
+check($ok, 'competitor failed');
+attempt('enterExclusive');
+PHP);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function controls(): iterable
+    {
+        yield from self::locks();
+        yield 'marker' => ['state'];
+    }
+
+    #[Test]
+    #[DataProvider('controls')]
+    public function itPreservesLinkedControlsWhenStageRemovalFails(string $role): void
+    {
+        $this->probe(<<<'PHP'
+$onCut = static function ($event) use ($scenario) {
+    if ($event === "link:$scenario") {
+        $GLOBALS['failDiscard'] = true;
+    }
+};
+$owner = pending();
+try {
+    $owner->initialize(0);
+    throw new RuntimeException('ignored failed discard');
+} catch (RootFailure $failure) {
+    check($failure->reason === RootRefusal::Unavailable, $failure->getMessage());
+    check(!$owner->completed() && $owner->cleanupFailed(), 'lost discard failure');
+} finally {
+    unset($onCut, $failDiscard);
+    $owner->release();
+}
+check(isset($residue), 'missing discard attempt');
+$before = inventory();
+$names = ['.', $residue, 'writers'];
+if ($scenario !== 'writers') {
+    $names[] = 'catalog';
+}
+if ($scenario === 'state') {
+    $names[] = 'state';
+}
+sort($names);
+check(array_keys($before) === $names, 'unexpected stranded controls');
+check($before[$residue] === $before[$scenario] && $before[$scenario][2] === 2, 'missing linked stage');
+foreach (['initialize', 'enterWriter', 'enterExclusive'] as $method) {
+    attempt($method, RootRefusal::Incomplete);
+    check(inventory() === $before, "changed stranded controls: $method");
+}
+PHP, $role);
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function stateCuts(): iterable
+    {
+        yield 'before link' => ['create:state'];
+        yield 'inside link' => ['link:state'];
+        yield 'after link' => ['discard:state'];
+    }
+
+    #[Test]
+    #[DataProvider('stateCuts')]
+    public function itCompletesHandoffBeforeReportingCancellationDuringStatePublication(string $cut): void
+    {
+        $this->probe(<<<'PHP'
+$owner = pending();
+$onCut = static function ($event) use ($scenario, $owner) {
+    if ($event === $scenario) {
+        $owner->cancel();
+        $GLOBALS['protected'] = !available('writers') && !available('catalog');
+    }
+};
+try {
+    $owner->initialize(0);
+    throw new RuntimeException('ignored cancellation');
+} catch (RootFailure $failure) {
+    check($failure->reason === RootRefusal::Cancelled, $failure->getMessage());
+    check($protected ?? false, 'missing protected cancellation');
+    check($owner->completed() && !$owner->cleanupFailed(), 'incomplete handoff');
+    check(available('writers') && available('catalog'), 'initializer retained locks');
+} finally {
+    unset($onCut);
+    $owner->release();
+}
+$before = inventory();
+attempt('enterWriter');
+attempt('enterExclusive');
+check($before === inventory(), 'changed generation after cancellation');
+PHP, $cut);
     }
 
     #[Test]
@@ -117,6 +318,118 @@ PHP);
     }
 
     #[Test]
+    #[TestWith(['mode'])]
+    #[TestWith(['cwd'])]
+    #[TestWith(['late'])]
+    public function itRechecksDirectoryAuthorityAfterClosingState(string $change): void
+    {
+        $this->probe(<<<'PHP'
+attempt('initialize');
+$cwd = getcwd();
+foreach (['initialize', 'enterWriter', 'enterExclusive', 'assertActive'] as $method) {
+    $owner = pending();
+    if ($method === 'assertActive') {
+        $owner->enterWriter(0);
+    }
+    $afterStateClose = static function () use ($scenario, $directory) {
+        if ($scenario === 'late') {
+            $GLOBALS['onMarker'] = static fn() => chmod($directory, 0755);
+            return;
+        }
+        check($scenario === 'mode' ? chmod($directory, 0755) : chdir($directory), 'change failed');
+    };
+    try {
+        if ($method === 'assertActive') {
+            $owner->assertActive();
+        } else {
+            $owner->$method(0);
+        }
+        throw new RuntimeException("unexpected success: $method");
+    } catch (RootFailure $failure) {
+        check($failure->reason === RootRefusal::Unsafe, $failure->getMessage());
+        check(available('writers') && available('catalog'), 'cleanup stopped early');
+    } finally {
+        unset($afterStateClose, $onMarker);
+        $owner->release();
+        chdir($cwd);
+        chmod($directory, 0700);
+    }
+}
+attempt('enterExclusive');
+PHP, $change);
+    }
+
+    #[Test]
+    public function itKeepsTheCallersFailureDuringSilentUnlockFailure(): void
+    {
+        $this->probe(<<<'PHP'
+attempt('initialize');
+$owner = pending();
+$owner->enterExclusive(0);
+$silentUnlock = 'writers';
+$primary = new RuntimeException('external work');
+$first = null;
+try {
+    throw $primary;
+} catch (RuntimeException $error) {
+    $first = $error;
+} finally {
+    try {
+        $owner->release();
+    } catch (RootFailure $failure) {
+        check($failure->reason === RootRefusal::Unavailable, 'wrong cleanup reason');
+        $first ??= $failure;
+        $reported = true;
+    }
+}
+check($first === $primary && isset($reported) && $owner->cleanupFailed(), 'lost independent outcomes');
+unset($silentUnlock);
+attempt('enterExclusive');
+PHP);
+    }
+
+    #[Test]
+    #[TestWith(['held'])]
+    #[TestWith(['acquiring'])]
+    public function itReportsUnlockFailureAlongsideFailedCatalogVerification(string $phase): void
+    {
+        $this->probe(<<<'PHP'
+attempt('initialize');
+$owner = pending();
+$replace = static function ($role) use ($directory) {
+    if ($role === 'catalog') {
+        check(rename("$directory/catalog", "$directory/saved"), 'rename failed');
+    }
+};
+$onUnlock = static function ($role) {
+    if ($role === 'catalog') {
+        $GLOBALS['injected'] = true;
+        throw new RuntimeException('injected unlock failure');
+    }
+};
+try {
+    if ($scenario === 'acquiring') {
+        $onLocked = $replace;
+    }
+    $owner->enterWriter(0);
+    $replace('catalog');
+    $owner->assertActive();
+    throw new RuntimeException('accepted missing catalog');
+} catch (RootFailure $failure) {
+    check($failure->reason === RootRefusal::Unsafe, $failure->getMessage());
+    check(isset($injected), 'missing injection');
+    check($owner->cleanupFailed(), 'lost automatic release failure');
+    check(available('writers') && available('saved'), 'cleanup stopped early');
+} finally {
+    unset($onLocked, $onUnlock);
+    $owner->release();
+    rename("$directory/saved", "$directory/catalog");
+}
+attempt('enterExclusive');
+PHP, $phase);
+    }
+
+    #[Test]
     public function itRejectsShortReadsAndStateReplacementDuringClose(): void
     {
         $this->probe(<<<'PHP'
@@ -136,6 +449,26 @@ try {
     rename("$directory/saved", "$directory/state");
 }
 attempt('enterExclusive');
+PHP);
+    }
+
+    #[Test]
+    public function itNeverMistakesItsOwnDirectoryForARivalAfterRepeatedChurn(): void
+    {
+        $this->probe(<<<'PHP'
+$onCut = static function ($event) use ($parent) {
+    if ($event === 'mkdir') {
+        $GLOBALS['afterScan'] = static function () use ($parent) {
+            mkdir("$parent/ast-v1");
+            $GLOBALS['afterScan'] = static function () use ($parent) {
+                $GLOBALS['afterScan'] = static fn() => rmdir("$parent/ast-v1");
+            };
+        };
+    }
+};
+attempt('initialize', RootRefusal::Busy);
+check(scandir($directory) === ['.', '..'], 'unexpected control');
+attempt('initialize', RootRefusal::Incomplete);
 PHP);
     }
 
@@ -402,6 +735,13 @@ PHP);
         $script = <<<'PHP'
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\Root;
 
+function lstat($path) {
+    if (isset($GLOBALS['onMarker']) && basename($path) === 'state') {
+        \Probe\check($GLOBALS['onMarker'](), 'late mode change failed');
+    }
+    return \lstat($path);
+}
+
 function stream_get_contents($handle, $limit) {
     $bytes = \stream_get_contents($handle, $limit);
     return isset($GLOBALS['shortRead']) ? substr($bytes, 0, -1) : $bytes;
@@ -447,6 +787,10 @@ function fopen($path, $mode) {
     return $handle;
 }
 function unlink($path) {
+    if (isset($GLOBALS['failDiscard'])) {
+        $GLOBALS['residue'] = basename($path);
+        return false;
+    }
     $ok = \unlink($path);
     if ($ok) {
         \Probe\cut('discard:' . $GLOBALS['stage']);
@@ -467,6 +811,9 @@ function flock($handle, $operation, &$blocked = null) {
     global $onUnlock, $onLocked, $unsupported;
     $role = basename(stream_get_meta_data($handle)['uri']);
     if ($operation === LOCK_UN) {
+        if (($GLOBALS['silentUnlock'] ?? null) === $role) {
+            return false;
+        }
         if (isset($onUnlock)) {
             $onUnlock($role);
         }
