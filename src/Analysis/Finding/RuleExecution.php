@@ -8,6 +8,7 @@ use LogicException;
 use Qualimetrix\Analysis\Finding\Contract\ConfigurationValidatorInterface;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
+use Qualimetrix\Analysis\Finding\Contract\Rule\RuleExecutionIdentity;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface;
 use Qualimetrix\Analysis\Finding\Contract\RuleExecutionResult;
 use Qualimetrix\Core\Profiler\Contract\ProfilerInterface;
@@ -37,7 +38,8 @@ final class RuleExecution implements RuleExecutionInterface
 
         $enablement = $this->publication->readyEnablement();
         $population = $this->publication->populationSession($enablement, $restrictToProducer);
-        $context = $context->withPopulationTrace($population);
+        $identity = new RuleExecutionIdentity();
+        $context = $context->withPopulationTrace($population, $identity);
         $removed = [];
         foreach ($this->materialization->activeRules($enablement, $restrictToProducer) as $rule) {
             $ruleName = $rule->getName();
@@ -63,7 +65,7 @@ final class RuleExecution implements RuleExecutionInterface
         $levelActivity = $this->publication->levelActivity();
 
         $result = $this->publication->complete($produced, $published, $levelActivity, $removed, $enablement);
-        return new RuleExecutionResult($result->produced, $result->published, $result->exclusions, $result->levelActivity, $result->selection, $population->freeze());
+        return new RuleExecutionResult($result->produced, $result->published, $result->exclusions, $result->levelActivity, $result->selection, $population->freeze(), $identity);
     }
 
     /**

@@ -6,20 +6,53 @@ namespace Qualimetrix\Analysis\Policy\Architecture\View;
 
 use InvalidArgumentException;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
+use Qualimetrix\Analysis\Finding\Contract\Rule\RuleExecutionIdentity;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\UnmatchedTypeJudgement;
 
 /** Ordered partitions of the same declaration universe. */
-final readonly class ViewSet
+final class ViewSet
 {
     public const int DEFAULT_MAX_EXPANDED_LAYERS = 500;
 
     /** @var array<string, ViewDefinition> */
-    private array $byName;
+    private readonly array $byName;
+    private ?AssignmentSchedule $schedule = null;
+
+    private function __clone() {}
+
+    public function startSchedule(ProjectScopeJudgement $scope, int $limit): bool
+    {
+        if ($this->schedule !== null || $limit < 1) {
+            $this->abortSchedule();
+
+            return false;
+        }
+        $this->schedule = new AssignmentSchedule($scope, $limit);
+
+        return true;
+    }
+
+    /** @return array{queried: bool, paths: list<\Qualimetrix\Core\Symbol\SymbolPath>|null}|null */
+    public function finishSchedule(ProjectScopeJudgement $scope, ?RuleExecutionIdentity $identity): ?array
+    {
+        return $this->schedule?->finish($scope, $identity);
+    }
+
+    public function abortSchedule(): void
+    {
+        $this->schedule?->abort();
+    }
+
+    /** @internal For the physical evidence walk only, never a memo hit. */
+    public function beginEvidence(ProjectScopeJudgement $scope, ?RuleExecutionIdentity $identity): ?AssignmentSchedule
+    {
+        return $this->schedule?->beginEvidence($scope, $identity);
+    }
 
     /** @param list<ViewDefinition> $views */
-    public function __construct(array $views, public int $maxExpandedLayers = self::DEFAULT_MAX_EXPANDED_LAYERS)
+    public function __construct(array $views, public readonly int $maxExpandedLayers = self::DEFAULT_MAX_EXPANDED_LAYERS)
     {
         $byName = [];
         foreach ($views as $view) {
@@ -53,6 +86,16 @@ final readonly class ViewSet
 
     /** All prepared registries share the same type index and project scope. */
     public function unmatchedTypes(ProjectScopeJudgement $scope): ?UnmatchedTypeJudgement
+    {
+        $schedule = $this->schedule;
+        $schedule?->beginQuery($scope);
+        $judgement = $this->queryTypes($scope);
+        $schedule?->endQuery();
+
+        return $judgement;
+    }
+
+    private function queryTypes(ProjectScopeJudgement $scope): ?UnmatchedTypeJudgement
     {
         $views = $this->all();
         if ($views === []) {

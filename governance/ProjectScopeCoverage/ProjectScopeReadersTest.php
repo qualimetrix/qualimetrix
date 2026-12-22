@@ -43,6 +43,7 @@ final class ProjectScopeReadersTest extends TestCase
             'src/Analysis/Policy/Architecture/ArchitecturePolicy.php' => [],
             'src/Analysis/Policy/Architecture/Contract/UnmatchedTypeWarningInterface.php' => [],
             'src/Analysis/Policy/Architecture/Layer/KnownTypes.php' => [],
+            'src/Analysis/Policy/Architecture/View/AssignmentSchedule.php' => [],
             'src/Analysis/Policy/Architecture/View/ViewBinding.php' => [],
             'src/Analysis/Policy/Architecture/View/ViewSet.php' => [],
             'src/Analysis/Policy/Architecture/LayerDeclaration/UnmatchedTypeDiagnostic.php' => [ArchitectureChannels::UNMATCHED_TYPE_DIAGNOSTIC_NAME],

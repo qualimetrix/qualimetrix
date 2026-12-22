@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Finding\Unit;
 
+use Closure;
 use LogicException;
 
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -17,6 +18,7 @@ use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelDeclaration;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ChannelShape;
 use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Analysis\Finding\Contract\Channel\ProducerDeclaration;
+use Qualimetrix\Analysis\Finding\Contract\ConfigurationValidatorInterface;
 use Qualimetrix\Analysis\Finding\Contract\Finding;
 use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
@@ -121,11 +123,57 @@ final class RuleExecutionTest extends TestCase
         $ua = new \Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassOptions(\Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassMode::Warn);
         $ld = new \Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationOptions();
         $collector = new \Qualimetrix\Analysis\Policy\Architecture\Observation\LayerEvidenceCollector(static fn() => $lv, static fn() => $ua, static fn() => $ld, $processor, static fn() => new \Qualimetrix\Analysis\Policy\Architecture\InternalAccess\InternalAccessOptions(enabled: false), static fn() => new \Qualimetrix\Analysis\Policy\Architecture\GroupCycle\GroupCycleOptions(enabled: false));
-        $execution = $this->nativePopulationExecution([new \Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule($lv, $collector), new \Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassRule($ua, $collector), new \Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule($ld, $collector)]);
+        $validator = new class implements ConfigurationValidatorInterface {
+            /** @var WeakReference<AnalysisContext>|null */
+            public ?WeakReference $child = null;
+            public bool $interrupt = false;
+
+            public static function producerRuleName(): string
+            {
+                return 'architecture.layer-violation';
+            }
+
+            public static function shape(): ChannelShape
+            {
+                return ChannelShape::Occurrence;
+            }
+
+            public static function channelDeclarations(): array
+            {
+                return [];
+            }
+
+            public function validate(AnalysisContext $context): array
+            {
+                $this->child = WeakReference::create($context);
+                if ($this->interrupt) {
+                    throw new LogicException('Validator failed after collection.');
+                }
+
+                return [];
+            }
+        };
+        $execution = $this->nativePopulationExecution([
+            new \Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule($lv, $collector),
+            new \Qualimetrix\Analysis\Policy\Architecture\UnassignedClass\UnassignedClassRule($ua, $collector),
+            new \Qualimetrix\Analysis\Policy\Architecture\LayerDeclaration\LayerDeclarationRule($ld, $collector),
+        ], [['producer' => $validator::producerRuleName(), 'create' => static fn() => $validator]]);
         $context = new AnalysisContext($repository, $graph);
         $weak = WeakReference::create($context);
+        $views = $processor->getPreparedConfiguration();
+        self::assertNotNull($views);
+        self::assertTrue($views->startSchedule($context->projectScope, 1));
         $first = $execution->execute($context);
+        self::assertNotNull($validator->child);
+        self::assertNull($validator->child->get());
+        self::assertNotNull($first->executionIdentity);
+        self::assertNull($context->executionIdentity);
+        self::assertSame(['queried' => false, 'paths' => []], $views->finishSchedule($context->projectScope, $first->executionIdentity));
         $second = $execution->execute($context);
+        self::assertNotNull($second->executionIdentity);
+        self::assertNotSame($first->executionIdentity, $second->executionIdentity);
+        self::assertNull($first->merge($second)->executionIdentity);
+        self::assertNull($views->beginEvidence($context->projectScope, $second->executionIdentity));
         self::assertSame([], $first->produced);
         self::assertSame(1, $first->population->judgedCount());
         self::assertSame(0, $first->population->unjudgedCount());
@@ -134,10 +182,28 @@ final class RuleExecutionTest extends TestCase
         unset($context);
         gc_collect_cycles();
         self::assertNull($weak->get());
+
+        $processor->prepare($nativeGraph, []);
+        $current = $processor->getPreparedConfiguration();
+        self::assertNotNull($current);
+        $next = new AnalysisContext($repository, $nativeGraph);
+        self::assertTrue($current->startSchedule($next->projectScope, 1));
+        $validator->interrupt = true;
+        try {
+            $execution->execute($next);
+            self::fail('The failing validator must interrupt execution.');
+        } catch (LogicException $failure) {
+            $current->abortSchedule();
+            self::assertSame('Validator failed after collection.', $failure->getMessage());
+        }
+        self::assertNull($current->finishSchedule($next->projectScope, $first->executionIdentity));
     }
 
-    /** @param list<RuleInterface> $rules */
-    private function nativePopulationExecution(array $rules): RuleExecution
+    /**
+     * @param list<RuleInterface> $rules
+     * @param list<array{producer: string, create: Closure(): ConfigurationValidatorInterface}> $validators
+     */
+    private function nativePopulationExecution(array $rules, array $validators = []): RuleExecution
     {
         $lookups = array_map(ResolvedOptionsFixture::lookup(...), $rules);
         $metadata = array_column($lookups, 'metadata');
@@ -151,7 +217,7 @@ final class RuleExecutionTest extends TestCase
         $channels = new ChannelUniverse($declarations, $channelsByProducer, array_fill_keys(array_keys($channelsByProducer), false), new ResolvedComputedMetricDefinitions([]), ...self::unusedReachPorts());
         $registry = new RuleOptionsRegistry();
         $registry->replace(ResolvedOptionsFixture::ready(ResolvedOptionsFixture::authoredConfiguration([], $metadata), $metadata, channels: $channels));
-        return ResolvedOptionsFixture::executionFromLookups($lookups, self::createStub(ProfilerInterface::class), $registry);
+        return ResolvedOptionsFixture::executionFromLookups($lookups, self::createStub(ProfilerInterface::class), $registry, $validators);
     }
 
     #[Test]
@@ -203,6 +269,8 @@ final class RuleExecutionTest extends TestCase
 
         $result = $executor->execute($context);
 
+        self::assertNotNull($result->executionIdentity);
+        self::assertNotSame($result->executionIdentity, $executor->execute($context)->executionIdentity);
         self::assertSame([], $result->published);
         self::assertSame([], $result->produced);
         self::assertTrue($result->exclusions->isEmpty());

@@ -60,6 +60,7 @@ Finding/
 │   ├── Filter/           # Ordered finding-filter stages and results
 │   │   └── FindingNamespace.php # declared namespace of a finding, excluding project subjects
 │   ├── Rule/             # Rule authoring contracts
+│   │   ├── RuleExecutionIdentity.php # Correlates a traced context with its direct result
 │   │   ├── RuleDescriptionReader.php # validates each rule's own declared description
 │   │   ├── IntegerThresholdOptionsTrait.php # shared integer-band construction and queries
 │   │   ├── MaximumThresholdOptionsTrait.php # typed class-maximum fields
@@ -166,6 +167,13 @@ and literal rule name. Selection keeps scope specificity, then the shorter
 span, then the first insertion; it never merges partial winning overrides.
 Every new context rebuilds its private index from its own raw bindings,
 including directive counterfactuals.
+
+Each `RuleExecution::execute()` creates a fresh `RuleExecutionIdentity`.
+The traced context shared by producers and validators and the direct result
+carry the same object. Compare by identity only. A hand-built context or
+result defaults to null, and merging two execution results drops the marker.
+It carries no analysis state and cannot certify that an execution returned
+successfully. Only the caller can establish that by taking the direct result.
 
 `RuleExecutionInterface::execute()` returns `RuleExecutionResult` (in `Contract/`)
 rather than a bare finding list: `$produced` (everything rules and their

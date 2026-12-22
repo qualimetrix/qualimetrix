@@ -60,17 +60,20 @@ final class LayerEvidenceCollector
         }
         $architecture = $this->preparedArchitecture();
         $views = $architecture->all();
+        $schedule = $views === [] ? null : $architecture->beginEvidence($context->projectScope, $context->executionIdentity);
         $edges = (new EdgeEvidenceWalk($architecture, $context, $producers))->collect();
         if ($views === []) {
             return [];
         }
 
-        $classes = (new ClassEvidenceWalk($architecture, $context, $unassigned))->collect();
+        $classes = (new ClassEvidenceWalk($architecture, $context, $unassigned))->collect($schedule);
         $results = [];
         foreach ($views as $view) {
             $key = $view->name();
             $results[$key] = new LayerEvidence($view, $classes[$key], $edges[$key], \count($views));
         }
+
+        $schedule?->endEvidence();
 
         return $results;
     }

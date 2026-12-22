@@ -162,6 +162,7 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
 
     public function reset(): void
     {
+        $this->prepared?->abortSchedule();
         $this->movement->reset();
         $this->prepared = null;
     }

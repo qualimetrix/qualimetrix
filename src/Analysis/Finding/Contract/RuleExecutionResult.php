@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Finding\Contract;
 
 use Qualimetrix\Analysis\Finding\Contract\Channel\LevelActivity;
 use Qualimetrix\Analysis\Finding\Contract\Population\JudgedPopulation;
+use Qualimetrix\Analysis\Finding\Contract\Rule\RuleExecutionIdentity;
 
 use Qualimetrix\Analysis\Finding\Contract\Selection\SelectionTrace;
 
@@ -71,6 +72,7 @@ final readonly class RuleExecutionResult
         public LevelActivity $levelActivity,
         public SelectionTrace $selection = new SelectionTrace(),
         ?JudgedPopulation $population = null,
+        public ?RuleExecutionIdentity $executionIdentity = null,
     ) {
         $this->population = $population ?? JudgedPopulation::empty();
     }
