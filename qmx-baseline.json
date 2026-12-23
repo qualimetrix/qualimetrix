@@ -787,12 +787,6 @@
     ],
     "ns:Qualimetrix\\Analysis\\Policy\\Architecture\\Layer": [
       {
-        "channel": "coupling.cbo",
-        "magnitudes": [
-          16
-        ]
-      },
-      {
         "channel": "coupling.distance",
         "magnitudes": [
           0.666667
@@ -1221,9 +1215,15 @@
     ],
     "ns:Qualimetrix\\Infrastructure\\Console\\Snapshot\\Export\\Document": [
       {
+        "channel": "coupling.cbo",
+        "magnitudes": [
+          16
+        ]
+      },
+      {
         "channel": "coupling.instability",
         "magnitudes": [
-          0.9
+          0.913043
         ]
       }
     ],

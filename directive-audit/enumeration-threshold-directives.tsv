@@ -62,7 +62,6 @@ src/Analysis/Evidence/Measurement/Visitor/VisitorLexicalScope.php	139	code-smell
 src/Analysis/Finding/Contract/ProjectScope/ExcludeSelectorVerdict.php	22	code-smell.long-parameter-list	warning=9 error=12 -- These fields describe one
 src/Analysis/Finding/Contract/ProjectScope/ExcludeSelectorVerdict.php	42	code-smell.long-parameter-list	warning=9 error=12 -- Independent measured facts
 src/Analysis/Finding/Contract/Rule/OptionLanguage/RuleOptionShape.php	24	code-smell.long-parameter-list	warning=9 error=9 -- Named factories compose
-src/Analysis/Policy/Architecture/Contract/LayerAssignment.php	57	code-smell.long-parameter-list	11 -- Membership matches, undecidable candidates and precedence verdicts describe the same evaluated declaration and must reach its diagnostic readers together.
 src/Analysis/Policy/Architecture/Observation/ClassWalkEvidence.php	29	code-smell.long-parameter-list	10 -- One class-universe walk produces assignment, uncertainty and precedence evidence together; splitting the result would lose that shared observation boundary.
 src/Analysis/Policy/Baseline/Contract/BaselineDocument.php	14	code-smell.long-parameter-list	9 -- Authored bytes, content identity and judged target must remain one snapshot so publication cannot compare a different baseline document.
 src/Analysis/Policy/Baseline/Contract/CeilingOutcome.php	48	code-smell.long-parameter-list	9 -- Accepted, stale, unmeasured and refused comparisons belong to one filtering result and its exact baseline identities.
@@ -110,8 +109,8 @@ src/Core/Symbol/DeclarationPath.php	19	coupling.cbo	25 -- Restoring occurrence s
 src/Infrastructure/Console/Application/Application.php	53	coupling.cbo	21 -- The outer command boundary must trap working-directory warnings before routing a refusal.
 src/Infrastructure/Console/Application/CommandLoading/ProductCommandLoader.php	45	coupling.cbo	36 -- A single explicit lazy map keeps the full command family discoverable without container construction.
 src/Infrastructure/Console/Invocation/CommandLineSpelling.php	24	coupling.cbo	32 -- All commands validate the Symfony and embedded forms through the same spelling rules.
-src/Infrastructure/Console/RunTarget/RunTargets.php	25	coupling.cbo	21 -- Export reuses target judgment and the standard input protection and claim lifecycle.
-src/Infrastructure/Console/Snapshot/Export/SnapshotExportCommand.php	27	coupling.cbo	21 -- One delivery adapter joins preflight, guarded output and complete DOT or JSON publication.
+src/Infrastructure/Console/RunTarget/RunTargets.php	25	coupling.cbo	22 -- Export reuses target judgment and the standard input protection and claim lifecycle.
+src/Infrastructure/Console/Snapshot/Export/SnapshotExportCommand.php	28	coupling.cbo	21 -- One delivery adapter joins preflight, guarded output and complete DOT or JSON publication.
 src/Infrastructure/Console/Snapshot/History/SnapshotCommand.php	38	coupling.cbo	25 -- All snapshot previews share output protection, option validation and refusal delivery.
 src/Infrastructure/Console/Snapshot/SnapshotSession.php	28	coupling.cbo	23 -- One session chooses between the held offline read and live preflight without a second analysis.
 src/Infrastructure/Console/Terminal/Diagnostics/ErrorStream.php	42	coupling.cbo	33 -- Automatic publication must use the same diagnostic stream as analysis and terminal cleanup.
@@ -125,9 +124,9 @@ src/Infrastructure/DependencyInjection/Run/AnalysisConfigurator.php	40	coupling.
 src/Reporting/Contract/Formatting/FormatterInterface.php	13	coupling.cbo	22 -- Formatters and publication composition share one provider-owned rendering promise; moving it distributes the same signature dependencies.
 src/Reporting/FindingProjection/Contract/FindingProjectionOptions.php	14	coupling.cbo	21 -- Fifteen projection stages and adapters read this request, and each of its five typed parts is a field a stage needs; the finite ceiling still reports a sixth part or a wider readership.
 src/Analysis/Evidence/Measurement/DataBag.php	18	coupling.class-rank	9.679263 -- One internal measurement bag owns subject-indexed metric storage; its transitive rank reflects the repository read path rather than an additional public API. The finite share still exposes increased concentration.
-src/Analysis/Policy/Architecture/Contract/ExternalSupertypes.php	13	coupling.class-rank	6.170117 -- Closed replay and live ancestry share one answer type, including failed lookups.
+src/Analysis/Policy/Architecture/Contract/ExternalSupertypes.php	13	coupling.class-rank	6.177608 -- Closed replay and live ancestry share one answer type, including failed lookups.
 src/Core/FileTarget/NativeCall.php	8	coupling.class-rank	6.077697 -- Snapshot catalog, held readers and cleanup use the same scoped warning handler.
-src/Core/Symbol/ClassNameSpelling.php	10	coupling.class-rank	5.968079 -- Query lookup uses the same class identity as graph construction and replay.
+src/Core/Symbol/ClassNameSpelling.php	10	coupling.class-rank	5.968484 -- Query lookup uses the same class identity as graph construction and replay.
 src/Analysis/Configuration/Document/LayerReading.php	33	coupling.instability	0.894738 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
 src/Analysis/Evidence/CodeSmell/UnusedPrivate/UsageTrackingTrait.php	30	coupling.instability	0.857144 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
 src/Analysis/Evidence/ComputedMetrics/Configuration/ComputedMetricsSection.php	25	coupling.instability	0.846155 -- Ca=2, Ce=11: the owned section schema
@@ -137,6 +136,7 @@ src/Analysis/Evidence/Coupling/Cbo/NamespaceCboOptions.php	26	coupling.instabili
 src/Analysis/Evidence/Coupling/Configuration/FrameworkNamespaceSelectorParser.php	17	coupling.instability	0.800001 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
 src/Analysis/Evidence/Coupling/Instability/ClassInstabilityOptions.php	26	coupling.instability	0.833335 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
 src/Analysis/Evidence/Coupling/Rfc/RfcReceiverTypes.php	14	coupling.instability	0.850001 -- Receiver evidence reads the supported PHP type and expression grammar; its small incoming population does not model that required outward composition.
+src/Analysis/Evidence/DependencyModel/DependencyGraphBuilder.php	38	coupling.instability	0.894737 -- Live and replay projections share the same edge filters and canonical graph vocabulary.
 src/Analysis/Evidence/DependencyModel/Extraction/DependencyRecorder.php	18	coupling.instability	0.846155 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
 src/Analysis/Evidence/Design/DataClass/DataClassOptions.php	28	coupling.instability	0.800001 -- The eighth efferent edge is
 src/Analysis/Evidence/Design/GodClass/GodClassOptions.php	36	coupling.instability	0.800001 -- The eighth efferent edge is
@@ -167,7 +167,7 @@ src/Analysis/Policy/Inline/Directive/InlineDirectivePolicy.php	42	coupling.insta
 src/Analysis/Run/Discovery/ProjectWalk.php	16	coupling.instability	0.846155 -- Callers enter this private walk seam; splitting its outgoing types merely moves the small-population ratio between admission and measured outcomes, while this finite boundary keeps another dependency visible.
 src/Analysis/Run/Movement/MovementComparison.php	22	coupling.instability	0.846155 -- The run coordinates coverage, install lifetime and previous graph reconstruction. Splitting the window across participants would distribute retry cleanup.
 src/Analysis/Run/Preparation/RunPreparation.php	44	coupling.instability	0.939395 -- The preparation coordinator calls the participants needed for one measured context after measurement and publication were separated; its outward protocol retains a finite instability boundary.
-src/Analysis/Snapshot/Contract/Storage/CurrentSnapshot.php	26	coupling.instability	0.875001 -- One decision combines discovery, closed evidence, live Composer inputs and held-file selection.
+src/Analysis/Snapshot/Contract/Storage/CurrentSnapshot.php	27	coupling.instability	0.875001 -- One decision combines discovery, closed evidence, live Composer inputs and held-file selection.
 src/Core/FileTarget/Publication/HeldLock.php	22	coupling.instability	0.818182 -- Snapshot coordination reuses the checked file lock and its small set of consumers.
 src/Infrastructure/Cache/FileCache.php	12	coupling.instability	0.857144 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
 src/Infrastructure/Console/Baseline/ChannelRename/BaselineRenameChannelsCommand.php	44	coupling.instability	0.88889 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
@@ -185,7 +185,6 @@ src/Infrastructure/Console/CheckReport/FormatBinding/ReportFormatter.php	21	coup
 src/Infrastructure/Console/CheckReport/Projection/FindingDiagnostics.php	19	coupling.instability	0.818183 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
 src/Infrastructure/Console/CheckReport/Projection/FindingProjection.php	17	coupling.instability	0.800001 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
 src/Infrastructure/Console/Directives/DirectivesCommand.php	57	coupling.instability	0.913045 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
-src/Infrastructure/Console/GraphExport/GraphExportInput.php	23	coupling.instability	0.857143 -- DOT selectors bind the console spellings to the graph projection vocabulary.
 src/Infrastructure/Console/Hook/HookEntryAccess.php	18	coupling.instability	0.818183 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
 src/Infrastructure/Console/Hook/HookFileTransaction.php	18	coupling.instability	0.857144 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
 src/Infrastructure/Console/Invocation/CommandDefinition/CheckCommandDefinition.php	24	coupling.instability	0.846154 -- The same definition declares dynamic options and filters them for help.
@@ -198,7 +197,8 @@ src/Infrastructure/Console/RuntimePolicy/RuntimeLoggerConfigurator.php	21	coupli
 src/Infrastructure/Console/Snapshot/Automatic/AutomaticCheck.php	26	coupling.instability	0.857143 -- This adapter joins publication and cancellation to one ordinary check result.
 src/Infrastructure/Console/Snapshot/Automatic/AutomaticSnapshot.php	19	coupling.instability	0.833334 -- One invocation correlates the pipeline, protected inputs and installed evidence before configuration.
 src/Infrastructure/Console/Snapshot/CaptureInvocation.php	27	coupling.instability	0.866667 -- The same input and policy identity governs reuse, capture and release.
-src/Infrastructure/Console/Snapshot/Export/SnapshotExportCommand.php	28	coupling.instability	0.900001 -- One delivery adapter joins preflight, guarded output and complete DOT or JSON publication.
+src/Infrastructure/Console/Snapshot/Export/Document/DotInput.php	23	coupling.instability	0.857143 -- DOT selectors bind the console spellings to the graph projection vocabulary.
+src/Infrastructure/Console/Snapshot/Export/SnapshotExportCommand.php	29	coupling.instability	0.900001 -- One delivery adapter joins preflight, guarded output and complete DOT or JSON publication.
 src/Infrastructure/Console/Snapshot/History/SnapshotCreateCommand.php	19	coupling.instability	0.833334 -- This entry point binds the shared analysis option groups before requesting a recording.
 src/Infrastructure/Console/Snapshot/History/SnapshotShowCommand.php	19	coupling.instability	0.846154 -- The command validates mutually exclusive offline and current options before choosing a read.
 src/Infrastructure/Console/Snapshot/Query/SnapshotDiffCommand.php	19	coupling.instability	0.800001 -- The command joins the two fixed operands and their completeness in one response.

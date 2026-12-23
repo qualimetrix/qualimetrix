@@ -34,6 +34,8 @@ use Traversable;
  * The declaration view keeps every declaration edge, built-in target or not:
  * what a class declares is a fact about the class, and a layer criterion
  * naming `\JsonSerializable` has nothing else to read it from.
+ *
+ * @qmx-threshold coupling.instability 0.894737 -- Live and replay projections share the same edge filters and canonical graph vocabulary.
  */
 final class DependencyGraphBuilder implements ObservedGraphBuilderInterface, SpellingBindingInterface
 {

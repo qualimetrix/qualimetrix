@@ -295,6 +295,15 @@ before discovery allows ordinary analysis. After an analysis result exists,
 publication failure issues a warning and returns that result unchanged.
 `--clear-cache` checks both storage roots before it clears either.
 
+Check and export reject named destinations under the shared snapshot root.
+Live installation reads mark regular input identities on the invocation's
+`ProtectedFiles`. Named documents recheck their destinations before writing,
+including profile delivery on failure. The attached logger checks its held
+identity before each append. Protection starts when an identity is observed;
+it cannot recover earlier writes or reserve a missing installation path.
+Fixed reads never inspect Composer. Ordinary commands do not enumerate
+foreign projects to find hard links outside the snapshot directory.
+
 `SnapshotSession` opens capture for `snapshot:create` between application
 manifest reset and the single runtime reset in analysis preflight. It passes
 the final source outcomes to the pending writer before rule execution.

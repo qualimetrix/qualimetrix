@@ -128,6 +128,7 @@ Available tests:
  - QmxFindingGate\Tests\CaptureTest::itKeepsWholeGraphExitOutsideRecordValueDeclarations
  - QmxFindingGate\Tests\CaptureTest::itNormalizesOnlyDeclaredSarifCaptureUrisWithoutChangingRecordBytes
  - QmxFindingGate\Tests\CaptureTest::itNormalizesOnlyTheGuardedOutputDestinationField
+ - QmxFindingGate\Tests\CaptureTest::itNormalizesOnlyThePublishedIdOfTheIncompleteExport
  - QmxFindingGate\Tests\CaptureTest::itRefusesAMissingReplayKeyThroughThePublicGateWithoutWriting
  - QmxFindingGate\Tests\CaptureTest::itRefusesARulesListingThatBothSidesRefusedAlike
  - QmxFindingGate\Tests\CaptureTest::itRefusesAnOutputPublicationThatDoesNotNameExactlyTheChosenFile
@@ -5989,6 +5990,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphObservationTest::itReservesBothInventoriesAndRepeatedParentScopesBeforeLookup
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphObservationTest::itReservesEscapedDeclarationKeysAndTheOtherEndOfEveryCrossing
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itBoundsExponentialTiesWithoutEnumeratingTheHiddenSuffixes
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itDoesNotTurnAlternativeOwnersOfOneEdgeIntoACycle
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itFiltersDirectedOccurrencesWithoutMultiplyingRepeatedLabels
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itGroupsAfterTraversalBeforeLimitingEveryListIndependently
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itHandlesOverlappingMembershipsWithoutExpandingTheirCartesianProduct
@@ -6781,8 +6783,6 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Integration\Aggregation\MetricInvariantTest::itVerifiesProjectSymbolCountEqualsLeafNsTotal
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Integration\Aggregation\MetricInvariantTest::itVerifiesSymbolClassCountMatchesActual
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Integration\Aggregation\MetricInvariantTest::itVerifiesSymbolMethodCountMatchesActual
- - Qualimetrix\Tests\Analysis\Evidence\Measurement\Integration\FileMeasurement\TraversalPathAgreementTest::itDiscriminatesDuplicateDeclarationPaths
- - Qualimetrix\Tests\Analysis\Evidence\Measurement\Integration\FileMeasurement\TraversalPathAgreementTest::itPreservesOrderedNativeAndDocumentedOccurrencesOnEveryPath
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Integration\Identity\ClassProducerOrdinalTest::itPreservesBothDeclarationsOfOneClassIdentity"Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateCollector, braced namespace"
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Integration\Identity\ClassProducerOrdinalTest::itPreservesBothDeclarationsOfOneClassIdentity"Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateCollector, flat namespace"
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Integration\Identity\ClassProducerOrdinalTest::itPreservesBothDeclarationsOfOneClassIdentity"Qualimetrix\Analysis\Evidence\Cohesion\LcomCollector, braced namespace"
@@ -9444,17 +9444,15 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itIsIdempotentWhenResetIsCalledRepeatedly
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itJudgesTypesFromLaterViewsAndClearsThemForAnEmptyPolicy
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itPreservesConfiguredPolicyAcrossPreparationReset
- - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itRebuildsObservedSpellingForEveryInspectCall
- - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itRebuildsPreparedStateWhenInspectFollowsReset
- - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itRequiresEveryLayerAssignmentFactAtConstruction
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itRebuildsObservedSpellingForEveryPreparation
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itRebuildsPreparedStateWhenPrepareFollowsReset
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itResetsWithoutTraversingTheClassUniverse
- - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itReturnsMatchesAfterResetReplaceAndInspect
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itReturnsMatchesAfterResetReplaceAndPrepare
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itReturnsNoPreparedConfigurationAfterReplaceBeforePrepare
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itReturnsNoPreparedConfigurationBeforeReplace
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itReturnsThePreparedConfigurationAfterPrepare
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itRunsTemplateExpansionAndReturnsAnExpandedConfigurationInstance
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itSharesClassFactsButNeverAssignmentsAndDiscardsFailedPreparation
- - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itThrowsWhenInspectIsCalledBeforeReplace
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itThrowsWhenPrepareIsCalledBeforeReplace
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ArchitectureProcessorTest::itUsesTheLastPolicyWhenReplaceIsCalledTwice
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itAdmitsBothEscapePassesAndEveryClassKeyCopyEvenOnCacheHits
@@ -9514,8 +9512,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itVerifiesTheSameAssignmentsWithOnlyGraphFacts#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itVerifiesTheSameAssignmentsWithOnlyGraphFacts#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itVerifiesTheSameAssignmentsWithOnlyGraphFacts#2
- - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itAgreesWithLazyInspectionForOrderIndependentSpellingAndShadows#0
- - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itAgreesWithLazyInspectionForOrderIndependentSpellingAndShadows#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itAgreesWithThePreparedRegistryForOrderIndependentSpellingAndShadows
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itInvalidatesCompletionOnRebinding
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itKeepsThePreparedHeadWhenTheReferenceHasNoWitnesses
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentReferenceTest::itLeavesTheAcceptedBindingAloneOnFailedPreparation
@@ -10020,8 +10017,6 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\InertArchitectureDeclarationTest::itRefusesAnExplicitEmptyDefaultViewEvenWhenCoverageIsIgnored
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\InternalAccessFindingTest::itCountsOwnedTargetsWithinEachViewAndKeysTheExactSourceIndependentlyOfTheProducerName
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\InternalAccessFindingTest::itDefaultsToWarningAndHonoursItsOwnEnablementAndSeverity
- - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerAssignmentProjectionTest::itDistinguishesObservedAndUnknownSubjectsWithoutConfiguredViews
- - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerAssignmentProjectionTest::itResolvesTheObservedSpellingIndependentlyInEveryView
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itAcceptsAClassMatchingEveryDeclaredCriterionInAllMode
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itAcceptsALowercaseNameInExpandedMode
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\LayerDefinitionTest::itAcceptsAMemberAttributesOnlySpec
@@ -11825,6 +11820,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionEvidenceTest::itWithholdsInconsistentEvidenceWithoutLosingCoverage
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionObservationTest::itFoldsWorkerMatchesWithAndWithoutOrderedObservations
  - Qualimetrix\Tests\Analysis\Run\Integration\CollectionObservationTest::itKeepsTheOriginalRosterAndGitMatchesAcrossCollectionModes
+ - Qualimetrix\Tests\Analysis\Run\Integration\Collection\TraversalPathAgreementTest::itDiscriminatesDuplicateDeclarationPaths
+ - Qualimetrix\Tests\Analysis\Run\Integration\Collection\TraversalPathAgreementTest::itPreservesOrderedNativeAndDocumentedOccurrencesOnEveryPath
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itJudgesADeadSelectorWhileRemovedPhpClosesNamespaceClaims
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itJudgesASelectorAProjectFileAlsoWroteAndGivesNoReason
  - Qualimetrix\Tests\Analysis\Run\Integration\Contract\Configuration\ProjectScopeDoorsTest::itJudgesEverySelectorWhenNothingIsEstablishedAsInstalled
@@ -12767,6 +12764,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itBoundsClosestNamesWithoutResolvingAmbiguityByPreviewLimit#8
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itCarriesContendersAndExpansionUncertaintyThroughGraphGrouping
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itKeepsByteSpellingsAndDoesNotInventANamespaceForAGlobalName
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itKeepsReachedClassesWithNoAssignedGroupAndTheirSites
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itOrdersTiedSuggestionsByNameAndNeverSuggestsAnUnresolvedEndpoint
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itResolvesCanonicalAndUniqueShortNamesForDirectedQueries
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itReturnsTheViewAnswersDirectlyIncludingEmptyViewsAndEdgeEnds
@@ -14077,6 +14075,9 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallFreshnessTest::itDoesNotFollowAStoredSelectorAsAClassName
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallFreshnessTest::itDoesNotReuseAnUnprovedGlobExpansion
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallFreshnessTest::itDoesNotUseStoredPathsAsLiveInputsOrAcceptUnrelatedAnswers
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallFreshnessTest::itProtectsLiveFilesIncludingIsolatedReadsAndHardLinksOnBothPasses
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallFreshnessTest::itProtectsLiveSentinelsWithoutQuestionsAndIgnoresStoredProbePaths
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallFreshnessTest::itProtectsTheLockDuringPreflightAndTheParentBeforeReadingIt
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallFreshnessTest::itRechecksColdReferenceOnlyLookupsAndExactSourceBytes
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallFreshnessTest::itRechecksCustomVendorClassmapPriority
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallFreshnessTest::itRechecksEveryLiveInputWithColdPlacement#0
@@ -15002,8 +15003,10 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itUsesConfiguredDefaultsAndExclusionsWithoutReadingTheReportFormat
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Export\SnapshotExportCommandTest::itDeliversOneCompleteDocumentToMergedStreamsAndProtectsRedirectedHistory
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Export\SnapshotExportCommandTest::itPreservesRawBytesAcrossChunksAndChecksTheBudgetBeforeDelivery
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Export\SnapshotExportCommandTest::itPreservesRefreshWarningsOutsideTheDotDocument
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Export\SnapshotExportCommandTest::itPreviewsButDoesNotLimitJsonOrDotAndReadsFixedIdsOffline
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Export\SnapshotExportCommandTest::itProtectsHistoryAliasesAndReservedNamesBeforeOpeningAnOutput
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Export\SnapshotExportCommandTest::itProtectsLiveInstallationInputsDuringCaptureAndReuse
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Export\SnapshotExportCommandTest::itRefusesContradictionsAndSourceAliasesBeforeRefresh
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Export\SnapshotExportCommandTest::itRefusesIncompleteAnalysisWithoutReplacingTheReport
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itAcceptsTheStrictPresetBeforeResolvingAnAssignment
@@ -15271,6 +15274,9 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itRequiresExactlyOneConfirmationFromTheBoundCheckWithoutGit
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itReservesEachDirectDecodeOnceAfterRetainingAllSpellings
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itStopsReadingCliValuesAtTheFirstUnadmittedEntry
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itHonorsTheExportClaimSignalDuringRefresh#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itHonorsTheExportClaimSignalDuringRefresh#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itHonorsTheExportClaimSignalDuringRefresh#2
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itKeepsTheIdAndCauseAfterLink#0
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itKeepsTheIdAndCauseAfterLink#1
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itPreservesTheDefiniteFailureEvenWhenDiscardFails#0
@@ -15326,7 +15332,14 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotHistoryCommandsTest::itRefusesAnAliasedOutputBeforePruning
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotHistoryCommandsTest::itReportsEmptyHistoryAndCapsTheDefaultListing
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotHistoryCommandsTest::itValidatesOptionsBeforeRemoval
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itChecksPhysicalParentsForNewTargetsAndAllowsASibling
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itReservesTheSharedHistoryForBothCacheSpellings#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itReservesTheSharedHistoryForBothCacheSpellings#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itReservesTheSharedHistoryForBothCacheSpellings#2
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotOutputTest::itReservesTheSharedHistoryForBothCacheSpellings#3
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itAcceptsAnExplicitAssignmentScopeWithoutAClass
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itComparesBothHeldOperandsAndRefusesAnInvalidOne
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itKeepsRedirectedLiveAnswersOutOfDependencyInputs
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itRejectsInvalidQuestionsBeforeAnyRefresh
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itTraversesTheSameObservationOfflineAndBoundsEveryPreview
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ApplicationTest::itAppendsTheDocumentationPointerToGetHelp
@@ -15728,6 +15741,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRoutesFailuresAroundTheFirstNonemptyChunk"second chunk and cleanup"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRoutesFailuresAroundTheFirstNonemptyChunk"second chunk"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRoutesFailuresAroundTheFirstNonemptyChunk"successful empty response then cleanup"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itStopsLateWritesToObservedLogAndProfileInputs
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itAcceptsAReadOnlyBaselineAndRetainsItsIdentityForClaim
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itAcceptsAnAbsoluteFileUrlAndRefusesAClosedDescriptor
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetsTest::itCannotPublishAfterCatchingALogAttachmentFailureInsideTheSession

@@ -57,7 +57,7 @@ final class RunTargetSessionTest extends TestCase
                 foreach ([$log, $profile] as $file) {
                     $stat = stat($file);
                     self::assertIsArray($stat);
-                    $presenter->channels()->protectedFiles->observeInput(FileIdentity::fromStat($stat));
+                    $presenter->channels()->protectedFiles->observeInput($stat['dev'], $stat['ino']);
                 }
                 $logger->info('after discovery');
                 $targets->write('--profile', 'must not publish');

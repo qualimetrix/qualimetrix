@@ -106,7 +106,7 @@ final readonly class GeneratedClassmap
         }
 
         if ($size > self::MAX_BYTES) {
-            $inputs?->protectFile($file);
+            $inputs?->proof->protectFile($file);
             $inputs?->record('skipped', [$file, $size]);
             $inputs?->uncertain();
             $this->logger->warning(\sprintf(

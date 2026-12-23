@@ -72,8 +72,8 @@ final class InstallFreshnessTest extends TestCase
         file_put_contents($this->root . '/deps/composer/installed.json', '{"packages":[]}');
         file_put_contents($this->root . '/deps/composer/autoload_classmap.php', '<?php return [];');
         $seen = [];
-        $protect = static function (FileIdentity $identity) use (&$seen): void {
-            $seen[] = $identity;
+        $protect = static function (int $device, int $inode) use (&$seen): void {
+            $seen[] = new FileIdentity($device, $inode, 0o100000);
         };
         [$install, $questions] = $this->capture(['Lib\Base'], ['Lib\Hidden'], $protect);
         $capture = $seen;
@@ -95,8 +95,8 @@ final class InstallFreshnessTest extends TestCase
         touch($live);
         touch($unrelated);
         $seen = [];
-        $protect = static function (FileIdentity $identity) use (&$seen): void {
-            $seen[] = $identity;
+        $protect = static function (int $device, int $inode) use (&$seen): void {
+            $seen[] = new FileIdentity($device, $inode, 0o100000);
         };
         [$install] = $this->capture([], [], $protect);
         $identity = FileIdentity::ofRegularFile(stat($live));
@@ -122,9 +122,9 @@ final class InstallFreshnessTest extends TestCase
         $seen = [];
         $this->manifests->beginInvocation();
         $observation = new InstallObservation($this->manifests, $this->map, $this->reader);
-        $session = $observation->open($this->limits, static function (FileIdentity $identity) use (&$seen, $expected, $parent): void {
-            $seen[] = $identity;
-            if ($identity->sameAs($expected)) {
+        $session = $observation->open($this->limits, static function (int $device, int $inode) use (&$seen, $expected, $parent): void {
+            $seen[] = new FileIdentity($device, $inode, 0o100000);
+            if ($device === $expected->device && $inode === $expected->inode) {
                 file_put_contents($parent, '<?php namespace Lib; class Base extends Changed {}');
             }
         });
@@ -309,7 +309,7 @@ final class InstallFreshnessTest extends TestCase
 
     /**
      * @param list<array{string, ?string}> $questions
-     * @param (Closure(FileIdentity): void)|null $protect
+     * @param (Closure(int, int): void)|null $protect
      */
     private function fresh(InstallEvidence $install, array $questions, ?Closure $protect = null): ?bool
     {
@@ -321,7 +321,7 @@ final class InstallFreshnessTest extends TestCase
     /**
      * @param list<string> $names
      * @param list<bool|string> $demands
-     * @param (Closure(FileIdentity): void)|null $protect
+     * @param (Closure(int, int): void)|null $protect
      *
      * @return array{InstallEvidence, list<array{string, ?string}>}
      */

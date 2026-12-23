@@ -72,7 +72,7 @@ final readonly class InstallLocator
             $last = $directory;
             $manifest = rtrim($directory, '/') . '/composer.json';
             if (is_file($manifest)) {
-                $inputs?->protectFile($manifest);
+                $inputs?->proof->protectFile($manifest);
                 $inputs?->proof->observed($manifest, MetadataPresence::LocatorHit);
 
                 return $directory;

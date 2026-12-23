@@ -74,7 +74,7 @@ Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency	Analysis.Evide
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface	Analysis.Evidence.DependencyModel	8	1
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuild	Analysis.Evidence.DependencyModel	2	1
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface	Analysis.Evidence.DependencyModel	6	2
-Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface	Analysis.Evidence.DependencyModel	40	11
+Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface	Analysis.Evidence.DependencyModel	39	11
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyLocationInterface	Analysis.Evidence.DependencyModel	1	1
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyRelationTokens	Analysis.Evidence.DependencyModel	4	4
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyTraversalParticipantInterface	Analysis.Evidence.DependencyModel	6	4
@@ -407,10 +407,10 @@ Qualimetrix\Core\Ast\ParseException	Core.Neutral	2	2
 Qualimetrix\Core\Ast\ResolvedName	Core.Neutral	9	7
 Qualimetrix\Core\Ast\SuperglobalRead	Core.Neutral	2	2
 Qualimetrix\Core\Environment\EnvironmentFailureInterface	Core.Environment	15	6
-Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	28	5
+Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	30	6
 Qualimetrix\Core\FileTarget\FileTargetFailure	Core.FileTarget	14	4
-Qualimetrix\Core\FileTarget\FileTargetFailureKind	Core.FileTarget	7	3
-Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	22	8
+Qualimetrix\Core\FileTarget\FileTargetFailureKind	Core.FileTarget	8	4
+Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	23	8
 Qualimetrix\Core\FileTarget\PrivateGroup\ProcessOwner	Core.FileTarget	1	1
 Qualimetrix\Core\FileTarget\Publication\FileReplacement	Core.FileTarget	4	3
 Qualimetrix\Core\FileTarget\Publication\HeldLock	Core.FileTarget	2	2
@@ -431,7 +431,7 @@ Qualimetrix\Core\Path\RelativePath	Core.Path	124	25
 Qualimetrix\Core\Pattern\NamespaceMatcher	Core.Neutral	9	4
 Qualimetrix\Core\Pattern\NamespacePattern	Core.Neutral	22	7
 Qualimetrix\Core\Pattern\PathMatcher	Core.Neutral	4	2
-Qualimetrix\Core\Pattern\PathPattern	Core.Neutral	19	6
+Qualimetrix\Core\Pattern\PathPattern	Core.Neutral	18	6
 Qualimetrix\Core\Pattern\SelectorDefinition	Core.Neutral	11	7
 Qualimetrix\Core\Pattern\SelectorKind	Core.Neutral	13	6
 Qualimetrix\Core\ProductIdentity	Core.Neutral	27	4
@@ -453,7 +453,7 @@ Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry	Core.Symbol	9	3
 Qualimetrix\Core\Symbol\SymbolInfo	Core.Symbol	33	13
 Qualimetrix\Core\Symbol\SymbolLevel	Core.Symbol	172	22
 Qualimetrix\Core\Symbol\SymbolLevelProjection	Core.Symbol	6	4
-Qualimetrix\Core\Symbol\SymbolPath	Core.Symbol	98	20
+Qualimetrix\Core\Symbol\SymbolPath	Core.Symbol	95	20
 Qualimetrix\Core\Symbol\SymbolType	Core.Symbol	44	14
 Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitCompositionFailure	Core.Symbol	3	3
 Qualimetrix\Core\Symbol\TraitComposition\Contract\TraitCompositionResult	Core.Symbol	2	2

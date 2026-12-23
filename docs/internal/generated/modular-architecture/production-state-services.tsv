@@ -244,7 +244,7 @@ src/Infrastructure/Git/Diff/Patch/PatchHunks.php	Qualimetrix\Infrastructure\Git\
 src/Infrastructure/Git/Diff/Patch/PatchSet.php	Qualimetrix\Infrastructure\Git\Diff\Patch\PatchSet	Infrastructure.Git	"adapter session or cache"	-	block,claims,headers	-
 src/Infrastructure/Git/Diff/RawListing.php	Qualimetrix\Infrastructure\Git\Diff\RawListing	Infrastructure.Git	"adapter session or cache"	-	first,header,records,sources,targets,width	-
 src/Infrastructure/Git/GitClient.php	Qualimetrix\Infrastructure\Git\GitClient	Infrastructure.Git	"adapter session or cache"	-	gitToplevelCache	-
-src/Infrastructure/Logging/FileLogger.php	Qualimetrix\Infrastructure\Logging\FileLogger	Infrastructure.Logging	"adapter session or cache"	-	failure,lostRecords,pending,target	settle
+src/Infrastructure/Logging/FileLogger.php	Qualimetrix\Infrastructure\Logging\FileLogger	Infrastructure.Logging	"adapter session or cache"	-	canAppend,failure,lostRecords,pending,target	settle
 src/Infrastructure/Logging/LoggerFactory.php	Qualimetrix\Infrastructure\Logging\LoggerFactory	Infrastructure.Logging	"adapter session or cache"	-	fileLogger	reset,settle
 src/Infrastructure/Logging/LoggerHolder.php	Qualimetrix\Infrastructure\Logging\LoggerHolder	Infrastructure.Logging	"runtime holder"	-	logger	reset,setLogger
 src/Infrastructure/Parallel/Bootstrap/WorkerBootstrap.php	Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerBootstrap	Infrastructure.Parallel	"worker-process static"	cacheKey,processor	-	reset

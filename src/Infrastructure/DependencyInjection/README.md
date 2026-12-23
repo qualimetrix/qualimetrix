@@ -91,7 +91,7 @@ reader, its parser, the source mask and the table of external facts.
 Only `movement.previous_graph_builder` uses `movement.previous_spelling`.
 `DesignConfigurator` anchors their shared map through `Declaration/DeclaredParentReader`.
 
-`ArchitectureConfigurator` binds preparation and assignment inspection to the
+`ArchitectureConfigurator` binds preparation and `hasDeclaredLayers()` to the
 same policy instance. `LayerPolicyPreparationInterface` also owns the warning
 query and schedule operations. Run checks exact channel publication before
 requesting a warning. Console displays observed assignment evidence independently

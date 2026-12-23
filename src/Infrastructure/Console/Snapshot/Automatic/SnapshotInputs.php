@@ -20,7 +20,7 @@ final class SnapshotInputs
     /** @var array<int,array<int,true>> */
     private array $history = [];
     public readonly ?ProjectFilesInterface $files;
-    public readonly ?string $storageDirectory;
+    private readonly ?string $storageDirectory;
 
     public function __construct(InputInterface $input, InvocationChannels $channels)
     {
@@ -45,6 +45,19 @@ final class SnapshotInputs
             $this->files = null;
         }
         $this->storageDirectory = $storage;
+    }
+
+    /**
+     * @param Closure(?string): void $reserve
+     * @param Closure(?FileIdentity): ?string $lookup
+     *
+     * @return Closure(?FileIdentity): ?string
+     */
+    public function beforeClaim(Closure $reserve, Closure $lookup): Closure
+    {
+        $reserve($this->storageDirectory);
+
+        return $this->including($lookup);
     }
 
     /**

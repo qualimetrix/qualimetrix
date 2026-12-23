@@ -25,9 +25,8 @@ final class ExportTarget
             $targets->reportOnStandardOutput();
         } else {
             $targets->judge('--output', $this->destination);
-            $targets->assertOutsideSnapshotStorage($history->storageDirectory);
         }
-        $this->lookup = $history->including(static fn(): null => null);
+        $this->lookup = $history->beforeClaim($targets->assertOutsideSnapshotStorage(...), static fn(): null => null);
         $targets->protectInputs($this->lookup);
     }
 

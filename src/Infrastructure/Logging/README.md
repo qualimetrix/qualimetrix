@@ -57,6 +57,11 @@ PSR-3 `LoggerInterface` implementation with output to Symfony Console Output.
 
 ### FileLogger
 
+`attachFileTarget()` accepts an optional predicate for the lifetime of the
+held log file. It runs before pending records are flushed and before each
+subsequent append. A newly discovered input collision stops writes and
+surfaces through `settle()` with the lost record count.
+
 PSR-3 `LoggerInterface` implementation with output to file in JSON Lines format.
 
 **Features:**

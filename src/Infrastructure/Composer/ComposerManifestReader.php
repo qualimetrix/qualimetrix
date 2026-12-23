@@ -105,14 +105,16 @@ final class ComposerManifestReader implements ComposerManifestReaderInterface, M
 
     private function load(AbsolutePath $root, string $key): ComposerManifestFacts
     {
-        $this->inputs?->reserve(\strlen($key));
-        $this->inputs?->reserve(\strlen($key) + \strlen('/composer.json'));
+        if ($this->inputs !== null) {
+            $this->inputs->reserve(\strlen($key));
+            $this->inputs->reserve(\strlen($key) + \strlen('/composer.json'));
+            // The lock is fingerprinted at sealing, after targets can already be claimed.
+            if (!$this->inputs->additional) {
+                $this->inputs->proof->protectFile(rtrim($key, '/') . '/composer.lock');
+            }
+        }
         $directory = rtrim($key, '/');
         $source = $directory . '/composer.json';
-        // The lock is fingerprinted at sealing, after output targets can already be claimed.
-        if ($this->inputs?->additional === false) {
-            $this->inputs->protectFile($directory . '/composer.lock');
-        }
         if (!file_exists($source) && !is_link($source)) {
             $this->inputs?->missing($source);
 

@@ -38,9 +38,9 @@ final class ProtectedFiles
         }
     }
 
-    public function observeInput(FileIdentity $identity): void
+    public function observeInput(int $device, int $inode): void
     {
-        $this->files[$identity->device][$identity->inode] = true;
+        $this->files[$device][$inode] = true;
     }
 
     public function isObservedInput(?FileIdentity $identity): bool

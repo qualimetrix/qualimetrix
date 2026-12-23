@@ -124,11 +124,11 @@ final class CaptureInvocation
         }
         $exclusions = [];
         foreach ($run->pathExcludes as $selector) {
-            $display = $budget->display($selector);
-            if ($display === null) {
+            $definition = $selector->definition;
+            if (!$budget->row($definition->kind->value, ':', $definition->value)) {
                 return null;
             }
-            $exclusions[] = $display;
+            $exclusions[] = $definition->display();
         }
 
         return new CaptureScope(

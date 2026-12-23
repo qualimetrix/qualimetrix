@@ -5,9 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\RunTarget;
 
 use Qualimetrix\Core\FileTarget\FileIdentity;
-use Qualimetrix\Core\FileTarget\NativeCall;
-use Qualimetrix\Core\FileTarget\Resolution\ResolvedTarget;
-
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Console\Publication\ProcessStreams;
 use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
@@ -15,31 +12,6 @@ use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
 /** Identity and name collisions among the targets of one console run. */
 final class TargetCollisions
 {
-    /** @param array<string, ResolvedTarget> $judged */
-    public static function assertOutsideSnapshotStorage(array $judged, string $directory): void
-    {
-        [$stat] = NativeCall::attempt(static fn() => stat($directory));
-        $root = $stat === false ? null : FileIdentity::fromStat($stat);
-        foreach ($judged as $target) {
-            $path = $target->path?->value();
-            if (self::within($path, $directory) || ($root !== null && self::hasAncestor($target, $root))) {
-                throw EnvironmentRefusal::aboutFile($target->spelling, 'use', 'snapshot storage is reserved');
-            }
-        }
-    }
-
-    private static function hasAncestor(ResolvedTarget $target, FileIdentity $root): bool
-    {
-        // The walk also records directories left through ".." or an absolute symlink.
-        foreach ($target->directories as $directory) {
-            if ($root->sameAs($directory['identity']) && self::within($target->path?->value(), $directory['path'])) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     /**
      * @param array<string, TargetIdentity> $judged
      * @param array<string, string> $siblings
@@ -58,7 +30,7 @@ final class TargetCollisions
         }
     }
 
-    private static function within(?string $path, string $root): bool
+    public static function within(?string $path, string $root): bool
     {
         return $path !== null && str_starts_with(rtrim($path, '/') . '/', rtrim($root, '/') . '/');
     }

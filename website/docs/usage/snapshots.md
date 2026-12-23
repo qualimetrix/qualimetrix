@@ -158,3 +158,10 @@ Pass the same override on every command. YAML `cache.dir` and
 contains local paths and evidence about the installed dependencies.
 Publication requires a filesystem supporting hard links. A failed write
 can leave a temporary file; it never replaces an earlier snapshot.
+
+Keep report, profile and log destinations outside the snapshot directory.
+`check` and `snapshot:export` refuse named targets there, including other
+projects' snapshots. During capture and live verification QMX also protects
+existing Composer inputs as it discovers them. This cannot undo earlier
+log writes or shell redirection with `>`. Missing files have no identity to
+protect. Avoid using dependency files or their aliases as output targets.

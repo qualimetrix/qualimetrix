@@ -226,8 +226,10 @@ final class CheckCommand extends Command
             $this->runtimeConfigurator->observation()?->requestProjectionConfirmation($runConfiguration),
         );
         $projectionOptions = $resolvedScope->projectionOptions;
-        $this->runTargetSession->targets()->assertOutsideSnapshotStorage($automatic->inputs->storageDirectory);
-        $this->claimRunTargets($output, $automatic->inputs->including($resolved->run->fileReadAs(...)));
+        $this->claimRunTargets($output, $automatic->inputs->beforeClaim(
+            $this->runTargetSession->targets()->assertOutsideSnapshotStorage(...),
+            $resolved->run->fileReadAs(...),
+        ));
 
         $this->clearCacheIfRequested($input, $output, $resolved->run->cacheConfiguration->directory?->value());
 

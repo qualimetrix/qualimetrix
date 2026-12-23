@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking
 
+- Move `check` and `snapshot:export` output paths outside snapshot storage. Live capture also refuses writes to identified Composer inputs. Use independent report, profile and log files.
+- PHP integrations: use `snapshot:views:assignment` in place of `LayerAssignmentInspectorInterface::inspect()` and its result DTOs. `hasDeclaredLayers()` remains. Implementations of `InstallObservationInterface::open()` and `matches()` now accept a final optional input-identity callback; `LoggerFactoryInterface::attachFileTarget()` accepts an optional predicate to check before each append.
+
 - Replace `graph:export src/` with `snapshot:export --path=src --format=dot` or `--format=json`. Live export now validates the full analysis configuration, including computed expressions and rule selectors. For offline use, run `snapshot:create src/` first and replace `--path=src` with its ID. Text is the default preview. To preserve repeated references, JSON now carries `scope`, `complete`, `failures`, `nodes[]` with status and `edges[]` with `shape` and `sites[]` instead of aggregated adjacency.
 - Move `graph:export` options `--exclude`, `--include-generated`, `--include-autoload-dev` and `--memory-limit` to `snapshot:create`, then export its ID. The creation memory limit applies only to the capture process.
 - Replace `debug:layer-assignment CLASS` with `snapshot:views:assignment CLASS`. Select by `fqn` and `view` in `assignments.items` and check `omitted`; use `snapshot:views:explain CLASS --view=NAME` for criteria. Both replacements use project history: provide a private writable cache supporting hard links outside the checkout (`--cache-dir`), even with `--no-cache`.

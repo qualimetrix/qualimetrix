@@ -7,7 +7,7 @@ namespace Qualimetrix\Core\Symbol;
 use InvalidArgumentException;
 
 /**
- * @qmx-threshold coupling.class-rank 5.968079 -- Query lookup uses the same class identity as graph construction and replay.
+ * @qmx-threshold coupling.class-rank 5.968484 -- Query lookup uses the same class identity as graph construction and replay.
  */
 final class ClassNameSpelling
 {

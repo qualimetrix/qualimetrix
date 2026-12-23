@@ -1572,10 +1572,6 @@
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Invocation\\Configuration\\WorkerCountParser"
         },
         {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\GraphExport\\GraphExportInput"
-        },
-        {
           "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Movement\\MovementPreparation"
         },
@@ -1602,6 +1598,10 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Export\\Document\\ExportInput"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Export\\Document\\DotInput"
         }
       ]
     },
@@ -4340,12 +4340,6 @@
         {
           "owner": "Analysis.Policy.Architecture",
           "relation": "contract_surface",
-          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Contract\\LayerAssignmentInspectorInterface",
-          "carrier_fqcn": "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Contract\\DependencyGraphInterface"
-        },
-        {
-          "owner": "Analysis.Policy.Architecture",
-          "relation": "contract_surface",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Contract\\LayerPolicyPreparationInterface",
           "carrier_fqcn": "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Contract\\DependencyGraphInterface"
         },
@@ -4705,10 +4699,6 @@
         },
         {
           "owner": "Analysis.Policy.Architecture",
-          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Contract\\LayerAssignmentInspectorInterface"
-        },
-        {
-          "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Contract\\LayerPolicyPreparationInterface"
         },
         {
@@ -4785,7 +4775,7 @@
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\GraphExport\\GraphExportInput"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Export\\Document\\DotInput"
         }
       ]
     },
@@ -15642,20 +15632,6 @@
         }
       ]
     },
-    "Qualimetrix\\Analysis\\Policy\\Architecture\\Contract\\LayerAssignment": {
-      "path": "src/Analysis/Policy/Architecture/Contract/LayerAssignment.php",
-      "kind": "class",
-      "owner": "Analysis.Policy.Architecture",
-      "visibility": "contract",
-      "consumers": [
-        {
-          "owner": "Infrastructure.DependencyInjection",
-          "relation": "contract_surface",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Architecture\\ArchitectureConfigurator",
-          "carrier_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Contract\\LayerAssignments"
-        }
-      ]
-    },
     "Qualimetrix\\Analysis\\Policy\\Architecture\\Contract\\LayerAssignmentInspectorInterface": {
       "path": "src/Analysis/Policy/Architecture/Contract/LayerAssignmentInspectorInterface.php",
       "kind": "interface",
@@ -15673,40 +15649,6 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\CheckScope\\Movement\\MovementDemand"
-        }
-      ]
-    },
-    "Qualimetrix\\Analysis\\Policy\\Architecture\\Contract\\LayerAssignmentMatch": {
-      "path": "src/Analysis/Policy/Architecture/Contract/LayerAssignmentMatch.php",
-      "kind": "class",
-      "owner": "Analysis.Policy.Architecture",
-      "visibility": "contract",
-      "consumers": [
-        {
-          "owner": "Infrastructure.DependencyInjection",
-          "relation": "contract_surface",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Architecture\\ArchitectureConfigurator",
-          "carrier_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Contract\\LayerAssignment"
-        },
-        {
-          "owner": "Infrastructure.DependencyInjection",
-          "relation": "contract_surface",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Architecture\\ArchitectureConfigurator",
-          "carrier_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Contract\\LayerAssignmentShadowVerdict"
-        }
-      ]
-    },
-    "Qualimetrix\\Analysis\\Policy\\Architecture\\Contract\\LayerAssignmentShadowVerdict": {
-      "path": "src/Analysis/Policy/Architecture/Contract/LayerAssignmentShadowVerdict.php",
-      "kind": "class",
-      "owner": "Analysis.Policy.Architecture",
-      "visibility": "contract",
-      "consumers": [
-        {
-          "owner": "Infrastructure.DependencyInjection",
-          "relation": "contract_surface",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Architecture\\ArchitectureConfigurator",
-          "carrier_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Contract\\LayerAssignment"
         }
       ]
     },
@@ -15766,20 +15708,6 @@
         }
       ]
     },
-    "Qualimetrix\\Analysis\\Policy\\Architecture\\Contract\\ShadowExemption": {
-      "path": "src/Analysis/Policy/Architecture/Contract/ShadowExemption.php",
-      "kind": "enum",
-      "owner": "Analysis.Policy.Architecture",
-      "visibility": "contract",
-      "consumers": [
-        {
-          "owner": "Infrastructure.DependencyInjection",
-          "relation": "contract_surface",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Architecture\\ArchitectureConfigurator",
-          "carrier_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Contract\\LayerAssignmentShadowVerdict"
-        }
-      ]
-    },
     "Qualimetrix\\Analysis\\Policy\\Architecture\\Contract\\UnassignedClassLayerRequirementInterface": {
       "path": "src/Analysis/Policy/Architecture/Contract/UnassignedClassLayerRequirementInterface.php",
       "kind": "interface",
@@ -15805,13 +15733,6 @@
     },
     "Qualimetrix\\Analysis\\Policy\\Architecture\\LayerAssignment\\CriterionAlternatives": {
       "path": "src/Analysis/Policy/Architecture/LayerAssignment/CriterionAlternatives.php",
-      "kind": "class",
-      "owner": "Analysis.Policy.Architecture",
-      "visibility": "internal",
-      "consumers": []
-    },
-    "Qualimetrix\\Analysis\\Policy\\Architecture\\LayerAssignment\\LayerAssignmentProjection": {
-      "path": "src/Analysis/Policy/Architecture/LayerAssignment/LayerAssignmentProjection.php",
       "kind": "class",
       "owner": "Analysis.Policy.Architecture",
       "visibility": "internal",
@@ -20340,6 +20261,14 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Export\\ExportTarget"
+        },
+        {
+          "owner": "Infrastructure.Composer",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Composer\\Observation\\InstallFile"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\TargetAccess"
         }
       ]
     },
@@ -20440,6 +20369,10 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Hook\\HookEntryAccess"
+        },
+        {
+          "owner": "Infrastructure.Logging",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Logging\\FileLogger"
         }
       ]
     },
@@ -20536,6 +20469,10 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Application\\Application"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunTarget\\TargetAccess"
         }
       ]
     },
@@ -22275,16 +22212,16 @@
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\CheckReport\\FormatBinding\\ReportFormatter"
         },
         {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\GraphExport\\GraphExportInput"
-        },
-        {
           "owner": "Analysis.Finding",
           "source_fqcn": "Qualimetrix\\Analysis\\Finding\\Contract\\GlobalValueWriters"
         },
         {
           "owner": "Analysis.Finding",
           "source_fqcn": "Qualimetrix\\Analysis\\Finding\\SuppressionBinding\\ConfiguredValueJudge"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Export\\Document\\DotInput"
         }
       ]
     },
@@ -22389,10 +22326,6 @@
         {
           "owner": "Analysis.Finding",
           "source_fqcn": "Qualimetrix\\Analysis\\Finding\\SuppressionBinding\\ConfiguredValueJudge"
-        },
-        {
-          "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\ScopeBudget"
         }
       ]
     },
@@ -22477,12 +22410,6 @@
         {
           "owner": "Analysis.Finding",
           "source_fqcn": "Qualimetrix\\Analysis\\Finding\\SuppressionBinding\\UnboundSuppressionFinding"
-        },
-        {
-          "owner": "Infrastructure.Console",
-          "relation": "contract_surface",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\ScopeBudget",
-          "carrier_fqcn": "Qualimetrix\\Core\\Pattern\\PathPattern"
         }
       ]
     },
@@ -22543,12 +22470,6 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Invocation\\CliSelectorDecoder"
-        },
-        {
-          "owner": "Infrastructure.Console",
-          "relation": "contract_surface",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\ScopeBudget",
-          "carrier_fqcn": "Qualimetrix\\Core\\Pattern\\SelectorDefinition"
         }
       ]
     },
@@ -24875,14 +24796,6 @@
         },
         {
           "owner": "Analysis.Policy.Architecture",
-          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\ArchitecturePolicy"
-        },
-        {
-          "owner": "Analysis.Policy.Architecture",
-          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Contract\\LayerAssignmentInspectorInterface"
-        },
-        {
-          "owner": "Analysis.Policy.Architecture",
           "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\LayerDeclaration\\DeclaredLayerReachability"
         },
         {
@@ -25000,10 +24913,6 @@
         {
           "owner": "Analysis.Evidence.Measurement",
           "source_fqcn": "Qualimetrix\\Analysis\\Evidence\\Measurement\\Repository\\LogicalClassMetricIndex"
-        },
-        {
-          "owner": "Analysis.Policy.Architecture",
-          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\LayerAssignment\\LayerAssignmentProjection"
         },
         {
           "owner": "Analysis.Policy.Architecture",
@@ -26630,13 +26539,6 @@
           ]
         }
       ]
-    },
-    "Qualimetrix\\Infrastructure\\Console\\GraphExport\\GraphExportInput": {
-      "path": "src/Infrastructure/Console/GraphExport/GraphExportInput.php",
-      "kind": "class",
-      "owner": "Infrastructure.Console",
-      "visibility": "internal",
-      "consumers": []
     },
     "Qualimetrix\\Infrastructure\\Console\\Hook\\AbstractHookCommand": {
       "path": "src/Infrastructure/Console/Hook/AbstractHookCommand.php",
@@ -29665,15 +29567,15 @@
       "consumers": [
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\GraphExport\\GraphExportInput"
-        },
-        {
-          "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Export\\Document\\ExportDocument"
         },
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Export\\SnapshotExportCommand"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Export\\Document\\DotInput"
         }
       ]
     },
@@ -29685,7 +29587,7 @@
       "consumers": [
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\GraphExport\\GraphExportInput"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Export\\Document\\DotInput"
         }
       ]
     },
@@ -29697,11 +29599,11 @@
       "consumers": [
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\GraphExport\\GraphExportInput"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Export\\Document\\ExportInput"
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Export\\Document\\ExportInput"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Export\\Document\\DotInput"
         }
       ]
     },
@@ -29713,11 +29615,11 @@
       "consumers": [
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\GraphExport\\GraphExportInput"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Export\\Document\\ExportInput"
         },
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Export\\Document\\ExportInput"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Export\\Document\\DotInput"
         }
       ]
     },
@@ -30046,20 +29948,6 @@
         {
           "owner": "Infrastructure.Parallel",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Parallel\\WorkerRequest"
-        }
-      ]
-    },
-    "Qualimetrix\\Analysis\\Policy\\Architecture\\Contract\\LayerAssignments": {
-      "path": "src/Analysis/Policy/Architecture/Contract/LayerAssignments.php",
-      "kind": "class",
-      "owner": "Analysis.Policy.Architecture",
-      "visibility": "contract",
-      "consumers": [
-        {
-          "owner": "Infrastructure.DependencyInjection",
-          "relation": "contract_surface",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\DependencyInjection\\Architecture\\ArchitectureConfigurator",
-          "carrier_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Contract\\LayerAssignmentInspectorInterface"
         }
       ]
     },
@@ -33668,6 +33556,20 @@
           ]
         }
       ]
+    },
+    "Qualimetrix\\Analysis\\Policy\\Architecture\\Layer\\ShadowExemption": {
+      "path": "src/Analysis/Policy/Architecture/Layer/ShadowExemption.php",
+      "owner": "Analysis.Policy.Architecture",
+      "kind": "enum",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Export\\Document\\DotInput": {
+      "path": "src/Infrastructure/Console/Snapshot/Export/Document/DotInput.php",
+      "owner": "Infrastructure.Console",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
     }
   },
   "enforcement_seams": {}
