@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Core\FileTarget;
 
 /**
- * @qmx-threshold coupling.class-rank 6.139943 -- Installation, publication, catalog reads and registration share one process-wide warning capture mechanism.
+ * @qmx-threshold coupling.class-rank 6.393288 -- Installation, publication, catalog and payload reads share one process-wide warning capture mechanism.
  */
 final class NativeCall
 {

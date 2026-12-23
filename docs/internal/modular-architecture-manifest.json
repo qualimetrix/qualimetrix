@@ -20787,15 +20787,27 @@
         },
         {
           "owner": "Infrastructure.Cache",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Registration\\RegistrationCatalog"
-        },
-        {
-          "owner": "Infrastructure.Cache",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Registration\\ReservedProject"
         },
         {
           "owner": "Infrastructure.Cache",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Registration\\RegistrationSession"
+        },
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Catalog\\LinkedCandidate"
+        },
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Catalog\\LockedCatalog"
+        },
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Publication\\LinkInspection"
+        },
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Publication\\PayloadDigest"
         }
       ]
     },
@@ -21794,6 +21806,10 @@
         {
           "owner": "Infrastructure.Cache",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Registration\\ReservedProject"
+        },
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Publication\\LinkInspection"
         }
       ]
     },
@@ -32953,6 +32969,20 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Catalog\\LinkedCandidate": {
+      "path": "src/Infrastructure/Cache/Snapshot/Catalog/LinkedCandidate.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Catalog\\LockedCatalog": {
+      "path": "src/Infrastructure/Cache/Snapshot/Catalog/LockedCatalog.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Catalog\\ProjectCheck": {
       "path": "src/Infrastructure/Cache/Snapshot/Catalog/ProjectCheck.php",
       "kind": "class",
@@ -33114,6 +33144,27 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Publication\\LinkEvidence": {
+      "path": "src/Infrastructure/Cache/Snapshot/Publication/LinkEvidence.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Publication\\LinkInspection": {
+      "path": "src/Infrastructure/Cache/Snapshot/Publication/LinkInspection.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Publication\\PayloadDigest": {
+      "path": "src/Infrastructure/Cache/Snapshot/Publication/PayloadDigest.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Publication\\PublicationAdmission": {
       "path": "src/Infrastructure/Cache/Snapshot/Publication/PublicationAdmission.php",
       "kind": "class",
@@ -33123,13 +33174,6 @@
     },
     "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Publication\\PublicationCharges": {
       "path": "src/Infrastructure/Cache/Snapshot/Publication/PublicationCharges.php",
-      "kind": "class",
-      "owner": "Infrastructure.Cache",
-      "visibility": "internal",
-      "consumers": []
-    },
-    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Registration\\RegistrationCatalog": {
-      "path": "src/Infrastructure/Cache/Snapshot/Registration/RegistrationCatalog.php",
       "kind": "class",
       "owner": "Infrastructure.Cache",
       "visibility": "internal",

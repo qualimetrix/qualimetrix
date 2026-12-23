@@ -8,6 +8,7 @@ use LogicException;
 use Qualimetrix\Core\FileTarget\NativeCall;
 use Qualimetrix\Core\FileTarget\Publication\StagedReplacement;
 use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Catalog\LockedCatalog;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\PublicationClaim;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\ControlAccess;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\ControlFile;
@@ -50,7 +51,8 @@ final class RegistrationSession
             $deadline = $this->lifetime->deadline($timeoutSeconds);
             $this->root = RootDirectory::inspect($this->parent, $this->working);
             $files = ControlSet::lockCatalog($this->root, $this->access, $deadline);
-            $this->journal = RegistrationJournal::open($files, $this->access, $claim, $maximum) ?? throw new RootFailure(RootRefusal::Limit);
+            $catalog = new LockedCatalog($files, $this->access);
+            $this->journal = RegistrationJournal::open($catalog, $claim, $maximum) ?? throw new RootFailure(RootRefusal::Limit);
             $transaction = $this->register($this->journal);
             $this->lifetime->retain();
 

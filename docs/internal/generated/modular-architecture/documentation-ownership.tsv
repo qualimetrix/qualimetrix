@@ -170,6 +170,7 @@ docs/adr/0175-catalog-observation.md	Infrastructure.Cache	"Move or update atomic
 docs/adr/0176-reservation-progress.md	Infrastructure.Cache	"Move or update atomically with the named subject owner."
 docs/adr/0177-physical-registration.md	Infrastructure.Cache	"Move or update atomically with the named subject owner."
 docs/adr/0178-publication-admission.md	Infrastructure.Cache	"Move or update atomically with the named subject owner."
+docs/adr/0179-interrupted-link.md	Infrastructure.Cache	"Move or update atomically with the named subject owner."
 docs/adr/README.md	Architecture.Governance	"Repository-wide governance documentation; review with the manifest and generated topology."
 docs/internal/CLI_CONVENTIONS.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."
 docs/internal/COMPETITOR_COMPARISON.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."

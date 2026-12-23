@@ -13776,6 +13776,76 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itReturnsTheBoundInventoryOnceWithoutChangingIt#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itReturnsTheBoundInventoryOnceWithoutChangingIt#1
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itReturnsTheBoundInventoryOnceWithoutChangingIt#2
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"cancel"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"cancel-close"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"cancel-unlock"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"close-false"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"close-throw"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"close-warning"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"early-eof"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"eof-throw"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"eof-warning"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"fork"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"join"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"leave"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"link-false"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"link-throw"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"link-warning"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"no-eof"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"open-false"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"open-throw"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"open-warning"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"probe-false"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"probe-throw"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"probe-warning"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"read-false"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"read-throw"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"read-warning"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"release"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"short"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"stall"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"trailing"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"unlock"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itConsumesTheOperationEvenOnCancellation#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itConsumesTheOperationEvenOnCancellation#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itDoesNotRequireDigestProofForExistingRecords
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itKeepsOrdinaryObservationAndRegistrationClosedToIntent#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itKeepsOrdinaryObservationAndRegistrationClosedToIntent#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itNeverInitializesAMissingRootOrRepairsAnIncompleteOne
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRefusesAnUnboundForeignProject
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRefusesPhysicalDisagreementWithoutCleanup#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRefusesPhysicalDisagreementWithoutCleanup#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRefusesPhysicalDisagreementWithoutCleanup#10
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRefusesPhysicalDisagreementWithoutCleanup#11
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRefusesPhysicalDisagreementWithoutCleanup#12
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRefusesPhysicalDisagreementWithoutCleanup#13
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRefusesPhysicalDisagreementWithoutCleanup#14
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRefusesPhysicalDisagreementWithoutCleanup#15
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRefusesPhysicalDisagreementWithoutCleanup#2
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRefusesPhysicalDisagreementWithoutCleanup#3
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRefusesPhysicalDisagreementWithoutCleanup#4
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRefusesPhysicalDisagreementWithoutCleanup#5
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRefusesPhysicalDisagreementWithoutCleanup#6
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRefusesPhysicalDisagreementWithoutCleanup#7
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRefusesPhysicalDisagreementWithoutCleanup#8
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRefusesPhysicalDisagreementWithoutCleanup#9
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRejectsAReplacementDirectoryEvenWithEveryOriginalFile
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRejectsAnUnboundPeerEvenWithoutUnexpectedFiles
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRejectsDifferentBytesAtTheSameBoundInodeAndLength#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRejectsDifferentBytesAtTheSameBoundInodeAndLength#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRejectsPeersMissingTransactionsAndAlreadyConfirmedPublications
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRequiresBothLocksExclusively#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRequiresBothLocksExclusively#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRequiresBothLocksExclusively#2
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRequiresBothLocksExclusively#3
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRequiresTheBoundInodeEvenWithMatchingNamesBytesAndLinkCount#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRequiresTheBoundInodeEvenWithMatchingNamesBytesAndLinkCount#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRequiresTheCandidateEvenWhenTheStageIsIntact
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itRequiresTheRequestedGenerationEvenWithTheSameTransactionInTwoValidRoots
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itVerifiesOnlyTheCandidateWithinTheByteBudgetAndPreservesAllWork#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itVerifiesOnlyTheCandidateWithinTheByteBudgetAndPreservesAllWork#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itVerifiesOnlyTheCandidateWithinTheByteBudgetAndPreservesAllWork#2
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionTest::itVerifiesOnlyTheCandidateWithinTheByteBudgetAndPreservesAllWork#3
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itClosesTheInitialPairOnInterruption#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itClosesTheInitialPairOnInterruption#1
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itClosesTheInitialPairOnInterruption#2

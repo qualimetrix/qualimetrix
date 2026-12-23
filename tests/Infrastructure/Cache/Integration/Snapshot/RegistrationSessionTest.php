@@ -11,8 +11,8 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Catalog\LockedCatalog;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\PublicationClaim;
-use Qualimetrix\Infrastructure\Cache\Snapshot\Registration\RegistrationCatalog;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Registration\RegistrationJournal;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Registration\RegistrationSession;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Registration\ReservedProject;
@@ -28,7 +28,7 @@ use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 
 #[CoversClass(RegistrationSession::class)]
-#[CoversClass(RegistrationCatalog::class)]
+#[CoversClass(LockedCatalog::class)]
 #[CoversClass(RegistrationJournal::class)]
 #[CoversClass(ReservedProject::class)]
 final class RegistrationSessionTest extends TestCase

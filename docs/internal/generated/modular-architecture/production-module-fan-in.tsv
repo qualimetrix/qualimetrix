@@ -413,7 +413,7 @@ Qualimetrix\Core\Environment\EnvironmentFailureInterface	Core.Environment	12	6
 Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	27	5
 Qualimetrix\Core\FileTarget\FileTargetFailure	Core.FileTarget	15	4
 Qualimetrix\Core\FileTarget\FileTargetFailureKind	Core.FileTarget	8	3
-Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	24	8
+Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	27	8
 Qualimetrix\Core\FileTarget\PrivateGroup\ProcessOwner	Core.FileTarget	1	1
 Qualimetrix\Core\FileTarget\Publication\FileReplacement	Core.FileTarget	4	3
 Qualimetrix\Core\FileTarget\Publication\HeldLock	Core.FileTarget	2	2
@@ -428,7 +428,7 @@ Qualimetrix\Core\FileTarget\TemporarySibling	Core.FileTarget	3	1
 Qualimetrix\Core\Graph\ShortestCycle	Core.Neutral	1	1
 Qualimetrix\Core\Graph\StronglyConnectedComponents	Core.Neutral	2	2
 Qualimetrix\Core\Observation\WorseDirection	Core.Neutral	10	8
-Qualimetrix\Core\Path\AbsolutePath	Core.Path	128	14
+Qualimetrix\Core\Path\AbsolutePath	Core.Path	129	14
 Qualimetrix\Core\Path\PathFactory	Core.Path	19	7
 Qualimetrix\Core\Path\RelativePath	Core.Path	121	24
 Qualimetrix\Core\Pattern\NamespaceMatcher	Core.Neutral	9	4

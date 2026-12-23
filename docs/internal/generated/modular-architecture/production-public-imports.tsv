@@ -2817,8 +2817,11 @@ Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Analysis\Poli
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Analysis\Run\Source\SourceStat	Analysis.Run	src/Analysis/Run/Source/SourceStat.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Analysis\Run\Source\SourceStream	Analysis.Run	src/Analysis/Run/Source/SourceStream.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Cache\CacheLayout	Infrastructure.Cache	src/Infrastructure/Cache/CacheLayout.php	ast-name
+Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Cache\Snapshot\Catalog\LinkedCandidate	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Catalog/LinkedCandidate.php	ast-name
+Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Cache\Snapshot\Catalog\LockedCatalog	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Catalog/LockedCatalog.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Cache\Snapshot\Catalog\ProjectCheck	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Catalog/ProjectCheck.php	ast-name
-Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Cache\Snapshot\Registration\RegistrationCatalog	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Registration/RegistrationCatalog.php	ast-name
+Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Cache\Snapshot\Publication\LinkInspection	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Publication/LinkInspection.php	ast-name
+Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Cache\Snapshot\Publication\PayloadDigest	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Publication/PayloadDigest.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Cache\Snapshot\Registration\RegistrationSession	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Registration/RegistrationSession.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Cache\Snapshot\Registration\ReservedProject	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Registration/ReservedProject.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Cache\Snapshot\Root\ControlFile	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Root/ControlFile.php	ast-name
@@ -2986,6 +2989,7 @@ Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Cache\Fi
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Cache\Root\CacheDirectoryEligibility	Infrastructure.Cache	src/Infrastructure/Cache/Root/CacheDirectoryEligibility.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Cache\Root\CacheLocationJudgement	Infrastructure.Cache	src/Infrastructure/Cache/Root/CacheLocationJudgement.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Cache\Root\DefaultCacheDirectory	Infrastructure.Cache	src/Infrastructure/Cache/Root/DefaultCacheDirectory.php	ast-name
+Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Cache\Snapshot\Publication\LinkInspection	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Publication/LinkInspection.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Cache\Snapshot\Registration\RegistrationSession	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Registration/RegistrationSession.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Cache\Snapshot\Registration\ReservedProject	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Registration/ReservedProject.php	ast-name
 Qualimetrix\Core\Path\AbsolutePath	Core.Path	Qualimetrix\Infrastructure\Cache\Snapshot\Root\DirectoryAuthority	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Root/DirectoryAuthority.php	ast-name

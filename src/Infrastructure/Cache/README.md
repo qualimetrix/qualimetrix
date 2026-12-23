@@ -36,6 +36,8 @@ Cache/
 │   ├── Catalog/
 │   │   ├── CatalogCheck.php
 │   │   ├── CatalogObservation.php
+│   │   ├── LinkedCandidate.php
+│   │   ├── LockedCatalog.php
 │   │   ├── ProjectCheck.php
 │   │   └── ProjectContents.php
 │   ├── Ledger/
@@ -65,10 +67,12 @@ Cache/
 │   │   ├── LedgerReader.php
 │   │   └── WorkRows.php
 │   ├── Publication/
+│   │   ├── LinkEvidence.php
+│   │   ├── LinkInspection.php
+│   │   ├── PayloadDigest.php
 │   │   ├── PublicationAdmission.php
 │   │   └── PublicationCharges.php
 │   ├── Registration/
-│   │   ├── RegistrationCatalog.php
 │   │   ├── RegistrationJournal.php
 │   │   ├── RegistrationSession.php
 │   │   └── ReservedProject.php
@@ -197,7 +201,7 @@ already exist. `RegistrationSession` acquires its own pair and alone
 creates the directory, holds the empty file and publishes each binding
 via the first of eight reserved metadata slots. `ReservedProject` checks
 paths, permissions and physical facts. `RegistrationJournal` derives
-successors and checks readback. `RegistrationCatalog` checks the pair,
+successors and checks readback. `LockedCatalog` checks the pair,
 names, expected phase and canonical bytes around each replacement.
 Once the starting inventory is verified, an invalid byte charge raises
 `InvalidArgumentException`. Exhausted capacity returns `RootRefusal::Limit`
@@ -224,6 +228,23 @@ and return `CatalogObservation` with its immutable inventory.
 
 The observation cannot establish current ownership after release, prove
 absence or authorize a write. See [ADR 0175](../../../docs/adr/0175-catalog-observation.md).
+
+## Interrupted publication inspection
+
+`Publication/LinkInspection` checks one expected generation and transaction
+on an existing root. It takes both locks exclusively. A `before` intent
+must have an actual candidate at its committed name. `LinkedCandidate`
+fixes its identity and link count; a second link must be the recorded
+stage. `LockedCatalog` verifies both catalog images around the read.
+`PayloadDigest` checks a borrowed descriptor in chunks of at most 64 KiB
+and requires physical EOF. The byte limit covers payload bytes; a separate
+one-byte probe detects trailing data.
+
+After release `LinkEvidence` reports the inventory and whether the stage
+was also linked. A refusal leaves the outcome unknown. This operation
+cannot publish, retire a reservation, authorize cleanup or certify the
+meaning of payload bytes. Do not use the exclusive inspection for normal
+queries. See [ADR 0179](../../../docs/adr/0179-interrupted-link.md).
 
 ## Detached snapshot inventory
 

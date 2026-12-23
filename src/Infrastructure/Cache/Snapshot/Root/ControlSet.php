@@ -64,12 +64,16 @@ final readonly class ControlSet
         return self::observeLocked($files, $access, $check);
     }
 
-    public static function lockCatalog(RootDirectory $directory, ControlAccess $access, float $deadline): self
-    {
+    public static function lockCatalog(
+        RootDirectory $directory,
+        ControlAccess $access,
+        float $deadline,
+        BarrierMode $mode = BarrierMode::Shared,
+    ): self {
         $check = new CatalogCheck($directory);
         self::requireControls($check);
         $files = self::inspectControls($directory);
-        $access->acquire($files->writers, $files->catalog, $deadline, BarrierMode::Shared);
+        $access->acquire($files->writers, $files->catalog, $deadline, $mode);
         self::requireControls($check);
 
         return $files;

@@ -6,14 +6,13 @@ namespace Qualimetrix\Infrastructure\Cache\Snapshot\Registration;
 
 use InvalidArgumentException;
 use Qualimetrix\Core\FileTarget\FileIdentity;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Catalog\LockedCatalog;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\Descriptor\PayloadIdentity;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\LedgerInventory;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\PublicationClaim;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\ReservationProgress;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\LedgerCodec;
-use Qualimetrix\Infrastructure\Cache\Snapshot\Root\ControlAccess;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\ControlFile;
-use Qualimetrix\Infrastructure\Cache\Snapshot\Root\ControlSet;
 
 /** Derive and verify each proposed image. Only the session owns the physical stages. */
 final class RegistrationJournal
@@ -21,20 +20,19 @@ final class RegistrationJournal
     public readonly ReservedProject $project;
 
     private function __construct(
-        private readonly RegistrationCatalog $catalog,
+        private readonly LockedCatalog $catalog,
         public private(set) ControlFile $ledger,
         private LedgerInventory $current,
         private LedgerInventory $next,
     ) {
-        $this->project = new ReservedProject($catalog->root, $next);
+        $this->project = new ReservedProject($catalog->files->directory, $next);
     }
 
     /** A valid starting image can still lack room for the proposed registration. */
-    public static function open(ControlSet $files, ControlAccess $access, PublicationClaim $claim, int $maximum): ?self
+    public static function open(LockedCatalog $catalog, PublicationClaim $claim, int $maximum): ?self
     {
-        $catalog = new RegistrationCatalog($files, $access);
-        $ledger = ControlFile::inspect($catalog->root, 'ledger');
-        $current = $catalog->initial($ledger);
+        $ledger = ControlFile::inspect($catalog->files->directory, 'ledger');
+        $current = $catalog->initialRegistration($ledger);
         if ($maximum < 1 || $maximum > PayloadIdentity::MAX_BYTES) {
             throw new InvalidArgumentException('Invalid maximum snapshot size.');
         }
@@ -55,7 +53,7 @@ final class RegistrationJournal
 
     public function verifyBound(int $inode): void
     {
-        $this->catalog->verify($this->ledger, $this->current, $this->current);
+        $this->catalog->verifyRegistration($this->ledger, $this->current, $this->current);
         $this->project->verifyBound($this->current->reservations[0], $inode);
     }
 
@@ -66,7 +64,7 @@ final class RegistrationJournal
 
     public function verifyCurrent(): void
     {
-        $this->catalog->verify($this->ledger, $this->current, $this->next);
+        $this->catalog->verifyRegistration($this->ledger, $this->current, $this->next);
     }
 
     /** @return iterable<string> */
@@ -77,14 +75,14 @@ final class RegistrationJournal
 
     public function verifySealed(FileIdentity $sealed): void
     {
-        $scratch = ControlFile::inspect($this->catalog->root, ControlFile::LEDGER_STAGE, $sealed);
-        $this->catalog->verify($this->ledger, $this->current, $this->next, $scratch);
+        $scratch = ControlFile::inspect($this->catalog->files->directory, ControlFile::LEDGER_STAGE, $sealed);
+        $this->catalog->verifyRegistration($this->ledger, $this->current, $this->next, $scratch);
     }
 
     public function accept(FileIdentity $sealed): void
     {
-        $published = ControlFile::inspect($this->catalog->root, 'ledger', $sealed);
-        $this->catalog->verify($published, $this->next, $this->next);
+        $published = ControlFile::inspect($this->catalog->files->directory, 'ledger', $sealed);
+        $this->catalog->verifyRegistration($published, $this->next, $this->next);
         $this->ledger = $published;
         $this->current = $this->next;
     }

@@ -7,7 +7,11 @@ namespace Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Bounds\LedgerLimits;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Maintenance\PublicationWork;
 
-/** Expected names and charges only. Physical storage still needs independent verification. */
+/**
+ * Expected names and charges only. Physical storage still needs independent verification.
+ *
+ * @qmx-threshold coupling.cbo 21 -- Physical observations and pure transitions share the same validated rows and counters, including unresolved publication work.
+ */
 final readonly class LedgerInventory
 {
     /** @var list<ProjectDirectory> */

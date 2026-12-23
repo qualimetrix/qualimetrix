@@ -2822,7 +2822,12 @@ Qualimetrix\Infrastructure\Cache\Root\CacheLocationJudgement	Infrastructure.Cach
 Qualimetrix\Infrastructure\Cache\Root\CacheRootUntrusted	Infrastructure.Cache	Qualimetrix\Core\Environment\EnvironmentFailureInterface	Core.Environment	contract
 Qualimetrix\Infrastructure\Cache\Root\CacheSource	Infrastructure.Cache	Qualimetrix\Analysis\Configuration\Contract\Document\Provenance	Analysis.Configuration	contract
 Qualimetrix\Infrastructure\Cache\Root\DefaultCacheDirectory	Infrastructure.Cache	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
+Qualimetrix\Infrastructure\Cache\Snapshot\Catalog\LinkedCandidate	Infrastructure.Cache	Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	contract
+Qualimetrix\Infrastructure\Cache\Snapshot\Catalog\LockedCatalog	Infrastructure.Cache	Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Catalog\ProjectCheck	Infrastructure.Cache	Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	contract
+Qualimetrix\Infrastructure\Cache\Snapshot\Publication\LinkInspection	Infrastructure.Cache	Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	contract
+Qualimetrix\Infrastructure\Cache\Snapshot\Publication\LinkInspection	Infrastructure.Cache	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
+Qualimetrix\Infrastructure\Cache\Snapshot\Publication\PayloadDigest	Infrastructure.Cache	Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Publication\PublicationAdmission	Infrastructure.Cache	Qualimetrix\Analysis\Snapshot\Contract\Retention\AdmissionInterface	Analysis.Snapshot	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Publication\PublicationAdmission	Infrastructure.Cache	Qualimetrix\Analysis\Snapshot\Contract\Retention\Capacity\Limits	Analysis.Snapshot	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Publication\PublicationAdmission	Infrastructure.Cache	Qualimetrix\Analysis\Snapshot\Contract\Retention\Refusal	Analysis.Snapshot	contract
@@ -2832,7 +2837,6 @@ Qualimetrix\Infrastructure\Cache\Snapshot\Publication\PublicationCharges	Infrast
 Qualimetrix\Infrastructure\Cache\Snapshot\Publication\PublicationCharges	Infrastructure.Cache	Qualimetrix\Analysis\Snapshot\Contract\Retention\Proposal	Analysis.Snapshot	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Publication\PublicationCharges	Infrastructure.Cache	Qualimetrix\Analysis\Snapshot\Contract\Retention\Usage\Record	Analysis.Snapshot	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Publication\PublicationCharges	Infrastructure.Cache	Qualimetrix\Analysis\Snapshot\Contract\Retention\Usage\Reservation	Analysis.Snapshot	contract
-Qualimetrix\Infrastructure\Cache\Snapshot\Registration\RegistrationCatalog	Infrastructure.Cache	Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Registration\RegistrationJournal	Infrastructure.Cache	Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Registration\RegistrationSession	Infrastructure.Cache	Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Registration\RegistrationSession	Infrastructure.Cache	Qualimetrix\Core\FileTarget\Publication\StagedReplacement	Core.FileTarget	contract

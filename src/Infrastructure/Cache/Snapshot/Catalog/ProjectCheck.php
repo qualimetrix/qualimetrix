@@ -13,11 +13,13 @@ use Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootRefusal;
 /** Recheck the project itself even if every child retained its original inode. */
 final readonly class ProjectCheck
 {
-    private string $path;
+    public string $path;
+    public int $device;
 
     public function __construct(private RootDirectory $root, private ProjectContents $contents)
     {
         $this->path = $root->path->value() . '/' . $contents->key;
+        $this->device = $root->requireIdentity()->device;
     }
 
     public function verify(): void
@@ -25,9 +27,9 @@ final readonly class ProjectCheck
         $files = $this->contents->files();
         $expected = array_keys($files);
         $this->verifyNames($expected);
-        foreach ($files as $leaf => [$inode, $min, $max]) {
+        foreach ($files as $leaf => [$inode, $min, $max, $links]) {
             $stat = $this->inspect($this->path . '/' . $leaf, $inode, 0100600);
-            if ($stat['nlink'] !== 1 || $stat['size'] < $min || $stat['size'] > $max) {
+            if ($stat['nlink'] !== $links || $stat['size'] < $min || $stat['size'] > $max) {
                 throw new RootFailure(RootRefusal::Unsafe);
             }
         }
@@ -43,7 +45,7 @@ final readonly class ProjectCheck
         }
     }
 
-    private function verifyDirectory(): void
+    public function verifyDirectory(): void
     {
         $this->root->checkIdentity();
         $this->inspect($this->path, $this->contents->inode, 0040700);
@@ -63,7 +65,7 @@ final readonly class ProjectCheck
         if ($warning !== null || $stat === false) {
             throw new RootFailure(RootRefusal::Unavailable);
         }
-        if ($stat['dev'] !== $this->root->identity?->device || $stat['ino'] !== $inode || $stat['mode'] !== $mode || $stat['uid'] !== posix_geteuid()) {
+        if ($stat['dev'] !== $this->device || $stat['ino'] !== $inode || $stat['mode'] !== $mode || $stat['uid'] !== posix_geteuid()) {
             throw new RootFailure(RootRefusal::Unsafe);
         }
 

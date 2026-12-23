@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\Root;
 
 /**
- * @qmx-threshold coupling.cbo 21 -- Physical operations and publication admission share one set of typed storage refusals.
+ * @qmx-threshold coupling.cbo 24 -- Physical operations, interrupted reads and publication admission share one set of typed storage refusals.
  */
 enum RootRefusal: string
 {
