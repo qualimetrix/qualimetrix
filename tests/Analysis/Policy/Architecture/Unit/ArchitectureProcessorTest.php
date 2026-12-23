@@ -16,7 +16,6 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\RuleExecutionIdentity;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigurationFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureFactoryResult;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignment;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
@@ -24,7 +23,6 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
-use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\LayerAssignmentProjection;
 use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
@@ -34,9 +32,8 @@ use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGrap
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ArchitectureDocument;
 use ReflectionClass;
 
-/** Pins the replace, prepare, inspect and reset lifecycle of ArchitecturePolicy. */
+/** Pins the replace, prepare and reset lifecycle of ArchitecturePolicy. */
 #[CoversClass(ArchitecturePolicy::class)]
-#[CoversClass(LayerAssignmentProjection::class)]
 final class ArchitectureProcessorTest extends TestCase
 {
     private ArchitecturePolicy $processor;
@@ -44,15 +41,6 @@ final class ArchitectureProcessorTest extends TestCase
     protected function setUp(): void
     {
         $this->processor = new ArchitecturePolicy();
-    }
-
-    #[Test]
-    public function itThrowsWhenInspectIsCalledBeforeReplace(): void
-    {
-        $this->expectException(LogicException::class);
-        $this->expectExceptionMessageMatches('/prepare.*replace/');
-
-        $this->processor->inspect(self::emptyGraph(), [], SymbolPath::forClass('App', 'Foo'), false);
     }
 
     #[Test]
@@ -74,34 +62,33 @@ final class ArchitectureProcessorTest extends TestCase
     }
 
     #[Test]
-    public function itReturnsMatchesAfterResetReplaceAndInspect(): void
+    public function itReturnsMatchesAfterResetReplaceAndPrepare(): void
     {
         $this->processor->reset();
+        self::assertFalse($this->processor->hasDeclaredLayers());
         $this->replace(self::configurationWithOneStaticLayer());
+        self::assertTrue($this->processor->hasDeclaredLayers());
 
-        $assignment = $this->processor->inspect(
-            self::emptyGraph(),
-            [SymbolPath::forClass('App\\Controller', 'UserController')],
-            SymbolPath::forClass('App\\Controller', 'UserController'),
-            false,
-        );
-
-        self::assertCount(1, $assignment->byView['default']->matches);
-        self::assertSame('controller', $assignment->byView['default']->matches[0]->layerName);
+        $subject = SymbolPath::forClass('App\\Controller', 'UserController');
+        $this->processor->prepare(self::emptyGraph(), [$subject]);
+        $prepared = $this->processor->getPreparedConfiguration();
+        self::assertNotNull($prepared);
+        self::assertSame(['controller'], array_column($prepared->get('default')->registry()->resolveAll($subject), 'layerName'));
     }
 
     #[Test]
-    public function itRebuildsPreparedStateWhenInspectFollowsReset(): void
+    public function itRebuildsPreparedStateWhenPrepareFollowsReset(): void
     {
         $this->replace(self::configurationWithOneStaticLayer());
         $subject = SymbolPath::forClass('App\\Controller', 'X');
-        $this->processor->inspect(self::emptyGraph(), [$subject], $subject, false);
+        $this->processor->prepare(self::emptyGraph(), [$subject]);
 
         $this->processor->reset();
         self::assertNull($this->processor->getPreparedConfiguration());
 
-        $assignment = $this->processor->inspect(self::emptyGraph(), [$subject], $subject, false);
-        self::assertSame('controller', $assignment->byView['default']->matches[0]->layerName);
+        self::assertTrue($this->processor->hasDeclaredLayers());
+        $this->processor->prepare(self::emptyGraph(), [$subject]);
+        self::assertSame('controller', $this->processor->getPreparedConfiguration()?->get('default')->registry()->resolveLayer($subject));
     }
 
     #[Test]
@@ -123,9 +110,8 @@ final class ArchitectureProcessorTest extends TestCase
         $this->replace(self::emptyConfiguration());
         $subject = SymbolPath::forClass('App\\Controller', 'UserController');
 
-        $assignment = $this->processor->inspect(self::emptyGraph(), [$subject], $subject, false);
-
-        self::assertSame([], $assignment->byView);
+        $this->processor->prepare(self::emptyGraph(), [$subject]);
+        self::assertSame([], $this->processor->getPreparedConfiguration()?->all());
     }
 
     #[Test]
@@ -308,7 +294,7 @@ final class ArchitectureProcessorTest extends TestCase
     }
 
     #[Test]
-    public function itRebuildsObservedSpellingForEveryInspectCall(): void
+    public function itRebuildsObservedSpellingForEveryPreparation(): void
     {
         $this->replace(new ViewDefinition(
             new LayerRegistry([new LayerDefinition('all', new MembershipSpec(patterns: ['**']))], new ClassContextFactory()),
@@ -318,39 +304,10 @@ final class ArchitectureProcessorTest extends TestCase
         $first = SymbolPath::forClass('App', 'First');
         $second = SymbolPath::forClass('App', 'Second');
 
-        $firstAssignment = $this->processor->inspect(
-            self::emptyGraph(),
-            [$first],
-            SymbolPath::forClass('app', 'first'),
-            false,
-        );
-        $secondAssignment = $this->processor->inspect(
-            self::emptyGraph(),
-            [$second],
-            SymbolPath::forClass('app', 'second'),
-            false,
-        );
-        $staleAssignment = $this->processor->inspect(
-            self::emptyGraph(),
-            [$second],
-            SymbolPath::forClass('app', 'first'),
-            false,
-        );
-
-        self::assertSame('App\\First', $firstAssignment->declaredSpelling);
-        self::assertSame('App\\Second', $secondAssignment->declaredSpelling);
-        self::assertNull($staleAssignment->declaredSpelling);
-    }
-
-    #[Test]
-    public function itRequiresEveryLayerAssignmentFactAtConstruction(): void
-    {
-        $constructor = (new ReflectionClass(LayerAssignment::class))->getConstructor();
-        self::assertNotNull($constructor);
-        self::assertCount(10, $constructor->getParameters());
-        foreach ($constructor->getParameters() as $parameter) {
-            self::assertFalse($parameter->isDefaultValueAvailable(), $parameter->getName());
-        }
+        $this->processor->prepare(self::emptyGraph(), [$first]);
+        self::assertSame(['App\\First'], $this->processor->getPreparedConfiguration()?->get('default')->registry()->contextFactory()->observedNames());
+        $this->processor->prepare(self::emptyGraph(), [$second]);
+        self::assertSame(['App\\Second'], $this->processor->getPreparedConfiguration()?->get('default')->registry()->contextFactory()->observedNames());
     }
 
     #[Test]

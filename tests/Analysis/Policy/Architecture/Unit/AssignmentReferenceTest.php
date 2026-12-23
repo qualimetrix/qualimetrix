@@ -21,6 +21,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInt
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementSelection;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerShadowing;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ShadowExemption;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentReference;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\ViewAssignment;
 use Qualimetrix\Analysis\Policy\Architecture\Movement\MovementPreparation;
@@ -199,9 +200,7 @@ final class AssignmentReferenceTest extends TestCase
     }
 
     #[Test]
-    #[TestWith([false])]
-    #[TestWith([true])]
-    public function itAgreesWithLazyInspectionForOrderIndependentSpellingAndShadows(bool $disabled): void
+    public function itAgreesWithThePreparedRegistryForOrderIndependentSpellingAndShadows(): void
     {
         $policy = new ArchitecturePolicy();
         $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file([
@@ -213,22 +212,28 @@ final class AssignmentReferenceTest extends TestCase
         ])));
         $graph = AdjacencyGraphBuilder::empty();
         $classes = array_map(SymbolPath::fromClassFqn(...), ['App\order', 'App\Other', 'App\Order']);
+        $policy->prepare($graph, $classes);
+        $prepared = $policy->getPreparedConfiguration();
+        self::assertNotNull($prepared);
+        $registry = $prepared->get('default')->registry();
+        $names = $registry->contextFactory()->observedNames();
+        self::assertSame(['App\Order', 'App\Other'], $names);
+        $subject = SymbolPath::fromClassFqn($names[0]);
+        $matches = $registry->resolveAll($subject);
+        $established = $registry->establishedMatches($subject);
+        $shadows = $registry->shadowVerdicts($subject);
+
         $reference = $policy->assignmentReference($graph, $classes, null, null, []);
-        self::assertSame(['App\Order', 'App\Other'], $reference->observedNames());
-        $debug = $policy->inspect($graph, $classes, $classes[0], $disabled)->byView['default'];
-        self::assertSame($disabled, $debug->policyDisabled);
+        self::assertSame($names, $reference->observedNames());
         $row = iterator_to_array($reference->assignments(), false)[0];
-        self::assertSame($debug->declaredSpelling, $row->observedName);
-        self::assertSame($debug->edgeEndOnly, $row->edgeEndOnly);
-        self::assertSame($debug->firstEstablished, $row->established[0]->layerName);
-        self::assertSame(array_column($debug->matches, 'layerName'), array_column($row->matches, 'layerName'));
-        self::assertCount(2, $row->shadowVerdicts);
-        self::assertNull($row->shadowVerdicts[0]->exemption);
-        self::assertNotNull($row->shadowVerdicts[1]->exemption);
-        foreach ($row->shadowVerdicts as $i => $verdict) {
-            self::assertSame($debug->shadowVerdicts[$i]->match->layerName, $verdict->later->layerName);
-            self::assertSame($debug->shadowVerdicts[$i]->exemption, $verdict->exemption);
-        }
+        self::assertSame('App\Order', $row->observedName);
+        self::assertFalse($row->edgeEndOnly);
+        self::assertSame(['app', 'orders', 'rest'], array_column($row->matches, 'layerName'));
+        self::assertSame('app', $row->established[0]->layerName);
+        self::assertSame([null, ShadowExemption::NarrowerDeclaredFirst], array_column($row->shadowVerdicts, 'exemption'));
+        self::assertEquals($matches, $row->matches);
+        self::assertEquals($established, $row->established);
+        self::assertEquals($shadows, $row->shadowVerdicts);
     }
 
     #[Test]

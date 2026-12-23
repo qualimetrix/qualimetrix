@@ -43,14 +43,12 @@ External owners use only the contracts in `Contract/`:
 - `LayerPolicyPreparationInterface::notJudgedWarning` explains when authored layer types could not
   be judged. If publication selects the exact unmatched-type project channel,
   Run asks before rule execution and logs any warning after execution.
-- `ShadowExemption` names established first-match exemptions for inspection.
 - `LayerAssignmentInspectorInterface::hasDeclaredLayers()` reads configured
   entries even if preparation is disabled or templates expand to no layers.
-  It returns false before the first configuration is installed.
-- `LayerAssignments`, `LayerAssignment`, `LayerAssignmentMatch` and
-  `LayerAssignmentShadowVerdict` describe live inspection by the policy.
-  Snapshot queries read `Observation/AssignmentEvidence`, including its
-  observed spellings, edge-only names and per-view metadata.
+  It returns false before the first configuration is installed. Console uses
+  this single operation for movement selection and report hints.
+- Snapshot queries read `Observation/AssignmentEvidence`, including observed
+  spellings, edge-only names, per-view metadata and ordered assignments.
 - `ExternalSupertypeSourceInterface` and `ExternalSupertypes` expose source
   facts from the analysed Composer install: exact placement and declaration
   spelling, declaration kind, parent, interfaces, traits, direct
@@ -67,7 +65,7 @@ External owners use only the contracts in `Contract/`:
   Console-side callers.
 
 The concrete `ArchitecturePolicy` owns configured and prepared state for one
-run. `replace()` installs the resolved policy. Every assignment inspection
+run. `replace()` installs the resolved policy. Each `prepare()` call
 prepares the supplied graph and class universe afresh, including its observed
 name index, so a repeated call cannot retain names from an earlier project.
 It resets before a new configuration and before disabled preparation; no
@@ -129,16 +127,11 @@ Architecture/
 │   ├── ArchitecturePolicyConfiguratorInterface.php
 │   ├── ExternalSupertypeSourceInterface.php
 │   ├── ExternalSupertypes.php
-│   ├── LayerAssignment.php
 │   ├── LayerAssignmentInspectorInterface.php
-│   ├── LayerAssignmentMatch.php
-│   ├── LayerAssignmentShadowVerdict.php
-│   ├── LayerAssignments.php
 │   ├── LayerPolicyPreparationInterface.php
 │   ├── ResolvedArchitecturePolicyInterface.php
 │   ├── Movement/               # MovementPreparationInterface, MovementSelection, MovementStatus
 │   ├── Observation/            # AssignmentCaptureInterface, AssignmentEvidence, AssignmentRecordsInterface, ExternalAnswerUnavailable
-│   ├── ShadowExemption.php
 │   └── UnassignedClassLayerRequirementInterface.php
 ├── Movement/
 │   ├── MembershipChangeRule.php, MembershipChangeOptions.php
@@ -211,6 +204,7 @@ Architecture/
 │   ├── MembershipWork.php
 │   ├── NamedType.php
 │   ├── PatternScope.php
+│   ├── ShadowExemption.php
 │   ├── TemplateLayerDefinition.php
 │   ├── UnmatchedTypeJudgement.php
 │   └── UnmatchedTypeOccurrence.php
@@ -222,7 +216,6 @@ Architecture/
 │   ├── AssignmentView.php
 │   ├── CriterionAlternatives.php
 │   ├── DetachedAssignments.php
-│   ├── LayerAssignmentProjection.php
 │   ├── LayerExplanation.php
 │   ├── Records/                # AssignmentInput, AssignmentStream, ContextRecords, ViewRecords, LayerRecords, InstanceRecords, PermissionRecords
 │   └── ViewAssignment.php
@@ -598,8 +591,8 @@ receives the earlier layer's residue are exempt before the universal `**` case.
 A universal `**` that owns its patterns reports every later match; other
 pattern/pattern pairs retain the existing comparison. A non-pattern side is
 `NonPatternPrecedence`, rather than a declaration error. The internal
-`LayerShadowVerdict` carries the pair and its `ShadowExemption`, if any; the
-inspection shadow list projects the same verdicts.
+`LayerShadowVerdict` carries the pair and its `ShadowExemption`, if any.
+Assignment evidence exposes the exemption's string value or null.
 
 A later non-pattern layer with its own analysed classes and observed precedence
 losses emits `architecture.layer-overlap` at `info`, one occurrence per pair,
@@ -676,12 +669,6 @@ identifies bounded examples; it does not collapse judgement counts. Allowed
 edges and forbidden edges both complete judgement; unassigned endpoints
 withhold it. A memoized collection does not account those edges again.
 
-`LayerAssignmentProjection` turns the prepared configuration and the observed
-class context into the live inspector's assignment, contender and typed
-shadow facts. `ArchitecturePolicy` supplies only the final producer-enablement
-fact and owns the public inspection lifecycle; the projection does not publish
-findings or duplicate Console rendering.
-
 ### Detached assignment observation
 
 `AssignmentCaptureInterface::usesConfiguration()` tests the identity of
@@ -700,7 +687,7 @@ calculation. A prepared set with views requires the exact completed walk,
 including an empty walk when there were no classes. Without views there are
 observed names but no context completion, context comparison or assignment rows.
 
-`AssignmentBinding` prepares the live views and their inspection projection together.
+`AssignmentBinding` prepares the live views and retains provisional view names.
 Movement receives the same `ViewBinding` that prepared the head. For capture,
 a fresh binding reads canonical logical declarations in graph order.
 `AssignmentReference::detach()` compares ordered views, declarations, concrete definitions,

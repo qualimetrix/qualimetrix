@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Policy\Architecture\Contract;
+namespace Qualimetrix\Analysis\Policy\Architecture\Layer;
 
 /** Why an established later match is legitimate under first-match precedence. */
 enum ShadowExemption: string

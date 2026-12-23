@@ -21,13 +21,12 @@ final readonly class AssignmentBinding
         public ViewBinding $binding,
         public ?ViewSet $accepted,
         public array $provisional,
-        public ?LayerAssignmentProjection $projection,
     ) {}
 
     /** @param array<string,true> $provisional */
     public static function forReference(ViewSet $configured, ?ViewSet $accepted = null, array $provisional = []): self
     {
-        return new self(new ViewBinding($configured), $accepted, $provisional, null);
+        return new self(new ViewBinding($configured), $accepted, $provisional);
     }
 
     /**
@@ -36,9 +35,9 @@ final readonly class AssignmentBinding
     public static function prepare(ViewSet $configured, DependencyGraphInterface $graph, iterable $classUniverse, ?ExternalSupertypeSourceInterface $source): self
     {
         $binding = new ViewBinding($configured);
-        [$classes, $views, $provisional] = $binding->bind($graph, $classUniverse, $source);
+        [, $views, $provisional] = $binding->bind($graph, $classUniverse, $source);
 
-        return new self($binding, $views, $provisional, new LayerAssignmentProjection($views, $classes));
+        return new self($binding, $views, $provisional);
     }
 
     /**

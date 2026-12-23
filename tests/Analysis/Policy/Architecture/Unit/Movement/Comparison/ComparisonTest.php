@@ -343,7 +343,7 @@ final class ComparisonTest extends TestCase
         self::assertNull($this->results->current());
         self::assertTrue($this->movement->emptyComparison()->isComplete());
         self::assertSame([], $this->current()->moves);
-        $policy->inspect($head, [], SymbolPath::fromClassFqn('App\Thing'), false);
+        $policy->prepare($head, []);
         self::assertNull($this->results->current());
         $this->movement->emptyComparison();
         $policy->reset();
