@@ -894,6 +894,7 @@ architecture:
         - 'Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentBinding'
         - 'Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentPatterns'
         - 'Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentReference'
+        - 'Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentRows'
         - 'Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentView'
         - 'Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\CriterionAlternatives'
         - 'Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\DetachedAssignments'

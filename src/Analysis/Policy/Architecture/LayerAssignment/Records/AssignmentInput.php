@@ -63,12 +63,7 @@ final class AssignmentInput
         if (!\is_array($row) || \count($row) !== $fields + 1 || !array_is_list($row) || $row[0] !== $tag) {
             throw new UnexpectedValueException('Invalid assignment record.');
         }
-        $this->work->reserve(1);
-        foreach ($row as $value) {
-            if (\is_string($value)) {
-                $this->work->bytes(\strlen($value));
-            }
-        }
+        $this->work->record($row);
         $this->rows->next();
 
         return $row;

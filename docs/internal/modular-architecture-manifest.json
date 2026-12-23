@@ -34159,6 +34159,13 @@
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\Query\\QueryArguments"
         }
       ]
+    },
+    "Qualimetrix\\Analysis\\Policy\\Architecture\\LayerAssignment\\AssignmentRows": {
+      "path": "src/Analysis/Policy/Architecture/LayerAssignment/AssignmentRows.php",
+      "owner": "Analysis.Policy.Architecture",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
     }
   },
   "enforcement_seams": {}

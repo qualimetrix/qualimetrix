@@ -8,10 +8,11 @@ use InvalidArgumentException;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRecordsInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentAnswers;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentPatterns;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentRows;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentView;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\DetachedAssignments;
-use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\EntryAssignments;
 use UnexpectedValueException;
 use ValueError;
 
@@ -20,52 +21,15 @@ final class AssignmentStream implements AssignmentRecordsInterface
     /** @return iterable<list<mixed>> */
     public function encode(AssignmentEvidence $facts): iterable
     {
-        foreach (self::rows($facts) as $record) {
-            yield $record;
-        }
-    }
-
-    /** @return iterable<list<mixed>> */
-    private static function rows(AssignmentEvidence $facts): iterable
-    {
         if (!$facts instanceof DetachedAssignments) {
             throw new UnexpectedValueException('Expected detached assignment evidence.');
         }
-        $names = $facts->observedNames();
-        $views = $facts->viewNames();
-        yield ['assignments', \count($names), \count($views), \count($facts->entryCriteria()), $facts->maxReachWork()];
-        foreach ($facts->entryCriteria() as $index => $clause) {
-            yield ['entryPoint', $index, $clause['exclude'] !== null];
-            yield from MembershipRecords::encode($clause);
-        }
-        foreach ($names as $name) {
-            yield ['observed', $name, $facts->edgeEndOnly($name)];
-            $context = $facts->context($name);
-            if ($context !== null) {
-                yield from ContextRecords::encode($context);
-            }
-        }
-        yield from self::outcomes($facts->entryOutcomes());
-        foreach ($views as $name) {
-            yield from ViewRecords::encode($facts, $name);
+        foreach ((new AssignmentRows())->metadata($facts) as $record) {
+            yield $record;
         }
         foreach ($facts->assignments() as $row) {
-            yield from self::answer($row);
-        }
-    }
-
-    /**
-     * @param array<string,string> $outcomes
-     *
-     * @return iterable<list<mixed>>
-     */
-    private static function outcomes(array $outcomes): iterable
-    {
-        foreach ($outcomes as $name => $answers) {
-            yield ['entryClass', $name];
-            // Keep the raw name separate and leave framing space below the 64 KiB line limit.
-            for ($offset = 0; $offset < \strlen($answers); $offset += EntryAssignments::CHUNK_BYTES) {
-                yield ['entryOutcomes', $offset, substr($answers, $offset, EntryAssignments::CHUNK_BYTES)];
+            foreach (AssignmentAnswers::records($row) as $record) {
+                yield $record;
             }
         }
     }
@@ -97,7 +61,7 @@ final class AssignmentStream implements AssignmentRecordsInterface
         [$contexts, $ends, $declarations] = ContextRecords::observed($input, $names, $count, $points);
         $entries = AssignmentView::entryPoints($clauses, $contexts, $ends, $input->positive($limit), $input->work);
         $views = [];
-        foreach (self::outcomes($entries->outcomes) as $expected) {
+        foreach (AssignmentRows::outcomes($entries->outcomes) as $expected) {
             $input->expect($expected);
         }
         for ($i = 0; $i < $count; ++$i) {
@@ -109,7 +73,7 @@ final class AssignmentStream implements AssignmentRecordsInterface
         self::refinements($parents);
         $facts = new DetachedAssignments($contexts, $ends, $views, $entries);
         $facts->validate(static function (array $row) use ($input): void {
-            foreach (self::answer($row) as $expected) {
+            foreach (AssignmentAnswers::records($row) as $expected) {
                 $input->expect($expected);
             }
         });
@@ -134,29 +98,4 @@ final class AssignmentStream implements AssignmentRecordsInterface
         }
     }
 
-    /**
-     * @param array<string,mixed> $row
-     *
-     * @return iterable<list<mixed>>
-     */
-    private static function answer(array $row): iterable
-    {
-        yield ['assignment', $row['observedName'], $row['viewName'], $row['edgeEndOnly']];
-        foreach (['matches', 'established'] as $kind) {
-            foreach ($row[$kind] as $match) {
-                yield [$kind, $match['layerName'], $match['ownsItsPatterns']];
-                foreach ($match['matchedCriteria'] as $criterion) {
-                    yield ['criterion', $criterion['kind'], $criterion['value']];
-                }
-            }
-        }
-        foreach ($row['shadowVerdicts'] as $shadow) {
-            yield ['shadow', $shadow['earlier'], $shadow['later'], $shadow['exemption']];
-        }
-        foreach (['excluded', 'undecided', 'unansweredExcludes', 'contenders', 'chainStopsAt'] as $kind) {
-            foreach ($row[$kind] as $name) {
-                yield [$kind, $name];
-            }
-        }
-    }
 }

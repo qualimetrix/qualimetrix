@@ -14,28 +14,6 @@ use Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry;
 /** Ordered positive and optional negative criteria shared by layers and entry points. */
 final class MembershipRecords
 {
-    private const array KINDS = ['patterns', 'suffix', 'attributes', 'implements', 'extends', 'memberAttributes'];
-
-    /**
-     * @param array<string,mixed> $entry
-     *
-     * @return iterable<list<mixed>>
-     */
-    public static function encode(array $entry): iterable
-    {
-        foreach ([$entry['membership'], $entry['exclude']] as $side) {
-            if ($side === null) {
-                continue;
-            }
-            yield ['criteria', $side['mode'], ...array_map(static fn(string $kind): int => \count($side[$kind]), self::KINDS)];
-            foreach (self::KINDS as $kind) {
-                foreach ($side[$kind] as $value) {
-                    yield ['value', $value];
-                }
-            }
-        }
-    }
-
     public static function decode(AssignmentInput $input, mixed $negative, ?string $layer = null): MembershipSpec
     {
         $excluded = $input->flag($negative);

@@ -10,25 +10,6 @@ use Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry;
 
 final class ContextRecords
 {
-    /**
-     * @param array<string,mixed> $context
-     *
-     * @return iterable<list<mixed>>
-     */
-    public static function encode(array $context): iterable
-    {
-        $lists = [
-            $context['attributeFqns'], $context['interfaces'], $context['parentClasses'],
-            $context['ancestryCuts']['parentChain'], $context['ancestryCuts']['interfaces'], $context['memberAttributeFqns'],
-        ];
-        yield ['context', $context['fqn'], $context['implicitStringableKnown'], $context['declarationAnalysed'], ...array_map(\count(...), $lists)];
-        foreach ($lists as $list) {
-            foreach ($list as $value) {
-                yield ['value', $value];
-            }
-        }
-    }
-
     /** @return array{array<string,ClassContext|null>,array<string,true>,list<ClassContext>} */
     public static function observed(AssignmentInput $input, int $names, int $views, int $points): array
     {

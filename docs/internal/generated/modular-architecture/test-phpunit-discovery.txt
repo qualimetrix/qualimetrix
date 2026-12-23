@@ -9541,6 +9541,9 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresAllAnswersWithoutTheBindingOrReader#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits#10
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits#11
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits#12
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits#2
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits#3
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits#4

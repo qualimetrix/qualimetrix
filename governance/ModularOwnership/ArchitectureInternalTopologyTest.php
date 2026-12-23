@@ -150,6 +150,7 @@ final class ArchitectureInternalTopologyTest extends TestCase
         'Qualimetrix\Analysis\Policy\Architecture\Contract\ResolvedArchitecturePolicyInterface',
         'Qualimetrix\Analysis\Policy\Architecture\Contract\UnassignedClassLayerRequirementInterface',
         'Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentReference',
+        'Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentRows',
         'Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\CriterionAlternatives',
         'Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\LayerExplanation',
         'Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\ViewAssignment',

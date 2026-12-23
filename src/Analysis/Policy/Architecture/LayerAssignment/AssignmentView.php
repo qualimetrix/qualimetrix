@@ -24,11 +24,8 @@ final readonly class AssignmentView
     /** @var array{hasDeclaredEntries:bool,emptyTemplates:list<string>,layers:list<string>,provisional:bool} */
     public array $metadata;
 
-    /**
-     * @param array<string,true> $provisional
-     * @param 0|1 $recordPasses Only capture needs to reserve the future read.
-     */
-    public function __construct(ViewDefinition $view, array $provisional, AssignmentWork $work, int $names, int $recordPasses = 0)
+    /** @param array<string,true> $provisional */
+    public function __construct(ViewDefinition $view, array $provisional, AssignmentWork $work, int $names)
     {
         $work->reserve($names);
         // Admission, shadow sizing, ordered names and the two definition comparisons.
@@ -58,22 +55,20 @@ final readonly class AssignmentView
             'provenAcyclic' => $view->policy()->provenAcyclic,
             'refines' => $view->refines(),
             'allow' => self::permissions($view, $work),
-            'forbidReach' => self::bans($view, $work, $recordPasses),
-            'entries' => self::entries($view, $work, $recordPasses),
+            'forbidReach' => self::bans($view, $work),
+            'entries' => self::entries($view, $work),
         ];
     }
 
     /** @return list<array{name:string,from:string,to:string,via:string}> */
-    private static function bans(ViewDefinition $view, AssignmentWork $work, int $recordPasses): array
+    private static function bans(ViewDefinition $view, AssignmentWork $work): array
     {
-        $count = \count($view->policy()->forbidReach);
-        $work->reserve($count, 3 + $recordPasses);
-        $work->bytes(\strlen('forbidReach'), $count * $recordPasses);
+        $work->reserve(\count($view->policy()->forbidReach), 3);
         $bans = [];
         foreach ($view->policy()->forbidReach as $ban) {
             $from = $ban['from']->originalString();
             $to = $ban['to']->originalString();
-            $work->bytes(\strlen($ban['name']) + \strlen($from) + \strlen($to) + \strlen($ban['via']), 3 + $recordPasses);
+            $work->bytes(\strlen($ban['name']) + \strlen($from) + \strlen($to) + \strlen($ban['via']), 3);
             $bans[] = ['name' => $ban['name'], 'from' => $from, 'to' => $to, 'via' => $ban['via']];
         }
 
@@ -81,27 +76,20 @@ final readonly class AssignmentView
     }
 
     /** @return list<array<string,mixed>> */
-    private static function entries(ViewDefinition $view, AssignmentWork $work, int $recordPasses): array
+    private static function entries(ViewDefinition $view, AssignmentWork $work): array
     {
         // Project once, then compare against the live binding and closed replay.
-        $work->reserve(\count($view->entries), 3 + $recordPasses);
+        $work->reserve(\count($view->entries), 3);
         $entries = [];
         foreach ($view->entries as $entry) {
             $template = $entry instanceof TemplateLayerDefinition;
             $name = $template ? $entry->nameTemplate : $entry->name;
-            $lifecycle = $template ? null : $entry->lifecycle->name;
-            $work->bytes(\strlen($name), 3 + $recordPasses);
-            $work->bytes(\strlen('entry') + \strlen($lifecycle ?? ''), $recordPasses);
-            if ($template && $recordPasses !== 0) {
-                $work->reserve(1);
-                $work->bytes(\strlen('expansion'));
-                (new MembershipWork($work))->compilation(\strlen($name), 1);
-            }
+            $work->bytes(\strlen($name), 3);
             $entries[] = [
                 'name' => $name,
                 'template' => $template,
-                'lifecycle' => $lifecycle,
-            ] + self::rules($entry, $work, $recordPasses);
+                'lifecycle' => $template ? null : $entry->lifecycle->name,
+            ] + self::rules($entry, $work);
         }
 
         return $entries;
@@ -141,59 +129,34 @@ final readonly class AssignmentView
     }
 
     /** @return array<string,mixed> */
-    private static function rules(LayerDefinition|TemplateLayerDefinition $entry, ?AssignmentWork $work = null, int $recordPasses = 0): array
-    {
-        // Static layer expansion already pays for one complete predicate scan and compilation.
-        $compilations = $entry instanceof TemplateLayerDefinition ? 3 : 0;
-
-        return self::membership($entry->membership, $work, $recordPasses === 0 ? null : $compilations)
-            + ['exposes' => self::exposures($entry, $work, $recordPasses)];
-    }
-
-    /** @return list<string>|null */
-    private static function exposures(LayerDefinition|TemplateLayerDefinition $entry, ?AssignmentWork $work, int $recordPasses): ?array
+    private static function rules(LayerDefinition|TemplateLayerDefinition $entry, ?AssignmentWork $work = null): array
     {
         $patterns = $entry instanceof TemplateLayerDefinition ? $entry->exposedPatterns : $entry->exposes();
-        if ($patterns === null) {
-            return null;
-        }
-        $reader = null;
-        if ($work !== null) {
-            $work->reserve(\count($patterns), 3 + $recordPasses);
-            $work->bytes(\strlen('value'), \count($patterns) * $recordPasses);
-            $reader = new MembershipWork($work);
-        }
-        $exposes = [];
-        foreach ($patterns as $pattern) {
-            $raw = \is_string($pattern) ? $pattern : $pattern->rawPattern;
-            $work?->bytes(\strlen($raw), 3 + $recordPasses);
-            $reader?->compilation(\strlen($raw), $recordPasses);
-            $exposes[] = $raw;
+        $exposes = null;
+        if ($patterns !== null) {
+            $work?->reserve(\count($patterns), 3);
+            $exposes = [];
+            foreach ($patterns as $pattern) {
+                $raw = \is_string($pattern) ? $pattern : $pattern->rawPattern;
+                $work?->bytes(\strlen($raw), 3);
+                $exposes[] = $raw;
+            }
         }
 
-        return $exposes;
+        return self::membership($entry->membership, $work) + ['exposes' => $exposes];
     }
 
     /**
      * @param list<MembershipSpec> $clauses
      * @param array<string,ClassContext|null> $contexts
      * @param array<string,true> $ends
-     * @param 0|1 $recordPasses Capture reserves one read; restoration already paid through AssignmentInput.
      */
-    public static function entryPoints(array $clauses, array $contexts, array $ends, int $limit, AssignmentWork $work, int $recordPasses = 0): EntryAssignments
+    public static function entryPoints(array $clauses, array $contexts, array $ends, int $limit, AssignmentWork $work): EntryAssignments
     {
         if ($clauses === []) {
             return new EntryAssignments([], [], [], $limit);
         }
         $names = \count($contexts) - \count($ends);
-        if ($recordPasses !== 0) {
-            $chunks = 1 + intdiv(\count($clauses) - 1, EntryAssignments::CHUNK_BYTES);
-            $work->reserve(\count($clauses));
-            $work->bytes(\strlen('entryPoint'), \count($clauses));
-            $work->reserve(1 + $chunks, $names);
-            $work->bytes(\strlen('entryClass') + \count($clauses), $names);
-            $work->bytes(\strlen('entryOutcomes'), $names, $chunks);
-        }
         $work->reserve($names, 2); // Ordered declaration index and compact answer map.
         $work->reserve(\count($clauses), 1 + $names);
         $work->bytes(\count($clauses), $names);
@@ -201,27 +164,23 @@ final readonly class AssignmentView
         $criteria = [];
         foreach ($clauses as $clause) {
             $membership->criteria($clause, $names);
-            $criteria[] = self::membership($clause, $work, $recordPasses === 0 ? null : 1);
+            $criteria[] = self::membership($clause, $work);
         }
 
         return new EntryAssignments($criteria, $clauses, array_diff_key($contexts, $ends), $limit);
     }
 
     /** @return array{membership:array<string,mixed>,exclude:array<string,mixed>|null} */
-    private static function membership(MembershipSpec $spec, ?AssignmentWork $work, ?int $compilations): array
+    private static function membership(MembershipSpec $spec, ?AssignmentWork $work): array
     {
         return [
-            'membership' => self::criteria($spec, $work, $compilations),
-            'exclude' => $spec->exclude === null ? null : self::criteria($spec->exclude, $work, $compilations),
+            'membership' => self::criteria($spec, $work),
+            'exclude' => $spec->exclude === null ? null : self::criteria($spec->exclude, $work),
         ];
     }
 
-    /**
-     * @param int|null $compilations Extra pattern passes on read. Null means the record was already charged.
-     *
-     * @return array<string,mixed>
-     */
-    private static function criteria(MembershipSpec|ExcludeSpec $spec, ?AssignmentWork $work, ?int $compilations): array
+    /** @return array<string,mixed> */
+    private static function criteria(MembershipSpec|ExcludeSpec $spec, ?AssignmentWork $work): array
     {
         $lists = [
             'patterns' => $spec->patterns,
@@ -232,19 +191,10 @@ final readonly class AssignmentView
             'extends' => $spec->extends,
         ];
         if ($work !== null) {
-            $recordPasses = (int) ($compilations !== null);
-            $copies = $compilations > 0 ? 4 : 3;
-            $membership = new MembershipWork($work);
-            $work->reserve($recordPasses);
-            $work->bytes(\strlen('criteria') + \strlen($spec->mode->value), $recordPasses);
-            foreach ($lists as $kind => $values) {
-                $work->reserve(\count($values), $copies);
-                $work->bytes(\strlen('value'), \count($values) * $recordPasses);
+            foreach ($lists as $values) {
+                $work->reserve(\count($values), 3);
                 foreach ($values as $value) {
-                    $work->bytes(\strlen($value), $copies);
-                    if ($kind === 'patterns' && $compilations > 0) {
-                        $membership->compilation(\strlen($value), $compilations);
-                    }
+                    $work->bytes(\strlen($value), 3);
                 }
             }
         }

@@ -14,23 +14,6 @@ use UnexpectedValueException;
 
 final class LayerRecords
 {
-    /**
-     * @param array<string,mixed> $entry
-     *
-     * @return iterable<list<mixed>>
-     */
-    public static function encode(array $entry): iterable
-    {
-        yield [
-            'entry', $entry['name'], $entry['template'], $entry['lifecycle'], $entry['exclude'] !== null,
-            $entry['exposes'] === null ? null : \count($entry['exposes']),
-        ];
-        yield from MembershipRecords::encode($entry);
-        foreach ($entry['exposes'] ?? [] as $value) {
-            yield ['value', $value];
-        }
-    }
-
     /** @return array{string,LayerDefinition|TemplateLayerDefinition} */
     public static function decode(AssignmentInput $input): array
     {

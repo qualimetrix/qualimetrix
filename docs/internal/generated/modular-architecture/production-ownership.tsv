@@ -843,6 +843,7 @@ src/Analysis/Policy/Architecture/LayerAssignment/AssignmentAnswers.php	Qualimetr
 src/Analysis/Policy/Architecture/LayerAssignment/AssignmentBinding.php	Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentBinding	class	Analysis.Policy.Architecture	internal	[]
 src/Analysis/Policy/Architecture/LayerAssignment/AssignmentPatterns.php	Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentPatterns	class	Analysis.Policy.Architecture	internal	[]
 src/Analysis/Policy/Architecture/LayerAssignment/AssignmentReference.php	Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentReference	class	Analysis.Policy.Architecture	internal	[]
+src/Analysis/Policy/Architecture/LayerAssignment/AssignmentRows.php	Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentRows	class	Analysis.Policy.Architecture	internal	[]
 src/Analysis/Policy/Architecture/LayerAssignment/AssignmentView.php	Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentView	class	Analysis.Policy.Architecture	internal	[]
 src/Analysis/Policy/Architecture/LayerAssignment/CriterionAlternatives.php	Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\CriterionAlternatives	class	Analysis.Policy.Architecture	internal	[]
 src/Analysis/Policy/Architecture/LayerAssignment/DetachedAssignments.php	Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\DetachedAssignments	class	Analysis.Policy.Architecture	internal	[]

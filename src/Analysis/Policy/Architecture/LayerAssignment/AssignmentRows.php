@@ -1,0 +1,193 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment;
+
+use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
+
+/** Emit the same scalar records for admission, publication and answer verification. */
+final readonly class AssignmentRows
+{
+    private const array KINDS = ['patterns', 'suffix', 'attributes', 'implements', 'extends', 'memberAttributes'];
+
+    /** Capture reserves the decoder's pattern compilation before publication. */
+    public function __construct(private ?MembershipWork $reader = null) {}
+
+    /** @return iterable<list<mixed>> */
+    public function metadata(DetachedAssignments $facts): iterable
+    {
+        $names = $facts->observedNames();
+        $views = $facts->viewNames();
+        yield ['assignments', \count($names), \count($views), \count($facts->entryCriteria()), $facts->maxReachWork()];
+        foreach ($facts->entryCriteria() as $index => $clause) {
+            yield ['entryPoint', $index, $clause['exclude'] !== null];
+            yield from $this->membership($clause);
+        }
+        foreach ($names as $name) {
+            yield ['observed', $name, $facts->edgeEndOnly($name)];
+            $context = $facts->context($name);
+            if ($context !== null) {
+                yield from $this->context($context);
+            }
+        }
+        yield from self::outcomes($facts->entryOutcomes());
+        foreach ($views as $name) {
+            yield from $this->view($facts, $name);
+        }
+    }
+
+    /**
+     * @param array<string,string> $outcomes
+     *
+     * @return iterable<list<mixed>>
+     */
+    public static function outcomes(array $outcomes): iterable
+    {
+        foreach ($outcomes as $name => $answers) {
+            yield ['entryClass', $name];
+            // Keep the raw name separate and leave framing space below the 64 KiB line limit.
+            for ($offset = 0; $offset < \strlen($answers); $offset += EntryAssignments::CHUNK_BYTES) {
+                yield ['entryOutcomes', $offset, substr($answers, $offset, EntryAssignments::CHUNK_BYTES)];
+            }
+        }
+    }
+
+    /**
+     * @param array<string,mixed> $context
+     *
+     * @return iterable<list<mixed>>
+     */
+    private function context(array $context): iterable
+    {
+        $lists = [
+            $context['attributeFqns'], $context['interfaces'], $context['parentClasses'],
+            $context['ancestryCuts']['parentChain'], $context['ancestryCuts']['interfaces'], $context['memberAttributeFqns'],
+        ];
+        yield ['context', $context['fqn'], $context['implicitStringableKnown'], $context['declarationAnalysed'], ...array_map(\count(...), $lists)];
+        foreach ($lists as $list) {
+            foreach ($list as $value) {
+                yield ['value', $value];
+            }
+        }
+    }
+
+    /** @return iterable<list<mixed>> */
+    private function view(DetachedAssignments $facts, string $name): iterable
+    {
+        $policy = $facts->policy($name);
+        $metadata = $facts->metadata($name);
+        yield [
+            'view', $name, $policy['coverage'], $policy['acyclic'], $policy['provenAcyclic'], $policy['refines'],
+            $metadata['provisional'], \count($policy['entries']), \count($policy['allow']), \count($policy['forbidReach']),
+        ];
+        yield from $this->declarations($policy['entries'], $facts->definitions($name));
+        yield from $this->permissions($policy['allow']);
+        foreach ($policy['forbidReach'] as $index => $ban) {
+            yield ['forbidReach', $index, $ban['name'], $ban['from'], $ban['to'], $ban['via']];
+        }
+    }
+
+    /**
+     * @param list<array<string,mixed>> $entries
+     * @param list<array<string,mixed>> $layers
+     *
+     * @return iterable<list<mixed>>
+     */
+    private function declarations(array $entries, array $layers): iterable
+    {
+        // A static declaration occupies one slot; each template occupies a contiguous run.
+        $index = 0;
+        foreach ($entries as $entry) {
+            yield from $this->layer($entry);
+            if ($entry['template'] === false) {
+                ++$index;
+
+                continue;
+            }
+            $start = $index;
+            while (($layers[$index]['declaration'] ?? null) === $entry['name']) {
+                ++$index;
+            }
+            yield from $this->instances($layers, $start, $index);
+        }
+    }
+
+    /**
+     * @param list<array<string,mixed>> $allow
+     *
+     * @return iterable<list<mixed>>
+     */
+    private function permissions(array $allow): iterable
+    {
+        foreach ($allow as $entry) {
+            yield ['allow', $entry['source'], \count($entry['targets'])];
+            foreach ($entry['targets'] as $target) {
+                yield ['target', $target['target'], $target['allowCrossInstance'], $target['relations'] === null ? null : \count($target['relations'])];
+                foreach ($target['relations'] ?? [] as $relation) {
+                    yield ['value', $relation];
+                }
+            }
+        }
+    }
+
+    /**
+     * @param array<string,mixed> $entry
+     *
+     * @return iterable<list<mixed>>
+     */
+    private function layer(array $entry): iterable
+    {
+        yield [
+            'entry', $entry['name'], $entry['template'], $entry['lifecycle'], $entry['exclude'] !== null,
+            $entry['exposes'] === null ? null : \count($entry['exposes']),
+        ];
+        if ($entry['template'] === true) {
+            $this->reader?->compilation(\strlen($entry['name']), 1);
+        }
+        yield from $this->membership($entry);
+        foreach ($entry['exposes'] ?? [] as $value) {
+            $this->reader?->compilation(\strlen($value), 1);
+            yield ['value', $value];
+        }
+    }
+    /**
+     * @param array<string,mixed> $entry
+     *
+     * @return iterable<list<mixed>>
+     */
+    private function membership(array $entry): iterable
+    {
+        $passes = ($entry['template'] ?? false) === true ? 3 : 1;
+        foreach ([$entry['membership'], $entry['exclude']] as $side) {
+            if ($side === null) {
+                continue;
+            }
+            yield ['criteria', $side['mode'], ...array_map(static fn(string $kind): int => \count($side[$kind]), self::KINDS)];
+            foreach (self::KINDS as $kind) {
+                foreach ($side[$kind] as $value) {
+                    if ($kind === 'patterns') {
+                        $this->reader?->compilation(\strlen($value), $passes);
+                    }
+                    yield ['value', $value];
+                }
+            }
+        }
+    }
+
+    /**
+     * @param list<array<string,mixed>> $layers
+     *
+     * @return iterable<list<mixed>>
+     */
+    private function instances(array $layers, int $start, int $end): iterable
+    {
+        yield ['expansion', $end - $start];
+        for ($i = $start; $i < $end; ++$i) {
+            yield ['instance', $layers[$i]['name']];
+            foreach ($layers[$i]['membership']['patterns'] as $pattern) {
+                yield ['value', $pattern];
+            }
+        }
+    }
+}

@@ -16,24 +16,6 @@ use UnexpectedValueException;
 /** @phpstan-import-type ReachBan from LayerPolicy */
 final class PermissionRecords
 {
-    /**
-     * @param list<array<string,mixed>> $allow
-     *
-     * @return iterable<list<mixed>>
-     */
-    public static function encode(array $allow): iterable
-    {
-        foreach ($allow as $entry) {
-            yield ['allow', $entry['source'], \count($entry['targets'])];
-            foreach ($entry['targets'] as $target) {
-                yield ['target', $target['target'], $target['allowCrossInstance'], $target['relations'] === null ? null : \count($target['relations'])];
-                foreach ($target['relations'] ?? [] as $relation) {
-                    yield ['value', $relation];
-                }
-            }
-        }
-    }
-
     /** @param array<string,mixed> $entries */
     public static function decode(AssignmentInput $input, int $count, array $entries, NamedView $view, int $bans): LayerPolicy
     {

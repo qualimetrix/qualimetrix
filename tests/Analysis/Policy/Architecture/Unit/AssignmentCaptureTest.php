@@ -180,17 +180,23 @@ final class AssignmentCaptureTest extends TestCase
     #[TestWith(['empty-bans'])]
     #[TestWith(['empty-clauses'])]
     #[TestWith(['empty-project'])]
+    #[TestWith(['overlap'])]
+    #[TestWith(['permissions'])]
+    #[TestWith(['instances'])]
     public function itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits(string $case): void
     {
         $page = new MembershipSpec(suffix: array_fill(0, 200, 'Page'));
         $patterns = array_fill(0, 80, 'App\**');
         $clauses = match ($case) {
-            'alternatives' => [$page],
+            'alternatives', 'overlap', 'permissions' => [$page],
             'empty-project' => [],
             'clauses', 'empty-clauses' => array_fill(0, 100, new MembershipSpec(suffix: ['Page'], exclude: new ExcludeSpec(suffix: ['Test']))),
             default => [new MembershipSpec(patterns: $patterns, exclude: new ExcludeSpec(patterns: $patterns))],
         };
         $layers = match ($case) {
+            'overlap' => array_map(static fn(int $i): array => ['name' => 'layer-' . $i, 'suffix' => 'Page'], range(1, 12)),
+            'instances' => [['name' => 'app-{m}', 'patterns' => array_map(static fn(int $i): string => 'App\{m}\C' . $i, range(1, 40))]],
+            'permissions' => [['name' => 'app', 'suffix' => 'Page']],
             'views', 'empty-bans' => [['name' => 'app', 'patterns' => ['App\**']]],
             'template' => [['name' => 'app-{m}', 'patterns' => ['App\{m}\**']]],
             'empty-template' => [[
@@ -201,6 +207,9 @@ final class AssignmentCaptureTest extends TestCase
             default => [],
         };
         $section = $layers === [] ? [] : ['layers' => $layers];
+        if ($case === 'permissions') {
+            $section['allow'] = ['app' => array_map(static fn(int $i): string => 'domain-' . $i . '*', range(1, 200))];
+        }
         if ($case === 'empty-bans') {
             foreach (range(1, 100) as $index) {
                 $section['forbid_reach'][] = ['name' => 'ban-' . $index, 'from' => 'app', 'to' => 'app', 'via' => 'any'];
@@ -211,6 +220,12 @@ final class AssignmentCaptureTest extends TestCase
         $graph = self::graph(str_starts_with($case, 'empty-') ? [] : [
             'App\Web\Page' => [['Lib\Base', DependencyType::Extends], ['Lib\Extra', DependencyType::Docblock]],
         ]);
+        if ($case === 'overlap') {
+            $graph = self::graph(array_fill_keys(array_map(static fn(int $i): string => 'C' . $i . 'Page', range(1, 12)), []));
+        }
+        if ($case === 'instances') {
+            $graph = self::graph(array_fill_keys(array_map(static fn(int $i): string => 'App\M' . $i . '\C1', range(1, 5)), []));
+        }
         $args = [$graph, self::source(), new ProjectScopeJudgement(), self::DISABLED];
         $stream = new AssignmentStream();
         foreach ([0, 1] as $dimension) {
@@ -749,8 +764,9 @@ final class AssignmentCaptureTest extends TestCase
         $source = self::source();
         $policy = self::policy($source, [['name' => 'app', 'patterns' => ['App']]]);
         $args = [$policy->reset(), self::graph($edges), $source, new ProjectScopeJudgement(), self::DISABLED, 100000];
-        self::assertNull($policy->captureAssignments(...$args, maxBytes: 2500000));
-        $result = $policy->captureAssignments(...$args, maxBytes: 2600000);
+        // Each descendant also carries the inherited name in its serialized context.
+        self::assertNull($policy->captureAssignments(...$args, maxBytes: 4600000));
+        $result = $policy->captureAssignments(...$args, maxBytes: 4700000);
         self::assertNotNull($result);
         self::assertSame([$interface], $result->context('App\Child99')['interfaces'] ?? null);
     }
@@ -773,10 +789,10 @@ final class AssignmentCaptureTest extends TestCase
         $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file(['views' => $views])));
         $args = [$policy->reset(), $graph, $source, $scope, self::DISABLED, 100000];
         // One missing escaped key would save at least 150,000 bytes.
-        self::assertNull($policy->captureAssignments(...$args, maxBytes: 1150000));
-        $first = $policy->captureAssignments(...$args, maxBytes: 1200000);
+        self::assertNull($policy->captureAssignments(...$args, maxBytes: 1500000));
+        $first = $policy->captureAssignments(...$args, maxBytes: 1550000);
         self::assertNotNull($first);
-        $second = $policy->captureAssignments(...$args, maxBytes: 1200000);
+        $second = $policy->captureAssignments(...$args, maxBytes: 1550000);
         self::assertNotNull($second);
         self::assertTrue($first->equivalentTo($second));
         self::assertCount(32, iterator_to_array($second->assignments()));
@@ -1025,7 +1041,7 @@ final class AssignmentCaptureTest extends TestCase
         $policy = self::policy($source, [['name' => 'all', 'suffix' => array_fill(0, 200, 'A')]]);
         $binding = $policy->reset();
         self::assertNull($policy->captureAssignments($binding, $shallow, $source, $scope, self::DISABLED, 500, 20000));
-        $changed = $policy->captureAssignments($binding, $shallow, $source, $scope, self::DISABLED, 2000, 20000);
+        $changed = $policy->captureAssignments($binding, $shallow, $source, $scope, self::DISABLED, 2100, 20000);
         self::assertNotNull($changed);
         self::assertFalse($first->equivalentTo($changed));
     }

@@ -14,22 +14,6 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 final class InstanceRecords
 {
     /**
-     * @param list<array<string,mixed>> $layers
-     *
-     * @return iterable<list<mixed>>
-     */
-    public static function encode(array $layers, int $start, int $end): iterable
-    {
-        yield ['expansion', $end - $start];
-        for ($i = $start; $i < $end; ++$i) {
-            yield ['instance', $layers[$i]['name']];
-            foreach ($layers[$i]['membership']['patterns'] as $pattern) {
-                yield ['value', $pattern];
-            }
-        }
-    }
-
-    /**
      * @param list<ClassContext> $declarations
      *
      * @return array{list<LayerDefinition>,bool}

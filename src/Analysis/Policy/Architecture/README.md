@@ -216,6 +216,7 @@ Architecture/
 ├── LayerAssignment/
 │   ├── EntryAssignments.php
 │   ├── AssignmentAnswers.php
+│   ├── AssignmentRows.php      # Stream metadata during capture and publication
 │   ├── AssignmentBinding.php
 │   ├── AssignmentPatterns.php
 │   ├── AssignmentReference.php
@@ -223,7 +224,7 @@ Architecture/
 │   ├── CriterionAlternatives.php
 │   ├── DetachedAssignments.php
 │   ├── LayerExplanation.php
-│   ├── Records/                # AssignmentInput, AssignmentStream, ContextRecords, ViewRecords, LayerRecords, InstanceRecords, PermissionRecords
+│   ├── Records/                # AssignmentInput, AssignmentStream, ContextRecords, ViewRecords, LayerRecords, MembershipRecords, InstanceRecords, PermissionRecords
 │   └── ViewAssignment.php
 ├── LayerDeclaration/
 │   ├── DeclaredLayerReachability.php
@@ -823,9 +824,13 @@ or an early type query. This includes diagnostic names, the nested JSON
 encoding of their paths and the full origin chain, even for empty templates.
 It charges concrete layers again before retention. `AssignmentView` separately
 charges each declaration, criterion and exposure for projection and both
-comparisons, including the original string bytes. On capture it also
-reserves the future read of criteria, bans and chunked entry outcomes.
-Restoration pays for those records as it reads them. Each name can require four
+comparisons, including the original string bytes. Before capture returns,
+`AssignmentRows` streams the same metadata as publication and reserves
+the reader's pattern compilation costs. The existing validation pass emits
+each answer through `AssignmentAnswers::records()` while the row is in hand.
+Capture and restoration both charge `AssignmentWork::record()` once per
+record, including its string bytes. No encoded copy is retained.
+Each name can require four
 complete scans per side: the row, the explanation's membership decision,
 the independent side outcome and every individual alternative. Duplicate
 values count separately. Stringable checks, shadow comparisons, exposure

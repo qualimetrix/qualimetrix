@@ -101,25 +101,20 @@ final readonly class AssignmentReference
     public function detach(?ViewSet $accepted, array $provisional): ?DetachedAssignments
     {
         $work = $this->contexts->work ?? throw new LogicException('Only a bounded reference can be detached.');
-        // Even an empty project has a count header in the assignment stream.
-        $work->reserve(1);
-        $work->bytes(\strlen('assignments'));
         $names = $this->observedNames();
         $work->reserve(\count($names), 2);
         $views = [];
         foreach ($this->views->all() as $view) {
-            $views[$view->name()] = new AssignmentView($view, $this->provisional, $work, \count($names), recordPasses: 1);
+            $views[$view->name()] = new AssignmentView($view, $this->provisional, $work, \count($names));
         }
         if ($accepted !== null && !$this->agrees($accepted, $provisional, $views)) {
             return null;
         }
 
         [$contexts, $ends] = $this->observations($names);
-        $entries = AssignmentView::entryPoints($this->views->entryPoints, $contexts, $ends, $this->views->maxReachWork, $work, recordPasses: 1);
-        $result = new DetachedAssignments($contexts, $ends, $views, $entries);
-        $result->validate();
+        $entries = AssignmentView::entryPoints($this->views->entryPoints, $contexts, $ends, $this->views->maxReachWork, $work);
 
-        return $result;
+        return new DetachedAssignments($contexts, $ends, $views, $entries);
     }
 
     /**
@@ -130,20 +125,17 @@ final readonly class AssignmentReference
     private function observations(array $names): array
     {
         $views = $this->views->count();
-        $work = $this->contexts->work ?? throw new LogicException('Observation requires a bounded binding.');
         $contexts = [];
         $ends = [];
         foreach ($names as $name) {
             $declared = $this->contexts->analysed->contains($name);
             if (!$declared) {
                 $ends[$name] = true;
-            } elseif ($this->views->entryPoints !== []) {
-                $work->bytes(\strlen($name)); // The entryClass record repeats the observed spelling.
             }
             $context = $views > 0 || ($declared && $this->views->entryPoints !== []) ? $this->context($name) : null;
             if ($context !== null) {
                 $cuts = $context->ancestryCuts;
-                $work->reserve(\count($cuts['parentChain']) + \count($cuts['interfaces']), $views);
+                $this->contexts->work?->reserve(\count($cuts['parentChain']) + \count($cuts['interfaces']), $views);
             }
             $contexts[$name] = $context;
         }
