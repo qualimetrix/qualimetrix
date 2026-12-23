@@ -7,11 +7,11 @@ namespace Qualimetrix\Infrastructure\Cache\Snapshot\Ledger;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Bounds\LedgerFields;
 
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Bounds\LedgerLimits;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\Descriptor\ObservationStamp;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\Descriptor\PayloadIdentity;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\InventoryCheck;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\LedgerHeader;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\LedgerInventory;
-use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\ObservationStamp;
-use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\PayloadIdentity;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\ProjectDirectory;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\Publication;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\PublicationClaim;

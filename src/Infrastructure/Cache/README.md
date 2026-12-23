@@ -33,16 +33,22 @@ Cache/
 │   ├── CacheSource.php
 │   └── DefaultCacheDirectory.php
 ├── Snapshot/
+│   ├── Catalog/
+│   │   ├── CatalogCheck.php
+│   │   ├── CatalogObservation.php
+│   │   ├── ProjectCheck.php
+│   │   └── ProjectContents.php
 │   ├── Ledger/
 │   │   ├── Bounds/
 │   │   │   ├── LedgerFields.php
 │   │   │   └── LedgerLimits.php
 │   │   ├── Inventory/
+│   │   │   ├── Descriptor/
+│   │   │   │   ├── ObservationStamp.php
+│   │   │   │   └── PayloadIdentity.php
 │   │   │   ├── InventoryCheck.php
 │   │   │   ├── LedgerHeader.php
 │   │   │   ├── LedgerInventory.php
-│   │   │   ├── ObservationStamp.php
-│   │   │   ├── PayloadIdentity.php
 │   │   │   ├── ProjectDirectory.php
 │   │   │   ├── Publication.php
 │   │   │   ├── PublicationClaim.php
@@ -65,6 +71,7 @@ Cache/
 │       ├── ControlSet.php
 │       ├── DirectoryAuthority.php
 │       ├── DirectoryInventory.php
+│       ├── DocumentPurpose.php
 │       ├── LedgerInput.php
 │       ├── PublicationLease.php
 │       ├── PublicationPhase.php
@@ -135,7 +142,7 @@ operations and `release()` in `finally`. `cancel()` records a request;
 it never releases a writer's barrier in the middle of protected work.
 After winning `mkdir`, finish the bounded handoff before reporting
 cooperative cancellation. A thrown interruption can leave partial controls.
-`completed()` records that the initial verification produced a state.
+For these paths `completed()` records that initial verification produced a state.
 It survives cancellation or later loss of ownership and grants no rights.
 `cleanupFailed()` reports observed stage and lock release errors, including
 automatic lock release on acquisition or verification failure.
@@ -168,8 +175,22 @@ Disagreeing scans return `Unstable` even under lock: a short read cannot
 prove interference. This differs from a stable partial set (`Incomplete`)
 and contention (`Busy`). Exhausting the parent retry after election can
 strand an empty directory. Preserve it and select another cache parent.
-No recovery, freeze transition, data records or destructive actions are
+No recovery, freeze transition, record publication or destructive actions are
 enabled. See [ADR 0167](../../../docs/adr/0167-snapshot-root-handoff.md).
+
+## Physical catalog observation
+
+`SnapshotRoot::observeCatalog()` reads an existing active root once under
+shared `writers` and exclusive `catalog`. `DocumentPurpose` keeps this
+read separate from initial-only admission. `ProjectContents` groups
+expected files from the ledger. `CatalogCheck` compares root names and
+`ProjectCheck` verifies each project and its children without opening
+payloads. Unbound entries or unfinished maintenance prevent observation.
+Only after release and owner checks does the operation report completion
+and return `CatalogObservation` with its immutable inventory.
+
+The observation cannot establish current ownership after release, prove
+absence or authorize a write. See [ADR 0175](../../../docs/adr/0175-catalog-observation.md).
 
 ## Detached snapshot inventory
 
@@ -183,7 +204,8 @@ lines; a partial iteration cannot be published.
 
 `Root/LedgerInput` borrows the open control descriptor and checks the
 physical extent and EOF. `ControlFile` retains identity checks and close
-ownership. Only revision zero can pass admission. The internal v2 codec
+ownership. Only revision zero can pass initialization or writer admission.
+The internal v2 codec
 uses `InventoryRows` for project, publication and registration rows,
 including the candidate of an attempted publication. It describes
 expected files. It cannot verify current filesystem contents, grant

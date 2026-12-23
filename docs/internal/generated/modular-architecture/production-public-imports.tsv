@@ -2806,6 +2806,7 @@ Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Analysis\Poli
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Analysis\Run\Source\SourceStat	Analysis.Run	src/Analysis/Run/Source/SourceStat.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Analysis\Run\Source\SourceStream	Analysis.Run	src/Analysis/Run/Source/SourceStream.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Cache\CacheLayout	Infrastructure.Cache	src/Infrastructure/Cache/CacheLayout.php	ast-name
+Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Cache\Snapshot\Catalog\ProjectCheck	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Catalog/ProjectCheck.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Cache\Snapshot\Root\ControlFile	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Root/ControlFile.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Cache\Snapshot\Root\DirectoryAuthority	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Root/DirectoryAuthority.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Infrastructure\Cache\Snapshot\Root\DirectoryInventory	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Root/DirectoryInventory.php	ast-name

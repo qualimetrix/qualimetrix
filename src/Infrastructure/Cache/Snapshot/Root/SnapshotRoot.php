@@ -6,6 +6,7 @@ namespace Qualimetrix\Infrastructure\Cache\Snapshot\Root;
 
 use LogicException;
 use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Catalog\CatalogObservation;
 use Throwable;
 
 /** One non-transferable initialization or writer lease. Call release in finally. */
@@ -15,6 +16,7 @@ final class SnapshotRoot
     private readonly ControlAccess $access;
     private ?CatalogInterval $controls = null;
     private ?RootState $state = null;
+    private bool $observed = false;
 
     private function __construct(private readonly AbsolutePath $parent, private readonly AbsolutePath $working)
     {
@@ -71,6 +73,30 @@ final class SnapshotRoot
         $this->enter($timeoutSeconds, BarrierMode::Shared);
     }
 
+    /** A point-in-time metadata observation, never a lease or permission to write. */
+    public function observeCatalog(float $timeoutSeconds): CatalogObservation
+    {
+        $this->start();
+        try {
+            $pid = getmypid();
+            $deadline = $this->lifetime->deadline($timeoutSeconds);
+            $observation = ControlSet::observe($this->inspect(), $this->access, $deadline);
+            $this->lifetime->guard();
+        } catch (Throwable $failure) {
+            throw RootFailure::translate($failure);
+        } finally {
+            $this->finish();
+        }
+        // A fork can resume in the child during descriptor cleanup.
+        if ($pid === false || $pid !== getmypid()) {
+            throw new RootFailure(RootRefusal::Unsafe);
+        }
+        $this->lifetime->checkOutcome();
+        $this->observed = true;
+
+        return $observation;
+    }
+
     public function enterExclusive(float $timeoutSeconds): void
     {
         $this->enter($timeoutSeconds, BarrierMode::Exclusive);
@@ -119,7 +145,7 @@ final class SnapshotRoot
 
     public function completed(): bool
     {
-        return $this->state !== null;
+        return $this->state !== null || $this->observed;
     }
 
     public function cleanupFailed(): bool

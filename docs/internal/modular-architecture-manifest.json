@@ -20755,6 +20755,10 @@
         },
         {
           "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Catalog\\ProjectCheck"
+        },
+        {
+          "owner": "Infrastructure.Cache",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\ControlFile"
         },
         {
@@ -32837,6 +32841,34 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Catalog\\CatalogCheck": {
+      "path": "src/Infrastructure/Cache/Snapshot/Catalog/CatalogCheck.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Catalog\\CatalogObservation": {
+      "path": "src/Infrastructure/Cache/Snapshot/Catalog/CatalogObservation.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Catalog\\ProjectCheck": {
+      "path": "src/Infrastructure/Cache/Snapshot/Catalog/ProjectCheck.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Catalog\\ProjectContents": {
+      "path": "src/Infrastructure/Cache/Snapshot/Catalog/ProjectContents.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Ledger\\Bounds\\LedgerFields": {
       "path": "src/Infrastructure/Cache/Snapshot/Ledger/Bounds/LedgerFields.php",
       "kind": "class",
@@ -32879,15 +32911,15 @@
       "visibility": "internal",
       "consumers": []
     },
-    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Ledger\\Inventory\\ObservationStamp": {
-      "path": "src/Infrastructure/Cache/Snapshot/Ledger/Inventory/ObservationStamp.php",
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Ledger\\Inventory\\Descriptor\\ObservationStamp": {
+      "path": "src/Infrastructure/Cache/Snapshot/Ledger/Inventory/Descriptor/ObservationStamp.php",
       "kind": "class",
       "owner": "Infrastructure.Cache",
       "visibility": "internal",
       "consumers": []
     },
-    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Ledger\\Inventory\\PayloadIdentity": {
-      "path": "src/Infrastructure/Cache/Snapshot/Ledger/Inventory/PayloadIdentity.php",
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Ledger\\Inventory\\Descriptor\\PayloadIdentity": {
+      "path": "src/Infrastructure/Cache/Snapshot/Ledger/Inventory/Descriptor/PayloadIdentity.php",
       "kind": "class",
       "owner": "Infrastructure.Cache",
       "visibility": "internal",
@@ -33015,6 +33047,13 @@
     "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\DirectoryInventory": {
       "path": "src/Infrastructure/Cache/Snapshot/Root/DirectoryInventory.php",
       "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\DocumentPurpose": {
+      "path": "src/Infrastructure/Cache/Snapshot/Root/DocumentPurpose.php",
+      "kind": "enum",
       "owner": "Infrastructure.Cache",
       "visibility": "internal",
       "consumers": []

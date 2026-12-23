@@ -8,6 +8,8 @@ use Random\RandomException;
 
 final readonly class RootState
 {
+    public const int MAX_BYTES = 512;
+
     private function __construct(
         public string $generation,
         public bool $frozen,
@@ -37,7 +39,7 @@ final readonly class RootState
 
     public static function decode(string $bytes): self
     {
-        if (\strlen($bytes) > 512) {
+        if (\strlen($bytes) > self::MAX_BYTES) {
             throw new RootFailure(RootRefusal::Invalid);
         }
 

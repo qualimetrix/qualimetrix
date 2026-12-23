@@ -7,7 +7,7 @@ namespace Qualimetrix\Infrastructure\Cache\Snapshot\Ledger;
 use RuntimeException;
 
 /**
- * @qmx-threshold coupling.class-rank 6.499533 -- Physical framing, inventory, wire and maintenance checks share one private refusal without disclosing record contents.
+ * @qmx-threshold coupling.class-rank 6.882506 -- Physical framing, inventory, wire and maintenance checks share one private refusal without disclosing record contents.
  */
 final class InvalidLedger extends RuntimeException
 {

@@ -224,6 +224,7 @@ What follows from the decision: trade-offs, constraints, and implications.
 - [0172 — Ledger inventory](0172-ledger-inventory.md) — validate bounded publication and registration facts independently of root admission (partially superseded by ADR 0173).
 - [0173 — Publication work](0173-publication-work.md) — preserve ordered maintenance obligations across publication and confirmed removal phases.
 - [0174 — Physical ledger read](0174-physical-ledger-read.md) — verify v2 framing, extent and identity while admitting only the initial inventory.
+- [0175 — Catalog observation](0175-catalog-observation.md) — check bound project and file metadata without opening payloads or enabling writes.
 
 ## Superseded history
 

@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\Root;
 
 use Qualimetrix\Core\FileTarget\TemporarySibling;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Catalog\CatalogCheck;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Catalog\CatalogObservation;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Catalog\ProjectContents;
 
 /** Expected names for one phase. Only the elected creator may observe a partial set. */
 final readonly class ControlSet
@@ -40,12 +43,61 @@ final readonly class ControlSet
     {
         self::expect($directory, self::COMPLETE);
 
+        return self::inspectControls($directory);
+    }
+
+    private static function inspectControls(RootDirectory $directory): self
+    {
         return new self(
             $directory,
             ControlFile::inspect($directory, 'writers'),
             ControlFile::inspect($directory, 'catalog'),
             ControlFile::inspect($directory, 'state'),
         );
+    }
+
+    public static function observe(RootDirectory $directory, ControlAccess $access, float $deadline): CatalogObservation
+    {
+        $check = new CatalogCheck($directory);
+        self::requireControls($check);
+        $files = self::inspectControls($directory);
+        $access->acquire($files->writers, $files->catalog, $deadline, BarrierMode::Shared);
+        self::requireControls($check);
+
+        return self::observeLocked($files, $access, $check);
+    }
+
+    private static function requireControls(CatalogCheck $check): void
+    {
+        $entries = $check->entries();
+        foreach ($entries as $entry) {
+            if (!\in_array($entry, self::COMPLETE, true) && preg_match('/\A[0-9a-f]{64}\z/', $entry) !== 1) {
+                throw new RootFailure(RootRefusal::Unsafe);
+            }
+        }
+        if (array_diff(self::COMPLETE, $entries) !== []) {
+            throw new RootFailure(RootRefusal::Incomplete);
+        }
+    }
+
+    private static function observeLocked(self $files, ControlAccess $access, CatalogCheck $check): CatalogObservation
+    {
+        $marker = $files->marker ?? throw new RootFailure(RootRefusal::Incomplete);
+        $state = $marker->readState();
+        $files->requireActive($state);
+        $ledger = ControlFile::inspect($files->directory, 'ledger');
+        $inventory = $ledger->readCatalog($state->generation);
+        $projects = ProjectContents::group($inventory, [
+            $state->directory, $state->writers, $state->catalog, $marker->identity->inode, $ledger->identity->inode,
+        ]);
+        $access->verify($files->writers, $files->catalog);
+        $check->verify(self::COMPLETE, $projects, $access->guard(...));
+        $files->directory->verify();
+        $access->verify($files->writers, $files->catalog);
+        $marker->verify();
+        $ledger->verify();
+
+        return new CatalogObservation($inventory);
     }
 
     public static function acquire(RootDirectory $directory, ControlAccess $access, float $deadline, BarrierMode $mode): self
@@ -127,6 +179,13 @@ final readonly class ControlSet
         $this->marker->verify();
         $ledger->verify();
         $this->directory->checkIdentity();
+        $this->requireActive($state);
+
+        return $state;
+    }
+
+    private function requireActive(RootState $state): void
+    {
         if ($state->directory !== $this->directory->identity?->inode
             || $state->writers !== $this->writers->identity->inode
             || $state->catalog !== $this->catalog->identity->inode) {
@@ -135,7 +194,5 @@ final readonly class ControlSet
         if ($state->frozen) {
             throw new RootFailure(RootRefusal::Frozen);
         }
-
-        return $state;
     }
 }

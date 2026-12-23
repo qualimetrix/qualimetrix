@@ -60,9 +60,19 @@ final class DirectoryInventory
      */
     public static function controls(string $path, Closure $verify): array
     {
-        $first = self::scan($path, 5);
+        return self::entries($path, 5, $verify);
+    }
+
+    /**
+     * @param Closure(): void $verify
+     *
+     * @return list<string>
+     */
+    public static function entries(string $path, int $limit, Closure $verify): array
+    {
+        $first = self::scan($path, $limit);
         $verify();
-        $second = self::scan($path, 5);
+        $second = self::scan($path, $limit);
         $verify();
         if ($first !== $second) {
             throw new RootFailure(RootRefusal::Unstable);

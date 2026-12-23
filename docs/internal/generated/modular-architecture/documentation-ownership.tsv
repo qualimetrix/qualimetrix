@@ -166,6 +166,7 @@ docs/adr/0171-initial-ledger.md	Infrastructure.Cache	"Move or update atomically 
 docs/adr/0172-ledger-inventory.md	Infrastructure.Cache	"Move or update atomically with the named subject owner."
 docs/adr/0173-publication-work.md	Infrastructure.Cache	"Move or update atomically with the named subject owner."
 docs/adr/0174-physical-ledger-read.md	Infrastructure.Cache	"Move or update atomically with the named subject owner."
+docs/adr/0175-catalog-observation.md	Infrastructure.Cache	"Move or update atomically with the named subject owner."
 docs/adr/README.md	Architecture.Governance	"Repository-wide governance documentation; review with the manifest and generated topology."
 docs/internal/CLI_CONVENTIONS.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."
 docs/internal/COMPETITOR_COMPARISON.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."

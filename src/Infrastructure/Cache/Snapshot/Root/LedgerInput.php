@@ -12,6 +12,8 @@ use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\InvalidLedger;
 /** Consume a borrowed descriptor; ControlFile retains ownership and identity checks. */
 final class LedgerInput
 {
+    public const int MAX_BYTES = LedgerLimits::DOCUMENT_BYTES;
+
     /**
      * @param resource $handle
      *

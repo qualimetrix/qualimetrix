@@ -1166,9 +1166,282 @@ attempt('enterExclusive');
 PHP);
     }
 
+    #[Test]
+    #[TestWith(['catalog', 'clean'])]
+    #[TestWith(['catalog', 'fault'])]
+    #[TestWith(['writers', 'clean'])]
+    #[TestWith(['writers', 'fault'])]
+    public function itRefusesInheritedCatalogResultsDuringLockClose(string $role, string $fault): void
+    {
+        $this->probe(<<<'PHP'
+attempt('initialize');
+$owner = pending();
+$original = getmypid();
+$closed = [];
+$onClose = static function ($role) use ($scenario, $event, $directory, &$closed, &$childOk) {
+    $closed[] = $role;
+    if ($role !== $scenario) {
+        return;
+    }
+    check(available('catalog'), 'catalog still held');
+    if ($role === 'writers') {
+        $rival = fopen("$directory/writers", 're');
+        check(flock($rival, LOCK_EX | LOCK_NB), 'could not take released barrier');
+    } else {
+        check(available('writers', LOCK_SH) && !available('writers'), 'missing shared barrier');
+    }
+    $pid = pcntl_fork();
+    check($pid >= 0, 'fork failed');
+    if ($pid === 0) {
+        pcntl_alarm(5);
+        if ($event === 'fault') {
+            throw new RuntimeException('child close failure');
+        }
+        return;
+    }
+    check(pcntl_waitpid($pid, $status) === $pid, 'wait failed');
+    $childOk = pcntl_wifexited($status) && pcntl_wexitstatus($status) === 0;
+    check(!available('writers'), 'child unlocked barrier');
+    if (isset($rival)) {
+        fclose($rival);
+    }
+};
+try {
+    $result = $owner->observeCatalog(0);
+    check(getmypid() === $original, 'child returned an observation');
+} catch (RootFailure $failure) {
+    check(getmypid() !== $original && $failure->reason === RootRefusal::Unsafe, $failure->getMessage());
+    check(!$owner->completed() && $owner->cleanupFailed() === ($event === 'fault'), 'wrong inherited outcome');
+    check($closed === ['catalog', 'writers'], 'incomplete child close');
+    exit(0);
+}
+check($childOk && $closed === ['catalog', 'writers'], 'child failed or wrong close order');
+check($owner->completed() && !$owner->cleanupFailed() && $result->inventory->header->revision === 0, 'parent failed');
+check(available('writers') && available('catalog'), 'parent retained locks');
+PHP, $role, $fault);
+    }
+
+    #[Test]
+    public function itStopsContendingCatalogObserversBeforeReadingTheLedger(): void
+    {
+        $this->probe(<<<'PHP'
+attempt('initialize');
+foreach (['writers', 'catalog'] as $name) {
+    $lock = fopen("$directory/$name", 're');
+    check(flock($lock, LOCK_EX | LOCK_NB), 'fixture lock');
+    competitor(static function () use ($name) {
+        $GLOBALS['onLedgerRead'] = static fn() => throw new RuntimeException('premature ledger read');
+        $GLOBALS['onLocked'] = static function ($role) use (&$held) { $held[] = $role; };
+        $observer = pending();
+        try {
+            $observer->observeCatalog(0);
+            throw new RuntimeException('observed a busy catalog');
+        } catch (RootFailure $failure) {
+            check($failure->reason === RootRefusal::Busy && !$observer->completed(), $failure->getMessage());
+        }
+        check(($held ?? []) === ($name === 'catalog' ? ['writers'] : []), 'wrong acquisition order');
+        check(available($name === 'catalog' ? 'writers' : 'catalog'), 'partial lock leaked');
+    });
+    check(!available($name, LOCK_SH), 'lost competing lock');
+    fclose($lock);
+}
+PHP);
+    }
+
+    #[Test]
+    #[TestWith(['cancel'])]
+    #[TestWith(['release'])]
+    #[TestWith(['cleanup'])]
+    public function itWithholdsCatalogResultsOnCancellationOrFailedCleanup(string $action): void
+    {
+        $this->probe(<<<'PHP'
+attempt('initialize');
+$owner = pending();
+$onLedgerRead = static function () use ($owner, $scenario, &$protected) {
+    if ($scenario !== 'cleanup') {
+        $owner->$scenario();
+    }
+    $protected = available('writers', LOCK_SH) && !available('writers') && !available('catalog', LOCK_SH);
+};
+if ($scenario !== 'release') {
+    $silentUnlock = 'catalog';
+}
+try {
+    $owner->observeCatalog(0);
+    throw new RuntimeException('returned after cancellation or failed cleanup');
+} catch (RootFailure $failure) {
+    check($failure->reason === ($scenario === 'cleanup' ? RootRefusal::Unavailable : RootRefusal::Cancelled), $failure->getMessage());
+    check($protected && !$owner->completed() && $owner->cleanupFailed() === isset($silentUnlock), 'wrong cancellation outcome');
+    check(available('writers') && available('catalog'), 'incomplete release');
+}
+PHP, $action);
+    }
+
+    #[Test]
+    public function itRefusesAnObserverInheritedBeforeItsFirstRead(): void
+    {
+        $this->probe(<<<'PHP'
+attempt('initialize');
+$observer = pending();
+competitor(static function () use ($observer) {
+    $GLOBALS['onLocked'] = static fn() => throw new RuntimeException('acquired an inherited operation');
+    try {
+        $observer->observeCatalog(0);
+        throw new RuntimeException('accepted inherited observer');
+    } catch (RootFailure $failure) {
+        check($failure->reason === RootRefusal::Unsafe && !$observer->completed(), 'wrong inherited refusal');
+    }
+});
+$observer->observeCatalog(0);
+check($observer->completed(), 'parent observation failed');
+PHP);
+    }
+
+    #[Test]
+    public function itAllowsGrowthOfABoundStageAndBoundsRepeatedParentScans(): void
+    {
+        $this->probe(<<<'PHP'
+attempt('initialize');
+$generation = file("$directory/state", FILE_IGNORE_NEW_LINES)[2];
+$rows = [['qmx-ledger-v2', $generation, 12, 12, 0, 12, 0, 1]];
+$projects = [];
+try {
+    for ($i = 1; $i <= 12; ++$i) {
+        $key = sprintf('%064x', $i);
+        $path = "$directory/$key";
+        check(mkdir($path, 0700) && chmod($path, 0700), 'mkdir');
+        $projects[] = $path;
+        $rows[] = ['P', $key, fileinode($path)];
+    }
+    $payload = "$path/.qmx-00000000000c";
+    check(touch($payload) && chmod($payload, 0600), 'stage');
+    $rows[] = ['R', 12, $key, 'automatic', 4, null, fileinode($payload), 'bound'];
+    $body = '';
+    foreach ($rows as $row) {
+        $body .= json_encode($row) . "\n";
+    }
+    $image = $body . '["end","' . hash('sha256', $body) . '"]' . "\n";
+    check(file_put_contents("$directory/ledger", $image) === strlen($image), 'ledger');
+    $onPayload = static function () use ($payload, $directory) {
+        if (isset($GLOBALS['grew'])) {
+            return;
+        }
+        competitor(static function () use ($payload, $directory) {
+            $w = fopen("$directory/writers", 're');
+            check(flock($w, LOCK_SH | LOCK_NB) && !available('catalog', LOCK_SH), 'wrong locks');
+            check(file_put_contents($payload, 'data', FILE_APPEND) === 4, 'append');
+            fclose($w);
+        });
+        $GLOBALS['grew'] = true;
+    };
+    $catalogOpens = [];
+    $result = pending()->observeCatalog(0);
+    check(isset($grew) && $result->inventory->reservations[0]->maximum === 4, 'lost reservation');
+    check($catalogOpens[$parent] <= 8 && $catalogOpens[$directory] <= 8, 'repeated root scans');
+    foreach ($projects as $projectPath) {
+        check($catalogOpens[$projectPath] === 4, 'wrong project scan count');
+    }
+} finally {
+    if (isset($payload) && is_file($payload)) {
+        unlink($payload);
+    }
+    foreach ($projects as $projectPath) {
+        rmdir($projectPath);
+    }
+}
+PHP);
+    }
+
+    #[Test]
+    #[TestWith(['clean'])]
+    #[TestWith(['swap'])]
+    #[TestWith(['omit'])]
+    #[TestWith(['unstable'])]
+    #[TestWith(['uid'])]
+    #[TestWith(['dev'])]
+    public function itChecksCatalogNamesAndParentIdentityWithoutReadingPayloads(string $fault): void
+    {
+        $this->probe(<<<'PHP'
+attempt('initialize');
+$generation = file("$directory/state", FILE_IGNORE_NEW_LINES)[2];
+$key = str_repeat('a', 64);
+$leaf = str_repeat('b', 64);
+$project = "$directory/$key";
+$payload = "$project/$leaf";
+check(mkdir($project, 0700) && chmod($project, 0700), 'project fixture');
+try {
+    check(file_put_contents($payload, 'abc') === 3 && chmod($payload, 0600), 'payload fixture');
+    $inode = fileinode($payload);
+    $body = '';
+    foreach ([
+        ['qmx-ledger-v2', $generation, 2, 1, 1, 1, 1, 0],
+        ['P', $key, fileinode($project)],
+        ['C', $key, 1, $inode, 'automatic', 3, 0, $key, $key, $key, $leaf, $key, $key, 1, 2, 1, null],
+    ] as $row) {
+        $body .= json_encode($row) . "\n";
+    }
+    $image = $body . '["end","' . hash('sha256', $body) . '"]' . "\n";
+    check(file_put_contents("$directory/ledger", $image) === strlen($image), 'ledger fixture');
+    $omit = match ($scenario) { 'omit' => 2, 'unstable' => 1, default => 0 };
+    $hidden = 0;
+    $onPayload = static function () use ($scenario, $project, $payload, $parent, $leaf, &$inspected) {
+        check(!available('catalog', LOCK_SH) && !available('writers'), 'unprotected payload inspection');
+        if ($scenario === 'swap' && !isset($inspected)) {
+            check(rename($project, "$parent/old") && mkdir($project, 0700) && chmod($project, 0700), 'replace project');
+            check(rename("$parent/old/$leaf", $payload), 'restore original payload');
+        }
+        $inspected = true;
+    };
+    $owner = pending();
+    try {
+        $result = $owner->observeCatalog(0);
+        check($scenario === 'clean' && $owner->completed(), 'unexpected observation');
+        check($result->inventory->records[0]->inode === $inode, 'wrong publication');
+    } catch (RootFailure $failure) {
+        check($scenario !== 'clean' && !$owner->completed(), $failure->getMessage());
+        check($failure->reason === ($scenario === 'unstable' ? RootRefusal::Unstable : RootRefusal::Unsafe), $failure->getMessage());
+    }
+    check($hidden === $omit && ($omit || isset($inspected)), 'missed catalog hook');
+    check(available('writers') && available('catalog') && !$owner->cleanupFailed(), 'failed release');
+    clearstatcache(true);
+    check(fileinode($payload) === $inode && file_get_contents($payload) === 'abc', 'payload changed');
+} finally {
+    unlink($payload);
+    rmdir($project);
+    if (is_dir("$parent/old")) {
+        rmdir("$parent/old");
+    }
+}
+PHP, $fault);
+    }
+
     private function probe(string $body, string $scenario = '', string $event = ''): void
     {
         $script = <<<'PHP'
+namespace Qualimetrix\Infrastructure\Cache\Snapshot\Catalog;
+
+function lstat($path) {
+    if (isset($GLOBALS['onPayload']) && $path === $GLOBALS['payload']) {
+        $GLOBALS['onPayload']();
+        $field = $GLOBALS['scenario'];
+        if ($field === 'uid' || $field === 'dev') {
+            $stat = \lstat($path);
+            ++$stat[$field];
+            return $stat;
+        }
+    }
+    return \lstat($path);
+}
+function fopen(...$args) {
+    throw new \RuntimeException('catalog opened a payload');
+}
+function file_get_contents(...$args) {
+    throw new \RuntimeException('catalog read a payload');
+}
+function hash_file(...$args) {
+    throw new \RuntimeException('catalog hashed a payload');
+}
+
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\Root;
 
 function lstat($path) {
@@ -1231,6 +1504,12 @@ function fclose($handle) {
 
 function opendir($path) {
     $handle = \opendir($path);
+    if (isset($GLOBALS['catalogOpens'])) {
+        $GLOBALS['catalogOpens'][$path] = ($GLOBALS['catalogOpens'][$path] ?? 0) + 1;
+    }
+    if ($handle && $path === ($GLOBALS['project'] ?? null)) {
+        $GLOBALS['projectScan'] = $handle;
+    }
     if ($handle && $path === $GLOBALS['directory'] && isset($GLOBALS['swapAfter'])
         && ($GLOBALS['lastCut'] ?? null) === $GLOBALS['swapAfter']) {
         $GLOBALS['swapScan'] = $handle;
@@ -1248,6 +1527,10 @@ function opendir($path) {
 
 function readdir($handle) {
     $name = \readdir($handle);
+    if (($GLOBALS['projectScan'] ?? null) === $handle && $name === $GLOBALS['leaf'] && $GLOBALS['hidden'] < $GLOBALS['omit']) {
+        ++$GLOBALS['hidden'];
+        return \readdir($handle);
+    }
     if (($GLOBALS['stageScan'] ?? null) === $handle && $name === \Probe\STAGE) {
         ++$GLOBALS['hidden'];
         return '.qmx-0123456789ab';

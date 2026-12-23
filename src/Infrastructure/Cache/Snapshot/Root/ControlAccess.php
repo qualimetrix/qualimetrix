@@ -96,6 +96,11 @@ final class ControlAccess
         $this->lifetime->guard();
     }
 
+    public function guard(): void
+    {
+        $this->lifetime->guard();
+    }
+
     public function verifyBarrier(ControlFile $writers): void
     {
         $this->lifetime->guard();

@@ -7,6 +7,7 @@ namespace Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Bounds\LedgerFields;
 
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\InvalidLedger;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\Descriptor\PayloadIdentity;
 
 final readonly class Registration
 {

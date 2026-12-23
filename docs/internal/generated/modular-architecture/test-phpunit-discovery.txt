@@ -13700,6 +13700,35 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogIntervalTest::itKeepsTheBarrierAfterInvalidReentryAndDeniesASecondAdmission
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogIntervalTest::itPreservesOnlyCleanupAuthorityOnCancellation#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogIntervalTest::itPreservesOnlyCleanupAuthorityOnCancellation#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itBindsTheProjectEvenWhenBothOriginalFilesRemain
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itChecksModeLinksAndIdentityEvenForIdenticalBytes#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itChecksModeLinksAndIdentityEvenForIdenticalBytes#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itKeepsExistingAdmissionInitialOnly#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itKeepsExistingAdmissionInitialOnly#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itNeverInfersAbandonmentFromMissingNames#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itNeverInfersAbandonmentFromMissingNames#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itPreservesHistoricalFloorsAndDistinctNumericLookingProjectNames
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itRefusesEveryPhaseOfUnfinishedWork#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itRefusesEveryPhaseOfUnfinishedWork#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itRefusesEveryPhaseOfUnfinishedWork#2
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itRejectsStableNameAndExtentMismatches#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itRejectsStableNameAndExtentMismatches#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itRejectsStableNameAndExtentMismatches#10
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itRejectsStableNameAndExtentMismatches#11
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itRejectsStableNameAndExtentMismatches#12
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itRejectsStableNameAndExtentMismatches#13
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itRejectsStableNameAndExtentMismatches#2
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itRejectsStableNameAndExtentMismatches#3
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itRejectsStableNameAndExtentMismatches#4
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itRejectsStableNameAndExtentMismatches#5
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itRejectsStableNameAndExtentMismatches#6
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itRejectsStableNameAndExtentMismatches#7
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itRejectsStableNameAndExtentMismatches#8
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itRejectsStableNameAndExtentMismatches#9
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itRequiresAnActiveBoundRootAndAValidLedgerOfTheSameGeneration
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itReturnsTheBoundInventoryOnceWithoutChangingIt#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itReturnsTheBoundInventoryOnceWithoutChangingIt#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\CatalogObservationTest::itReturnsTheBoundInventoryOnceWithoutChangingIt#2
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itClosesTheInitialPairOnInterruption#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itClosesTheInitialPairOnInterruption#1
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itClosesTheInitialPairOnInterruption#2
@@ -13780,8 +13809,15 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itRequiresTheOriginalDirectoryAndCatalogAcrossIntervals#2
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itRequiresTheOriginalDirectoryAndCatalogAcrossIntervals#3
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itRereadsTheCurrentLedgerOnEveryRejoinAndCleanup
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itAllowsGrowthOfABoundStageAndBoundsRepeatedParentScans
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itAllowsOneAstDetachBetweenParentScansAfterElection
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itBoundsDocumentAdmissionAndIndividualPhysicalReads
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itChecksCatalogNamesAndParentIdentityWithoutReadingPayloads#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itChecksCatalogNamesAndParentIdentityWithoutReadingPayloads#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itChecksCatalogNamesAndParentIdentityWithoutReadingPayloads#2
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itChecksCatalogNamesAndParentIdentityWithoutReadingPayloads#3
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itChecksCatalogNamesAndParentIdentityWithoutReadingPayloads#4
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itChecksCatalogNamesAndParentIdentityWithoutReadingPayloads#5
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itChecksIdentityBeforeReportingMalformedRowsAndPreservesTheFirstFailure
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itChecksTheSealedIdentityAfterDiscardForEveryControl"barrier"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itChecksTheSealedIdentityAfterDiscardForEveryControl"ledger"
@@ -13846,10 +13882,15 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRechecksDirectoryAuthorityAfterClosingState#1
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRechecksDirectoryAuthorityAfterClosingState#2
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRechecksLedgerBytesAfterPublishingTheMarker
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRefusesAnObserverInheritedBeforeItsFirstRead
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRefusesAnUnavailableControlAfterRemovingTheStage"barrier"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRefusesAnUnavailableControlAfterRemovingTheStage"ledger"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRefusesAnUnavailableControlAfterRemovingTheStage"marker"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRefusesAnUnavailableControlAfterRemovingTheStage"metadata"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRefusesInheritedCatalogResultsDuringLockClose#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRefusesInheritedCatalogResultsDuringLockClose#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRefusesInheritedCatalogResultsDuringLockClose#2
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRefusesInheritedCatalogResultsDuringLockClose#3
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRejectsAnotherInitializerWhileTheWinnerIsStillInMkdir
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRejectsShortReadsAndDocumentReplacementDuringClose#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRejectsShortReadsAndDocumentReplacementDuringClose#1
@@ -13868,6 +13909,10 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itSeparatesPopulatedLedgerReadsFromInitialAdmission
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itStopsAfterTheStagedReaderFailsToCloseFollowingUnlink#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itStopsAfterTheStagedReaderFailsToCloseFollowingUnlink#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itStopsContendingCatalogObserversBeforeReadingTheLedger
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itWithholdsCatalogResultsOnCancellationOrFailedCleanup#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itWithholdsCatalogResultsOnCancellationOrFailedCleanup#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itWithholdsCatalogResultsOnCancellationOrFailedCleanup#2
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\SnapshotRootTest::itAllowsExistingRootVerificationWithAnotherSharedBarrier
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\SnapshotRootTest::itBindsEachControlClaimToTheElectedOperationAndDirectory
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\SnapshotRootTest::itBindsVerifiedControlsToTheirLiteralRoles

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory;
 
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Bounds\LedgerFields;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\Descriptor\ObservationStamp;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\Descriptor\PayloadIdentity;
 
 /** Both a committed record and an exact candidate have these facts. */
 final readonly class Publication
