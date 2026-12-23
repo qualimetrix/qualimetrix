@@ -22,6 +22,8 @@ vendor/bin/qmx snapshot:graph:dependents <class> [paths] # incoming references w
 vendor/bin/qmx snapshot:graph:path <from> <to> [paths] # shortest directed paths, --max-paths=1
 vendor/bin/qmx snapshot:graph:edges --from=A --to=B --view=NAME [paths]
 vendor/bin/qmx snapshot:graph:cycles --level=class [paths]
+vendor/bin/qmx snapshot:graph:consumers <class> [paths] [--by=entry-point|class|view:NAME] [--transitive]
+vendor/bin/qmx snapshot:graph:unreached [paths] [--view=NAME]
 vendor/bin/qmx snapshot:views:assignment [class] [--view=NAME] [--path=src] # repeat --path for live paths without a class
 vendor/bin/qmx snapshot:views:explain <class> --view=NAME [paths] # matches, failures and exclusions
 vendor/bin/qmx baseline:generate <file> [paths]         # capture current findings as a new baseline
@@ -63,6 +65,8 @@ Presets: `strict` (greenfield, tight thresholds), `legacy` (relaxed thresholds),
 Rule groups: `complexity`, `coupling`, `size`, `design`, `maintainability`, `cohesion`, `architecture`, `duplication`, `code-smell`, `security`. Full rule list with IDs, thresholds, and options: `qmx rules`.
 
 Declare `architecture.views` in one config for independent policies and baseline identities. Single-view `architecture.layers` means `default`. Use `coverage`, not the retired `coverage-gap` key.
+
+Set `forbid_reach` per view for `architecture.forbidden-reach`. Project `architecture.entry_points` enables entry queries and is required by the opt-in `architecture.unreached-declaration` rule. Static paths can miss DI, reflection, events, strings and excluded tests. `--max-reach-work` affects only consumers and unreached answers.
 
 With views, Git reports enable `architecture.membership-change` by default, including indirect moves under `--report-strict`. Opt into `architecture.new-declaration` with `report_new: true`. Check JSON `movementComparison.status` even without findings: partial or unavailable exits 4. The [comparison](https://qualimetrix.dev/usage/git-integration/#movement) uses the working context; baseline and inline controls cannot hide these events.
 Architecture checks and graph exports include PHPDoc types as `docblock`. Name it explicitly in relation lists; `type_reference` covers native types only. Coupling metrics, RFC and ClassRank retain native evidence.

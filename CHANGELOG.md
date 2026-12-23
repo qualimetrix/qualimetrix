@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking
 
+- Fixed snapshot reads now require v2 to verify entry-point evidence. Recreate v1 snapshots with `snapshot:create` from the original sources and configuration, or read existing pins with a compatible v1 build. Live queries refresh automatically unless `--no-refresh` is set.
+
 - Configuration refusals now protect identified inputs even when parsing fails. Keep redirected diagnostics and `check` or live `snapshot:export` output separate from all configuration inputs, including a skipped dist file read for diagnostics.
 
 - Move `check` and `snapshot:export` output paths outside snapshot storage. Live capture also refuses writes to identified Composer inputs. Use independent report, profile and log files.
@@ -54,6 +56,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When several files have invalid trait adaptations, RFC now checks consumers in declaration order before resolving calls. This can change which files survive a retry. Fix the reported adaptations and rerun before comparing findings.
 
 ### Changed
+
+- Check indirect dependencies with `architecture.forbidden-reach`, trace consumers with `snapshot:graph:consumers` and investigate declarations outside static entry-point paths with `snapshot:graph:unreached` or the optional `architecture.unreached-declaration` rule.
 
 - Query dependencies, dependents, paths, edges, cycles and membership on current or fixed snapshots. Compare two IDs with `snapshot:diff` to review changes in dependencies, policy and exposed APIs.
 

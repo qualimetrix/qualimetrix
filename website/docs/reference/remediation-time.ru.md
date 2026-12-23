@@ -99,6 +99,8 @@
 | Layer Violations             | `architecture.layer-violation`     | 15     |
 | Внутренний доступ            | `architecture.internal-access`     | 15     |
 | Циклы групп                  | `architecture.group-cycle`         | 15     |
+| Запрещённые пути | `architecture.forbidden-reach` | 30 |
+| Недостигнутые объявления | `architecture.unreached-declaration` | 5 |
 | Смена слоя                   | `architecture.membership-change`   | 0      |
 | Новое объявление             | `architecture.new-declaration`     | 0      |
 | Диагностики объявления слоёв | `architecture.layer-declaration`   | 15     |

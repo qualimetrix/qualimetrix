@@ -208,6 +208,8 @@ of a finding.
 
 ## --report-strict
 
+For [forbidden routes](../rules/architecture.md#forbidden-reach), strict mode selects the file containing the edge entering the target group. Changing only the exit or an intermediate file can leave the report empty. Run a full check to see a new exit even if the entry stayed unchanged.
+
 Strict mode limits file-scoped findings to changed files and removes
 namespace/project widening. Declared project-scoped findings, including
 class-cycle summaries, remain. Class-cycle sites, layer violations, internal access and group cycles follow their source file:

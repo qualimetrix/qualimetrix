@@ -99,6 +99,8 @@ This page lists every rule's base estimate side by side, so a reader can ask whe
 | Layer Violations              | `architecture.layer-violation`     | 15      |
 | Internal Access               | `architecture.internal-access`     | 15      |
 | Group cycles                  | `architecture.group-cycle`         | 15      |
+| Forbidden routes | `architecture.forbidden-reach` | 30 |
+| Unreached declarations | `architecture.unreached-declaration` | 5 |
 | Membership change             | `architecture.membership-change`   | 0       |
 | New declaration               | `architecture.new-declaration`     | 0       |
 | Layer Declaration Diagnostics | `architecture.layer-declaration`   | 15      |

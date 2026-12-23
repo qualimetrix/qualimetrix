@@ -298,6 +298,11 @@
   #   enabled: true
   #   severity: warning          # info | warning | error
 
+  # architecture.forbidden-reach:
+  #   enabled: true                     # requires a ban to produce findings
+  # architecture.unreached-declaration:
+  #   enabled: false                    # enable only with entry_points
+
   # — Code Smells —
   # Docs: https://qualimetrix.dev/rules/code-smell/
 
@@ -403,6 +408,13 @@
 # default; flip `coverage` to `warn` or `error` to surface them.
 
 # architecture:
+#   entry_points:                        # shared by all views
+#     - suffix: [Controller, Command]
+#     - member_attributes: ['Symfony\Component\Routing\Attribute\Route']
+#   max_reach_work: 100000000
+#   max_reach_output_bytes: 67108864
+#   forbid_reach:                        # put beside layers in each named view
+#     - {name: no-repository-bypass, from: controller, to: repository, via: unassigned}
 #   layers:                              # ordered — first match wins
 #     - name: controller
 #       patterns: ['App\Controller\**']
