@@ -163,6 +163,18 @@ final class QuestionsTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['App\Fo', 'App\Foo'])]
+    #[TestWith(['\App\Fo', 'App\Foo'])]
+    #[TestWith(['\Fo', 'Foo'])]
+    #[TestWith(['Fo', 'ZApp\Fo'])]
+    public function itRanksQualifiedClassHintsWithoutTheLeadingSeparator(string $written, string $closest): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Closest names: ' . $closest . '.');
+        (new NameHints(1))->unknown('class', $written, ['App\Foo', 'ZApp\Fo', 'Foo']);
+    }
+
+    #[Test]
     public function itOrdersTiedSuggestionsByNameAndNeverSuggestsAnUnresolvedEndpoint(): void
     {
         try {

@@ -39,9 +39,11 @@ final class NameHints
     /** @param iterable<string> $candidates */
     public function unknown(string $subject, string $written, iterable $candidates): never
     {
-        $needle = ClassNameSpelling::fold(substr($written, -self::MAX_BYTES));
+        $short = $subject === 'class' && !str_contains($written, '\\');
+        $lookup = $subject === 'class' ? ltrim($written, '\\') : $written;
+        $needle = ClassNameSpelling::fold(substr($lookup, -self::MAX_BYTES));
         foreach ($candidates as $name) {
-            $candidate = $subject === 'class' && !str_contains($written, '\\') ? self::shortName($name) : $name;
+            $candidate = $short ? self::shortName($name) : $name;
             $distance = levenshtein($needle, ClassNameSpelling::fold(substr($candidate, -self::MAX_BYTES)));
             $this->add($name, $distance);
         }
