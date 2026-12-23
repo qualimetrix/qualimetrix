@@ -7,15 +7,16 @@ namespace Qualimetrix\Infrastructure\Console\Snapshot\Query;
 use InvalidArgumentException;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyRelationTokens;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
+use Symfony\Component\Console\Input\InputDefinition;
 use Symfony\Component\Console\Input\InputInterface;
 
 final class QueryArguments
 {
     /** @return array<string,mixed> */
-    public static function read(InputInterface $input, string $operation, ?string $id): array
+    public static function read(InputInterface $input, InputDefinition $definition, string $operation, ?string $id): array
     {
         if ($id !== null) {
-            self::fixed($input);
+            self::fixed($input, $definition);
         }
         $arguments = [];
         foreach (['class', 'from', 'to'] as $name) {
@@ -36,10 +37,10 @@ final class QueryArguments
         ];
     }
 
-    private static function fixed(InputInterface $input): void
+    private static function fixed(InputInterface $input, InputDefinition $definition): void
     {
         foreach (['config', 'preset', 'workers', 'verify', 'no-cache', 'no-refresh'] as $option) {
-            if (!\in_array($input->getOption($option), [null, [], false], true)) {
+            if ($input->getOption($option) !== $definition->getOption($option)->getDefault()) {
                 throw new InvalidArgumentException('Cannot combine --snapshot with --' . $option . '.');
             }
         }

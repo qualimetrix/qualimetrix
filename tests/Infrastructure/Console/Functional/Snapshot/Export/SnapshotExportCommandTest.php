@@ -103,6 +103,38 @@ final class SnapshotExportCommandTest extends TestCase
     }
 
     #[Test]
+    public function itKeepsInvalidEmbeddedCacheRefusalsOutOfUnverifiedHistory(): void
+    {
+        $this->invoke(0, ['--format' => 'json', '--workers' => '0']);
+        $files = glob($this->root . '/cache/snapshots/*/*.qmx');
+        self::assertIsArray($files);
+        self::assertCount(1, $files);
+        $before = hash_file('sha256', $files[0]);
+        $check = (new ContainerFactory())->create()->get(\Qualimetrix\Infrastructure\Console\Check\CheckCommand::class);
+        self::assertInstanceOf(\Qualimetrix\Infrastructure\Console\Check\CheckCommand::class, $check);
+        foreach ([$this->command(), $check] as $command) {
+            $stream = fopen($files[0], 'ab');
+            self::assertIsResource($stream);
+            try {
+                $input = new ArrayInput(['--cache-dir' => true, '--format' => 'json']);
+                self::assertSame(3, $command->run($input, new StreamOutput($stream)));
+            } finally {
+                fclose($stream);
+            }
+            self::assertSame($before, hash_file('sha256', $files[0]), $command->getName() ?? '');
+        }
+    }
+
+    #[Test]
+    public function itRejectsFalseAndArrayValuesInPlaceOfAbsentFixedOptions(): void
+    {
+        $data = json_decode($this->invoke(0, ['--format' => 'json', '--workers' => '0']), true, flags: \JSON_THROW_ON_ERROR);
+        foreach (['--config' => false, '--workers' => [], '--direction' => false, '--namespace' => false] as $name => $value) {
+            $this->invoke(3, ['id' => $data['id'], '--format' => 'json', $name => $value]);
+        }
+    }
+
+    #[Test]
     public function itPreviewsButDoesNotLimitJsonOrDotAndReadsFixedIdsOffline(): void
     {
         $json = $this->invoke(0, ['--format' => 'json', '--workers' => '0', '--limit' => '1']);

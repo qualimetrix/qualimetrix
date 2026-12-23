@@ -247,6 +247,10 @@ final class SnapshotAssignmentCommandTest extends TestCase
         self::assertSame($row['shadowed'], $after['assignment']['shadowed']);
         $fixed = $this->json(['class' => $class, '--snapshot' => $before['id']]);
         self::assertSame($row, $fixed['assignments']['items'][0]);
+        foreach (['--workers' => [], '--config' => false] as $option => $value) {
+            $failure = $this->refusal(['class' => $class, '--snapshot' => $before['id'], $option => $value]);
+            self::assertStringContainsString($option, $failure);
+        }
     }
 
     #[Test]

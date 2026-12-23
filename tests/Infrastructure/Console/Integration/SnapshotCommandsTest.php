@@ -85,7 +85,10 @@ final class SnapshotCommandsTest extends TestCase
         $created['status'] = 'fixed snapshot';
         $shown = $this->json(0, 'snapshot:show', $id, '-q');
         self::assertSame('https://qualimetrix.dev/llms.txt', $shown['meta']['llmsTxt']);
-        unset($created['meta']['timestamp'], $shown['meta']['timestamp']);
+        self::assertGreaterThanOrEqual(0, $created['ageSeconds']);
+        self::assertGreaterThanOrEqual($created['ageSeconds'], $shown['ageSeconds']);
+        self::assertLessThanOrEqual(time() - $created['created'], $shown['ageSeconds']);
+        unset($created['meta']['timestamp'], $shown['meta']['timestamp'], $created['ageSeconds'], $shown['ageSeconds']);
         self::assertSame($created, $shown);
         $text = $this->invoke('snapshot:show', $id, '--limit=1');
         self::assertSame(0, $text['exitCode'], $text['stderr']);

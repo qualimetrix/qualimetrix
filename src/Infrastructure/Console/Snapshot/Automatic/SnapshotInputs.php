@@ -24,9 +24,10 @@ final class SnapshotInputs
 
     public function __construct(InputInterface $input, InvocationChannels $channels)
     {
+        // Even extracting the override can fail for embedded command inputs.
+        $channels->protectedFiles->beginInspection();
         $directory = CommandLineSpelling::option($input, 'cache-dir');
         $storage = null;
-        $channels->protectedFiles->beginInspection();
         try {
             if ($directory !== null && (trim($directory) === '' || str_contains($directory, "\0"))) {
                 throw new InvalidArgumentException('Cannot inspect the snapshot cache.');

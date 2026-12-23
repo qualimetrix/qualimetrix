@@ -56,7 +56,7 @@ final class SnapshotExportCommand extends Command
     private function export(InputInterface $input, OutputInterface $output): int
     {
         $history = new SnapshotInputs($input, $this->refusals->channels());
-        $request = ExportInput::read($input);
+        $request = ExportInput::read($input, $this);
         $targets = $this->publication->targets();
         $target = new ExportTarget($targets, $request, $history);
         try {

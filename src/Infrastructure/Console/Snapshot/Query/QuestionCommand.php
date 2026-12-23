@@ -36,7 +36,7 @@ abstract class QuestionCommand extends SnapshotCommand
     {
         $id = CommandLineSpelling::option($input, 'snapshot');
         $operation = substr((string) $this->getName(), (int) strrpos((string) $this->getName(), ':') + 1);
-        $arguments = QueryArguments::read($input, $operation, $id);
+        $arguments = QueryArguments::read($input, $this->getDefinition(), $operation, $id);
         $selection = $this->session->resolve($files, $input, $output, $protectInputs, $id);
         $answer = $selection->ask($operation, $arguments, (int) $input->getOption('limit'));
         $summary = $selection->summary;

@@ -23,7 +23,6 @@ final readonly class ExportInput
         public int $limit,
         public ?GraphProjectionRequest $dot,
         public ?string $destination,
-        public ?string $cache,
     ) {}
 
     public static function configure(Command $command): void
@@ -45,11 +44,11 @@ final readonly class ExportInput
         DotInput::addDotOptions($command);
     }
 
-    public static function read(InputInterface $input): self
+    public static function read(InputInterface $input, Command $command): self
     {
         $id = CommandLineSpelling::argument($input, 'id');
         if ($id !== null) {
-            self::checkFixed($input, $id);
+            self::checkFixed($input, $command, $id);
         }
         $limit = CommandLineSpelling::option($input, 'limit');
         if ((string) (int) $limit !== $limit || (int) $limit < 1) {
@@ -65,10 +64,10 @@ final readonly class ExportInput
             throw ConfigurationRefusal::aboutCommandLineInput('--cache-dir', 'Expected a non-empty cache directory.');
         }
 
-        return new self($id, $format, (int) $limit, self::projection($input, $format), CommandLineSpelling::option($input, 'output'), $cache);
+        return new self($id, $format, (int) $limit, self::projection($input, $command, $format), CommandLineSpelling::option($input, 'output'));
     }
 
-    private static function checkFixed(InputInterface $input, string $id): void
+    private static function checkFixed(InputInterface $input, Command $command, string $id): void
     {
         if (trim($id) === '') {
             throw ConfigurationRefusal::aboutCommandLineInput('id', 'Expected a full snapshot ID.');
@@ -77,19 +76,19 @@ final readonly class ExportInput
             throw ConfigurationRefusal::aboutCommandLineInput('--path', 'A fixed snapshot cannot use live paths.');
         }
         foreach (['verify', 'no-refresh', 'config', 'preset', 'workers', 'no-cache'] as $name) {
-            if (!\in_array($input->getOption($name), [false, null, []], true)) {
+            if ($input->getOption($name) !== $command->getDefinition()->getOption($name)->getDefault()) {
                 throw ConfigurationRefusal::aboutCommandLineInput('--' . $name, 'A fixed snapshot cannot use live analysis options.');
             }
         }
     }
 
-    private static function projection(InputInterface $input, string $format): ?GraphProjectionRequest
+    private static function projection(InputInterface $input, Command $command, string $format): ?GraphProjectionRequest
     {
         if ($format === 'dot') {
             return (new DotInput())->projectionRequest($input, GraphExportFormat::Dot, DotInput::direction($input));
         }
         foreach (['direction', 'no-clusters', 'namespace', 'exclude-namespace'] as $name) {
-            if (!\in_array($input->getOption($name), [false, null, []], true)) {
+            if ($input->getOption($name) !== $command->getDefinition()->getOption($name)->getDefault()) {
                 throw ConfigurationRefusal::aboutCommandLineInput('--' . $name, 'Graph projection options require --format=dot.');
             }
         }
