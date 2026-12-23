@@ -878,15 +878,17 @@ PHP);
     #[\PHPUnit\Framework\Attributes\TestWith([true, false, false, true, true])]
     #[\PHPUnit\Framework\Attributes\TestWith([false, true, false, false, false])]
     #[\PHPUnit\Framework\Attributes\TestWith([true, false, true, false, false])]
+    #[\PHPUnit\Framework\Attributes\TestWith([false, false, true, false, false])]
+    #[\PHPUnit\Framework\Attributes\TestWith([true, true, false, true, true])]
     public function itMergesStringableEvidenceAcrossBodiesInEitherOrder(bool $method, bool $alias, bool $mixed, bool $positive, bool $known): void
     {
         $name = SymbolPath::forClass('App', 'Repeated');
-        $first = self::declaration($name, ClassType::Class_, $method, $alias);
+        $first = self::declaration($name, ClassType::Class_, $method, false);
         $second = ClassLikeDeclaration::of(
             DeclarationPath::of($name, RelativePath::fromString('other.php'), DeclarationOrdinal::fromRank(0)),
             $mixed ? ClassType::Trait_ : ClassType::Class_,
             false,
-            false,
+            $alias,
         );
         foreach ([[$first, $second], [$second, $first]] as $bodies) {
             $factory = new ClassContextFactory();

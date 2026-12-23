@@ -78,7 +78,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- Architecture criteria now combine direct `__toString()` declarations and trait alias evidence across repeated declarations of a class name.
+- Architecture criteria now combine direct `__toString()` declarations and trait aliases across repeated declarations. Conflicting declaration kinds leave implicit `Stringable` uncertain even when neither body declares the method.
 
 - Template expansion now stops at the first layer over `architecture.max_expanded_layers`, avoiding unnecessary memory use. The error reports counts up to that point.
 
