@@ -110,12 +110,12 @@ final class AdmissionInputTest extends TestCase
         yield 'duplicate order in another project' => [[new ProjectUsage('A', [$record, $other])], $proposal];
         yield 'equal proposal order' => [[$a], new Proposal('A', $other)];
         yield 'older proposal order' => [[$a], new Proposal('A', new Record(new HistoryEntry(2, 's', HistoryCategory::Automatic, 1), 1))];
-        $full = new ProjectUsage('A', [new Record($entry, \PHP_INT_MAX)]);
-        yield 'invalid tail after excess' => [[$full, null], $proposal];
-        yield 'duplicate key after excess' => [[$full, $a], $proposal];
-        yield 'duplicate order after excess' => [[$full, new ProjectUsage('C', [$other, $record])], $proposal];
         $oversized = new ProjectUsage('A', [new Record($entry, 2)]);
+        yield 'invalid tail after excess' => [[$oversized, null], $proposal];
+        yield 'duplicate key after excess' => [[$oversized, $a], $proposal];
+        yield 'duplicate order after excess' => [[$oversized, new ProjectUsage('C', [$other, $record])], $proposal];
         yield 'stale proposal after excess' => [[$oversized], new Proposal('A', $other)];
+        $full = new ProjectUsage('A', [new Record($entry, \PHP_INT_MAX)]);
         yield 'root overflow on proposal' => [[$full], $proposal];
         $pending = new Reservation(HistoryCategory::Automatic, \PHP_INT_MAX);
         yield 'project overflow on proposal' => [[new ProjectUsage('B', reservations: [$pending])], $proposal];

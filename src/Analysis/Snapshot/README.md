@@ -85,7 +85,9 @@ expire first. Future timestamps survive the age sweep.
 against the `ProjectUsage` list and `Capacity/Limits`. The `History`
 values carry publication order, scope, category and time across builds.
 `Decision` copies each project key and order by value, preserving selection
-order. Cache checks eligibility against the current physical inventory.
+order. Cache checks victim eligibility against the supplied ledger.
+Before publication the writer must verify the live catalog and stage
+under both locks.
 The decision contains either a `Refusal`
 with no removals or an ordered sequence of project keys and publication
 orders plus the directories to reclaim. Execute removals only after a
