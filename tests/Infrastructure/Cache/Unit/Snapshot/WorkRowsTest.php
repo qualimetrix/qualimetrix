@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot;
 
 use Generator;
+use JsonException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -125,6 +126,60 @@ final class WorkRowsTest extends TestCase
         };
         $this->expectException(InvalidLedger::class);
         LedgerCodec::decode($source(), self::G);
+    }
+
+    #[Test]
+    public function itChecksEachPublicationBoundaryBeforeRequestingAnotherLine(): void
+    {
+        $rows = self::before();
+        $wrong = \array_slice($rows, 0, 5);
+        $wrong[4][2] = 3;
+        self::rejectPrefix($wrong);
+        $wrong = \array_slice($rows, 0, 3);
+        $wrong[2][1] = self::key(3);
+        self::rejectPrefix($wrong);
+        $wrong[2] = ['P', self::key(2), null];
+        self::rejectPrefix($wrong);
+        foreach (['files', 'directories'] as $phase) {
+            $prefix = \array_slice($rows, 0, 5);
+            $prefix[0] = ['qmx-ledger-v2', self::G, 12, 6, 3, 2, 2, 1, [$phase, self::key(2), 3, 0, 1]];
+            self::rejectPrefix($prefix);
+            $prefix[4][2] = 3;
+            self::rejectPrefix($prefix);
+            $prefix[4][1] = self::key(2);
+            $failure = new JsonException('next row');
+            $source = static function () use ($prefix, $failure): Generator {
+                foreach ($prefix as $row) {
+                    yield self::line($row);
+                }
+                throw $failure;
+            };
+            try {
+                LedgerCodec::decode($source(), self::G);
+                self::fail('Ignored a read error after the valid section.');
+            } catch (JsonException $error) {
+                self::assertSame($failure, $error);
+            }
+        }
+        $rows[7][1] = self::key(2);
+        self::rejectPrefix(\array_slice($rows, 0, 8));
+    }
+
+    /** @param array<array<mixed>> $prefix */
+    private static function rejectPrefix(array $prefix): void
+    {
+        $source = static function () use ($prefix): Generator {
+            foreach ($prefix as $row) {
+                yield self::line($row);
+            }
+            self::fail('Advanced after a contradictory publication row.');
+        };
+        try {
+            LedgerCodec::decode($source(), self::G);
+            self::fail('Accepted an invalid prefix.');
+        } catch (InvalidLedger $error) {
+            self::assertNull($error->getPrevious());
+        }
     }
 
     #[Test]

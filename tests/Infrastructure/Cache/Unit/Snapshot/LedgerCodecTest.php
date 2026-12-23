@@ -69,7 +69,7 @@ final class LedgerCodecTest extends TestCase
     public function itRejectsAnotherAttemptBeforeRequestingItsCandidate(): void
     {
         $prefix = \array_slice(self::lines(self::POPULATED), 0, 9);
-        $prefix[8] = str_replace('"bound"', '"attempting"', $prefix[8]);
+        $prefix[8] = str_replace([str_repeat('1', 64), '"bound"'], [str_repeat('1', 63) . '2', '"attempting"'], $prefix[8]);
         $source = static function () use ($prefix): Generator {
             yield from $prefix;
             self::fail('Requested a second candidate.');
@@ -282,7 +282,7 @@ final class LedgerCodecTest extends TestCase
         yield 'attempt above floor' => [[...\array_slice($lines, 0, 6), str_replace('["R",5,', '["R",8,', $lines[6])]];
         yield 'missing intent' => [[...\array_slice($lines, 0, 7), $lines[8]]];
         foreach (['1025,0,0', '1,10001,0', '1,0,33', '-1,0,0', '1,-1,0', '1,0,-1', '9223372036854775807,0,0'] as $counts) {
-            yield $counts => [[str_replace('13,7,5,2,2,3', "40000,20000,10001,{$counts}", $lines[0])]];
+            yield $counts => [['["qmx-ledger-v2","' . self::GENERATION . '",40000,20000,10001,' . $counts . "]\n"]];
         }
     }
 

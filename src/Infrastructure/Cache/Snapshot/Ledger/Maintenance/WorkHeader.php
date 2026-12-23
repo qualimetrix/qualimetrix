@@ -36,6 +36,11 @@ final readonly class WorkHeader
         }
     }
 
+    public function attemptProject(): ?string
+    {
+        return $this->phase === 'before' ? $this->publisher : null;
+    }
+
     public function verify(LedgerHeader $header, int $projects, int $records, int $reservations): void
     {
         if ($this->order !== $header->orders || $this->directories >= $projects || $this->files > $records) {

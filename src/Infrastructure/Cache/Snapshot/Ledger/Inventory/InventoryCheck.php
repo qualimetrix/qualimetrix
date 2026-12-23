@@ -26,11 +26,12 @@ final class InventoryCheck
     private bool $attempting = false;
 
     private readonly ?VictimCheck $victims;
-    private ?string $lastProject = null;
+    private readonly ?string $expectedAttempt;
 
-    public function __construct(private readonly LedgerHeader $header, private readonly ?WorkHeader $work)
+    public function __construct(private readonly LedgerHeader $header, ?WorkHeader $work)
     {
         $this->victims = $work === null ? null : new VictimCheck($work);
+        $this->expectedAttempt = $work?->attemptProject();
     }
 
     /**
@@ -43,9 +44,11 @@ final class InventoryCheck
         foreach ($projects as $project) {
             $this->project($project);
         }
+        $this->finishProjects();
         foreach ($records as $record) {
             $this->record($record);
         }
+        $this->finishRecords();
         foreach ($reservations as $reservation) {
             $this->register($reservation);
             if ($reservation->intent !== null) {
@@ -74,6 +77,16 @@ final class InventoryCheck
         $this->claim($record);
         $this->publication($record);
         $this->victims?->record($record->claim->project, $record->order, $record->claim->category);
+    }
+
+    public function finishProjects(): void
+    {
+        $this->victims?->requirePublisher();
+    }
+
+    public function finishRecords(): void
+    {
+        $this->victims?->requirePublication($this->lastOrder);
     }
 
     private function claimInode(?int $inode): void
@@ -115,7 +128,6 @@ final class InventoryCheck
         }
         $this->snapshots[$record->payload->snapshot] = true;
         $this->lastOrder = $record->order;
-        $this->lastProject = $record->claim->project;
     }
 
     public function register(Registration $reservation): void
@@ -130,7 +142,7 @@ final class InventoryCheck
 
     public function beginAttempt(Registration $reservation): void
     {
-        if ($this->attempting || $reservation->inode === null || $this->lastOrder >= $this->header->orders) {
+        if ($this->attempting || $reservation->inode === null || $this->expectedAttempt !== $reservation->claim->project) {
             throw new InvalidLedger();
         }
         $this->attempting = true;
@@ -146,10 +158,7 @@ final class InventoryCheck
 
     public function finish(int $committed, int $reserved): ?VictimCheck
     {
-        if ($this->attempting !== ($this->work?->phase === 'before')) {
-            throw new InvalidLedger();
-        }
-        if ($this->work !== null && ($this->lastOrder !== $this->work->order || $this->lastProject !== $this->work->publisher)) {
+        if ($this->attempting !== ($this->expectedAttempt !== null)) {
             throw new InvalidLedger();
         }
         $this->checkCounts($committed, $reserved);

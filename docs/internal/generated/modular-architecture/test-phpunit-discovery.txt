@@ -14118,6 +14118,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"unknown version"
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"uppercase digest"
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"variant changed"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\WorkRowsTest::itChecksEachPublicationBoundaryBeforeRequestingAnotherLine
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\WorkRowsTest::itPreservesTheExactOrderAcrossConfirmedPhases
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\WorkRowsTest::itRefusesRehashedContradictionsAndOldIntentsWithoutADecision
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\WorkRowsTest::itRejectsAnImpossibleHeaderBeforeReadingTheFirstProject"bad order"

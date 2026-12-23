@@ -31,6 +31,20 @@ final class VictimCheck
         $this->remaining[$project] = 0;
     }
 
+    public function requirePublisher(): void
+    {
+        if (!isset($this->remaining[$this->work->publisher])) {
+            throw new InvalidLedger();
+        }
+    }
+
+    public function requirePublication(int $lastOrder): void
+    {
+        if ($this->work->phase !== 'before' && $lastOrder !== $this->work->order) {
+            throw new InvalidLedger();
+        }
+    }
+
     public function hold(string $project): void
     {
         // A directory hold does not protect its older automatic records.
@@ -39,6 +53,9 @@ final class VictimCheck
 
     public function record(string $project, int $order, string $category): void
     {
+        if ($order === $this->work->order && ($this->work->phase === 'before' || $project !== $this->work->publisher)) {
+            throw new InvalidLedger();
+        }
         ++$this->remaining[$project];
         if ($category === 'automatic' && $order !== $this->work->order) {
             $this->automatic[$order] = $project;

@@ -359,10 +359,11 @@ final class PublicationWorkTest extends TestCase
         $files = PublicationProgress::confirmPublication($before);
         self::refuses(static fn() => new LedgerInventory($before->header, $before->projects, $before->records, $before->reservations));
         self::refuses(static fn() => new LedgerInventory($before->header, $before->projects, $before->records, $initial->reservations, $work));
-        foreach (['files', 'directories'] as $phase) {
+        $directoryPhase = PublicationProgress::confirmFiles($files);
+        foreach (['files' => $files, 'directories' => $directoryPhase] as $phase => $current) {
             $after = new PublicationWork($phase, self::B, 8, [], [self::D]);
-            self::refuses(static fn() => new LedgerInventory($files->header, $files->projects, $before->records, $before->reservations, $after));
-            self::refuses(static fn() => new LedgerInventory($files->header, $files->projects, $before->records, $files->reservations, $after));
+            self::refuses(static fn() => new LedgerInventory($current->header, $current->projects, $before->records, $before->reservations, $after));
+            self::refuses(static fn() => new LedgerInventory($current->header, $current->projects, $before->records, $current->reservations, $after));
         }
         foreach ([
             [$before, 'before', self::A, 8, [], []],
@@ -373,9 +374,9 @@ final class PublicationWorkTest extends TestCase
             [$files, 'files', self::A, 8, [], [self::D]],
             [$files, 'files', self::C, 7, [], [self::D]],
             [$files, 'files', self::B, 8, [], []],
-            [$files, 'directories', self::B, 8, [], []],
-            [$files, 'directories', self::B, 8, [[self::A, 1]], [self::D]],
-            [$files, 'directories', self::B, 8, [], [self::C]],
+            [$directoryPhase, 'directories', self::B, 8, [], []],
+            [$directoryPhase, 'directories', self::B, 8, [[self::A, 1]], [self::D]],
+            [$directoryPhase, 'directories', self::B, 8, [], [self::C]],
         ] as [$image, $phase, $publisher, $order, $victims, $directories]) {
             self::refuses(static fn() => new LedgerInventory(
                 $image->header,

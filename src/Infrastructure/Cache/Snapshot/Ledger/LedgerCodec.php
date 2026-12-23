@@ -96,8 +96,10 @@ final class LedgerCodec
         self::verifyCounts($header, $p, $c, $r, $work);
         $check = new InventoryCheck($header, $work);
         $projects = self::projects($reader, $check, $p);
+        $check->finishProjects();
         $records = self::records($reader, $check, $c);
-        $reservations = self::reservations($reader, $check, $r, $work);
+        $check->finishRecords();
+        $reservations = self::reservations($reader, $check, $r);
         $victims = $check->finish($c, $r);
         $decision = $work !== null && $victims !== null ? WorkRows::read($reader, $work, $victims) : null;
         unset($check, $victims);
@@ -110,7 +112,7 @@ final class LedgerCodec
     private static function verifyCounts(LedgerHeader $header, int $p, int $c, int $r, ?WorkHeader $work): void
     {
         $work?->verify($header, $p, $c, $r);
-        $unassigned = $r - (int) ($work?->phase === 'before');
+        $unassigned = $r - (int) ($work?->attemptProject() !== null);
         if ($p > $header->transactions || $c > $header->orders || $c + $r > $header->transactions
             || ($p === 0 && $c + $r > 0) || $header->orders + $unassigned > $header->transactions) {
             throw new InvalidLedger();
@@ -150,7 +152,7 @@ final class LedgerCodec
     }
 
     /** @return list<Registration> */
-    private static function reservations(LedgerReader $reader, InventoryCheck $check, int $count, ?WorkHeader $work): array
+    private static function reservations(LedgerReader $reader, InventoryCheck $check, int $count): array
     {
         $reservations = [];
         for ($i = 0; $i < $count; ++$i) {
@@ -159,9 +161,6 @@ final class LedgerCodec
             $registration = new Registration($claim, $row[1], $row[4], $row[6]);
             $check->register($registration);
             if ($row[7] === 'attempting') {
-                if ($work?->phase !== 'before' || $work->publisher !== $claim->project) {
-                    throw new InvalidLedger();
-                }
                 $check->beginAttempt($registration);
                 $candidate = self::publication($reader, 'I');
                 $check->intent($candidate);
