@@ -11,6 +11,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\Assign
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentPatterns;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentView;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\DetachedAssignments;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\EntryAssignments;
 use UnexpectedValueException;
 use ValueError;
 
@@ -63,8 +64,8 @@ final class AssignmentStream implements AssignmentRecordsInterface
         foreach ($outcomes as $name => $answers) {
             yield ['entryClass', $name];
             // Keep the raw name separate and leave framing space below the 64 KiB line limit.
-            for ($offset = 0; $offset < \strlen($answers); $offset += 32768) {
-                yield ['entryOutcomes', $offset, substr($answers, $offset, 32768)];
+            for ($offset = 0; $offset < \strlen($answers); $offset += EntryAssignments::CHUNK_BYTES) {
+                yield ['entryOutcomes', $offset, substr($answers, $offset, EntryAssignments::CHUNK_BYTES)];
             }
         }
     }

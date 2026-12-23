@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Tests\Analysis\Snapshot\Unit\Format;
+namespace Qualimetrix\Tests\Analysis\Snapshot\Unit\Capture;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;

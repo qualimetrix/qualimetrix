@@ -823,7 +823,9 @@ or an early type query. This includes diagnostic names, the nested JSON
 encoding of their paths and the full origin chain, even for empty templates.
 It charges concrete layers again before retention. `AssignmentView` separately
 charges each declaration, criterion and exposure for projection and both
-comparisons, including the original string bytes. Each name can require four
+comparisons, including the original string bytes. On capture it also
+reserves the future read of criteria, bans and chunked entry outcomes.
+Restoration pays for those records as it reads them. Each name can require four
 complete scans per side: the row, the explanation's membership decision,
 the independent side outcome and every individual alternative. Duplicate
 values count separately. Stringable checks, shadow comparisons, exposure

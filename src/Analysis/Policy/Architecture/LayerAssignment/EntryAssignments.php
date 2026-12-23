@@ -12,6 +12,8 @@ use UnexpectedValueException;
 /** Retain only the public projection and one compact row per declaration. */
 final readonly class EntryAssignments
 {
+    public const int CHUNK_BYTES = 32768;
+
     /** @var array<string,string> */
     public array $outcomes;
 

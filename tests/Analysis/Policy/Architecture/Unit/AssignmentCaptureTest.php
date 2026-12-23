@@ -170,6 +170,69 @@ final class AssignmentCaptureTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['alternatives'])]
+    #[TestWith(['clauses'])]
+    #[TestWith(['patterns'])]
+    #[TestWith(['views'])]
+    #[TestWith(['template'])]
+    #[TestWith(['empty-template'])]
+    #[TestWith(['empty-static'])]
+    #[TestWith(['empty-bans'])]
+    #[TestWith(['empty-clauses'])]
+    #[TestWith(['empty-project'])]
+    public function itRestoresEntryRecordsAtTheSmallestSuccessfulCaptureLimits(string $case): void
+    {
+        $page = new MembershipSpec(suffix: array_fill(0, 200, 'Page'));
+        $patterns = array_fill(0, 80, 'App\**');
+        $clauses = match ($case) {
+            'alternatives' => [$page],
+            'empty-project' => [],
+            'clauses', 'empty-clauses' => array_fill(0, 100, new MembershipSpec(suffix: ['Page'], exclude: new ExcludeSpec(suffix: ['Test']))),
+            default => [new MembershipSpec(patterns: $patterns, exclude: new ExcludeSpec(patterns: $patterns))],
+        };
+        $layers = match ($case) {
+            'views', 'empty-bans' => [['name' => 'app', 'patterns' => ['App\**']]],
+            'template' => [['name' => 'app-{m}', 'patterns' => ['App\{m}\**']]],
+            'empty-template' => [[
+                'name' => 'app-{m}', 'patterns' => ['App\{m}\**'], 'exclude' => ['patterns' => ['App\{m}\Test']],
+                'exposes' => array_fill(0, 50, 'App\{m}\Api'),
+            ]],
+            'empty-static' => [['name' => 'app', 'suffix' => $page->suffix]],
+            default => [],
+        };
+        $section = $layers === [] ? [] : ['layers' => $layers];
+        if ($case === 'empty-bans') {
+            foreach (range(1, 100) as $index) {
+                $section['forbid_reach'][] = ['name' => 'ban-' . $index, 'from' => 'app', 'to' => 'app', 'via' => 'any'];
+            }
+        }
+        $views = (new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file($section))->views->all();
+        $binding = AssignmentBinding::forReference(new ViewSet($views, entryPoints: $clauses));
+        $graph = self::graph(str_starts_with($case, 'empty-') ? [] : [
+            'App\Web\Page' => [['Lib\Base', DependencyType::Extends], ['Lib\Extra', DependencyType::Docblock]],
+        ]);
+        $args = [$graph, self::source(), new ProjectScopeJudgement(), self::DISABLED];
+        $stream = new AssignmentStream();
+        foreach ([0, 1] as $dimension) {
+            $limits = [1000000, 1000000];
+            $low = 0;
+            $high = $limits[$dimension];
+            while ($low + 1 < $high) {
+                $limits[$dimension] = intdiv($low + $high, 2);
+                if ($binding->capture(...$args, ...$limits) === null) {
+                    $low = $limits[$dimension];
+                } else {
+                    $high = $limits[$dimension];
+                }
+            }
+            $limits[$dimension] = $high;
+            $facts = $binding->capture(...$args, ...$limits);
+            self::assertNotNull($facts);
+            self::assertTrue($facts->equivalentTo($stream->decode($stream->encode($facts), ...$limits)));
+        }
+    }
+
+    #[Test]
     public function itChargesEveryEntryAlternativeBeforeShortCircuiting(): void
     {
         $graph = self::graph(['App\Page' => [], 'App\Other' => []]);
