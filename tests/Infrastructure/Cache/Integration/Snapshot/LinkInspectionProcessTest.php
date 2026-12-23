@@ -30,6 +30,7 @@ final class LinkInspectionProcessTest extends TestCase
         foreach ([
             'short', 'stall', 'early-eof', 'trailing', 'no-eof', 'eof-warning', 'eof-throw',
             'join', 'leave', 'cancel', 'release', 'fork', 'unlock', 'cancel-unlock', 'cancel-close',
+            'ledger-inode', 'ledger-bytes',
         ] as $scenario) {
             yield $scenario => [$scenario];
         }
@@ -167,6 +168,10 @@ function fclose($handle) {
     global $scenario, $closes, $stream, $injected;
     \Probe\check($handle === $stream && ++$closes === 1, 'wrong payload close');
     $ok = \fclose($handle);
+    if (str_starts_with($scenario, 'ledger-')) {
+        \Probe\changeLedger($scenario);
+        $injected = true;
+    }
     if ($scenario === 'fork') {
         $pid = pcntl_fork();
         \Probe\check($pid >= 0, 'fork failed');
@@ -212,6 +217,29 @@ function inject($step, $result) {
         return $result;
     }
     return false;
+}
+function changeLedger($scenario) {
+    global $root, $ledger, $rows;
+    $path = "$root/ledger";
+    $original = fileinode($path);
+    if ($scenario === 'ledger-inode') {
+        check(file_put_contents("$root/new", $ledger) === strlen($ledger), 'cannot copy ledger');
+        check(chmod("$root/new", 0600) && rename("$root/new", $path), 'cannot replace ledger');
+        clearstatcache(true);
+        check(fileinode($path) !== $original, 'ledger inode did not change');
+        return;
+    }
+    $rows[3][6] = 4;
+    $body = '';
+    foreach ($rows as $row) {
+        $body .= json_encode($row, JSON_THROW_ON_ERROR) . "\n";
+    }
+    $changed = $body . json_encode(['end', hash('sha256', $body)]) . "\n";
+    check(strlen($changed) === strlen($ledger) && $changed !== $ledger, 'invalid edit');
+    check(file_put_contents($path, $changed) === strlen($changed), 'cannot edit ledger');
+    clearstatcache(true);
+    check(fileinode($path) === $original, 'ledger inode changed');
+    $ledger = $changed;
 }
 function locks($held) {
     global $root;
@@ -286,6 +314,7 @@ try {
         exit(0);
     }
     check(!$success, (string) $failure);
+    check(!str_starts_with($scenario, 'ledger-') || $failure->reason === RootRefusal::Unsafe, 'missed final ledger change');
     check(!$cancelled || $failure->reason === RootRefusal::Cancelled, 'lost cancellation');
     check(!in_array($scenario, ['open-throw', 'read-throw', 'probe-throw', 'eof-throw'], true), 'masked native exception');
 } catch (\RuntimeException $error) {

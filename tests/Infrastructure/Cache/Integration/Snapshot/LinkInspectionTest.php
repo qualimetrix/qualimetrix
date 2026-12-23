@@ -443,6 +443,6 @@ final class LinkInspectionTest extends TestCase
             'slot seven' => self::put($this->root . '/.qmx-000000000007', ''),
             default => self::fail('Unknown physical change: ' . $change),
         };
-        $this->reject();
+        $this->reject(reason: $change === 'third link' ? RootRefusal::Unsafe : null);
     }
 }

@@ -32,8 +32,11 @@ final readonly class LinkedCandidate
         }
         $project->verifyDirectory();
         $stat = self::lookup($this->path);
-        if ($stat === false || !\in_array($stat['nlink'], [1, 2], true)) {
+        if ($stat === false) {
             throw new RootFailure(RootRefusal::Incomplete);
+        }
+        if (!\in_array($stat['nlink'], [1, 2], true)) {
+            throw new RootFailure(RootRefusal::Unsafe);
         }
         $this->links = $stat['nlink'];
         $this->compare($stat);

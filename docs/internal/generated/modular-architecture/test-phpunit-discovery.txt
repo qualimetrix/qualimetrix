@@ -13788,6 +13788,8 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"fork"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"join"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"leave"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"ledger-bytes"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"ledger-inode"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"link-false"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"link-throw"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\LinkInspectionProcessTest::itChecksPhysicalEvidenceAndReleasesBothLocks"link-warning"
