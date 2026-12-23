@@ -136,6 +136,15 @@ for nodes without a local declaration. Each `edges[]` occurrence keeps its
 line numbers match. DOT preserves isolated vertices and repeated directed
 links. See [CLI options](cli-options.md#snapshot-export) for DOT filters.
 
+In full JSON exports and JSON query results (including `snapshot:diff`),
+text values such as names and paths can be strings or single-key objects.
+Keep ordinary strings unchanged: `"%FF"` is a literal percent sign and two
+letters. For invalid UTF-8, `{"%":"%FF"}` represents the single byte `0xFF`.
+Percent-decode only the object's `%` value, exactly once (PHP: `rawurldecode`).
+A literal `%` inside that value is encoded as `%25`. History summaries such
+as `snapshot:show` display escaped bytes in plain strings without this object
+marker. Use the export or a query to recover the original bytes.
+
 ## Storage and retention
 
 `snapshot:list` shows the newest publications first. `snapshot:prune` keeps

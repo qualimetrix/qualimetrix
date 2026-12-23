@@ -258,9 +258,9 @@ before analysis too:
 
 Files are compared by identity, so another spelling, a symbolic link or a hard
 link of one refuses alike. A new file among the analysed sources, such as
-`--output=src/report.json`, is written. `snapshot:export --output` and the
+`--output=src/report.json`, is written. Live `snapshot:export` (without an ID) and the
 baseline file written by `baseline:generate`, `baseline:update` and
-`baseline:cleanup` follow the same rule. When the `check` or `snapshot:export`
+`baseline:cleanup` follow the same rule. When the `check` or live `snapshot:export`
 report goes to standard output and the shell opened standard output on such a
 file (`>>`, `1<>`), the run refuses too, before any other target, on stderr
 only; with `>` the shell has already emptied the file before qmx starts. A
@@ -269,9 +269,15 @@ is written to standard output in the requested format as usual. Selecting the so
 extra walk of the analysed paths, without reading any file, and only when a
 target or redirected standard output is an existing regular file.
 
-Not judged: other Composer files the run reads (a `composer.json` above the
-working directory or beside an analysed package, `vendor/composer/installed.json`,
-vendor class files), and the standard output of the baseline commands. A
+Both export modes protect snapshot storage. With a fixed ID, `snapshot:export`
+skips project discovery and does not check `--output` or redirected stdout
+against current sources, configuration, Composer inputs or the stored source
+list. Choose a separate file: the export can overwrite a project file.
+
+During snapshot capture and live freshness checks, QMX protects additional
+existing Composer inputs such as `composer.lock` as it identifies them.
+This cannot undo earlier writes. Outside those operations, do not rely on
+checks for additional Composer inputs. Baseline commands do not check stdout. A
 shell-inherited `2>&1` is not a second authored destination. Character devices such as a terminal or
 `/dev/null` may coincide. Missing parents, directories, inaccessible paths,
 closed descriptors and write failures exit 3; the reason distinguishes

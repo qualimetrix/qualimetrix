@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Breaking
 
 - Move `check` and `snapshot:export` output paths outside snapshot storage. Live capture also refuses writes to identified Composer inputs. Use independent report, profile and log files.
+- PHP integrations: snapshot capture replaces the separate `DependencyGraphAnalyzerInterface` and `DependencyGraphAnalysisResult` so graph and coverage come from one observation. Load a saved ID with `CurrentSnapshot::fixed()`, call `graph()` on the returned `SnapshotSelection` and read `complete`, `failures` and `coverage` from `export()`.
 - PHP integrations: use `snapshot:views:assignment` in place of `LayerAssignmentInspectorInterface::inspect()` and its result DTOs. `hasDeclaredLayers()` remains. Implementations of `InstallObservationInterface::open()` and `matches()` now accept a final optional input-identity callback; `LoggerFactoryInterface::attachFileTarget()` accepts an optional predicate to check before each append.
 
 - Replace `graph:export src/` with `snapshot:export --path=src --format=dot` or `--format=json`. Live export now validates the full analysis configuration, including computed expressions and rule selectors. For offline use, run `snapshot:create src/` first and replace `--path=src` with its ID. Text is the default preview. To preserve repeated references, JSON now carries `scope`, `complete`, `failures`, `nodes[]` with status and `edges[]` with `shape` and `sites[]` instead of aggregated adjacency.
