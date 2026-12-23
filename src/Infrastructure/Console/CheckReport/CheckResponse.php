@@ -6,14 +6,8 @@ namespace Qualimetrix\Infrastructure\Console\CheckReport;
 
 use Closure;
 
-use InvalidArgumentException;
-use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
-
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachLimit;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
-use Qualimetrix\Analysis\Run\Contract\Coverage\IncompleteAnalysisException;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisResult;
-use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
 use Qualimetrix\Core\Pattern\NamespacePattern;
 use Qualimetrix\Infrastructure\Console\CheckReport\FormatBinding\FormatterContextFactory;
 use Qualimetrix\Infrastructure\Console\CheckReport\Projection\CheckFindingProjection;
@@ -73,7 +67,7 @@ final class CheckResponse
             return $report->exitCode;
         } catch (Throwable $failure) {
             try {
-                $this->finishProfile(self::profileOutcome($failure));
+                $this->finishProfile(ProfilePresenter::failureOutcome($failure));
             } catch (Throwable $secondary) {
                 $this->session->secondaryFailure($this->output, $secondary);
             }
@@ -91,11 +85,4 @@ final class CheckResponse
         $this->profile->outcome($this->input, $this->output, $this->session->targets(), $outcome);
     }
 
-    private static function profileOutcome(Throwable $failure): string
-    {
-        if ($failure instanceof IncompleteAnalysisException || $failure instanceof ReachLimit) {
-            return 'incomplete';
-        }
-        return $failure instanceof RefusalInterface || $failure instanceof EnvironmentFailureInterface || $failure instanceof InvalidArgumentException ? 'refused' : 'internal';
-    }
 }

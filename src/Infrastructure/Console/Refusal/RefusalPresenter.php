@@ -12,7 +12,6 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
 
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachLimit;
 use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Infrastructure\Console\Publication\AnswerChannel;
 use Qualimetrix\Infrastructure\Console\Publication\InvocationChannels;
@@ -121,8 +120,9 @@ final readonly class RefusalPresenter
 
     public function unhandled(OutputInterface $output, ?string $format, Throwable $failure): int
     {
-        if ($failure instanceof ReachLimit) {
-            return $this->resourceExhausted($output, $format, ReachFailure::analysis($failure));
+        $limit = ReachFailure::analysis($failure);
+        if ($limit !== null) {
+            return $this->resourceExhausted($output, $format, $limit);
         }
         if ($failure instanceof RefusalInterface) {
             return $this->refusal($output, $format, $failure);

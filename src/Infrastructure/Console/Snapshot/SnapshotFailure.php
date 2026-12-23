@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\Snapshot;
 
 use Amp\CancelledException;
+use LogicException;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
 
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachLimit;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\Recording;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection;
 use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
@@ -15,9 +15,22 @@ use Qualimetrix\Infrastructure\Console\Refusal\ReachFailure;
 use RuntimeException;
 use Throwable;
 
-/** A nonzero code carries the guard's interruption status, including during cleanup. */
+/** Interruption takes precedence over an incomplete creation and any cleanup failure. */
 final class SnapshotFailure extends RuntimeException implements EnvironmentFailureInterface
 {
+    public static function analysis(RuntimeException $error, ?string $refreshReason): never
+    {
+        $limit = ReachFailure::analysis($error);
+        if ($limit !== null) {
+            throw new self($limit, $refreshReason === null ? 4 : 0, $error);
+        }
+        // A bare pipeline exception is an internal failure, not a storage refusal.
+        if ($error::class === RuntimeException::class) {
+            throw new LogicException($error->getMessage(), previous: $error);
+        }
+        throw $error;
+    }
+
     public static function checkCancellation(?int $signal): void
     {
         if ($signal !== null) {
@@ -37,11 +50,9 @@ final class SnapshotFailure extends RuntimeException implements EnvironmentFailu
         }
         $primary = $result instanceof Throwable ? $result : null;
         $message = self::diagnostic($recording, $primary, $cleanup);
-        if ($signal === null && $primary instanceof ReachLimit) {
-            throw new self($message, 4, $primary);
-        }
+        $code = $primary instanceof self ? $primary->getCode() : 0;
 
-        throw new self($message, $signal === null ? 0 : 128 + $signal, $primary ?? $cleanup);
+        throw new self($message, $signal === null ? $code : 128 + $signal, $primary ?? $cleanup);
     }
 
     private static function preserve(?Recording $recording, Throwable $failure): bool
@@ -61,7 +72,7 @@ final class SnapshotFailure extends RuntimeException implements EnvironmentFailu
             default => '',
         };
         if ($primary !== null && !$primary instanceof CancelledException) {
-            $message .= ' ' . ($primary instanceof ReachLimit ? ReachFailure::analysis($primary) : $primary->getMessage());
+            $message .= ' ' . $primary->getMessage();
         }
         if ($cleanup !== null) {
             $message .= ' Snapshot cleanup failed: ' . $cleanup->getMessage();

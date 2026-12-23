@@ -7,8 +7,6 @@ namespace Qualimetrix\Infrastructure\Console\Snapshot;
 use Closure;
 use Composer\InstalledVersions;
 
-use LogicException;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachLimit;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRecordsInterface;
 use Qualimetrix\Analysis\Run\Contract\Observation\RosterFreshness;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
@@ -20,7 +18,6 @@ use Qualimetrix\Analysis\Snapshot\Contract\Storage\Recording;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection;
 use Qualimetrix\Core\Version;
 use Qualimetrix\Infrastructure\Console\Publication\StagedSignalGuard;
-use Qualimetrix\Infrastructure\Console\Refusal\ReachFailure;
 use Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisPreflight;
 use RuntimeException;
 use Symfony\Component\Console\Input\InputInterface;
@@ -65,17 +62,8 @@ final readonly class SnapshotSession
             return $this->record($files, static function (Recording $recording, Closure $checkCancellation) use ($invocation, $prepared, $pin, $reason): SnapshotSelection {
                 try {
                     $pair = $invocation->analyze($prepared->runConfiguration, MetricRequirement::Required, $recording->sources(...));
-                } catch (ReachLimit $failure) {
-                    if ($reason !== null) {
-                        throw new SnapshotFailure(ReachFailure::analysis($failure), previous: $failure);
-                    }
-                    throw $failure;
                 } catch (RuntimeException $error) {
-                    // A bare pipeline exception is an internal failure, not a storage refusal.
-                    if ($error::class === RuntimeException::class) {
-                        throw new LogicException($error->getMessage(), previous: $error);
-                    }
-                    throw $error;
+                    SnapshotFailure::analysis($error, $reason);
                 }
                 $observation = $pair instanceof CaptureRefusal ? $pair : $pair[1];
                 unset($pair);

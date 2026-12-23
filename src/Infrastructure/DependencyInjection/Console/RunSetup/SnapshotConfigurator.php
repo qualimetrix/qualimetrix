@@ -16,10 +16,16 @@ use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCreateCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotListCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotPruneCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotShowCommand;
-use Qualimetrix\Infrastructure\Console\Snapshot\Query\GraphCommands;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\Reach\SnapshotConsumersCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\Reach\SnapshotUnreachedCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotAssignmentCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotCyclesCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotDependentsCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotDepsCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotDiffCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotEdgesCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotExplainCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotPathCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotAnalysis;
 use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotSession;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -27,7 +33,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 /**
  * The observation uses the same pipeline and installed declarations as ordinary analysis.
  *
- * @qmx-threshold coupling.cbo 25 -- The explicit service list binds one analysis pipeline to the entire snapshot command family.
+ * @qmx-threshold coupling.cbo 27 -- The explicit service list binds one analysis pipeline to the entire snapshot command family.
  */
 final class SnapshotConfigurator
 {
@@ -58,9 +64,13 @@ final class SnapshotConfigurator
 
     private static function graph(ContainerBuilder $container): void
     {
-        foreach (GraphCommands::NAMES as $command) {
-            $container->register($command)->setAutowired(true)->setPublic(true);
-        }
+        $container->register(SnapshotDepsCommand::class)->setAutowired(true)->setPublic(true);
+        $container->register(SnapshotDependentsCommand::class)->setAutowired(true)->setPublic(true);
+        $container->register(SnapshotPathCommand::class)->setAutowired(true)->setPublic(true);
+        $container->register(SnapshotConsumersCommand::class)->setAutowired(true)->setPublic(true);
+        $container->register(SnapshotUnreachedCommand::class)->setAutowired(true)->setPublic(true);
+        $container->register(SnapshotEdgesCommand::class)->setAutowired(true)->setPublic(true);
+        $container->register(SnapshotCyclesCommand::class)->setAutowired(true)->setPublic(true);
     }
 
     private static function views(ContainerBuilder $container): void

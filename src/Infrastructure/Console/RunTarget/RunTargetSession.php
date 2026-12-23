@@ -9,11 +9,11 @@ use Closure;
 use InvalidArgumentException;
 use LogicException;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachLimit;
 use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
 use Qualimetrix\Infrastructure\Console\CacheLifecycle\CacheRunLifecycle;
 use Qualimetrix\Infrastructure\Console\Refusal\ConsoleExitCode;
 use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
+use Qualimetrix\Infrastructure\Console\Refusal\ReachFailure;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -176,7 +176,7 @@ final readonly class RunTargetSession
 
     private function cleanupDominates(Throwable $primary, Throwable $cleanup): bool
     {
-        if ($primary instanceof ReachLimit) {
+        if (ReachFailure::analysis($primary) !== null) {
             return false;
         }
         return self::cleanupExit($cleanup) === ConsoleExitCode::InternalError->value
