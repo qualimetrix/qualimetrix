@@ -14,8 +14,8 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\RefusedName;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\ScalarForm;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\SchemaWordSet;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\SectionDeclaration;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ViewName;
 use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
-use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
 
 /**
  * The `architecture:` section as the configuration document declares it:
@@ -127,7 +127,7 @@ final readonly class ArchitectureSection implements DocumentSectionSchemaInterfa
 
     private static function invalidName(string $name): ?RefusedName
     {
-        return NamedView::validName($name)
+        return ViewName::valid($name)
             ? null
             : RefusedName::open(\sprintf('Invalid architecture view "%s": expected [a-z][a-z0-9-]*.', $name));
     }

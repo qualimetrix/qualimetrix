@@ -6,8 +6,8 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Configuration;
 
 use Qualimetrix\Analysis\Configuration\Contract\Document\ResolvedValueInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\LayerSelector;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ViewName;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
-use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
 
 /** @phpstan-import-type ReachBan from LayerPolicy */
 final readonly class ReachValidator
@@ -41,7 +41,7 @@ final readonly class ReachValidator
                 throw $entry->refusal($list->display() . ' requires at least one layer.');
             }
             $name = self::required($entry->child('name'));
-            if (!NamedView::validName($name) || isset($bans[$name])) {
+            if (!ViewName::valid($name) || isset($bans[$name])) {
                 throw $entry->child('name')->refusal($entry->display() . ': expected a unique name matching [a-z][a-z0-9-]*.', written: $name);
             }
             $via = self::required($entry->child('via'));

@@ -21,6 +21,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 #[AsCommand(name: 'snapshot:create', description: 'Analyze the selected paths and save a private dependency snapshot')]
 final class SnapshotCreateCommand extends SnapshotCommand
 {
+    protected const bool REQUIRES_ANALYSIS = true;
+
     protected function configure(): void
     {
         parent::configure();

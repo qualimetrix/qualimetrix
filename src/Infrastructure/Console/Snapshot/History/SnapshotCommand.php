@@ -40,6 +40,8 @@ use Throwable;
  */
 abstract class SnapshotCommand extends Command
 {
+    protected const bool REQUIRES_ANALYSIS = false;
+
     public function __construct(
         protected readonly SnapshotSession $session,
         private readonly RefusalPresenter $refusals,
@@ -131,7 +133,7 @@ abstract class SnapshotCommand extends Command
 
     private function failure(OutputInterface $output, string $format, RefusalInterface|EnvironmentFailureInterface $failure): int
     {
-        if ($this->getName() === 'snapshot:create' && $failure instanceof SnapshotFailure && $failure->getCode() === 0) {
+        if (static::REQUIRES_ANALYSIS && $failure instanceof SnapshotFailure && $failure->getCode() === 0) {
             $limit = ReachFailure::analysis($failure, $failure->getPrevious());
             if ($limit !== null) {
                 return $this->refusals->resourceExhausted($output, $format, $limit);

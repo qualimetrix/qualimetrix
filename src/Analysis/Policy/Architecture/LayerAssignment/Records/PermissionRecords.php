@@ -8,6 +8,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowListEntry;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowTarget;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\LayerSelectorParser;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ViewName;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
 use Qualimetrix\Analysis\Policy\Architecture\View\NamedView;
 use UnexpectedValueException;
@@ -71,7 +72,7 @@ final class PermissionRecords
             [, $index, $name, $source, $target, $via] = $input->read('forbidReach', 5);
             AssignmentInput::same($index, $i);
             $name = $input->text($name);
-            AssignmentInput::same(NamedView::validName($name), true);
+            AssignmentInput::same(ViewName::valid($name), true);
             AssignmentInput::fresh($bans, $name);
             if ($via !== 'any' && $via !== 'unassigned') {
                 throw new UnexpectedValueException('Invalid reach mode.');

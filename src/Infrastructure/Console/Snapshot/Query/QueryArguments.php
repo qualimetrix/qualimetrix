@@ -6,6 +6,7 @@ namespace Qualimetrix\Infrastructure\Console\Snapshot\Query;
 
 use InvalidArgumentException;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyRelationTokens;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ViewName;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Symfony\Component\Console\Input\InputDefinition;
 use Symfony\Component\Console\Input\InputInterface;
@@ -54,10 +55,11 @@ final class QueryArguments
     private static function reach(InputInterface $input): array
     {
         $by = CommandLineSpelling::option($input, 'by') ?? 'entry-point';
-        if (preg_match('/\A(?:entry-point|class|view:[a-z][a-z0-9-]*)\z/', $by) !== 1) {
+        $grouped = str_starts_with($by, 'view:') && ViewName::valid(substr($by, 5));
+        if (!$grouped && !\in_array($by, ['entry-point', 'class'], true)) {
             throw new InvalidArgumentException('Expected --by=entry-point, class or view:<name>.');
         }
-        if (preg_match('/\A[a-z][a-z0-9-]*\z/', CommandLineSpelling::option($input, 'view') ?? 'default') !== 1) {
+        if (!ViewName::valid(CommandLineSpelling::option($input, 'view') ?? 'default')) {
             throw new InvalidArgumentException('Expected a valid --view name.');
         }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records;
 
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ViewName;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
@@ -66,7 +67,7 @@ final class ViewRecords
     {
         [, $name, $coverage, $acyclic, $proven, $parent, $provisional, $count, $permissions, $bans] = $input->read('view', 9);
         $name = $input->text($name);
-        AssignmentInput::same(NamedView::validName($name), true);
+        AssignmentInput::same(ViewName::valid($name), true);
         $named = new NamedView($name, $input->flag($acyclic), $parent === null ? null : $input->text($parent));
         [$entries, $layers, $empty, $uncertain] = self::layers($input, $input->positive($count), $declarations);
         AssignmentInput::same($provisional, $uncertain);

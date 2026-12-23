@@ -138,6 +138,10 @@ separately to logical names and total displayed declaration sites.
 
 ### Work and preview limits
 
+Reading a fixed snapshot verifies the stored entry answers against the
+recorded class facts. This work grows with the number of classes and entry
+criteria. A diff verifies both snapshots before comparing them.
+
 `--max-reach-work` changes only the answer budget. Reducing `--limit` trims
 previews; the search still covers the graph. A reach preview allows 64 MiB
 estimated and 50,000 paths and displayed steps combined. Overflow refuses
