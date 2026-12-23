@@ -58,6 +58,7 @@ Run/
 ├── DependencyGraph/            # standalone graph analysis for graph export
 ├── Observation/
 │   ├── Admission/              # ObservationBudget, one allowance per independent pass
+│   ├── CurrentSelection.php    # fresh discovery, CurrentSources, CurrentSourceDigest and CurrentCoverage
 │   ├── SelectionScope.php      # discovery admission and handoff recheck
 │   ├── ObservedPreparation.php # invocation-local policy and declaration ownership
 │   └── Roster/                 # selection, coverage and declaration reconciliation
@@ -685,7 +686,40 @@ observations. A closed question preserves removed and unjudgeable selectors.
 The fixed reader reconstructs each writer chain and uses Configuration's
 `writtenOnlyBy()` for installed-writer transitions. Both capture and restore
 bound importer chains to 128 origins before recursive description.
-The projection alone cannot prove freshness.
+The projection alone cannot prove freshness. The live comparison
+uses `ProjectScopeMeasurement::withDiscoveredFiles()` to obtain Finding's
+actual judgement, including Configuration's installed-writer decision,
+and compares its projection and the original walk verdicts by value.
+
+### Current source evidence
+
+`Contract/Observation/RosterFreshness::Fast` and `::Verify` expose
+`compare($run, $files, $roster, $maxEntries, $maxBytes)`. Supply the current
+`RunConfiguration`, normal `ProjectFilesInterface` service, validated
+`RosterRecords::decode()` projection and current observation allowances.
+Use only for a current query. An exact historical read needs no live files.
+
+`Observation/CurrentSelection` checks the current universe on
+both sides of one bounded discovery. `CurrentSources` compares ordered
+roots, aliases, both deduplication passes, generated decisions and winner
+identities. `CurrentCoverage` checks named exclusions, outside-tree facts,
+skips, failures and analyzed files. A proved parse failure can remain
+current without parsing again. Missing proof, a trait retry or failed
+inspection prevents reuse. Stored paths are comparison values only.
+
+`CurrentSourceDigest` opens only live winners. The fast path trusts a
+readable file at the same target with unchanged device, inode, size and
+mtime. An in-place edit preserving size and mtime can escape detection.
+Different lengths already prove a change. Verify hashes each matching-length
+parser input; Fast does so on stat changes. `SourceStream` holds one input
+at a time. Identical bytes survive a touch. Both modes recheck the walk
+after comparison. Descriptor and route checks do not establish atomicity.
+
+The answer carries `status` (`fresh`, `stale`, `indeterminate`), a nullable
+reason and at most one live project-relative example of up to 256 bytes.
+Discovery, read, stability and admission uncertainty must not authorize
+reuse. Snapshot separately checks compatibility, scope identity, limits
+and installation inputs. This comparison never starts measurement.
 
 `Preparation\SelectionReconciliation` joins the walk and collection results.
 `Observation\SelectionScope` requests observed discovery only from a

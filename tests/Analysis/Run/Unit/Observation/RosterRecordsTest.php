@@ -17,6 +17,7 @@ use Qualimetrix\Analysis\Finding\Contract\ProjectScope\RemovedCodeNamespaces;
 use Qualimetrix\Analysis\Run\Contract\Observation\RosterRecords;
 use Qualimetrix\Analysis\Run\Contract\Observation\SourceRecord;
 use Qualimetrix\Analysis\Run\Contract\Observation\SourceRoster;
+use Qualimetrix\Analysis\Run\Observation\Admission\ObservationBudget;
 use Qualimetrix\Analysis\Run\Observation\Roster\RosterCandidate;
 use Qualimetrix\Analysis\Run\Observation\Roster\RosterCandidates;
 use Qualimetrix\Analysis\Run\Observation\Roster\RosterScope;
@@ -228,13 +229,14 @@ final class RosterRecordsTest extends TestCase
     #[Test]
     public function itBoundsImporterDepthBeforeDescribingUntrustedWriters(): void
     {
-        $roster = self::roster();
-        $records = iterator_to_array(RosterRecords::encode($roster), false);
-        $writer = array_search('writer', array_column($records, 0), true);
-        self::assertIsInt($writer);
-        array_splice($records, $writer + 1, 0, array_fill(0, 127, ['origin', 'file', 'import', null]));
+        $rows = [['selector', 'unused', 'unmatched', null, null, null], ['writer']];
+        $origin = ['origin', 'file', 'import', null];
+        $rows = [...$rows, ...array_fill(0, 128, $origin)];
+        $read = static fn(array $records): array => RosterSelector::read(new RosterStream($records, new ObservationBudget(1000, 100000)));
+        self::assertCount(128, $read($rows)[0]['sources'][0]);
         $this->expectException(UnexpectedValueException::class);
-        RosterRecords::decode($records, $roster->evidence['outcomes'], 10000, 1000000);
+        $this->expectExceptionMessage('Snapshot importer chain too deep.');
+        $read([...$rows, $origin]);
     }
 
     #[Test]
@@ -256,6 +258,7 @@ final class RosterRecordsTest extends TestCase
             $rows[] = $row;
         }
         self::assertSame(2, $seen);
+        $rows[array_key_last($rows)] = ['end-roster', \count($rows) - 1];
         $this->expectException(UnexpectedValueException::class);
         RosterRecords::decode($rows, $roster->evidence['outcomes'], 1000, 100000);
     }

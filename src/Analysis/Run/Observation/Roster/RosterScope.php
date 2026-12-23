@@ -8,11 +8,30 @@ use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ExcludeSelectorVerdict;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeDoor;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\RemovedCodeNamespaces;
+use Qualimetrix\Analysis\Run\Discovery\Observation\SelectionFacts;
+use Qualimetrix\Analysis\Run\Observation\Admission\ObservationBudget;
 use UnexpectedValueException;
 
 /** Preserve walk and final selector conclusions separately, without evaluating stored selectors. */
 final class RosterScope
 {
+    /**
+     * Compare the actual live judgement, including installed-writer attribution,
+     * through the same projection as the fixed reader.
+     *
+     * @param array{selection:array<string,mixed>,scope:array<string,mixed>,...} $roster
+     */
+    public static function matches(SelectionFacts $facts, ProjectScopeJudgement $current, array $roster, int $maxEntries, int $maxBytes): bool
+    {
+        $budget = new ObservationBudget($maxEntries, $maxBytes);
+        $walk = new RosterStream(self::verdicts($facts->scopeFacts->removedCode, $facts->selectorVerdicts), $budget);
+        $saved = $roster['selection'];
+
+        return $saved['removedCode'] === self::removedCode($walk)
+            && $saved['selectorVerdicts'] === RosterSelector::read($walk)
+            && $roster['scope'] === self::decode(new RosterStream(self::encode($current), $budget), $saved);
+    }
+
     /** @return iterable<list<mixed>> */
     public static function encode(ProjectScopeJudgement $scope): iterable
     {
