@@ -128,6 +128,13 @@ final class RunTargets
         }
     }
 
+    public function assertOutsideSnapshotStorage(?string $directory): void
+    {
+        if ($directory !== null && $this->judged !== []) {
+            TargetCollisions::assertOutsideSnapshotStorage($this->judged, $directory);
+        }
+    }
+
     public function assertCacheClearSafe(string $directory): void
     {
         $this->claims->assertCacheClearSafe($this->judged, $directory);

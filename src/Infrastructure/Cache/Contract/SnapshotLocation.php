@@ -24,6 +24,14 @@ final readonly class SnapshotLocation
     /** @param list<string> $keys */
     private function __construct(private AbsolutePath $project, public AbsolutePath $cache, private array $keys) {}
 
+    /** Resolve the reserved subtree without opening or enumerating any history. */
+    public static function storageDirectory(?string $directory): AbsolutePath
+    {
+        [$project, $cache] = self::resolve($directory);
+
+        return (new SnapshotRoot($project, $cache))->snapshots;
+    }
+
     /** @param Closure(FileIdentity): void $protect */
     public static function open(?string $directory, Closure $protect): ProjectFilesInterface
     {

@@ -6,9 +6,7 @@ namespace Qualimetrix\Infrastructure\Console\Snapshot\Export;
 
 use Closure;
 use Qualimetrix\Core\FileTarget\FileIdentity;
-use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
 use Qualimetrix\Infrastructure\Console\RunTarget\RunTargets;
-use Qualimetrix\Infrastructure\Console\RunTarget\TargetAccess;
 use Qualimetrix\Infrastructure\Console\Snapshot\Automatic\SnapshotInputs;
 use Qualimetrix\Infrastructure\Console\Snapshot\Export\Document\ExportInput;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -27,23 +25,10 @@ final class ExportTarget
             $targets->reportOnStandardOutput();
         } else {
             $targets->judge('--output', $this->destination);
-            $this->checkStore($request->cache, $history, $this->destination);
+            $targets->assertOutsideSnapshotStorage($history->storageDirectory);
         }
         $this->lookup = $history->including(static fn(): null => null);
         $targets->protectInputs($this->lookup);
-    }
-
-    private function checkStore(?string $cache, SnapshotInputs $history, string $destination): void
-    {
-        $path = TargetAccess::observe($destination)?->path?->value();
-        if ($path === null || $history->files === null) {
-            return;
-        }
-        $root = $cache === null ? false : realpath($cache);
-        if (str_contains($path, '/snapshots/' . $history->files->projectKey() . '/')
-            || ($root !== false && str_starts_with($path . '/', $root . '/snapshots/'))) {
-            throw EnvironmentRefusal::aboutFile($destination, 'use', 'snapshot storage is reserved');
-        }
     }
 
     /** @param Closure(?FileIdentity): ?string $lookup */

@@ -217,6 +217,14 @@ temporary names older than the cache age cutoff and checks the named
 identity and age again. Neither operation removes `.lock`. Snapshot owns
 the decision to remove published names.
 
+`SnapshotLocation::storageDirectory()` resolves the reserved `snapshots/`
+subtree for both the user default and `--cache-dir`. Before claiming files,
+`check` and `snapshot:export` refuse named outputs there, including new files,
+profiles and logs, even with `--no-snapshot`. Choose a destination outside
+that subtree. Directory identities cover symlink parents and case aliases.
+Outside the subtree, hard-link protection covers the active history; other
+projects are inspected only for explicit clearing.
+
 Only explicit `--clear-cache` calls `SnapshotLocation::prepareClear()`.
 It checks the snapshot root and lists literal project keys. The `check`
 adapter checks claimed outputs against both the resolved AST directory and

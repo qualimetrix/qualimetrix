@@ -20,15 +20,18 @@ final class SnapshotInputs
     /** @var array<int,array<int,true>> */
     private array $history = [];
     public readonly ?ProjectFilesInterface $files;
+    public readonly ?string $storageDirectory;
 
     public function __construct(InputInterface $input, InvocationChannels $channels)
     {
         $directory = CommandLineSpelling::option($input, 'cache-dir');
+        $storage = null;
         $channels->protectedFiles->beginInspection();
         try {
             if ($directory !== null && (trim($directory) === '' || str_contains($directory, "\0"))) {
                 throw new InvalidArgumentException('Cannot inspect the snapshot cache.');
             }
+            $storage = SnapshotLocation::storageDirectory($directory)->value();
             $protect = function (FileIdentity $identity) use ($channels): void {
                 $channels->protectFile($identity);
                 $this->history[$identity->device][$identity->inode] = true;
@@ -41,6 +44,7 @@ final class SnapshotInputs
             $channels->protectedFiles->markIncomplete();
             $this->files = null;
         }
+        $this->storageDirectory = $storage;
     }
 
     /**
