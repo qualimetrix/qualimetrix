@@ -9,6 +9,9 @@ use Qualimetrix\Core\FileTarget\FileTargetFailureKind;
 use RuntimeException;
 use Throwable;
 
+/**
+ * @qmx-threshold coupling.cbo 23 -- Root, catalog and registration checks share a closed refusal vocabulary and one translation of Core file failures.
+ */
 final class RootFailure extends RuntimeException
 {
     public function __construct(public readonly RootRefusal $reason, ?Throwable $previous = null)

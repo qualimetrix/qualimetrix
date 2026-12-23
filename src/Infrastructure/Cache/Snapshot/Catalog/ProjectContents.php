@@ -17,6 +17,34 @@ final class ProjectContents
     private function __construct(public readonly string $key, public readonly int $inode) {}
 
     /**
+     * Only for a single uninterrupted registration. Unbound names must
+     * still be created exclusively; never use this to adopt a residue.
+     *
+     * @param list<int> $controls
+     *
+     * @return array<string, self>
+     */
+    public static function registering(LedgerInventory $inventory, array $controls): array
+    {
+        if ($inventory->records !== [] || $inventory->work !== null || \count($inventory->reservations) > 1) {
+            throw new RootFailure(RootRefusal::Incomplete);
+        }
+        $projects = [];
+        foreach ($inventory->projects as $project) {
+            if ($project->inode !== null) {
+                $projects[$project->key] = new self($project->key, self::bound($project->inode, $controls));
+            }
+        }
+        foreach ($inventory->reservations as $row) {
+            if ($row->inode !== null) {
+                $projects[$row->claim->project]->files[$row->leaf] = [self::bound($row->inode, $controls), 0, 0];
+            }
+        }
+
+        return $projects;
+    }
+
+    /**
      * @param list<int> $controls
      *
      * @return array<string, self>

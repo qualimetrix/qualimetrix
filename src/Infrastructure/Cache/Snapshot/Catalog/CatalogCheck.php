@@ -27,9 +27,19 @@ final readonly class CatalogCheck
     /** @return list<string> */
     public function entries(): array
     {
+        return $this->scan(4);
+    }
+
+    /**
+     * @param 4|5 $controls
+     *
+     * @return list<string>
+     */
+    private function scan(int $controls): array
+    {
         $this->root->checkIdentity();
 
-        return DirectoryInventory::entries($this->path, LedgerLimits::PROJECTS + 4, $this->root->checkIdentity(...));
+        return DirectoryInventory::entries($this->path, LedgerLimits::PROJECTS + $controls, $this->root->checkIdentity(...));
     }
 
     /**
@@ -41,12 +51,13 @@ final readonly class CatalogCheck
     {
         $names = [...$controls, ...array_keys($projects)];
         sort($names, \SORT_STRING);
-        self::matchNames($names, $this->entries());
+        $count = \count($controls) === 5 ? 5 : 4;
+        self::matchNames($names, $this->scan($count));
         foreach ($projects as $contents) {
             $guard();
             (new ProjectCheck($this->root, $contents))->verify();
         }
-        self::matchNames($names, $this->entries());
+        self::matchNames($names, $this->scan($count));
     }
 
     /**

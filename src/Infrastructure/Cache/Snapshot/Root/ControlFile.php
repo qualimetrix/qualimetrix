@@ -14,13 +14,23 @@ use Throwable;
 /** One observed control name, including the facts that an inode comparison alone misses. */
 final readonly class ControlFile
 {
+    public const string LEDGER_STAGE = '.qmx-000000000000';
+
+    private const array SIZES = [
+        'writers' => [0, 0],
+        'catalog' => [0, 0],
+        'state' => [1, RootState::MAX_BYTES],
+        'ledger' => [1, LedgerInput::MAX_BYTES],
+        self::LEDGER_STAGE => [1, LedgerInput::MAX_BYTES],
+    ];
+
     private function __construct(
         public string $path,
         public FileIdentity $identity,
         private int $bytes,
     ) {}
 
-    public static function inspect(RootDirectory $directory, string $name): self
+    public static function inspect(RootDirectory $directory, string $name, ?FileIdentity $expected = null): self
     {
         $path = $directory->path->value() . '/' . $name;
         clearstatcache(true, $path);
@@ -29,7 +39,7 @@ final readonly class ControlFile
             throw new RootFailure(RootRefusal::Unavailable);
         }
         $identity = self::identity($stat);
-        if ($identity->device !== $directory->identity?->device) {
+        if ($identity->device !== $directory->requireIdentity()->device || $expected?->sameAs($identity) === false) {
             throw new RootFailure(RootRefusal::Unsafe);
         }
         if (!self::validSize($name, $stat['size'])) {
@@ -41,12 +51,9 @@ final readonly class ControlFile
 
     private static function validSize(string $name, int $size): bool
     {
-        return match ($name) {
-            'writers', 'catalog' => $size === 0,
-            'state' => $size >= 1 && $size <= RootState::MAX_BYTES,
-            'ledger' => $size >= 1 && $size <= LedgerInput::MAX_BYTES,
-            default => false,
-        };
+        [$min, $max] = self::SIZES[$name] ?? throw new RootFailure(RootRefusal::Invalid);
+
+        return $size >= $min && $size <= $max;
     }
 
     /** @param array<string|int, int> $stat */

@@ -973,6 +973,22 @@
         ]
       }
     ],
+    "ns:Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Ledger": [
+      {
+        "channel": "coupling.distance",
+        "magnitudes": [
+          0.5172413793103448
+        ]
+      }
+    ],
+    "ns:Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Ledger\\Inventory": [
+      {
+        "channel": "coupling.distance",
+        "magnitudes": [
+          0.5789473684210527
+        ]
+      }
+    ],
     "ns:Qualimetrix\\Infrastructure\\Console\\Baseline": [
       {
         "channel": "coupling.cbo",

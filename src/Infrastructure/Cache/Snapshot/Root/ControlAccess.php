@@ -101,6 +101,16 @@ final class ControlAccess
         $this->lifetime->guard();
     }
 
+    public function ledgerTarget(ControlFile $ledger): ResolvedTarget
+    {
+        $this->guard();
+        if (basename($ledger->path) !== 'ledger' || $this->catalog === null) {
+            throw new RootFailure(RootRefusal::Unsafe);
+        }
+
+        return self::target($ledger);
+    }
+
     public function verifyBarrier(ControlFile $writers): void
     {
         $this->lifetime->guard();

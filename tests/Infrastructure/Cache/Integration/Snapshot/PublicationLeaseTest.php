@@ -613,7 +613,7 @@ function replaceLedgerUnderCatalog() {
     check(flock($m, LOCK_EX | LOCK_NB), 'peer could not acquire catalog');
     try {
         $lines = file("$directory/state", FILE_IGNORE_NEW_LINES);
-        check($lines[0] === 'qmx-history-v1+ledger2', 'wrong state magic');
+        check($lines[0] === 'qmx-history-v1+ledger2+slots8', 'wrong state magic');
         $body = '["qmx-ledger-v2","' . $lines[2] . '",0,0,0,0,0,0]' . "\n";
         $expectedLedger = replaceIdentical("$directory/ledger");
         check($expectedLedger[1] === $body . '["end","' . hash('sha256', $body) . '"]' . "\n", 'wrong initial ledger');

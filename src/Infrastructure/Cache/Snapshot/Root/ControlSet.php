@@ -59,12 +59,28 @@ final readonly class ControlSet
     public static function observe(RootDirectory $directory, ControlAccess $access, float $deadline): CatalogObservation
     {
         $check = new CatalogCheck($directory);
+        $files = self::lockCatalog($directory, $access, $deadline);
+
+        return self::observeLocked($files, $access, $check);
+    }
+
+    public static function lockCatalog(RootDirectory $directory, ControlAccess $access, float $deadline): self
+    {
+        $check = new CatalogCheck($directory);
         self::requireControls($check);
         $files = self::inspectControls($directory);
         $access->acquire($files->writers, $files->catalog, $deadline, BarrierMode::Shared);
         self::requireControls($check);
 
-        return self::observeLocked($files, $access, $check);
+        return $files;
+    }
+
+    public function catalogState(): RootState
+    {
+        $state = $this->marker?->readState() ?? throw new RootFailure(RootRefusal::Incomplete);
+        $this->requireActive($state);
+
+        return $state;
     }
 
     private static function requireControls(CatalogCheck $check): void

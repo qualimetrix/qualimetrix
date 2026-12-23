@@ -64,6 +64,11 @@ Cache/
 │   │   ├── LedgerCodec.php
 │   │   ├── LedgerReader.php
 │   │   └── WorkRows.php
+│   ├── Registration/
+│   │   ├── RegistrationCatalog.php
+│   │   ├── RegistrationJournal.php
+│   │   ├── RegistrationSession.php
+│   │   └── ReservedProject.php
 │   └── Root/
 │       ├── BarrierMode.php
 │       ├── CatalogInterval.php
@@ -176,8 +181,27 @@ Disagreeing scans return `Unstable` even under lock: a short read cannot
 prove interference. This differs from a stable partial set (`Incomplete`)
 and contention (`Busy`). Exhausting the parent retry after election can
 strand an empty directory. Preserve it and select another cache parent.
-No recovery, freeze transition, record publication or destructive actions are
-enabled. See [ADR 0167](../../../docs/adr/0167-snapshot-root-handoff.md).
+These root operations do not recover, freeze or publish records.
+See [ADR 0167](../../../docs/adr/0167-snapshot-root-handoff.md).
+
+## Physical registration
+
+`RegistrationSession` is internal to Cache and currently exercised only
+on disposable roots. `begin()` retains both locks until explicit `abort()`
+or `release()`. Supply a `PublicationClaim`, a maximum byte charge and a
+lock timeout. Only bound empty projects and historical counters may
+already exist. `ReservedProject` creates the directory if needed and
+holds the empty file. `RegistrationJournal` publishes each binding via
+the first of eight reserved metadata slots. `RegistrationCatalog` checks
+the pair, names, expected phase and canonical bytes around each replace.
+
+`abort()` verifies and removes only the owned empty file and retires its
+charge, retaining the directory. Cancellation permits this terminal
+operation. Release and destruction abandon the file and charge. Capture
+the primary error before cleanup. `cleanupFailed()` covers explicit
+stage and lock release; transient reads preserve their first failure.
+An interrupted transaction can leave a root unusable. Preserve it.
+See [ADR 0177](../../../docs/adr/0177-physical-registration.md).
 
 ## Physical catalog observation
 

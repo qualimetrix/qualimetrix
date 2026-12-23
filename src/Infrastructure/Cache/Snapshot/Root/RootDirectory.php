@@ -32,6 +32,11 @@ final readonly class RootDirectory
         DirectoryInventory::parent($this->authority->parent->value(), $this->identity, $this->checkIdentity(...));
     }
 
+    public function requireIdentity(): FileIdentity
+    {
+        return $this->identity ?? throw new RootFailure(RootRefusal::Absent);
+    }
+
     public function checkIdentity(): void
     {
         $this->authority->verify();

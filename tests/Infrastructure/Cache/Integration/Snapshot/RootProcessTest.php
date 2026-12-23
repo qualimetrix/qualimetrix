@@ -749,18 +749,41 @@ PHP);
         $this->probe(<<<'PHP'
 attempt('initialize');
 $marker = "$directory/state";
-$data = file_get_contents($marker);
-$body = str_replace('+ledger2', '+ledger1', substr($data, 0, -65), $changes);
-check($changes === 1, 'wrong marker fixture');
-check(file_put_contents($marker, $body . hash('sha256', $body) . "\n") === strlen($data), 'wrong marker length');
-$before = inventory();
-check(str_starts_with($before['ledger'][3], '["qmx-ledger-v2",'), 'wrong ledger fixture');
+$initial = checkPrefix('returned');
+$fields = explode("\n", $initial['state'][3]);
 $closeRole = 'ledger';
 $afterDocumentClose = static fn() => true;
 $onLedgerRead = static function () { throw new RuntimeException('read ledger under legacy marker'); };
-foreach (['initialize', 'enterWriter', 'enterExclusive', 'enter'] as $method) {
+foreach (['qmx-history-v1', 'qmx-history-v1+ledger1', 'qmx-history-v1+ledger2'] as $magic) {
+    $body = $magic . "\n" . implode("\n", array_slice($fields, 1, 5)) . "\n";
+    $bytes = $body . hash('sha256', $body) . "\n";
+    check(file_put_contents($marker, $bytes) === strlen($bytes), 'wrong marker length');
+    $before = $initial;
+    $before['state'][3] = $bytes;
+    foreach (['initialize', 'enterWriter', 'enterExclusive', 'enter', 'observeCatalog'] as $method) {
+        attempt($method, RootRefusal::Invalid);
+        check(!isset($closeHits) && inventory() === $before, "changed incompatible root: $magic $method");
+    }
+}
+PHP);
+    }
+
+    #[Test]
+    public function itPreservesTheSlotMarkerAndLegacyLedgerAfterReadingTheLedger(): void
+    {
+        $this->probe(<<<'PHP'
+attempt('initialize');
+$before = checkPrefix('returned');
+$generation = explode("\n", $before['state'][3])[2];
+$body = "qmx-ledger-v1\n$generation\n0\n";
+$bytes = $body . hash('sha256', $body) . "\n";
+check(file_put_contents("$directory/ledger", $bytes) === strlen($bytes), 'wrong ledger length');
+$before['ledger'][3] = $bytes;
+$onLedgerRead = static function () { ++$GLOBALS['reads']; };
+foreach (['initialize', 'enterWriter', 'enterExclusive', 'enter', 'observeCatalog'] as $method) {
+    $reads = 0;
     attempt($method, RootRefusal::Invalid);
-    check(!isset($closeHits) && inventory() === $before, "changed incompatible root: $method");
+    check($reads === 1 && inventory() === $before, "missed read or changed incompatible root: $method");
 }
 PHP);
     }
@@ -1820,7 +1843,7 @@ function checkPrefix($event) {
         $body = '["qmx-ledger-v2","' . $generation . '",0,0,0,0,0,0]' . "\n";
         check($ledger === $body . '["end","' . hash('sha256', $body) . '"]' . "\n", 'wrong initial ledger');
         if (isset($entries['state'])) {
-            $body = "qmx-history-v1+ledger2\nactive\n$generation\n";
+            $body = "qmx-history-v1+ledger2+slots8\nactive\n$generation\n";
             foreach (['.', 'writers', 'catalog'] as $binding) {
                 $body .= $entries[$binding][0] . "\n";
             }

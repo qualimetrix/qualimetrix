@@ -13811,6 +13811,59 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itRequiresTheOriginalDirectoryAndCatalogAcrossIntervals#2
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itRequiresTheOriginalDirectoryAndCatalogAcrossIntervals#3
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itRereadsTheCurrentLedgerOnEveryRejoinAndCleanup
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationFailureTest::itCannotAbortTheParentsRegistrationInAnInheritedSession
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationFailureTest::itCannotBypassAnOmittedOrLateControlSlot#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationFailureTest::itCannotBypassAnOmittedOrLateControlSlot#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationFailureTest::itFinishesOwnAbortUnderThePairAndReportsAnExplicitCloseFailure#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationFailureTest::itFinishesOwnAbortUnderThePairAndReportsAnExplicitCloseFailure#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationFailureTest::itFinishesOwnAbortUnderThePairAndReportsAnExplicitCloseFailure#2
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationFailureTest::itKeepsTheTransientReadFailureWithoutChargingTheSessionForItsClose#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationFailureTest::itKeepsTheTransientReadFailureWithoutChargingTheSessionForItsClose#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationFailureTest::itKeepsTheTransientReadFailureWithoutChargingTheSessionForItsClose#2
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationFailureTest::itPreservesTheSealedProposalAndStopsBeforeAnyFurtherMutation#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationFailureTest::itPreservesTheSealedProposalAndStopsBeforeAnyFurtherMutation#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationFailureTest::itPreservesTheSealedProposalAndStopsBeforeAnyFurtherMutation#2
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationFailureTest::itPreservesTheSealedProposalAndStopsBeforeAnyFurtherMutation#3
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationFailureTest::itPreservesTheSealedProposalAndStopsBeforeAnyFurtherMutation#4
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationFailureTest::itPreservesTheSealedProposalAndStopsBeforeAnyFurtherMutation#5
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationFailureTest::itPreservesTheSealedProposalAndStopsBeforeAnyFurtherMutation#6
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationFailureTest::itStopsAfterTheFirstRenameWhenOnlyTheSealedReaderCloseFails
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationInterruptionTest::itPreservesTheLastPublishedImageAndNeverResumesAnInterruptedRegistration"OOM during sealed readback"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationInterruptionTest::itPreservesTheLastPublishedImageAndNeverResumesAnInterruptedRegistration"OOM during transfer"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationInterruptionTest::itPreservesTheLastPublishedImageAndNeverResumesAnInterruptedRegistration"abort: after rename"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationInterruptionTest::itPreservesTheLastPublishedImageAndNeverResumesAnInterruptedRegistration"abort: before rename"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationInterruptionTest::itPreservesTheLastPublishedImageAndNeverResumesAnInterruptedRegistration"abort: open"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationInterruptionTest::itPreservesTheLastPublishedImageAndNeverResumesAnInterruptedRegistration"abort: seal"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationInterruptionTest::itPreservesTheLastPublishedImageAndNeverResumesAnInterruptedRegistration"abort: write"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationInterruptionTest::itPreservesTheLastPublishedImageAndNeverResumesAnInterruptedRegistration"bind directory: after rename"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationInterruptionTest::itPreservesTheLastPublishedImageAndNeverResumesAnInterruptedRegistration"bind directory: before rename"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationInterruptionTest::itPreservesTheLastPublishedImageAndNeverResumesAnInterruptedRegistration"bind directory: open"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationInterruptionTest::itPreservesTheLastPublishedImageAndNeverResumesAnInterruptedRegistration"bind directory: seal"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationInterruptionTest::itPreservesTheLastPublishedImageAndNeverResumesAnInterruptedRegistration"bind directory: write"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationInterruptionTest::itPreservesTheLastPublishedImageAndNeverResumesAnInterruptedRegistration"bind stage: after rename"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationInterruptionTest::itPreservesTheLastPublishedImageAndNeverResumesAnInterruptedRegistration"bind stage: before rename"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationInterruptionTest::itPreservesTheLastPublishedImageAndNeverResumesAnInterruptedRegistration"bind stage: open"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationInterruptionTest::itPreservesTheLastPublishedImageAndNeverResumesAnInterruptedRegistration"bind stage: seal"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationInterruptionTest::itPreservesTheLastPublishedImageAndNeverResumesAnInterruptedRegistration"bind stage: write"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationInterruptionTest::itPreservesTheLastPublishedImageAndNeverResumesAnInterruptedRegistration"payload opened"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationInterruptionTest::itPreservesTheLastPublishedImageAndNeverResumesAnInterruptedRegistration"payload removed"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationInterruptionTest::itPreservesTheLastPublishedImageAndNeverResumesAnInterruptedRegistration"project created"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationInterruptionTest::itPreservesTheLastPublishedImageAndNeverResumesAnInterruptedRegistration"reserve: after rename"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationInterruptionTest::itPreservesTheLastPublishedImageAndNeverResumesAnInterruptedRegistration"reserve: before rename"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationInterruptionTest::itPreservesTheLastPublishedImageAndNeverResumesAnInterruptedRegistration"reserve: open"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationInterruptionTest::itPreservesTheLastPublishedImageAndNeverResumesAnInterruptedRegistration"reserve: seal"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationInterruptionTest::itPreservesTheLastPublishedImageAndNeverResumesAnInterruptedRegistration"reserve: write"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationSessionTest::itCannotReuseACompletedSession
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationSessionTest::itChecksAllRequiredPermissionsBeforeDurableRegistration#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationSessionTest::itChecksAllRequiredPermissionsBeforeDurableRegistration#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationSessionTest::itChecksAllRequiredPermissionsBeforeDurableRegistration#2
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationSessionTest::itChecksAllRequiredPermissionsBeforeDurableRegistration#3
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationSessionTest::itChecksAllRequiredPermissionsBeforeDurableRegistration#4
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationSessionTest::itChecksAllRequiredPermissionsBeforeDurableRegistration#5
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationSessionTest::itLeavesAnOutstandingChargeOnReleaseOrDestruction#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationSessionTest::itLeavesAnOutstandingChargeOnReleaseOrDestruction#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationSessionTest::itRejectsEveryOccupiedMetadataSlotWithoutAdoption
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationSessionTest::itRetainsThePairUntilAbortAndReusesOnlyTheBoundDirectory
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itAllowsGrowthOfABoundStageAndBoundsRepeatedParentScans
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itAllowsOneAstDetachBetweenParentScansAfterElection
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itBoundsDocumentAdmissionAndIndividualPhysicalReads
@@ -13879,6 +13932,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itPreservesTheFirstExplicitCleanupCauseAlongsideSilentFailure#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itPreservesTheFirstExplicitCleanupCauseAlongsideSilentFailure#1
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itPreservesTheNewLedgerAndLegacyMarkerWithoutReadingTheLedger
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itPreservesTheSlotMarkerAndLegacyLedgerAfterReadingTheLedger
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itReadsTheCurrentLedgerAfterCatalogAcquisition
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRechecksDirectoryAuthorityAfterClosingState#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRechecksDirectoryAuthorityAfterClosingState#1
@@ -14194,7 +14248,9 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"unknown version"
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"uppercase digest"
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"v1 marker"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"v2 marker without slots"
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"variant changed"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"wrong slot count"
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\WorkRowsTest::itChecksEachPublicationBoundaryBeforeRequestingAnotherLine
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\WorkRowsTest::itPreservesTheExactOrderAcrossConfirmedPhases
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\WorkRowsTest::itRefusesRehashedContradictionsAndOldIntentsWithoutADecision
