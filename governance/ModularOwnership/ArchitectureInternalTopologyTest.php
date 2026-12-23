@@ -24,6 +24,7 @@ final class ArchitectureInternalTopologyTest extends TestCase
     /** @var list<string> */
     private const array ARCHITECTURE_DECLARATIONS = [
         'Qualimetrix\Analysis\Policy\Architecture\Contract\EntryPointRequirement',
+        'Qualimetrix\Analysis\Policy\Architecture\Contract\ViewName',
         'Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\EntryReach',
         'Qualimetrix\Analysis\Policy\Architecture\EntryPoint\EntryCriteria',
         'Qualimetrix\Analysis\Policy\Architecture\EntryPoint\UnreachedDeclarationOptions',
@@ -231,9 +232,8 @@ final class ArchitectureInternalTopologyTest extends TestCase
         'Layer/Expansion' => ['Contract', 'Allow', 'Layer'],
         'View' => ['Contract', 'Allow', 'Layer', 'Layer/Expansion'],
         'Configuration' => ['Contract', 'Allow', 'Layer', 'View'],
-        'LayerAssignment' => ['Contract', 'View', 'Layer', 'EntryCriteria'],
-        'EntryCriteria' => ['Layer'],
-        'EntryPoint' => ['Contract', 'Layer', 'View', 'Observation', 'EntryCriteria'],
+        'LayerAssignment' => ['Contract', 'View', 'Layer'],
+        'EntryPoint' => ['Contract', 'Layer', 'View', 'Observation'],
         'Reach' => ['Contract', 'Allow', 'Layer', 'View', 'Observation'],
         'LayerAssignment/Records' => ['Contract', 'View', 'Layer', 'LayerAssignment', 'Allow', 'Layer/Expansion'],
         'ArchitecturePolicy' => ['Contract', 'Configuration', 'View', 'Layer', 'LayerAssignment', 'Movement'],
@@ -367,7 +367,6 @@ final class ArchitectureInternalTopologyTest extends TestCase
     {
         return match (true) {
             str_contains($path, '/Contract/') => 'Contract',
-            str_ends_with($path, '/EntryPoint/EntryCriteria.php') => 'EntryCriteria',
             str_contains($path, '/EntryPoint/') => 'EntryPoint',
             str_contains($path, '/Reach/') => 'Reach',
             str_contains($path, '/View/') => 'View',

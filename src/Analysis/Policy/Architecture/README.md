@@ -120,18 +120,21 @@ Architecture/
 │   ├── LayerCriterionNormalizer.php
 │   ├── LayersValidator.php
 │   ├── LongFormAllowEntryNormalizer.php
+│   ├── ReachValidator.php
 │   └── SectionSpot.php
 ├── Contract/
 │   ├── ArchitectureChannels.php
 │   ├── ArchitectureConfigurationWarning.php
 │   ├── ArchitecturePolicyConfiguratorInterface.php
+│   ├── EntryPointRequirement.php
+│   ├── ViewName.php            # Shared grammar for configuration, replay and CLI
 │   ├── ExternalSupertypeSourceInterface.php
 │   ├── ExternalSupertypes.php
 │   ├── LayerAssignmentInspectorInterface.php
 │   ├── LayerPolicyPreparationInterface.php
 │   ├── ResolvedArchitecturePolicyInterface.php
 │   ├── Movement/               # MovementPreparationInterface, MovementSelection, MovementStatus
-│   ├── Observation/            # AssignmentCaptureInterface, AssignmentEvidence, AssignmentRecordsInterface, ExternalAnswerUnavailable
+│   ├── Observation/            # AssignmentCaptureInterface, AssignmentEvidence, AssignmentRecordsInterface, EntryReach, ExternalAnswerUnavailable
 │   └── UnassignedClassLayerRequirementInterface.php
 ├── Movement/
 │   ├── MembershipChangeRule.php, MembershipChangeOptions.php
@@ -334,8 +337,9 @@ entering edge supplies the primary site. Interior path changes alone preserve
 the baseline occurrence.
 
 `Contract/EntryPointRequirement` checks final enablement before requiring
-criteria. `EntryPoint/EntryCriteria` records one byte per clause and declared
-logical name. `Contract/Observation/EntryReach` first visits proven roots,
+criteria. `EntryPoint/EntryCriteria` budgets live evaluation. Both live
+analysis and replay use `LayerCriteriaMatcher::entryOutcomes()` to record one
+byte per clause and declared logical name. `Contract/Observation/EntryReach` first visits proven roots,
 then possible roots outside the proven set. Only a complete collection with
 a proven root can identify the complement. Each physical declaration there
 gets one informational finding. `Observation/ReachEvidence` shares measured
@@ -353,7 +357,7 @@ an explicit `views.default` distinct from shorthand when locating errors.
 `ArchitecturePolicy` installs and prepares a set, binding one fresh class
 context factory to the graph and declaration universe. Each view has its own
 membership registry, expansion, permission policy, caches and evidence.
-`architecture.layers`, `allow` and `coverage` are shorthand for `default`;
+`architecture.layers`, `allow`, `forbid_reach` and `coverage` are shorthand for `default`;
 they cannot coexist with `architecture.views` across the resolved document.
 Names match `[a-z][a-z0-9-]*`. Every declared view needs a nonempty layer
 list. `max_expanded_layers` counts template instances across views only.
@@ -381,6 +385,8 @@ of `website/docs/getting-started/configuration.md`; the decision is
 | ------------------------------------------------------------ | --------------------------------------------------------------------- |
 | `views`                                                      | merged by name; the following layer and allow rules apply per view    |
 | `layers`                                                     | the last layer that writes it replaces the whole list                 |
+| `forbid_reach`, project `entry_points`                       | replace the whole list; an empty list clears inherited entries        |
+| root `max_reach_work`, `max_reach_output_bytes`               | the last layer that writes it wins                                    |
 | `allow`                                                      | merged by source layer name; one name's target list is replaced whole |
 | `coverage`, `acyclic`, `refines`, root `max_expanded_layers` | the last layer that writes it wins                                    |
 
@@ -725,7 +731,9 @@ keeps provisional view names for that generation. A disabled generation
 requires a configured reset, no query and no walk. It still gets an independent
 calculation. A prepared set with views requires the exact completed walk,
 including an empty walk when there were no classes. Without views there are
-observed names but no context completion, context comparison or assignment rows.
+no assignment rows. Entry criteria alone require completion and comparison
+of declared contexts. With neither views nor criteria, retain names and
+origins only.
 
 `AssignmentBinding` prepares the live views and retains provisional view names.
 Movement receives the same `ViewBinding` that prepared the head. For capture,
@@ -754,7 +762,8 @@ including duplicate alternatives and no diagnostic provenance.
 relation names for both descriptors and detached policy, preserving a null
 filter. `definitions()` exposes concrete criteria, including
 null for omitted exposure and an empty list for closed exposure. `context()`
-returns null without views. `assignments()` restarts at the first name and
+returns null for edge-only names without views, and for all names when both
+views and criteria are absent. `assignments()` restarts at the first name and
 visits views in declaration order. `explain(name, view, zeroBasedLayerIndex)`
 includes both sides, duplicate alternatives and all exposure tests. Capture
 exhausts these reads before returning; it retains no row matrix, registry,
@@ -846,7 +855,7 @@ the immutable context separately for each observed name. The private
 registry releases its match cache before yielding. Only established matches
 participate in shadow verdicts, regardless of which match won.
 
-Lookups after binding require no install reads. With no views, skip comparison:
+Lookups after binding require no install reads. With no views, skip full context comparison:
 `coversResolved()` refuses even an empty graph. A consumer staging results must
 discard the entire attempt on failure, including failures in later explanations.
 Keep layer objects and their configuration origins private.
@@ -865,7 +874,8 @@ not run. Then it visits the source and target of each ordinary edge in order,
 the supplied logical metric classes in walk order and the remaining names in
 first identity order. Each metric path must identify an analysed class with
 its exact winning spelling, even for an endpoint visited earlier. With no
-views, skip the query, metric iteration, validation and comparison. An empty
+views, skip the layer query and metric iteration. Entry criteria still require
+declared contexts and their own validation and comparison. An empty
 expansion still has a view. Discard the private binding on failure.
 
 `coversResolved()` uses `ContextCoverage` to compare all previously resolved contexts on the same graph
@@ -1076,7 +1086,8 @@ The shared `LayerEvidenceCollector` memo remains keyed by the run's exact
 new context for each coordinate.
 
 When evidence exists, every ordinary unit is counted separately per view.
-A prepared policy with no views has zero members and no missing evidence.
+A prepared policy with no views has no layer population. The entry-point
+rule still judges the project's declared classes independently of views.
 An unprepared `ArchitecturePolicy` still refuses. With views, a missing graph
 yields one invocation abstention per affected edge producer; a known
 empty edge roster yields zero members. Successful checks never add an invocation

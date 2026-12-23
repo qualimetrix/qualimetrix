@@ -14,6 +14,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ExcludeSpec;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerCriteriaMatcher;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MatchMode;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
 use Qualimetrix\Core\Symbol\SymbolPath;
@@ -32,7 +33,7 @@ final class EntryCriteriaTest extends TestCase
             }
         }
 
-        self::assertSame('101?0000?0??', EntryCriteria::outcomes($context, $clauses));
+        self::assertSame('101?0000?0??', LayerCriteriaMatcher::entryOutcomes($context, $clauses));
     }
 
     #[Test]
@@ -41,7 +42,7 @@ final class EntryCriteriaTest extends TestCase
         $context = new ClassContext('C', 'C', memberAttributeFqns: ['App\Route'], implicitStringableKnown: false);
         $unknown = ['Stringable'];
         $route = ['App\Route'];
-        self::assertSame('1?01?', EntryCriteria::outcomes($context, [
+        self::assertSame('1?01?', LayerCriteriaMatcher::entryOutcomes($context, [
             new MembershipSpec(implements: $unknown, memberAttributes: $route),
             new MembershipSpec(implements: $unknown, memberAttributes: $route, mode: MatchMode::All),
             new MembershipSpec(implements: $unknown, attributes: $route, mode: MatchMode::All),

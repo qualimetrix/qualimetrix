@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\EntryPoint;
 
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachWork;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassSet;
-use Qualimetrix\Analysis\Policy\Architecture\Layer\CriterionOutcome;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerCriteriaMatcher;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
 
@@ -33,7 +31,7 @@ final class EntryCriteria
 
         $outcomes = [];
         foreach ($declared as $name => $class) {
-            $outcomes[$name] = self::outcomes($classes->contextFor($class), $clauses);
+            $outcomes[$name] = LayerCriteriaMatcher::entryOutcomes($classes->contextFor($class), $clauses);
         }
 
         return $outcomes;
@@ -58,21 +56,6 @@ final class EntryCriteria
         }
 
         return $units;
-    }
-
-    /** @param list<MembershipSpec> $clauses */
-    public static function outcomes(ClassContext $context, array $clauses): string
-    {
-        $row = '';
-        foreach ($clauses as $clause) {
-            $row .= match (LayerCriteriaMatcher::reachMembership($context, $clause)) {
-                CriterionOutcome::Matches => '1',
-                CriterionOutcome::DoesNotMatch => '0',
-                CriterionOutcome::Undecidable => '?',
-            };
-        }
-
-        return $row;
     }
 
 }

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment;
 
-use Qualimetrix\Analysis\Policy\Architecture\EntryPoint\EntryCriteria;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerCriteriaMatcher;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
 use UnexpectedValueException;
 
@@ -25,7 +25,7 @@ final readonly class EntryAssignments
         $outcomes = [];
         ksort($declarations, \SORT_STRING);
         foreach ($declarations as $name => $context) {
-            $outcomes[$name] = EntryCriteria::outcomes($context ?? throw new UnexpectedValueException('Missing entry context.'), $clauses);
+            $outcomes[$name] = LayerCriteriaMatcher::entryOutcomes($context ?? throw new UnexpectedValueException('Missing entry context.'), $clauses);
         }
         $this->outcomes = $outcomes;
     }
