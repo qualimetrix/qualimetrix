@@ -285,17 +285,24 @@ $diagnostics = \Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostic
 $output = new \Symfony\Component\Console\Output\ConsoleOutput();
 $hint->answerThrough($diagnostics->refusalPresenter, $output, 'json');
 $channels = $diagnostics->refusalPresenter->channels();
-if ($argv[2] === 'embedded') {
+if (str_starts_with($argv[2], 'embedded')) {
     $stream = fopen('php://memory', 'w+');
     $output->setErrorOutput(new \Symfony\Component\Console\Output\StreamOutput($stream));
-    $channels->protectedFiles->markIncomplete();
+    if ($argv[2] === 'embedded') {
+        $channels->protectedFiles->markIncomplete();
+    }
+    if ($argv[2] === 'embedded-input') {
+        $inputs = new \Qualimetrix\Infrastructure\Console\RunTarget\RunInputs($channels, $output);
+        $file = \Qualimetrix\Core\FileTarget\FileIdentity::fromStat(fstat(STDERR));
+        $inputs->register(static fn($identity) => $identity?->sameAs($file) ? 'source' : null);
+    }
     $diagnostics->errorStream->write($output, 'safe embedded diagnostic');
     rewind($stream);
     echo stream_get_contents($stream);
 }
-if ($argv[2] === 'checking') {
+if (in_array($argv[2], ['checking', 'embedded-checking'], true)) {
     $channels->checking(\Qualimetrix\Infrastructure\Console\Publication\AnswerChannel::observe($output));
-} else {
+} elseif ($argv[2] !== 'embedded-input') {
     $channels->protectFile(\Qualimetrix\Core\FileTarget\FileIdentity::ofRegularFile(fstat(STDERR)));
 }
 undefined_function_for_oom_test();
@@ -303,14 +310,14 @@ PHP;
         $path = tempnam(sys_get_temp_dir(), 'qmx-fatal-');
         self::assertIsString($path);
         try {
-            foreach (['checking', 'protected', 'embedded'] as $phase) {
+            foreach (['checking', 'protected', 'embedded', 'embedded-checking', 'embedded-input'] as $phase) {
                 $run = ChildProcess::run([
                     '/bin/sh', '-c', 'file=$1; shift; exec "$@" 2>> "$file"', 'sh', $path,
                     \PHP_BINARY, '-d', 'xdebug.mode=off', '-r', $script, \dirname(__DIR__, 4) . '/vendor/autoload.php', $phase,
                 ]);
                 self::assertNotSame(0, $run['exitCode']);
                 self::assertSame('', file_get_contents($path), $phase);
-                if ($phase === 'embedded') {
+                if (str_starts_with($phase, 'embedded')) {
                     self::assertStringContainsString('safe embedded diagnostic', $run['stdout']);
                 }
             }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\Publication;
 
+use Closure;
 use Qualimetrix\Core\FileTarget\FileIdentity;
 
 /** Original names and staged replacements remain protected together. */
@@ -67,7 +68,18 @@ final class ProtectedFiles
     public function carriesDiagnostics(AnswerChannel $channels): bool
     {
         // A bound diagnostic stream has its own destination, including in-memory embedders.
-        return $this->contains($channels->diagnosticStream === null ? $channels->stderr : $channels->diagnostic);
+        return $this->contains($channels->diagnosticDestination());
+    }
+
+    /** @param Closure(?FileIdentity): ?string $lookup */
+    public function diagnosticIsInput(AnswerChannel $channels, Closure $lookup): bool
+    {
+        // Native fatal output bypasses a bound diagnostic stream.
+        if ($channels->diagnosticStream !== null && $lookup($channels->stderr) !== null) {
+            $this->add($channels->stderr);
+        }
+
+        return $lookup($channels->diagnosticDestination()) !== null;
     }
 
     public function contains(?FileIdentity $identity): bool

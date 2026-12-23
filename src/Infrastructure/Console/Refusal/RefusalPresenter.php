@@ -68,9 +68,17 @@ final readonly class RefusalPresenter
         $this->errorStream->endInvocation();
     }
 
-    public function secondaryFailure(OutputInterface $output, Throwable $failure): void
+    public function reservePrimary(OutputInterface $output, ?string $format): void
+    {
+        if (MachineReadableFormats::carriesJson($format) && $this->channels()->envelopeAvailable()) {
+            $this->channels()->reserveEnvelope(AnswerChannel::observe($output));
+        }
+    }
+
+    public function secondaryFailure(OutputInterface $output, Throwable $failure, ?string $primaryFormat = null): void
     {
         try {
+            $this->reservePrimary($output, $primaryFormat);
             $this->channels()->requireSeparateWriter();
             $this->unhandled($output, null, $failure);
         } catch (Throwable) {

@@ -149,7 +149,7 @@ final class RunInputs
         if ($read !== null || $channels->stdout === null) {
             $this->channels->protectAnswer();
         }
-        if ($channels->diagnosticIsInput($lookup)) {
+        if ($this->channels->protectedFiles->diagnosticIsInput($channels, $lookup)) {
             $this->channels->blockDiagnostics();
         }
 
@@ -176,11 +176,11 @@ final class RunInputs
         return $lookup($identity);
     }
 
-    public function assertWritable(string $subject, ?FileIdentity $identity): void
+    public function assertWritable(string $subject, string $spelling, ?FileIdentity $identity): void
     {
         $input = $this->channels->protectedFiles->inputName($identity);
         if ($input !== null) {
-            throw EnvironmentRefusal::aboutFile($subject, 'write', 'target is a ' . $input);
+            throw EnvironmentRefusal::aboutFile($spelling, 'write', $subject . ' and ' . $input . ' name the same input target');
         }
     }
 

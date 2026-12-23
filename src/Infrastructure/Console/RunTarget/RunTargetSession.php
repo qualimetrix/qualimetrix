@@ -10,10 +10,8 @@ use LogicException;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
 use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
 use Qualimetrix\Infrastructure\Console\CacheLifecycle\CacheRunLifecycle;
-use Qualimetrix\Infrastructure\Console\Publication\AnswerChannel;
 use Qualimetrix\Infrastructure\Console\Refusal\ConsoleExitCode;
 use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
-use Qualimetrix\Infrastructure\Console\Refusal\MachineReadableFormats;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -40,7 +38,7 @@ final readonly class RunTargetSession
 
     public function secondaryFailure(OutputInterface $output, Throwable $failure): void
     {
-        $this->refusalPresenter->secondaryFailure($output, $failure);
+        $this->refusalPresenter->secondaryFailure($output, $failure, $this->refusalPresenter->channels()->format);
     }
 
     public function targets(): RunTargets
@@ -162,9 +160,7 @@ final readonly class RunTargetSession
         }
 
         if ($this->cleanupDominates($primary, $cleanup)) {
-            if (MachineReadableFormats::carriesJson($format)) {
-                $this->refusalPresenter->channels()->reserveEnvelope(AnswerChannel::observe($output));
-            }
+            $this->refusalPresenter->reservePrimary($output, $format);
             $this->presentFailure($output, null, $primary);
 
             return $this->refusalPresenter->unhandled($output, $format, $cleanup);

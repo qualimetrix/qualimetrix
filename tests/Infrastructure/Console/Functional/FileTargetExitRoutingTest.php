@@ -346,6 +346,7 @@ final class FileTargetExitRoutingTest extends TestCase
         self::assertSame(5, $tester->getStatusCode(), $tester->getDisplay() . $tester->getErrorOutput());
         self::assertStringContainsString('Primary analysis failure', $tester->getDisplay());
         self::assertStringContainsString('Composer installation input', $tester->getErrorOutput());
+        self::assertStringContainsString('"' . $target . '"', $tester->getErrorOutput());
     }
 
     #[Test]

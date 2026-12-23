@@ -135,7 +135,7 @@ What follows from the decision: trade-offs, constraints, and implications.
 
 - [0095 — Inline Directives Are Authored Sites with Bounded Reach](0095-inline-directives-are-authored-sites-with-bounded-reach.md) — Inline owns physical admission, declaration reach, shared refusals and actual suppression attribution; Reporting consumes the measured site.
 
-- [0096 — File Target Claims](0096-file-target-claims.md) — neutral filesystem judgement, held writes, publication and explicit descriptor/race limits.
+- [0096 — File Target Claims](0096-file-target-claims.md) — neutral filesystem judgement, held writes, publication and explicit descriptor/race limits. [ADR 0166](0166-analysis-snapshots.md) adds protection during configuration reads and late input discovery.
 
 - [0097 — Duplication Copy Evidence](0097-duplication-copy-evidence.md) — connected token coverage, copy-owned values, File identity and explicit incomplete-run limits.
 - [0098 — Baseline Entry Comparability](0098-baseline-entry-comparability.md) — baseline ceilings compare only complete, compatible finding groups with explicit unmeasured outcomes.

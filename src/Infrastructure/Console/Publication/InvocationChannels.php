@@ -50,6 +50,7 @@ final class InvocationChannels
         // Shutdown may interrupt the source walk before either file was cleared.
         // An embedder's memory stream is independent of the host's redirected fd.
         if ($this->checking !== null) {
+            $this->protectFile($this->checking->stderr);
             if ($this->checking->answer?->isRegularFile() === true) {
                 $this->protectAnswer();
             }

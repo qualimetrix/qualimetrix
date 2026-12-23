@@ -61,9 +61,12 @@ final class RunTargetClaimLifecycle
     public function enablePublication(array $judged, bool $hasStandardOutputReport, RunInputs $inputs): void
     {
         $this->attachLogTarget($inputs);
-        $subjects = array_fill_keys(array_keys($judged), true);
+        $subjects = [];
+        foreach ($judged as $option => $target) {
+            $subjects[$option] = $target->spelling;
+        }
         if ($hasStandardOutputReport) {
-            $subjects['stdout'] = true;
+            $subjects['stdout'] = 'stdout';
         }
         $this->publication = new DocumentPublication(
             $subjects,

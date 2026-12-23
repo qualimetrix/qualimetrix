@@ -105,6 +105,15 @@ terminal bytes to 16 MiB and checks for 8 MiB of memory headroom. The
 directory listing itself still scales with the number of names. A failed
 maintenance pass preserves the published file and the analysis verdict.
 
+This amends [ADR 0096](0096-file-target-claims.md). A failed configuration
+load can leave no document from which to recover the files already read.
+The loader therefore reports physical identities before parsing, including
+imports and diagnostic dist reads. The Composer stage reports the manifest
+before later stages run. The same invocation protects live installation
+inputs discovered after claim. Check held descriptors at each write and
+the original replacement destination before commit; a descriptor number
+may already refer to another file. Bytes written before discovery remain.
+
 ## Self-analysis
 
 The history commands have a distinct lifecycle from the capture adapter.

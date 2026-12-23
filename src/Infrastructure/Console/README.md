@@ -501,6 +501,9 @@ held document checks its own handle before each chunk; an atomic replacement
 checks the original destination after the last yield. A recycled descriptor
 number cannot redirect these checks. A bound diagnostic writer and native
 fatal output on process stderr use their respective file identities.
+An interrupted lookup keeps a redirected process stderr closed to native
+fatal output even with an independent diagnostic stream. On a shared stream,
+secondary log or profile failures leave room for the primary JSON refusal.
 The baseline commands hand
 `BaselineRunInterface::measure()` a closure refusing their baseline file, which
 it calls with the same question before analysis. Core resolves target components and trusted links;

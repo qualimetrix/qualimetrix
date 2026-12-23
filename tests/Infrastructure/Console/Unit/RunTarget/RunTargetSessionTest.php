@@ -1020,7 +1020,11 @@ PHP;
     }
 
     #[Test]
-    public function itKeepsThePrimaryRefusalWhenTheLogBecomesAnInput(): void
+    #[\PHPUnit\Framework\Attributes\TestWith([false, 3])]
+    #[\PHPUnit\Framework\Attributes\TestWith([true, 3])]
+    #[\PHPUnit\Framework\Attributes\TestWith([false, 5])]
+    #[\PHPUnit\Framework\Attributes\TestWith([true, 5])]
+    public function itKeepsThePrimaryFailureWhenTheLogBecomesAnInput(bool $merged, int $expected): void
     {
         $path = tempnam(sys_get_temp_dir(), 'late-log-');
         self::assertIsString($path);
@@ -1032,17 +1036,28 @@ PHP;
             $presenter = new RefusalPresenter(new ErrorStream());
             $session = new RunTargetSession($targets, $presenter);
             $output = new SplitStreamConsoleOutput();
-            $exit = $session->run($output, 'json', static function () use ($targets, $factory, $output, $presenter, $path, $stat): never {
+            if ($merged) {
+                $output->setErrorOutput(new StreamOutput($output->getStream()));
+            }
+            $exit = $session->run($output, 'json', static function () use ($targets, $factory, $output, $presenter, $path, $stat, $expected): never {
+                $targets->reportOnStandardOutput();
                 $logger = $factory->create($output, $path, 'debug');
                 $targets->judge('--log-file', $path);
                 $targets->claim(static fn(): null => null);
                 $presenter->channels()->protectedFiles->observeInput($stat['dev'], $stat['ino']);
                 $logger->debug('blocked');
+                if ($expected === 5) {
+                    throw new LogicException('primary defect');
+                }
                 throw EnvironmentRefusal::aboutFile('source', 'read', 'primary refusal');
             });
-            self::assertSame(3, $exit);
-            self::assertStringContainsString('primary refusal', json_decode($output->standardOutputContent(), true, flags: \JSON_THROW_ON_ERROR)['error']);
-            self::assertStringContainsString('observed input', $output->errorOutputContent());
+            self::assertSame($expected, $exit);
+            $envelope = json_decode($output->standardOutputContent(), true, flags: \JSON_THROW_ON_ERROR);
+            self::assertSame($expected, $envelope['exit_code']);
+            self::assertStringContainsString($expected === 5 ? 'primary defect' : 'primary refusal', $envelope['error']);
+            if (!$merged) {
+                self::assertStringContainsString('observed input', $output->errorOutputContent());
+            }
             self::assertSame('', file_get_contents($path));
         } finally {
             unlink($path);
