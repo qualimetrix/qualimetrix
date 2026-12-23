@@ -452,7 +452,8 @@ Namespace. Нарушения уровня класса `health.cohesion` в т�
 метрика настроена отчитываться только на уровне проекта.
 
 Отказ происходит в каждой команде, разрешающей опции правил: `check`, `directives`,
-`snapshot:create`, `rules`, `baseline:generate`, `baseline:update`,
+`snapshot:create`, запросы и экспорт текущего состояния без ID,
+`rules`, `baseline:generate`, `baseline:update`,
 `baseline:cleanup`, `baseline:explain`. Какие находки может принять baseline — см. страницу
 [baseline](../usage/baseline.ru.md); для циклов классов — сузить, что считается
 ребром, опцией `ignore-relations` правила

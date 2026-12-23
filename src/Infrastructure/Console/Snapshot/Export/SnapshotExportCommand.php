@@ -75,12 +75,22 @@ final class SnapshotExportCommand extends Command
         if (!$selection->summary['complete']) {
             return $this->refusals->resourceExhausted($output, $request->format, ExportDocument::incomplete($selection, $request->limit));
         }
-        if ($request->dot !== null && $selection->summary['files'] === 0) {
-            $this->diagnostics->write($output, ExportDocument::coverage($selection));
+        if ($request->dot !== null) {
+            $this->dotDiagnostics($output, $selection);
         }
         $target->publish($output, ExportDocument::render($selection, $request, $this->projection, SnapshotSession::limits()->maxBytes));
 
         return self::SUCCESS;
+    }
+
+    private function dotDiagnostics(OutputInterface $output, SnapshotSelection $selection): void
+    {
+        if ($selection->summary['files'] === 0) {
+            $this->diagnostics->write($output, ExportDocument::coverage($selection));
+        }
+        if (isset($selection->summary['warning'])) {
+            $this->diagnostics->write($output, '<comment>Warning: ' . OutputFormatter::escape($selection->summary['warning']) . '</comment>');
+        }
     }
 
     private function select(InputInterface $input, OutputInterface $output, ExportTarget $target, SnapshotInputs $history, ExportInput $request): SnapshotSelection

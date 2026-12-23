@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Tests\Analysis\Evidence\Measurement\Integration\FileMeasurement;
+namespace Qualimetrix\Tests\Analysis\Run\Integration\Collection;
 
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
@@ -14,6 +14,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyVisitor;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory;
 use Qualimetrix\Analysis\Evidence\Measurement\FileMeasurement\CompositeCollector;
+use Qualimetrix\Analysis\Run\Collection\DeclarationTraversal;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\PathFactory;
 use Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory;
@@ -21,6 +22,7 @@ use Qualimetrix\Infrastructure\Ast\PhpFileParser;
 use SplFileInfo;
 
 #[CoversClass(CompositeCollector::class)]
+#[CoversClass(DeclarationTraversal::class)]
 final class TraversalPathAgreementTest extends TestCase
 {
     private string $root = '';
@@ -62,6 +64,15 @@ final class TraversalPathAgreementTest extends TestCase
             'declaration:class:App\Greeter@src/Dup.php',
             'declaration:class:App\Greeter@src/Dup.php#1',
         ], $checkPath, 'the check path must discriminate the two declarations');
+        $file = new SplFileInfo($this->root . '/src/Dup.php');
+        $path = PathFactory::published(AbsolutePath::fromString($file->getPathname()), $this->projectRoot());
+        $previous = self::movement()->traverse($file, (string) file_get_contents($file->getPathname()), $path);
+        self::assertSame($checkPath, self::canonicalSources($previous['dependencies']));
+    }
+
+    private static function movement(): DeclarationTraversal
+    {
+        return new DeclarationTraversal(new PhpFileParser(), new DependencyVisitor(DocumentedTypeSyntaxFactory::create()), new DeclarationRegistrarFactory());
     }
 
     #[Test]
@@ -118,6 +129,8 @@ final class TraversalPathAgreementTest extends TestCase
             $output = $mode->collect($file, (new PhpFileParser())->parseContent($file, $source), $path);
             self::assertEvidence($output->dependencies, $output->classLikeDeclarations);
         }
+        $previous = self::movement()->traverse($file, $source, $path);
+        self::assertEvidence($previous['dependencies'], $previous['declarations']);
     }
 
     /**

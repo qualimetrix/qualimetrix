@@ -114,6 +114,7 @@ final class SnapshotGraphExportTest extends TestCase
     #[Test]
     public function itExportsAQuietGraphWithNoProgressOption(): void
     {
+        file_put_contents($this->tempDir . '/composer.json', '{}');
         file_put_contents(
             $this->tempDir . '/Source.php',
             '<?php namespace App; final class Source { public function use(Model $model): void {} }',

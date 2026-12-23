@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Infrastructure\Console\GraphExport;
+namespace Qualimetrix\Infrastructure\Console\Snapshot\Export\Document;
 
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
@@ -18,11 +18,11 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 
 /**
- * Defines graph-export input and judges its projection selectors.
+ * Defines DOT input and judges its projection selectors.
  *
  * @qmx-threshold coupling.instability 0.857143 -- DOT selectors bind the console spellings to the graph projection vocabulary.
  */
-final readonly class GraphExportInput
+final readonly class DotInput
 {
     public function __construct(private readonly CliSelectorDecoder $selectorDecoder = new CliSelectorDecoder()) {}
 

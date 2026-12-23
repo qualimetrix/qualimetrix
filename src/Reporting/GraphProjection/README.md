@@ -7,7 +7,7 @@ The public `Contract\DependencyGraphProjectionInterface` takes a
 and `Contract\GraphExportFormat` (`dot`/`json`). The dispatcher, both exporters
 and their options remain internal.
 
-`snapshot:export --format=dot` uses `GraphExportInput` to build the request
+`snapshot:export --format=dot` uses `DotInput` to build the request
 and bind namespace filters against `SnapshotSelection::graph()`. Console
 prefixes a `//` status line to the unchanged DOT projection. The projection
 knows nothing about snapshot IDs, age, refresh or preview limits.

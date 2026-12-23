@@ -7,7 +7,6 @@ namespace Qualimetrix\Infrastructure\Console\Snapshot\Export\Document;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection;
 use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Core\SourceText\SourceBytes;
-use Qualimetrix\Infrastructure\Console\GraphExport\GraphExportInput;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotPresenter;
 use Qualimetrix\Reporting\Coverage\ReportCoverage;
 use Qualimetrix\Reporting\Formatter\Text\CoverageNarrator;
@@ -62,7 +61,7 @@ final class ExportDocument
         }
         if ($request->dot !== null) {
             $graph = $selection->graph();
-            GraphExportInput::assertGraphFiltersBind($projection, $graph, $request->dot);
+            DotInput::assertGraphFiltersBind($projection, $graph, $request->dot);
 
             return [self::dotHeader($selection, $regression ? 'clock regression' : $age . 's ago'), $projection->project($graph, $request->dot)];
         }

@@ -272,7 +272,8 @@ occurrence at the minimum distance, including duplicate sites and ties across
 parents. Sites always describe the original direction.
 
 The callback runs once per reached class after traversal. Its distinct labels
-select the groups containing that class; an empty list selects none. Without
+select the groups containing that class; an empty list puts the reached
+class in the last bucket, identified by a null name. Without
 a callback each class forms its own group. Groups and members sort by name
 bytes; sites sort by source, target, relative file, numeric line and kind.
 Each list has its own limit and `omitted` count.
@@ -292,7 +293,9 @@ appears once, even with repeated labels. Equal sites retain their multiplicity.
 components with separate omitted counts for components and members. With no
 callback, labels are class names and cycles apply the same `cycleEdges()`
 filter as `getCycleDependencies()` directly to ordinary facts, without building
-coupling indexes. Group cycles use ordinary crossings. For Core SCC,
+coupling indexes. Group cycles use ordinary crossings between established
+owners. Alternative owners cannot jointly establish a crossing; skipped
+uncertain endpoints set the uncertainty flag. For Core SCC,
 each group can reach a source role, then a target role, then a group.
 Separate roles keep unassigned classes from connecting unrelated edges.
 This represents overlapping memberships in space proportional to memberships

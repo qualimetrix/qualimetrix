@@ -178,6 +178,19 @@ final class SnapshotExportCommandTest extends TestCase
     }
 
     #[Test]
+    public function itPreservesRefreshWarningsOutsideTheDotDocument(): void
+    {
+        $tester = new CommandTester($this->command());
+        $status = $tester->execute([
+            '--format' => 'dot', '--workers' => '0', '--cache-dir' => $this->root . '/cache',
+        ], ['capture_stderr_separately' => true]);
+        self::assertSame(0, $status, $tester->getErrorOutput());
+        self::assertStringContainsString('digraph Dependencies', $tester->getDisplay());
+        self::assertStringNotContainsString('Warning:', $tester->getDisplay());
+        self::assertStringContainsString('lacks reusable evidence', $tester->getErrorOutput());
+    }
+
+    #[Test]
     public function itPreservesRawBytesAcrossChunksAndChecksTheBudgetBeforeDelivery(): void
     {
         $payload = static fn(): array => ['rows' => (static function (): iterable {

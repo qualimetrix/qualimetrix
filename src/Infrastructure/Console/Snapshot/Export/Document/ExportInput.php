@@ -6,7 +6,6 @@ namespace Qualimetrix\Infrastructure\Console\Snapshot\Export\Document;
 
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Core\ProductIdentity;
-use Qualimetrix\Infrastructure\Console\GraphExport\GraphExportInput;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandDefinition\AnalysisReportCommandDefinition;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Qualimetrix\Reporting\GraphProjection\Contract\GraphExportFormat;
@@ -43,7 +42,7 @@ final readonly class ExportInput
             ->addOption('limit', null, InputOption::VALUE_REQUIRED, 'Maximum entries per list in text previews', '50')
             ->addOption('output', 'o', InputOption::VALUE_REQUIRED, 'Output file (default: stdout)')
             ->setHelp("Direction, clusters and namespace filters apply only to DOT.\n\n" . ProductIdentity::pointerText());
-        GraphExportInput::addDotOptions($command);
+        DotInput::addDotOptions($command);
     }
 
     public static function read(InputInterface $input): self
@@ -87,7 +86,7 @@ final readonly class ExportInput
     private static function projection(InputInterface $input, string $format): ?GraphProjectionRequest
     {
         if ($format === 'dot') {
-            return (new GraphExportInput())->projectionRequest($input, GraphExportFormat::Dot, GraphExportInput::direction($input));
+            return (new DotInput())->projectionRequest($input, GraphExportFormat::Dot, DotInput::direction($input));
         }
         foreach (['direction', 'no-clusters', 'namespace', 'exclude-namespace'] as $name) {
             if (!\in_array($input->getOption($name), [false, null, []], true)) {

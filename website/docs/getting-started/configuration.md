@@ -449,7 +449,8 @@ affected, even when a computed metric is configured to report only at the projec
 level.
 
 The refusal happens in every command that resolves rule options: `check`,
-`directives`, `snapshot:create`, `rules` and `baseline:generate`,
+`directives`, `snapshot:create`, live snapshot queries and exports,
+`rules` and `baseline:generate`,
 `baseline:update`, `baseline:cleanup`, `baseline:explain`. To accept known findings of
 such a producer, see the [baseline](../usage/baseline.md) page for which findings a
 baseline can accept; for class cycles, narrow what counts as an edge with

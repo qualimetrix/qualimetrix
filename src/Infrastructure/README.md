@@ -49,7 +49,6 @@ Infrastructure/
 │   │   └── Movement/MovementDemand.php  # published Git event channels for declared views
 │   ├── Command/
 │   ├── Directives/
-│   ├── GraphExport/          # DOT input and selector binding
 │   ├── Hook/
 │   ├── Invocation/
 │   ├── Profile/
@@ -370,7 +369,7 @@ Factory with runtime configuration awareness.
 - `Console/Snapshot/SnapshotSession` selects one observation for graph, view
   and export commands. Live reads run full configuration preflight. Fixed
   reads and comparison validate stored evidence without a live analysis.
-  `GraphExportInput` supplies DOT options. JSON exports use Snapshot's public
+  `DotInput` supplies DOT options. JSON exports use Snapshot's public
   occurrence and assignment data.
 - Lazy rules are created with correct options
 

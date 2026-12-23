@@ -101,8 +101,6 @@ Console/
 │   └── DirectivesCommand.php
 ├── Exhaustion/
 │   └── OutOfMemoryHint.php
-├── GraphExport/
-│   └── GraphExportInput.php
 ├── Hook/
 │   ├── AbstractHookCommand.php
 │   ├── HookBackupTransaction.php
@@ -197,7 +195,7 @@ Console/
 │   └── RuntimeLoggerConfigurator.php
 ├── Snapshot/
 │   ├── Automatic/              # full check eligibility, input protection and optional publication
-│   ├── Export/                 # SnapshotExportCommand, ExportTarget and Document/{ExportInput,ExportDocument,ExportJson}
+│   ├── Export/                 # SnapshotExportCommand, ExportTarget and Document/{DotInput,ExportInput,ExportDocument,ExportJson}
 │   ├── Query/                  # QuestionCommand, QueryArguments, QueryAnswer, graph/view commands and diff
 │   ├── CaptureInvocation.php
 │   ├── ScopeBudget.php
@@ -246,7 +244,7 @@ fixtures without rule execution explicitly pass null and their findings as late.
 
 `Hook`, `RuleListing` and `Directives` keep their commands beside their
 existing publication and lifecycle operations. `Snapshot/Export` uses
-`GraphExport/GraphExportInput` for DOT options and selector binding only.
+`Snapshot/Export/Document/DotInput` for DOT options and selector binding only.
 
 Baseline's common invocation owns `BaselineRunInterface` and its returned
 `BaselineRunContext`, together with the shared scope guard. Its measurement
@@ -750,7 +748,7 @@ and an existing file retains its bytes.
   `{"%":"a%FF"}`, distinct from the valid literal string `"a%FF"`.
 - `dot` prefixes a `//` status line to Reporting's graph projection. The
   adapter passes `text` to live analysis preflight on a cloned input so DOT
-  remains a delivery format. `GraphExportInput` binds repeatable `--namespace`
+  remains a delivery format. `DotInput` binds repeatable `--namespace`
   and `--exclude-namespace` filters against the original graph and supplies
   `--direction` and `--no-clusters`. All four options require DOT. An unbound
   namespace selector exits 3 before filtering. Exclusion wins over inclusion.
