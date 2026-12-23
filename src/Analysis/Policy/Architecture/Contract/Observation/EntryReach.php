@@ -18,6 +18,17 @@ final class EntryReach
      */
     public static function roots(array $outcomes): array
     {
+        ksort($outcomes, \SORT_STRING);
+
+        return self::orderedRoots($outcomes);
+    }
+
+    /**
+     * @param array<string,string> $outcomes Ordered by declared logical name.
+     * @return array{roots:list<string>,possible:list<string>}
+     */
+    private static function orderedRoots(array $outcomes): array
+    {
         $roots = $possible = [];
         foreach ($outcomes as $name => $row) {
             if (str_contains($row, '1')) {
@@ -26,20 +37,21 @@ final class EntryReach
                 $possible[] = $name;
             }
         }
-        sort($roots, \SORT_STRING);
-        sort($possible, \SORT_STRING);
-
         return ['roots' => $roots, 'possible' => $possible];
     }
 
     /**
      * @param array<string, string> $outcomes Verified outcomes for exactly the declared logical FQNs.
      *
+     * @qmx-ignore code-smell.boolean-argument -- Collection completeness is an observed input to the absence proof.
+     *
      * @return array{roots: list<string>, possible: list<string>, uncertain: list<string>, unreached: list<string>, gap: bool}
      */
     public static function classify(DependencyFactsInterface $graph, array $outcomes, bool $complete, ReachWork $work): array
     {
-        $entries = self::roots($outcomes);
+        // One ordering pass covers roots and both disjoint result lists.
+        ksort($outcomes, \SORT_STRING);
+        $entries = self::orderedRoots($outcomes);
         if (!$complete || $entries['roots'] === []) {
             $work->charge();
 
@@ -59,9 +71,6 @@ final class EntryReach
                 $unreached[] = $name;
             }
         }
-        sort($uncertain, \SORT_STRING);
-        sort($unreached, \SORT_STRING);
-
         return $entries + ['uncertain' => $uncertain, 'unreached' => $unreached, 'gap' => $uncertain !== []];
     }
 }

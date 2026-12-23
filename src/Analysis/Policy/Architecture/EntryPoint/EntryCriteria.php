@@ -65,29 +65,14 @@ final class EntryCriteria
     {
         $row = '';
         foreach ($clauses as $clause) {
-            $row .= self::outcome($context, $clause);
+            $row .= match (LayerCriteriaMatcher::reachMembership($context, $clause)) {
+                CriterionOutcome::Matches => '1',
+                CriterionOutcome::DoesNotMatch => '0',
+                CriterionOutcome::Undecidable => '?',
+            };
         }
 
         return $row;
     }
 
-    private static function outcome(ClassContext $context, MembershipSpec $clause): string
-    {
-        $positive = LayerCriteriaMatcher::evaluateMembership($context, $clause)->outcome($clause->mode);
-        if ($positive === CriterionOutcome::DoesNotMatch) {
-            return '0';
-        }
-
-        // A proven exclusion settles even an unanswered positive criterion.
-        $exclude = $clause->exclude;
-        $negative = $exclude === null
-            ? CriterionOutcome::DoesNotMatch
-            : LayerCriteriaMatcher::excludeOutcome($context, $exclude, $exclude->patterns);
-
-        return match ($negative) {
-            CriterionOutcome::Matches => '0',
-            CriterionOutcome::Undecidable => '?',
-            CriterionOutcome::DoesNotMatch => $positive === CriterionOutcome::Matches ? '1' : '?',
-        };
-    }
 }

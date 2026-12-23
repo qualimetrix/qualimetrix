@@ -185,6 +185,22 @@ final class LayerCriteriaMatcher
         return self::evaluateExclusion($context, $exclude, $patterns)->outcome($exclude->mode);
     }
 
+    /** A proven exclusion settles even an unanswered positive criterion for reach. */
+    public static function reachMembership(ClassContext $context, MembershipSpec $clause): CriterionOutcome
+    {
+        $positive = self::evaluateMembership($context, $clause)->outcome($clause->mode);
+        $exclude = $clause->exclude;
+        if ($positive === CriterionOutcome::DoesNotMatch || $exclude === null) {
+            return $positive;
+        }
+
+        return match (self::excludeOutcome($context, $exclude, $exclude->patterns)) {
+            CriterionOutcome::Matches => CriterionOutcome::DoesNotMatch,
+            CriterionOutcome::Undecidable => CriterionOutcome::Undecidable,
+            CriterionOutcome::DoesNotMatch => $positive,
+        };
+    }
+
     /** @param list<string> $patterns */
     public static function evaluateExclusion(ClassContext $context, ExcludeSpec $exclude, array $patterns): CriteriaEvaluation
     {

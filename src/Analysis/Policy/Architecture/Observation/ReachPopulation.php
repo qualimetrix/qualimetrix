@@ -14,6 +14,7 @@ use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitectureChannels;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 
+/** @qmx-threshold coupling.instability 0.818182 -- Two producers share the exact graph, collection and certainty gates required by Finding. */
 final readonly class ReachPopulation
 {
     public const string LIMITS = 'Static dependencies only; DI, reflection, events, string references and out-of-scope tests may be missed.';
@@ -65,6 +66,7 @@ final readonly class ReachPopulation
         ]);
     }
 
+    /** @qmx-ignore code-smell.boolean-argument -- Certainty is a measured gate input recorded for each physical population member. */
     public function admit(PopulationIdentity $identity, bool $certain): bool
     {
         return $this->context->admit($this->producer, $this->channel, SymbolLevel::Class_, $identity, $this->declaration, [

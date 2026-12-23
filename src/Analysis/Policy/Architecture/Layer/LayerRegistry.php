@@ -321,9 +321,8 @@ final class LayerRegistry
         if (isset($this->matchCache[$key]['possibleOwners'])) {
             return $this->matchCache[$key]['possibleOwners'];
         }
-        $row = $this->walk($class);
-        $first = $row['established'] === [] ? null : $row['established'][0]->layerName;
-        if ($row['undecided'] === [] && !isset($this->provisionalLayers[$first ?? ''])) {
+        $first = $this->resolveLayer($class);
+        if ($this->undecidedLayers($class) === [] && !isset($this->provisionalLayers[$first ?? ''])) {
             return [$first];
         }
 
@@ -332,12 +331,12 @@ final class LayerRegistry
         $context = $this->contextFactory->build($class);
         $owners = [];
         foreach ($this->layers as $layer) {
-            $result = $layer->possibleMembership($context);
-            if (!$result->matched && !$result->undecided) {
+            $result = LayerCriteriaMatcher::reachMembership($context, $layer->membership);
+            if ($result === CriterionOutcome::DoesNotMatch) {
                 continue;
             }
             $owners[] = $layer->name();
-            if (!$result->undecided && !isset($this->provisionalLayers[$layer->name()])) {
+            if ($result === CriterionOutcome::Matches && !isset($this->provisionalLayers[$layer->name()])) {
                 return $this->matchCache[$key]['possibleOwners'] = $owners;
             }
         }

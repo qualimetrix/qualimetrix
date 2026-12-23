@@ -13,7 +13,11 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\UnmatchedTypeJudgement;
 
-/** Ordered partitions of the same declaration universe. */
+/**
+ * Ordered partitions of the same declaration universe.
+ *
+ * @qmx-threshold coupling.cbo 22 -- Reach and layer readers use one prepared generation for the same class universe and observation schedule.
+ */
 final class ViewSet
 {
     public const int DEFAULT_MAX_EXPANDED_LAYERS = 500;

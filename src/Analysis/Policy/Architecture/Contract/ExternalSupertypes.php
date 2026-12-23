@@ -10,7 +10,7 @@ use Qualimetrix\Core\Symbol\ClassType;
 /**
  * Facts read from one class-like declaration in the analysed Composer install.
  *
- * @qmx-threshold coupling.class-rank 6.179153 -- Closed replay and live ancestry share one answer type, including failed lookups.
+ * @qmx-threshold coupling.class-rank 6.201987 -- Closed replay and live ancestry share one answer type, including failed lookups.
  */
 final readonly class ExternalSupertypes
 {

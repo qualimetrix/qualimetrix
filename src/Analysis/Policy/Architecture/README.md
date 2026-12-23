@@ -316,6 +316,10 @@ in the default partition or each named view. `LayerPolicy` preserves its
 ordered `ReachBan` selectors through expansion. Project `entry_points` reuse
 the layer membership grammar and travel with both reach budgets on `ViewSet`.
 The prepared set retains its `ClassSet` even without layers.
+Keep `ReachValidator` beside the other section validators while it only
+coordinates existing selector and membership grammars. A separate reach
+configuration directory would add a boundary for one validator. Revisit
+when a second parser or normalization stage belongs exclusively to reach.
 
 `LayerRegistry::possibleOwners()` treats provisional instances as optional
 until the first certain owner. A trailing null includes the possibility of

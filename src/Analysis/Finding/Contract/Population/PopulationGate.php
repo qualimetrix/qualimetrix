@@ -9,7 +9,7 @@ use Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel;
 use Qualimetrix\Core\Symbol\SymbolLevel;
 
 /**
- * @qmx-threshold coupling.cbo 26 -- Population admission carries the exact predicate vocabulary and its evaluated inputs; separating that vocabulary would duplicate the same judgement contract.
+ * @qmx-threshold coupling.cbo 27 -- Population admission carries the exact predicate vocabulary and its evaluated inputs; separating that vocabulary would duplicate the same judgement contract.
  */
 final readonly class PopulationGate
 {

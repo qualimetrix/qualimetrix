@@ -10,7 +10,11 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInt
 use Qualimetrix\Core\Symbol\SymbolPath;
 use UnexpectedValueException;
 
-/** Restartable, exact-spelling reads. All projections contain only arrays and scalar values or null. */
+/**
+ * Restartable, exact-spelling reads. All projections contain only arrays and scalar values or null.
+ *
+ * @qmx-threshold coupling.cbo 21 -- Replay, export, diff and graph questions read the same verified assignment evidence.
+ */
 abstract readonly class AssignmentEvidence
 {
     /**
