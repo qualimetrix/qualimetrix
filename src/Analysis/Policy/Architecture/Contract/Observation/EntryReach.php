@@ -25,6 +25,7 @@ final class EntryReach
 
     /**
      * @param array<string,string> $outcomes Ordered by declared logical name.
+     *
      * @return array{roots:list<string>,possible:list<string>}
      */
     private static function orderedRoots(array $outcomes): array
