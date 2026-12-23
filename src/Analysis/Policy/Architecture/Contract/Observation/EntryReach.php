@@ -1,0 +1,67 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Analysis\Policy\Architecture\Contract\Observation;
+
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachIndex;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachWork;
+
+/** Static entry reach shared by analysis and verified graph questions. */
+final class EntryReach
+{
+    /**
+     * @param array<string, string> $outcomes One byte per clause (1, 0, ?) for each declared logical FQN.
+     *
+     * @return array{roots: list<string>, possible: list<string>}
+     */
+    public static function roots(array $outcomes): array
+    {
+        $roots = $possible = [];
+        foreach ($outcomes as $name => $row) {
+            if (str_contains($row, '1')) {
+                $roots[] = $name;
+            } elseif (str_contains($row, '?')) {
+                $possible[] = $name;
+            }
+        }
+        sort($roots, \SORT_STRING);
+        sort($possible, \SORT_STRING);
+
+        return ['roots' => $roots, 'possible' => $possible];
+    }
+
+    /**
+     * @param array<string, string> $outcomes Verified outcomes for exactly the declared logical FQNs.
+     *
+     * @return array{roots: list<string>, possible: list<string>, uncertain: list<string>, unreached: list<string>, gap: bool}
+     */
+    public static function classify(DependencyFactsInterface $graph, array $outcomes, bool $complete, ReachWork $work): array
+    {
+        $entries = self::roots($outcomes);
+        if (!$complete || $entries['roots'] === []) {
+            $work->charge();
+
+            return $entries + ['uncertain' => [], 'unreached' => [], 'gap' => true];
+        }
+
+        $index = new ReachIndex($graph, $work);
+        $proven = $index->multiSourceReach($entries['roots']);
+        $second = $index->multiSourceReach($entries['possible'], static fn(string $name): bool => !$proven->reaches($name));
+
+        $uncertain = $unreached = [];
+        foreach ($outcomes as $name => $_) {
+            if ($second->reaches($name)) {
+                $work->charge();
+                $uncertain[] = $name;
+            } elseif (!$proven->reaches($name)) {
+                $unreached[] = $name;
+            }
+        }
+        sort($uncertain, \SORT_STRING);
+        sort($unreached, \SORT_STRING);
+
+        return $entries + ['uncertain' => $uncertain, 'unreached' => $unreached, 'gap' => $uncertain !== []];
+    }
+}
