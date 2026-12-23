@@ -109,12 +109,11 @@ final class RunInputs
         }
         $this->channels->checking($channels);
         try {
-            $read = $this->inspect($channels, fn(?FileIdentity $id): ?string => $this->readAs($id, $document));
             $resolved = $this->resolved;
-            if ($resolved !== null) {
-                $source = $this->inspect($channels, $resolved);
-                $read ??= $source;
-            }
+            $read = $this->inspect($channels, fn(?FileIdentity $id): ?string => $this->readAs(
+                $id,
+                static fn(?FileIdentity $identity): ?string => $document($identity) ?? $resolved?->__invoke($identity),
+            ));
         } catch (Throwable $failure) {
             // Never retry a failed lookup while presenting its refusal.
             $this->channels->freeze();
@@ -158,16 +157,13 @@ final class RunInputs
     /** @param Closure(?FileIdentity): ?string $lookup */
     private function readAs(?FileIdentity $identity, Closure $lookup): ?string
     {
-        if ($this->channels->protectedFiles->isObservedInput($identity)) {
-            return 'Composer installation input';
-        }
         foreach ($this->inputs as $subject => $input) {
             if (TargetCollisions::overlaps($identity, $input->physical())) {
                 return $subject;
             }
         }
 
-        return $lookup($identity);
+        return $lookup($identity) ?? ($this->channels->protectedFiles->isObservedInput($identity) ? 'Composer installation input' : null);
     }
 
     /**

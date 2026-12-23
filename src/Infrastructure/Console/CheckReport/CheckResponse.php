@@ -66,10 +66,16 @@ final class CheckResponse
             $this->session->targets()->settle();
             $report = $this->renderer->render($result, $this->input, $this->output, $scope, $projection, $options, $configuration, $format, $exitPolicy, $diagnostics, $this->namespace);
             $this->finishProfile($result->measured->isComplete() ? 'complete' : 'incomplete');
+            $this->session->targets()->settle();
             $this->publication->publishReport($report, $this->input, $this->output, $this->session->targets());
             return $report->exitCode;
         } catch (Throwable $failure) {
-            $this->finishProfile(self::profileOutcome($failure));
+            try {
+                $this->finishProfile(self::profileOutcome($failure));
+            } catch (Throwable $secondary) {
+                $this->session->secondaryFailure($this->output, $secondary);
+            }
+            // Session cleanup settles the log alongside the primary failure.
             throw $failure;
         }
     }
@@ -81,7 +87,6 @@ final class CheckResponse
         }
         $this->profileFinished = true;
         $this->profile->outcome($this->input, $this->output, $this->session->targets(), $outcome);
-        $this->session->targets()->settle();
     }
 
     private static function profileOutcome(Throwable $failure): string

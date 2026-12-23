@@ -37,6 +37,11 @@ final readonly class RunTargetSession
         $this->refusalPresenter->channels()->allowTextDiagnostics();
     }
 
+    public function secondaryFailure(OutputInterface $output, Throwable $failure): void
+    {
+        $this->refusalPresenter->secondaryFailure($output, $failure);
+    }
+
     public function targets(): RunTargets
     {
         return $this->runTargets;

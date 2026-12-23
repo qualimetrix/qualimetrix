@@ -318,6 +318,37 @@ final class FileTargetExitRoutingTest extends TestCase
     }
 
     #[Test]
+    public function itPreservesTheAnalysisFailureWhenTheProfileIsALateInput(): void
+    {
+        $target = $this->directory . '/installed.json';
+        file_put_contents($target, '[]');
+        $stat = stat($target);
+        self::assertIsArray($stat);
+        $original = (new ContainerFactory())->create()->get(CheckCommand::class);
+        self::assertInstanceOf(CheckCommand::class, $original);
+        $stream = (new ReflectionProperty(CheckCommand::class, 'errorStream'))->getValue($original);
+        self::assertInstanceOf(ErrorStream::class, $stream);
+        $analyzer = self::createStub(AnalysisPipelineInterface::class);
+        $analyzer->method('analyze')->willReturnCallback(static function () use ($stream, $stat): never {
+            $stream->channels()->protectedFiles->observeInput($stat['dev'], $stat['ino']);
+            throw new RuntimeException('Primary analysis failure');
+        });
+        $command = \Qualimetrix\Tests\Infrastructure\Console\Support\CheckCommandFixture::replace($original, ['analyzer' => $analyzer]);
+        $tester = new CommandTester($command);
+        $tester->execute([
+            'paths' => ['Source.php'],
+            '--format' => 'json',
+            '--profile' => $target,
+            '--workers' => '0',
+            '--no-cache' => true,
+        ], ['capture_stderr_separately' => true]);
+        self::assertSame('[]', file_get_contents($target));
+        self::assertSame(5, $tester->getStatusCode(), $tester->getDisplay() . $tester->getErrorOutput());
+        self::assertStringContainsString('Primary analysis failure', $tester->getDisplay());
+        self::assertStringContainsString('Composer installation input', $tester->getErrorOutput());
+    }
+
+    #[Test]
     public function itClassifiesEnvironmentFailureBeforeCheckReport(): void
     {
         $target = $this->directory . '/profile.json';
