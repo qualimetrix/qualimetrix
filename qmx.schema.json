@@ -513,6 +513,14 @@
                     },
                     "additionalProperties": false
                 },
+                "architecture.forbidden-reach": {
+                    "description": "Reports indirect static dependencies forbidden by a named reach policy.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/5c92450cf490"
+                        }
+                    ]
+                },
                 "architecture.group-cycle": {
                     "description": "Reports allowed dependencies that form cycles between layers in an acyclic view.",
                     "allOf": [
@@ -760,6 +768,14 @@
                         "^<<$": true
                     },
                     "additionalProperties": false
+                },
+                "architecture.unreached-declaration": {
+                    "description": "Lists declarations statically unreached from configured entry points in the analysed scope.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/5c92450cf490"
+                        }
+                    ]
                 },
                 "baseline.unused-entry": {
                     "description": "Reports baseline entries that no longer bind a measured finding or cannot be applied.",

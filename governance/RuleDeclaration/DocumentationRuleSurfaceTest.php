@@ -50,8 +50,6 @@ final class DocumentationRuleSurfaceTest extends TestCase
             'architecture.layer-violation',
             'architecture.internal-access',
             'architecture.group-cycle',
-            'architecture.forbidden-reach',
-            'architecture.unreached-declaration',
         ];
 
         $missing = [];
