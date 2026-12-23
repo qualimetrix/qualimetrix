@@ -52,7 +52,8 @@ Cache/
 │   │   │   ├── ProjectDirectory.php
 │   │   │   ├── Publication.php
 │   │   │   ├── PublicationClaim.php
-│   │   │   └── Registration.php
+│   │   │   ├── Registration.php
+│   │   │   └── ReservationProgress.php
 │   │   ├── Maintenance/
 │   │   │   ├── PublicationProgress.php
 │   │   │   ├── PublicationWork.php
@@ -213,6 +214,13 @@ permission to mutate them or determine the outcome of an interrupted
 publication. `Bounds/LedgerFields` validates scalar fields across inventory
 and maintenance. `Bounds/LedgerLimits` caps the representation independently of
 admission quotas. See [ADR 0172](../../../docs/adr/0172-ledger-inventory.md).
+
+`Inventory/ReservationProgress` derives registration, directory binding,
+stage binding and confirmed abort images. A normal registration step
+requires every other reservation to be bound. `LedgerHeader` advances
+revision, transaction and order counters without reusing retired numbers.
+These operations require external physical proof. See
+[ADR 0176](../../../docs/adr/0176-reservation-progress.md).
 
 `Maintenance/PublicationProgress` computes immutable successors. `prepare()`
 attaches the ordered decision to the candidate before publication.

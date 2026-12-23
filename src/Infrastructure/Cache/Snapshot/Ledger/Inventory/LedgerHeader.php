@@ -20,4 +20,29 @@ final readonly class LedgerHeader
         $this->orders = LedgerFields::number($orders, 0, $this->transactions);
         $this->revision = LedgerFields::number($revision, $this->transactions + $this->orders);
     }
+
+    public function nextTransaction(): self
+    {
+        $transaction = self::increment($this->transactions, LedgerFields::MAX_TRANSACTION);
+
+        return new self($this->generation, self::increment($this->revision), $transaction, $this->orders);
+    }
+
+    public function nextOrder(): self
+    {
+        $order = self::increment($this->orders, $this->transactions);
+
+        return new self($this->generation, self::increment($this->revision), $this->transactions, $order);
+    }
+
+    public function advance(): self
+    {
+        return new self($this->generation, self::increment($this->revision), $this->transactions, $this->orders);
+    }
+
+    private static function increment(int $current, int $limit = \PHP_INT_MAX): int
+    {
+        // Check before addition so an exhausted revision cannot become a float.
+        return LedgerFields::number($current, 0, $limit - 1) + 1;
+    }
 }

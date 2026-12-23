@@ -1420,6 +1420,7 @@ src/Infrastructure/Cache/Snapshot/Ledger/Inventory/ProjectDirectory.php	Qualimet
 src/Infrastructure/Cache/Snapshot/Ledger/Inventory/Publication.php	Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\Publication	class	Infrastructure.Cache	internal	[]
 src/Infrastructure/Cache/Snapshot/Ledger/Inventory/PublicationClaim.php	Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\PublicationClaim	class	Infrastructure.Cache	internal	[]
 src/Infrastructure/Cache/Snapshot/Ledger/Inventory/Registration.php	Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\Registration	class	Infrastructure.Cache	internal	[]
+src/Infrastructure/Cache/Snapshot/Ledger/Inventory/ReservationProgress.php	Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\ReservationProgress	class	Infrastructure.Cache	internal	[]
 src/Infrastructure/Cache/Snapshot/Ledger/LedgerCodec.php	Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\LedgerCodec	class	Infrastructure.Cache	internal	[]
 src/Infrastructure/Cache/Snapshot/Ledger/LedgerReader.php	Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\LedgerReader	class	Infrastructure.Cache	internal	[]
 src/Infrastructure/Cache/Snapshot/Ledger/Maintenance/PublicationProgress.php	Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Maintenance\PublicationProgress	class	Infrastructure.Cache	internal	[]

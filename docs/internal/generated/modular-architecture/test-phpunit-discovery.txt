@@ -14124,6 +14124,21 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itReservesExactlyEnoughRevisionsBeforeLink#2
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itReservesExactlyEnoughRevisionsBeforeLink#3
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRetainsEvidenceUntilEachCompleteOrderedPhaseIsConfirmed
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ReservationProgressTest::itBoundsTheChargeAndNeverAllocatesTheBootstrapLeaf
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ReservationProgressTest::itBudgetsEachBindingAllAbortsAndOneFullPublication#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ReservationProgressTest::itBudgetsEachBindingAllAbortsAndOneFullPublication#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ReservationProgressTest::itBudgetsEachBindingAllAbortsAndOneFullPublication#2
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ReservationProgressTest::itBudgetsEachBindingAllAbortsAndOneFullPublication#3
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ReservationProgressTest::itCannotAllocateAnOrderAheadOfTheTransactionFloor
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ReservationProgressTest::itDiscardsOnlyTheExactUnappliedDecisionAndBlocksProgressDuringWork#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ReservationProgressTest::itDiscardsOnlyTheExactUnappliedDecisionAndBlocksProgressDuringWork#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ReservationProgressTest::itKeepsByteDistinctProjectsPinsChargesAndEmptyDirectories
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ReservationProgressTest::itPublishesFromZeroAndCanRetireAtEachEarlierCut
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ReservationProgressTest::itRequiresSpaceForExactlyTheNewRowsAndOneFutureRecord
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ReservationProgressTest::itRequiresTheExactPendingTransactionAndAnUnusedNonzeroInode
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ReservationProgressTest::itRestrictsNormalProgressButAllowsPreparationAndCleanupWithAnUnboundPeer#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ReservationProgressTest::itRestrictsNormalProgressButAllowsPreparationAndCleanupWithAnUnboundPeer#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ReservationProgressTest::itSpendsOnlyOneRemainingRevisionOnCleanup
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootDirectoryTest::itBoundsBothPassesAndRetriesOnlyUnrelatedParentChanges
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootDirectoryTest::itCannotPlaceTheCacheInsideTheProjectThroughACaseAlias
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootDirectoryTest::itChecksPermissionsAndCancellationBeforeElection

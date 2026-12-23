@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Maintenance;
 
-use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Bounds\LedgerFields;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\InvalidLedger;
-use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\LedgerHeader;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\LedgerInventory;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\ProjectDirectory;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\Publication;
@@ -17,7 +15,7 @@ final class PublicationProgress
 {
     public static function prepare(LedgerInventory $inventory, int $transaction, Publication $candidate, PublicationWork $work): LedgerInventory
     {
-        if ($inventory->work !== null || $work->phase !== 'before' || $inventory->header->orders >= LedgerFields::MAX_TRANSACTION) {
+        if ($inventory->work !== null || $work->phase !== 'before') {
             throw new InvalidLedger();
         }
         $pending = $inventory->reservations;
@@ -26,7 +24,7 @@ final class PublicationProgress
                 $pending[$index] = new Registration($reservation->claim, $transaction, $reservation->maximum, $reservation->inode, $candidate);
 
                 return new LedgerInventory(
-                    self::advance($inventory->header, $inventory->header->orders + 1),
+                    $inventory->header->nextOrder(),
                     $inventory->projects,
                     $inventory->records,
                     $pending,
@@ -49,7 +47,7 @@ final class PublicationProgress
                     : new PublicationWork('files', $work->publisher, $work->order, $work->files, $work->directories);
 
                 return new LedgerInventory(
-                    self::advance($inventory->header),
+                    $inventory->header->advance(),
                     $inventory->projects,
                     [...$inventory->records, $reservation->intent],
                     array_values($pending),
@@ -68,7 +66,7 @@ final class PublicationProgress
         $records = array_filter($inventory->records, static fn(Publication $record): bool => !isset($removed[$record->order]));
         $next = $work->directories === [] ? null : new PublicationWork('directories', $work->publisher, $work->order, [], $work->directories);
 
-        return new LedgerInventory(self::advance($inventory->header), $inventory->projects, array_values($records), $inventory->reservations, $next);
+        return new LedgerInventory($inventory->header->advance(), $inventory->projects, array_values($records), $inventory->reservations, $next);
     }
 
     public static function confirmDirectories(LedgerInventory $inventory): LedgerInventory
@@ -77,7 +75,7 @@ final class PublicationProgress
         $removed = array_fill_keys($work->directories, true);
         $projects = array_filter($inventory->projects, static fn(ProjectDirectory $project): bool => !isset($removed[$project->key]));
 
-        return new LedgerInventory(self::advance($inventory->header), array_values($projects), $inventory->records, $inventory->reservations);
+        return new LedgerInventory($inventory->header->advance(), array_values($projects), $inventory->records, $inventory->reservations);
     }
 
     private static function requirePhase(LedgerInventory $inventory, string $phase): PublicationWork
@@ -87,14 +85,5 @@ final class PublicationProgress
         }
 
         return $inventory->work;
-    }
-
-    private static function advance(LedgerHeader $header, ?int $order = null): LedgerHeader
-    {
-        if ($header->revision === \PHP_INT_MAX) {
-            throw new InvalidLedger();
-        }
-
-        return new LedgerHeader($header->generation, $header->revision + 1, $header->transactions, $order ?? $header->orders);
     }
 }

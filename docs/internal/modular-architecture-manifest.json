@@ -32953,6 +32953,13 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Ledger\\Inventory\\ReservationProgress": {
+      "path": "src/Infrastructure/Cache/Snapshot/Ledger/Inventory/ReservationProgress.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Ledger\\InventoryRows": {
       "path": "src/Infrastructure/Cache/Snapshot/Ledger/InventoryRows.php",
       "kind": "class",
