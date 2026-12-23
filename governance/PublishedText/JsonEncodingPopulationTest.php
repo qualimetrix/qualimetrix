@@ -41,6 +41,8 @@ final class JsonEncodingPopulationTest extends TestCase
         \Qualimetrix\Analysis\Policy\Baseline\DocumentWriting\BaselineDocumentLayout::class => 'Source identity keys are already escaped; raw scope is validated before publication.',
         \Qualimetrix\Analysis\Policy\Baseline\ChannelRename\BaselineEntryPayload::class => 'Input was already accepted by json_decode.',
         \Qualimetrix\Analysis\Policy\Baseline\Contract\Entry\InertBaselineEntry::class => 'Input was already accepted by json_decode.',
+        \Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\LedgerCodec::class => 'Ledger rows contain validated ASCII keys, pin labels and fixed vocabulary alongside integers and nulls. Source bytes are represented by digests.',
+        \Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\LedgerReader::class => 'Canonical comparison re-encodes only native JSON decoder output. Invalid UTF-8 and encoding failures reject the ledger.',
         \Qualimetrix\Infrastructure\Console\Baseline\ChannelRename\ChannelRenameReporter::class => 'Renamed channels come from parsed baseline documents.',
         \Qualimetrix\Infrastructure\Logging\LoggerHelperTrait::class => 'Invalid strings are escaped after the native UTF-8 refusal.',
         \Qualimetrix\Infrastructure\Parallel\Bootstrap\WorkerFatalNotes::class => 'Worker diagnostics and fatal notes carry untrusted PHP messages and source paths; JSON_INVALID_UTF8_SUBSTITUTE repairs those bytes before the nonce-framed base64 transport.',
