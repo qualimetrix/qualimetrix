@@ -1,6 +1,6 @@
 # CLI Options
 
-Qualimetrix provides the `check` command for code analysis and several utility commands for baseline management, git hooks, and snapshot queries and dependency graph visualization.
+Use `check` to analyse code. Other commands manage baselines and Git hooks, query snapshots and visualise the dependency graph.
 
 ## check command
 
@@ -1224,7 +1224,8 @@ On error, `--format=json` prints `{"error": "...", "exit_code": N, "position": .
 All commands below accept `--cache-dir=DIR`, `--format=text|json` (default
 `text`) and `--limit=N` (positive, default 50 per list, including nested
 lists). Previews mark omissions. See [Snapshots and queries](snapshots.md)
-for freshness, offline reads, retention and examples.
+for freshness, offline reads, retention and examples. Among snapshot commands,
+only `snapshot:export` accepts `-f` for `--format`.
 
 | Command                                           | Result                                                                        |
 | ------------------------------------------------- | ----------------------------------------------------------------------------- |

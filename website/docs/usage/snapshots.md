@@ -50,7 +50,9 @@ positional paths, a Git report or a baseline. Use `--no-snapshot` to opt
 out. Hooks and narrower runs leave history alone. Each check judges the code
 independently of history. A snapshot write error leaves the verdict intact.
 
-Automatic publication keeps the latest five automatic snapshots per scope. Successful
+Refreshes triggered by live queries, `snapshot:show` or `snapshot:export`
+count toward the same limit as automatic `check` snapshots. Each automatic
+publication keeps the latest five automatic snapshots per scope. Successful
 publication also removes unpinned snapshots older than 30 days in this
 project. `check --clear-cache` clears unpinned history across projects in
 the selected snapshot cache.
@@ -194,3 +196,32 @@ projects' snapshots. During capture and live verification QMX also protects
 existing Composer inputs as it discovers them. This cannot undo earlier
 log writes or shell redirection with `>`. Missing files have no identity to
 protect. Avoid using dependency files or their aliases as output targets.
+
+## PHP snapshot access { #php-snapshot-access }
+
+For live analysis from PHP, run `snapshot:export --path=src --format=json`.
+To keep an ID, run `snapshot:create src/ --format=json` and read `id`.
+For an in-process read, inject `Analysis\Snapshot\Contract\Storage\CurrentSnapshot`
+into your service. All namespaces here are relative to `Qualimetrix`.
+QMX registers `CurrentSnapshot` privately. Register your consumer on the builder
+returned by `Infrastructure\DependencyInjection\ContainerFactory::configure()`
+before compiling the container.
+
+Call `CurrentSnapshot::fixed($files, $id, $build, $limits)` on that instance:
+
+- From the original project root, obtain `$files` with
+  `Infrastructure\Cache\Contract\SnapshotLocation::open($directory, $protect)`.
+  Pass the original `--cache-dir` or `null` for the default. Supply a
+  `Closure(Core\FileTarget\FileIdentity): void` that registers each snapshot file as protected
+  against writes.
+- Use the full `$id`. For `$build` and `$limits`, use
+  `Infrastructure\Console\Snapshot\SnapshotSession::build()` and
+  `SnapshotSession::limits()` from the same QMX installation that created the
+  snapshot. A different build fingerprint prevents reading.
+
+The returned `SnapshotSelection` exposes `summary` and `graph()`. Read
+`complete`, `failures` and `coverage` from `export()`. For live reuse,
+`CurrentSnapshot::select()` also requires the run configuration, capture
+scope, freshness mode and a separate `Closure(int, int): void` to register
+each Composer input's device and inode. It returns a selection or a string
+explaining why a refresh is needed.

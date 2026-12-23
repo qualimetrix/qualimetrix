@@ -10,8 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Breaking
 
 - Move `check` and `snapshot:export` output paths outside snapshot storage. Live capture also refuses writes to identified Composer inputs. Use independent report, profile and log files.
-- PHP integrations: snapshot capture replaces the separate `DependencyGraphAnalyzerInterface` and `DependencyGraphAnalysisResult` so graph and coverage come from one observation. Load a saved ID with `CurrentSnapshot::fixed()`, call `graph()` on the returned `SnapshotSelection` and read `complete`, `failures` and `coverage` from `export()`.
-- PHP integrations: use `snapshot:views:assignment` in place of `LayerAssignmentInspectorInterface::inspect()` and its result DTOs. `hasDeclaredLayers()` remains. Implementations of `InstallObservationInterface::open()` and `matches()` now accept a final optional input-identity callback; `LoggerFactoryInterface::attachFileTarget()` accepts an optional predicate to check before each append.
+- PHP integrations: snapshot capture replaces `DependencyGraphAnalyzerInterface::analyze()` and `DependencyGraphAnalysisResult` so graph and coverage come from one observation. For live analysis use `snapshot:export --path=src --format=json`. For saved IDs see [PHP snapshot access](https://qualimetrix.dev/usage/snapshots/#php-snapshot-access) for `CurrentSnapshot::fixed()` and its required arguments.
+- Replace `LayerAssignmentInspectorInterface::inspect()` and its result DTOs with `snapshot:views:assignment --format=json`. `hasDeclaredLayers()` remains. The public `Policy\Architecture\Contract\ShadowExemption` enum is gone. Read `assignments.items[].shadowed.items[].exemption`: `narrower-declared-first`, `receives-what-it-leaves`, `non-pattern-precedence` or `null` for no exemption.
+- Implementations of `InstallObservationInterface::open()` and `matches()` now accept a final optional input-identity callback; `LoggerFactoryInterface::attachFileTarget()` accepts an optional predicate to check before each append.
 
 - Replace `graph:export src/` with `snapshot:export --path=src --format=dot` or `--format=json`. Live export now validates the full analysis configuration, including computed expressions and rule selectors. For offline use, run `snapshot:create src/` first and replace `--path=src` with its ID. Text is the default preview. To preserve repeated references, JSON now carries `scope`, `complete`, `failures`, `nodes[]` with status and `edges[]` with `shape` and `sites[]` instead of aggregated adjacency.
 - Move `graph:export` options `--exclude`, `--include-generated`, `--include-autoload-dev` and `--memory-limit` to `snapshot:create`, then export its ID. The creation memory limit applies only to the capture process.
@@ -76,7 +77,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Large JSON reports use less memory by expanding violations one at a time during encoding.
 
 - `check` and `snapshot:export` protect known inputs from redirected diagnostics, including when memory runs out during source discovery.
-- `directives`, `snapshot:views:assignment` and `baseline:rename-channels` refuse JSON output redirected to a known input. Option errors also protect reports addressed by descriptor.
+- `directives`, live `snapshot:views:assignment` and `baseline:rename-channels` refuse JSON output redirected to a known input. Snapshot reads by ID, `snapshot:diff`, `snapshot:list` and `snapshot:prune` skip project discovery; redirect stdout away from project files. Option errors also protect reports addressed by descriptor.
 - CLI delivery and cleanup failures no longer append a second JSON response. A failed cleanup diagnostic preserves the exit status of an interrupted run.
 - Lower peak memory use during parallel analysis and when retrying after an invalid trait adaptation.
 

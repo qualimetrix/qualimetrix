@@ -1538,8 +1538,15 @@ A symbolic link **named as a scanned path** is the one exception: `qmx check src
     can truncate a file redirected with `>` before qmx starts. Once qmx
     identifies an input, it suppresses diagnostics or fallback JSON that
     would write to that input. A separate report file can still be written.
-    `directives` and `snapshot:*` check standard output against
-    known configuration and source files. `baseline:rename-channels` checks
+    `directives`, `snapshot:create` and live snapshot reads (show, export,
+    graph and view queries without an ID) check stdout against known
+    configuration and source files. Reads by ID, `snapshot:diff`, `snapshot:list`
+    and `snapshot:prune` skip project discovery. They protect identified
+    snapshot files for this project and explicitly named files they can
+    identify, but `>> qmx.yaml` or `>> src/A.php` can append to a project
+    file. Redirect stdout to a separate file.
+
+    `baseline:rename-channels` checks
     it against the baseline and rename map before rewriting the baseline.
     If writing to a stream fails, it can contain a partial document. Check
     the exit code: qmx will not append another JSON answer to that stream.
