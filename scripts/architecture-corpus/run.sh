@@ -23,6 +23,7 @@ prefix=$(git -C "$source_dir" rev-parse --show-prefix)
 [[ "$source_dir" -ef "$repo/$prefix" ]]
 config=$(cd "$(dirname "$2")" && pwd -P)/$(basename "$2")
 scratch=$(mktemp -d)
+scratch=$(cd "$scratch" && pwd -P)
 trap 'rm -rf -- "$scratch"' EXIT
 mkdir "$scratch/project"
 git -C "$repo" archive "$revision" | tar -xf - -C "$scratch/project"
@@ -39,13 +40,15 @@ product=$(git -C "$root" rev-parse HEAD)
 lock=$(shasum -a 256 "$root/composer.lock" | cut -d' ' -f1)
 configHash=$(shasum -a 256 "$config" | cut -d' ' -f1)
 runtime=$(php -r 'echo PHP_VERSION;')
-for action in graph:export check; do
-    options=(--config="$config" --format=json --workers=0 --no-cache)
+for action in snapshot:export check; do
+    options=(--config="$config" --format=json --workers=0 --no-cache --cache-dir="$scratch/cache")
     if [[ $action == check ]]; then
-        options+=('--only-rule=architecture.*' --format-opt=limit=0)
+        options+=("$scope" '--only-rule=architecture.*' --format-opt=limit=0)
+    else
+        options+=(--path="$scope")
     fi
     status=0
-    LC_ALL=C /usr/bin/time -lp php -d memory_limit=-1 "$root/bin/qmx" "$action" "$scope" \
+    LC_ALL=C /usr/bin/time -lp php -d memory_limit=-1 "$root/bin/qmx" "$action" \
         "${options[@]}" > "$out/$action.json" 2> "$scratch/time" || status=$?
     wall=$(awk '$1 == "real" {print $2}' "$scratch/time")
     rss=$(awk '/maximum resident set size/ {print $1}' "$scratch/time")
@@ -64,7 +67,7 @@ for action in graph:export check; do
             "$out/$action.json" > "$out/channels.json"
     else
         (( status == 0 ))
-        jq -e '(.nodes | type == "array") and (.edges | type == "array")' "$out/$action.json" >/dev/null
+        jq -e '.complete == true and (.nodes | type == "array") and (.edges | type == "array")' "$out/$action.json" >/dev/null
     fi
 done
 echo "Captured ${out##*/}."

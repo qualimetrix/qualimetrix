@@ -189,7 +189,8 @@ plus selected failed terminal entries; it excludes named authored exclusions.
 Failures can name directories, links or special entries as well as PHP files.
 Skipped filesystem entries and source-read refusals make the run incomplete. `check` and `directives`
 retain diagnostic output with exit 4; baseline lifecycle commands and
-`graph:export` refuse incomplete input before mutation or authoritative output.
+`snapshot:export` refuse incomplete input before publishing an authoritative
+artifact. A snapshot can still preserve failures for inspection by ID.
 A complete intentionally excluded empty set succeeds with a measured explanation,
 including empty baseline generation. See
 [ADR 0018](adr/0018-analysis-coverage-verdict-and-output-projection.md),

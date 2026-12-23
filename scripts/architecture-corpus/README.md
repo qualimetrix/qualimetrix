@@ -20,6 +20,9 @@ from the repository root, or from the Composer project directly above a nested
 `src/`. Untracked dependencies and local edits are absent.
 
 Each invocation creates a private directory under `benchmark-results/architecture/`.
+`snapshot:export.json` contains the complete graph evidence, including
+individual occurrences and their sites. The snapshot itself stays in the
+temporary cache and is discarded with the archived checkout.
 It contains raw JSON, finding counts by channel and `/usr/bin/time -lp` wall
 seconds and peak resident bytes per command. Both commands use one process,
 no AST cache and an unlimited PHP memory limit. Compare captures only with

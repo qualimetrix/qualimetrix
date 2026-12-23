@@ -107,8 +107,8 @@ final class CheckCommand extends Command
      * message; anything it did bind is not a retired flag.
      *
      * Refusing on this command and not globally is what keeps
-     * `graph:export --exclude-namespace` alive — that flag was never renamed,
-     * it drops files from the graph rather than suppressing findings.
+     * `snapshot:export --format=dot --exclude-namespace` available for
+     * filtering the graph projection.
      *
      * Symfony's own "option does not exist" names neither the replacement nor
      * the fork, and leaves exit 1, which a CI wrapper reads as "the run fell
