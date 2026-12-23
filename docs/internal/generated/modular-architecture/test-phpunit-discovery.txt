@@ -126,6 +126,7 @@ Available tests:
  - QmxFindingGate\Tests\CaptureTest::itKeepsTheExactHtmlRefusalAndJudgesReadableNeighboringArtifacts
  - QmxFindingGate\Tests\CaptureTest::itKeepsUnreadableHtmlAsWholeBytesWithoutAReportedPredecessor
  - QmxFindingGate\Tests\CaptureTest::itKeepsWholeGraphExitOutsideRecordValueDeclarations
+ - QmxFindingGate\Tests\CaptureTest::itLooksForExactlyOneSnapshotUnderTheLiteralCachePath
  - QmxFindingGate\Tests\CaptureTest::itNormalizesOnlyDeclaredSarifCaptureUrisWithoutChangingRecordBytes
  - QmxFindingGate\Tests\CaptureTest::itNormalizesOnlyTheGuardedOutputDestinationField
  - QmxFindingGate\Tests\CaptureTest::itNormalizesOnlyThePublishedIdOfTheIncompleteExport
@@ -12664,6 +12665,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\SnapshotDiffTest::itIgnoresReorderedSameSiteDeclarationsAndBoundsBothDirections
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\SnapshotDiffTest::itKeepsByteSpellingsAndPhysicalSourceOrdinals
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\SnapshotDiffTest::itKeepsDuplicatePermissionAndCriteriaPositionsAcrossViews
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\SnapshotDiffTest::itReportsLostContendersWhileTheSelectedLayerRemainsUncertain
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\SnapshotDiffTest::itReportsTheOwnedPublicSurfaceAndEmptyTemplatesAcrossConfigurationChanges
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\SnapshotDiffTest::itSeparatesExpansionFromDeclaredPolicy
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\SnapshotDiffTest::itSeparatesGraphSpellingAndResolutionFromTheWrittenOccurrence
@@ -12766,6 +12768,10 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itKeepsByteSpellingsAndDoesNotInventANamespaceForAGlobalName
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itKeepsReachedClassesWithNoAssignedGroupAndTheirSites
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itOrdersTiedSuggestionsByNameAndNeverSuggestsAnUnresolvedEndpoint
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itRanksQualifiedClassHintsWithoutTheLeadingSeparator#0
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itRanksQualifiedClassHintsWithoutTheLeadingSeparator#1
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itRanksQualifiedClassHintsWithoutTheLeadingSeparator#2
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itRanksQualifiedClassHintsWithoutTheLeadingSeparator#3
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itResolvesCanonicalAndUniqueShortNamesForDirectedQueries
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itReturnsTheViewAnswersDirectlyIncludingEmptyViewsAndEdgeEnds
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itUsesTheSelectedCycleLevel
@@ -14624,6 +14630,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\FileTargetExitRoutingTest::itClearsAnExistingCacheAndWritesAnUnrelatedReport
  - Qualimetrix\Tests\Infrastructure\Console\Functional\FileTargetExitRoutingTest::itKeepsAnExplicitStandardOutputGraphAsOneJsonDocumentWhenCleanupFails
  - Qualimetrix\Tests\Infrastructure\Console\Functional\FileTargetExitRoutingTest::itLeavesOutputLogAndCacheUntouchedWhenTheLateScopeIsInvalid
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\FileTargetExitRoutingTest::itPreservesTheAnalysisFailureWhenTheProfileIsALateInput
  - Qualimetrix\Tests\Infrastructure\Console\Functional\FileTargetExitRoutingTest::itPublishesCompleteDocumentsAtEveryStagedDoorWithoutPcntl"baseline"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\FileTargetExitRoutingTest::itPublishesCompleteDocumentsAtEveryStagedDoorWithoutPcntl"graph"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\FileTargetExitRoutingTest::itPublishesCompleteDocumentsAtEveryStagedDoorWithoutPcntl"profile"
@@ -15002,6 +15009,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itSupportsNoClustersOption
  - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itUsesConfiguredDefaultsAndExclusionsWithoutReadingTheReportFormat
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Export\SnapshotExportCommandTest::itDeliversOneCompleteDocumentToMergedStreamsAndProtectsRedirectedHistory
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Export\SnapshotExportCommandTest::itKeepsInvalidEmbeddedCacheRefusalsOutOfUnverifiedHistory
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Export\SnapshotExportCommandTest::itPreservesRawBytesAcrossChunksAndChecksTheBudgetBeforeDelivery
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Export\SnapshotExportCommandTest::itPreservesRefreshWarningsOutsideTheDotDocument
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Export\SnapshotExportCommandTest::itPreviewsButDoesNotLimitJsonOrDotAndReadsFixedIdsOffline
@@ -15009,6 +15017,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Export\SnapshotExportCommandTest::itProtectsLiveInstallationInputsDuringCaptureAndReuse
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Export\SnapshotExportCommandTest::itRefusesContradictionsAndSourceAliasesBeforeRefresh
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Export\SnapshotExportCommandTest::itRefusesIncompleteAnalysisWithoutReplacingTheReport
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Export\SnapshotExportCommandTest::itRejectsFalseAndArrayValuesInPlaceOfAbsentFixedOptions
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itAcceptsTheStrictPresetBeforeResolvingAnAssignment
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itAnswersForAnInterfaceTraitAndEnum
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itAppliesTheConfiguredMemoryLimitDuringLivePreflight
@@ -15277,6 +15286,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itHonorsTheExportClaimSignalDuringRefresh#0
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itHonorsTheExportClaimSignalDuringRefresh#1
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itHonorsTheExportClaimSignalDuringRefresh#2
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itHonorsTheExportClaimSignalDuringRefresh#3
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itKeepsTheIdAndCauseAfterLink#0
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itKeepsTheIdAndCauseAfterLink#1
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itPreservesTheDefiniteFailureEvenWhenDiscardFails#0

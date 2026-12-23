@@ -80,7 +80,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
  * for a cohesive group of services. Configurators are bootstrapping-code and
  * are instantiated manually (not via DI).
  *
- * @qmx-threshold coupling.cbo 61 -- This factory explicitly enumerates its configurators and compiler passes; the finite bound keeps additional composition dependencies visible.
+ * @qmx-threshold coupling.cbo 60 -- This factory explicitly enumerates its configurators and compiler passes; the finite bound keeps additional composition dependencies visible.
  */
 final class ContainerFactory
 {

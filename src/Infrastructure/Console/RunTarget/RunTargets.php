@@ -22,7 +22,7 @@ use Throwable;
 /**
  * Coordinates the output, profile and log targets of one console run.
  *
- * @qmx-threshold coupling.cbo 22 -- Export reuses target judgment and the standard input protection and claim lifecycle.
+ * @qmx-threshold coupling.cbo 21 -- Export reuses target judgment and the standard input protection and claim lifecycle.
  */
 final class RunTargets
 {
