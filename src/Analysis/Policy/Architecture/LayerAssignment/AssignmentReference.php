@@ -111,24 +111,38 @@ final readonly class AssignmentReference
             return null;
         }
 
-        $contexts = [];
-        $ends = [];
-        foreach ($names as $name) {
-            $declared = $this->contexts->analysed->contains($name);
-            $context = $views !== [] || ($declared && $this->views->entryPoints !== []) ? $this->context($name) : null;
-            if ($context !== null) {
-                $work->reserve(\count($context->ancestryCuts['parentChain']) + \count($context->ancestryCuts['interfaces']), \count($views));
-            }
-            $contexts[$name] = $context;
-            if (!$declared) {
-                $ends[$name] = true;
-            }
-        }
-        $entries = new EntryAssignments($this->views->entryPoints, $contexts, $ends, $this->views->maxReachWork, $work);
+        [$contexts, $ends] = $this->observations($names);
+        $entries = AssignmentView::entryPoints($this->views->entryPoints, $contexts, $ends, $this->views->maxReachWork, $work);
         $result = new DetachedAssignments($contexts, $ends, $views, $entries);
         $result->validate();
 
         return $result;
+    }
+
+    /**
+     * @param list<string> $names
+     *
+     * @return array{array<string,ClassContext|null>,array<string,true>}
+     */
+    private function observations(array $names): array
+    {
+        $views = $this->views->count();
+        $contexts = [];
+        $ends = [];
+        foreach ($names as $name) {
+            $declared = $this->contexts->analysed->contains($name);
+            if (!$declared) {
+                $ends[$name] = true;
+            }
+            $context = $views > 0 || ($declared && $this->views->entryPoints !== []) ? $this->context($name) : null;
+            if ($context !== null) {
+                $cuts = $context->ancestryCuts;
+                $this->contexts->work?->reserve(\count($cuts['parentChain']) + \count($cuts['interfaces']), $views);
+            }
+            $contexts[$name] = $context;
+        }
+
+        return [$contexts, $ends];
     }
 
     /**
@@ -139,9 +153,12 @@ final readonly class AssignmentReference
     {
         $work = $this->contexts->work;
         \assert($work !== null);
-        if ($this->provisional !== $provisional || $accepted->count() !== \count($views)
-            || $accepted->maxReachWork !== $this->views->maxReachWork || $accepted->entryPoints !== $this->views->entryPoints) {
+        if ([$provisional, $accepted->count(), $accepted->maxReachWork, $accepted->entryPoints]
+            !== [$this->provisional, \count($views), $this->views->maxReachWork, $this->views->entryPoints]) {
             return false;
+        }
+        if ($views === []) {
+            return $this->views->entryPoints === [] || $this->agreesOnDeclarations($accepted->classes?->contextFactory);
         }
         $names = array_keys($views);
         foreach ($accepted->all() as $index => $view) {
@@ -154,11 +171,7 @@ final readonly class AssignmentReference
             }
         }
 
-        if ($views !== []) {
-            return $this->coversResolved($accepted->all()[0]->registry()->contextFactory());
-        }
-
-        return $this->views->entryPoints === [] || $this->agreesOnDeclarations($accepted->classes?->contextFactory);
+        return $this->coversResolved($accepted->all()[0]->registry()->contextFactory());
     }
 
     private function agreesOnDeclarations(?ClassContextFactory $accepted): bool

@@ -56,14 +56,17 @@ final readonly class DetachedAssignments extends AssignmentEvidence
             $factory = new ClassContextFactory($work);
             $factory->bindExternalSupertypeSource($closed);
             $factory->bindGraph($graph, $universe);
-            $this->checkNames($factory);
-            if ($this->views !== []) {
-                $this->replayViews($factory, $universe, $queried, $questions, $work);
-            } elseif ($this->entryCriteria() !== []) {
-                ViewBinding::completeEntries($factory);
-            } else {
+            $names = $factory->observedNames();
+            if ($names !== $this->observedNames()) {
+                throw new UnexpectedValueException('Inconsistent graph spellings.');
+            }
+            if (array_any($names, fn(string $name): bool => $this->edgeEndOnly($name) === $factory->analysed->contains($name))) {
+                throw new UnexpectedValueException('Inconsistent declaration origin.');
+            }
+            if ($this->views === [] && $this->entryCriteria() === []) {
                 return;
             }
+            $this->replayContexts($factory, $universe, ['queried' => $queried, 'paths' => $questions]);
             foreach ($this->contexts as $name => $context) {
                 if ((array) $factory->cachedObserved($name) !== (array) $context) {
                     throw new UnexpectedValueException('Inconsistent graph context.');
@@ -76,44 +79,32 @@ final readonly class DetachedAssignments extends AssignmentEvidence
 
     /**
      * @param list<SymbolPath> $universe
-     * @param list<SymbolPath> $questions
+     * @param array{queried:bool,paths:list<SymbolPath>} $schedule
      */
-    private function replayViews(ClassContextFactory $factory, array $universe, bool $queried, array $questions, AssignmentWork $work): void
+    private function replayContexts(ClassContextFactory $factory, array $universe, array $schedule): void
     {
+        if ($this->views === []) {
+            ViewBinding::completeEntries($factory);
+
+            return;
+        }
         // The first template visits every declaration before the unmatched-type query.
         if ($this->hasTemplates()) {
             foreach ($universe as $path) {
                 $factory->build($path);
             }
         }
-        if ($queried) {
-            $factory->knownTypes()->among($this->typeQuestions($work));
-        }
-        $factory->completeObserved($questions);
-    }
-
-    private function checkNames(ClassContextFactory $factory): void
-    {
-        if ($factory->observedNames() !== $this->observedNames()) {
-            throw new UnexpectedValueException('Inconsistent graph spellings.');
-        }
-        foreach ($this->contexts as $name => $_) {
-            if ($this->edgeEndOnly($name) === $factory->analysed->contains($name)) {
-                throw new UnexpectedValueException('Inconsistent declaration origin.');
+        if ($schedule['queried']) {
+            $work = $factory->work;
+            \assert($work !== null);
+            $names = [];
+            foreach ($this->namedTypes() as $name) {
+                $work->bytes(\strlen($name));
+                $names[$name] = true;
             }
+            $factory->knownTypes()->among(array_keys($names));
         }
-    }
-
-    /** @return list<string> */
-    private function typeQuestions(AssignmentWork $work): array
-    {
-        $names = [];
-        foreach ($this->namedTypes() as $name) {
-            $work->bytes(\strlen($name));
-            $names[$name] = true;
-        }
-
-        return array_keys($names);
+        $factory->completeObserved($schedule['paths']);
     }
 
     public function observedNames(): array
@@ -149,22 +140,16 @@ final readonly class DetachedAssignments extends AssignmentEvidence
 
     public function equivalentTo(AssignmentEvidence $other): bool
     {
-        if (!$other instanceof self || (array) $this->entries !== (array) $other->entries || $this->edgeEnds !== $other->edgeEnds
-            || $this->observedNames() !== $other->observedNames() || $this->viewNames() !== $other->viewNames()) {
+        if (!$other instanceof self) {
             return false;
         }
-        foreach ($this->views as $name => $view) {
-            if (!$view->equivalentTo($other->views[$name])) {
-                return false;
-            }
-        }
-        foreach ($this->contexts as $name => $context) {
-            if ((array) $context !== (array) $other->contexts[$name]) {
-                return false;
-            }
+        if ([(array) $this->entries, $this->edgeEnds, $this->observedNames(), $this->viewNames()]
+            !== [(array) $other->entries, $other->edgeEnds, $other->observedNames(), $other->viewNames()]) {
+            return false;
         }
 
-        return true;
+        return array_all($this->views, static fn(AssignmentView $view, string $name): bool => $view->equivalentTo($other->views[$name]))
+            && array_all($this->contexts, static fn(?ClassContext $context, string $name): bool => (array) $context === (array) $other->contexts[$name]);
     }
 
     private function view(string $name): AssignmentView

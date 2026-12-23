@@ -53,13 +53,7 @@ final class ViewRecords
             while (($layers[$index]['declaration'] ?? null) === $entry['name']) {
                 ++$index;
             }
-            yield ['expansion', $index - $start];
-            for ($i = $start; $i < $index; ++$i) {
-                yield ['instance', $layers[$i]['name']];
-                foreach ($layers[$i]['membership']['patterns'] as $pattern) {
-                    yield ['value', $pattern];
-                }
-            }
+            yield from InstanceRecords::encode($layers, $start, $index);
         }
     }
 

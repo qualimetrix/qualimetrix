@@ -6,6 +6,7 @@ namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records;
 
 use Generator;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
 use UnexpectedValueException;
 
 /** One forward pass; counts never drive allocation ahead of the actual rows. */
@@ -13,11 +14,13 @@ final class AssignmentInput
 {
     /** @var Generator<mixed,mixed> */
     private Generator $rows;
+    private readonly MembershipWork $membership;
 
     /** @param iterable<mixed> $records */
     public function __construct(iterable $records, public readonly AssignmentWork $work)
     {
         $this->rows = self::sequence($records);
+        $this->membership = new MembershipWork($work);
     }
 
     /**
@@ -46,6 +49,11 @@ final class AssignmentInput
     public function finish(): void
     {
         self::same($this->rows->valid(), false);
+    }
+
+    public function compilation(string $pattern, int $passes = 1): void
+    {
+        $this->membership->compilation(\strlen($pattern), $passes);
     }
 
     /** @return list<mixed> */

@@ -9,8 +9,8 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvid
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRecordsInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentPatterns;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentView;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\DetachedAssignments;
-use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\EntryAssignments;
 use UnexpectedValueException;
 use ValueError;
 
@@ -35,7 +35,7 @@ final class AssignmentStream implements AssignmentRecordsInterface
         yield ['assignments', \count($names), \count($views), \count($facts->entryCriteria()), $facts->maxReachWork()];
         foreach ($facts->entryCriteria() as $index => $clause) {
             yield ['entryPoint', $index, $clause['exclude'] !== null];
-            yield from LayerRecords::sides($clause);
+            yield from MembershipRecords::encode($clause);
         }
         foreach ($names as $name) {
             yield ['observed', $name, $facts->edgeEndOnly($name)];
@@ -91,10 +91,10 @@ final class AssignmentStream implements AssignmentRecordsInterface
         for ($i = 0; $i < $points; ++$i) {
             [, $index, $exclude] = $input->read('entryPoint', 2);
             AssignmentInput::same($index, $i);
-            $clauses[] = LayerRecords::membership($input, $input->flag($exclude));
+            $clauses[] = MembershipRecords::decode($input, $exclude);
         }
-        [$contexts, $ends, $declarations] = ContextRecords::observed($input, $names, $count, $points > 0);
-        $entries = new EntryAssignments($clauses, $contexts, $ends, $input->positive($limit), $input->work);
+        [$contexts, $ends, $declarations] = ContextRecords::observed($input, $names, $count, $points);
+        $entries = AssignmentView::entryPoints($clauses, $contexts, $ends, $input->positive($limit), $input->work);
         $views = [];
         foreach (self::outcomes($entries->outcomes) as $expected) {
             $input->expect($expected);
