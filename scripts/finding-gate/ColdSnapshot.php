@@ -9,7 +9,7 @@ final class ColdSnapshot
 {
     public static function published(string $cache, string $id, int $started, int $finished, int $age = 0): bool
     {
-        $files = glob($cache . '/snapshots/*/*.qmx');
+        $files = glob(addcslashes($cache, '\\*?[]') . '/snapshots/*/*.qmx');
         if (!\is_array($files) || \count($files) !== 1 || !is_file($files[0]) || is_link($files[0])
             || !str_ends_with($files[0], '-Automatic-' . $id . '.qmx')
             || preg_match('/\A\d{4}-\d\d-\d\dT\d\d-\d\dZ-[a-f0-9]{12}-[a-f0-9]{32}\z/', $id) !== 1) {

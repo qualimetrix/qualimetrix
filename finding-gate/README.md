@@ -241,6 +241,8 @@ retain their creating invocation's exit and stderr; they cannot invent another
 process outcome.
 
 Once per tree, `rules` and `snapshot:export` also run from a neutral directory.
+Its own empty `composer.json` keeps installation discovery from inheriting
+a Composer project above the temporary directory.
 The rules publication is a catalogue, not proof that it consumes case
 configuration. Graph export follows its CLI paths and working directory;
 a declared neutral failure is an outcome, not a successful graph population.

@@ -260,6 +260,7 @@ final class TreeRun
     public function rules(): array
     {
         $cwd = $this->scratch('tree');
+        Fs::write($cwd . '/composer.json', "{}\n");
         Fs::write($cwd . '/empty/.keep', '');
         $artifacts = [];
         foreach ($this->plan->invocations() as $descriptor) {

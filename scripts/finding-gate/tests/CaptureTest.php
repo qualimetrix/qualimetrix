@@ -926,6 +926,9 @@ final class CaptureTest extends TestCase
                     $artifacts = $scope === 'tree' ? $run->rules() : $run->forCase($corpus->cases[0])->artifacts;
                     $answer = json_decode($artifacts[$scope . '|snapshot:export'], true, 512, \JSON_THROW_ON_ERROR);
                     self::assertSame($scope . '|snapshot:export', $answer['invocation']);
+                    if ($scope === 'tree') {
+                        self::assertJsonStringEqualsJsonFile($answer['cwd'] . '/composer.json', '{}');
+                    }
                     self::assertSame('3', $artifacts[$scope . '|exit:snapshot:export']);
                     self::assertDirectoryDoesNotExist($answer['cache']);
                     self::assertSame($side === 'reference'
@@ -966,6 +969,24 @@ final class CaptureTest extends TestCase
             }
         } finally {
             SyntheticTree::remove($root);
+            Fs::removeRecursively($temporary);
+        }
+    }
+
+    #[Test]
+    public function itLooksForExactlyOneSnapshotUnderTheLiteralCachePath(): void
+    {
+        $temporary = Fs::temporaryDirectory('literal-cache-');
+        $cache = $temporary . '/gate[1]';
+        $id = '2026-12-23T09-00Z-0123456789ab-' . str_repeat('a', 32);
+        try {
+            $created = self::snapshot($temporary . '/gate1', $id);
+            self::assertFalse(ColdSnapshot::published($cache, $id, $created, $created));
+            self::snapshot($cache, $id);
+            self::assertTrue(ColdSnapshot::published($cache, $id, $created, $created));
+            Fs::write($cache . '/snapshots/another/extra.qmx', '');
+            self::assertFalse(ColdSnapshot::published($cache, $id, $created, $created));
+        } finally {
             Fs::removeRecursively($temporary);
         }
     }

@@ -29,4 +29,3 @@ stderr-warning	snapshot:export	declared-exact-surfaces/0dc05e33b1a03e1c3f136e1c8
 utf8-identifier	format:summary	declared-exact-surfaces/ae22d421a225038ad71fb24153164549.diff	Point the architecture hint to snapshot:views:assignment.
 view-refinement	format:summary	declared-exact-surfaces/c5d550dbc788056a8f75437dc9f8e8df.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
 view-refinement	format:text-detail	declared-exact-surfaces/a8b8737138bd57bab212d49cab11097a.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
-tree	snapshot:export	declared-exact-surfaces/a8339be4bfa75022f9edfd7b30aa187d.diff	Warn that the empty tree without a Composer manifest lacks reusable installation evidence.
