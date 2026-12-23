@@ -1,0 +1,33 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 834
++visible 415
+@@ -8,10 +8,6 @@
+-
+-Top issues by impact
+-  1. [INF] 0.00  src/Detached.php:7  [5min]
+-         architecture.unreached-declaration: Corpus\Roots\Detached is statically unreached from configured entry points in this scope. Static dependencies only; DI, reflection, events, string references and out-of-scope tests may be missed.
+-1 violation (1 info) | Tech debt: 5min (131.6 min/kLOC to fix)
+-
+-Hints: --detail to list violations (up to 200; --detail=all for every one) | declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
+-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+-
+-invocation-format:summary 834
++No violations found.
++
++Hints: declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-format:summary 415
+@@ -24,7 +20,3 @@
+-
+-Top issues by impact
+-  1. [INF] 0.00  src/Detached.php:7  [5min]
+-         architecture.unreached-declaration: Corpus\Roots\Detached is statically unreached from configured entry points in this scope. Static dependencies only; DI, reflection, events, string references and out-of-scope tests may be missed.
+-1 violation (1 info) | Tech debt: 5min (131.6 min/kLOC to fix)
+-
+-Hints: --detail to list violations (up to 200; --detail=all for every one) | declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report
++No violations found.
++
++Hints: declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/ | --format=html -o report.html for full report

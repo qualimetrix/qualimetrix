@@ -1,0 +1,150 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 4039
++visible 931
+@@ -15,66 +15,4 @@
+-                    "rules": [
+-                        {
+-                            "id": "architecture.forbidden-reach",
+-                            "name": "Architecture Forbidden Reach",
+-                            "shortDescription": {
+-                                "text": "Reports indirect static dependencies forbidden by a named reach policy."
+-                            },
+-                            "fullDescription": {
+-                                "text": "Reports indirect static dependencies forbidden by a named reach policy."
+-                            },
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+-                            "defaultConfiguration": {
+-                                "level": "warning"
+-                            }
+-                        }
+-                    ]
+-                }
+-            },
+-            "results": [
+-                {
+-                    "ruleId": "architecture.forbidden-reach",
+-                    "ruleIndex": 0,
+-                    "level": "warning",
+-                    "message": {
+-                        "text": "View \"domains\", forbidden route \"no-relay\": Corpus\\Transit\\Billing \u2014[type_hint src/Billing.php:9]\u2192 Corpus\\Transit\\Relay \u2014[type_hint src/Relay.php:9]\u2192 Corpus\\Transit\\Orders. Static dependencies only; DI, reflection, events, string references and out-of-scope tests may be missed."
+-                    },
+-                    "properties": {
+-                        "view": "domains"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.forbidden-reach:declaration:class:Corpus\\Transit\\Relay@src/Relay.php:2def09d4f9d6d9f5:type_hint:class:Corpus\\Transit\\Orders"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Relay.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 9,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ],
+-                    "relatedLocations": [
+-                        {
+-                            "id": 0,
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Billing.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 9,
+-                                    "startColumn": 1
+-                                }
+-                            },
+-                            "message": {
+-                                "text": "Related location"
+-                            }
+-                        }
+-                    ]
+-                }
+-            ],
++                    "rules": []
++                }
++            },
++            "results": [],
+@@ -95,1 +33,1 @@
+-invocation-format:sarif 4039
++invocation-format:sarif 931
+@@ -109,66 +47,4 @@
+-                    "rules": [
+-                        {
+-                            "id": "architecture.forbidden-reach",
+-                            "name": "Architecture Forbidden Reach",
+-                            "shortDescription": {
+-                                "text": "Reports indirect static dependencies forbidden by a named reach policy."
+-                            },
+-                            "fullDescription": {
+-                                "text": "Reports indirect static dependencies forbidden by a named reach policy."
+-                            },
+-                            "helpUri": "https://qualimetrix.dev/rules/architecture/",
+-                            "defaultConfiguration": {
+-                                "level": "warning"
+-                            }
+-                        }
+-                    ]
+-                }
+-            },
+-            "results": [
+-                {
+-                    "ruleId": "architecture.forbidden-reach",
+-                    "ruleIndex": 0,
+-                    "level": "warning",
+-                    "message": {
+-                        "text": "View \"domains\", forbidden route \"no-relay\": Corpus\\Transit\\Billing \u2014[type_hint src/Billing.php:9]\u2192 Corpus\\Transit\\Relay \u2014[type_hint src/Relay.php:9]\u2192 Corpus\\Transit\\Orders. Static dependencies only; DI, reflection, events, string references and out-of-scope tests may be missed."
+-                    },
+-                    "properties": {
+-                        "view": "domains"
+-                    },
+-                    "partialFingerprints": {
+-                        "primaryLocationLineHash": "architecture.forbidden-reach:declaration:class:Corpus\\Transit\\Relay@src/Relay.php:2def09d4f9d6d9f5:type_hint:class:Corpus\\Transit\\Orders"
+-                    },
+-                    "locations": [
+-                        {
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Relay.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 9,
+-                                    "startColumn": 1
+-                                }
+-                            }
+-                        }
+-                    ],
+-                    "relatedLocations": [
+-                        {
+-                            "id": 0,
+-                            "physicalLocation": {
+-                                "artifactLocation": {
+-                                    "uri": "src/Billing.php",
+-                                    "uriBaseId": "%SRCROOT%"
+-                                },
+-                                "region": {
+-                                    "startLine": 9,
+-                                    "startColumn": 1
+-                                }
+-                            },
+-                            "message": {
+-                                "text": "Related location"
+-                            }
+-                        }
+-                    ]
+-                }
+-            ],
++                    "rules": []
++                }
++            },
++            "results": [],

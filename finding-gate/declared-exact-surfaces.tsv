@@ -29,3 +29,23 @@ stderr-warning	snapshot:export	declared-exact-surfaces/0dc05e33b1a03e1c3f136e1c8
 utf8-identifier	format:summary	declared-exact-surfaces/ae22d421a225038ad71fb24153164549.diff	Point the architecture hint to snapshot:views:assignment.
 view-refinement	format:summary	declared-exact-surfaces/c5d550dbc788056a8f75437dc9f8e8df.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
 view-refinement	format:text-detail	declared-exact-surfaces/a8b8737138bd57bab212d49cab11097a.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
+forbidden-reach	format:checkstyle	declared-exact-surfaces/c1dadce3d219333813999012869ed87f.diff	Report the single warning for the relay entering orders.
+forbidden-reach	format:github	declared-exact-surfaces/a2d43d765bdae49011220db002381caf.diff	Report the single warning for the relay entering orders.
+forbidden-reach	format:gitlab	declared-exact-surfaces/0aca539978b905c7e81968d5c969edd4.diff	Report the single warning for the relay entering orders.
+forbidden-reach	format:health	declared-exact-surfaces/9c4a6f67e5edb0e597f89410c9737bb3.diff	Report the single warning for the relay entering orders.
+forbidden-reach	format:sarif	declared-exact-surfaces/fc21076b98134b1e5a1554ad9cbd5cfd.diff	Report the single warning for the relay entering orders.
+forbidden-reach	format:summary	declared-exact-surfaces/633499690980c5059cfee0fc7ee8b8ef.diff	Report the single warning for the relay entering orders.
+forbidden-reach	format:text	declared-exact-surfaces/03c810526bea9668d856f012cab2ba53.diff	Report the single warning for the relay entering orders.
+forbidden-reach	format:text-detail	declared-exact-surfaces/7671a69e2f6ff5978b5d0e25a7d88a22.diff	Report the single warning for the relay entering orders.
+forbidden-reach	rules	declared-exact-surfaces/f7c0814bd58c46c05af286bf87a793b6.diff	The catalogue adds forbidden reach and optional unreached declarations.
+forbidden-reach	show-suppressed	declared-exact-surfaces/4639db664d9d856f47284a11b6c21ffc.diff	Report the single warning for the relay entering orders.
+unreached-declaration	format:checkstyle	declared-exact-surfaces/3aed06be77f09eb99efab4876ad69352.diff	Report the single informational finding for Detached outside controller reach.
+unreached-declaration	format:github	declared-exact-surfaces/fc3ecea4f95cbb9f92872b45fd412992.diff	Report the single informational finding for Detached outside controller reach.
+unreached-declaration	format:gitlab	declared-exact-surfaces/393841018a5ed3f1a6a81b187161ae2f.diff	Report the single informational finding for Detached outside controller reach.
+unreached-declaration	format:health	declared-exact-surfaces/2db57823af7777573e5468afdf3487bb.diff	Report the single informational finding for Detached outside controller reach.
+unreached-declaration	format:sarif	declared-exact-surfaces/fee33ab67ba24979a7dec37c4508c5c0.diff	Report the single informational finding for Detached outside controller reach.
+unreached-declaration	format:summary	declared-exact-surfaces/4cac152e0cac000a0aa750891d4c17aa.diff	Report the single informational finding for Detached outside controller reach.
+unreached-declaration	format:text	declared-exact-surfaces/83d676237cfafcf508575759dc5d56f1.diff	Report the single informational finding for Detached outside controller reach.
+unreached-declaration	format:text-detail	declared-exact-surfaces/de45ae15b623156bc9a162ebf23e1b4b.diff	Report the single informational finding for Detached outside controller reach.
+unreached-declaration	rules	declared-exact-surfaces/2f957becb4d1a1fceb5706ecfad4154a.diff	The catalogue adds forbidden reach and optional unreached declarations.
+unreached-declaration	show-suppressed	declared-exact-surfaces/3f0c41038ad9c5879266b929b0113831.diff	Report the single informational finding for Detached outside controller reach.

@@ -1,0 +1,10 @@
+{
+    "name": "finding-gate-corpus/forbidden-reach",
+    "description": "Billing reaches orders through an unassigned relay alongside an allowed direct edge.",
+    "type": "project",
+    "autoload": {
+        "psr-4": {
+            "Corpus\\Transit\\": "src/"
+        }
+    }
+}

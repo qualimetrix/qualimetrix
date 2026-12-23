@@ -1,0 +1,10 @@
+{
+    "name": "finding-gate-corpus/unreached-declaration",
+    "description": "A controller reaches a reader and its token while a separate declaration remains isolated.",
+    "type": "project",
+    "autoload": {
+        "psr-4": {
+            "Corpus\\Roots\\": "src/"
+        }
+    }
+}

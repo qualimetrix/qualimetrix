@@ -1,3 +1,14 @@
 surface	file	reason
+case:forbidden-reach|baseline-file	declared-delta/case-forbidden-reach-baseline-file.diff	Removing the sole introduced forbidden-reach entry leaves the entries object on separate lines.
+case:forbidden-reach|check:output:file	declared-delta/case-forbidden-reach-check-output-file.diff	Report the single warning for the relay entering orders.
+case:forbidden-reach|directives	declared-delta/case-forbidden-reach-directives.diff	Report the single warning for the relay entering orders.
+case:forbidden-reach|format:json	declared-delta/case-forbidden-reach-format-json.diff	Report the single warning for the relay entering orders.
+case:forbidden-reach|format:metrics	declared-delta/case-forbidden-reach-format-metrics.diff	Report the single warning for the relay entering orders.
+case:forbidden-reach|format:suppressed	declared-delta/case-forbidden-reach-format-suppressed.diff	The disabled rule list now includes unreached declarations.
 case:layers|check:output:file	declared-delta/case-layers-check-output-file.diff	Value substitution renders Unicode punctuation literally in the changed layer messages and recommendations; the original JSON escapes it.
 case:layers|format:json	declared-delta/case-layers-format-json.diff	Value substitution renders Unicode punctuation literally in the changed layer messages and recommendations; the original JSON escapes it.
+case:unreached-declaration|baseline-file	declared-delta/case-unreached-declaration-baseline-file.diff	Removing the sole introduced unreached-declaration entry leaves the entries object on separate lines.
+case:unreached-declaration|check:output:file	declared-delta/case-unreached-declaration-check-output-file.diff	Report the single informational finding for Detached outside controller reach.
+case:unreached-declaration|directives	declared-delta/case-unreached-declaration-directives.diff	Report the single informational finding for Detached outside controller reach.
+case:unreached-declaration|format:json	declared-delta/case-unreached-declaration-format-json.diff	Report the single informational finding for Detached outside controller reach.
+case:unreached-declaration|format:metrics	declared-delta/case-unreached-declaration-format-metrics.diff	Report the single informational finding for Detached outside controller reach.

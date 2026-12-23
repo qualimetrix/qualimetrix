@@ -479,11 +479,14 @@ the sole positive classification predicate.
 Structural maps translate named paths in configuration documents. Their
 closed document and shape vocabularies live in `DeclaredStructuralMaps`;
 the translated input is validated before reference execution.
-`same` moves a value intact. The `internal-access` and `view-refinement`
-shapes apply only to the like-named case's `qmx.yaml`. Each pins the SHA-256
+`same` moves a value intact. Each other shape applies only to the
+like-named case's `qmx.yaml` and pins the SHA-256
 of the entire authored input and refuses any preceding vocabulary edit.
-The former removes only the second layer's empty `exposes` list. The latter
+`internal-access` removes only the second layer's empty `exposes` list. `view-refinement`
 lifts the complete `contexts` policy, discarding the `subjects` refinement.
+`forbidden-reach` removes only `forbid_reach` from the `domains` view,
+retaining the direct allow policy. `unreached-declaration` removes the entry
+criteria and the explicit enablement of `architecture.unreached-declaration`.
 All retained values come from the case. Product tests judge the new clauses;
 the reference cannot evaluate them. Retire these rows when the reference
 supports the new grammar.
