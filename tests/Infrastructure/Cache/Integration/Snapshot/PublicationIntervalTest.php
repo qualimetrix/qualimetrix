@@ -39,6 +39,12 @@ final class PublicationIntervalTest extends TestCase
     }
 
     #[Test]
+    public function itRechecksTheWriterBarrierBeforeTheFirstByte(): void
+    {
+        $this->probe('early-writers');
+    }
+
+    #[Test]
     #[TestWith(['unlock'])]
     #[TestWith(['close'])]
     public function itAbandonsTheEmptyStageWithoutReentryAfterFailedCatalogRelease(string $fault): void
@@ -117,6 +123,12 @@ function flock($handle, $operation, &$blocked = null) {
         }
     }
     $ok = \flock($handle, $operation, $blocked);
+    if ($ok && isset($armed) && $operation === LOCK_UN && $name === 'catalog' && $fault === 'early-writers' && !$injected) {
+        global $root, $parent;
+        $injected = true;
+        \Probe\check(rename("$root/writers", "$parent/original"), 'cannot retain original barrier');
+        \Probe\check(copy("$parent/original", "$root/writers") && chmod("$root/writers", 0600), 'cannot replace barrier');
+    }
     if ($ok && isset($armed) && $operation === LOCK_UN && $name === 'writers' && $fault === 'fork-released') {
         global $child;
         $child = pcntl_fork();
@@ -140,8 +152,9 @@ function fclose($handle) {
     return $closed;
 }
 function fwrite($handle, $bytes) {
-    global $stage, $events;
+    global $stage, $events, $fault;
     if (isset($stage) && stream_get_meta_data($handle)['uri'] === $stage) {
+        \Probe\check($fault !== 'early-writers', 'wrote after losing the barrier');
         $events[] = 'write';
         \Probe\check(\Probe\locks() === 'free:busy:free', 'expected only shared writers at first write');
     }
@@ -310,6 +323,7 @@ try {
     echo 'ok';
     exit(0);
 } catch (RootFailure $failure) {
+    check(!$pidFault, 'PID failure replaced the primary exception');
     $reason = match ($fault) {
         'unlock', 'close' => RootRefusal::Unavailable,
         'cancel', 'release' => RootRefusal::Cancelled,
@@ -340,7 +354,12 @@ if ($fault === 'fork') {
 }
 $early = in_array($fault, ['unlock', 'close'], true);
 check($session->cleanupFailed() === $early, 'wrong cleanup status');
-if ($pidFault || $fault === 'stale') {
+if ($fault === 'early-writers') {
+    check($events === ['unlock:catalog', 'close:catalog', 'close:stage', 'unlock:writers'], 'wrote or reentered after barrier loss');
+    $probe = fopen("$parent/original", 're');
+    check(flock($probe, LOCK_EX | LOCK_NB), 'retained original writer lock');
+    fclose($probe);
+} elseif ($pidFault || $fault === 'stale') {
     check($events === ['close:stage', 'unlock:catalog', 'close:catalog', 'unlock:writers'], 'wrong pre-transfer cleanup');
 } elseif ($early) {
     check($events === ['unlock:catalog', 'close:catalog', 'close:stage', 'unlock:writers'], 'continued after failed release');
@@ -373,7 +392,7 @@ check($events === $before && $session->cleanupFailed() === $early, 'terminal ope
 clearstatcache();
 check(scandir($root) === $names && scandir($project) === ['.', '..', basename($stage)], 'unexpected residue');
 check(fileinode($ledger) === $inode && file_get_contents($ledger) === $expected, 'bound ledger changed');
-$contents = $early || $pidFault || $fault === 'stale' ? '' : ($altered ?? $bytes);
+$contents = $early || $pidFault || in_array($fault, ['stale', 'early-writers'], true) ? '' : ($altered ?? $bytes);
 check(fileinode($stage) === $original && fileperms($stage) === 0100600 && file_get_contents($stage) === $contents, 'unexpected stage');
 echo 'ok';
 PHP;

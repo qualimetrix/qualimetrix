@@ -13893,6 +13893,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationIntervalTest::itAllowsOnlyTheOriginalPublisherToFinishAfterFork#2
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationIntervalTest::itKeepsTheWriterBarrierThroughCancellationDuringSeal#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationIntervalTest::itKeepsTheWriterBarrierThroughCancellationDuringSeal#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationIntervalTest::itRechecksTheWriterBarrierBeforeTheFirstByte
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationIntervalTest::itRefusesAReplacedLedgerBeforeDroppingTheCatalog
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationIntervalTest::itRejectsDifferentSealedBytesBeforeRejoiningTheCatalog
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationIntervalTest::itReleasesBothLocksIfTheInitialPidReadThrows#0
