@@ -6,14 +6,14 @@ namespace Qualimetrix\Analysis\Snapshot\Query\Export;
 
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObservation;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
-use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSummary;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection;
 use Qualimetrix\Core\Symbol\ClassNameSpelling;
 use UnexpectedValueException;
 
 /**
  * Public facts in recorded order. Only published paths and measured lines may cross the roster boundary.
  *
- * @phpstan-import-type Summary from SnapshotSummary
+ * @phpstan-import-type Summary from SnapshotSelection
  *
  * @phpstan-type Coverage array{analyzedFiles:list<string>,generatedExcludedFiles:list<string>,excluded:list<string>}
  * @phpstan-type Node array{name:string,observedName:?string,status:'declared'|'external'|'unresolved',declaration:?string,kind:?string,file:?string,line:?int,declaresToString:?bool,aliasesTraitMethodAsToString:?bool}

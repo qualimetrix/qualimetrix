@@ -22,8 +22,6 @@ use UnexpectedValueException;
 /**
  * Select once. Operational failures must never trigger a replacement analysis.
  *
- * @phpstan-import-type Summary from SnapshotSummary
- *
  * @qmx-threshold coupling.instability 0.875001 -- One decision combines discovery, closed evidence, live Composer inputs and held-file selection.
  */
 final readonly class CurrentSnapshot

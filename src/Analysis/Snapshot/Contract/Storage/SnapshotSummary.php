@@ -9,7 +9,7 @@ use Qualimetrix\Analysis\Snapshot\Format\LoadedSnapshot;
 use Qualimetrix\Analysis\Snapshot\Format\Publication;
 
 /**
- * @phpstan-type Summary array{id:string,created:int,status:string,scope:string,complete:bool,files:int,declarations:int,dependencies:int,views:list<string>,failures:list<array{string,string}>,pin:?string,reason?:string,warning?:string}
+ * @phpstan-import-type Summary from SnapshotSelection
  */
 final class SnapshotSummary
 {

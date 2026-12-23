@@ -14,7 +14,8 @@ use Qualimetrix\Core\Path\RelativePath;
 /**
  * One answer source. Private installation and discovery proofs stay inside Snapshot.
  *
- * @phpstan-import-type Summary from SnapshotSummary
+ * @phpstan-type Summary array{id:string,created:int,status:string,scope:string,complete:bool,files:int,declarations:int,dependencies:int,views:list<string>,failures:list<array{string,string}>,pin:?string,reason?:string,warning?:string}
+ *
  * @phpstan-import-type Export from SnapshotExport
  */
 final readonly class SnapshotSelection

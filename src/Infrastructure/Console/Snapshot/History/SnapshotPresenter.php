@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\Snapshot\History;
 
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotHistory;
-use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSummary;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection;
 use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Core\SourceText\SourceBytes;
 
 /**
- * @phpstan-import-type Summary from SnapshotSummary
+ * @phpstan-import-type Summary from SnapshotSelection
  * @phpstan-import-type Listing from SnapshotHistory
  * @phpstan-import-type Outcome from SnapshotHistory
  */

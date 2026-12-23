@@ -17,7 +17,7 @@ use RuntimeException;
 /**
  * One synchronous transfer. The caller must discard in finally, including on refusal.
  *
- * @phpstan-import-type Summary from SnapshotSummary
+ * @phpstan-import-type Summary from SnapshotSelection
  */
 final class Recording
 {

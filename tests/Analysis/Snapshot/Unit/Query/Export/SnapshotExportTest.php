@@ -17,7 +17,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraphBuilder;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyLocation;
 use Qualimetrix\Analysis\Evidence\DependencyModel\UnplacedExternalClassSpelling;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
-use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSummary;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection;
 use Qualimetrix\Analysis\Snapshot\Query\Export\SnapshotExport;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Core\Symbol\ClassType;
@@ -27,7 +27,7 @@ use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use UnexpectedValueException;
 
-/** @phpstan-import-type Summary from SnapshotSummary */
+/** @phpstan-import-type Summary from SnapshotSelection */
 #[CoversClass(SnapshotExport::class)]
 final class SnapshotExportTest extends TestCase
 {

@@ -10,7 +10,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotHistory;
-use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSummary;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection;
 use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
 use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Infrastructure\Cache\Contract\SnapshotLocation;
@@ -29,7 +29,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Throwable;
 
 /**
- * @phpstan-import-type Summary from SnapshotSummary
+ * @phpstan-import-type Summary from SnapshotSelection
  * @phpstan-import-type Listing from SnapshotHistory
  * @phpstan-import-type Outcome from SnapshotHistory
  *
