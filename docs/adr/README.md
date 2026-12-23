@@ -221,6 +221,7 @@ What follows from the decision: trade-offs, constraints, and implications.
 - [0169 — Publication lease](0169-publication-lease.md) — retain the writer barrier across catalog intervals and terminal cleanup.
 - [0170 — Reserved replacement](0170-reserved-replacement.md) — replace a judged private file without restoring cleanup rights after rename.
 - [0171 — Initial ledger](0171-initial-ledger.md) — require a verified empty ledger before activating the snapshot root.
+- [0172 — Ledger inventory](0172-ledger-inventory.md) — validate bounded publication and registration facts independently of root admission.
 
 ## Superseded history
 

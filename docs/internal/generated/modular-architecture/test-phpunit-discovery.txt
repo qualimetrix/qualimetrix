@@ -13947,6 +13947,77 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\FileCacheTest::itSweepsAndClearsTheTemporaryNamesCreatedByPublication
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\FileCacheTest::itTreatsDirectoryMetacharactersAsLiteralNamesWhenSweepingAndClearing
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\FileCacheTest::itWritesOnlyVersionedAstEntriesAndTouchesHits
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itPreservesFullWidthEpochAndSchema
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itPropagatesSourceFailuresEvenWhenCheckingEof
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itRefusesOtherVersionsAndCorruption
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itRejectsEveryTruncatedPrefix
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itRejectsNonCanonicalRowsWithMatchingChecksums
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itReproducesBothGoldenImagesOnEveryEncoding
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itRequiresExactTagsArityAndScalarTypesAtEveryPosition
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itRequiresStrictRowOrderAndAdjacentIntentBeforeSorting
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itStopsAtTheFirstInvalidLine"-1,0,0"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itStopsAtTheFirstInvalidLine"1,-1,0"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itStopsAtTheFirstInvalidLine"1,0,-1"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itStopsAtTheFirstInvalidLine"1,0,33"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itStopsAtTheFirstInvalidLine"1,10001,0"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itStopsAtTheFirstInvalidLine"1025,0,0"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itStopsAtTheFirstInvalidLine"9223372036854775807,0,0"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itStopsAtTheFirstInvalidLine"attempt above floor"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itStopsAtTheFirstInvalidLine"bad JSON"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itStopsAtTheFirstInvalidLine"broken record"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itStopsAtTheFirstInvalidLine"broken reservation"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itStopsAtTheFirstInvalidLine"descending projects"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itStopsAtTheFirstInvalidLine"descending records"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itStopsAtTheFirstInvalidLine"descending reservations"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itStopsAtTheFirstInvalidLine"duplicate inode"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itStopsAtTheFirstInvalidLine"generation mismatch"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itStopsAtTheFirstInvalidLine"invalid project"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itStopsAtTheFirstInvalidLine"invalid trailer"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itStopsAtTheFirstInvalidLine"matching malformed generation"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itStopsAtTheFirstInvalidLine"missing intent"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itStopsAtTheFirstInvalidLine"missing parent"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itStopsAtTheFirstInvalidLine"one element beyond trailer"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itStopsAtTheFirstInvalidLine"order above floor"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itStopsAtTheFirstInvalidLine"oversized including LF"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itStopsAtTheFirstInvalidLine"wrong digest"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itAcceptsMaximaWithoutReusingTheBootstrapAddress
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itAllowsRetiredOrdersToExplainEmptyDirectoriesAndCountsAnIntentOnce
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"attempt without inode"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"duplicate directory inode"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"intent inode"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"intent length"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"intent name"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"intent order below floor"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"intent project"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"intent token reused"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"invalid digest"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"length overflow"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"missing length"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"negative epoch"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"not a pin"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"pending inode reused"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"pin already committed"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"pin control char"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"pin missing"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"pin oversized"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"record collides with project"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"stage overflow"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"time reversal"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"transaction above floor"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"unbound project with history"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"unknown category"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"unknown schema"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"unsupported phase"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"zero inode"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRequiresConsistentHighWaterMarksOnBothPaths"missing order assignment"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRequiresConsistentHighWaterMarksOnBothPaths"missing revision"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRequiresConsistentHighWaterMarksOnBothPaths"more orders than registrations"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRequiresConsistentHighWaterMarksOnBothPaths"no spare transaction for bound R"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRequiresConsistentHighWaterMarksOnBothPaths"one transaction used twice"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRequiresConsistentHighWaterMarksOnBothPaths"survivor exceeds floor"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRequiresConsistentHighWaterMarksOnBothPaths"transaction exhausted"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRequiresConsistentHighWaterMarksOnBothPaths"two empty projects"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itSortsDetachedListsAndAllowsSparseOrdersAndIdenticalPayloads
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootDirectoryTest::itBoundsBothPassesAndRetriesOnlyUnrelatedParentChanges
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootDirectoryTest::itCannotPlaceTheCacheInsideTheProjectThroughACaseAlias
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootDirectoryTest::itChecksPermissionsAndCancellationBeforeElection

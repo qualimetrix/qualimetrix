@@ -34,7 +34,22 @@ Cache/
 │   └── DefaultCacheDirectory.php
 ├── Snapshot/
 │   ├── Ledger/
-│   │   └── LedgerImage.php
+│   │   ├── Inventory/
+│   │   │   ├── InventoryCheck.php
+│   │   │   ├── LedgerFields.php
+│   │   │   ├── LedgerHeader.php
+│   │   │   ├── LedgerInventory.php
+│   │   │   ├── ObservationStamp.php
+│   │   │   ├── PayloadIdentity.php
+│   │   │   ├── ProjectDirectory.php
+│   │   │   ├── Publication.php
+│   │   │   ├── PublicationClaim.php
+│   │   │   └── Registration.php
+│   │   ├── InvalidLedger.php
+│   │   ├── LedgerCodec.php
+│   │   ├── LedgerImage.php
+│   │   ├── LedgerLimits.php
+│   │   └── LedgerReader.php
 │   └── Root/
 │       ├── BarrierMode.php
 │       ├── CatalogInterval.php
@@ -146,6 +161,22 @@ and contention (`Busy`). Exhausting the parent retry after election can
 strand an empty directory. Preserve it and select another cache parent.
 No recovery, freeze transition, data records or destructive actions are
 enabled. See [ADR 0167](../../../docs/adr/0167-snapshot-root-handoff.md).
+
+## Detached snapshot inventory
+
+`LedgerCodec::decode()` accepts complete, bounded LF-terminated lines
+and an independently supplied generation. It returns an immutable
+`Inventory/LedgerInventory` after canonical byte, reference, checksum
+and end-of-input checks. `InvalidLedger` reports malformed data without
+including the input. Source exceptions propagate. The source must cap
+reads and distinguish EOF from a failed read. `encode()` yields complete
+lines; a partial iteration cannot be published.
+
+The v2 codec is internal and disconnected from `Root`. It describes
+expected files. It cannot verify current filesystem contents, grant
+permission to mutate them or determine the outcome of an interrupted
+publication. `LedgerLimits` caps the representation independently of
+admission quotas. See [ADR 0172](../../../docs/adr/0172-ledger-inventory.md).
 
 ## Publication ownership
 
