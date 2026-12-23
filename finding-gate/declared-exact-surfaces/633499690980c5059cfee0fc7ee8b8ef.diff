@@ -7,7 +7,7 @@
 -
 -Top issues by impact
 -  1. [WRN] 25.3  src/Relay.php:9  [30min]
--         architecture.forbidden-reach: View "domains", forbidden route "no-relay": Corpus\Transit\Billing —[type_hint src/Billing.php:9]→ Corpus\Transit\Relay —[type_hint src/Relay.php:9]→ Corpus\Transit\Orders. Static dependencies only; DI, reflection, events, string references and out-of-scope tests may be missed.
+-         architecture.forbidden-reach: View "domains": forbidden route "no-relay": Corpus\Transit\Billing —[type_hint src/Billing.php:9]→ Corpus\Transit\Relay —[type_hint src/Relay.php:9]→ Corpus\Transit\Orders. Static dependencies only; DI, reflection, events, string references and out-of-scope tests may be missed.
 -1 violation (1 warning) | Tech debt: 30min (1034.5 min/kLOC to fix)
 -
 -Hints: --detail to list violations (up to 200; --detail=all for every one) | qmx snapshot:views:assignment <FQN> to explain a class assignment | --format=html -o report.html for full report
@@ -24,7 +24,7 @@
 -
 -Top issues by impact
 -  1. [WRN] 25.3  src/Relay.php:9  [30min]
--         architecture.forbidden-reach: View "domains", forbidden route "no-relay": Corpus\Transit\Billing —[type_hint src/Billing.php:9]→ Corpus\Transit\Relay —[type_hint src/Relay.php:9]→ Corpus\Transit\Orders. Static dependencies only; DI, reflection, events, string references and out-of-scope tests may be missed.
+-         architecture.forbidden-reach: View "domains": forbidden route "no-relay": Corpus\Transit\Billing —[type_hint src/Billing.php:9]→ Corpus\Transit\Relay —[type_hint src/Relay.php:9]→ Corpus\Transit\Orders. Static dependencies only; DI, reflection, events, string references and out-of-scope tests may be missed.
 -1 violation (1 warning) | Tech debt: 30min (1034.5 min/kLOC to fix)
 -
 -Hints: --detail to list violations (up to 200; --detail=all for every one) | qmx snapshot:views:assignment <FQN> to explain a class assignment | --format=html -o report.html for full report

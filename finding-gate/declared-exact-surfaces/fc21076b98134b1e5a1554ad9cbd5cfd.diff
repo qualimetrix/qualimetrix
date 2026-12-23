@@ -28,7 +28,7 @@
 -                    "ruleIndex": 0,
 -                    "level": "warning",
 -                    "message": {
--                        "text": "View \"domains\", forbidden route \"no-relay\": Corpus\\Transit\\Billing \u2014[type_hint src/Billing.php:9]\u2192 Corpus\\Transit\\Relay \u2014[type_hint src/Relay.php:9]\u2192 Corpus\\Transit\\Orders. Static dependencies only; DI, reflection, events, string references and out-of-scope tests may be missed."
+-                        "text": "View \"domains\": forbidden route \"no-relay\": Corpus\\Transit\\Billing \u2014[type_hint src/Billing.php:9]\u2192 Corpus\\Transit\\Relay \u2014[type_hint src/Relay.php:9]\u2192 Corpus\\Transit\\Orders. Static dependencies only; DI, reflection, events, string references and out-of-scope tests may be missed."
 -                    },
 -                    "properties": {
 -                        "view": "domains"
@@ -102,7 +102,7 @@
 -                    "ruleIndex": 0,
 -                    "level": "warning",
 -                    "message": {
--                        "text": "View \"domains\", forbidden route \"no-relay\": Corpus\\Transit\\Billing \u2014[type_hint src/Billing.php:9]\u2192 Corpus\\Transit\\Relay \u2014[type_hint src/Relay.php:9]\u2192 Corpus\\Transit\\Orders. Static dependencies only; DI, reflection, events, string references and out-of-scope tests may be missed."
+-                        "text": "View \"domains\": forbidden route \"no-relay\": Corpus\\Transit\\Billing \u2014[type_hint src/Billing.php:9]\u2192 Corpus\\Transit\\Relay \u2014[type_hint src/Relay.php:9]\u2192 Corpus\\Transit\\Orders. Static dependencies only; DI, reflection, events, string references and out-of-scope tests may be missed."
 -                    },
 -                    "properties": {
 -                        "view": "domains"

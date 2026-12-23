@@ -1,0 +1,20 @@
+--- candidate
++++ reference (mapped)
+@@ -1,2 +1,2 @@
+-visible 17050
+-62 rules available
++visible 16800
++60 rules available
+@@ -12,1 +12,0 @@
+-  architecture.forbidden-reach             Reports indirect static dependencies forbidden by a named reach policy.
+@@ -28,1 +27,0 @@
+-  architecture.unreached-declaration       Lists declarations statically unreached from configured entry points in the analysed scope.
+@@ -237,2 +235,2 @@
+-invocation-rules 17050
+-62 rules available
++invocation-rules 16800
++60 rules available
+@@ -248,1 +246,0 @@
+-  architecture.forbidden-reach             Reports indirect static dependencies forbidden by a named reach policy.
+@@ -264,1 +261,0 @@
+-  architecture.unreached-declaration       Lists declarations statically unreached from configured entry points in the analysed scope.

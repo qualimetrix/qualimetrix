@@ -4,7 +4,7 @@
 -visible 666
 -src/Relay.php (1 violation)
 -  WARN at line 9  Relay
--    View "domains", forbidden route "no-relay": Corpus\Transit\Billing —[type_hint src/Billing.php:9]→ Corpus\Transit\Relay —[type_hint src/Relay.php:9]→ Corpus\Transit\Orders. Static dependencies only; DI, reflection, events, string references and out-of-scope tests may be missed.  [architecture.forbidden-reach]
+-    View "domains": forbidden route "no-relay": Corpus\Transit\Billing —[type_hint src/Billing.php:9]→ Corpus\Transit\Relay —[type_hint src/Relay.php:9]→ Corpus\Transit\Orders. Static dependencies only; DI, reflection, events, string references and out-of-scope tests may be missed.  [architecture.forbidden-reach]
 -
 -Technical debt by rule:
 -  architecture.forbidden-reach             ~30min    (1 violation)
@@ -16,7 +16,7 @@
 -invocation-format:text-detail 666
 -src/Relay.php (1 violation)
 -  WARN at line 9  Relay
--    View "domains", forbidden route "no-relay": Corpus\Transit\Billing —[type_hint src/Billing.php:9]→ Corpus\Transit\Relay —[type_hint src/Relay.php:9]→ Corpus\Transit\Orders. Static dependencies only; DI, reflection, events, string references and out-of-scope tests may be missed.  [architecture.forbidden-reach]
+-    View "domains": forbidden route "no-relay": Corpus\Transit\Billing —[type_hint src/Billing.php:9]→ Corpus\Transit\Relay —[type_hint src/Relay.php:9]→ Corpus\Transit\Orders. Static dependencies only; DI, reflection, events, string references and out-of-scope tests may be missed.  [architecture.forbidden-reach]
 -
 -Technical debt by rule:
 -  architecture.forbidden-reach             ~30min    (1 violation)
