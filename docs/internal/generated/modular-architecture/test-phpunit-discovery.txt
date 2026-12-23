@@ -6048,6 +6048,17 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\NamespaceCouplingsTest::itAnswersZeroForANamespaceItDoesNotHold
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\NamespaceCouplingsTest::itHoldsANamespaceOnlyOneScopeNames
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\NamespaceCouplingsTest::itKeepsTheSubtreeAndOwnScopesApart
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachBudgetTest::itChargesEveryRepeatedByteAcrossResults
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachBudgetTest::itDoesNotRefundWorkForNegativeInputs
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachBudgetTest::itRefusesBeforeMultiplicationCanOverflow
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachIndexTest::itAgreesWithExhaustiveSimplePathsOnEveryThreeVertexGraph
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachIndexTest::itChargesIndexDiscoveryReverseSelectionAndEveryReconstructedHop
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachIndexTest::itPrefersTheLeastForwardPrefixEvenWhenTheOtherSuffixComesFirst
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachIndexTest::itPreservesPhysicalOrdinalsAndDocumentedSitesAcrossLiveAndDetachedFacts
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachIndexTest::itRefusesAWholeWitnessWhenTheLastHopDoesNotFit
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachIndexTest::itReusesTheChosenReverseSuccessorAcrossWitnessesWithSharedDeadEnds
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachIndexTest::itSharesVisitedNamesBetweenPassesAndAdmitsOnlySelectedSites
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\Reach\ReachIndexTest::itTraversesTheGraphSpellingWhileRetainingTheWrittenSource
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\StringSetTest::itAddsEveryStringFromAddAll
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\StringSetTest::itAddsUniqueStrings
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\StringSetTest::itCombinesBothSetsInUnion

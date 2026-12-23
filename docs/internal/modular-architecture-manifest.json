@@ -33574,6 +33574,55 @@
       "kind": "class",
       "visibility": "internal",
       "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Contract\\Reach\\ReachIndex": {
+      "path": "src/Analysis/Evidence/DependencyModel/Contract/Reach/ReachIndex.php",
+      "owner": "Analysis.Evidence.DependencyModel",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Contract\\Reach\\ReachLimit": {
+      "path": "src/Analysis/Evidence/DependencyModel/Contract/Reach/ReachLimit.php",
+      "owner": "Analysis.Evidence.DependencyModel",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Contract\\Reach\\ReachOutput": {
+      "path": "src/Analysis/Evidence/DependencyModel/Contract/Reach/ReachOutput.php",
+      "owner": "Analysis.Evidence.DependencyModel",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Contract\\Reach\\ReachTree": {
+      "path": "src/Analysis/Evidence/DependencyModel/Contract/Reach/ReachTree.php",
+      "owner": "Analysis.Evidence.DependencyModel",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Contract\\Reach\\ReachWork": {
+      "path": "src/Analysis/Evidence/DependencyModel/Contract/Reach/ReachWork.php",
+      "owner": "Analysis.Evidence.DependencyModel",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Reach\\Allowance": {
+      "path": "src/Analysis/Evidence/DependencyModel/Reach/Allowance.php",
+      "owner": "Analysis.Evidence.DependencyModel",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Reach\\BreadthFirst": {
+      "path": "src/Analysis/Evidence/DependencyModel/Reach/BreadthFirst.php",
+      "owner": "Analysis.Evidence.DependencyModel",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
     }
   },
   "enforcement_seams": {}
