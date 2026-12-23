@@ -176,10 +176,35 @@ final class SnapshotDiffTest extends TestCase
         self::assertSame([], $diff['expansion']['added']);
         self::assertSame(['api'], array_column($diff['membership']['removed'], 'layer'));
         self::assertSame(['fallback'], array_column($diff['membership']['added'], 'layer'));
+        self::assertSame([null], array_column($diff['membership']['added'], 'contender'));
         self::assertSame(['roles'], array_column($diff['membership']['added'], 'view'));
         self::assertSame(['App\A'], array_column($diff['exposes']['removed'], 'name'));
         self::assertSame(['App\A', 'App\B'], array_column($diff['exposes']['added'], 'name'));
         $this->assertBounded($before, $after);
+    }
+
+    #[Test]
+    public function itReportsLostContendersWhileTheSelectedLayerRemainsUncertain(): void
+    {
+        $architecture = ['views' => ['roles' => ['layers' => [
+            ['name' => 'parents', 'extends' => ['Lib\Base']],
+            ['name' => 'interfaces', 'implements' => ['Lib\Port']],
+            ['name' => 'fallback', 'patterns' => ['**']],
+        ]]]];
+        $before = $this->load('<?php class A extends Missing {}', $architecture);
+        $after = $this->load('<?php class A implements Missing {}', $architecture);
+        $diff = SnapshotDiff::compare($before, $after, 10);
+        $owner = ['view' => 'roles', 'name' => 'A', 'layer' => 'fallback', 'edgeEndOnly' => false, 'uncertain' => true];
+        self::assertSame([$owner + ['contender' => 'parents']], $diff['membership']['removed']);
+        self::assertSame([], $diff['membership']['added']);
+        self::assertSame(RowDiff::EMPTY, $diff['exposes']);
+
+        $empty = $this->load('<?php class A extends Missing {}');
+        $added = SnapshotDiff::compare($empty, $before, 10);
+        $rows = array_filter($added['membership']['added'], static fn(array $row): bool => $row['name'] === 'A');
+        self::assertSame([null, 'fallback', 'interfaces', 'parents'], array_column($rows, 'contender'));
+        self::assertSame([$owner], $added['exposes']['added']);
+        $this->assertBounded($empty, $before);
     }
 
     #[Test]

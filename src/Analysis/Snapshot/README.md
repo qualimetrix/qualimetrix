@@ -116,7 +116,12 @@ bindings, installation answers and discovery proofs stay inside Snapshot.
   with no declared views has an empty matrix. Missing required evidence fails.
 - `Query/Diff/SnapshotDiff` compares physical occurrence multisets, declarations
   including isolates, node spelling and status, coverage, policy, expansion,
-  membership and exposed surfaces. Scope and configuration changes have
+  membership and exposed surfaces. Each `membership` assignment row records
+  the selected `layer` (possibly null) and `contender: null`. For uncertain
+  assignments, each possible owner gets a separate row with its name in
+  `contender`, including the selected layer when it is a candidate. These
+  rows share the same preview limit. `exposes` only tracks declared classes
+  exposed by their selected layer. Scope and configuration changes have
   separate flags. Truncating a change list preserves its omitted count.
 - `Query/Export/SnapshotExport` projects scope, completeness, failures, coverage,
   view names, definitions, policy, assignments, nodes and edges. Keep one node

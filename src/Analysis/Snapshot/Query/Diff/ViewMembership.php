@@ -11,7 +11,8 @@ use UnexpectedValueException;
  * @phpstan-import-type Changes from RowDiff
  *
  * @phpstan-type Member array{view:string, name:string, layer:?string, edgeEndOnly:bool, uncertain:bool}
- * @phpstan-type Surface array{membership:list<Member>, exposes:list<Member>}
+ * @phpstan-type Membership array{view:string, name:string, layer:?string, edgeEndOnly:bool, uncertain:bool, contender:?string}
+ * @phpstan-type Surface array{membership:list<Membership>, exposes:list<Member>}
  */
 final class ViewMembership
 {
@@ -46,7 +47,11 @@ final class ViewMembership
                 'edgeEndOnly' => $row['edgeEndOnly'],
                 'uncertain' => ($row['undecided'] ?? throw new UnexpectedValueException('Missing membership uncertainty.')) !== [],
             ];
-            $membership[] = $member;
+            $membership[] = $member + ['contender' => null];
+            $contenders = $row['contenders'] ?? throw new UnexpectedValueException('Missing membership contenders.');
+            foreach ($contenders as $contender) {
+                $membership[] = $member + ['contender' => $contender];
+            }
             // Exposure is meaningful for the owning layer of a declared class only.
             if ($layer !== null && !$row['edgeEndOnly'] && $views->explain($name, $view, $layers[$view][$layer])['exposed'] === true) {
                 $exposes[] = $member;
