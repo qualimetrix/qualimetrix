@@ -48,19 +48,65 @@ final class RosterScope
         }
     }
 
-    /** @return array<string, mixed> */
-    public static function decode(RosterStream $stream): array
+    /**
+     * @param array<string,mixed> $selection
+     *
+     * @return array<string, mixed>
+     */
+    public static function decode(RosterStream $stream, array $selection): array
     {
         $withheldBy = self::doors($stream, 'withheld');
         $selectorDoors = self::doors($stream, 'selector-door');
-        $installedConfigurationSources = self::installed($stream);
-        $removedCode = self::removedCode($stream);
-        $excludeSelectors = RosterSelector::read($stream);
-        if ($removedCode === null) {
-            throw new UnexpectedValueException('Missing scope namespace status.');
+        if ($selectorDoors !== self::selectorDoors($selection, $selectorDoors)
+            || $withheldBy !== self::namespaceDoors($selection, $selectorDoors)) {
+            throw new UnexpectedValueException('Inconsistent measured scope.');
         }
+        $installedConfigurationSources = self::installed($stream);
+        $removedCode = $selection['removedCode'] ?? false;
+        if ($removedCode !== self::removedCode($stream)) {
+            throw new UnexpectedValueException('Inconsistent removed namespace survey.');
+        }
+        $excludeSelectors = RosterSelector::measured($stream, $selection['selectorVerdicts'], $selectorDoors, $installedConfigurationSources);
 
         return compact('withheldBy', 'selectorDoors', 'installedConfigurationSources', 'removedCode', 'excludeSelectors');
+    }
+
+    /**
+     * @param array<string,mixed> $selection
+     * @param list<string> $recorded
+     *
+     * @return list<string>
+     */
+    private static function selectorDoors(array $selection, array $recorded): array
+    {
+        $expected = $selection['missingByPaths'] === [] ? [] : [ProjectScopeDoor::Paths->value];
+        $unknown = ProjectScopeDoor::UnknownUniverse->value;
+        if ($selection['unlistableOutside'] !== [] || $selection['hiddenOutsideDirectories'] !== [] || $selection['unlistableOutsideRoot'] !== null) {
+            $expected[] = $unknown;
+        } elseif ($expected === [] && $recorded === [$unknown]) {
+            // An unmeasured source universe can also withhold judgement without a walk failure.
+            $expected[] = $unknown;
+        }
+
+        return $expected;
+    }
+
+    /**
+     * @param array<string,mixed> $selection
+     * @param list<string> $expected
+     *
+     * @return list<string>
+     */
+    private static function namespaceDoors(array $selection, array $expected): array
+    {
+        if ($selection['generatedExcluded'] > 0) {
+            $expected[] = ProjectScopeDoor::Generated->value;
+        }
+        if (array_any($selection['selectorVerdicts'], static fn(array $row): bool => $row['phpEvidence'] !== null)) {
+            $expected[] = ProjectScopeDoor::Exclude->value;
+        }
+
+        return $expected;
     }
 
     /** @return list<string> */
@@ -83,12 +129,7 @@ final class RosterScope
     {
         $doors = [];
         while ($stream->at($tag)) {
-            $door = ProjectScopeDoor::from($stream->take($tag, 2)[1]);
-            if (\in_array($door->value, $doors, true)
-                || ($tag === 'selector-door' && !\in_array($door, [ProjectScopeDoor::Paths, ProjectScopeDoor::UnknownUniverse], true))) {
-                throw new UnexpectedValueException('Invalid scope door.');
-            }
-            $doors[] = $door->value;
+            $doors[] = ProjectScopeDoor::from($stream->take($tag, 2)[1])->value;
         }
 
         return $doors;

@@ -87,7 +87,11 @@ final class AssignmentCaptureTest extends TestCase
                     ['name' => 'empty-{m}', 'patterns' => ['Other\{m}\**'], 'exposes' => []],
                     ['name' => 'fallback', 'patterns' => ['**']],
                 ],
-                'allow' => ['module-{m}' => [['target' => 'fallback', 'relations' => ['extends']]]],
+                'allow' => [
+                    'module-{m}' => [['target' => 'fallback', 'relations' => ['extends']]],
+                    'unused-*' => ['fallback'],
+                    'missing-{m}' => ['module-{m}'],
+                ],
             ],
             'detail' => [
                 'refines' => 'modules', 'acyclic' => false,
@@ -156,6 +160,85 @@ final class AssignmentCaptureTest extends TestCase
     }
 
     #[Test]
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function itRejectsMissingInstancesEvenWhenTheRemainingRowsAgree(bool $partial): void
+    {
+        $source = self::source();
+        $policy = self::policy($source, [[
+            'name' => 'module-{m}', 'patterns' => ['App\{m}\**'], 'match' => 'all', 'suffix' => ['Item', 'Absent'],
+        ]]);
+        $graph = self::graph($partial ? ['App\A\Item' => [], 'App\B\Worker' => []] : ['App\B\Worker' => []]);
+        $facts = $policy->captureAssignments($policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 10000, 100000);
+        self::assertNotNull($facts);
+        self::assertCount($partial ? 1 : 0, $facts->definitions('default'));
+        $rows = iterator_to_array((new AssignmentStream())->encode($facts), false);
+        $index = array_search(['value', 'Absent'], $rows, true);
+        self::assertIsInt($index);
+        $rows[$index] = ['value', 'Worker'];
+        self::refused($rows);
+    }
+
+    #[Test]
+    #[TestWith(['uncertain', true])]
+    #[TestWith(['uncertain-first', false])]
+    #[TestWith(['certain-first', false])]
+    public function itChecksProvisionalAgainstEveryWitness(string $order, bool $expected): void
+    {
+        $source = self::source();
+        $policy = self::policy($source, [[
+            'name' => 'module-{m}', 'patterns' => ['App\{m}\**'], 'exclude' => ['extends' => ['Lib\Absent']],
+        ]]);
+        $uncertain = ['App\Sales\Unknown' => [['Lib\Base', DependencyType::Extends]]];
+        $certain = ['App\Sales\Item' => []];
+        $graph = self::graph(match ($order) {
+            'uncertain' => $uncertain,
+            'uncertain-first' => $uncertain + $certain,
+            default => $certain + $uncertain,
+        });
+        $facts = $policy->captureAssignments($policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 10000, 100000);
+        self::assertNotNull($facts);
+        self::assertSame($expected, self::roundTrip($facts)->metadata('default')['provisional']);
+        $rows = iterator_to_array((new AssignmentStream())->encode($facts), false);
+        $index = array_flip(array_column($rows, 0))['view'];
+        $rows[$index] = array_values(array_replace($rows[$index], [6 => !$expected]));
+        self::refused($rows);
+    }
+
+    #[Test]
+    public function itChargesInstantiationOnlyAfterTheTemplateFiltersPass(): void
+    {
+        $source = self::source();
+        $policy = self::policy($source, [[
+            'name' => 'module-{m}', 'patterns' => ['App\{m}\**'], 'match' => 'all', 'suffix' => ['Item'],
+            'exposes' => array_fill(0, 80, str_repeat('A', 500)),
+        ]]);
+        $classes = [];
+        for ($i = 0; $i < 24; ++$i) {
+            $classes['App\M' . $i . '\Worker'] = [];
+        }
+        $classes['App\Sales\Item'] = [];
+        $graph = self::graph($classes);
+        $facts = $policy->captureAssignments($policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 100000, 4000000);
+        self::assertNotNull($facts);
+        self::assertSame(['module-Sales'], $facts->metadata('default')['layers']);
+        $codec = new AssignmentStream();
+        self::assertTrue($facts->equivalentTo($codec->decode($codec->encode($facts), 100000, 4000000)));
+    }
+
+    #[Test]
+    public function itNeverUsesBuiltinEdgeEndsAsTemplateWitnesses(): void
+    {
+        $source = self::source();
+        $policy = self::policy($source, [['name' => 'type-{t}', 'patterns' => ['{t}']]]);
+        $graph = self::graph(['App\Item' => [['countable', DependencyType::Implements]]]);
+        $facts = $policy->captureAssignments($policy->reset(), $graph, $source, new ProjectScopeJudgement(), self::DISABLED, 10000, 100000);
+        self::assertNotNull($facts);
+        self::assertTrue($facts->context('countable')['declarationAnalysed'] ?? false);
+        self::assertSame([], self::roundTrip($facts)->definitions('default'));
+    }
+
+    #[Test]
     public function itChecksResolvedLinksAndCompleteAnswersBeforeReturning(): void
     {
         $source = self::source();
@@ -177,6 +260,7 @@ final class AssignmentCaptureTest extends TestCase
         foreach ([
             ['target', 1, 'absent'],
             ['target', 3, 0],
+            ['allow', 1, 'missing'],
             ['allow', 1, 'all'],
             ['view', 5, 'default'],
             ['view', 4, false],

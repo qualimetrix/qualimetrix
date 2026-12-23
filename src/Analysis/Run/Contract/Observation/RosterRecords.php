@@ -20,8 +20,9 @@ use ValueError;
 /**
  * Private snapshot facts. Only coverage uses published paths. Never publish roots, selection or scope.
  *
- * @phpstan-type Coverage array{analyzedFiles:list<string>,generatedExcludedFiles:list<string>,excluded:list<string>,failures:list<array{string,string}>}
- * @phpstan-type Projection array{outcomes:list<SourceOutcome>,roots:list<array{string,string}>,analyzedFiles:list<string>,generatedExcludedFiles:list<string>,excluded:list<string>,failures:list<array{string,string}>,declarationLines:array<string,int>,reusable:bool,retries:int,removedPaths:list<string>,inspectionFailures:list<string>,selection:array<string,mixed>,scope:array<string,mixed>}
+ * @phpstan-type Failure array{string,value-of<AnalysisFailureKind>}
+ * @phpstan-type Coverage array{analyzedFiles:list<string>,generatedExcludedFiles:list<string>,excluded:list<string>,failures:list<Failure>}
+ * @phpstan-type Projection array{outcomes:list<SourceOutcome>,roots:list<array{string,string}>,analyzedFiles:list<string>,generatedExcludedFiles:list<string>,excluded:list<string>,failures:list<Failure>,declarationLines:array<string,int>,reusable:bool,retries:int,removedPaths:list<string>,inspectionFailures:list<string>,selection:array<string,mixed>,scope:array<string,mixed>}
  */
 final class RosterRecords
 {
@@ -53,8 +54,8 @@ final class RosterRecords
                 yield [$tag, $path->value()];
             }
         }
-        foreach ($roster->coverage['failures'] as [$name, $code]) {
-            yield ['failure', $code, $name];
+        foreach ($roster->coverage['failures'] as $failure) {
+            yield ['failure', ...$failure];
         }
         foreach ($roster->declarationLines as $key => $line) {
             yield ['site', $key, $line];
@@ -62,7 +63,7 @@ final class RosterRecords
     }
 
     /**
-     * Failures are [code, published path]. The caller joins declaration keys to graph declarations.
+     * Failures are [published path, code]. The caller joins declaration keys to graph declarations.
      *
      * @param iterable<mixed> $records
      * @param list<SourceOutcome> $outcomes
@@ -95,7 +96,7 @@ final class RosterRecords
             throw new UnexpectedValueException('Invalid collection counts.');
         }
         [$selection, $terminals, $sources] = RosterSelection::read($stream, $budget, $outcomes, $removedPaths, $inspectionFailures);
-        $scope = RosterScope::decode($stream);
+        $scope = RosterScope::decode($stream, $selection);
         $eligible = $selection['problem'] === null && $selection['addresses'] !== null && $retries === 0 && $inspectionFailures === [];
         if ($reusable !== $eligible) {
             throw new UnexpectedValueException('Inconsistent reuse status.');
@@ -132,10 +133,11 @@ final class RosterRecords
         $failures = [];
         $previous = null;
         while ($stream->at('failure')) {
-            [, $code, $name] = $stream->take('failure', 3);
+            [, $name, $code] = $stream->take('failure', 3);
             $name = RosterStream::relative($name);
-            self::terminal($expected, $previous, $name, AnalysisFailureKind::from($code)->value);
-            $failures[] = [$code, $name];
+            $code = AnalysisFailureKind::from($code)->value;
+            self::terminal($expected, $previous, $name, $code);
+            $failures[] = [$name, $code];
             $previous = $name;
         }
         if ($expected !== []) {

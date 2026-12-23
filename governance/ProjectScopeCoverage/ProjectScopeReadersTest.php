@@ -46,6 +46,7 @@ final class ProjectScopeReadersTest extends TestCase
             'src/Analysis/Policy/Architecture/LayerAssignment/AssignmentBinding.php' => [],
             'src/Analysis/Run/Contract/Observation/SourceRoster.php' => [],
             'src/Analysis/Run/Observation/Roster/ScopeAdmission.php' => [],
+            'src/Analysis/Run/Observation/Roster/RosterScope.php' => [],
             'src/Analysis/Run/Observation/Roster/SelectionProjection.php' => [],
             'src/Analysis/Policy/Architecture/Layer/KnownTypes.php' => [],
             'src/Analysis/Policy/Architecture/View/AssignmentSchedule.php' => [],

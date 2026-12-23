@@ -45,8 +45,10 @@ final readonly class InstallRecords
         $demands = $reader->demands($stream->size($questions), $reads);
         $metadata = $reader->metadata($stream->size($groups));
         $stream->finish();
+        $install = new InstallEvidence($configured, $reads, $demands, $metadata, $reusable);
+        InstallConsistency::check($install);
 
-        return new InstallEvidence($configured, $reads, $demands, $metadata, $reusable);
+        return $install;
     }
 
     /** @return array<string, InstallAnswer> */
@@ -108,29 +110,7 @@ final readonly class InstallRecords
                 $metadata[$kind][] = InstallMetadataRecord::decode($kind, $this->stream);
             }
         }
-        $this->checkMetadata($metadata);
 
         return $metadata;
-    }
-
-    /** @param array<string, list<array<mixed>>> $metadata */
-    private function checkMetadata(array $metadata): void
-    {
-        if (\count($metadata['project'] ?? []) > 1 || \count($metadata['roots'] ?? []) > 1
-            || (isset($metadata['roots']) && $this->configured !== ($metadata['roots'][0] !== []))
-        ) {
-            throw new UnexpectedValueException('Inconsistent installation roots.');
-        }
-        if ($this->reusable && !self::supportsReuse($metadata)) {
-            throw new UnexpectedValueException('Incomplete installation proof.');
-        }
-    }
-
-    /** @param array<string, list<array<mixed>>> $metadata */
-    private static function supportsReuse(array $metadata): bool
-    {
-        return isset($metadata['project'], $metadata['roots'], $metadata['discovery'])
-            && array_intersect(['omissions', 'globs', 'skipped', 'unreadable'], array_keys($metadata)) === []
-            && array_all($metadata['files'] ?? [], static fn(array $file): bool => $file[1] !== null);
     }
 }

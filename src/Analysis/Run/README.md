@@ -666,6 +666,28 @@ failures so analysis can continue. Exceptions and cancellation propagate.
 `Contract/Observation/SourceRecord` encodes one outcome, including its private
 attempt identity, binding and optional proof, for lossless offline reading.
 
+`Contract/Observation/RosterRecords` streams the rest of `SourceRoster` and
+joins it to the ordered outcomes on read. Coverage failures keep the live
+`[published path, code]` order in the record and the decoded projection.
+Only the presentation boundary changes that order. Roots, selector origins,
+target bindings and the measured scope are private.
+
+Capture and restoration share the collection evidence and terminal rules
+in `Observation/Roster`. Keeping them together avoids a second consumer
+namespace for the same preparation internals. Restoration verifies the walk against collection terminals,
+coverage and the measured scope without filesystem access. Selector doors
+follow missing paths and outside-tree uncertainty. An unmeasured universe
+can also close the question without a walk failure. Namespace doors add
+generated exclusions and PHP evidence in that order. The removed namespace
+survey, selector order, writers and retained evidence must agree across both
+observations. A closed question preserves removed and unjudgeable selectors.
+
+The fixed reader checks the shape of an installed-writer transition and
+requires installed sources. It does not reclassify configuration origins.
+Before freshness comparisons consume these verdicts, use Finding-owned
+restoration for selectors and judgement and verify writer membership with
+Configuration's origin semantics. The projection alone cannot prove freshness.
+
 `Preparation\SelectionReconciliation` joins the walk and collection results.
 `Observation\SelectionScope` requests observed discovery only from a
 capable provider. `ProjectScopeCoverage::matches()` replays path resolution

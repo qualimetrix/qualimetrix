@@ -63,7 +63,9 @@ final readonly class ObservationWriter
         if (ScopeRecord::key($scope) !== $publication->scope) {
             throw new UnexpectedValueException('Snapshot scope changed during publication.');
         }
-        yield $this->document->line(['scope', $scope]);
+        foreach (ScopeRecord::rows($scope) as $row) {
+            yield $this->document->line($row);
+        }
         $schedule = $observation->schedule;
         yield $this->document->line(['schedule', $schedule['prepared'], $schedule['queried'], $schedule['paths'] !== null]);
         foreach ($schedule['paths'] ?? [] as $path) {

@@ -10,6 +10,8 @@ use UnexpectedValueException;
 /** Effective configuration and ordered selection inputs, independent of delivery. */
 final class ScopeRecord
 {
+    private const array SELECTORS = [1 => 'root', 'exclude', 'suppress-path', 'suppress-namespace'];
+
     /** @return list<mixed> */
     public static function encode(CaptureScope $scope): array
     {
@@ -28,6 +30,40 @@ final class ScopeRecord
     /** @param list<mixed> $record */
     public static function key(array $record): string
     {
+        $hash = hash_init('sha256');
+        foreach (self::rows($record) as $row) {
+            hash_update($hash, RecordLine::encode($row));
+        }
+
+        return hash_final($hash);
+    }
+
+    /**
+     * @param list<mixed> $record
+     *
+     * @return iterable<list<mixed>>
+     */
+    public static function rows(array $record): iterable
+    {
+        self::validate($record);
+        yield ['scope', $record[0], $record[5], $record[6], $record[7]];
+        foreach (self::SELECTORS as $index => $tag) {
+            $values = $record[$index];
+            if (!\is_array($values) || !array_is_list($values)) {
+                throw new UnexpectedValueException('Invalid snapshot selectors.');
+            }
+            foreach ($values as $value) {
+                if (!\is_string($value)) {
+                    throw new UnexpectedValueException('Invalid snapshot selector.');
+                }
+                yield [$tag, $value];
+            }
+        }
+    }
+
+    /** @param list<mixed> $record */
+    private static function validate(array $record): void
+    {
         if (\count($record) !== 8 || !\is_string($record[0]) || $record[0] === ''
             || !\in_array($record[5], ['Include', 'Exclude'], true)
             || !\in_array($record[6], ['Include', 'Exclude'], true)
@@ -35,18 +71,25 @@ final class ScopeRecord
         ) {
             throw new UnexpectedValueException('Invalid snapshot scope.');
         }
-        self::validateSelectors($record);
-
-        return hash('sha256', RecordLine::encode($record));
     }
 
-    /** @param list<mixed> $record */
-    private static function validateSelectors(array $record): void
+    /** @return list<mixed> */
+    public static function read(RecordCursor $cursor, int $remaining): array
     {
-        foreach ([$record[1], $record[2], $record[3], $record[4]] as $list) {
-            if (!\is_array($list) || !array_is_list($list) || !array_all($list, static fn(mixed $value): bool => \is_string($value))) {
-                throw new UnexpectedValueException('Invalid snapshot selectors.');
+        [, $configuration, $generated, $autoloadDev, $literal] = $cursor->take('scope', 5);
+        $record = [$configuration];
+        foreach (self::SELECTORS as $tag) {
+            $values = [];
+            while ($cursor->at($tag)) {
+                $value = $cursor->take($tag, 2)[1];
+                if (--$remaining < 0 || !\is_string($value)) {
+                    throw new UnexpectedValueException('Invalid or over-budget snapshot selector.');
+                }
+                $values[] = $value;
             }
+            $record[] = $values;
         }
+
+        return [...$record, $generated, $autoloadDev, $literal];
     }
 }

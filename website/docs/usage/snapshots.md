@@ -22,6 +22,9 @@ Run both commands from the same project root. Fixed reads need no PHP inputs,
 project YAML or installed project dependencies. They do not check freshness.
 An unknown ID, incompatible build or damaged snapshot produces an error
 instead of switching to a different analysis.
+Use the same QMX and PHP parser builds, PHP and PCRE versions and
+`short_open_tag` setting. Even a PHP patch update can make a pinned
+snapshot incompatible. A pin protects against cleanup only.
 
 Snapshots use the user cache directory or an explicit `--cache-dir` outside
 the checkout. Pass the same override on both commands. YAML `cache.dir` and

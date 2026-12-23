@@ -30,7 +30,7 @@ Qualimetrix\Analysis\Configuration\Contract\Pipeline\ConfigurationResolutionRequ
 Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin	Analysis.Configuration	14	6
 Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal	Analysis.Configuration	60	8
 Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource	Analysis.Configuration	11	5
-Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface	Analysis.Configuration	10	1
+Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface	Analysis.Configuration	11	1
 Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition	Analysis.Configuration	15	4
 Qualimetrix\Analysis\Configuration\RetiredSuppressionOptions	Analysis.Configuration	3	2
 Qualimetrix\Analysis\Configuration\SelectorYamlDecoder	Analysis.Configuration	2	2
@@ -73,7 +73,7 @@ Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration	Anal
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency	Analysis.Evidence.DependencyModel	8	2
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuild	Analysis.Evidence.DependencyModel	2	1
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface	Analysis.Evidence.DependencyModel	11	3
-Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface	Analysis.Evidence.DependencyModel	45	9
+Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface	Analysis.Evidence.DependencyModel	47	9
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyLocationInterface	Analysis.Evidence.DependencyModel	1	1
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyRelationTokens	Analysis.Evidence.DependencyModel	2	2
 Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyTraversalParticipantInterface	Analysis.Evidence.DependencyModel	8	4
@@ -394,7 +394,7 @@ Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallSessionInterface	Analysis.
 Qualimetrix\Analysis\Snapshot\Contract\Capture\ObservationAssemblerInterface	Analysis.Snapshot	3	2
 Qualimetrix\Analysis\Snapshot\Contract\Storage\PendingFileInterface	Analysis.Snapshot	2	1
 Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface	Analysis.Snapshot	6	2
-Qualimetrix\Analysis\Snapshot\Contract\Storage\Recording	Analysis.Snapshot	1	1
+Qualimetrix\Analysis\Snapshot\Contract\Storage\Recording	Analysis.Snapshot	2	1
 Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSummary	Analysis.Snapshot	1	1
 Qualimetrix\Core\Ast\CallTargetName	Core.Neutral	12	6
 Qualimetrix\Core\Ast\CaptureInvocation	Core.Neutral	11	6
@@ -408,7 +408,7 @@ Qualimetrix\Core\Ast\OwnObjectVariables	Core.Neutral	3	2
 Qualimetrix\Core\Ast\ParseException	Core.Neutral	3	2
 Qualimetrix\Core\Ast\ResolvedName	Core.Neutral	9	7
 Qualimetrix\Core\Ast\SuperglobalRead	Core.Neutral	2	2
-Qualimetrix\Core\Environment\EnvironmentFailureInterface	Core.Environment	13	6
+Qualimetrix\Core\Environment\EnvironmentFailureInterface	Core.Environment	14	6
 Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	24	5
 Qualimetrix\Core\FileTarget\FileTargetFailure	Core.FileTarget	14	4
 Qualimetrix\Core\FileTarget\FileTargetFailureKind	Core.FileTarget	7	3
@@ -479,7 +479,7 @@ Qualimetrix\Infrastructure\Cache\Contract\CacheConfiguration	Infrastructure.Cach
 Qualimetrix\Infrastructure\Cache\Contract\CacheConfigurationResolverInterface	Infrastructure.Cache	2	2
 Qualimetrix\Infrastructure\Cache\Contract\CacheConfigurationStoreInterface	Infrastructure.Cache	3	2
 Qualimetrix\Infrastructure\Cache\Contract\CacheOpener	Infrastructure.Cache	3	2
-Qualimetrix\Infrastructure\Cache\Contract\SnapshotLocation	Infrastructure.Cache	1	1
+Qualimetrix\Infrastructure\Cache\Contract\SnapshotLocation	Infrastructure.Cache	2	1
 Qualimetrix\Infrastructure\Cache\FileCache	Infrastructure.Cache	1	1
 Qualimetrix\Infrastructure\Composer\Contract\AnalysedInstallAnchorInterface	Infrastructure.Composer	3	2
 Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostics	Infrastructure.Console	1	1

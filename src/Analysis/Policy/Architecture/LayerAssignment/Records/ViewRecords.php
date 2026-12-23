@@ -61,17 +61,18 @@ final class ViewRecords
     }
 
     /**
-     * @param array<string,ClassContext|null> $contexts
+     * @param list<ClassContext> $declarations
      *
      * @return array{string,AssignmentView}
      */
-    public static function decode(AssignmentInput $input, array $contexts): array
+    public static function decode(AssignmentInput $input, array $declarations, int $names): array
     {
         [, $name, $coverage, $acyclic, $proven, $parent, $provisional, $count, $permissions] = $input->read('view', 8);
         $name = $input->text($name);
         AssignmentInput::same(preg_match('/\A[a-z][a-z0-9-]*\z/', $name), 1);
         $named = new NamedView($name, $input->flag($acyclic), $parent === null ? null : $input->text($parent));
-        [$entries, $layers, $empty, $expanded] = self::layers($input, $input->positive($count), $contexts);
+        [$entries, $layers, $empty, $uncertain] = self::layers($input, $input->positive($count), $declarations);
+        AssignmentInput::same($provisional, $uncertain);
         $policy = PermissionRecords::decode($input, $input->number($permissions), $entries, $named);
         AssignmentInput::same($policy->provenAcyclic, $proven);
         $view = new ViewDefinition(
@@ -82,21 +83,19 @@ final class ViewRecords
             $empty,
             named: $named,
         );
-        $provisional = $input->flag($provisional);
-        AssignmentInput::same($provisional && !$expanded, false);
 
-        return [$name, new AssignmentView($view, $provisional ? [$name => true] : [], $input->work, \count($contexts))];
+        return [$name, new AssignmentView($view, $uncertain ? [$name => true] : [], $input->work, $names)];
     }
 
     /**
-     * @param array<string,ClassContext|null> $contexts
+     * @param list<ClassContext> $declarations
      *
      * @return array{array<string,LayerDefinition|TemplateLayerDefinition>,list<LayerDefinition>,list<string>,bool}
      */
-    private static function layers(AssignmentInput $input, int $count, array $contexts): array
+    private static function layers(AssignmentInput $input, int $count, array $declarations): array
     {
         $entries = $layers = $empty = [];
-        $expanded = false;
+        $provisional = false;
         for ($i = 0; $i < $count; ++$i) {
             [$key, $entry] = LayerRecords::decode($input);
             AssignmentInput::fresh($entries, $key);
@@ -106,16 +105,16 @@ final class ViewRecords
 
                 continue;
             }
-            $instances = InstanceRecords::decode($input, $entry, $contexts);
+            [$instances, $uncertain] = InstanceRecords::decode($input, $entry, $declarations);
+            $provisional = $provisional || $uncertain;
             if ($instances === []) {
                 $empty[] = $key;
             }
             foreach ($instances as $instance) {
-                $expanded = true;
                 $layers[] = $instance;
             }
         }
 
-        return [$entries, $layers, $empty, $expanded];
+        return [$entries, $layers, $empty, $provisional];
     }
 }

@@ -182,6 +182,99 @@ final class SnapshotCommandsTest extends TestCase
     }
 
     #[Test]
+    public function itRefusesExcessiveRestoredMemoryBeforeExhaustingTheProcess(): void
+    {
+        $id = $this->json(0, 'snapshot:create', 'src', '--workers=0')['id'];
+        $files = glob($this->root . '/cache/snapshots/*/*.qmx');
+        self::assertIsArray($files);
+        self::assertCount(1, $files);
+        $body = (string) file_get_contents($files[0]);
+        $start = strpos($body, '["section","install"]');
+        self::assertIsInt($start);
+        file_put_contents($files[0], substr($body, 0, $start) . <<<'ROWS'
+            ["section","install"]
+            ["install",["install",true,false,0,0,1]]
+            ["install",["metadata","missing",300000]]
+
+            ROWS);
+        $batch = str_repeat("[\"install\",[\"missing\",\"a\"]]\n", 1000);
+        for ($i = 0; $i < 300; ++$i) {
+            file_put_contents($files[0], $batch, \FILE_APPEND);
+        }
+        $result = ChildProcess::run([
+            \PHP_BINARY, '-d', 'memory_limit=48M', self::CLI, 'snapshot:show', $id, '--cache-dir=../cache', '--format=json',
+        ], $this->project);
+        self::assertSame(3, $result['exitCode'], $result['stderr']);
+        self::assertStringContainsString('snapshot read memory', $result['stdout']);
+    }
+
+    #[Test]
+    public function itStreamsScopesLargerThanOneRecord(): void
+    {
+        $paths = [];
+        for ($i = 0; $i < 800; ++$i) {
+            $path = 'src/SelectedSourceFile' . $i . '.php';
+            $paths[] = $path;
+            file_put_contents($this->project . '/' . $path, '<?php');
+        }
+        $summary = $this->json(0, 'snapshot:create', '--workers=0', ...$paths);
+        self::assertSame(800, $summary['files']);
+        self::assertSame($summary['scope'], $this->json(0, 'snapshot:show', $summary['id'])['scope']);
+    }
+
+    #[Test]
+    public function itFindsTheDefaultSnapshotWithoutTheYamlCacheOverride(): void
+    {
+        mkdir($this->root . '/user', 0o700);
+        file_put_contents($this->project . '/qmx.yaml', "\ncache:\n  dir: ../ast\n", \FILE_APPEND);
+        $command = ['/usr/bin/env', 'XDG_CACHE_HOME=' . realpath($this->root . '/user'), \PHP_BINARY, self::CLI];
+        $created = ChildProcess::run([...$command, 'snapshot:create', 'src', '--workers=0', '--format=json'], $this->project);
+        self::assertSame(0, $created['exitCode'], $created['stdout'] . $created['stderr']);
+        $id = json_decode($created['stdout'], true, flags: \JSON_THROW_ON_ERROR)['id'];
+        self::assertDirectoryExists($this->root . '/user/qmx/snapshots');
+        self::assertDirectoryDoesNotExist($this->root . '/ast/snapshots');
+        unlink($this->project . '/qmx.yaml');
+        $shown = ChildProcess::run([...$command, 'snapshot:show', $id, '--format=json'], $this->project);
+        self::assertSame(0, $shown['exitCode'], $shown['stdout'] . $shown['stderr']);
+        self::assertSame($id, json_decode($shown['stdout'], true, flags: \JSON_THROW_ON_ERROR)['id']);
+    }
+
+    #[Test]
+    public function itProtectsPinnedHistoryEvenWhenArgumentBindingFails(): void
+    {
+        $id = $this->json(0, 'snapshot:create', 'src', '--pin=original', '--workers=0')['id'];
+        $files = glob($this->root . '/cache/snapshots/*/*.qmx');
+        self::assertIsArray($files);
+        self::assertCount(1, $files);
+        $original = file_get_contents($files[0]);
+        self::assertTrue(link($files[0], $this->root . '/pin'));
+        foreach ([[], [$id, '--unknown']] as $arguments) {
+            $result = ChildProcess::run([
+                '/bin/sh', '-c', 'exec "$@" >> ../pin 2>&1', 'sh',
+                \PHP_BINARY, self::CLI, 'snapshot:show', ...$arguments, '--cache-dir=../cache', '--format=json',
+            ], $this->project);
+            self::assertSame(3, $result['exitCode']);
+            self::assertSame($original, file_get_contents($files[0]));
+        }
+    }
+
+    #[Test]
+    public function itRetainsTheCreatedIdAndIncompleteStatusWithJoinedTextDiagnostics(): void
+    {
+        file_put_contents($this->project . '/src/Bad.php', '<?php class {');
+        $command = ['/bin/sh', '-c', 'exec "$@" 2>&1', 'sh', \PHP_BINARY, self::CLI];
+        $created = ChildProcess::run([...$command, 'snapshot:create', '--workers=0', '--cache-dir=../cache'], $this->project);
+        self::assertSame(0, $created['exitCode'], $created['stdout']);
+        self::assertStringContainsString('Complete: no', $created['stdout']);
+        $id = explode(' ', $created['stdout'])[0];
+        self::assertNotSame('', $id);
+        $shown = ChildProcess::run([...$command, 'snapshot:show', $id, '--cache-dir=../cache'], $this->project);
+        self::assertSame(0, $shown['exitCode'], $shown['stdout']);
+        self::assertStringStartsWith($id, $shown['stdout']);
+        self::assertStringContainsString('Complete: no', $shown['stdout']);
+    }
+
+    #[Test]
     public function itRefusesAnAnswerRedirectedToAnImplicitSource(): void
     {
         $source = $this->project . '/src/Example.php';

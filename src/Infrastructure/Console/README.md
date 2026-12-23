@@ -206,6 +206,7 @@ Console/
 │   ├── CaptureInvocation.php
 │   ├── ScopeBudget.php
 │   ├── SnapshotAnalysis.php
+│   ├── SnapshotFailure.php
 │   ├── SnapshotSession.php
 │   └── History/
 │       ├── SnapshotCommand.php
@@ -295,7 +296,11 @@ completion. The committed ComputedMetrics catalog intentionally has no reset.
 manifest reset and the single runtime reset in analysis preflight. It passes
 the final source outcomes to the pending writer before rule execution.
 `snapshot:show` opens the exact project-local ID without loading configuration.
-Both commands protect the physical files before publishing an answer.
+Both commands protect the physical files before publishing an answer,
+including on argument binding failure. A shared stream reserves the answer
+for either format. `SnapshotFailure` preserves the primary diagnostic,
+any cleanup failure and the candidate ID once publication starts. A latched
+signal takes precedence for the exit status after cleanup.
 
 The optional `SnapshotAnalysis` adapter observes one configured run. At bind,
 `ObservedConfiguration` requests a bounded document fingerprint, then

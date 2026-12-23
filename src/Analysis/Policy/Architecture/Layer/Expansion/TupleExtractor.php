@@ -53,6 +53,8 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
  * template's {@see TemplateLayerDefinition::$variables} order so the result
  * is stable across runs even though `metrics->all()` iteration is
  * parallel-collection-sensitive.
+ *
+ * @qmx-threshold coupling.instability 0.833334 -- Both live and restored contexts use the same criteria and exclusion logic to determine witnesses.
  */
 final class TupleExtractor
 {
@@ -68,12 +70,42 @@ final class TupleExtractor
      */
     public function collect(TemplateLayerDefinition $template, ClassSet $classes, ?Closure $reserveOne = null): array
     {
+        $budget = $classes->contextFactory->work;
+
+        return $this->collectContexts(
+            $template,
+            self::contexts($classes),
+            \count($classes->classes),
+            $budget === null ? null : new ExpansionWork($budget),
+            $reserveOne,
+        );
+    }
+
+    /** @return Generator<int,ClassContext> */
+    private static function contexts(ClassSet $classes): Generator
+    {
+        foreach ($classes as $path) {
+            yield $classes->contextFor($path);
+        }
+    }
+
+    /**
+     * @param iterable<ClassContext> $contexts Declaration contexts only, resolved lazily or already detached.
+     * @param (Closure(string, int): void)|null $reserveOne
+     *
+     * @return array{tuples: list<array<string, string>>, hasProvisionalTuples: bool}
+     */
+    public function collectContexts(
+        TemplateLayerDefinition $template,
+        iterable $contexts,
+        int $count,
+        ?ExpansionWork $work,
+        ?Closure $reserveOne = null,
+    ): array {
         $observed = [];
         $certain = [];
-        $budget = $classes->contextFactory->work;
-        $work = $budget === null ? null : new ExpansionWork($budget);
-        $work?->template($template, \count($classes->classes));
-        foreach (self::witnesses($template, $classes, $work) as $outcome => $tuple) {
+        $work?->template($template, $count);
+        foreach (self::witnesses($template, $contexts, $work) as $outcome => $tuple) {
             $work?->tuple($template, $tuple);
             $key = self::tupleKey($tuple);
             if (!isset($observed[$key])) {
@@ -93,9 +125,11 @@ final class TupleExtractor
     /**
      * Yield before deduplication: the first witness need not be certain.
      *
+     * @param iterable<ClassContext> $contexts
+     *
      * @return Generator<CriterionOutcome, array<string, string>>
      */
-    private static function witnesses(TemplateLayerDefinition $template, ClassSet $classes, ?ExpansionWork $work): Generator
+    private static function witnesses(TemplateLayerDefinition $template, iterable $contexts, ?ExpansionWork $work): Generator
     {
         $membership = $template->membership();
 
@@ -108,8 +142,7 @@ final class TupleExtractor
             return;
         }
 
-        foreach ($classes->classes() as $classPath) {
-            $context = $classes->contextFor($classPath);
+        foreach ($contexts as $context) {
             if ($context->fqn === '') {
                 continue;
             }

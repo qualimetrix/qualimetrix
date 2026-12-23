@@ -40,6 +40,20 @@ reports and never let a stored answer decide a check. Filesystems without
 hard links cannot publish. Atomic visibility does not promise survival of
 media loss or a power failure.
 
+Verification replays template expansion against stored contexts, including
+regular expressions. Require the same parser and tool references, PHP and
+PCRE versions and `short_open_tag` setting for a fixed read. This deliberately
+trades portability across patch upgrades for consistent interpretation.
+Pins survive cleanup even when this build cannot read their bodies.
+
+The 512 MiB file and 64 KiB line limits bound serialized data. Scope inputs
+are separate ordered rows. On each read the cache also checks allocated PHP
+memory growth, capped at 512 MiB, reserving at least 8 MiB and a quarter of
+available finite memory for array growth and verification. This detects
+accumulating small records; it cannot guarantee that an individual allocation
+or subsequent graph operation will fit. The capture counters measure repeated
+algorithm work, including comparisons, independently of allocated memory.
+
 ## Self-analysis
 
 The history commands have a distinct lifecycle from the capture adapter.
@@ -48,6 +62,12 @@ the container. The DI entry point binds the assignment codec; the public
 interface keeps the Architecture contract zone independent of implementation.
 The record reader reuses the live allow and expansion language. Reimplementing
 those rules to reduce the dependency count would create two policy models.
+Closed replay adds the graph and external ancestry contracts to assignment
+verification. Sharing the live budget, tuple extractor and ancestry answers
+avoids diverging checks. Console depends on the environment and refusal
+contracts to preserve cancellation and publication state, and on cache
+location during early diagnostics. These additional dependencies account
+for the adjusted LayerAssignment, Snapshot and History namespace ceilings.
 
 The class ceilings bound the current inbound readers of shared identities,
 path checks, diagnostics and measured facts, the transitive rank of warning

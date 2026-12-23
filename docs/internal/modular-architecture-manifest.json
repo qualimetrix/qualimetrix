@@ -1694,6 +1694,10 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\History\\SnapshotCommand"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\SnapshotFailure"
         }
       ]
     },
@@ -4870,6 +4874,14 @@
         {
           "owner": "Analysis.Run",
           "source_fqcn": "Qualimetrix\\Analysis\\Run\\Contract\\Observation\\RunEvidence"
+        },
+        {
+          "owner": "Analysis.Policy.Architecture",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\Contract\\Observation\\AssignmentEvidence"
+        },
+        {
+          "owner": "Analysis.Policy.Architecture",
+          "source_fqcn": "Qualimetrix\\Analysis\\Policy\\Architecture\\LayerAssignment\\DetachedAssignments"
         }
       ]
     },
@@ -20518,6 +20530,10 @@
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\History\\SnapshotCommand"
+        },
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\SnapshotFailure"
         }
       ]
     },
@@ -33130,6 +33146,10 @@
       "consumers": [
         {
           "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\SnapshotFailure"
+        },
+        {
+          "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\SnapshotSession"
         }
       ]
@@ -33155,6 +33175,13 @@
     },
     "Qualimetrix\\Analysis\\Snapshot\\Format\\Installation\\InstallAnswerRecord": {
       "path": "src/Analysis/Snapshot/Format/Installation/InstallAnswerRecord.php",
+      "owner": "Analysis.Snapshot",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Analysis\\Snapshot\\Format\\Installation\\InstallConsistency": {
+      "path": "src/Analysis/Snapshot/Format/Installation/InstallConsistency.php",
       "owner": "Analysis.Snapshot",
       "kind": "class",
       "visibility": "internal",
@@ -33236,6 +33263,10 @@
       "kind": "class",
       "visibility": "contract",
       "consumers": [
+        {
+          "owner": "Infrastructure.Console",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Application\\ConsoleDiagnostics"
+        },
         {
           "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\Snapshot\\History\\SnapshotCommand"
@@ -33322,6 +33353,13 @@
           ]
         }
       ]
+    },
+    "Qualimetrix\\Infrastructure\\Console\\Snapshot\\SnapshotFailure": {
+      "path": "src/Infrastructure/Console/Snapshot/SnapshotFailure.php",
+      "owner": "Infrastructure.Console",
+      "kind": "class",
+      "visibility": "internal",
+      "consumers": []
     },
     "Qualimetrix\\Infrastructure\\Console\\Snapshot\\SnapshotSession": {
       "path": "src/Infrastructure/Console/Snapshot/SnapshotSession.php",

@@ -53,7 +53,8 @@ final class RosterRecordsTest extends TestCase
         self::assertSame(['A.php'], $view['analyzedFiles']);
         self::assertSame(['G.php'], $view['generatedExcludedFiles']);
         self::assertSame(['001'], $view['excluded']);
-        self::assertSame([['directory-symlink', '123']], $view['failures']);
+        self::assertSame($roster->coverage['failures'], $view['failures']);
+        self::assertContains(['failure', '123', 'directory-symlink'], $rows);
         self::assertSame($roster->declarationLines, $view['declarationLines']);
         self::assertSame($roster->selection['candidates'], $view['selection']['candidates']);
         self::assertSame('0', $view['selection']['winnerLinks']);
@@ -92,6 +93,7 @@ final class RosterRecordsTest extends TestCase
         self::assertSame($evidence['removedPaths'], $view['removedPaths']);
         self::assertSame($evidence['inspectionFailures'], $view['inspectionFailures']);
         self::assertSame($selection['candidates'], $view['selection']['candidates']);
+        self::assertSame($coverage['failures'], $view['failures']);
     }
 
     #[Test]
@@ -107,12 +109,17 @@ final class RosterRecordsTest extends TestCase
     #[TestWith(['skip', 1, '/private'])]
     #[TestWith(['skipped', 2, 'parse'])]
     #[TestWith(['namespace', 1, 'Other'])]
+    #[TestWith(['namespace', 1, 'a\c'])]
+    #[TestWith(['selector', 1, 'another'])]
+    #[TestWith(['origin', 2, '/different'])]
+    #[TestWith(['selection', 6, '/unlistable'])]
+    #[TestWith(['withheld', 1, 'exclude'])]
     #[TestWith(['selector', 2, 'removed'])]
     #[TestWith(['origin', 1, 'unknown'])]
     #[TestWith(['withheld', 1, 'unknown'])]
     #[TestWith(['analyzedFiles', 1, 'G.php'])]
-    #[TestWith(['failure', 1, 'processing'])]
-    #[TestWith(['failure', 2, 123])]
+    #[TestWith(['failure', 2, 'processing'])]
+    #[TestWith(['failure', 1, 123])]
     #[TestWith(['site', 1, 'declaration:class:A@G.php'])]
     #[TestWith(['site', 2, 0])]
     #[TestWith(['end-roster', 1, -1])]
@@ -126,6 +133,95 @@ final class RosterRecordsTest extends TestCase
         $this->expectException(UnexpectedValueException::class);
         $this->expectExceptionMessage('Invalid roster records.');
         RosterRecords::decode($rows, $roster->evidence['outcomes'], 1000, 100000);
+    }
+
+    #[Test]
+    public function itChecksMeasuredDoorsAndSelectorOrderAgainstTheWalk(): void
+    {
+        $base = self::roster();
+        $selection = $base->selection;
+        $selection['missingByPaths'] = [RelativePath::fromString('other.php')];
+        $selection['hiddenOutsideDirectories'] = [RelativePath::fromString('hidden')];
+        $removed = ExcludeSelectorVerdict::fromMeasuredFacts(
+            new PathPattern(SelectorDefinition::fromKindAndValue('exact', '001')),
+            [ConfigurationOrigin::of(ConfigurationSource::CommandLine)],
+            ['001'],
+            ['001'],
+            'php-file',
+            null,
+            [],
+            true,
+        );
+        $selection['selectorVerdicts'][] = $removed;
+        $doors = [ProjectScopeDoor::Paths, ProjectScopeDoor::UnknownUniverse];
+        $selectors = [$selection['selectorVerdicts'][0]->withoutSelectorJudgement(), $removed];
+        $scope = new ProjectScopeJudgement(
+            [...$doors, ProjectScopeDoor::Generated, ProjectScopeDoor::Exclude],
+            $doors,
+            $selectors,
+            $selection['removedCode'],
+        );
+        $roster = new SourceRoster($base->declarationLines, $base->evidence, $base->coverage, $selection, $scope);
+        $rows = iterator_to_array(RosterRecords::encode($roster));
+        $outcomes = $base->evidence['outcomes'];
+        $view = RosterRecords::decode($rows, $outcomes, 1000, 100000);
+        self::assertSame(['paths', 'unknown-universe', 'generated', 'exclude'], $view['scope']['withheldBy']);
+        self::assertSame(['not-judged', 'removed'], array_column($view['scope']['excludeSelectors'], 'outcome'));
+
+        foreach (['missingByPaths', 'selector-door', 'withheld', 'selector', 'bound'] as $tag) {
+            $changed = $rows;
+            $index = array_search($tag, array_column($rows, 0), true);
+            self::assertIsInt($index);
+            if ($tag === 'bound') {
+                $changed[$index][1] = '002';
+            } elseif ($tag === 'selector') {
+                $second = array_search($tag, \array_slice(array_column($rows, 0), $index + 1, null, true), true);
+                self::assertIsInt($second);
+                [$changed[$index][1], $changed[$second][1]] = [$changed[$second][1], $changed[$index][1]];
+            } else {
+                array_splice($changed, $index, 1);
+                --$changed[array_key_last($changed)][1];
+            }
+            try {
+                RosterRecords::decode($changed, $outcomes, 1000, 100000);
+                self::fail('Accepted inconsistent ' . $tag);
+            } catch (UnexpectedValueException $error) {
+                self::assertNull($error->getPrevious());
+            }
+        }
+    }
+
+    #[Test]
+    public function itAllowsAnUnmeasuredUniverseAndAnAbsentSurvey(): void
+    {
+        $base = self::roster();
+        $selection = $base->selection;
+        $selection['removedCode'] = null;
+        $scope = new ProjectScopeJudgement(
+            [ProjectScopeDoor::UnknownUniverse, ProjectScopeDoor::Generated],
+            [ProjectScopeDoor::UnknownUniverse],
+            [$selection['selectorVerdicts'][0]->withoutSelectorJudgement()],
+        );
+        $roster = new SourceRoster($base->declarationLines, $base->evidence, $base->coverage, $selection, $scope);
+        $view = RosterRecords::decode(RosterRecords::encode($roster), $base->evidence['outcomes'], 1000, 100000);
+        self::assertNull($view['selection']['removedCode']);
+        self::assertFalse($view['scope']['removedCode']);
+        self::assertSame(['unknown-universe'], $view['scope']['selectorDoors']);
+    }
+
+    #[Test]
+    public function itRejectsAnInstalledWriterWithoutInstalledSources(): void
+    {
+        $base = self::roster();
+        $scope = new ProjectScopeJudgement(
+            $base->scope->withheldBy(),
+            [],
+            $base->scope->excludeSelectors(),
+            $base->scope->removedCode(),
+        );
+        $roster = new SourceRoster($base->declarationLines, $base->evidence, $base->coverage, $base->selection, $scope);
+        $this->expectException(UnexpectedValueException::class);
+        RosterRecords::decode(RosterRecords::encode($roster), $base->evidence['outcomes'], 1000, 100000);
     }
 
     #[Test]

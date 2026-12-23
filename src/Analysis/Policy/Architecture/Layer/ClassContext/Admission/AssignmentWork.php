@@ -12,7 +12,7 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 /**
  * One additional binding, from graph admission through the last explanation.
  *
- * @qmx-threshold coupling.cbo 21 -- Restoration charges the same assignment budget as capture before allocating layer facts.
+ * @qmx-threshold coupling.cbo 22 -- Restoration and graph verification charge the same assignment budget as capture before allocating layer facts.
  */
 final class AssignmentWork
 {

@@ -14,12 +14,12 @@ use Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\Recording;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSummary;
 use Qualimetrix\Core\Version;
-use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Qualimetrix\Infrastructure\Console\Publication\StagedSignalGuard;
 use Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisPreflight;
 use RuntimeException;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use Throwable;
 
 /**
  * @phpstan-import-type Summary from SnapshotSummary
@@ -35,51 +35,71 @@ final readonly class SnapshotSession
     ) {}
 
     /**
-     * @param (Closure(Closure): void)|null $protectInputs
+     * @param Closure(Closure): void $protectInputs
      *
      * @return Summary
      */
-    public function create(ProjectFilesInterface $files, InputInterface $input, OutputInterface $output, ?Closure $protectInputs = null): array
+    public function create(ProjectFilesInterface $files, InputInterface $input, OutputInterface $output, Closure $protectInputs, ?string $pin): array
     {
         $invocation = $this->analysis->open($input, self::limits()) ?? throw new RuntimeException('Cannot start snapshot capture.');
         try {
             $prepared = $this->preflight->resolve($input, $output, protectInputs: $protectInputs);
-            $recording = new Recording($files, self::build(), $this->assignments);
-            try {
+            $id = $this->record($files, static function (Recording $recording, Closure $checkCancellation) use ($invocation, $prepared, $pin): string {
                 $pair = $invocation->analyze($prepared->runConfiguration, MetricRequirement::Required, $recording->sources(...));
                 $observation = $pair instanceof CaptureRefusal ? $pair : $pair[1];
                 unset($pair);
                 if ($observation instanceof CaptureRefusal) {
                     throw new RuntimeException('Snapshot capture refused: ' . $observation->name . '.');
                 }
-                $guard = StagedSignalGuard::start();
-                try {
-                    $id = $recording->publish($observation, CommandLineSpelling::option($input, 'pin'), static fn() => $guard?->assertNotInterrupted());
-                } finally {
-                    $guard?->close();
-                }
-            } catch (RuntimeException $error) {
-                if ($recording->candidate !== null) {
-                    throw new RuntimeException('Could not confirm snapshot ' . $recording->candidate . '.', previous: $error);
-                }
-                throw $error;
-            } finally {
-                $recording->discard();
-            }
+
+                return $recording->publish($observation, $pin, $checkCancellation);
+            });
         } finally {
             $invocation->close();
         }
-        unset($observation);
-        $summary = SnapshotSummary::fixed($files, $id, self::build(), self::limits(), $this->assignments);
+        try {
+            $summary = SnapshotSummary::fixed($files, $id, self::build(), self::limits(), $this->assignments);
+        } catch (RuntimeException $failure) {
+            throw new SnapshotFailure('Snapshot ' . $id . ' was published. ' . $failure->getMessage(), previous: $failure);
+        }
         $summary['status'] = 'created';
 
         return $summary;
     }
 
+    /** @param Closure(Recording, Closure(): void): string $capture */
+    private function record(ProjectFilesInterface $files, Closure $capture): string
+    {
+        $recording = $cleanup = null;
+        $guard = StagedSignalGuard::start();
+        try {
+            $recording = new Recording($files, self::build(), $this->assignments);
+
+            $result = $capture($recording, static fn() => $guard?->assertNotInterrupted());
+        } catch (Throwable $failure) {
+            $result = $failure;
+        } finally {
+            try {
+                $guard?->beginCleanup();
+                $recording?->discard();
+            } catch (Throwable $failure) {
+                $cleanup = $failure;
+            } finally {
+                $guard?->close();
+            }
+        }
+
+        return SnapshotFailure::finish($recording, $result, $cleanup, $guard?->interruptedSignal());
+    }
+
     /** @return Summary */
     public function show(ProjectFilesInterface $files, string $id): array
     {
-        return SnapshotSummary::fixed($files, $id, self::build(), self::limits(), $this->assignments);
+        try {
+            return SnapshotSummary::fixed($files, $id, self::build(), self::limits(), $this->assignments);
+        } catch (RuntimeException $failure) {
+            throw new SnapshotFailure($failure->getMessage(), previous: $failure);
+        }
     }
 
     private static function limits(): InstallLimits

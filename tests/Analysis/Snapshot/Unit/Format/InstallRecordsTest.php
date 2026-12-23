@@ -7,12 +7,14 @@ namespace Qualimetrix\Tests\Analysis\Snapshot\Unit\Format;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
 use Qualimetrix\Analysis\Snapshot\Capture\ClosedInstall;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallAnswer;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallEvidence;
 use Qualimetrix\Analysis\Snapshot\Format\Installation\InstallAnswerRecord;
+use Qualimetrix\Analysis\Snapshot\Format\Installation\InstallConsistency;
 use Qualimetrix\Analysis\Snapshot\Format\Installation\InstallMetadataRecord;
 use Qualimetrix\Analysis\Snapshot\Format\Installation\InstallRecords;
 use Qualimetrix\Analysis\Snapshot\Format\Installation\InstallRecordStream;
@@ -22,6 +24,7 @@ use UnexpectedValueException;
 
 #[CoversClass(InstallRecords::class)]
 #[CoversClass(InstallAnswerRecord::class)]
+#[CoversClass(InstallConsistency::class)]
 #[CoversClass(InstallMetadataRecord::class)]
 #[CoversClass(InstallRecordStream::class)]
 final class InstallRecordsTest extends TestCase
@@ -48,21 +51,92 @@ final class InstallRecordsTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['placements', 2, null])]
+    #[TestWith(['placements', 2, '/other'])]
+    #[TestWith(['placements', 1, 'example'])]
+    #[TestWith(['discovery', 2, '/other'])]
+    #[TestWith(['discovery', 1, '/other'])]
+    #[TestWith(['project', 1, '/other'])]
+    public function itRefusesContradictoryReusableProof(string $tag, int $column, ?string $value): void
+    {
+        $rows = iterator_to_array(self::lines(self::reusable()));
+        $index = array_search($tag, array_column($rows, 0), true);
+        self::assertIsInt($index);
+        $rows[$index][$column] = $value;
+        $this->expectException(UnexpectedValueException::class);
+        InstallRecords::decode($rows, 100, 1_000);
+    }
+
+    #[Test]
+    #[TestWith(['discovery'])]
+    #[TestWith(['project'])]
+    #[TestWith(['roots'])]
+    #[TestWith(['placements'])]
+    #[TestWith(['omissions'])]
+    public function itRequiresEvidenceForIncompleteInstallsToo(string $group): void
+    {
+        $install = self::fixture();
+        $facts = $install->metadata;
+        unset($facts[$group]);
+        $incomplete = new InstallEvidence(true, $install->answers, $install->demands, $facts, false);
+        $this->expectException(UnexpectedValueException::class);
+        InstallRecords::decode(self::lines($incomplete), 500, 10_000);
+    }
+
+    #[Test]
+    public function itKeepsPriorPlacementsAndDeduplicatesRootsInDiscoveryOrder(): void
+    {
+        $install = self::reusable();
+        $facts = $install->metadata;
+        $facts['project'] = [['/alias', ['/nested/lib', '/alias/src', '/nested/lib']]];
+        $facts['discovery'] = [['/nested/lib', '/nested'], ['/alias/src', '/none'], ['/nested/lib', '/nested'], ['/alias', '/none']];
+        $facts['roots'] = [['/nested', '/none']];
+        $facts['placements'] = [['Example', null], ['Other', '/nested/other'], ['Example', '/none/example'], ['example', '/none/example']];
+        $retry = new InstallEvidence(true, $install->answers, $install->demands, $facts, false);
+        self::assertEquals($retry, InstallRecords::decode(self::lines($retry), 100, 1_000));
+        $facts['roots'] = [['/none', '/nested']];
+        $reversed = new InstallEvidence(true, $install->answers, $install->demands, $facts, false);
+        $this->expectException(UnexpectedValueException::class);
+        InstallRecords::decode(self::lines($reversed), 100, 1_000);
+    }
+
+    #[Test]
+    #[TestWith(['missing'])]
+    #[TestWith(['files'])]
+    public function itAllowsConflictingFileProbesOnlyForHistoricalEvidence(string $group): void
+    {
+        $install = self::reusable();
+        $facts = $install->metadata;
+        $facts[$group][] = $group === 'missing' ? ['/none/composer.json'] : ['/none/composer.json', 4, hash('sha256', 'else')];
+        $history = new InstallEvidence(true, $install->answers, $install->demands, $facts, false);
+        self::assertEquals($history, InstallRecords::decode(self::lines($history), 100, 1_000));
+        $forged = new InstallEvidence(true, $install->answers, $install->demands, $facts, true);
+        $this->expectException(UnexpectedValueException::class);
+        InstallRecords::decode(self::lines($forged), 100, 1_000);
+    }
+
+    #[Test]
     public function itChecksSourceConsistencyAcrossExactRequestsInAReusableInstall(): void
     {
-        $digest = hash('sha256', 'test');
-        $type = new ExternalSupertypes(true, 'Example', ClassType::Class_, null, [], [], false, false, null);
-        $read = new InstallAnswer($type, '/none/example', 4, $digest);
-        $install = new InstallEvidence(true, ['Example' => $read, 'example' => $read], [true, 'example'], [
-            'discovery' => [['/none', '/none']], 'project' => [['/none', []]], 'roots' => [['/none']],
-            'files' => [['/none/composer.json', 4, $digest]],
-            'placements' => [['Example', '/none/example'], ['example', '/none/example']],
-        ], true);
+        $install = self::reusable();
         $rows = iterator_to_array(self::lines($install));
         self::assertEquals($install, InstallRecords::decode($rows, 100, 1_000));
         $rows[2][4] = hash('sha256', 'else');
         $this->expectException(UnexpectedValueException::class);
         InstallRecords::decode($rows, 100, 1_000);
+    }
+
+    private static function reusable(): InstallEvidence
+    {
+        $digest = hash('sha256', 'test');
+        $type = new ExternalSupertypes(true, 'Example', ClassType::Class_, null, [], [], false, false, null);
+        $read = new InstallAnswer($type, '/none/example', 4, $digest);
+
+        return new InstallEvidence(true, ['Example' => $read, 'example' => $read], [true, 'example'], [
+            'discovery' => [['/none', '/none']], 'project' => [['/none', []]], 'roots' => [['/none']],
+            'files' => [['/none/composer.json', 4, $digest]],
+            'placements' => [['Example', '/none/example'], ['example', '/none/example']],
+        ], true);
     }
 
     #[Test]
@@ -75,6 +149,7 @@ final class InstallRecordsTest extends TestCase
         ], [], [
             'project' => [['/none', []]], 'roots' => [['/none']], 'discovery' => [['/none', '/none']],
             'globs' => [['/none/*', $names]],
+            'placements' => [['Example', '/none/example']],
         ], false);
         self::assertEquals($install, InstallRecords::decode(self::lines($install), 11_000, 300_000));
     }
@@ -126,6 +201,9 @@ final class InstallRecordsTest extends TestCase
         yield 'invalid metadata length' => ['files', 2, false];
         yield 'invalid metadata digest' => ['files', 3, 'bad'];
         yield 'unknown omission' => ['omissions', 1, 'unknown'];
+        yield 'different omission candidate' => ['omissions', 2, '/none'];
+        yield 'unaccounted discovery hit' => ['discovery', 2, '/extra'];
+        yield 'unaccounted miss' => ['placements', 1, 'LIB\Base'];
         yield 'wrong group' => ['metadata', 1, 'future'];
         yield 'associative tuple' => ['project', 9, 0];
         yield 'invalid glob' => ['globs', 2, true];

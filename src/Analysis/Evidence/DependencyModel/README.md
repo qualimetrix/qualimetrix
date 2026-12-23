@@ -142,8 +142,9 @@ stores its fold, winner and status. Strings retain their original bytes.
 `decode()` bounds the input lists, checks source links and occurrence shapes,
 then calls `GraphObservation::capture()` with the closed spelling source and
 compares the ordered statuses. Invalid records raise `UnexpectedValueException`.
-The enclosing format owns framing, byte transport and record length limits;
-Run checks declaration identities against the independent roster.
+Snapshot owns framing, byte transport and record length limits. On a fixed
+read, `Snapshot/Format/ObservationReader` joins graph declarations to the
+independent declaration sites supplied by Run.
 
 `Observation/` owns admission and replay. `SpellingReplay` classifies names
 only after checking the shared `DependencyIdentityCanonicalizer::spellings()`

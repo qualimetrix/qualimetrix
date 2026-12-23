@@ -1,0 +1,172 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Tests\Infrastructure\Console\Integration;
+
+use FilesystemIterator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\TestCase;
+use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotFailure;
+use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotSession;
+use Qualimetrix\Subprocess\ChildProcess;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+
+require_once \dirname(__DIR__, 4) . '/scripts/subprocess/ChildProcess.php';
+
+#[CoversClass(SnapshotSession::class)]
+#[CoversClass(SnapshotFailure::class)]
+final class SnapshotCancellationTest extends TestCase
+{
+    private string $root;
+
+    protected function setUp(): void
+    {
+        $this->root = sys_get_temp_dir() . '/qmx-snapshot-interrupt-' . bin2hex(random_bytes(12));
+        mkdir($this->root . '/project/src', 0700, true);
+        file_put_contents($this->root . '/project/src/Test.php', '<?php class Example {}');
+    }
+
+    protected function tearDown(): void
+    {
+        $files = new RecursiveDirectoryIterator($this->root, FilesystemIterator::SKIP_DOTS);
+        foreach (new RecursiveIteratorIterator($files, RecursiveIteratorIterator::CHILD_FIRST) as $file) {
+            $file->isDir() ? rmdir($file->getPathname()) : unlink($file->getPathname());
+        }
+        rmdir($this->root);
+    }
+
+    #[Test]
+    #[TestWith(['append', 130])]
+    #[TestWith(['seal', 143])]
+    #[TestWith(['link', 143])]
+    #[TestWith(['discard', 130])]
+    public function itReturnsTheLatchedSignalAndRestoresHandlersAfterDiscard(string $point, int $exit): void
+    {
+        if (!\function_exists('pcntl_signal') || !\function_exists('posix_kill')) {
+            self::markTestSkipped('Requires asynchronous signals.');
+        }
+        $diagnostic = $this->invoke($point, $exit);
+        self::assertSame([], glob($this->root . '/cache/snapshots/*/.qmx-*'));
+        if ($point === 'discard' || $point === 'link') {
+            $this->assertPublishedId($diagnostic);
+        } else {
+            self::assertSame([], glob($this->root . '/cache/snapshots/*/*.qmx'));
+        }
+    }
+
+    #[Test]
+    #[TestWith(['refused'])]
+    #[TestWith(['combined'])]
+    public function itPreservesTheDefiniteFailureEvenWhenDiscardFails(string $point): void
+    {
+        $diagnostic = $this->invoke($point, 3);
+        self::assertStringContainsString('Environment error:', $diagnostic);
+        self::assertStringContainsString('filesystem cannot create a hard link', $diagnostic);
+        self::assertStringNotContainsString('Could not confirm', $diagnostic);
+        self::assertSame([], glob($this->root . '/cache/snapshots/*/*.qmx'));
+        if ($point === 'combined') {
+            self::assertStringContainsString('cannot remove the temporary file', $diagnostic);
+        }
+    }
+
+    #[Test]
+    #[TestWith(['uncertain', 'Could not confirm snapshot', 'link interrupted'])]
+    #[TestWith(['cleanup', 'was published', 'cannot remove the temporary file'])]
+    #[TestWith(['read', 'was published', 'Cannot open snapshot file'])]
+    public function itKeepsTheIdAndCauseAfterLink(string $point, string $state, string $cause): void
+    {
+        $diagnostic = $this->invoke($point, 3);
+        $this->assertPublishedId($diagnostic);
+        self::assertStringContainsString($state, $diagnostic);
+        self::assertStringContainsString($cause, $diagnostic);
+    }
+
+    private function assertPublishedId(string $diagnostic): void
+    {
+        $paths = glob($this->root . '/cache/snapshots/*/*.qmx');
+        self::assertIsArray($paths);
+        self::assertCount(1, $paths);
+        $parts = explode('-Explicit-', basename($paths[0], '.qmx'));
+        self::assertStringContainsString($parts[1], $diagnostic);
+    }
+
+    private function invoke(string $point, int $exit): string
+    {
+        $script = <<<'PHP'
+            namespace Qualimetrix\Core\FileTarget\Publication {
+                function fwrite($handle, $bytes) {
+                    $path = stream_get_meta_data($handle)['uri'] ?? '';
+                    if (str_contains($path, '/snapshots/')) {
+                        $GLOBALS['stage'] = $path;
+                        if ($GLOBALS['point'] === 'append') {
+                            posix_kill(getmypid(), SIGINT);
+                        }
+                        if ($GLOBALS['point'] === 'seal' && ftell($handle) > 0) {
+                            posix_kill(getmypid(), SIGTERM);
+                        }
+                    }
+                    return \fwrite($handle, $bytes);
+                }
+                function link($source, $destination) {
+                    if (!str_ends_with($destination, '.qmx')) {
+                        return \link($source, $destination);
+                    }
+                    if (in_array($GLOBALS['point'], ['refused', 'combined'], true)) {
+                        return false;
+                    }
+                    $result = \link($source, $destination);
+                    if ($GLOBALS['point'] === 'link') {
+                        posix_kill(getmypid(), SIGTERM);
+                    }
+                    if ($GLOBALS['point'] === 'uncertain') {
+                        throw new \RuntimeException('link interrupted');
+                    }
+                    return $result;
+                }
+            }
+            namespace Qualimetrix\Core\FileTarget {
+                function unlink($path) {
+                    if ($path === ($GLOBALS['stage'] ?? null)) {
+                        if ($GLOBALS['point'] === 'discard') {
+                            posix_kill(getmypid(), SIGINT);
+                        }
+                        if (in_array($GLOBALS['point'], ['combined', 'cleanup'], true)) {
+                            return false;
+                        }
+                    }
+                    return \unlink($path);
+                }
+            }
+            namespace Qualimetrix\Infrastructure\Cache\Snapshot {
+                function fopen($path, $mode) {
+                    return $GLOBALS['point'] === 'read' ? false : \fopen($path, $mode);
+                }
+            }
+            namespace {
+                $point = $argv[1];
+                if (function_exists('pcntl_async_signals')) {
+                    register_shutdown_function(static function () {
+                        if (pcntl_signal_get_handler(SIGINT) !== SIG_DFL || pcntl_signal_get_handler(SIGTERM) !== SIG_DFL) {
+                            fwrite(STDERR, 'Signal guard leaked');
+                        }
+                    });
+                }
+                $_SERVER['argv'] = $argv = array_slice($argv, 2);
+                require $argv[0];
+            }
+            PHP;
+        $run = ChildProcess::run([
+            \PHP_BINARY, '-r', $script, $point, \dirname(__DIR__, 4) . '/bin/qmx',
+            'snapshot:create', 'src', '--cache-dir=../cache', '--workers=0', '--no-cache', '--no-progress',
+        ], $this->root . '/project');
+        self::assertSame($exit, $run['exitCode'], $run['stdout'] . $run['stderr']);
+        self::assertSame('', $run['stdout']);
+        self::assertStringNotContainsString('Signal guard leaked', $run['stderr']);
+
+        return $run['stderr'];
+    }
+}

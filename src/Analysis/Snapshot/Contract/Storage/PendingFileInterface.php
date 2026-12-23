@@ -19,5 +19,8 @@ interface PendingFileInterface
      */
     public function publish(iterable $chunks, string $suffix, Closure $checkCancellation): void;
 
+    /** @return 'pending'|'attempting'|'committed' Remains available after discard. */
+    public function publicationState(): string;
+
     public function discard(): void;
 }

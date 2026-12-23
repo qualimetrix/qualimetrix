@@ -68,6 +68,13 @@ check metadata without restoring the graph. Readers must exhaust the document
 and check the returned publication before exposing any records. Checksums
 detect damage; they do not establish the origin of the data.
 
+`ScopeRecord` hashes the header and individual ordered selector rows.
+`ObservationReader` compares the recorded roots and generated policy to
+the discovery evidence. `Installation/InstallConsistency` checks the
+recorded root selection and placement evidence before closed replay.
+The assignment owner compares the schedule, names, contexts and declaration
+origins to the restored graph. All recorded external answers must be consumed.
+
 ## Retention
 
 `Retention/HistoryRetention` validates a single project's list of `HistoryEntry`

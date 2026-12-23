@@ -34,6 +34,22 @@ final class ExplicitFiles
         self::bound($input, $protect);
     }
 
+    /** @return iterable<string|null> */
+    public static function snapshotDirectories(InputInterface $input): iterable
+    {
+        // Symfony may have stopped binding before the cache override.
+        $found = false;
+        foreach (self::unbound($input, ['--cache-dir']) as $value) {
+            if (\is_string($value) && $value !== '') {
+                yield $value;
+                $found = true;
+            }
+        }
+        if (!$found) {
+            yield null;
+        }
+    }
+
     /**
      * Symfony returns only the first raw occurrence. Ask it about each
      * possible option and its operand, stopping before positional-only input.

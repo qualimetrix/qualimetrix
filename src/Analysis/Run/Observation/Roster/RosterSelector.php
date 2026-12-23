@@ -45,6 +45,62 @@ final class RosterSelector
         return array_values($selectors);
     }
 
+    /**
+     * Check each final verdict at the original walk position and share unchanged evidence.
+     *
+     * @param list<array<string,mixed>> $walk
+     * @param list<string> $doors
+     * @param list<string> $installed
+     *
+     * @return list<array<string,mixed>>
+     */
+    public static function measured(RosterStream $stream, array $walk, array $doors, array $installed): array
+    {
+        $result = [];
+        foreach ($walk as $row) {
+            $actual = self::verdict($stream);
+            $expected = self::outcome(ExcludeSelectorOutcome::from($row['outcome']), $doors, $installed, $actual['outcome']);
+            if ($expected->value !== $row['outcome']) {
+                $row['outcome'] = $expected->value;
+                $row['coveredBy'] = null;
+                $row['coveredBySources'] = [];
+            }
+            if ($row !== $actual) {
+                throw new UnexpectedValueException('Inconsistent measured selector.');
+            }
+            $result[] = $row;
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param list<string> $doors
+     * @param list<string> $installed
+     */
+    private static function outcome(ExcludeSelectorOutcome $kind, array $doors, array $installed, string $actual): ExcludeSelectorOutcome
+    {
+        return match ($kind) {
+            ExcludeSelectorOutcome::InstalledWriter => throw new UnexpectedValueException('Installed writer in discovery.'),
+            ExcludeSelectorOutcome::Removed, ExcludeSelectorOutcome::Unjudgeable => $kind,
+            default => $doors === [] ? self::openOutcome($kind, $installed, $actual) : ExcludeSelectorOutcome::NotJudged,
+        };
+    }
+
+    /** @param list<string> $installed */
+    private static function openOutcome(ExcludeSelectorOutcome $kind, array $installed, string $actual): ExcludeSelectorOutcome
+    {
+        if ($kind === ExcludeSelectorOutcome::NotJudged) {
+            throw new UnexpectedValueException('Unjudged selector in open scope.');
+        }
+        if ($installed !== [] && $actual === ExcludeSelectorOutcome::InstalledWriter->value
+            && \in_array($kind, [ExcludeSelectorOutcome::Unmatched, ExcludeSelectorOutcome::CoveredBySameSource], true)) {
+            return ExcludeSelectorOutcome::InstalledWriter;
+        }
+
+        return $kind;
+    }
+
     /** @return array<string,mixed> */
     private static function verdict(RosterStream $stream): array
     {

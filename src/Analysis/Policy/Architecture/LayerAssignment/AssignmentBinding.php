@@ -101,10 +101,8 @@ final readonly class AssignmentBinding
     /** @param array{prepared:bool,queried:bool,paths:list<SymbolPath>|null} $schedule */
     private function accepts(ProjectScopeJudgement $scope, array $schedule): bool
     {
-        if ($this->accepted === null) {
-            return !$schedule['prepared'] && !$schedule['queried'] && $schedule['paths'] === null;
-        }
-
-        return $schedule['prepared'] && $this->accepted->accepts($scope, $schedule);
+        return $schedule['prepared'] === ($this->accepted !== null)
+            && DetachedAssignments::acceptsSchedule($schedule, $this->accepted?->count() ?? 0)
+            && ($this->accepted === null || $this->accepted->accepts($scope, $schedule));
     }
 }

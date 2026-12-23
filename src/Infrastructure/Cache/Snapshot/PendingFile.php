@@ -29,6 +29,11 @@ final readonly class PendingFile implements PendingFileInterface
         });
     }
 
+    public function publicationState(): string
+    {
+        return $this->stage->publicationState();
+    }
+
     public function discard(): void
     {
         $this->stage->discard();

@@ -62,6 +62,7 @@ final class PermissionRecords
     {
         [, $name, $size] = $input->read('allow', 2);
         $source = LayerSelectorParser::parse($input->text($name));
+        AssignmentInput::same(AllowListEntry::acceptsSource($source, static fn(string $layer): bool => isset($entries[$layer])), true);
         $shapes = $source->captureVariableShapes();
         $targets = $bare = [];
         $size = $input->number($size);

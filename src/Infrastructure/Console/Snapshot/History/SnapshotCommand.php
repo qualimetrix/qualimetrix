@@ -15,6 +15,7 @@ use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Infrastructure\Cache\Contract\SnapshotLocation;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
+use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotFailure;
 use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotSession;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
 use Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper;
@@ -27,7 +28,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 /**
  * @phpstan-import-type Summary from SnapshotSummary
  *
- * @qmx-threshold coupling.instability 0.888889 -- The console boundary coordinates answer ownership, options and refusals for the history commands.
+ * @qmx-threshold coupling.instability 0.894737 -- The console boundary coordinates answer ownership, options, signals and refusals for the history commands.
  */
 abstract class SnapshotCommand extends Command
 {
@@ -64,11 +65,12 @@ abstract class SnapshotCommand extends Command
             try {
                 $files = SnapshotLocation::open(CommandLineSpelling::option($input, 'cache-dir'), $channels->protectFile(...));
                 $limit = self::validate($input);
-                $protect = OutputHelper::inputProtection($output, $channels, $format);
+                // Both formats publish one complete answer, even when stderr is redirected to stdout.
+                $protect = OutputHelper::inputProtection($output, $channels);
                 OutputHelper::requireAnswer($output, $channels);
                 $summary = $this->summary($input, $output, $protect, $files);
             } catch (RefusalInterface|EnvironmentFailureInterface $failure) {
-                return $this->refusals->unhandled($output, $format, $failure);
+                return $this->failure($output, $format, $failure);
             } catch (RuntimeException|InvalidArgumentException $failure) {
                 return $this->refusals->fallbackRefusal($output, $format, $failure);
             }
@@ -88,6 +90,18 @@ abstract class SnapshotCommand extends Command
             $channels->freeze();
             $this->refusals->endInvocation();
         }
+    }
+
+    private function failure(OutputInterface $output, string $format, RefusalInterface|EnvironmentFailureInterface $failure): int
+    {
+        if (!$failure instanceof SnapshotFailure || $failure->getCode() < 128) {
+            return $this->refusals->unhandled($output, $format, $failure);
+        }
+        if ($failure->getMessage() !== '') {
+            $this->refusals->secondaryFailure($output, $failure);
+        }
+
+        return $failure->getCode();
     }
 
     private static function validate(InputInterface $input): int

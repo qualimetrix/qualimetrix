@@ -68,6 +68,12 @@ final class Recording
         return $publication->id;
     }
 
+    /** @return 'pending'|'attempting'|'committed' */
+    public function publicationState(): string
+    {
+        return $this->pending->publicationState();
+    }
+
     public function discard(): void
     {
         $this->sources = null;

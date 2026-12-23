@@ -739,19 +739,29 @@ inputs of those pure reads, including edge-only provenance.
 `AssignmentRecordsInterface::encode()` emits a count header, ordered observed names
 and contexts, views with their declarations and instances, permissions, then
 one assignment and its details per name and view. Variable-length lists use
-separate rows. Raw strings retain their bytes. Snapshot owns framing, line and
-file limits, and cross-checks with the graph. The edge-only flag survives
+separate rows. Raw strings retain their bytes. Snapshot owns framing and line
+and file limits. It calls `AssignmentEvidence::verifyGraph()` after checking
+the document. Architecture checks ordered observed spellings and edge-only
+origins against the graph, and requires a prepared walk with views to visit
+each logical declaration exactly once in the recorded metric order. The
+context factory repeats the first template walk, any early named-type query
+and context completion against the closed installation. Every stored context
+must agree, and Snapshot requires all installation demands and answers to
+be consumed. The edge-only flag survives
 even without views. `AssignmentRecordsInterface::decode()` uses `AssignmentWork` to
 bound rows, strings and evaluation. It rebuilds `ClassContext` lookup sets
 and validates criteria and selectors through their owning value types.
 No configuration document, installed reader or source files are consulted.
 
-The recorded instance count, order, concrete names, substituted membership
-patterns and provisional flag describe the accepted expansion. An empty
-expansion needs no witness. For each recorded instance `InstanceRecords`
-checks a compatible stored context and uses `LayerInstantiator` with its
-bindings to restore exclusions and exposure. It never adds instances or
-decides whether another witness would remove uncertainty. Static declarations
+`TupleExtractor::collectContexts()` applies the same filters and exclusions
+to live and restored declaration contexts. Edge-only names never contribute
+tuples. Only surviving witnesses pay for instantiation; any certain witness
+settles its tuple. `InstanceRecords` checks the complete sorted expansion,
+including empty results, against recorded names and substituted membership
+patterns. `LayerInstantiator` restores exclusions and exposure. Each view's
+provisional flag must agree with the union of its uncertain tuples. Exact
+allow sources must name declarations; glob and captured sources need no
+current instance. Static declarations
 serve directly as concrete layers. `DetachedAssignments::validate()` compares
 each computed row with the stream and exhausts every explanation. Invalid
 records, trailing data and exhausted allowances raise `UnexpectedValueException`

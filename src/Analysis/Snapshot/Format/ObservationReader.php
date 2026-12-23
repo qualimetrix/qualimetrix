@@ -27,14 +27,18 @@ final readonly class ObservationReader
         [$suffix, $lines] = $files->read($id);
         $cursor = new RecordCursor($lines);
         $sources = $this->sources($cursor);
-        $scope = $cursor->tuple('scope');
+        $scope = ScopeRecord::read($cursor, $this->limits->maxEntries);
         $key = ScopeRecord::key($scope);
         $schedule = $this->schedule($cursor);
         $entries = $this->limits->maxEntries;
         $bytes = $this->limits->maxBytes;
         $roster = RosterRecords::decode($cursor->section('roster'), $sources, $entries, $bytes);
+        if ([$scope[1], $scope[5]] !== [array_column($roster['roots'], 0), $roster['selection']['policy']]) {
+            throw new UnexpectedValueException('Snapshot scope contradicts the measured selection.');
+        }
         $install = InstallRecords::decode($cursor->section('install'), $entries, $bytes);
-        $graph = GraphRecords::decode($cursor->section('graph'), new ClosedInstall($install), $entries, $bytes);
+        $closed = new ClosedInstall($install);
+        $graph = GraphRecords::decode($cursor->section('graph'), $closed, $entries, $bytes);
         $views = $this->assignments->decode($cursor->section('views'), $entries, $bytes);
         $publication = $cursor->publication();
         if ($publication->id !== $id || $publication->suffix() !== $suffix || $publication->scope !== $key
@@ -44,6 +48,10 @@ final readonly class ObservationReader
         }
         $loaded = new LoadedSnapshot($publication, $scope, $roster, $schedule, $install, $graph, $views);
         self::checkDeclarations($loaded);
+        $views->verifyGraph($graph->graph(), $closed, $schedule, $entries, $bytes);
+        if (!$closed->exhausted()) {
+            throw new UnexpectedValueException('Unconsumed installation evidence.');
+        }
 
         return $loaded;
     }

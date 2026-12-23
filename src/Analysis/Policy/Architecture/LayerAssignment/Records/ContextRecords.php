@@ -7,7 +7,6 @@ namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\Records;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
 use Qualimetrix\Core\Symbol\ClassNameSpelling;
 use Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry;
-use UnexpectedValueException;
 
 final class ContextRecords
 {
@@ -30,10 +29,10 @@ final class ContextRecords
         }
     }
 
-    /** @return array{array<string,ClassContext|null>,array<string,true>} */
+    /** @return array{array<string,ClassContext|null>,array<string,true>,list<ClassContext>} */
     public static function observed(AssignmentInput $input, int $names, int $views): array
     {
-        $contexts = $ends = $seen = [];
+        $contexts = $ends = $seen = $declarations = [];
         for ($i = 0; $i < $names; ++$i) {
             [, $name, $edge] = $input->read('observed', 2);
             $name = $input->text($name);
@@ -46,13 +45,16 @@ final class ContextRecords
             $context = $views === 0 ? null : self::decode($input, $name, $views);
             if ($input->flag($edge)) {
                 $ends[$name] = true;
-            } elseif ($context?->declarationAnalysed === false) {
-                throw new UnexpectedValueException('Missing analysed declaration.');
+            } elseif ($context !== null) {
+                // Builtin edge ends have declaration facts but never witness a template.
+                AssignmentInput::same($context->declarationAnalysed, true);
+                $input->work->reserve(1);
+                $declarations[] = $context;
             }
             $contexts[$name] = $context;
         }
 
-        return [$contexts, $ends];
+        return [$contexts, $ends, $declarations];
     }
 
     private static function decode(AssignmentInput $input, string $name, int $views): ClassContext

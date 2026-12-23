@@ -9443,8 +9443,12 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesCompiledExposureAndReleasesADeclinedAttempt
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesDuplicateExposuresEvenWithoutExpansion#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesDuplicateExposuresEvenWithoutExpansion#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesInstantiationOnlyAfterTheTemplateFiltersPass
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChargesTheSameInheritedInterfaceForEveryDescendant
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChecksAllFactorsBeforeMultiplication
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChecksProvisionalAgainstEveryWitness#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChecksProvisionalAgainstEveryWitness#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChecksProvisionalAgainstEveryWitness#2
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itChecksResolvedLinksAndCompleteAnswersBeforeReturning
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itComparesTheRulesOfEmptySameNameTemplates#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itComparesTheRulesOfEmptySameNameTemplates#1
@@ -9458,12 +9462,15 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itDistinguishesZeroViewsFromEmptyExpansion#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itKeepsOnlyRestartableAnswersAcrossResetAndClosedReplay
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itKeepsTheSameOrderedDeclarationsAcrossDifferentExpansions
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itNeverUsesBuiltinEdgeEndsAsTemplateWitnesses
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itPropagatesAConfigurationRefusalFromTheExternalReader
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itPropagatesReferenceFailures#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itPropagatesReferenceFailures#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRefusesAnOversizedPathBeforeEncodingAnUnmatchedTypeKey
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRefusesDamagedAssignmentFactsAndInsufficientBudgets
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRejectsDifferentResolvedFactsAndAReplacedGeneration
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRejectsMissingInstancesEvenWhenTheRemainingRowsAgree#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRejectsMissingInstancesEvenWhenTheRemainingRowsAgree#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itReservesFourFullMissScansBeforeReadingAnyRow#0
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itReservesFourFullMissScansBeforeReadingAnyRow#1
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\AssignmentCaptureTest::itRestoresAllAnswersWithoutTheBindingOrReader#0
@@ -12206,6 +12213,38 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Discovery\SkippedEntryTest::itRefusesALinkOutsideTheProjectRoot
  - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Discovery\SkippedEntryTest::itRefusesARegularEntryOutsideTheProjectRoot
  - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Discovery\SkippedEntryTest::itRefusesAnEntryDirectlyUnderTheFilesystemRoot
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itKeepsAttemptLocalOrdinalsAndMissingEvidence
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itPreservesRawBytesAndSharesTheBindingWithTheParserProof
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"absolute publication"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"extra"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"float timestamp"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"foreign basename"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"generated integer"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"invalid digest"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"length mismatch"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"named binding"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"negative ordinal"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"negative size without proof"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"normalized input"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"normalized publication"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"normalized target"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"nul input"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"nul publication"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"numeric string"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"relative input"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"relative target"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"short binding"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"short correlation"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"short proof"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"short"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"unbound proof"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"unexpected proof"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"unknown failure"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"unordered proof"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"wrong correlation type"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"wrong failure type"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"wrong keys"
+ - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"zero inode"
  - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRosterTest::itChecksRetriesAndInspectionEvenWithoutASelectionProblem#0
  - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRosterTest::itChecksRetriesAndInspectionEvenWithoutASelectionProblem#1
  - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRosterTest::itChecksRetriesAndInspectionEvenWithoutASelectionProblem#2
@@ -12447,6 +12486,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\FileSetInspection\FileSetInspectionCompositeTest::itUsesTheGenericParticipantSpanWithoutALogger
  - Qualimetrix\Tests\Analysis\Run\Unit\FileSetInspection\RuleSelectorProducerGateStateTest::itAnswersDifferentlyAfterTheConfigurationBehindItIsReplaced
  - Qualimetrix\Tests\Analysis\Run\Unit\FileSetInspection\RuleSelectorProducerGateStateTest::itAnswersDifferentlyForTwoConfigurationsCarryingDifferentChannels
+ - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itAllowsAnUnmeasuredUniverseAndAnAbsentSurvey
+ - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itChecksMeasuredDoorsAndSelectorOrderAgainstTheWalk
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itPreservesRawWinnersWithoutCertifyingReuse#0
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itPreservesRawWinnersWithoutCertifyingReuse#1
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itPreservesRawWinnersWithoutCertifyingReuse#2
@@ -12464,6 +12505,11 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#19
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#2
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#20
+ - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#21
+ - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#22
+ - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#23
+ - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#24
+ - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#25
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#3
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#4
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#5
@@ -12471,44 +12517,13 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#7
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#8
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRefusesInconsistentFacts#9
+ - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRejectsAnInstalledWriterWithoutInstalledSources
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itRequiresACompleteOrderedBoundedStream
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\RosterRecordsTest::itSeparatesPublishedCoverageFromPrivateWalkFacts
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\Roster\DeclarationSitesTest::itJoinsRanksAndSpellingInEitherOrderAndChargesEachOccurrence
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\Roster\DeclarationSitesTest::itPaysForEscapedComponentsAndBothDeclarationKeys#0
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\Roster\DeclarationSitesTest::itPaysForEscapedComponentsAndBothDeclarationKeys#1
  - Qualimetrix\Tests\Analysis\Run\Unit\Observation\Roster\DeclarationSitesTest::itRejectsAnUnboundSiteOnEitherSide
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itKeepsAttemptLocalOrdinalsAndMissingEvidence
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itPreservesRawBytesAndSharesTheBindingWithTheParserProof
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"absolute publication"
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"extra"
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"float timestamp"
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"foreign basename"
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"generated integer"
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"invalid digest"
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"length mismatch"
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"named binding"
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"negative ordinal"
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"negative size without proof"
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"normalized input"
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"normalized publication"
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"normalized target"
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"nul input"
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"nul publication"
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"numeric string"
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"relative input"
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"relative target"
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"short binding"
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"short correlation"
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"short proof"
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"short"
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"unbound proof"
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"unexpected proof"
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"unknown failure"
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"unordered proof"
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"wrong correlation type"
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"wrong failure type"
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"wrong keys"
- - Qualimetrix\Tests\Analysis\Run\Unit\Observation\SourceRecordTest::itRefusesMalformedRecordsWithoutDisclosingInput"zero inode"
  - Qualimetrix\Tests\Analysis\Run\Unit\Pipeline\AnalysisPipelineTest::itCarriesOnlyCycleDataGapsAndTheLateSiteFilesWithoutFailingCollection
  - Qualimetrix\Tests\Analysis\Run\Unit\Pipeline\AnalysisPipelineTest::itMeasuresElapsedSecondsWhenTheWallClockMovesBackwards
  - Qualimetrix\Tests\Analysis\Run\Unit\Pipeline\AnalysisPipelineTest::itPassesCapturedConfigurationToProjectFiles
@@ -12569,6 +12584,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itSkipsCircularDependencyPreparationWhenItsOwnOptionsSwitchTheRuleOff#1
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itSkipsFileSetInspectionWhenTheParticipantsOwnOptionsSwitchTheProducerOff
  - Qualimetrix\Tests\Analysis\Run\Unit\RuleProducerPreparationTest::itSkipsPreparationWithoutAGitComparisonWhenHeadProducersAreDisabled
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\InstallationRecordsTest::itReadsASealedInstallWithoutAnyLookupsOrManifest
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\InstallationRecordsTest::itReadsNumericClassmapSpellingsFromComposerAfterRetry
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itCapturesOnlySurvivorsAfterTraitRetryWithoutClaimingReuse
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itCapturesTheWorkerRosterWithCacheEnabled
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itDeclinesTheDocumentFirstWhenBothPreflightAllowancesAreExhausted
@@ -12585,6 +12602,19 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesASeparateReaderEvenWithoutLookups#1
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesASeparateReaderEvenWithoutLookups#2
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesASeparateReaderEvenWithoutLookups#3
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesInconsistentAssignmentsEvenWithRecomputedChecksums#0
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesInconsistentAssignmentsEvenWithRecomputedChecksums#1
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesInconsistentAssignmentsEvenWithRecomputedChecksums#10
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesInconsistentAssignmentsEvenWithRecomputedChecksums#11
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesInconsistentAssignmentsEvenWithRecomputedChecksums#12
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesInconsistentAssignmentsEvenWithRecomputedChecksums#2
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesInconsistentAssignmentsEvenWithRecomputedChecksums#3
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesInconsistentAssignmentsEvenWithRecomputedChecksums#4
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesInconsistentAssignmentsEvenWithRecomputedChecksums#5
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesInconsistentAssignmentsEvenWithRecomputedChecksums#6
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesInconsistentAssignmentsEvenWithRecomputedChecksums#7
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesInconsistentAssignmentsEvenWithRecomputedChecksums#8
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRefusesInconsistentAssignmentsEvenWithRecomputedChecksums#9
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itReleasesPreparationAndPropagatesConsumerExceptions
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itReleasesTheAcceptedGenerationWhenLatePublicationThrows
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRetainsProvedParseFailuresAlongsideSuccessfulDeclarations
@@ -12604,11 +12634,21 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\DocumentTest::itRefusesDamagedDocuments"reordered"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\DocumentTest::itRefusesDamagedDocuments"trailing blank"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\DocumentTest::itRefusesDamagedDocuments"truncated"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itAllowsConflictingFileProbesOnlyForHistoricalEvidence#0
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itAllowsConflictingFileProbesOnlyForHistoricalEvidence#1
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itChecksSourceConsistencyAcrossExactRequestsInAReusableInstall
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itKeepsEmptyRootsAndFalseConfigurationQuestions
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itKeepsPriorPlacementsAndDeduplicatesRootsInDiscoveryOrder
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itPreservesExactRequestsAndAllComposerFactShapes
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itRefusesContradictoryReusableProof#0
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itRefusesContradictoryReusableProof#1
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itRefusesContradictoryReusableProof#2
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itRefusesContradictoryReusableProof#3
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itRefusesContradictoryReusableProof#4
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itRefusesContradictoryReusableProof#5
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itRefusesRepetitionTruncationAndExhaustedAllowances
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itRejectsDamagedEvidence"associative tuple"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itRejectsDamagedEvidence"different omission candidate"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itRejectsDamagedEvidence"extra groups"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itRejectsDamagedEvidence"incomplete metadata cannot be reusable"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itRejectsDamagedEvidence"invalid digest"
@@ -12621,6 +12661,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itRejectsDamagedEvidence"non-boolean"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itRejectsDamagedEvidence"overflow"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itRejectsDamagedEvidence"probe differs"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itRejectsDamagedEvidence"unaccounted discovery hit"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itRejectsDamagedEvidence"unaccounted miss"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itRejectsDamagedEvidence"unanswered spelling"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itRejectsDamagedEvidence"unknown omission"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itRejectsDamagedEvidence"unknown row"
@@ -12630,6 +12672,11 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itRejectsDamagedEvidence"wrong ancestry count"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itRejectsDamagedEvidence"wrong group"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itRejectsDamagedEvidence"wrong identity"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itRequiresEvidenceForIncompleteInstallsToo#0
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itRequiresEvidenceForIncompleteInstallsToo#1
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itRequiresEvidenceForIncompleteInstallsToo#2
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itRequiresEvidenceForIncompleteInstallsToo#3
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itRequiresEvidenceForIncompleteInstallsToo#4
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\InstallRecordsTest::itStreamsLargePathAndDeclarationListsAcrossBoundedLines
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\RecordLineTest::itIncludesTheTerminatorInTheLimit
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\RecordLineTest::itPreservesBytesAndTupleTypesAcrossOnePhysicalLine
@@ -15082,6 +15129,15 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itRequiresExactlyOneConfirmationFromTheBoundCheckWithoutGit
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itReservesEachDirectDecodeOnceAfterRetainingAllSpellings
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ScopeBudgetTest::itStopsReadingCliValuesAtTheFirstUnadmittedEntry
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itKeepsTheIdAndCauseAfterLink#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itKeepsTheIdAndCauseAfterLink#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itKeepsTheIdAndCauseAfterLink#2
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itPreservesTheDefiniteFailureEvenWhenDiscardFails#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itPreservesTheDefiniteFailureEvenWhenDiscardFails#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itReturnsTheLatchedSignalAndRestoresHandlersAfterDiscard#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itReturnsTheLatchedSignalAndRestoresHandlersAfterDiscard#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itReturnsTheLatchedSignalAndRestoresHandlersAfterDiscard#2
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itReturnsTheLatchedSignalAndRestoresHandlersAfterDiscard#3
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itAcceptsOnlyInferredPathsReproducedByTheMeasuredManifest
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itConfirmsRepeatedProjectionSpellingsWithoutDeduplication
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itDeclinesAnEmptyStagedReportBeforeAnalysisAndKeepsTheOrdinaryReport
@@ -15106,11 +15162,16 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itRequiresTheIssuersManifestForScopeAndNamespaces#2
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itReturnsTheCompletedAnalysisWhenSealingExhaustsTheMetadataAllowance
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itUsesTheValidatedCliFlagWhenOnlyTheRawSpellingsFit
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCommandsTest::itFindsTheDefaultSnapshotWithoutTheYamlCacheOverride
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCommandsTest::itKeepsBothPublicationsAndNeverSubstitutesAnotherIdOnCorruption
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCommandsTest::itKeepsSnapshotBytesIntactWhenTheAnswerOrRefusalWouldAppendToThem
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCommandsTest::itProtectsPinnedHistoryEvenWhenArgumentBindingFails
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCommandsTest::itRefusesAnAnswerRedirectedToAnImplicitSource
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCommandsTest::itRefusesExcessiveRestoredMemoryBeforeExhaustingTheProcess
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCommandsTest::itRefusesInvalidOptionsAndMissingOrPartialIdsBeforeAnalysis
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCommandsTest::itRetainsTheCreatedIdAndIncompleteStatusWithJoinedTextDiagnostics
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCommandsTest::itShowsTheSameSnapshotAfterAllAnalysisInputsDisappear
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCommandsTest::itStreamsScopesLargerThanOneRecord
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCommandsTest::itWarnsSeparatelyAndBoundsIncompleteAnswersEvenWhenStreamsAreJoined
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ApplicationTest::itAppendsTheDocumentationPointerToGetHelp
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ApplicationTest::itAppendsTheDocumentationPointerToTheListCommandsOwnHelp

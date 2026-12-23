@@ -275,6 +275,7 @@ final class ProjectFilesTest extends TestCase
         } finally {
             $pending->discard();
         }
+        self::assertSame('pending', $pending->publicationState());
         self::assertSame(['.', '..', '.lock'], scandir($this->directory));
         $pending = $this->files->begin();
         try {
@@ -287,6 +288,7 @@ final class ProjectFilesTest extends TestCase
         } finally {
             $pending->discard();
         }
+        self::assertSame('committed', $pending->publicationState());
         self::assertSame("data\n", file_get_contents($this->directory . '/1-' . self::suffix()));
     }
 

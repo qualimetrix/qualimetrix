@@ -64,10 +64,10 @@ final class AssignmentStream implements AssignmentRecordsInterface
         [, $names, $count] = $input->read('assignments', 2);
         $names = $input->number($names);
         $count = $input->number($count);
-        [$contexts, $ends] = ContextRecords::observed($input, $names, $count);
+        [$contexts, $ends, $declarations] = ContextRecords::observed($input, $names, $count);
         $views = [];
         for ($i = 0; $i < $count; ++$i) {
-            [$name, $view] = ViewRecords::decode($input, $contexts);
+            [$name, $view] = ViewRecords::decode($input, $declarations, $names);
             AssignmentInput::fresh($views, $name);
             $views[$name] = $view;
         }

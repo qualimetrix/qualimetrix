@@ -18,7 +18,10 @@ final class SnapshotSummary
     {
         $snapshot = (new ObservationReader($limits, $build, $assignments))->fixed($files, $id);
         $publication = $snapshot->publication;
-        $failures = $snapshot->roster['failures'];
+        $failures = [];
+        foreach ($snapshot->roster['failures'] as [$path, $code]) {
+            $failures[] = [$code, $path];
+        }
 
         return [
             'id' => $publication->id,

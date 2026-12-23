@@ -184,7 +184,11 @@ the candidate ID for diagnostics.
 For fixed reads, `SnapshotInput` checks the selected inode against the
 resolved name and opened handle, then rechecks the name and parent identities.
 The lock is released before consuming the single-pass stream of LF-terminated
-lines (at most 65,536 bytes including LF). Snapshot validates the returned
+lines (at most 65,536 bytes including LF). Between reads the reader checks
+PHP heap growth against 512 MiB and reserves at least 8 MiB and a quarter
+of initial headroom under a finite PHP limit. This limits accumulation of
+compact records; one allocation can still exceed available memory.
+Snapshot validates the returned
 filename suffix against the document. Unknown names are ignored. Core's
 same-user filesystem race limitations apply; cooperating writers never
 remove the lock or modify published files in place.

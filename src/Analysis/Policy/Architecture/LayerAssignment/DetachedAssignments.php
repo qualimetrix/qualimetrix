@@ -6,8 +6,17 @@ namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment;
 
 use Closure;
 use OutOfBoundsException;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\ExternalAnswerUnavailable;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentLimit;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\AssignmentMismatch;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
+use Qualimetrix\Core\Symbol\SymbolPath;
+use UnexpectedValueException;
 
 final readonly class DetachedAssignments extends AssignmentEvidence
 {
@@ -17,6 +26,82 @@ final readonly class DetachedAssignments extends AssignmentEvidence
      * @param array<string,AssignmentView> $views
      */
     public function __construct(private array $contexts, private array $edgeEnds, private array $views) {}
+
+    /** @param array{prepared:bool,queried:bool,paths:list<string|SymbolPath>|null} $schedule */
+    public static function acceptsSchedule(array $schedule, int $views): bool
+    {
+        if (!$schedule['prepared']) {
+            return [$schedule['queried'], $schedule['paths']] === [false, null];
+        }
+
+        return ($schedule['paths'] === null) === ($views === 0);
+    }
+
+    public function verifyGraph(
+        DependencyGraphInterface $graph,
+        ExternalSupertypeSourceInterface $closed,
+        array $schedule,
+        int $maxEntries,
+        int $maxBytes,
+    ): void {
+        [$prepared, $queried, $paths] = $schedule;
+        if (!self::acceptsSchedule(compact('prepared', 'queried', 'paths'), \count($this->views))) {
+            throw new UnexpectedValueException('Inconsistent assignment schedule.');
+        }
+        try {
+            $work = new AssignmentWork($maxEntries, $maxBytes);
+            $universe = $work->universe($graph);
+            $questions = self::questions($paths, $universe, $work->path(...));
+            $factory = new ClassContextFactory($work);
+            $factory->bindExternalSupertypeSource($closed);
+            $factory->bindGraph($graph, $universe);
+            $this->checkNames($factory);
+            if ($this->views === []) {
+                return;
+            }
+            // The first template visits every declaration before the unmatched-type query.
+            if ($this->hasTemplates()) {
+                foreach ($universe as $path) {
+                    $factory->build($path);
+                }
+            }
+            if ($queried) {
+                $factory->knownTypes()->among($this->typeQuestions($work));
+            }
+            $factory->completeObserved($questions);
+            foreach ($this->contexts as $name => $context) {
+                if ((array) $factory->cachedObserved($name) !== (array) $context) {
+                    throw new UnexpectedValueException('Inconsistent graph context.');
+                }
+            }
+        } catch (AssignmentLimit|AssignmentMismatch|ExternalAnswerUnavailable $error) {
+            throw new UnexpectedValueException('Assignment replay failed.', previous: $error);
+        }
+    }
+
+    private function checkNames(ClassContextFactory $factory): void
+    {
+        if ($factory->observedNames() !== $this->observedNames()) {
+            throw new UnexpectedValueException('Inconsistent graph spellings.');
+        }
+        foreach ($this->contexts as $name => $_) {
+            if ($this->edgeEndOnly($name) === $factory->analysed->contains($name)) {
+                throw new UnexpectedValueException('Inconsistent declaration origin.');
+            }
+        }
+    }
+
+    /** @return list<string> */
+    private function typeQuestions(AssignmentWork $work): array
+    {
+        $names = [];
+        foreach ($this->namedTypes() as $name) {
+            $work->bytes(\strlen($name));
+            $names[$name] = true;
+        }
+
+        return array_keys($names);
+    }
 
     public function observedNames(): array
     {

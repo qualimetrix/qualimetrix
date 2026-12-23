@@ -55,8 +55,12 @@ final class SnapshotInput
     private static function lines(mixed $handle): iterable
     {
         try {
+            $ceiling = self::memoryCeiling();
             $read = static fn() => fgets($handle, 65_537);
             while (true) {
+                if (memory_get_usage(true) >= $ceiling) {
+                    throw new RuntimeException('Insufficient snapshot read memory.');
+                }
                 [$line, $warning] = NativeCall::attempt($read);
                 if ($warning !== null || ($line === false && !feof($handle))) {
                     throw new RuntimeException('Cannot read snapshot file.');
@@ -72,5 +76,16 @@ final class SnapshotInput
         } finally {
             fclose($handle);
         }
+    }
+
+    private static function memoryCeiling(): int
+    {
+        // Account for retained PHP arrays even when the file contains only tiny rows.
+        // Leave room for array growth, graph verification and the refusal itself.
+        $limit = ini_parse_quantity((string) \ini_get('memory_limit'));
+        $start = memory_get_usage(true);
+        $available = $limit > 0 ? $limit - $start : \PHP_INT_MAX;
+
+        return $start + min(536_870_912, $available - max(8_388_608, intdiv($available, 4)));
     }
 }

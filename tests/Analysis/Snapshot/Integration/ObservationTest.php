@@ -28,8 +28,13 @@ use Qualimetrix\Analysis\Snapshot\Capture\ObservationAssembler;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\CaptureRefusal;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\Recording;
+use Qualimetrix\Analysis\Snapshot\Format\Document;
 use Qualimetrix\Analysis\Snapshot\Format\ObservationReader;
+use Qualimetrix\Analysis\Snapshot\Format\Publication;
+use Qualimetrix\Analysis\Snapshot\Format\RecordLine;
+use Qualimetrix\Analysis\Snapshot\Format\ScopeRecord;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\RelativePath;
 use Qualimetrix\Infrastructure\Cache\Snapshot\ProjectFiles;
@@ -49,6 +54,7 @@ use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\Filesystem\Filesystem;
+use UnexpectedValueException;
 use WeakReference;
 
 #[CoversClass(ObservationAssembler::class)]
@@ -132,24 +138,10 @@ final class ObservationTest extends TestCase
     #[Test]
     public function itPublishesOneMeasuredGraphAndRestoresItWithoutTheCheckoutInputs(): void
     {
-        $this->prepare();
-        $run = $this->fixture->prepared()->runConfiguration;
-        $cache = AbsolutePath::fromString($this->root . '-cache');
-        $build = hash('sha256', 'test-build');
-        $recording = new Recording(new ProjectFiles($run->projectRoot, $cache), $build, new AssignmentStream());
-        try {
-            $pair = $this->invocation->analyze($run, MetricRequirement::Required, $recording->sources(...));
-            self::assertIsArray($pair);
-            $live = $pair[1];
-            self::assertInstanceOf(AnalysisObservation::class, $live);
-            $id = $recording->publish($live, 'before', static function (): void {});
-        } finally {
-            $recording->discard();
-        }
+        [$reader, $files, $id, $live] = $this->recordSnapshot();
         $this->fixture->close();
         (new Filesystem())->remove([$this->root . '/src', $this->root . '/lib', $this->root . '/composer.json']);
-        $reader = new ObservationReader(new InstallLimits(100_000, 10_000_000, 1_000_000), $build, new AssignmentStream());
-        $saved = $reader->fixed(new ProjectFiles($run->projectRoot, $cache), $id);
+        $saved = $reader->fixed($files, $id);
         self::assertSame('before', $saved->publication->pin);
         self::assertEquals($live->roster->evidence['outcomes'], $saved->roster['outcomes']);
         self::assertSame($live->roster->declarationLines, $saved->roster['declarationLines']);
@@ -158,6 +150,116 @@ final class ObservationTest extends TestCase
         self::assertSame($live->graph->statusByFold, $saved->graph->statusByFold);
         self::assertTrue($live->assignments->equivalentTo($saved->assignments));
         self::assertSame($live->assignments->explain('A', 'default', 0), $saved->assignments->explain('A', 'default', 0));
+    }
+
+    #[Test]
+    #[TestWith(['["schedule",true,false,true]', '["schedule",false,true,true]'])]
+    #[TestWith(['["schedule",true,false,true]', '["schedule",true,true,true]'])]
+    #[TestWith(['["question","class:B"]', '["question","class:A"]'])]
+    #[TestWith(['["question","class:B"]', '["question","class:Missing"]'])]
+    #[TestWith(['["question","class:B"]', '["question","B"]'])]
+    #[TestWith(["[\"question\",\"class:B\"]\n", ''])]
+    #[TestWith(['["observed","B",false]', '["observed","B",true]'])]
+    #[TestWith(['"B"', '"Ghost"'])]
+    #[TestWith(['["value","Lib\\\\Base"]', '["value","Lib\\\\Foreign"]'])]
+    #[TestWith(['["context","B",true,true,0', '["context","B",true,true,1'])]
+    #[TestWith(['["assignments",4,1]', '["assignments",0,1]'])]
+    #[TestWith(['root', 'different'])]
+    #[TestWith(['scope', 'Include'])]
+    public function itRefusesInconsistentAssignmentsEvenWithRecomputedChecksums(string $before, string $after): void
+    {
+        [$reader, $files, $id] = $this->recordSnapshot();
+        $saved = $reader->fixed($files, $id);
+        $publication = $saved->publication;
+        [, $lines] = $files->read($id);
+        $scope = $saved->scope;
+        if ($before === 'scope' || $before === 'root') {
+            array_splice($scope, $before === 'scope' ? 5 : 1, 1, [$before === 'scope' ? $after : [$this->root . '/' . $after]]);
+            $publication = new Publication(
+                $publication->project,
+                ScopeRecord::key($scope),
+                $publication->build,
+                $id,
+                $publication->created,
+                $publication->category,
+                $publication->pin,
+            );
+            $index = $before === 'scope' ? 0 : 1;
+            $before = RecordLine::encode(iterator_to_array(ScopeRecord::rows($saved->scope), false)[$index]);
+            $after = RecordLine::encode(iterator_to_array(ScopeRecord::rows($scope), false)[$index]);
+            $this->expectExceptionMessage('Snapshot scope contradicts the measured selection.');
+        }
+        $body = self::mutateBody($lines, $before, $after);
+        $body .= $publication->terminal(hash('sha256', $body));
+        $forged = explode("\n", rtrim($body, "\n"));
+        $forged = array_map(static fn(string $line): string => $line . "\n", $forged);
+        $records = Document::records($forged);
+        iterator_to_array($records);
+        self::assertEquals($publication, $records->getReturn());
+        $copy = self::createStub(ProjectFilesInterface::class);
+        $copy->method('read')->willReturn([$publication->suffix(), $forged]);
+        $copy->method('projectKey')->willReturn($files->projectKey());
+        $this->expectException(UnexpectedValueException::class);
+        $reader->fixed($copy, $id);
+    }
+
+    /** @return array{ObservationReader, ProjectFiles, string, AnalysisObservation} */
+    private function recordSnapshot(): array
+    {
+        $this->prepare();
+        $run = $this->fixture->prepared()->runConfiguration;
+        $files = new ProjectFiles($run->projectRoot, AbsolutePath::fromString($this->root . '-cache'));
+        $build = hash('sha256', 'test-build');
+        $recording = new Recording($files, $build, new AssignmentStream());
+        try {
+            $pair = $this->invocation->analyze($run, MetricRequirement::Required, $recording->sources(...));
+            self::assertIsArray($pair);
+            self::assertInstanceOf(AnalysisObservation::class, $pair[1]);
+            $id = $recording->publish($pair[1], 'before', static function (): void {});
+        } finally {
+            $recording->discard();
+        }
+        $reader = new ObservationReader(new InstallLimits(100_000, 10_000_000, 1_000_000), $build, new AssignmentStream());
+
+        return [$reader, $files, $id, $pair[1]];
+    }
+
+    /** @param iterable<string> $lines */
+    private static function mutateBody(iterable $lines, string $before, string $after): string
+    {
+        $body = '';
+        $changed = false;
+        $skip = false;
+        foreach ($lines as $line) {
+            if (str_starts_with($line, '["end",')) {
+                continue;
+            }
+            if ($before === '["assignments",4,1]' && str_starts_with($line, '["views",')) {
+                $tag = RecordLine::decode($line)[1][0];
+                $skip = match ($tag) {
+                    'observed', 'assignment' => true,
+                    'view' => false,
+                    default => $skip,
+                };
+                if ($skip) {
+                    continue;
+                }
+            }
+            if ($line === $before || str_starts_with($line, '["views",') || str_starts_with($line, '["schedule",') || str_starts_with($line, '["question",')) {
+                $changed = $changed || str_contains($line, $before);
+                $line = str_replace($before, $after, $line);
+                if ($before === '["observed","B",false]') {
+                    $line = str_replace('["assignment","B","default",false]', '["assignment","B","default",true]', $line);
+                }
+                if (str_starts_with($line, '["views",["context","B",true,true,1')) {
+                    $line .= "[\"views\",[\"value\",\"GhostAttribute\"]]\n";
+                }
+            }
+            $body .= $line;
+        }
+        self::assertTrue($changed, 'Expected mutation target in the encoded snapshot.');
+
+        return $body;
     }
 
     #[Test]
