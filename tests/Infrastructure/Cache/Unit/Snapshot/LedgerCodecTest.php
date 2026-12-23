@@ -50,6 +50,60 @@ final class LedgerCodecTest extends TestCase
     }
 
     #[Test]
+    public function itAssignsTheGoldenDigestsToTheirIndependentRoles(): void
+    {
+        $inventory = LedgerCodec::decode(self::lines(self::POPULATED), self::GENERATION);
+        $intent = $inventory->reservations[1]->intent;
+        self::assertNotNull($intent);
+        foreach ([$inventory->records[0], $inventory->records[1], $intent] as $i => $record) {
+            self::assertSame(str_repeat('a', 64), $record->observation->scope);
+            self::assertSame(str_repeat('b', 64), $record->observation->compatibility);
+            self::assertSame(str_repeat('c', 64), $record->payload->digest);
+            self::assertSame(str_repeat((string) ($i + 3), 64), $record->payload->snapshot);
+            self::assertSame(str_repeat('e', 64), $record->observation->roster);
+            self::assertSame(str_repeat('f', 64), $record->observation->configuration);
+        }
+    }
+
+    #[Test]
+    public function itRejectsAnotherAttemptBeforeRequestingItsCandidate(): void
+    {
+        $prefix = \array_slice(self::lines(self::POPULATED), 0, 9);
+        $prefix[8] = str_replace('"bound"', '"attempting"', $prefix[8]);
+        $source = static function () use ($prefix): Generator {
+            yield from $prefix;
+            self::fail('Requested a second candidate.');
+        };
+        $this->expectException(InvalidLedger::class);
+        LedgerCodec::decode($source(), self::GENERATION);
+    }
+
+    #[Test]
+    public function itRejectsConflictingRegistrationsWithRecomputedTrailers(): void
+    {
+        $lines = self::lines(self::POPULATED);
+        $lines[1] = str_replace(',1]', ',null]', $lines[1]);
+        $lines[8] = str_replace('6,"bound"', 'null,"reserved"', $lines[8]);
+        $lines[0] = str_replace('13,7,5,2,2,3', '13,7,5,2,1,3', $lines[0]);
+        array_splice($lines, 4, 1);
+        self::reject(self::reseal($lines), 'two registrations for pending mkdir');
+
+        $lines = self::lines(self::POPULATED);
+        $key = str_repeat('1', 64);
+        $lines[8] = '["R",7,"' . $key . '","automatic",90,null,6,"attempting"]' . "\n";
+        $candidate = str_replace(['["C",', ',3,4,', str_repeat('4', 64)], ['["I",', ',5,6,', str_repeat('6', 64)], $lines[4]);
+        array_splice($lines, 9, 0, [$candidate]);
+        self::reject(self::reseal($lines), 'two attempting registrations');
+
+        $lines[0] = str_replace('13,7,5,2,2,3', '13,7,5,2,2,2', $lines[0]);
+        array_splice($lines, 6, 2);
+        $valid = self::reseal($lines);
+        self::assertCount(2, LedgerCodec::decode($valid, self::GENERATION)->reservations);
+        $lines[6] = str_replace('automatic', 'explicit', $lines[6]);
+        self::reject(self::reseal($lines), 'category mismatch with null pins');
+    }
+
+    #[Test]
     public function itPreservesFullWidthEpochAndSchema(): void
     {
         $lines = self::lines(self::POPULATED);

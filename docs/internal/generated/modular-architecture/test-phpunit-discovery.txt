@@ -13947,9 +13947,12 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\FileCacheTest::itSweepsAndClearsTheTemporaryNamesCreatedByPublication
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\FileCacheTest::itTreatsDirectoryMetacharactersAsLiteralNamesWhenSweepingAndClearing
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\FileCacheTest::itWritesOnlyVersionedAstEntriesAndTouchesHits
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itAssignsTheGoldenDigestsToTheirIndependentRoles
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itPreservesFullWidthEpochAndSchema
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itPropagatesSourceFailuresEvenWhenCheckingEof
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itRefusesOtherVersionsAndCorruption
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itRejectsAnotherAttemptBeforeRequestingItsCandidate
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itRejectsConflictingRegistrationsWithRecomputedTrailers
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itRejectsEveryTruncatedPrefix
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itRejectsNonCanonicalRowsWithMatchingChecksums
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itReproducesBothGoldenImagesOnEveryEncoding
@@ -13982,6 +13985,10 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerCodecTest::itStopsAtTheFirstInvalidLine"wrong digest"
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itAcceptsMaximaWithoutReusingTheBootstrapAddress
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itAllowsRetiredOrdersToExplainEmptyDirectoriesAndCountsAnIntentOnce
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itBoundsDirectListsIndependentlyOfWireCounts#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itBoundsDirectListsIndependentlyOfWireCounts#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itBoundsDirectListsIndependentlyOfWireCounts#2
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsAChangeOfUnpinnedCategoryInAnIntent
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"attempt without inode"
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"duplicate directory inode"
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"intent inode"
@@ -14009,6 +14016,8 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"unknown schema"
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"unsupported phase"
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsConflictingFactsEvenWithAValidChecksum"zero inode"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsMultipleUnboundReservationsForOnePendingDirectory
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRejectsTwoDistinctPendingPublications
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRequiresConsistentHighWaterMarksOnBothPaths"missing order assignment"
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRequiresConsistentHighWaterMarksOnBothPaths"missing revision"
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRequiresConsistentHighWaterMarksOnBothPaths"more orders than registrations"

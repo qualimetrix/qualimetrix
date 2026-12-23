@@ -7,6 +7,7 @@ namespace Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\InvalidLedger;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\InventoryCheck;
@@ -87,6 +88,84 @@ final class LedgerInventoryTest extends TestCase
         ] as $inventory) {
             self::assertEquals($inventory, LedgerCodec::decode(LedgerCodec::encode($inventory), self::G));
         }
+    }
+
+    #[Test]
+    public function itRejectsMultipleUnboundReservationsForOnePendingDirectory(): void
+    {
+        $claim = new PublicationClaim(self::A, 'automatic', null);
+        $this->expectException(InvalidLedger::class);
+        new LedgerInventory(new LedgerHeader(self::G, 4, 2, 0), [new ProjectDirectory(self::A, null)], [], [
+            new Registration($claim, 1, 5, null),
+            new Registration($claim, 2, 5, null),
+        ]);
+    }
+
+    #[Test]
+    public function itRejectsAChangeOfUnpinnedCategoryInAnIntent(): void
+    {
+        $record = self::record(1);
+        $intent = new Publication(new PublicationClaim(self::A, 'automatic', null), $record->observation, $record->payload, 1, -1, 0);
+        $this->expectException(InvalidLedger::class);
+        new Registration(new PublicationClaim(self::A, 'explicit', null), 1, 5, -1, $intent);
+    }
+
+    #[Test]
+    public function itRejectsTwoDistinctPendingPublications(): void
+    {
+        $first = self::record(2);
+        $second = new Publication(
+            new PublicationClaim(self::B, 'automatic', null),
+            $first->observation,
+            new PayloadIdentity(5, self::A, self::B),
+            2,
+            -3,
+            0,
+        );
+        $this->expectException(InvalidLedger::class);
+        new LedgerInventory(new LedgerHeader(self::G, 8, 4, 2), [new ProjectDirectory(self::A, 1), new ProjectDirectory(self::B, 2)], [], [
+            new Registration($first->claim, 1, 5, -2, $first),
+            new Registration($second->claim, 2, 5, -3, $second),
+        ]);
+    }
+
+    #[Test]
+    #[TestWith(['projects'])]
+    #[TestWith(['records'])]
+    #[TestWith(['reservations'])]
+    public function itBoundsDirectListsIndependentlyOfWireCounts(string $kind): void
+    {
+        $projects = [new ProjectDirectory(self::A, -1)];
+        $records = $reservations = [];
+        $claim = new PublicationClaim(self::A, 'automatic', null);
+        $stamp = self::record(1)->observation;
+        $limit = match ($kind) {
+            'projects' => 1024,
+            'records' => 10000,
+            'reservations' => 32,
+            default => self::fail('Unknown list.'),
+        };
+        $header = new LedgerHeader(self::G, 40_000, 20_000, 10_001);
+        for ($i = 1; $i <= $limit + 1; ++$i) {
+            if ($kind === 'projects') {
+                $projects[$i - 1] = new ProjectDirectory(hash('sha256', (string) $i), $i);
+            } elseif ($kind === 'records') {
+                $records[] = new Publication($claim, $stamp, new PayloadIdentity(1, self::A, hash('sha256', (string) $i)), $i, $i, 0);
+            } else {
+                $reservations[] = new Registration($claim, $i, 5, $i);
+            }
+            if ($i === $limit) {
+                $valid = new LedgerInventory($header, $projects, $records, $reservations);
+                self::assertCount($limit, match ($kind) {
+                    'projects' => $valid->projects,
+                    'records' => $valid->records,
+                    'reservations' => $valid->reservations,
+                });
+                unset($valid);
+            }
+        }
+        $this->expectException(InvalidLedger::class);
+        new LedgerInventory($header, $projects, $records, $reservations);
     }
 
     #[Test]
