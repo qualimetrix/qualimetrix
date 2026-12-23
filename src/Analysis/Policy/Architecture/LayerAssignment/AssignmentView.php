@@ -54,8 +54,24 @@ final readonly class AssignmentView
             'provenAcyclic' => $view->policy()->provenAcyclic,
             'refines' => $view->refines(),
             'allow' => self::permissions($view, $work),
+            'forbidReach' => self::bans($view, $work),
             'entries' => self::entries($view, $work),
         ];
+    }
+
+    /** @return list<array{name:string,from:string,to:string,via:string}> */
+    private static function bans(ViewDefinition $view, AssignmentWork $work): array
+    {
+        $work->reserve(\count($view->policy()->forbidReach), 3);
+        $bans = [];
+        foreach ($view->policy()->forbidReach as $ban) {
+            $from = $ban['from']->originalString();
+            $to = $ban['to']->originalString();
+            $work->bytes(\strlen($ban['name']) + \strlen($from) + \strlen($to) + \strlen($ban['via']), 3);
+            $bans[] = ['name' => $ban['name'], 'from' => $from, 'to' => $to, 'via' => $ban['via']];
+        }
+
+        return $bans;
     }
 
     /** @return list<array<string,mixed>> */
@@ -126,10 +142,15 @@ final readonly class AssignmentView
             }
         }
 
+        return self::membership($entry->membership, $work) + ['exposes' => $exposes];
+    }
+
+    /** @return array{membership:array<string,mixed>,exclude:array<string,mixed>|null} */
+    public static function membership(MembershipSpec $spec, ?AssignmentWork $work): array
+    {
         return [
-            'membership' => self::criteria($entry->membership, $work),
-            'exclude' => $entry->membership->exclude === null ? null : self::criteria($entry->membership->exclude, $work),
-            'exposes' => $exposes,
+            'membership' => self::criteria($spec, $work),
+            'exclude' => $spec->exclude === null ? null : self::criteria($spec->exclude, $work),
         ];
     }
 

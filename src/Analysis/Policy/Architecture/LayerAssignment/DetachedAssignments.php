@@ -15,6 +15,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\Assign
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\AssignmentMismatch;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContextFactory;
+use Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use UnexpectedValueException;
 
@@ -25,7 +26,7 @@ final readonly class DetachedAssignments extends AssignmentEvidence
      * @param array<string,true> $edgeEnds
      * @param array<string,AssignmentView> $views
      */
-    public function __construct(private array $contexts, private array $edgeEnds, private array $views) {}
+    public function __construct(private array $contexts, private array $edgeEnds, private array $views, private EntryAssignments $entries) {}
 
     /** @param array{prepared:bool,queried:bool,paths:list<string|SymbolPath>|null} $schedule */
     public static function acceptsSchedule(array $schedule, int $views): bool
@@ -56,19 +57,13 @@ final readonly class DetachedAssignments extends AssignmentEvidence
             $factory->bindExternalSupertypeSource($closed);
             $factory->bindGraph($graph, $universe);
             $this->checkNames($factory);
-            if ($this->views === []) {
+            if ($this->views !== []) {
+                $this->replayViews($factory, $universe, $queried, $questions, $work);
+            } elseif ($this->entryCriteria() !== []) {
+                ViewBinding::completeEntries($factory);
+            } else {
                 return;
             }
-            // The first template visits every declaration before the unmatched-type query.
-            if ($this->hasTemplates()) {
-                foreach ($universe as $path) {
-                    $factory->build($path);
-                }
-            }
-            if ($queried) {
-                $factory->knownTypes()->among($this->typeQuestions($work));
-            }
-            $factory->completeObserved($questions);
             foreach ($this->contexts as $name => $context) {
                 if ((array) $factory->cachedObserved($name) !== (array) $context) {
                     throw new UnexpectedValueException('Inconsistent graph context.');
@@ -77,6 +72,24 @@ final readonly class DetachedAssignments extends AssignmentEvidence
         } catch (AssignmentLimit|AssignmentMismatch|ExternalAnswerUnavailable $error) {
             throw new UnexpectedValueException('Assignment replay failed.', previous: $error);
         }
+    }
+
+    /**
+     * @param list<SymbolPath> $universe
+     * @param list<SymbolPath> $questions
+     */
+    private function replayViews(ClassContextFactory $factory, array $universe, bool $queried, array $questions, AssignmentWork $work): void
+    {
+        // The first template visits every declaration before the unmatched-type query.
+        if ($this->hasTemplates()) {
+            foreach ($universe as $path) {
+                $factory->build($path);
+            }
+        }
+        if ($queried) {
+            $factory->knownTypes()->among($this->typeQuestions($work));
+        }
+        $factory->completeObserved($questions);
     }
 
     private function checkNames(ClassContextFactory $factory): void
@@ -119,9 +132,24 @@ final readonly class DetachedAssignments extends AssignmentEvidence
         return array_keys($this->views);
     }
 
+    public function entryCriteria(): array
+    {
+        return $this->entries->criteria;
+    }
+
+    public function entryOutcomes(): array
+    {
+        return $this->entries->outcomes;
+    }
+
+    public function maxReachWork(): int
+    {
+        return $this->entries->maxReachWork;
+    }
+
     public function equivalentTo(AssignmentEvidence $other): bool
     {
-        if (!$other instanceof self || $this->edgeEnds !== $other->edgeEnds
+        if (!$other instanceof self || (array) $this->entries !== (array) $other->entries || $this->edgeEnds !== $other->edgeEnds
             || $this->observedNames() !== $other->observedNames() || $this->viewNames() !== $other->viewNames()) {
             return false;
         }

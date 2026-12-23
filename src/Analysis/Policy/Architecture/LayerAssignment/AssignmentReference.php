@@ -114,16 +114,18 @@ final readonly class AssignmentReference
         $contexts = [];
         $ends = [];
         foreach ($names as $name) {
-            $context = $views === [] ? null : $this->context($name);
+            $declared = $this->contexts->analysed->contains($name);
+            $context = $views !== [] || ($declared && $this->views->entryPoints !== []) ? $this->context($name) : null;
             if ($context !== null) {
                 $work->reserve(\count($context->ancestryCuts['parentChain']) + \count($context->ancestryCuts['interfaces']), \count($views));
             }
             $contexts[$name] = $context;
-            if (!$this->contexts->analysed->contains($name)) {
+            if (!$declared) {
                 $ends[$name] = true;
             }
         }
-        $result = new DetachedAssignments($contexts, $ends, $views);
+        $entries = new EntryAssignments($this->views->entryPoints, $contexts, $ends, $this->views->maxReachWork, $work);
+        $result = new DetachedAssignments($contexts, $ends, $views, $entries);
         $result->validate();
 
         return $result;
@@ -137,7 +139,8 @@ final readonly class AssignmentReference
     {
         $work = $this->contexts->work;
         \assert($work !== null);
-        if ($this->provisional !== $provisional || $accepted->count() !== \count($views)) {
+        if ($this->provisional !== $provisional || $accepted->count() !== \count($views)
+            || $accepted->maxReachWork !== $this->views->maxReachWork || $accepted->entryPoints !== $this->views->entryPoints) {
             return false;
         }
         $names = array_keys($views);
@@ -151,6 +154,29 @@ final readonly class AssignmentReference
             }
         }
 
-        return $views === [] || $this->coversResolved($accepted->all()[0]->registry()->contextFactory());
+        if ($views !== []) {
+            return $this->coversResolved($accepted->all()[0]->registry()->contextFactory());
+        }
+
+        return $this->views->entryPoints === [] || $this->agreesOnDeclarations($accepted->classes?->contextFactory);
+    }
+
+    private function agreesOnDeclarations(?ClassContextFactory $accepted): bool
+    {
+        if ($accepted === null || $accepted->observedNames() !== $this->observedNames()) {
+            return false;
+        }
+        foreach ($this->observedNames() as $name) {
+            if ($accepted->analysed->contains($name) !== $this->contexts->analysed->contains($name)) {
+                return false;
+            }
+            $this->contexts->work?->observedKey($name);
+            $live = $accepted->cachedObserved($name);
+            if ($live !== null && (array) $live !== (array) $this->contexts->cachedObserved($name)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

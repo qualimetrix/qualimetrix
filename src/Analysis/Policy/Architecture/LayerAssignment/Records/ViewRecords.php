@@ -23,10 +23,13 @@ final class ViewRecords
         $metadata = $facts->metadata($name);
         yield [
             'view', $name, $policy['coverage'], $policy['acyclic'], $policy['provenAcyclic'], $policy['refines'],
-            $metadata['provisional'], \count($policy['entries']), \count($policy['allow']),
+            $metadata['provisional'], \count($policy['entries']), \count($policy['allow']), \count($policy['forbidReach']),
         ];
         yield from self::declarations($policy['entries'], $facts->definitions($name));
         yield from PermissionRecords::encode($policy['allow']);
+        foreach ($policy['forbidReach'] as $index => $ban) {
+            yield ['forbidReach', $index, $ban['name'], $ban['from'], $ban['to'], $ban['via']];
+        }
     }
 
     /**
@@ -67,13 +70,13 @@ final class ViewRecords
      */
     public static function decode(AssignmentInput $input, array $declarations, int $names): array
     {
-        [, $name, $coverage, $acyclic, $proven, $parent, $provisional, $count, $permissions] = $input->read('view', 8);
+        [, $name, $coverage, $acyclic, $proven, $parent, $provisional, $count, $permissions, $bans] = $input->read('view', 9);
         $name = $input->text($name);
-        AssignmentInput::same(preg_match('/\A[a-z][a-z0-9-]*\z/', $name), 1);
+        AssignmentInput::same(NamedView::validName($name), true);
         $named = new NamedView($name, $input->flag($acyclic), $parent === null ? null : $input->text($parent));
         [$entries, $layers, $empty, $uncertain] = self::layers($input, $input->positive($count), $declarations);
         AssignmentInput::same($provisional, $uncertain);
-        $policy = PermissionRecords::decode($input, $input->number($permissions), $entries, $named);
+        $policy = PermissionRecords::decode($input, $input->number($permissions), $entries, $named, $input->number($bans));
         AssignmentInput::same($policy->provenAcyclic, $proven);
         $view = new ViewDefinition(
             new LayerRegistry($layers),

@@ -43,9 +43,25 @@ final readonly class ViewBinding
                 $views->unmatchedTypes($unmatchedTypeScope);
             }
             $classes->contextFactory->completeObserved($metricClasses);
+        } elseif ($views->entryPoints !== []) {
+            self::completeEntries($contextFactory);
         }
 
         return [$classes, $views, $provisional];
+    }
+
+    /** Without a view walk only declared names need ancestry, in canonical FQN order. */
+    public static function completeEntries(ClassContextFactory $factory): void
+    {
+        $names = $factory->observedNames();
+        $factory->work?->reserve(\count($names));
+        sort($names, \SORT_STRING);
+        foreach ($names as $name) {
+            if ($factory->analysed->contains($name)) {
+                $factory->work?->bytes(\strlen($name), 2);
+                $factory->build(SymbolPath::fromClassFqn($name));
+            }
+        }
     }
 
     /**

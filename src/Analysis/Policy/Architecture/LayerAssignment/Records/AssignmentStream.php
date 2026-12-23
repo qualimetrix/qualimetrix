@@ -10,6 +10,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentReco
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\AssignmentPatterns;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\DetachedAssignments;
+use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\EntryAssignments;
 use UnexpectedValueException;
 use ValueError;
 
@@ -31,7 +32,11 @@ final class AssignmentStream implements AssignmentRecordsInterface
         }
         $names = $facts->observedNames();
         $views = $facts->viewNames();
-        yield ['assignments', \count($names), \count($views)];
+        yield ['assignments', \count($names), \count($views), \count($facts->entryCriteria()), $facts->maxReachWork()];
+        foreach ($facts->entryCriteria() as $index => $clause) {
+            yield ['entryPoint', $index, $clause['exclude'] !== null];
+            yield from LayerRecords::sides($clause);
+        }
         foreach ($names as $name) {
             yield ['observed', $name, $facts->edgeEndOnly($name)];
             $context = $facts->context($name);
@@ -39,11 +44,28 @@ final class AssignmentStream implements AssignmentRecordsInterface
                 yield from ContextRecords::encode($context);
             }
         }
+        yield from self::outcomes($facts->entryOutcomes());
         foreach ($views as $name) {
             yield from ViewRecords::encode($facts, $name);
         }
         foreach ($facts->assignments() as $row) {
             yield from self::answer($row);
+        }
+    }
+
+    /**
+     * @param array<string,string> $outcomes
+     *
+     * @return iterable<list<mixed>>
+     */
+    private static function outcomes(array $outcomes): iterable
+    {
+        foreach ($outcomes as $name => $answers) {
+            yield ['entryClass', $name];
+            // Keep the raw name separate and leave framing space below the 64 KiB line limit.
+            for ($offset = 0; $offset < \strlen($answers); $offset += 32768) {
+                yield ['entryOutcomes', $offset, substr($answers, $offset, 32768)];
+            }
         }
     }
 
@@ -61,11 +83,22 @@ final class AssignmentStream implements AssignmentRecordsInterface
 
     private static function restore(AssignmentInput $input): DetachedAssignments
     {
-        [, $names, $count] = $input->read('assignments', 2);
+        [, $names, $count, $points, $limit] = $input->read('assignments', 4);
         $names = $input->number($names);
         $count = $input->number($count);
-        [$contexts, $ends, $declarations] = ContextRecords::observed($input, $names, $count);
+        $points = $input->number($points);
+        $clauses = [];
+        for ($i = 0; $i < $points; ++$i) {
+            [, $index, $exclude] = $input->read('entryPoint', 2);
+            AssignmentInput::same($index, $i);
+            $clauses[] = LayerRecords::membership($input, $input->flag($exclude));
+        }
+        [$contexts, $ends, $declarations] = ContextRecords::observed($input, $names, $count, $points > 0);
+        $entries = new EntryAssignments($clauses, $contexts, $ends, $input->positive($limit), $input->work);
         $views = [];
+        foreach (self::outcomes($entries->outcomes) as $expected) {
+            $input->expect($expected);
+        }
         for ($i = 0; $i < $count; ++$i) {
             [$name, $view] = ViewRecords::decode($input, $declarations, $names);
             AssignmentInput::fresh($views, $name);
@@ -73,7 +106,7 @@ final class AssignmentStream implements AssignmentRecordsInterface
         }
         $parents = array_map(static fn($view): ?string => $view->policy['refines'], $views);
         self::refinements($parents);
-        $facts = new DetachedAssignments($contexts, $ends, $views);
+        $facts = new DetachedAssignments($contexts, $ends, $views, $entries);
         $facts->validate(static function (array $row) use ($input): void {
             foreach (self::answer($row) as $expected) {
                 $input->expect($expected);

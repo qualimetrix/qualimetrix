@@ -30,7 +30,7 @@ final class ContextRecords
     }
 
     /** @return array{array<string,ClassContext|null>,array<string,true>,list<ClassContext>} */
-    public static function observed(AssignmentInput $input, int $names, int $views): array
+    public static function observed(AssignmentInput $input, int $names, int $views, bool $entries): array
     {
         $contexts = $ends = $seen = $declarations = [];
         for ($i = 0; $i < $names; ++$i) {
@@ -42,8 +42,9 @@ final class ContextRecords
             AssignmentInput::same($name, trim($name, '\\'));
             AssignmentInput::same(is_numeric($name), false);
             $seen[$identity] = true;
-            $context = $views === 0 ? null : self::decode($input, $name, $views);
-            if ($input->flag($edge)) {
+            $edge = $input->flag($edge);
+            $context = $views > 0 || ($entries && !$edge) ? self::decode($input, $name, $views) : null;
+            if ($edge) {
                 $ends[$name] = true;
             } elseif ($context !== null) {
                 // Builtin edge ends have declaration facts but never witness a template.
