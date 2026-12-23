@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Snapshot\Query\Export;
 
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObservation;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachWork;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection;
 use Qualimetrix\Core\Symbol\ClassNameSpelling;
@@ -19,7 +20,7 @@ use UnexpectedValueException;
  * @phpstan-type Node array{name:string,observedName:?string,status:'declared'|'external'|'unresolved',declaration:?string,kind:?string,file:?string,line:?int,declaresToString:?bool,aliasesTraitMethodAsToString:?bool}
  * @phpstan-type Edge array{source:string,target:string,sourceDeclaration:string,observedSource:string,observedTarget:string,shape:?string,attributeSite:?string,describesNestedAnonymousClass:bool,interfaceExtends:bool,sites:array{array{file:string,line:int,kind:string}}}
  * @phpstan-type View array{name:string,metadata:array<string,mixed>,policy:array<string,mixed>,definitions:list<array<string,mixed>>}
- * @phpstan-type Export array{scope:string,complete:bool,failures:list<array{string,string}>,coverage:Coverage,views:list<string>,viewDetails:iterable<View>,assignments:iterable<array<string,mixed>>,nodes:iterable<Node>,edges:iterable<Edge>}
+ * @phpstan-type Export array{scope:string,complete:bool,failures:list<array{string,string}>,coverage:Coverage,views:list<string>,viewDetails:iterable<View>,assignments:iterable<array<string,mixed>>,nodes:iterable<Node>,edges:iterable<Edge>,maxReachWork?:int,entryCriteria?:list<array<string,mixed>>,entryOutcomes?:iterable<array{name:string,outcomes:string}>}
  */
 final class SnapshotExport
 {
@@ -31,7 +32,7 @@ final class SnapshotExport
      */
     public static function project(GraphObservation $graph, AssignmentEvidence $assignments, array $summary, array $roster): array
     {
-        return [
+        $export = [
             'scope' => $summary['scope'],
             'complete' => $summary['complete'],
             'failures' => $summary['failures'],
@@ -46,16 +47,50 @@ final class SnapshotExport
             'nodes' => self::nodes($graph, $roster['declarationLines']),
             'edges' => self::edges($graph),
         ];
+        $criteria = $assignments->entryCriteria();
+        $work = $assignments->maxReachWork();
+        if ($work > 0 && ($work !== ReachWork::DEFAULT_LIMIT || $criteria !== [] || self::hasBans($assignments))) {
+            $export['maxReachWork'] = $work;
+        }
+        if ($criteria !== []) {
+            $export['entryCriteria'] = $criteria;
+            $export['entryOutcomes'] = self::outcomes($assignments);
+        }
+
+        return $export;
+    }
+
+    private static function hasBans(AssignmentEvidence $assignments): bool
+    {
+        foreach ($assignments->viewNames() as $view) {
+            if ($assignments->policy($view)['forbidReach'] !== []) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @return iterable<array{name:string,outcomes:string}> */
+    private static function outcomes(AssignmentEvidence $assignments): iterable
+    {
+        foreach ($assignments->entryOutcomes() as $name => $outcomes) {
+            yield compact('name', 'outcomes');
+        }
     }
 
     /** @return iterable<View> */
     private static function views(AssignmentEvidence $assignments): iterable
     {
         foreach ($assignments->viewNames() as $name) {
+            $policy = $assignments->policy($name);
+            if (($policy['forbidReach'] ?? []) === []) {
+                unset($policy['forbidReach']);
+            }
             yield [
                 'name' => $name,
                 'metadata' => $assignments->metadata($name),
-                'policy' => $assignments->policy($name),
+                'policy' => $policy,
                 'definitions' => $assignments->definitions($name),
             ];
         }

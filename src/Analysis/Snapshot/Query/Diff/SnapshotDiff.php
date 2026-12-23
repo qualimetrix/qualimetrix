@@ -14,7 +14,7 @@ use UnexpectedValueException;
  * @phpstan-import-type Changes from RowDiff
  *
  * @phpstan-type Side array{id:string, created:int, scope:string, configuration:string, complete:bool, analyzedFiles:int, generatedExcludedFiles:int, excluded:int, failures:int}
- * @phpstan-type Result array{before:Side, after:Side, scopeChanged:bool, configurationChanged:bool, dependencies:Changes, declarations:Changes, nodes:Changes, coverage:Changes, policy:Changes, expansion:Changes, membership:Changes, exposes:Changes}
+ * @phpstan-type Result array{before:Side, after:Side, scopeChanged:bool, configurationChanged:bool, dependencies:Changes, declarations:Changes, nodes:Changes, coverage:Changes, policy:Changes, expansion:Changes, membership:Changes, exposes:Changes, entryCriteria?:Changes, entryOutcomes?:Changes, maxReachWork?:Changes}
  */
 final class SnapshotDiff
 {
@@ -45,7 +45,7 @@ final class SnapshotDiff
         return $result + [
             'policy' => RowDiff::rows(ViewPolicy::declared($first), ViewPolicy::declared($second), $limit),
             'expansion' => RowDiff::rows(ViewPolicy::expansion($first), ViewPolicy::expansion($second), $limit),
-        ] + ViewMembership::compare($first, $second, $limit);
+        ] + ViewMembership::compare($first, $second, $limit) + EntryDiff::compare($first, $second, $limit);
     }
 
     /** @return Side */
