@@ -1,0 +1,41 @@
+--- candidate
++++ reference (mapped)
+@@ -1,1 +1,1 @@
+-visible 6668
++visible 6656
+@@ -20,4 +20,4 @@
+-         architecture.pending-layer-matched: Layer "future" is declared "pending: true" — code not written yet — but its criteria (patterns: "Corpus\Layers\Controller\*") matched 1 distinct symbol(s) during analysis (each counted once, whether seen as an analysed declaration or as an end of a dependency edge). A match counts even when a layer declared earlier won the assignment, so the layer may own nothing while the code it describes already exists. Run "qmx snapshot:views:assignment <class>" to inspect specific classes.
+-         Recommendation: Remove "pending: true" from layer "future". The code it was reserved for exists, so architecture.unreachable-layer is the safety net that flag is now suppressing.
+-  5. [ERR] 32.3  [project]  [15min]
+-         architecture.potential-shadow: Layer "controller" (pattern "Corpus\Layers\Controller\**") shadows layer "future" (pattern "Corpus\Layers\Controller\*") for 1 class(es) including Corpus\Layers\Controller\UserController. Run "qmx snapshot:views:assignment <class>" to inspect specific cases.
++         architecture.pending-layer-matched: Layer "future" is declared "pending: true" — code not written yet — but its criteria (patterns: "Corpus\Layers\Controller\*") matched 1 distinct symbol(s) during analysis (each counted once, whether seen as an analysed declaration or as an end of a dependency edge). A match counts even when a layer declared earlier won the assignment, so the layer may own nothing while the code it describes already exists. Run "qmx debug:layer-assignment <class>" to inspect specific classes.
++         Recommendation: Remove "pending: true" from layer "future". The code it was reserved for exists, so architecture.unreachable-layer is the safety net that flag is now suppressing.
++  5. [ERR] 32.3  [project]  [15min]
++         architecture.potential-shadow: Layer "controller" (pattern "Corpus\Layers\Controller\**") shadows layer "future" (pattern "Corpus\Layers\Controller\*") for 1 class(es) including Corpus\Layers\Controller\UserController. Run "qmx debug:layer-assignment <class>" to inspect specific cases.
+@@ -33,1 +33,1 @@
+-         Recommendation: Check the exclude criteria against the classes layer "controller" actually holds — "qmx snapshot:views:assignment <class>" shows what a given class matched. Correct the criteria, or drop the "exclude" clause if the classes it was written for are gone.
++         Recommendation: Check the exclude criteria against the classes layer "controller" actually holds — "qmx debug:layer-assignment <class>" shows what a given class matched. Correct the criteria, or drop the "exclude" clause if the classes it was written for are gone.
+@@ -42,4 +42,4 @@
+-Hints: --detail to list violations (up to 200; --detail=all for every one) | qmx snapshot:views:assignment <FQN> to explain a class assignment | --format=html -o report.html for full report
+-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+-
+-invocation-format:summary 6668
++Hints: --detail to list violations (up to 200; --detail=all for every one) | qmx debug:layer-assignment <FQN> to explain a class assignment | --format=html -o report.html for full report
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-format:summary 6656
+@@ -64,4 +64,4 @@
+-         architecture.pending-layer-matched: Layer "future" is declared "pending: true" — code not written yet — but its criteria (patterns: "Corpus\Layers\Controller\*") matched 1 distinct symbol(s) during analysis (each counted once, whether seen as an analysed declaration or as an end of a dependency edge). A match counts even when a layer declared earlier won the assignment, so the layer may own nothing while the code it describes already exists. Run "qmx snapshot:views:assignment <class>" to inspect specific classes.
+-         Recommendation: Remove "pending: true" from layer "future". The code it was reserved for exists, so architecture.unreachable-layer is the safety net that flag is now suppressing.
+-  5. [ERR] 32.3  [project]  [15min]
+-         architecture.potential-shadow: Layer "controller" (pattern "Corpus\Layers\Controller\**") shadows layer "future" (pattern "Corpus\Layers\Controller\*") for 1 class(es) including Corpus\Layers\Controller\UserController. Run "qmx snapshot:views:assignment <class>" to inspect specific cases.
++         architecture.pending-layer-matched: Layer "future" is declared "pending: true" — code not written yet — but its criteria (patterns: "Corpus\Layers\Controller\*") matched 1 distinct symbol(s) during analysis (each counted once, whether seen as an analysed declaration or as an end of a dependency edge). A match counts even when a layer declared earlier won the assignment, so the layer may own nothing while the code it describes already exists. Run "qmx debug:layer-assignment <class>" to inspect specific classes.
++         Recommendation: Remove "pending: true" from layer "future". The code it was reserved for exists, so architecture.unreachable-layer is the safety net that flag is now suppressing.
++  5. [ERR] 32.3  [project]  [15min]
++         architecture.potential-shadow: Layer "controller" (pattern "Corpus\Layers\Controller\**") shadows layer "future" (pattern "Corpus\Layers\Controller\*") for 1 class(es) including Corpus\Layers\Controller\UserController. Run "qmx debug:layer-assignment <class>" to inspect specific cases.
+@@ -77,1 +77,1 @@
+-         Recommendation: Check the exclude criteria against the classes layer "controller" actually holds — "qmx snapshot:views:assignment <class>" shows what a given class matched. Correct the criteria, or drop the "exclude" clause if the classes it was written for are gone.
++         Recommendation: Check the exclude criteria against the classes layer "controller" actually holds — "qmx debug:layer-assignment <class>" shows what a given class matched. Correct the criteria, or drop the "exclude" clause if the classes it was written for are gone.
+@@ -86,1 +86,1 @@
+-Hints: --detail to list violations (up to 200; --detail=all for every one) | qmx snapshot:views:assignment <FQN> to explain a class assignment | --format=html -o report.html for full report
++Hints: --detail to list violations (up to 200; --detail=all for every one) | qmx debug:layer-assignment <FQN> to explain a class assignment | --format=html -o report.html for full report

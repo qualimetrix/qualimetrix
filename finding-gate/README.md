@@ -226,10 +226,9 @@ translated subject. There is no retry after a refused query. For `scoped-layers`
 `ScopedAssignment` checks both JSON shapes against the same independently
 known winner, shadow, patterns, order and absence of uncertainty. It checks
 the new preview counts, positions, exemption, completeness, cold refresh and
-age within the invocation before normalization. The random snapshot ID must
-name the only automatic file in the query cache. Only that ID and the metadata
-timestamp are normalized. Age remains compared: crossing a second boundary
-can require a repeat. These checks add one directory lookup per query and
+age within the invocation before normalization. Only the verified ID, elapsed
+seconds and metadata timestamp are normalized. These checks add one directory
+lookup and a bounded trailer read per query and
 depend on the fixture, file naming and nested publication order. A whole
 invocation delta still has to explain the change of format, exit and stderr;
 it cannot authorize a different assignment.
@@ -254,16 +253,24 @@ directory, even on cases where `check` refuses a selector or formula.
 `incomplete-directory-symlink` must refuse export with exit 4 and empty
 stdout on both sides.
 
-On success the cold snapshot header must name the only automatic file in
-that cache, with age inside the invocation and reason `refreshed: "missing"`.
-Only the random ID is normalized. The age and status remain in the measured
-whole invocation with stderr and exit. During cutover the DOT body after
-that first line must also equal the successful legacy graph byte for byte,
-so a header declaration cannot hide lost isolates or repeated edges. This
-costs one directory lookup and a linear body comparison per successful
-export. A changed header syntax, a clock boundary, or even a deliberate DOT
-layout change can require investigation. Retire the legacy comparison once
-all supported references export snapshots.
+Successful DOT capture checks the exact first line, including the cold status
+`refreshed: "missing"`, then compares every byte after that line with the
+legacy graph. This avoids a declaration per graph for a single new header.
+Repeated DOT bodies must agree; the derivation cannot infer exclusions in
+them. The symlink refusal checks the coverage counts, path, failure code and
+snapshot ID before replacing only that ID in stderr. The rest of stderr and
+the process exit stay in the whole invocation.
+
+`ColdSnapshot` checks each ID against the only automatic file in the isolated
+cache and its terminal record. Creation must fall inside the invocation and
+agree with the UTC minute in the ID. Elapsed seconds must be nonnegative and
+cannot exceed the interval from creation to process completion. This admits
+a second boundary during publication without admitting a stale snapshot.
+The checks cost one directory lookup, at most 1 KiB of trailer input and a
+linear DOT comparison. A changed header or trailer format, a backwards
+clock or a deliberate DOT layout change can require investigation. The gate
+does not validate the private snapshot payload or the precise instant of
+rendering.
 
 The authoritative record views are:
 

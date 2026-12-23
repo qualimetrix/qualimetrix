@@ -1,14 +1,17 @@
 --- candidate
 +++ reference (mapped)
 @@ -1,1 +1,1 @@
--visible 500
-+visible 505
-@@ -8,1 +8,1 @@
--10 violations (6 errors, 4 warnings) | Tech debt: 3h
-+6 violations (4 errors, 2 warnings) | Tech debt: 2h 30min
-@@ -13,1 +13,1 @@
--invocation-format:summary 500
-+invocation-format:summary 505
-@@ -20,1 +20,1 @@
--10 violations (6 errors, 4 warnings) | Tech debt: 3h
-+6 violations (4 errors, 2 warnings) | Tech debt: 2h 30min
+-visible 503
++visible 500
+@@ -10,4 +10,4 @@
+-Hints: --detail to list violations (up to 200; --detail=all for every one) | qmx snapshot:views:assignment <FQN> to explain a class assignment | --format=html -o report.html for full report
+-Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
+-
+-invocation-format:summary 503
++Hints: --detail to list violations (up to 200; --detail=all for every one) | qmx debug:layer-assignment <FQN> to explain a class assignment | --format=html -o report.html for full report
++Docs: https://qualimetrix.dev · AI agents: https://qualimetrix.dev/llms.txt
++
++invocation-format:summary 500
+@@ -22,1 +22,1 @@
+-Hints: --detail to list violations (up to 200; --detail=all for every one) | qmx snapshot:views:assignment <FQN> to explain a class assignment | --format=html -o report.html for full report
++Hints: --detail to list violations (up to 200; --detail=all for every one) | qmx debug:layer-assignment <FQN> to explain a class assignment | --format=html -o report.html for full report

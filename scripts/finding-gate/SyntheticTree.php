@@ -767,10 +767,12 @@ final class SyntheticTree
                 file_put_contents($cache, 'cached parser record');
             }
             if ($command === 'snapshot:export' && ($answer['exit'] ?? 0) === 0) {
-                $id = '2026-12-23T09-00Z-0123456789ab-' . str_repeat('a', 32);
+                $created = time();
+                $id = gmdate('Y-m-d\TH-i\Z-', $created) . '0123456789ab-' . str_repeat('a', 32);
                 $cache = getenv('XDG_CACHE_HOME') . '/export/snapshots/project';
                 mkdir($cache, 0o700, true);
-                file_put_contents($cache . '/1-scope-build-Automatic-' . $id . '.qmx', 'snapshot');
+                $terminal = ['end', 'project', 'scope', 'build', $id, $created, 'Automatic'];
+                file_put_contents($cache . '/1-scope-build-Automatic-' . $id . '.qmx', json_encode($terminal) . "\n");
                 $stdout = '// ' . $id . "  0s ago  refreshed: \"missing\"\n" . $stdout;
             }
             $target = null;

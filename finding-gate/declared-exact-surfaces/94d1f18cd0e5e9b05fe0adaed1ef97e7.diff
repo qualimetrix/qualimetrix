@@ -1,0 +1,8 @@
+--- candidate
++++ reference (mapped)
+@@ -85,3 +85,2 @@
+-invocation-stderr 212
+-[<normalized>] [WARNING] mixed spelling: Corpus\NameCase\FOO, Corpus\NameCase\Foo → Corpus\NameCase\FOO
+-[<normalized>] [WARNING] mixed spelling: Corpus\NameCase\Web, Corpus\NameCase\web → Corpus\NameCase\Web
++invocation-stderr 106
++[<normalized>] [WARNING] mixed spelling: Corpus\NameCase\FOO, Corpus\NameCase\Foo → Corpus\NameCase\FOO

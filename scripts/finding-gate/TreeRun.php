@@ -337,11 +337,15 @@ final class TreeRun
                 'QMX_GATE_INVOCATION' => $key,
                 ...($capture === null ? [] : ['QMX_GATE_CAPTURE' => $capture]),
             ]);
+            $finished = time();
             if ($key === 'case:scoped-layers|snapshot:views:assignment:Corpus\ScopedLayers\Service') {
-                ScopedAssignment::verify($result['stdout'], $command[0], $command[1], $xdg . '/assignment', time() - $started);
+                ScopedAssignment::verify($result['stdout'], $command[0], $command[1], $xdg . '/assignment', $started, $finished);
             }
             if ($command[0] === 'snapshot:export' && $result['exit'] === 0) {
-                ColdSnapshot::verifyDot($result['stdout'], $xdg . '/export', time() - $started);
+                $result['stdout'] = ColdSnapshot::dotBody($result['stdout'], $xdg . '/export', $started, $finished);
+            }
+            if ($key === 'case:incomplete-directory-symlink|snapshot:export' && $command[0] === 'snapshot:export' && $result['exit'] === 4) {
+                $result['stderr'] = ColdSnapshot::incomplete($result['stderr'], $xdg . '/export', $started, $finished);
             }
             if ($assertCacheWritten && $result['exit'] === 0 && !self::hasCacheRecord($legacy) && !self::hasCacheRecord($xdg . '/qmx')) {
                 throw new GateError('A successful ' . $key . ' wrote no cache record in the isolated legacy or XDG cache.');

@@ -95,10 +95,10 @@ final class CaptureCheck implements SurfaceStage, RunCheck
                     }
                     if ($side === 'candidate' && $rawExit === '0' && ($reference[$exitKey] ?? '') === '0'
                         && str_starts_with($reference[$key] ?? '', 'digraph ')
-                        && str_starts_with($candidate[$key] ?? '', '// ')
-                        && (explode("\n", $candidate[$key], 2)[1] ?? null) !== $reference[$key]) {
+                        && str_starts_with($candidate[$key] ?? '', 'digraph ')
+                        && $candidate[$key] !== $reference[$key]) {
                         $valid = false;
-                        $this->publicationFailure($side . ' / ' . $key, 'The snapshot DOT body differs from the legacy graph.');
+                        $this->publicationFailure($side . ' / ' . $key, 'The snapshot DOT body differs from the reference graph.');
                     }
                 }
                 $allowed = $key === 'tree|snapshot:export' ? ['0', '1'] : match ($descriptor['commandClass']) {

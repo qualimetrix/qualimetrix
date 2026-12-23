@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace QmxFindingGate\Tests;
 
+use DateTimeImmutable;
 use FilesystemIterator;
 use LogicException;
 use PHPUnit\Framework\Attributes\Group;
@@ -978,35 +979,70 @@ final class CaptureTest extends TestCase
         $header = '// ' . $id . "  0s ago  refreshed: \"missing\"\n";
         $dot = "digraph Dependencies {\n    A -> B;\n    A -> B;\n    C;\n}";
         try {
-            Fs::write($temporary . '/snapshots/project/1-scope-build-Automatic-' . $id . '.qmx', 'snapshot');
-            ColdSnapshot::verifyDot($header . $dot, $temporary, 1);
+            $created = self::snapshot($temporary, $id);
+            self::assertSame($dot, ColdSnapshot::dotBody($header . $dot, $temporary, $created, $created));
+            self::assertSame($dot, ColdSnapshot::dotBody(str_replace('0s ago', '1s ago', $header) . $dot, $temporary, $created, $created + 1));
             $other = str_replace('09-00', '09-01', $header);
             foreach ([$other, '', str_replace('0s ago', '2s ago', $header), str_replace('missing', 'corrupt', $header), str_replace('refreshed', 'fresh', $header)] as $invalid) {
                 try {
-                    ColdSnapshot::verifyDot($invalid . $dot, $temporary, 1);
+                    ColdSnapshot::dotBody($invalid . $dot, $temporary, $created - 5, $created + 1);
                     self::fail('Accepted an unverified DOT header.');
                 } catch (GateError $error) {
                     self::assertStringContainsString('cold snapshot DOT', $error->getMessage());
                 }
             }
-            $rules = NormalizationDeriver::derive([[$key => $header . $dot], [$key => $other . $dot]]);
-            $normalization = Normalization::fromRules($rules);
-            self::assertSame("// <normalized>  0s ago  refreshed: \"missing\"\n" . $dot, $normalization->normalize('snapshot:export', $header . $dot));
+            self::assertFalse(ColdSnapshot::published($temporary, $id, $created + 1, $created + 2));
+            self::assertFalse(ColdSnapshot::published($temporary, $id, $created - 3, $created - 1));
             $reference[$key] = $dot;
             $candidate = $reference;
             foreach ([$dot, str_replace("    A -> B;\n    A", '    A', $dot), str_replace('    C;', '', $dot)] as $body) {
-                $candidate[$key] = $header . $body;
+                $candidate[$key] = ColdSnapshot::dotBody($header . $body, $temporary, $created, $created);
                 $run = self::captureContext($root, $temporary);
                 CaptureCheck::create($run)->checkRun($candidate, $reference);
                 self::assertSame($body === $dot ? [] : ['candidate / ' . $key], array_column($run->report->raised(), 'scope'));
             }
             $this->expectException(GateError::class);
-            $this->expectExceptionMessage('outside the cold snapshot ID');
-            NormalizationDeriver::derive([[$key => $header . $dot], [$key => $other . str_replace('C;', 'D;', $dot)]]);
+            $this->expectExceptionMessage('after checking the cold snapshot header');
+            NormalizationDeriver::derive([[$key => $dot], [$key => str_replace('C;', 'D;', $dot)]]);
         } finally {
             SyntheticTree::remove($root);
             Fs::removeRecursively($temporary);
         }
+    }
+
+    #[Test]
+    public function itNormalizesOnlyThePublishedIdOfTheIncompleteExport(): void
+    {
+        $cache = Fs::temporaryDirectory('export-incomplete-');
+        $id = '2026-12-23T09-00Z-0123456789ab-' . str_repeat('a', 32);
+        $message = 'Analysis incomplete: 1 of 2 discovered entries failed; policy results are not authoritative. Snapshot '
+            . $id . " is incomplete. Inspect it with snapshot:show.\nsrc/linked: directory-symlink\nOther: " . $id . "\n";
+        try {
+            $created = self::snapshot($cache, $id);
+            self::assertSame(str_replace('Snapshot ' . $id, 'Snapshot <normalized>', $message), ColdSnapshot::incomplete($message, $cache, $created, $created));
+            foreach (['09-00' => '09-01', 'directory-symlink' => 'parse', '1 of 2' => '2 of 2', 'src/linked' => 'src/other'] as $from => $to) {
+                try {
+                    ColdSnapshot::incomplete(str_replace($from, $to, $message), $cache, $created, $created);
+                    self::fail('Accepted an incorrect incomplete export: ' . $from);
+                } catch (GateError $error) {
+                    self::assertStringContainsString('incomplete snapshot', $error->getMessage());
+                }
+            }
+            $this->expectException(GateError::class);
+            self::snapshot($cache, $id, '2026-12-23T09:01:00+00:00');
+            ColdSnapshot::incomplete($message, $cache, $created, $created + 60);
+        } finally {
+            Fs::removeRecursively($cache);
+        }
+    }
+
+    private static function snapshot(string $cache, string $id, string $time = '2026-12-23T09:00:00+00:00'): int
+    {
+        $created = (new DateTimeImmutable($time))->getTimestamp();
+        $terminal = ['end', 'project', 'scope', 'build', $id, $created, 'Automatic'];
+        Fs::write($cache . '/snapshots/project/1-scope-build-Automatic-' . $id . '.qmx', json_encode($terminal, \JSON_THROW_ON_ERROR) . "\n");
+
+        return $created;
     }
 
     #[Test]
@@ -1050,7 +1086,7 @@ final class CaptureTest extends TestCase
         $json = <<<'JSON'
             {
                 "meta":{"timestamp":"2026-12-23T09:00:00+00:00"},
-                "id":"ID","status":"refreshed","ageSeconds":0,"clockRegression":false,"complete":true,
+                "id":"ID","status":"refreshed","reason":"missing","ageSeconds":0,"clockRegression":false,"complete":true,
                 "hasViews":true,"assignments":{"items":[{
                     "fqn":"App","view":"default","edgeEndOnly":false,"hasLayers":true,"provisional":false,
                     "assigned":{"layer":"service-broad","position":0,"criteria":{"items":[{"kind":"pattern","value":"App*"}],"omitted":0}},
@@ -1063,8 +1099,10 @@ final class CaptureTest extends TestCase
             JSON;
         $json = str_replace('ID', $id, $json);
         try {
-            Fs::write($cache . '/snapshots/project/1-scope-build-Automatic-' . $id . '.qmx', 'snapshot');
-            ScopedAssignment::verify($json, 'snapshot:views:assignment', 'App', $cache, 1);
+            $created = self::snapshot($cache, $id);
+            ScopedAssignment::verify($json, 'snapshot:views:assignment', 'App', $cache, $created, $created + 1);
+            $nextSecond = str_replace(['09:00:00', '"ageSeconds":0'], ['09:00:01', '"ageSeconds":1'], $json);
+            ScopedAssignment::verify($nextSecond, 'snapshot:views:assignment', 'App', $cache, $created, $created + 1);
             foreach ([
                 'service-broad' => 'service-shadow',
                 'App*' => 'App',
@@ -1073,13 +1111,15 @@ final class CaptureTest extends TestCase
                 '"omitted":0' => '"omitted":1',
                 '"items":[]' => '"items":{}',
                 'refreshed' => 'fresh',
+                'missing' => 'corrupt',
                 '"clockRegression":false' => '"clockRegression":true',
                 '"complete":true' => '"complete":false',
-                '"ageSeconds":0' => '"ageSeconds":2',
+                '"ageSeconds":0' => '"ageSeconds":1',
+                '09:00:00' => '09:00:02',
                 $id => str_replace('09-00', '09-01', $id),
             ] as $from => $to) {
                 try {
-                    ScopedAssignment::verify(str_replace($from, $to, $json), 'snapshot:views:assignment', 'App', $cache, 1);
+                    ScopedAssignment::verify(str_replace($from, $to, $json), 'snapshot:views:assignment', 'App', $cache, $created, $created + 1);
                     self::fail('Accepted a changed scoped assignment: ' . $from);
                 } catch (GateError $error) {
                     self::assertStringContainsString('scoped assignment', strtolower($error->getMessage()));
