@@ -158,9 +158,9 @@ final class ViewQueryTest extends TestCase
     {
         $query = new ViewQuery();
         $facts = self::facts();
-        $roles = $query->groups($facts, 'roles');
-        self::assertSame(['unknown', 'doubted', 'specific'], $roles[self::ITEM]);
-        self::assertSame(['fallback'], $roles[self::RAW]);
+        $roles = iterator_to_array($query->groupings($facts, 'roles'));
+        self::assertSame(['unknown', 'doubted', 'specific'], $roles[self::ITEM]['groups']);
+        self::assertSame(['fallback'], $roles[self::RAW]['groups']);
         $ancestry = iterator_to_array($query->groupings($facts, 'ancestry'));
         self::assertSame(['groups' => ['maybe'], 'uncertain' => true, 'provisional' => false], $ancestry[self::ITEM]);
         self::assertSame(['groups' => [], 'uncertain' => false, 'provisional' => false], $ancestry[self::RAW]);

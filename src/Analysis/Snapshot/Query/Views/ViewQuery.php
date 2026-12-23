@@ -54,21 +54,6 @@ final class ViewQuery
     }
 
     /**
-     * Grouping precedes preview limits. A definite non-member has an empty list.
-     *
-     * @return array<string,list<string>>
-     */
-    public function groups(AssignmentEvidence $facts, string $view): array
-    {
-        $groups = [];
-        foreach ($this->groupings($facts, $view) as $class => $membership) {
-            $groups[$class] = $membership['groups'];
-        }
-
-        return $groups;
-    }
-
-    /**
      * Even one possible owner may be uncertain. Keep that fact independent of
      * both the group count and uncertainty in the view's template expansion.
      *
