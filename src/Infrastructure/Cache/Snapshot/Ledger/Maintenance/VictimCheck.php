@@ -26,9 +26,15 @@ final class VictimCheck
         }
     }
 
-    public function bind(string $project): void
+    public function project(string $project, ?int $inode): void
     {
-        $this->remaining[$project] = 0;
+        if ($inode !== null) {
+            $this->remaining[$project] = 0;
+        }
+        // Later keys in canonical order cannot supply a missing binding.
+        if (strcmp($project, $this->work->publisher) >= 0) {
+            $this->requirePublisher();
+        }
     }
 
     public function requirePublisher(): void

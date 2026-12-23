@@ -140,13 +140,27 @@ final class WorkRowsTest extends TestCase
         self::rejectPrefix($wrong);
         $wrong[2] = ['P', self::key(2), null];
         self::rejectPrefix($wrong);
+        foreach (['before', 'files', 'directories'] as $phase) {
+            $header = ['qmx-ledger-v2', self::G, 12, 6, 3, 2, 2, 1, [$phase, self::key(2), 3, 0, 1]];
+            self::rejectPrefix([$header, ['P', self::key(2), null]]);
+            self::rejectPrefix([$header, ['P', self::key(3), -3]]);
+            self::rejectPrefix([$header, ['P', self::key(0), -3], ['P', self::key(1), -1]]);
+        }
+        $pending = $rows;
+        $pending[0] = ['qmx-ledger-v2', self::G, 9, 5, 3, 3, 2, 2, $rows[0][8]];
+        array_splice($pending, 7, 0, [['R', 4, self::key(0), 'automatic', 9, null, null, 'reserved']]);
+        array_splice($pending, 1, 0, [['P', self::key(0), null]]);
+        self::assertCount(3, LedgerCodec::decode(self::seal($pending), self::G)->projects);
         foreach (['files', 'directories'] as $phase) {
             $prefix = \array_slice($rows, 0, 5);
             $prefix[0] = ['qmx-ledger-v2', self::G, 12, 6, 3, 2, 2, 1, [$phase, self::key(2), 3, 0, 1]];
+            $prefix[3][1] = self::key(2);
             self::rejectPrefix($prefix);
             $prefix[4][2] = 3;
             self::rejectPrefix($prefix);
             $prefix[4][1] = self::key(2);
+            $complete = [...$prefix, ['R', 4, self::key(2), 'automatic', 9, null, 4, 'bound'], $rows[9]];
+            self::assertSame($phase, LedgerCodec::decode(self::seal($complete), self::G)->work?->phase);
             $failure = new JsonException('next row');
             $source = static function () use ($prefix, $failure): Generator {
                 foreach ($prefix as $row) {

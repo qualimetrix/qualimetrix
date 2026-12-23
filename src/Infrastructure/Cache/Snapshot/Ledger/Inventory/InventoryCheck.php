@@ -67,9 +67,7 @@ final class InventoryCheck
         }
         $this->bound[$project->key] = $project->inode !== null;
         $this->claimInode($project->inode);
-        if ($project->inode !== null) {
-            $this->victims?->bind($project->key);
-        }
+        $this->victims?->project($project->key, $project->inode);
     }
 
     public function record(Publication $record): void
