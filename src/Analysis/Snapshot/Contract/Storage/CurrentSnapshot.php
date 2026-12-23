@@ -50,7 +50,11 @@ final readonly class CurrentSnapshot
         return SnapshotDiff::compare($reader->held($files, $left, $first), $reader->held($files, $right, $second), $limit);
     }
 
-    /** Select a validated observation or give one bounded refresh reason. */
+    /**
+     * Select a validated observation or give one bounded refresh reason.
+     *
+     * @param Closure(int, int): void $protect Register the device and inode of each live installation input.
+     */
     public function select(
         ProjectFilesInterface $files,
         string $build,

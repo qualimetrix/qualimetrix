@@ -22,7 +22,7 @@ vendor/bin/qmx snapshot:graph:dependents <class> [paths] # incoming references w
 vendor/bin/qmx snapshot:graph:path <from> <to> [paths] # shortest directed paths, --max-paths=1
 vendor/bin/qmx snapshot:graph:edges --from=A --to=B --view=NAME [paths]
 vendor/bin/qmx snapshot:graph:cycles --level=class [paths]
-vendor/bin/qmx snapshot:views:assignment [class] [--view=NAME] # assignments.items by fqn and view
+vendor/bin/qmx snapshot:views:assignment [class] [--view=NAME] [--path=src] # repeat --path for live paths without a class
 vendor/bin/qmx snapshot:views:explain <class> --view=NAME [paths] # matches, failures and exclusions
 vendor/bin/qmx baseline:generate <file> [paths]         # capture current findings as a new baseline
 vendor/bin/qmx baseline:update <file> [paths]           # tighten an existing baseline against current findings

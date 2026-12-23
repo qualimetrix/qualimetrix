@@ -233,6 +233,14 @@ depend on the fixture, file naming and nested publication order. A whole
 invocation delta still has to explain the change of format, exit and stderr;
 it cannot authorize a different assignment.
 
+The `scoped-layers` transition from pretty to compact JSON includes the
+unchanged package version on rewritten lines. To reproduce this particular
+measurement, install the candidate dependencies with
+`COMPOSER_ROOT_VERSION=dev-main composer install` before either comparison
+or derivation. Both trees use that installation. Other version strings
+change the exact bytes and frame lengths, even when both trees agree. Keep
+the version visible when reviewing this delta.
+
 A case with `baseline-src/` additionally captures its source JSON before
 generation, `check --baseline`, baseline update, cleanup and, when it names
 a map, channel renaming. A case with at least 100 distinct PHP inputs captures
@@ -262,6 +270,12 @@ Repeated DOT bodies must agree; the derivation cannot infer exclusions in
 them. The symlink refusal checks the coverage counts, path, failure code and
 snapshot ID before replacing only that ID in stderr. The rest of stderr and
 the process exit stay in the whole invocation.
+
+The byte comparison also applies when both revisions use snapshot export.
+Retire the transition-specific `CaptureCheck` body check together with
+`TreeRun::legacyReference()` once the oldest supported reference uses the
+snapshot commands. Keep ordinary whole-invocation comparison and the
+independent DOT projection tests.
 
 `ColdSnapshot` checks each ID against the only automatic file in the isolated
 cache and its terminal record. Creation must fall inside the invocation and
@@ -854,10 +868,10 @@ Each limit needs its own product or delivery check:
   repeatability invariants are checked.
 - Capturability of a new baseline channel: the gate checks published source
   groups, not whether the product chose every eligible group; use baseline tests.
-- JSON graph fields, including dependency `shape`, and layer-assignment text:
-  graph capture uses the DOT publication; named layer assignments are
-  captured as JSON only. Use graph exporter and layer-assignment command tests
-  for those other publications. Neither capture is a schema-declaration view.
+- `snapshot:export --format=json` fields, including dependency `shape`, and
+  `snapshot:views:assignment` text: graph capture uses DOT and named assignments
+  use JSON. `SnapshotExportCommandTest` and `SnapshotAssignmentCommandTest`
+  exercise the other publications. Neither capture is a schema-declaration view.
 - Configuration consumption by `rules` or `snapshot:export`: their catalogue
   and path/cwd semantics do not prove configured rule execution.
 - Selector reach or metric-expression grammar after a split: unsupported touched

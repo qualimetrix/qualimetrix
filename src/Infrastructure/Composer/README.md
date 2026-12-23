@@ -20,8 +20,8 @@ before invoking Composer. The installation evidence does not encode the
 capture limits.
 
 `open()` and `matches()` accept an optional final `protect` callback. Pass
-the same invocation-local callback to both. It receives the physical
-`FileIdentity` of each identified regular input before reading, including
+the same invocation-local callback to both. It receives the device and inode
+as two integers for each identified regular input before reading, including
 isolated declarations, parent lookups and sealing probes. Manifest preflight
 also checks for an existing sibling `composer.lock`. Repeated observations
 can report the same identity. Keep identities through publication and cleanup,

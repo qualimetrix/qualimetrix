@@ -1246,7 +1246,9 @@ For `snapshot:create` you can set `--config`, `--preset`, `--exclude`,
 `--rule-opt`, `--no-cache`, `--workers`, `--memory-limit` and `--no-progress`.
 A pin label takes 1–128 UTF-8 characters without control characters.
 
-For live graph and view queries append paths **after** the subjects. With
+For live graph and view queries append paths **after** the subjects.
+For `snapshot:views:assignment` without a class, use repeatable `--path=src`
+to keep the first directory from being interpreted as a class name. With
 no paths the configured scope applies. Live reads (including `show` and
 `export` without ID) accept `--verify` to hash every file and `--no-refresh`
 to refuse a rebuild. For fixed graph and view reads use `--snapshot=ID`.

@@ -13,6 +13,10 @@ of current configuration and installed packages.
 ## Decision
 
 Use the observation boundary in [ADR 0165](0165-detached-observation.md).
+For the inspection workflow in [ADR 0079](0079-a-criterion-the-run-cannot-answer-is-undecidable.md)
+and [ADR 0103](0103-layer-policy-declaration-evidence-and-selection.md),
+`snapshot:views:assignment` replaces `debug:layer-assignment`. The rules for
+uncertainty and policy selection remain in force.
 Write the reconciled source outcomes after inspection, before rules. Only
 the accepted graph and assignments can complete the document. Each owner
 encodes its own facts. Preserve declarations before template expansion
@@ -151,9 +155,10 @@ Splitting the registrations by operation keeps their setup readable; hiding
 the list behind discovery would lose the exact binding checks. The higher
 class ceilings count these bindings, the readers of shared occurrences and
 byte framing, and the adapters that own output until cleanup. Console keeps
-the namespace CBO ceilings for shared selection, history and automatic
-input protection until each falls below 16. The export document adapter
-owns its instability ceiling until it falls below 0.90. Snapshot owns
+the namespace CBO ceilings for shared selection, history, automatic
+input protection and export documents until each falls below 16. The
+export document adapter now owns DOT selector validation alongside JSON
+and text delivery; it owns the instability ceiling until it falls below 0.90. Snapshot owns
 Storage CBO until below 16, Views distance until below 0.50 and Diff
 maintainability until at least 50. Diff compares physical multisets and
 ordered policy separately; combining the two would lose their distinct

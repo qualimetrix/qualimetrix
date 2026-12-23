@@ -39,14 +39,8 @@ final class ViewMembership
         foreach ($views->assignments() as $row) {
             $name = $row['observedName'];
             $view = $row['viewName'];
-            $layer = $row['matches'][0]['layerName'] ?? null;
-            $member = [
-                'view' => $view,
-                'name' => $name,
-                'layer' => $layer,
-                'edgeEndOnly' => $row['edgeEndOnly'],
-                'uncertain' => ($row['undecided'] ?? throw new UnexpectedValueException('Missing membership uncertainty.')) !== [],
-            ];
+            $member = self::member($row);
+            $layer = $member['layer'];
             $membership[] = $member + ['contender' => null];
             $contenders = $row['contenders'] ?? throw new UnexpectedValueException('Missing membership contenders.');
             foreach ($contenders as $contender) {
@@ -59,5 +53,21 @@ final class ViewMembership
         }
 
         return compact('membership', 'exposes');
+    }
+
+    /**
+     * @param array{viewName:string,observedName:string,edgeEndOnly:bool,...<string,mixed>} $row
+     *
+     * @return Member
+     */
+    private static function member(array $row): array
+    {
+        return [
+            'view' => $row['viewName'],
+            'name' => $row['observedName'],
+            'layer' => $row['matches'][0]['layerName'] ?? null,
+            'edgeEndOnly' => $row['edgeEndOnly'],
+            'uncertain' => ($row['undecided'] ?? throw new UnexpectedValueException('Missing membership uncertainty.')) !== [],
+        ];
     }
 }

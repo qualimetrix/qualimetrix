@@ -99,7 +99,10 @@ vendor/bin/qmx snapshot:diff "$id" "$after" --format=json
 Use the new ID as `$after`. The diff includes added and removed occurrences,
 including duplicates, isolated declarations, spelling, node status and coverage.
 It also compares policy, template expansion, membership per view and `exposes`
-across configurations. Check scope changes before attributing a difference to
+across configurations. In `membership`, `contender: null` marks the assignment
+row. A named `contender` identifies a possible owner when the assignment is
+uncertain. Both kinds of rows count toward `--limit`.
+Check scope changes before attributing a difference to
 code. See [assignment details](../rules/architecture.md#snapshot-assignment)
 for matching, failed criteria and exclusions.
 
