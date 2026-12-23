@@ -97,7 +97,7 @@ final class ForbiddenReachRule extends AbstractRule
             symbolPath: $entry->sourceLogical(),
             ruleName: self::NAME,
             code: self::NAME,
-            message: \sprintf('View "%s", forbidden route "%s": %s. %s', $view, $ban, implode(' ', $steps), ReachPopulation::LIMITS),
+            message: \sprintf('View "%s": forbidden route "%s": %s. %s', $view, $ban, implode(' ', $steps), ReachPopulation::LIMITS),
             severity: Severity::Warning,
             relatedLocations: $locations,
             dependencyTarget: $entry->targetLogical(),

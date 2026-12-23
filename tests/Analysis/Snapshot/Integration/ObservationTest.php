@@ -163,7 +163,7 @@ final class ObservationTest extends TestCase
     #[TestWith(['"B"', '"Ghost"'])]
     #[TestWith(['["value","Lib\\\\Base"]', '["value","Lib\\\\Foreign"]'])]
     #[TestWith(['["context","B",true,true,0', '["context","B",true,true,1'])]
-    #[TestWith(['["assignments",4,1]', '["assignments",0,1]'])]
+    #[TestWith(['["assignments",4,1,0,100000000]', '["assignments",0,1,0,100000000]'])]
     #[TestWith(['root', 'different'])]
     #[TestWith(['scope', 'Include'])]
     #[TestWith(['installation', 'other'])]
@@ -320,7 +320,7 @@ final class ObservationTest extends TestCase
             if (str_starts_with($line, '["end",')) {
                 continue;
             }
-            if ($before === '["assignments",4,1]' && str_starts_with($line, '["views",')) {
+            if ($before === '["assignments",4,1,0,100000000]' && str_starts_with($line, '["views",')) {
                 $tag = RecordLine::decode($line)[1][0];
                 $skip = match ($tag) {
                     'observed', 'assignment' => true,

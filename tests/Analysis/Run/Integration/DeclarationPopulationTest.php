@@ -584,19 +584,22 @@ final class DeclarationPopulationTest extends TestCase
             'rules' => [
                 'architecture.unassigned-class' => ['mode' => 'warn'],
                 ArchitectureChannels::NEW_DECLARATION => ['report_new' => true],
+                ArchitectureChannels::UNREACHED_DECLARATION => ['enabled' => $selection === ArchitectureChannels::UNREACHED_DECLARATION],
             ],
-            'architecture' => ['coverage' => 'error', 'layers' => [
-                ['name' => 'domain', 'patterns' => ['Fixtures\AncestryBorderSample\Domain\**']],
-                ['name' => 'infra', 'patterns' => ['Fixtures\AncestryBorderSample\Infra\**'], 'exposes' => []],
-                ['name' => 'missing', 'patterns' => ['Missing\**']],
-                ['name' => 'group-orders', 'patterns' => ['App\Orders\**']],
-                ['name' => 'group-billing', 'patterns' => ['App\Billing\**']],
-            ], 'allow' => [
-                'domain' => $selection === ArchitectureChannels::INTERNAL_ACCESS ? ['infra'] : [],
-                'infra' => [],
-                'missing' => [],
-                'group-*' => ['group-*'],
-            ]],
+            'architecture' => ['coverage' => 'error', 'entry_points' => [['suffix' => 'Rate']],
+                'forbid_reach' => [['name' => 'bridge', 'from' => 'group-billing', 'to' => 'group-orders', 'via' => 'unassigned']],
+                'layers' => [
+                    ['name' => 'domain', 'patterns' => ['Fixtures\AncestryBorderSample\Domain\**']],
+                    ['name' => 'infra', 'patterns' => ['Fixtures\AncestryBorderSample\Infra\**'], 'exposes' => []],
+                    ['name' => 'missing', 'patterns' => ['Missing\**']],
+                    ['name' => 'group-orders', 'patterns' => ['App\Orders\**']],
+                    ['name' => 'group-billing', 'patterns' => ['App\Billing\**']],
+                ], 'allow' => [
+                    'domain' => $selection === ArchitectureChannels::INTERNAL_ACCESS ? ['infra'] : [],
+                    'infra' => [],
+                    'missing' => [],
+                    'group-*' => ['group-*'],
+                ]],
         ]);
         try {
             $preparation = $fixture->container()->get(RunPreparation::class);

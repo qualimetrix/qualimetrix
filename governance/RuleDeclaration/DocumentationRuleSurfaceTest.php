@@ -50,6 +50,8 @@ final class DocumentationRuleSurfaceTest extends TestCase
             'architecture.layer-violation',
             'architecture.internal-access',
             'architecture.group-cycle',
+            'architecture.forbidden-reach',
+            'architecture.unreached-declaration',
         ];
 
         $missing = [];
@@ -295,6 +297,8 @@ final class DocumentationRuleSurfaceTest extends TestCase
             self::$projectRoot . '/src/Analysis/Policy/Architecture/LayerViolation',
             self::$projectRoot . '/src/Analysis/Policy/Architecture/InternalAccess',
             self::$projectRoot . '/src/Analysis/Policy/Architecture/GroupCycle',
+            self::$projectRoot . '/src/Analysis/Policy/Architecture/Reach',
+            self::$projectRoot . '/src/Analysis/Policy/Architecture/EntryPoint',
             self::$projectRoot . '/src/Analysis/Policy/Architecture/LayerDeclaration',
             self::$projectRoot . '/src/Analysis/Policy/Architecture/Movement',
             self::$projectRoot . '/src/Analysis/Policy/Architecture/UnassignedClass',
