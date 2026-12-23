@@ -263,6 +263,36 @@ final class AutomaticSnapshotTest extends TestCase
         self::assertSame($before, file_get_contents($file));
     }
 
+    #[Test]
+    #[TestWith(['check'])]
+    #[TestWith(['snapshot:list'])]
+    #[TestWith(['clear'])]
+    #[TestWith(['joined'])]
+    public function itProtectsAnotherProjectsPinDuringClearAndBeforeChangingDirectory(string $case): void
+    {
+        $pin = $this->invoke('snapshot:create', '--pin=keep', '--workers=0', '--cache-dir=../cache');
+        self::assertSame(0, $pin['exitCode'], $pin['stderr']);
+        $pins = glob($this->root . '/cache/snapshots/*/*-Pin-*.qmx');
+        self::assertIsArray($pins);
+        self::assertCount(1, $pins);
+        $before = file_get_contents($pins[0]);
+        $other = $this->root . '/other';
+        mkdir($other . '/src', 0o700, true);
+        file_put_contents($other . '/qmx.yaml', "paths: [src]\n");
+        file_put_contents($other . '/src/B.php', '<?php class B {}');
+        link($pins[0], $other . '/alias');
+        $command = match ($case) {
+            'clear', 'joined' => 'exec "$1" "$2" check --clear-cache --no-snapshot --workers=0',
+            default => 'QMX_ASCII=bad exec "$1" "$2" "$4" --working-dir=../project',
+        };
+        $answer = ChildProcess::run([
+            '/bin/sh', '-c', $command . ' --cache-dir="$3" --format=json >> alias' . ($case === 'joined' ? ' 2>&1' : ''),
+            'sh', \PHP_BINARY, self::CLI, $this->root . '/cache', $case,
+        ], $other);
+        self::assertSame($before, file_get_contents($pins[0]));
+        self::assertSame(3, $answer['exitCode']);
+    }
+
     /** @return list<string> */
     private function snapshots(): array
     {

@@ -23,12 +23,17 @@ final readonly class ConsoleDiagnostics
         public OutOfMemoryHint $outOfMemoryHint,
     ) {}
 
-    public static function protectBoundFiles(InputInterface $input, RefusalPresenter $presenter): void
+    public static function protectBoundFiles(InputInterface $input, RefusalPresenter $presenter, bool $directoryReady): void
     {
         RunTargetSession::protectBoundFiles($input, $presenter);
         try {
             $command = $input->getFirstArgument() ?? '';
             if ($command === 'check' || str_starts_with($command, 'snapshot:')) {
+                if (!$directoryReady && $input->hasParameterOption(['--working-dir', '-d'], true)) {
+                    $presenter->channels()->protectedFiles->markIncomplete();
+
+                    return;
+                }
                 self::protectHistory($input, $presenter);
             }
         } catch (Throwable) {
@@ -39,10 +44,12 @@ final readonly class ConsoleDiagnostics
     public static function protectHistory(InputInterface $input, RefusalPresenter|ErrorStream $presenter): void
     {
         $channels = $presenter->channels();
+        $channels->protectedFiles->beginInspection();
         try {
             foreach (ExplicitFiles::snapshotDirectories($input) as $directory) {
-                SnapshotLocation::open($directory, $channels->protectFile(...));
+                SnapshotLocation::open($directory, $channels->protectFile(...), $input->hasParameterOption('--clear-cache', true));
             }
+            $channels->protectedFiles->finishInspection();
         } catch (Throwable) {
             $channels->protectedFiles->markIncomplete();
         }

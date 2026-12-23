@@ -206,7 +206,7 @@ final class Application extends BaseApplication
                 $dispatching = true;
                 $exitCode = parent::doRun($input, $output);
             } catch (Throwable $failure) {
-                ConsoleDiagnostics::protectBoundFiles($input, $this->refusalPresenter);
+                ConsoleDiagnostics::protectBoundFiles($input, $this->refusalPresenter, $dispatching);
                 throw $failure;
             } finally {
                 if ($dispatching) {

@@ -25,11 +25,18 @@ final readonly class SnapshotLocation
     private function __construct(private AbsolutePath $project, public AbsolutePath $cache, private array $keys) {}
 
     /** @param Closure(FileIdentity): void $protect */
-    public static function open(?string $directory, Closure $protect): ProjectFilesInterface
+    public static function open(?string $directory, Closure $protect, bool $clearing = false): ProjectFilesInterface
     {
         [$root, $cache] = self::resolve($directory);
         $files = new ProjectFiles($root, $cache);
         $files->protect($protect);
+        if ($clearing) {
+            foreach (Catalog::projectKeys(new SnapshotRoot($root, $cache)) as $key) {
+                if ($key !== $files->projectKey()) {
+                    (new ProjectFiles($root, $cache, $key))->protect($protect);
+                }
+            }
+        }
 
         return $files;
     }

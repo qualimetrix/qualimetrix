@@ -23,15 +23,17 @@ final class SnapshotInputs
 
     public function __construct(InputInterface $input, InvocationChannels $channels)
     {
+        $directory = CommandLineSpelling::option($input, 'cache-dir');
+        $channels->protectedFiles->beginInspection();
         try {
-            $directory = CommandLineSpelling::option($input, 'cache-dir');
             if ($directory !== null && (trim($directory) === '' || str_contains($directory, "\0"))) {
                 throw new InvalidArgumentException('Cannot inspect the snapshot cache.');
             }
             $this->files = SnapshotLocation::open($directory, function (FileIdentity $identity) use ($channels): void {
                 $channels->protectFile($identity);
                 $this->history[$identity->device][$identity->inode] = true;
-            });
+            }, $input->getOption('clear-cache') === true);
+            $channels->protectedFiles->finishInspection();
         } catch (RuntimeException|InvalidArgumentException) {
             $channels->protectedFiles->markIncomplete();
             $this->files = null;

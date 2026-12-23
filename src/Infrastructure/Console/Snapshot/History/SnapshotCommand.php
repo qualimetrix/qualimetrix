@@ -109,7 +109,11 @@ abstract class SnapshotCommand extends Command
     {
         $channels = $this->refusals->channels();
         try {
-            return SnapshotLocation::open(CommandLineSpelling::option($input, 'cache-dir'), $channels->protectFile(...));
+            $channels->protectedFiles->beginInspection();
+            $files = SnapshotLocation::open(CommandLineSpelling::option($input, 'cache-dir'), $channels->protectFile(...));
+            $channels->protectedFiles->finishInspection();
+
+            return $files;
         } catch (Throwable $failure) {
             $channels->protectedFiles->markIncomplete();
             throw $failure;
