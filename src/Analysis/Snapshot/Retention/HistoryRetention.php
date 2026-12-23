@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Snapshot\Retention;
 
 use InvalidArgumentException;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\History\HistoryCategory;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\History\HistoryEntry;
 
 final class HistoryRetention
 {

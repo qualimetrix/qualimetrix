@@ -9,15 +9,15 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\Capacity\Budget;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\Capacity\Limits;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\History\HistoryCategory;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\History\HistoryEntry;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\ProjectUsage;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\Proposal;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\Usage\Record;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\Usage\Reservation;
 use Qualimetrix\Analysis\Snapshot\Retention\Admission\Admission;
-use Qualimetrix\Analysis\Snapshot\Retention\Admission\Budget;
-use Qualimetrix\Analysis\Snapshot\Retention\Admission\Limits;
-use Qualimetrix\Analysis\Snapshot\Retention\Admission\ProjectUsage;
-use Qualimetrix\Analysis\Snapshot\Retention\Admission\Proposal;
-use Qualimetrix\Analysis\Snapshot\Retention\Admission\Record;
-use Qualimetrix\Analysis\Snapshot\Retention\Admission\Reservation;
-use Qualimetrix\Analysis\Snapshot\Retention\HistoryCategory;
-use Qualimetrix\Analysis\Snapshot\Retention\HistoryEntry;
 use ReflectionClass;
 use ReflectionMethod;
 
@@ -111,6 +111,11 @@ final class AdmissionInputTest extends TestCase
         yield 'equal proposal order' => [[$a], new Proposal('A', $other)];
         yield 'older proposal order' => [[$a], new Proposal('A', new Record(new HistoryEntry(2, 's', HistoryCategory::Automatic, 1), 1))];
         $full = new ProjectUsage('A', [new Record($entry, \PHP_INT_MAX)]);
+        yield 'invalid tail after excess' => [[$full, null], $proposal];
+        yield 'duplicate key after excess' => [[$full, $a], $proposal];
+        yield 'duplicate order after excess' => [[$full, new ProjectUsage('C', [$other, $record])], $proposal];
+        $oversized = new ProjectUsage('A', [new Record($entry, 2)]);
+        yield 'stale proposal after excess' => [[$oversized], new Proposal('A', $other)];
         yield 'root overflow on proposal' => [[$full], $proposal];
         $pending = new Reservation(HistoryCategory::Automatic, \PHP_INT_MAX);
         yield 'project overflow on proposal' => [[new ProjectUsage('B', reservations: [$pending])], $proposal];
@@ -126,6 +131,18 @@ final class AdmissionInputTest extends TestCase
         $limits = new Limits($budget, $budget, 4, 3, 1);
         $this->expectException(InvalidArgumentException::class);
         $method = new ReflectionMethod(Admission::class, 'decide');
+        $method->invoke(new Admission(), $projects, $proposal, $limits);
+    }
+
+    /** @param array<mixed> $projects */
+    #[Test]
+    #[DataProvider('invalidInventories')]
+    public function itValidatesAllUsageBeforeCheckingCommittedLimits(array $projects, Proposal $proposal): void
+    {
+        $budget = new Budget(4, \PHP_INT_MAX, 3, \PHP_INT_MAX - 1);
+        $limits = new Limits($budget, $budget, 4, 3, 1);
+        $this->expectException(InvalidArgumentException::class);
+        $method = new ReflectionMethod(Admission::class, 'admit');
         $method->invoke(new Admission(), $projects, $proposal, $limits);
     }
 }

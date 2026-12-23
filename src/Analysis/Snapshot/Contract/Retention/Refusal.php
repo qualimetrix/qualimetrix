@@ -2,10 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Snapshot\Retention\Admission;
+namespace Qualimetrix\Analysis\Snapshot\Contract\Retention;
 
 enum Refusal
 {
+    case Unreconciled;
     case RecordSize;
     case ProtectedProject;
     case ProtectedRoot;

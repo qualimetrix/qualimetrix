@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Snapshot\Retention;
+namespace Qualimetrix\Analysis\Snapshot\Contract\Retention\History;
 
 use InvalidArgumentException;
 

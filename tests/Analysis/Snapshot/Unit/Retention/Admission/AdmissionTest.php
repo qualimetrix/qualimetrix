@@ -7,16 +7,16 @@ namespace Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\Capacity\Budget;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\Capacity\Limits;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\History\HistoryCategory;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\History\HistoryEntry;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\ProjectUsage;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\Proposal;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\Refusal;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\Usage\Record;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\Usage\Reservation;
 use Qualimetrix\Analysis\Snapshot\Retention\Admission\Admission;
-use Qualimetrix\Analysis\Snapshot\Retention\Admission\Budget;
-use Qualimetrix\Analysis\Snapshot\Retention\Admission\Limits;
-use Qualimetrix\Analysis\Snapshot\Retention\Admission\ProjectUsage;
-use Qualimetrix\Analysis\Snapshot\Retention\Admission\Proposal;
-use Qualimetrix\Analysis\Snapshot\Retention\Admission\Record;
-use Qualimetrix\Analysis\Snapshot\Retention\Admission\Refusal;
-use Qualimetrix\Analysis\Snapshot\Retention\Admission\Reservation;
-use Qualimetrix\Analysis\Snapshot\Retention\HistoryCategory;
-use Qualimetrix\Analysis\Snapshot\Retention\HistoryEntry;
 
 #[CoversClass(Admission::class)]
 final class AdmissionTest extends TestCase

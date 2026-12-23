@@ -388,6 +388,15 @@ Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits	Analysis.Snapshot	4
 Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallObservationInterface	Analysis.Snapshot	3	3
 Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallSessionInterface	Analysis.Snapshot	3	2
 Qualimetrix\Analysis\Snapshot\Contract\Capture\ObservationAssemblerInterface	Analysis.Snapshot	3	2
+Qualimetrix\Analysis\Snapshot\Contract\Retention\AdmissionInterface	Analysis.Snapshot	1	1
+Qualimetrix\Analysis\Snapshot\Contract\Retention\Capacity\Limits	Analysis.Snapshot	1	1
+Qualimetrix\Analysis\Snapshot\Contract\Retention\History\HistoryCategory	Analysis.Snapshot	1	1
+Qualimetrix\Analysis\Snapshot\Contract\Retention\History\HistoryEntry	Analysis.Snapshot	1	1
+Qualimetrix\Analysis\Snapshot\Contract\Retention\ProjectUsage	Analysis.Snapshot	1	1
+Qualimetrix\Analysis\Snapshot\Contract\Retention\Proposal	Analysis.Snapshot	1	1
+Qualimetrix\Analysis\Snapshot\Contract\Retention\Refusal	Analysis.Snapshot	1	1
+Qualimetrix\Analysis\Snapshot\Contract\Retention\Usage\Record	Analysis.Snapshot	1	1
+Qualimetrix\Analysis\Snapshot\Contract\Retention\Usage\Reservation	Analysis.Snapshot	1	1
 Qualimetrix\Core\Ast\CallTargetName	Core.Neutral	12	6
 Qualimetrix\Core\Ast\CaptureInvocation	Core.Neutral	11	6
 Qualimetrix\Core\Ast\CaptureMarking	Core.Neutral	4	3

@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Snapshot\Retention\Admission;
+namespace Qualimetrix\Analysis\Snapshot\Contract\Retention;
 
 use InvalidArgumentException;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\Usage\Record;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\Usage\Reservation;
+use Qualimetrix\Analysis\Snapshot\Retention\Charge;
 
 final readonly class ProjectUsage
 {

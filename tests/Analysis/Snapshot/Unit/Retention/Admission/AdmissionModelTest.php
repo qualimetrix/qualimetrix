@@ -7,16 +7,16 @@ namespace Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\Capacity\Budget;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\Capacity\Limits;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\History\HistoryCategory;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\History\HistoryEntry;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\ProjectUsage;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\Proposal;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\Refusal;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\Usage\Record;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\Usage\Reservation;
 use Qualimetrix\Analysis\Snapshot\Retention\Admission\Admission;
-use Qualimetrix\Analysis\Snapshot\Retention\Admission\Budget;
-use Qualimetrix\Analysis\Snapshot\Retention\Admission\Limits;
-use Qualimetrix\Analysis\Snapshot\Retention\Admission\ProjectUsage;
-use Qualimetrix\Analysis\Snapshot\Retention\Admission\Proposal;
-use Qualimetrix\Analysis\Snapshot\Retention\Admission\Record;
-use Qualimetrix\Analysis\Snapshot\Retention\Admission\Refusal;
-use Qualimetrix\Analysis\Snapshot\Retention\Admission\Reservation;
-use Qualimetrix\Analysis\Snapshot\Retention\HistoryCategory;
-use Qualimetrix\Analysis\Snapshot\Retention\HistoryEntry;
 
 /**
  * Small, valid inventories only. Recount surviving charges after every choice.
@@ -93,6 +93,8 @@ final class AdmissionModelTest extends TestCase
     private static function compare(array $projects, Proposal $proposal, Limits $limits): void
     {
         $actual = (new Admission())->decide($projects, $proposal, $limits);
+        // All committed populations in this model fit before pending charges.
+        self::assertEquals($actual, (new Admission())->admit($projects, $proposal, $limits));
         self::assertSame(
             self::decide($projects, $proposal, $limits),
             [$actual->refusal, $actual->removals, $actual->directories],

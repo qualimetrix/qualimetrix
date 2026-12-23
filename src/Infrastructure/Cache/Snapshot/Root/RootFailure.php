@@ -10,7 +10,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * @qmx-threshold coupling.cbo 23 -- Root, catalog and registration checks share a closed refusal vocabulary and one translation of Core file failures.
+ * @qmx-threshold coupling.cbo 24 -- Root, catalog, registration and publication admission share a closed refusal vocabulary and one translation of Core file failures.
  */
 final class RootFailure extends RuntimeException
 {

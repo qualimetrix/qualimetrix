@@ -64,6 +64,9 @@ Cache/
 │   │   ├── LedgerCodec.php
 │   │   ├── LedgerReader.php
 │   │   └── WorkRows.php
+│   ├── Publication/
+│   │   ├── PublicationAdmission.php
+│   │   └── PublicationCharges.php
 │   ├── Registration/
 │   │   ├── RegistrationCatalog.php
 │   │   ├── RegistrationJournal.php
@@ -259,6 +262,21 @@ attaches the ordered decision to the candidate before publication.
 require independent evidence from the future caller. None of these methods
 inspects the disk, executes policy or deletes files. `WorkRows` preserves
 the decision order across encoding. See [ADR 0173](../../../docs/adr/0173-publication-work.md).
+
+## Publication admission
+
+`PublicationAdmission::prepare()` accepts a bound quiet inventory, the
+publisher's transaction and a sealed candidate. `PublicationCharges`
+maps committed bytes, publication order, scope and category to the
+Snapshot policy. Count each other reservation at its maximum. Keep
+empty projects in the input. The publisher's charge is its actual size.
+
+The result is a policy refusal or a proposed before-link inventory.
+`Incomplete` blocks unresolved work. `Limit` blocks a full ledger or
+insufficient revision room for confirmations and all foreign aborts.
+An inconsistent candidate or an ineligible victim fails validation.
+Neither the projection nor an accepted decision grants filesystem
+authority. See [ADR 0178](../../../docs/adr/0178-publication-admission.md).
 
 ## Publication ownership
 

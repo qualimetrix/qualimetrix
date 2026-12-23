@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Snapshot\Retention\Admission\Pressure;
 
 use InvalidArgumentException;
-use Qualimetrix\Analysis\Snapshot\Retention\Admission\Budget;
-use Qualimetrix\Analysis\Snapshot\Retention\Admission\Charge;
-use Qualimetrix\Analysis\Snapshot\Retention\HistoryCategory;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\Capacity\Budget;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\History\HistoryCategory;
+use Qualimetrix\Analysis\Snapshot\Retention\Charge;
 
 /** Counts one decision's steady charges. Only automatic charges can be credited. */
 final class Usage
@@ -39,6 +39,11 @@ final class Usage
     public function hasProtected(): bool
     {
         return $this->protectedEntries > 0;
+    }
+
+    public function fitsWithin(Budget $budget): bool
+    {
+        return !$this->exceeds($budget) && !$this->exceedsProtected($budget);
     }
 
     public function exceedsProtected(Budget $budget): bool

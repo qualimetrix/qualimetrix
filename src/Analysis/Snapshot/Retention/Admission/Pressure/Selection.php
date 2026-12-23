@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Snapshot\Retention\Admission\Pressure;
 
 use LogicException;
-use Qualimetrix\Analysis\Snapshot\Retention\Admission\Budget;
-use Qualimetrix\Analysis\Snapshot\Retention\Admission\Decision;
-use Qualimetrix\Analysis\Snapshot\Retention\Admission\Record;
-use Qualimetrix\Analysis\Snapshot\Retention\Admission\Refusal;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\Capacity\Budget;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\Decision;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\Refusal;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\Usage\Record;
 use SplMinHeap;
 
 /** A tentative removal sequence, visible to the caller only if every deficit is met. */

@@ -61,16 +61,27 @@ final readonly class WorkHeader
         }
     }
 
-    private function verifyRevision(LedgerHeader $header): void
+    /** Confirmations still needed after the image containing this header is published. */
+    public function remainingRevisions(): int
     {
         $fileSteps = 1 + (int) ($this->directories > 0);
-        [$completed, $remaining] = match ($this->phase) {
-            'before' => [0, $this->files + $this->directories === 0 ? 1 : 1 + $fileSteps],
-            'files' => [1, $fileSteps],
-            'directories' => [2, 1],
+
+        return match ($this->phase) {
+            'before' => $this->files + $this->directories === 0 ? 1 : 1 + $fileSteps,
+            'files' => $fileSteps,
+            'directories' => 1,
+        };
+    }
+
+    private function verifyRevision(LedgerHeader $header): void
+    {
+        $completed = match ($this->phase) {
+            'before' => 0,
+            'files' => 1,
+            'directories' => 2,
         };
         if ($header->revision < $header->transactions + $header->orders + $completed
-            || $header->revision > \PHP_INT_MAX - $remaining) {
+            || $header->revision > \PHP_INT_MAX - $this->remainingRevisions()) {
             throw new InvalidLedger();
         }
     }

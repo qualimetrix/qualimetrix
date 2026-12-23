@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Snapshot\Retention\Admission\Pressure;
 
 use InvalidArgumentException;
-use Qualimetrix\Analysis\Snapshot\Retention\Admission\Charge;
-use Qualimetrix\Analysis\Snapshot\Retention\Admission\ProjectUsage;
-use Qualimetrix\Analysis\Snapshot\Retention\Admission\Record;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\History\HistoryCategory;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\ProjectUsage;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\Usage\Record;
+use Qualimetrix\Analysis\Snapshot\Retention\Charge;
 use Qualimetrix\Analysis\Snapshot\Retention\HistoryAction;
-use Qualimetrix\Analysis\Snapshot\Retention\HistoryCategory;
 use Qualimetrix\Analysis\Snapshot\Retention\HistoryRetention;
 
 /** The proposed record counts toward limits but never enters the eviction queue. */

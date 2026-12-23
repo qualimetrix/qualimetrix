@@ -7,7 +7,9 @@
 one project's history. Admission applies project and root quotas together.
 Infrastructure owns physical storage, locking and CLI delivery.
 
-Retention and admission remain private. `Contract/Capture` exposes the
+`Contract/Retention` exposes publication admission to Cache. History actions,
+pressure selection and the common `Retention/Charge` base remain private.
+`Contract/Capture` exposes the
 observation assembler to Console and defines the installation evidence
 required from Composer. No command or persistence format is registered.
 
@@ -79,12 +81,25 @@ expire first. Future timestamps survive the age sweep.
 
 ## Admission under pressure
 
-`Retention/Admission/Admission` judges a sealed `Proposal` against the
-`ProjectUsage` list and `Limits`. Its `Decision` contains either a `Refusal`
+`Contract/Retention/AdmissionInterface::admit()` judges a sealed `Proposal`
+against the `ProjectUsage` list and `Capacity/Limits`. The `History`
+values carry publication order, scope, category and time across builds.
+`Decision` copies each project key and order by value, preserving selection
+order. Cache checks eligibility against the current physical inventory.
+The decision contains either a `Refusal`
 with no removals or an ordered sequence of project keys and publication
 orders plus the directories to reclaim. Execute removals only after a
 confirmed publication under the same catalog lock. Recheck physical identities
 before deletion. This policy performs no I/O.
+
+`Retention/Admission/Admission` validates the entire inventory, proposal
+order and combined byte totals before returning any refusal. `admit()` then
+checks committed records alone against the maximum record size and all
+project and root budgets. Only projects with records count as occupied;
+each with explicit records or pins counts once toward protected directories.
+Prior excess returns `Unreconciled` without selecting victims. The internal
+`decide()` calculation skips this check. Both use the same queues and
+selection rules, including empty directories and pending charges.
 
 Each `Charge` consumes one entry and a positive byte count at both levels.
 A `Record` contributes its length. Each other pending `Reservation`

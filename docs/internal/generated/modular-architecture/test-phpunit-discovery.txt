@@ -12473,16 +12473,36 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\ClosedInstallTest::itRefusesMissingOrOutOfSequenceQuestions#2
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\ClosedInstallTest::itRefusesMissingOrOutOfSequenceQuestions#3
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\ClosedInstallTest::itRequiresAllQuestionsAndAllAnswersIncludingMisses
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Contract\Retention\DecisionTest::itCopiesRowsFieldsAndDirectoriesWithoutReorderingOrDeduplicating
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Contract\Retention\DecisionTest::itRejectsMalformedSelections"empty directory"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Contract\Retention\DecisionTest::itRejectsMalformedSelections"empty key"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Contract\Retention\DecisionTest::itRejectsMalformedSelections"extra field"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Contract\Retention\DecisionTest::itRejectsMalformedSelections"invalid order 0"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Contract\Retention\DecisionTest::itRejectsMalformedSelections"invalid order 1"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Contract\Retention\DecisionTest::itRejectsMalformedSelections"invalid order 2"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Contract\Retention\DecisionTest::itRejectsMalformedSelections"invalid order 3"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Contract\Retention\DecisionTest::itRejectsMalformedSelections"invalid order 4"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Contract\Retention\DecisionTest::itRejectsMalformedSelections"missing order"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Contract\Retention\DecisionTest::itRejectsMalformedSelections"numeric directory"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Contract\Retention\DecisionTest::itRejectsMalformedSelections"numeric key"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Contract\Retention\DecisionTest::itRejectsMalformedSelections"scalar row"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Contract\Retention\DecisionTest::itRejectsMalformedSelections"sparse directories"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Contract\Retention\DecisionTest::itRejectsMalformedSelections"sparse files"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Contract\Retention\DecisionTest::itRejectsMalformedSelections"sparse pair"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itDetachesValidatedChargesFromCallerReferences
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsAmbiguousOrUnrepresentableUsage"duplicate key after excess"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsAmbiguousOrUnrepresentableUsage"duplicate order after excess"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsAmbiguousOrUnrepresentableUsage"duplicate order in another project"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsAmbiguousOrUnrepresentableUsage"duplicate project"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsAmbiguousOrUnrepresentableUsage"equal proposal order"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsAmbiguousOrUnrepresentableUsage"invalid project tail"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsAmbiguousOrUnrepresentableUsage"invalid tail after excess"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsAmbiguousOrUnrepresentableUsage"older proposal order"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsAmbiguousOrUnrepresentableUsage"project overflow on proposal"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsAmbiguousOrUnrepresentableUsage"root overflow across projects"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsAmbiguousOrUnrepresentableUsage"root overflow on proposal"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsAmbiguousOrUnrepresentableUsage"sparse projects"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsAmbiguousOrUnrepresentableUsage"stale proposal after excess"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"byte hierarchy"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"empty project"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"empty publisher"
@@ -12509,6 +12529,19 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"zero directories"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"zero entries"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itRejectsMalformedValues"zero record size"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itValidatesAllUsageBeforeCheckingCommittedLimits"duplicate key after excess"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itValidatesAllUsageBeforeCheckingCommittedLimits"duplicate order after excess"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itValidatesAllUsageBeforeCheckingCommittedLimits"duplicate order in another project"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itValidatesAllUsageBeforeCheckingCommittedLimits"duplicate project"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itValidatesAllUsageBeforeCheckingCommittedLimits"equal proposal order"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itValidatesAllUsageBeforeCheckingCommittedLimits"invalid project tail"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itValidatesAllUsageBeforeCheckingCommittedLimits"invalid tail after excess"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itValidatesAllUsageBeforeCheckingCommittedLimits"older proposal order"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itValidatesAllUsageBeforeCheckingCommittedLimits"project overflow on proposal"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itValidatesAllUsageBeforeCheckingCommittedLimits"root overflow across projects"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itValidatesAllUsageBeforeCheckingCommittedLimits"root overflow on proposal"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itValidatesAllUsageBeforeCheckingCommittedLimits"sparse projects"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionInputTest::itValidatesAllUsageBeforeCheckingCommittedLimits"stale proposal after excess"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionModelTest::itAgreesOnCleanupTransitionsAndBothPublisherPresentations
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionModelTest::itAgreesWhenTrimPrecedesAnOlderPressureVictim
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionModelTest::itAgreesWithRecountingAcrossSmallPopulations
@@ -12524,6 +12557,18 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionTest::itSpendsCountDeficitsLocallyThenGloballyWithoutBytePressure
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionTest::itSupportsExactLargeTotalsAndLargerHistoricalRecords
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\AdmissionTest::itTrimsOnlyThePublishingProjectOnAutomaticPublication
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\CommittedUsageTest::itCountsOneProtectedDirectoryAndChecksPriorExcessBeforeProposalSize
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\CommittedUsageTest::itSeparatesPriorExcessFromPendingPressure"occupied directories"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\CommittedUsageTest::itSeparatesPriorExcessFromPendingPressure"project bytes"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\CommittedUsageTest::itSeparatesPriorExcessFromPendingPressure"project entries"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\CommittedUsageTest::itSeparatesPriorExcessFromPendingPressure"project protected bytes"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\CommittedUsageTest::itSeparatesPriorExcessFromPendingPressure"project protected entries"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\CommittedUsageTest::itSeparatesPriorExcessFromPendingPressure"protected directories"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\CommittedUsageTest::itSeparatesPriorExcessFromPendingPressure"record"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\CommittedUsageTest::itSeparatesPriorExcessFromPendingPressure"root bytes"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\CommittedUsageTest::itSeparatesPriorExcessFromPendingPressure"root entries"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\CommittedUsageTest::itSeparatesPriorExcessFromPendingPressure"root protected bytes"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\Admission\CommittedUsageTest::itSeparatesPriorExcessFromPendingPressure"root protected entries"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\HistoryRetentionTest::itAcceptsEmptyHistory
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\HistoryRetentionTest::itCountsEachScopeByPublicationOrderAcrossPermutations
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\HistoryRetentionTest::itExpiresByIndividualTimestampEvenAfterClockRollback
@@ -14159,6 +14204,39 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRequiresConsistentHighWaterMarksOnBothPaths"transaction exhausted"
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRequiresConsistentHighWaterMarksOnBothPaths"two empty projects"
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itSortsDetachedListsAndAllowsSparseOrdersAndIdenticalPayloads
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itBlocksAnAttemptAndEveryUnfinishedCleanupPhase
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itBlocksUnboundStagesAndDirectories#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itBlocksUnboundStagesAndDirectories#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itBlocksUnboundStagesAndDirectories#2
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itBudgetsEveryPhaseAndOneAbortPerOtherWriter#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itBudgetsEveryPhaseAndOneAbortPerOtherWriter#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itBudgetsEveryPhaseAndOneAbortPerOtherWriter#2
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itBudgetsEveryPhaseAndOneAbortPerOtherWriter#3
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itChargesBothPeersAtMaximumAndOnlyTheSealedLengthForTheMiddleWriter
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itNeedsAFreeCommittedRowEvenWhenTheDecisionWouldRetireAFile
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itProjectsSparseOrdersAndDistinctChargesForEveryDirectory
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itRechecksCapacityAfterAPeerFinishes
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itRejectsUnsafeDecisionsWithoutRepairingThem"candidate"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itRejectsUnsafeDecisionsWithoutRepairingThem"duplicate directory"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itRejectsUnsafeDecisionsWithoutRepairingThem"duplicate file"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itRejectsUnsafeDecisionsWithoutRepairingThem"explicit"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itRejectsUnsafeDecisionsWithoutRepairingThem"held"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itRejectsUnsafeDecisionsWithoutRepairingThem"nonempty"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itRejectsUnsafeDecisionsWithoutRepairingThem"pin"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itRejectsUnsafeDecisionsWithoutRepairingThem"publisher"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itRejectsUnsafeDecisionsWithoutRepairingThem"wrong project"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itRequiresExactIdentityBeforeAdmission"category"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itRequiresExactIdentityBeforeAdmission"different numeric pin"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itRequiresExactIdentityBeforeAdmission"different numeric project"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itRequiresExactIdentityBeforeAdmission"inode"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itRequiresExactIdentityBeforeAdmission"missing transaction"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itRequiresExactIdentityBeforeAdmission"over reservation"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itRequiresExactIdentityBeforeAdmission"skipped order"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itRequiresExactIdentityBeforeAdmission"snapshot of retiring foreign record"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itRequiresExactIdentityBeforeAdmission"stale order"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itReturnsOnlyTheRefusalWhenAHeldDirectoryBlocksReclamationAfterProjectEviction
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itTrimsAcrossBuildsBeforeChargingTheRemainingByteDeficit
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationAdmissionTest::itUsesQueueHeadEpochsDespiteRollbackAndKeepsProtectedRecords
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itBoundsStandaloneVectorsBeforeInventoryReconciliation
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itChecksRevisionBoundsAndRetirementOnDirectConstruction#0
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itChecksRevisionBoundsAndRetirementOnDirectConstruction#1

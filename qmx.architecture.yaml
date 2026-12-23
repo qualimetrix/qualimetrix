@@ -1312,22 +1312,23 @@ architecture:
         - 'Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallObservationInterface'
         - 'Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallSessionInterface'
         - 'Qualimetrix\Analysis\Snapshot\Contract\Capture\ObservationAssemblerInterface'
+        - 'Qualimetrix\Analysis\Snapshot\Contract\Retention\AdmissionInterface'
+        - 'Qualimetrix\Analysis\Snapshot\Contract\Retention\Capacity\Budget'
+        - 'Qualimetrix\Analysis\Snapshot\Contract\Retention\Capacity\Limits'
+        - 'Qualimetrix\Analysis\Snapshot\Contract\Retention\Decision'
+        - 'Qualimetrix\Analysis\Snapshot\Contract\Retention\History\HistoryCategory'
+        - 'Qualimetrix\Analysis\Snapshot\Contract\Retention\History\HistoryEntry'
+        - 'Qualimetrix\Analysis\Snapshot\Contract\Retention\ProjectUsage'
+        - 'Qualimetrix\Analysis\Snapshot\Contract\Retention\Proposal'
+        - 'Qualimetrix\Analysis\Snapshot\Contract\Retention\Refusal'
+        - 'Qualimetrix\Analysis\Snapshot\Contract\Retention\Usage\Record'
+        - 'Qualimetrix\Analysis\Snapshot\Contract\Retention\Usage\Reservation'
         - 'Qualimetrix\Analysis\Snapshot\Retention\Admission\Admission'
-        - 'Qualimetrix\Analysis\Snapshot\Retention\Admission\Budget'
-        - 'Qualimetrix\Analysis\Snapshot\Retention\Admission\Charge'
-        - 'Qualimetrix\Analysis\Snapshot\Retention\Admission\Decision'
-        - 'Qualimetrix\Analysis\Snapshot\Retention\Admission\Limits'
         - 'Qualimetrix\Analysis\Snapshot\Retention\Admission\Pressure\ProjectQueue'
         - 'Qualimetrix\Analysis\Snapshot\Retention\Admission\Pressure\Selection'
         - 'Qualimetrix\Analysis\Snapshot\Retention\Admission\Pressure\Usage'
-        - 'Qualimetrix\Analysis\Snapshot\Retention\Admission\ProjectUsage'
-        - 'Qualimetrix\Analysis\Snapshot\Retention\Admission\Proposal'
-        - 'Qualimetrix\Analysis\Snapshot\Retention\Admission\Record'
-        - 'Qualimetrix\Analysis\Snapshot\Retention\Admission\Refusal'
-        - 'Qualimetrix\Analysis\Snapshot\Retention\Admission\Reservation'
+        - 'Qualimetrix\Analysis\Snapshot\Retention\Charge'
         - 'Qualimetrix\Analysis\Snapshot\Retention\HistoryAction'
-        - 'Qualimetrix\Analysis\Snapshot\Retention\HistoryCategory'
-        - 'Qualimetrix\Analysis\Snapshot\Retention\HistoryEntry'
         - 'Qualimetrix\Analysis\Snapshot\Retention\HistoryRetention'
     - name: core-environment
       patterns:
@@ -1505,6 +1506,8 @@ architecture:
         - 'Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Maintenance\VictimCheck'
         - 'Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Maintenance\WorkHeader'
         - 'Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\WorkRows'
+        - 'Qualimetrix\Infrastructure\Cache\Snapshot\Publication\PublicationAdmission'
+        - 'Qualimetrix\Infrastructure\Cache\Snapshot\Publication\PublicationCharges'
         - 'Qualimetrix\Infrastructure\Cache\Snapshot\Registration\RegistrationCatalog'
         - 'Qualimetrix\Infrastructure\Cache\Snapshot\Registration\RegistrationJournal'
         - 'Qualimetrix\Infrastructure\Cache\Snapshot\Registration\RegistrationSession'
@@ -2194,6 +2197,7 @@ architecture:
       - external
     infrastructure-cache:
       - analysis-configuration
+      - analysis-snapshot
       - core-environment
       - core-filetarget
       - core-path

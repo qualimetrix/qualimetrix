@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Snapshot\Retention\Admission;
+namespace Qualimetrix\Analysis\Snapshot\Retention;
 
 use InvalidArgumentException;
-use Qualimetrix\Analysis\Snapshot\Retention\HistoryCategory;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\History\HistoryCategory;
 
 /** One entry against both the project and root budgets. */
 abstract readonly class Charge

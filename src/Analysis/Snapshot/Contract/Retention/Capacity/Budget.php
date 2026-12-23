@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Qualimetrix\Analysis\Snapshot\Retention\Admission;
+namespace Qualimetrix\Analysis\Snapshot\Contract\Retention\Capacity;
 
 use InvalidArgumentException;
 

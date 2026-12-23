@@ -31791,64 +31791,144 @@
       "visibility": "internal",
       "consumers": []
     },
-    "Qualimetrix\\Analysis\\Snapshot\\Retention\\HistoryAction": {
-      "path": "src/Analysis/Snapshot/Retention/HistoryAction.php",
-      "kind": "enum",
+    "Qualimetrix\\Analysis\\Snapshot\\Contract\\Retention\\AdmissionInterface": {
+      "path": "src/Analysis/Snapshot/Contract/Retention/AdmissionInterface.php",
+      "kind": "interface",
       "owner": "Analysis.Snapshot",
-      "visibility": "internal",
-      "consumers": []
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Publication\\PublicationAdmission"
+        }
+      ]
     },
-    "Qualimetrix\\Analysis\\Snapshot\\Retention\\HistoryCategory": {
-      "path": "src/Analysis/Snapshot/Retention/HistoryCategory.php",
-      "kind": "enum",
-      "owner": "Analysis.Snapshot",
-      "visibility": "internal",
-      "consumers": []
-    },
-    "Qualimetrix\\Analysis\\Snapshot\\Retention\\HistoryEntry": {
-      "path": "src/Analysis/Snapshot/Retention/HistoryEntry.php",
+    "Qualimetrix\\Analysis\\Snapshot\\Contract\\Retention\\Capacity\\Budget": {
+      "path": "src/Analysis/Snapshot/Contract/Retention/Capacity/Budget.php",
       "kind": "class",
       "owner": "Analysis.Snapshot",
-      "visibility": "internal",
-      "consumers": []
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Cache",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Publication\\PublicationAdmission",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Snapshot\\Contract\\Retention\\Capacity\\Limits"
+        }
+      ]
     },
-    "Qualimetrix\\Analysis\\Snapshot\\Retention\\HistoryRetention": {
-      "path": "src/Analysis/Snapshot/Retention/HistoryRetention.php",
+    "Qualimetrix\\Analysis\\Snapshot\\Contract\\Retention\\Capacity\\Limits": {
+      "path": "src/Analysis/Snapshot/Contract/Retention/Capacity/Limits.php",
       "kind": "class",
       "owner": "Analysis.Snapshot",
-      "visibility": "internal",
-      "consumers": []
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Publication\\PublicationAdmission"
+        }
+      ]
+    },
+    "Qualimetrix\\Analysis\\Snapshot\\Contract\\Retention\\Decision": {
+      "path": "src/Analysis/Snapshot/Contract/Retention/Decision.php",
+      "kind": "class",
+      "owner": "Analysis.Snapshot",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Cache",
+          "relation": "contract_surface",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Publication\\PublicationAdmission",
+          "carrier_fqcn": "Qualimetrix\\Analysis\\Snapshot\\Contract\\Retention\\AdmissionInterface"
+        }
+      ]
+    },
+    "Qualimetrix\\Analysis\\Snapshot\\Contract\\Retention\\History\\HistoryCategory": {
+      "path": "src/Analysis/Snapshot/Contract/Retention/History/HistoryCategory.php",
+      "kind": "enum",
+      "owner": "Analysis.Snapshot",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Publication\\PublicationCharges"
+        }
+      ]
+    },
+    "Qualimetrix\\Analysis\\Snapshot\\Contract\\Retention\\History\\HistoryEntry": {
+      "path": "src/Analysis/Snapshot/Contract/Retention/History/HistoryEntry.php",
+      "kind": "class",
+      "owner": "Analysis.Snapshot",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Publication\\PublicationCharges"
+        }
+      ]
+    },
+    "Qualimetrix\\Analysis\\Snapshot\\Contract\\Retention\\ProjectUsage": {
+      "path": "src/Analysis/Snapshot/Contract/Retention/ProjectUsage.php",
+      "kind": "class",
+      "owner": "Analysis.Snapshot",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Publication\\PublicationCharges"
+        }
+      ]
+    },
+    "Qualimetrix\\Analysis\\Snapshot\\Contract\\Retention\\Proposal": {
+      "path": "src/Analysis/Snapshot/Contract/Retention/Proposal.php",
+      "kind": "class",
+      "owner": "Analysis.Snapshot",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Publication\\PublicationCharges"
+        }
+      ]
+    },
+    "Qualimetrix\\Analysis\\Snapshot\\Contract\\Retention\\Refusal": {
+      "path": "src/Analysis/Snapshot/Contract/Retention/Refusal.php",
+      "kind": "enum",
+      "owner": "Analysis.Snapshot",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Publication\\PublicationAdmission"
+        }
+      ]
+    },
+    "Qualimetrix\\Analysis\\Snapshot\\Contract\\Retention\\Usage\\Record": {
+      "path": "src/Analysis/Snapshot/Contract/Retention/Usage/Record.php",
+      "kind": "class",
+      "owner": "Analysis.Snapshot",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Publication\\PublicationCharges"
+        }
+      ]
+    },
+    "Qualimetrix\\Analysis\\Snapshot\\Contract\\Retention\\Usage\\Reservation": {
+      "path": "src/Analysis/Snapshot/Contract/Retention/Usage/Reservation.php",
+      "kind": "class",
+      "owner": "Analysis.Snapshot",
+      "visibility": "contract",
+      "consumers": [
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Publication\\PublicationCharges"
+        }
+      ]
     },
     "Qualimetrix\\Analysis\\Snapshot\\Retention\\Admission\\Admission": {
       "path": "src/Analysis/Snapshot/Retention/Admission/Admission.php",
-      "kind": "class",
-      "owner": "Analysis.Snapshot",
-      "visibility": "internal",
-      "consumers": []
-    },
-    "Qualimetrix\\Analysis\\Snapshot\\Retention\\Admission\\Budget": {
-      "path": "src/Analysis/Snapshot/Retention/Admission/Budget.php",
-      "kind": "class",
-      "owner": "Analysis.Snapshot",
-      "visibility": "internal",
-      "consumers": []
-    },
-    "Qualimetrix\\Analysis\\Snapshot\\Retention\\Admission\\Charge": {
-      "path": "src/Analysis/Snapshot/Retention/Admission/Charge.php",
-      "kind": "class",
-      "owner": "Analysis.Snapshot",
-      "visibility": "internal",
-      "consumers": []
-    },
-    "Qualimetrix\\Analysis\\Snapshot\\Retention\\Admission\\Decision": {
-      "path": "src/Analysis/Snapshot/Retention/Admission/Decision.php",
-      "kind": "class",
-      "owner": "Analysis.Snapshot",
-      "visibility": "internal",
-      "consumers": []
-    },
-    "Qualimetrix\\Analysis\\Snapshot\\Retention\\Admission\\Limits": {
-      "path": "src/Analysis/Snapshot/Retention/Admission/Limits.php",
       "kind": "class",
       "owner": "Analysis.Snapshot",
       "visibility": "internal",
@@ -31875,36 +31955,22 @@
       "visibility": "internal",
       "consumers": []
     },
-    "Qualimetrix\\Analysis\\Snapshot\\Retention\\Admission\\ProjectUsage": {
-      "path": "src/Analysis/Snapshot/Retention/Admission/ProjectUsage.php",
+    "Qualimetrix\\Analysis\\Snapshot\\Retention\\Charge": {
+      "path": "src/Analysis/Snapshot/Retention/Charge.php",
       "kind": "class",
       "owner": "Analysis.Snapshot",
       "visibility": "internal",
       "consumers": []
     },
-    "Qualimetrix\\Analysis\\Snapshot\\Retention\\Admission\\Proposal": {
-      "path": "src/Analysis/Snapshot/Retention/Admission/Proposal.php",
-      "kind": "class",
-      "owner": "Analysis.Snapshot",
-      "visibility": "internal",
-      "consumers": []
-    },
-    "Qualimetrix\\Analysis\\Snapshot\\Retention\\Admission\\Record": {
-      "path": "src/Analysis/Snapshot/Retention/Admission/Record.php",
-      "kind": "class",
-      "owner": "Analysis.Snapshot",
-      "visibility": "internal",
-      "consumers": []
-    },
-    "Qualimetrix\\Analysis\\Snapshot\\Retention\\Admission\\Refusal": {
-      "path": "src/Analysis/Snapshot/Retention/Admission/Refusal.php",
+    "Qualimetrix\\Analysis\\Snapshot\\Retention\\HistoryAction": {
+      "path": "src/Analysis/Snapshot/Retention/HistoryAction.php",
       "kind": "enum",
       "owner": "Analysis.Snapshot",
       "visibility": "internal",
       "consumers": []
     },
-    "Qualimetrix\\Analysis\\Snapshot\\Retention\\Admission\\Reservation": {
-      "path": "src/Analysis/Snapshot/Retention/Admission/Reservation.php",
+    "Qualimetrix\\Analysis\\Snapshot\\Retention\\HistoryRetention": {
+      "path": "src/Analysis/Snapshot/Retention/HistoryRetention.php",
       "kind": "class",
       "owner": "Analysis.Snapshot",
       "visibility": "internal",
@@ -33043,6 +33109,20 @@
     },
     "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Ledger\\WorkRows": {
       "path": "src/Infrastructure/Cache/Snapshot/Ledger/WorkRows.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Publication\\PublicationAdmission": {
+      "path": "src/Infrastructure/Cache/Snapshot/Publication/PublicationAdmission.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Publication\\PublicationCharges": {
+      "path": "src/Infrastructure/Cache/Snapshot/Publication/PublicationCharges.php",
       "kind": "class",
       "owner": "Infrastructure.Cache",
       "visibility": "internal",
