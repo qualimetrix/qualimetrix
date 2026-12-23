@@ -9594,6 +9594,9 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itKeepsTheParentsOfAClassOutOfItsInterfaces
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itKeepsUnreadableAndUnmappedExternalLinksAsDoubts
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itMemoizesTheBuiltContextAcrossRepeatedCalls
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itMergesStringableEvidenceAcrossBodiesInEitherOrder#0
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itMergesStringableEvidenceAcrossBodiesInEitherOrder#1
+ - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itMergesStringableEvidenceAcrossBodiesInEitherOrder#2
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itPlacesImplicitStringableByTheExternalDeclarationKind
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itReadsDirectSelfInheritanceAsABoundedDeclarationFactWithoutCoupling
  - Qualimetrix\Tests\Analysis\Policy\Architecture\Unit\ClassContextFactoryTest::itReadsOnlyCachedContextsWithTheExactObservedName

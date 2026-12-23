@@ -72,9 +72,8 @@ final class Ancestry
 
     public function declarationFacts(string $fqn): ClassLikeDeclaration|ExternalSupertypes|null
     {
-        $declaration = $this->relations->declarationOf($fqn);
-        if ($declaration !== null) {
-            return $declaration;
+        if ($this->relations->hasDeclaration($fqn)) {
+            return $this->relations->declarationOf($fqn);
         }
         $facts = $this->relations->installed->lookup($fqn);
 
@@ -90,7 +89,7 @@ final class Ancestry
 
     public function hasOwnDeclarationFacts(string $fqn): bool
     {
-        if ($this->relations->declarationOf($fqn) !== null) {
+        if ($this->relations->hasDeclaration($fqn)) {
             return true;
         }
         $this->work?->bytes(\strlen($fqn));

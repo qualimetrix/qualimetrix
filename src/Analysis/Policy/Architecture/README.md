@@ -472,6 +472,10 @@ uses it but is not itself `Stringable`. A trait adaptation that
 aliases some method to `__toString` is carried as a narrow doubt until another
 fact proves the result; it does not make unrelated `implements` or `extends`
 criteria undecidable.
+For repeated declarations of the same kind, a direct method in any body
+proves the method exists; otherwise an alias in any body preserves doubt.
+Conflicting declaration kinds leave implicit Stringable unresolved and
+still count as local declarations, without a Composer fallback.
 Criterion FQNs are stored without a leading `\`, which is how a class in the
 global namespace is written (`\Throwable`) and how the run records none of
 them. A class PHP declares is one name whatever its case, so both sides of the

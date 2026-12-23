@@ -875,6 +875,29 @@ PHP);
     }
 
     #[Test]
+    #[\PHPUnit\Framework\Attributes\TestWith([true, false, false, true, true])]
+    #[\PHPUnit\Framework\Attributes\TestWith([false, true, false, false, false])]
+    #[\PHPUnit\Framework\Attributes\TestWith([true, false, true, false, false])]
+    public function itMergesStringableEvidenceAcrossBodiesInEitherOrder(bool $method, bool $alias, bool $mixed, bool $positive, bool $known): void
+    {
+        $name = SymbolPath::forClass('App', 'Repeated');
+        $first = self::declaration($name, ClassType::Class_, $method, $alias);
+        $second = ClassLikeDeclaration::of(
+            DeclarationPath::of($name, RelativePath::fromString('other.php'), DeclarationOrdinal::fromRank(0)),
+            $mixed ? ClassType::Trait_ : ClassType::Class_,
+            false,
+            false,
+        );
+        foreach ([[$first, $second], [$second, $first]] as $bodies) {
+            $factory = new ClassContextFactory();
+            $factory->bindGraph(self::graphWith([], $bodies), [$name]);
+            $context = $factory->build($name);
+            self::assertSame($positive, \in_array('Stringable', $context->interfaces, true));
+            self::assertSame($known, $context->implicitStringableKnown);
+        }
+    }
+
+    #[Test]
     public function itDerivesImplicitStringableFromDeclarationsTraitsParentsAndInterfaces(): void
     {
         $string = SymbolPath::forClass('App', 'Str');

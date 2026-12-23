@@ -508,6 +508,9 @@ and nested trait uses: a class inheriting `__toString()` from a trait matches,
 while the trait itself is not Stringable. Interfaces expose Stringable in both
 interface closures; classes expose it through `implements`. An unresolved
 trait adaptation aliasing a method to `__toString` leaves that question in doubt.
+For repeated declarations of the same kind, a method in any body takes
+precedence over an unresolved alias. Conflicting declaration kinds leave
+implicit `Stringable` uncertain.
 These inferred facts do not invent dependency edges or increase coupling.
 
 All six kinds accept one string or a list. Attribute and ancestry kinds require
