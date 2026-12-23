@@ -36,13 +36,16 @@ final readonly class SnapshotSession
         private CurrentSnapshot $current,
     ) {}
 
-    /** @param Closure(Closure): void $protectInputs */
+    /**
+     * @param Closure(Closure): void $protectInputs
+     * @param (Closure(): (Closure(): ?int))|null $claim Returns the claim owner's signal reader.
+     */
     public function create(ProjectFilesInterface $files, InputInterface $input, OutputInterface $output, Closure $protectInputs, ?string $pin, ?RosterFreshness $mode = null, ?Closure $claim = null): SnapshotSelection
     {
         $invocation = $this->analysis->open($input, self::limits()) ?? throw new RuntimeException('Cannot start snapshot capture.');
         try {
             $prepared = $this->preflight->resolve($input, $output, protectInputs: $protectInputs);
-            $claim?->__invoke();
+            $signal = $claim?->__invoke();
             $reason = null;
             if ($mode !== null) {
                 $run = $prepared->runConfiguration;
@@ -74,7 +77,7 @@ final readonly class SnapshotSession
 
                 return $reason === null ? $recording->publish($observation, $pin, $checkCancellation)
                     : $recording->refresh($observation, $reason, $checkCancellation);
-            });
+            }, $signal);
         } finally {
             $invocation->close();
         }
@@ -82,15 +85,17 @@ final readonly class SnapshotSession
 
     /**
      * @param Closure(Recording, Closure(): void): SnapshotSelection $capture
+     * @param (Closure(): ?int)|null $signal
      */
-    private function record(ProjectFilesInterface $files, Closure $capture): SnapshotSelection
+    private function record(ProjectFilesInterface $files, Closure $capture, ?Closure $signal): SnapshotSelection
     {
         $recording = $cleanup = null;
-        $guard = StagedSignalGuard::start();
+        $guard = $signal === null ? StagedSignalGuard::start() : null;
+        $signal ??= static fn(): ?int => $guard?->interruptedSignal();
         try {
             $recording = new Recording($files, self::build(), $this->assignments);
 
-            $result = $capture($recording, static fn() => $guard?->assertNotInterrupted());
+            $result = $capture($recording, static fn() => SnapshotFailure::checkCancellation($signal()));
         } catch (Throwable $failure) {
             $result = $failure;
         } finally {
@@ -104,10 +109,13 @@ final readonly class SnapshotSession
             }
         }
 
-        return SnapshotFailure::finish($recording, $result, $cleanup, $guard?->interruptedSignal());
+        return SnapshotFailure::finish($recording, $result, $cleanup, $signal());
     }
 
-    /** @param Closure(Closure): void $protectInputs */
+    /**
+     * @param Closure(Closure): void $protectInputs
+     * @param (Closure(): (Closure(): ?int))|null $claim
+     */
     public function resolve(ProjectFilesInterface $files, InputInterface $input, OutputInterface $output, Closure $protectInputs, ?string $id, ?Closure $claim = null): SnapshotSelection
     {
         if ($id === null) {

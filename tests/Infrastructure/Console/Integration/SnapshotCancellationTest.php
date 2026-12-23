@@ -84,12 +84,38 @@ final class SnapshotCancellationTest extends TestCase
         self::assertStringContainsString($cause, $diagnostic);
     }
 
-    private function assertPublishedId(string $diagnostic): void
+    #[Test]
+    #[TestWith(['caught', 130])]
+    #[TestWith(['link', 143])]
+    #[TestWith(['link-cleanup', 143])]
+    public function itHonorsTheExportClaimSignalDuringRefresh(string $point, int $exit): void
+    {
+        if (!\function_exists('pcntl_signal') || !\function_exists('posix_kill')) {
+            self::markTestSkipped('Requires asynchronous signals.');
+        }
+        $report = $this->root . '/project/report.json';
+        file_put_contents($report, 'original');
+        $diagnostic = $this->invoke($point, $exit, true);
+        self::assertSame('original', file_get_contents($report));
+        if ($point === 'caught') {
+            self::assertSame([], glob($this->root . '/cache/snapshots/*/*.qmx'));
+        } else {
+            $this->assertPublishedId($diagnostic, 'Automatic');
+            self::assertStringContainsString('Could not confirm snapshot', $diagnostic);
+        }
+        if ($point === 'link-cleanup') {
+            self::assertStringContainsString('cannot remove the temporary file', $diagnostic);
+        } else {
+            self::assertSame([], glob($this->root . '/cache/snapshots/*/.qmx-*'));
+        }
+    }
+
+    private function assertPublishedId(string $diagnostic, string $category = 'Explicit'): void
     {
         $paths = glob($this->root . '/cache/snapshots/*/*.qmx');
         self::assertIsArray($paths);
         self::assertCount(1, $paths);
-        $parts = explode('-Explicit-', basename($paths[0], '.qmx'));
+        $parts = explode('-' . $category . '-', basename($paths[0], '.qmx'));
         self::assertStringContainsString($parts[1], $diagnostic);
     }
 
@@ -101,7 +127,7 @@ final class SnapshotCancellationTest extends TestCase
         self::assertStringContainsString('created', $summary);
     }
 
-    private function invoke(string $point, int $exit): string
+    private function invoke(string $point, int $exit, bool $export = false): string
     {
         $script = <<<'PHP'
             namespace Qualimetrix\Core\FileTarget\Publication {
@@ -109,6 +135,13 @@ final class SnapshotCancellationTest extends TestCase
                     $path = stream_get_meta_data($handle)['uri'] ?? '';
                     if (str_contains($path, '/snapshots/')) {
                         $GLOBALS['stage'] = $path;
+                        if ($GLOBALS['point'] === 'caught') {
+                            try {
+                                posix_kill(getmypid(), SIGINT);
+                            } catch (\Amp\CancelledException) {
+                                $GLOBALS['point'] = 'recovered';
+                            }
+                        }
                         if ($GLOBALS['point'] === 'append') {
                             posix_kill(getmypid(), SIGINT);
                         }
@@ -126,7 +159,7 @@ final class SnapshotCancellationTest extends TestCase
                         return false;
                     }
                     $result = \link($source, $destination);
-                    if ($GLOBALS['point'] === 'link') {
+                    if (in_array($GLOBALS['point'], ['link', 'link-cleanup'], true)) {
                         posix_kill(getmypid(), SIGTERM);
                     }
                     if ($GLOBALS['point'] === 'uncertain') {
@@ -141,7 +174,7 @@ final class SnapshotCancellationTest extends TestCase
                         if ($GLOBALS['point'] === 'discard') {
                             posix_kill(getmypid(), SIGINT);
                         }
-                        if (in_array($GLOBALS['point'], ['combined', 'cleanup'], true)) {
+                        if (in_array($GLOBALS['point'], ['combined', 'cleanup', 'link-cleanup'], true)) {
                             return false;
                         }
                     }
@@ -168,7 +201,8 @@ final class SnapshotCancellationTest extends TestCase
             PHP;
         $run = ChildProcess::run([
             \PHP_BINARY, '-r', $script, $point, \dirname(__DIR__, 4) . '/bin/qmx',
-            'snapshot:create', 'src', '--cache-dir=../cache', '--workers=0', '--no-cache', '--no-progress',
+            ...($export ? ['snapshot:export', '--path=src', '--format=json', '--output=report.json'] : ['snapshot:create', 'src']),
+            '--cache-dir=../cache', '--workers=0', '--no-cache', '--no-progress',
         ], $this->root . '/project');
         self::assertSame($exit, $run['exitCode'], $run['stdout'] . $run['stderr']);
         self::assertStringNotContainsString('Signal guard leaked', $run['stderr']);

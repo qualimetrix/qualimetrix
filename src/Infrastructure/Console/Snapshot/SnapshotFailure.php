@@ -15,6 +15,13 @@ use Throwable;
 /** A nonzero code carries the guard's interruption status, including during cleanup. */
 final class SnapshotFailure extends RuntimeException implements EnvironmentFailureInterface
 {
+    public static function checkCancellation(?int $signal): void
+    {
+        if ($signal !== null) {
+            throw new CancelledException();
+        }
+    }
+
     public static function finish(?Recording $recording, SnapshotSelection|Throwable $result, ?Throwable $cleanup, ?int $signal): SnapshotSelection
     {
         if ($signal === null && $cleanup === null) {

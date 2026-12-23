@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\Snapshot\Export;
 
+use Closure;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection;
 use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
@@ -91,11 +92,13 @@ final class SnapshotExportCommand extends Command
             $input->setOption('format', 'text');
         }
         try {
-            return $this->session->resolve($files, $input, $output, $target->protect(...), $request->id, function () use ($output, $target): void {
+            return $this->session->resolve($files, $input, $output, $target->protect(...), $request->id, function () use ($output, $target): Closure {
                 foreach ($this->publication->targets()->exposureWarnings() as $warning) {
                     $this->diagnostics->write($output, '<comment>Warning: ' . OutputFormatter::escape($warning) . '</comment>');
                 }
                 $target->claim();
+
+                return $this->publication->targets()->interruptedSignal(...);
             });
         } catch (RefusalInterface|EnvironmentFailureInterface $failure) {
             throw $failure;
