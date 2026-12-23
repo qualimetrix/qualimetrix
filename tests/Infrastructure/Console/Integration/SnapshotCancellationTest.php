@@ -88,6 +88,7 @@ final class SnapshotCancellationTest extends TestCase
     #[TestWith(['caught', 130])]
     #[TestWith(['link', 143])]
     #[TestWith(['link-cleanup', 143])]
+    #[TestWith(['link-repeat', 143])]
     public function itHonorsTheExportClaimSignalDuringRefresh(string $point, int $exit): void
     {
         if (!\function_exists('pcntl_signal') || !\function_exists('posix_kill')) {
@@ -159,7 +160,7 @@ final class SnapshotCancellationTest extends TestCase
                         return false;
                     }
                     $result = \link($source, $destination);
-                    if (in_array($GLOBALS['point'], ['link', 'link-cleanup'], true)) {
+                    if (in_array($GLOBALS['point'], ['link', 'link-cleanup', 'link-repeat'], true)) {
                         posix_kill(getmypid(), SIGTERM);
                     }
                     if ($GLOBALS['point'] === 'uncertain') {
@@ -171,7 +172,7 @@ final class SnapshotCancellationTest extends TestCase
             namespace Qualimetrix\Core\FileTarget {
                 function unlink($path) {
                     if ($path === ($GLOBALS['stage'] ?? null)) {
-                        if ($GLOBALS['point'] === 'discard') {
+                        if (in_array($GLOBALS['point'], ['discard', 'link-repeat'], true)) {
                             posix_kill(getmypid(), SIGINT);
                         }
                         if (in_array($GLOBALS['point'], ['combined', 'cleanup', 'link-cleanup'], true)) {

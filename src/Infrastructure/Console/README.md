@@ -593,8 +593,9 @@ the recorded channel restrictions even for unrelated fatal errors and never
 restarts discovery.
 
 `StagedSignalGuard` scopes SIGINT/SIGTERM to the current staged operation, latches
-interruption across worker recovery, checks it before publication and restores
-handlers and asynchronous-signal mode after cleanup. Its own siblings are removed
+the first interruption across worker recovery, checks it before publication and
+restores handlers and asynchronous-signal mode after cleanup. Repeated signals
+do not throw again while the first interruption unwinds. Its own siblings are removed
 before returning 128 + signal when pcntl and exclusive signal ownership are
 available. Missing pcntl, foreign handlers or pending Revolt signal callbacks
 leave ordinary private-sibling and atomic publication available, without
