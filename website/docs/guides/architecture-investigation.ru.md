@@ -116,14 +116,14 @@ bin/qmx check vendor/doctrine/orm/src/ \
 
 ```bash
 # Формат DOT, сгруппировано по пространствам имён (по умолчанию)
-bin/qmx snapshot:export --format=dot --output=graph.dot
+bin/qmx snapshot:export --path=src --format=dot --output=graph.dot
 dot -Tsvg graph.dot -o graph.svg
 
 # Формат JSON для собственных инструментов (все упоминания зависимостей с указанием места в коде)
-bin/qmx snapshot:export --format=json --output=graph.json
+bin/qmx snapshot:export --path=src --format=json --output=graph.json
 
 # Фокус на одной проблемной области
-bin/qmx snapshot:export --format=dot --namespace='subtree:App\Domain' --exclude-namespace='subtree:App\Domain\Generated'
+bin/qmx snapshot:export --path=src --format=dot --namespace='subtree:App\Domain' --exclude-namespace='subtree:App\Domain\Generated'
 ```
 
 Используйте `--direction=TB` для расположения сверху вниз на широких графах и
@@ -137,8 +137,8 @@ bin/qmx snapshot:export --format=dot --namespace='subtree:App\Domain' --exclude-
 [Инспекция назначения слоя для одного класса](../rules/architecture.ru.md#snapshot-assignment).
 
 ```bash
-bin/qmx snapshot:graph:deps 'App\Domain\Order\OrderService' --depth=2
-bin/qmx snapshot:views:assignment 'App\Domain\Order\OrderService' --format=json
+bin/qmx snapshot:graph:deps 'App\Domain\Order\OrderService' src/ --depth=2
+bin/qmx snapshot:views:assignment 'App\Domain\Order\OrderService' src/ --format=json
 ```
 
 ---

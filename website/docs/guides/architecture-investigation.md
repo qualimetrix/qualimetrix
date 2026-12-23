@@ -116,14 +116,14 @@ rendered graph shows *how*. Export it and hand it to Graphviz:
 
 ```bash
 # DOT format, grouped by namespace (default)
-bin/qmx snapshot:export --format=dot --output=graph.dot
+bin/qmx snapshot:export --path=src --format=dot --output=graph.dot
 dot -Tsvg graph.dot -o graph.svg
 
 # JSON format for custom tooling (all occurrences and their source sites)
-bin/qmx snapshot:export --format=json --output=graph.json
+bin/qmx snapshot:export --path=src --format=json --output=graph.json
 
 # Focus on one problem area
-bin/qmx snapshot:export --format=dot --namespace='subtree:App\Domain' --exclude-namespace='subtree:App\Domain\Generated'
+bin/qmx snapshot:export --path=src --format=dot --namespace='subtree:App\Domain' --exclude-namespace='subtree:App\Domain\Generated'
 ```
 
 Use `--direction=TB` for a top-to-bottom layout on wide graphs, and
@@ -137,8 +137,8 @@ and which other declared layers could also have matched it. See
 [Inspecting layer assignment for a single class](../rules/architecture.md#snapshot-assignment).
 
 ```bash
-bin/qmx snapshot:graph:deps 'App\Domain\Order\OrderService' --depth=2
-bin/qmx snapshot:views:assignment 'App\Domain\Order\OrderService' --format=json
+bin/qmx snapshot:graph:deps 'App\Domain\Order\OrderService' src/ --depth=2
+bin/qmx snapshot:views:assignment 'App\Domain\Order\OrderService' src/ --format=json
 ```
 
 ---

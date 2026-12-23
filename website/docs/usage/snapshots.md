@@ -6,7 +6,12 @@ Save a dependency analysis before a refactoring. Keep the ID printed by
 ```bash
 vendor/bin/qmx snapshot:create --pin=before
 vendor/bin/qmx snapshot:list --limit=10
-vendor/bin/qmx snapshot:show --no-refresh
+```
+
+Set `$id` to the full ID printed by `snapshot:create`, then run:
+
+```bash
+vendor/bin/qmx snapshot:show "$id"
 ```
 
 ## Current or fixed?
@@ -23,8 +28,8 @@ vendor/bin/qmx snapshot:show "$id" --format=json
 vendor/bin/qmx snapshot:graph:deps 'App\Orders\OrderService' --snapshot="$id"
 ```
 
-Set `$id` to the full ID printed by `snapshot:create`. Read the ID, age and
-status first (after `meta` in JSON). `fresh` means the previous analysis
+Read the ID, age and status first (after `meta` in JSON).
+`fresh` means the previous analysis
 passed the freshness check. `refreshed` gives the reason for a new analysis.
 `fixed snapshot` answers from that ID regardless of later edits. Check for
 clock regression before interpreting the age. The ID contains a UTC minute,
@@ -62,9 +67,18 @@ to hash every parser input. Both modes repeat discovery and check Composer
 inputs: `composer.json`, `composer.lock`, `vendor/composer/installed.json`
 and external class lookups, including previously missing classes. Files may
 still change during the check.
-If QMX cannot establish complete evidence, for example when Composer root
-discovery stops early, a new result may answer this invocation only. A fixed
-ID remains readable.
+
+To check whether QMX can reuse the analysis without rebuilding, run:
+
+```bash
+vendor/bin/qmx snapshot:show --no-refresh
+```
+
+Even a `complete: true` analysis can fail this check. If QMX finds no
+`composer.json` before reaching the filesystem root or the search limit,
+it cannot verify the Composer installation. Even with unchanged sources,
+`--no-refresh` exits 3 and a normal live query reruns analysis with a warning.
+Use `snapshot:show "$id"` to read the saved result.
 
 ## Follow a dependency
 
@@ -121,7 +135,10 @@ snapshot with `complete: false` and `failures`. Queries warn; a missing link
 in that result proves little. Export refuses incomplete evidence with exit 4.
 
 View groups with `name: null` contain reached classes without a layer.
-View cycles use only established ownership. `uncertain: true` means some
+When grouped by view, `deps`, `dependents` and `edges` can include alternative
+layers for an uncertain assignment. One reference can appear under several
+groups, so adding group counts can overcount distinct references.
+View cycles skip links with an uncertain endpoint. `uncertain: true` means some
 assignments could not be established, so other cycles may be missing.
 Path previews allow up to 50,000 paths and displayed steps combined.
 Reduce `--limit` or `--max-paths` if the request exceeds this budget.

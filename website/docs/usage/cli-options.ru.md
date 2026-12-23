@@ -828,7 +828,8 @@ bin/qmx check src/ --no-progress
 ```
 
 Принимается каждой командой, которая показывает прогресс-бар: `check`,
-`directives`, `snapshot:create`, `snapshot:show`, `baseline:generate`, `baseline:update`,
+`directives`, `snapshot:create`, `snapshot:show` и `snapshot:export` без ID,
+все запросы `snapshot:graph:*` и `snapshot:views:*` по текущему коду, `baseline:generate`, `baseline:update`,
 `baseline:cleanup` и `baseline:explain`.
 
 Прогресс-бар пишется в поток ошибок, поэтому отчёт в стандартном выводе остаётся
@@ -1258,9 +1259,14 @@ JSON по-прежнему публикует `file`, `line`, `form` и `target`
 | `snapshot:views:assignment [class] [--view=NAME]` | Назначения; без фильтров — для всех известных имён и представлений.               |
 | `snapshot:views:explain <class> --view=NAME`      | Критерии для одного класса в обязательном представлении.                          |
 
-Для `snapshot:create` можно задать `--config`, `--preset`, `--exclude`,
-`--include-generated`, `--include-autoload-dev`, `--only-rule`, `--disable-rule`,
-`--rule-opt`, `--no-cache`, `--workers`, `--memory-limit` и `--no-progress`.
+Команда `snapshot:create`, команды `snapshot:show` и `snapshot:export` без ID
+и запросы графа и представлений по текущему коду принимают `--config`,
+`--preset`, `--workers`, `--no-cache` и `--no-progress`. При чтении по ID
+из этого списка допустим только `--no-progress`: анализ не запускается.
+
+Для `snapshot:create` дополнительно доступны `--exclude`, `--include-generated`,
+`--include-autoload-dev`, `--only-rule`, `--disable-rule`, `--rule-opt`
+и `--memory-limit`.
 Метка закрепления содержит от 1 до 128 символов UTF-8 без управляющих символов.
 
 В запросах графа и представлений по текущему коду добавьте пути **после**
@@ -1308,8 +1314,8 @@ bin/qmx snapshot:export --format=dot --no-clusters
 
 | Опция                          | Описание                                                                      |
 | ------------------------------ | ----------------------------------------------------------------------------- |
-| `--output=FILE`                | Выходной файл (по умолчанию: stdout)                                          |
-| `--format=FORMAT`              | `text` (по умолчанию), `dot` или `json`                                       |
+| `--output=FILE`, `-o`          | Выходной файл (по умолчанию: stdout)                                          |
+| `--format=FORMAT`, `-f`        | `text` (по умолчанию), `dot` или `json`                                       |
 | `--direction=DIR`              | Направление графа: `LR`, `TB`, `RL`, `BT` (по умолчанию: `LR`)                |
 | `--no-clusters`                | Не группировать узлы по пространствам имён                                    |
 | `--namespace=SELECTOR`         | Включить неймспейсы через `exact:`, `subtree:` или `regex:` (можно повторять) |

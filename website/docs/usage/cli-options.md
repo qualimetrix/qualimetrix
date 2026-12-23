@@ -812,7 +812,8 @@ bin/qmx check src/ --no-progress
 ```
 
 Accepted by every command that shows a progress bar: `check`, `directives`,
-`snapshot:create`, `snapshot:show`, `baseline:generate`, `baseline:update`,
+`snapshot:create`, live `snapshot:show` and `snapshot:export`, all live
+`snapshot:graph:*` and `snapshot:views:*` queries, `baseline:generate`, `baseline:update`,
 `baseline:cleanup` and `baseline:explain`.
 
 The progress bar is written to standard error, so the report on standard output
@@ -1241,9 +1242,14 @@ for freshness, offline reads, retention and examples.
 | `snapshot:views:assignment [class] [--view=NAME]` | List assignments; omit filters for all observed names and views.              |
 | `snapshot:views:explain <class> --view=NAME`      | Inspect criteria for one class in one required view.                          |
 
-For `snapshot:create` you can set `--config`, `--preset`, `--exclude`,
-`--include-generated`, `--include-autoload-dev`, `--only-rule`, `--disable-rule`,
-`--rule-opt`, `--no-cache`, `--workers`, `--memory-limit` and `--no-progress`.
+`snapshot:create`, `snapshot:show` and `snapshot:export` without an ID, and
+live graph and view queries accept `--config`, `--preset`, `--workers`,
+`--no-cache` and `--no-progress`. With a fixed ID, only `--no-progress`
+from this list is accepted; no analysis runs.
+
+`snapshot:create` also accepts `--exclude`, `--include-generated`,
+`--include-autoload-dev`, `--only-rule`, `--disable-rule`, `--rule-opt`
+and `--memory-limit`.
 A pin label takes 1–128 UTF-8 characters without control characters.
 
 For live graph and view queries append paths **after** the subjects.
@@ -1291,8 +1297,8 @@ bin/qmx snapshot:export --format=dot --no-clusters
 
 | Option                         | Description                                                                        |
 | ------------------------------ | ---------------------------------------------------------------------------------- |
-| `--output=FILE`                | Output file (default: stdout)                                                      |
-| `--format=FORMAT`              | `text` (default), `dot` or `json`                                                  |
+| `--output=FILE`, `-o`          | Output file (default: stdout)                                                      |
+| `--format=FORMAT`, `-f`        | `text` (default), `dot` or `json`                                                  |
 | `--direction=DIR`              | Graph direction: `LR`, `TB`, `RL`, `BT` (default: `LR`)                            |
 | `--no-clusters`                | Do not group nodes by namespace                                                    |
 | `--namespace=SELECTOR`         | Include only namespaces selected by `exact:`, `subtree:`, or `regex:` (repeatable) |
