@@ -115,7 +115,10 @@ final class SnapshotCancellationTest extends TestCase
     #[TestWith(['link'])]
     #[TestWith(['link-cleanup'])]
     #[TestWith(['link-repeat'])]
-    public function itReportsTheAutomaticIdOnInterruptedCheckWithoutRepeatingAnalysis(string $point): void
+    #[TestWith(['link', '-q'])]
+    #[TestWith(['link-repeat', '--silent'])]
+    #[TestWith(['committed', '-q'])]
+    public function itReportsTheAutomaticIdOnInterruptedCheckWithoutRepeatingAnalysis(string $point, ?string $quiet = null): void
     {
         if (!\function_exists('pcntl_signal') || !\function_exists('posix_kill')) {
             self::markTestSkipped('Requires asynchronous signals.');
@@ -123,12 +126,21 @@ final class SnapshotCancellationTest extends TestCase
         $project = $this->root . '/project';
         file_put_contents($project . '/qmx.yaml', "paths: [src]\n");
         file_put_contents($project . '/report.json', 'original');
-        $diagnostic = $this->invoke($point, 143, 'check', '--format=json', '--output=report.json', '--log-file=check.log', '--log-level=debug');
+        $diagnostic = $this->invoke($point, 143, 'check', '--format=json', '--output=report.json', '--log-file=check.log', '--log-level=debug', ...($quiet === null ? [] : [$quiet]));
         self::assertSame('original', file_get_contents($project . '/report.json'));
         self::assertSame(1, substr_count((string) file_get_contents($project . '/check.log'), 'Starting analysis phase'));
         $this->assertPublishedId($diagnostic, 'Automatic');
-        self::assertSame(1, substr_count($diagnostic, 'Automatic snapshot publication uncertain for'));
-        if ($point !== 'link-cleanup') {
+        $message = $point === 'committed' ? 'published; check interrupted' : 'Automatic snapshot publication uncertain for';
+        self::assertSame(1, substr_count($diagnostic, $message), $diagnostic);
+        if ($point === 'committed') {
+            // The signal interrupts unlink itself. The sibling must still name the committed file.
+            $siblings = glob($this->root . '/cache/snapshots/*/.qmx-*');
+            $files = glob($this->root . '/cache/snapshots/*/*.qmx');
+            self::assertIsArray($siblings);
+            self::assertIsArray($files);
+            self::assertCount(1, $siblings);
+            self::assertSame(fileinode($files[0]), fileinode($siblings[0]));
+        } elseif ($point !== 'link-cleanup') {
             self::assertSame([], glob($this->root . '/cache/snapshots/*/.qmx-*'));
         }
     }
@@ -194,6 +206,10 @@ final class SnapshotCancellationTest extends TestCase
             namespace Qualimetrix\Core\FileTarget {
                 function unlink($path) {
                     if ($path === ($GLOBALS['stage'] ?? null)) {
+                        if ($GLOBALS['point'] === 'committed') {
+                            $GLOBALS['point'] = 'recovered';
+                            posix_kill(getmypid(), SIGTERM);
+                        }
                         if (in_array($GLOBALS['point'], ['discard', 'link-repeat'], true)) {
                             posix_kill(getmypid(), SIGINT);
                         }

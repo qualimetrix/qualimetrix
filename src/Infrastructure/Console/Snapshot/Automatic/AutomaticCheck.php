@@ -54,26 +54,46 @@ final class AutomaticCheck
         $recording = null;
         try {
             $recording = $this->begin();
-            $result = $recording === null ? null : $this->record($recording, $run, $requirement, $signal, $output);
+            $result = $recording === null ? null : $this->record($recording, $run, $requirement, $signal);
         } finally {
-            try {
-                $recording?->discard();
-            } catch (RuntimeException) {
-                $this->warning ??= 'cleanup failed';
-            } finally {
-                $this->close();
-            }
+            $this->finish($recording, $signal, $output);
         }
         if ($this->warning !== null) {
-            $this->warn($output, $this->warning);
+            $this->diagnostics->write($output, '<comment>Warning: Automatic snapshot ' . $this->warning . '.</comment>');
         }
 
         return $result ?? $ordinary();
     }
 
-    private function warn(OutputInterface $output, string $warning): void
+    /** @param Closure(): ?int $signal */
+    private function finish(?Recording $recording, Closure $signal, OutputInterface $output): void
     {
-        $this->diagnostics->write($output, '<comment>Warning: Automatic snapshot ' . $warning . '.</comment>');
+        try {
+            $recording?->discard();
+        } catch (RuntimeException) {
+            $this->warning ??= 'cleanup failed';
+        } finally {
+            $this->close();
+            if ($recording !== null && $signal() !== null) {
+                $this->warning = null;
+                $this->interrupted($output, $recording);
+            }
+        }
+    }
+
+    private function interrupted(OutputInterface $output, Recording $recording): void
+    {
+        $warning = match ($recording->publicationState()) {
+            'committed' => $recording->candidate . ' published; check interrupted',
+            'attempting' => self::publicationWarning($recording),
+            'pending' => null,
+        };
+        if ($warning !== null) {
+            $this->diagnostics->writer($output)->writeln(
+                '<comment>Warning: Automatic snapshot ' . $warning . '.</comment>',
+                OutputInterface::VERBOSITY_QUIET,
+            );
+        }
     }
 
     private function begin(): ?Recording
@@ -93,7 +113,7 @@ final class AutomaticCheck
     }
 
     /** @param Closure(): ?int $signal */
-    private function record(Recording $recording, RunConfiguration $run, MetricRequirement $requirement, Closure $signal, OutputInterface $output): ?AnalysisResult
+    private function record(Recording $recording, RunConfiguration $run, MetricRequirement $requirement, Closure $signal): ?AnalysisResult
     {
         $capture = $this->capture ?? throw new LogicException('Snapshot recording requires an active observation.');
         $pair = $capture->analyze($run, $requirement, $recording->sources(...));
@@ -118,10 +138,6 @@ final class AutomaticCheck
                 $this->warning = 'published; history maintenance incomplete';
             }
         } catch (CancelledException $cancelled) {
-            if ($recording->publicationState() !== 'pending') {
-                $this->warn($output, self::publicationWarning($recording));
-            }
-
             throw $cancelled;
         } catch (Exception) {
             $this->warning = self::publicationWarning($recording);
