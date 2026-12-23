@@ -13,17 +13,29 @@ use Qualimetrix\Analysis\Snapshot\Contract\Retention\Usage\Reservation;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\InvalidLedger;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\LedgerInventory;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\Publication;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\Registration;
 
 /** Project only quota facts. A sealed candidate replaces its own maximum charge exactly once. */
 final readonly class PublicationCharges
 {
-    /** @var list<ProjectUsage> */
-    public array $projects;
-    public Proposal $proposal;
+    /** @param list<ProjectUsage> $projects */
+    private function __construct(public array $projects, public Proposal $proposal) {}
 
-    public function __construct(LedgerInventory $inventory, int $transaction, Publication $candidate)
+    public static function preview(LedgerInventory $inventory, Registration $proposed, string $scope, int $length): self
     {
-        $pending = $projects = [];
+        if ($inventory->reservations !== [] || $inventory->work !== null || $proposed->phase !== 'reserved'
+            || $proposed->transaction !== $inventory->header->transactions + 1) {
+            throw new InvalidLedger();
+        }
+        $claim = $proposed->claim;
+        $entry = new HistoryEntry($inventory->header->orders + 1, $scope, self::category($claim->category), time());
+
+        return new self(self::projects($inventory, [], null), new Proposal($claim->project, new Record($entry, $length)));
+    }
+
+    public static function bound(LedgerInventory $inventory, int $transaction, Publication $candidate): self
+    {
+        $pending = [];
         $own = null;
         foreach ($inventory->reservations as $row) {
             if ($row->transaction === $transaction) {
@@ -36,27 +48,34 @@ final readonly class PublicationCharges
             throw new InvalidLedger();
         }
         $own->verifyCandidate($candidate);
-        $records = self::committed($inventory, $candidate);
-        foreach ($inventory->projects as $project) {
-            $key = $project->key;
-            $projects[] = new ProjectUsage($key, $records[$key] ?? [], $pending[$key] ?? []);
-        }
-        $this->projects = $projects;
-        $this->proposal = new Proposal($candidate->claim->project, self::record($candidate));
+
+        return new self(
+            self::projects($inventory, $pending, $candidate->payload->snapshot),
+            new Proposal($candidate->claim->project, self::record($candidate)),
+        );
     }
 
-    /** @return array<string, list<Record>> */
-    private static function committed(LedgerInventory $inventory, Publication $candidate): array
+    /**
+     * @param array<string, list<Reservation>> $pending
+     *
+     * @return list<ProjectUsage>
+     */
+    private static function projects(LedgerInventory $inventory, array $pending, ?string $snapshot): array
     {
-        $records = [];
+        $projects = $records = [];
         foreach ($inventory->records as $record) {
-            if ($record->payload->snapshot === $candidate->payload->snapshot) {
+            if ($record->payload->snapshot === $snapshot) {
                 throw new InvalidLedger();
             }
             $records[$record->claim->project][] = self::record($record);
         }
 
-        return $records;
+        foreach ($inventory->projects as $project) {
+            $key = $project->key;
+            $projects[] = new ProjectUsage($key, $records[$key] ?? [], $pending[$key] ?? []);
+        }
+
+        return $projects;
     }
 
     private static function record(Publication $record): Record

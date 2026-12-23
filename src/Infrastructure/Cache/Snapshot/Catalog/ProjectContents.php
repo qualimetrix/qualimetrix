@@ -58,7 +58,7 @@ final class ProjectContents
      */
     public static function staging(LedgerInventory $inventory, array $controls, int $length): array
     {
-        if ($inventory->records !== [] || \count($inventory->reservations) > 1) {
+        if (\count($inventory->reservations) > 1) {
             throw new RootFailure(RootRefusal::Incomplete);
         }
         $projects = [];
@@ -67,13 +67,15 @@ final class ProjectContents
                 $projects[$project->key] = new self($project->key, self::bound($project->inode, $controls));
             }
         }
+        self::addRecords($projects, $inventory, $controls);
         foreach ($inventory->reservations as $row) {
             if ($row->inode !== null) {
-                $projects[$row->claim->project]->files[$row->leaf] = [self::bound($row->inode, $controls), $length, $length, 1];
+                $project = $projects[$row->claim->project];
+                $project->files[$row->leaf] = [self::bound($row->inode, $controls), $length, $length, 1];
             }
         }
 
-        return $projects;
+        return self::sorted($projects);
     }
 
     /**
@@ -115,12 +117,7 @@ final class ProjectContents
         foreach ($inventory->projects as $project) {
             $projects[$project->key] = new self($project->key, self::bound($project->inode, $controls));
         }
-        foreach ($inventory->records as $record) {
-            $payload = $record->payload;
-            $projects[$record->claim->project]->files[$payload->snapshot] = [
-                self::bound($record->inode, $controls), $payload->length, $payload->length, 1,
-            ];
-        }
+        self::addRecords($projects, $inventory, $controls);
         foreach ($inventory->reservations as $reservation) {
             $project = $projects[$reservation->claim->project];
             $inode = self::bound($reservation->inode, $controls);
@@ -135,6 +132,30 @@ final class ProjectContents
                 $project->files[$reservation->leaf] = $facts;
             }
         }
+        return self::sorted($projects);
+    }
+
+    /**
+     * @param array<string, self> $projects
+     * @param list<int> $controls
+     */
+    private static function addRecords(array $projects, LedgerInventory $inventory, array $controls): void
+    {
+        foreach ($inventory->records as $record) {
+            $payload = $record->payload;
+            $projects[$record->claim->project]->files[$payload->snapshot] = [
+                self::bound($record->inode, $controls), $payload->length, $payload->length, 1,
+            ];
+        }
+    }
+
+    /**
+     * @param array<string, self> $projects
+     *
+     * @return array<string, self>
+     */
+    private static function sorted(array $projects): array
+    {
         foreach ($projects as $project) {
             ksort($project->files, \SORT_STRING);
         }

@@ -13,7 +13,7 @@ final class RootLifetime
 {
     private bool $working = false;
     private bool $closed = false;
-    private bool $cancelled = false;
+    public private(set) bool $cancelled = false;
     private bool $deferred = false;
     private bool $elected = false;
     private ?RootDirectory $created = null;
@@ -54,12 +54,17 @@ final class RootLifetime
 
     public function deadline(float $seconds): float
     {
-        if (!is_finite($seconds) || $seconds < 0) {
-            throw new InvalidArgumentException('Snapshot lock timeout must be finite and nonnegative.');
-        }
+        self::validateTimeout($seconds);
         $this->guard();
 
         return hrtime(true) / 1e9 + $seconds;
+    }
+
+    public static function validateTimeout(float $seconds): void
+    {
+        if (!is_finite($seconds) || $seconds < 0) {
+            throw new InvalidArgumentException('Snapshot lock timeout must be finite and nonnegative.');
+        }
     }
 
     /** A publication checks cancellation at transition boundaries, after physical verification. */
@@ -73,11 +78,6 @@ final class RootLifetime
         if ($this->cancelled) {
             throw new RootFailure(RootRefusal::Cancelled);
         }
-    }
-
-    public function cancelled(): bool
-    {
-        return $this->cancelled;
     }
 
     public function create(RootDirectory $directory): RootDirectory

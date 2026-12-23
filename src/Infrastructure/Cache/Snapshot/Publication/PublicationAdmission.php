@@ -10,6 +10,7 @@ use Qualimetrix\Analysis\Snapshot\Contract\Retention\Refusal;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Bounds\LedgerLimits;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\LedgerInventory;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\Publication;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\Registration;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Maintenance\PublicationProgress;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Maintenance\PublicationWork;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootFailure;
@@ -20,12 +21,20 @@ final readonly class PublicationAdmission
 {
     public function __construct(private AdmissionInterface $policy, private Limits $limits) {}
 
-    public function maximumBytes(): int
+    /** The complete string is available before reservation. No charge is estimated from the maximum. */
+    public function preflight(LedgerInventory $inventory, Registration $proposed, string $scope, int $length): void
     {
-        return $this->limits->maxRecordBytes;
+        if ($length < 1 || $length > min($proposed->maximum, $this->limits->maxRecordBytes, 1_048_576)) {
+            throw new RootFailure(RootRefusal::Limit);
+        }
+        $charges = PublicationCharges::preview($inventory, $proposed, $scope, $length);
+        $decision = $this->policy->admit($charges->projects, $charges->proposal, $this->limits);
+        if ($decision->refusal !== null || $decision->removals !== [] || $decision->directories !== []) {
+            throw new RootFailure(RootRefusal::Limit);
+        }
     }
 
-    /** The first writer has no authority to remove files or empty projects. */
+    /** This writer has no authority to remove files or empty projects. */
     public function withoutRemovals(LedgerInventory $inventory, int $transaction, Publication $candidate): ?LedgerInventory
     {
         $next = $this->prepare($inventory, $transaction, $candidate);
@@ -39,7 +48,7 @@ final readonly class PublicationAdmission
     public function prepare(LedgerInventory $inventory, int $transaction, Publication $candidate): LedgerInventory|Refusal
     {
         self::requireBound($inventory);
-        $charges = new PublicationCharges($inventory, $transaction, $candidate);
+        $charges = PublicationCharges::bound($inventory, $transaction, $candidate);
         if (\count($inventory->records) >= LedgerLimits::RECORDS) {
             throw new RootFailure(RootRefusal::Limit);
         }

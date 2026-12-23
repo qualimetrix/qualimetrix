@@ -109,8 +109,8 @@ final class InventoryCheck
         }
         $this->occupied[$key] = true;
         $this->claimInode($inode);
-        if ($claim->pin !== null) {
-            $pin = $key . ':' . $claim->pin;
+        $pin = $claim->pinKey();
+        if ($pin !== null) {
             if (isset($this->pins[$pin])) {
                 throw new InvalidLedger();
             }

@@ -19,6 +19,24 @@ require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
 final class RegistrationFailureTest extends TestCase
 {
     #[Test]
+    public function itCannotRetireAnUnverifiedBindingOnLateCancellation(): void
+    {
+        $this->probe('bound-cancel', <<<'PHP'
+check(failure($begin)->reason === RootRefusal::Cancelled, 'missed cancellation during bound readback');
+check(isset($cancelled) && !in_array('unlink', $events, true), 'removed an unverified stage');
+terminal(false);
+unset($armed);
+$image = SnapshotRoot::pending($base, $cwd)->observeCatalog(0)->inventory;
+check(count($image->reservations) === 1 && $image->reservations[0]->phase === 'bound', 'lost bound registration');
+$row = $image->reservations[0];
+$stage = "$root/{$claim->project}/{$row->leaf}";
+check($row->transaction === 3 && fileinode($stage) === $row->inode && filesize($stage) === 0, 'wrong stage');
+$next = RegistrationSession::pending($base, $cwd);
+check(failure(fn() => $next->begin($claim, 100, 0))->reason === RootRefusal::Incomplete, 'adopted a residue');
+PHP);
+    }
+
+    #[Test]
     #[TestWith(['lost'])]
     #[TestWith(['lost-unlock'])]
     #[TestWith(['rename'])]
@@ -248,6 +266,14 @@ namespace Qualimetrix\Infrastructure\Cache\Snapshot\Root;
 
 function fgets($handle, $limit) {
     global $armed, $aborting, $fault, $primary, $failedHandle, $slot;
+    if ($fault === 'bound-cancel' && isset($armed) && \Probe\nameOf($handle) === 'ledger') {
+        $line = \fgets($handle, $limit);
+        if (is_string($line) && str_contains($line, '"bound"')) {
+            $GLOBALS['cancelled'] = true;
+            $GLOBALS['session']->cancel();
+        }
+        return $line;
+    }
     if (isset($armed) && \Probe\nameOf($handle) === ($fault === 'readback' ? basename($slot) : 'ledger')) {
         if ($fault === 'read' || $fault === 'readback') {
             $failedHandle = $handle;

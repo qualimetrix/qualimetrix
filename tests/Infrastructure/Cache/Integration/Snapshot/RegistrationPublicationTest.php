@@ -13,9 +13,15 @@ use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Snapshot\Contract\Retention\Capacity\Budget;
 use Qualimetrix\Analysis\Snapshot\Contract\Retention\Capacity\Limits;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\History\HistoryCategory;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\History\HistoryEntry;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\ProjectUsage;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\Proposal;
 use Qualimetrix\Analysis\Snapshot\Contract\Retention\Refusal;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\Usage\Record;
 use Qualimetrix\Analysis\Snapshot\Retention\Admission\Admission;
 use Qualimetrix\Core\Path\AbsolutePath;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Bounds\LedgerFields;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\Descriptor\ObservationStamp;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\Descriptor\PayloadIdentity;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\LedgerHeader;
@@ -79,11 +85,18 @@ final class RegistrationPublicationTest extends TestCase
         return SnapshotRoot::pending($this->parent, $this->working);
     }
 
-    private static function admission(int $limit = self::MIB + 1, int $directories = 2): PublicationAdmission
+    private static function limits(int $limit = self::MIB + 1, int $directories = 2): Limits
     {
         $budget = new Budget(2, 2 * $limit, 1, $limit);
 
-        return new PublicationAdmission(new Admission(), new Limits($budget, $budget, $directories, $directories - 1, $limit));
+        return new Limits($budget, $budget, $directories, $directories - 1, $limit);
+    }
+
+    private function session(string $bytes, ?Limits $limits = null, ?AbsolutePath $parent = null): RegistrationSession
+    {
+        $admission = new PublicationAdmission(new Admission(), $limits ?? self::limits());
+
+        return RegistrationSession::forPublication($parent ?? $this->parent, $this->working, $admission, $bytes, $this->stamp);
     }
 
     #[Test]
@@ -98,7 +111,7 @@ final class RegistrationPublicationTest extends TestCase
         file_put_contents($this->root . '/ledger', implode('', iterator_to_array(LedgerCodec::encode($history), false)));
         $claim = new PublicationClaim(self::PROJECT, $category, $pin);
         $bytes = substr(str_repeat("\0\xff\nx", intdiv($length + 3, 4)), 0, $length);
-        $session = RegistrationSession::forPublication($this->parent, $this->working, self::admission($limit));
+        $session = $this->session($bytes, self::limits($limit));
         self::assertSame(21, $session->begin($claim, $maximum, 0));
         self::assertNull($session->candidate());
         self::assertSame('pending', $session->publicationState());
@@ -106,7 +119,7 @@ final class RegistrationPublicationTest extends TestCase
         $inode = fileinode($project . '/.qmx-000000000015');
         self::assertIsInt($inode);
         $start = time();
-        $record = $session->publish($bytes, $this->stamp, 0);
+        $record = $session->publish(0);
         self::assertGreaterThanOrEqual($start, $record->epoch);
         self::assertLessThanOrEqual(time(), $record->epoch);
         self::assertSame('committed', $session->publicationState());
@@ -141,69 +154,131 @@ final class RegistrationPublicationTest extends TestCase
     #[TestWith([11, 10, 20])]
     #[TestWith([11, 20, 10])]
     #[TestWith([self::MIB + 1, self::MIB + 1, self::MIB + 1])]
-    #[TestWith([1, 10, 10, -1.0])]
-    #[TestWith([1, 10, 10, \INF])]
-    #[TestWith([1, 10, 10, \NAN])]
-    public function itRejectsInvalidInputBeforeTransfer(int $length, int $maximum, int $limit, float $timeout = 0): void
+    public function itRefusesInvalidLengthsBeforeReservation(int $length, int $maximum, int $limit): void
     {
-        $session = RegistrationSession::forPublication($this->parent, $this->working, self::admission($limit));
-        $session->begin(new PublicationClaim(self::PROJECT, 'automatic', null), $maximum, 0);
-        $before = file_get_contents($this->root . '/ledger');
-        try {
-            $session->publish(str_repeat('x', $length), $this->stamp, $timeout);
-            self::fail('Accepted invalid input');
-        } catch (RootFailure $failure) {
-            self::assertSame(0.0, $timeout);
-            self::assertSame(RootRefusal::Limit, $failure->reason);
-        } catch (InvalidArgumentException) {
-            self::assertTrue(!is_finite($timeout) || $timeout < 0);
-        }
-        self::assertNull($session->candidate());
-        self::assertSame('pending', $session->publicationState());
-        $this->assertTerminal($session);
-        self::assertSame($before, file_get_contents($this->root . '/ledger'));
-        $this->assertBoundStage('', $maximum);
+        $session = $this->session(str_repeat('x', $length), self::limits($limit));
+        $this->assertLimitBeforeReservation($session, new PublicationClaim(self::PROJECT, 'automatic', null), $maximum);
     }
 
     #[Test]
-    #[TestWith(['automatic'])]
-    #[TestWith(['explicit'])]
-    public function itPreservesTheBoundStageAndEmptyPeerOnMaintenanceOrPolicyRefusal(string $category): void
+    #[TestWith([-1.0])]
+    #[TestWith([\INF])]
+    #[TestWith([\NAN])]
+    public function itAllowsExplicitAbortAfterAnInvalidPublicationTimeout(float $timeout): void
+    {
+        $claim = new PublicationClaim(self::PROJECT, 'automatic', null);
+        $session = $this->session('first');
+        self::assertSame(1, $session->begin($claim, 10, 0));
+        $before = $this->image();
+        try {
+            $session->publish($timeout);
+            self::fail('Accepted invalid publication timeout');
+        } catch (InvalidArgumentException) {
+            self::assertSame($before, $this->image());
+        }
+        self::assertNull($session->candidate());
+        self::assertSame('pending', $session->publicationState());
+        $session->abort();
+        $this->assertTerminal($session);
+        $aborted = $this->reader()->observeCatalog(0)->inventory;
+        self::assertEquals(new LedgerHeader($this->generation, 4, 1, 0), $aborted->header);
+        self::assertSame([], $aborted->reservations);
+        self::assertSame(['.', '..'], scandir($this->root . '/' . self::PROJECT));
+
+        $next = $this->session('second');
+        self::assertSame(2, $next->begin($claim, 10, 0));
+        $record = $next->publish(0);
+        $published = $this->reader()->observeCatalog(0)->inventory;
+        self::assertEquals(new LedgerHeader($this->generation, 8, 2, 1), $published->header);
+        self::assertEquals([$record], $published->records);
+        self::assertSame('second', file_get_contents($this->root . '/' . self::PROJECT . '/' . $record->payload->snapshot));
+    }
+
+    #[Test]
+    public function itRefusesAProtectedProjectBeforeCreatingItsDirectory(): void
+    {
+        $limits = self::limits(directories: 1);
+        $proposal = new Proposal(self::PROJECT, new Record(new HistoryEntry(1, $this->stamp->scope, HistoryCategory::Explicit, 42), 4));
+        self::assertSame(Refusal::ProtectedDirectories, (new Admission())->admit([], $proposal, $limits)->refusal);
+        $this->assertLimitBeforeReservation($this->session('data', $limits), new PublicationClaim(self::PROJECT, 'explicit', null), 10);
+    }
+
+    #[Test]
+    public function itPreservesBothEmptyProjectsWhenLowerLimitsRequireRemoval(): void
     {
         $peer = str_repeat('f', 64);
-        $first = RegistrationSession::pending($this->parent, $this->working);
-        $first->begin(new PublicationClaim($peer, 'automatic', null), 1, 0);
-        $first->abort();
-        $directory = $this->root . '/' . $peer;
-        $original = fileinode($directory);
+        foreach ([$peer, self::PROJECT] as $project) {
+            $first = $this->session('x');
+            $first->begin(new PublicationClaim($project, 'automatic', null), 1, 0);
+            $first->abort();
+        }
+        $limits = self::limits(directories: 1);
+        $proposal = new Proposal(self::PROJECT, new Record(new HistoryEntry(1, $this->stamp->scope, HistoryCategory::Automatic, 42), 4));
+        $decision = (new Admission())->admit([new ProjectUsage(self::PROJECT), new ProjectUsage($peer)], $proposal, $limits);
+        self::assertNull($decision->refusal);
+        self::assertSame([$peer], $decision->directories);
+        self::assertSame([], $decision->removals);
+        $claim = new PublicationClaim(self::PROJECT, 'automatic', null);
+        $this->assertLimitBeforeReservation($this->session('data', $limits), $claim, 10);
+        $next = $this->session('data');
+        self::assertSame(3, $next->begin($claim, 10, 0));
+        self::assertSame(1, $next->publish(0)->order);
+        $inventory = $this->reader()->observeCatalog(0)->inventory;
+        self::assertEquals(new LedgerHeader($this->generation, 12, 3, 1), $inventory->header);
+        self::assertSame(['.', '..'], scandir($this->root . '/' . $peer));
+    }
 
-        $admission = self::admission(directories: 1);
-        $session = RegistrationSession::forPublication($this->parent, $this->working, $admission);
-        $claim = new PublicationClaim(self::PROJECT, $category, null);
-        self::assertSame(2, $session->begin($claim, 10, 0));
-        $before = file_get_contents($this->root . '/ledger');
+    #[Test]
+    public function itConsumesTheLastTransactionWhenEveryPriorTransactionHasAnOrder(): void
+    {
+        $last = LedgerFields::MAX_TRANSACTION;
+        $history = new LedgerInventory(new LedgerHeader($this->generation, 5 * ($last - 1), $last - 1, $last - 1), [], [], []);
+        file_put_contents($this->root . '/ledger', implode('', iterator_to_array(LedgerCodec::encode($history), false)));
+        $claim = new PublicationClaim(self::PROJECT, 'automatic', null);
+        $session = $this->session('x');
+        self::assertSame($last, $session->begin($claim, 1, 0));
+        $record = $session->publish(0);
+        self::assertSame($last, $record->order);
+        $inventory = $this->reader()->observeCatalog(0)->inventory;
+        self::assertEquals(new LedgerHeader($this->generation, 5 * $last, $last, $last), $inventory->header);
+        self::assertEquals([$record], $inventory->records);
+        self::assertSame([], $inventory->reservations);
+        self::assertNull($inventory->work);
+        $this->assertLimitBeforeReservation($this->session('y'), $claim, 1);
+    }
+
+    private function assertLimitBeforeReservation(RegistrationSession $session, PublicationClaim $claim, int $maximum): void
+    {
+        $before = $this->image();
+        $inventory = $this->reader()->observeCatalog(0)->inventory;
         try {
-            $session->publish('data', $this->stamp, 0);
-            self::fail('Published despite directory pressure');
+            $session->begin($claim, $maximum, 0);
+            self::fail('Reserved despite a predictable refusal');
         } catch (RootFailure $failure) {
             self::assertSame(RootRefusal::Limit, $failure->reason);
         }
+        self::assertSame($before, $this->image());
+        self::assertNull($session->candidate());
         self::assertSame('pending', $session->publicationState());
         $this->assertTerminal($session);
-        self::assertSame($before, file_get_contents($this->root . '/ledger'));
-        self::assertSame($original, fileinode($directory));
-        self::assertSame(['.', '..'], scandir($directory));
-        $bound = $this->assertBoundStage('data', 10);
-        $payload = new PayloadIdentity(4, hash('sha256', 'data'), str_repeat('a', 64));
-        $candidate = new Publication($claim, $this->stamp, $payload, 1, $bound->reservations[0]->inode, 42);
-        $decision = $admission->prepare($bound, 2, $candidate);
-        if ($category === 'automatic') {
-            self::assertInstanceOf(LedgerInventory::class, $decision);
-            self::assertSame([$peer], $decision->work?->directories);
-            self::assertSame([], $decision->work->files);
-        } else {
-            self::assertSame(Refusal::ProtectedDirectories, $decision);
+        self::assertEquals($inventory, $this->reader()->observeCatalog(0)->inventory);
+        self::assertSame($before, $this->image());
+    }
+
+    /** @return array<string, array{int, string|null}> */
+    private function image(): array
+    {
+        clearstatcache(true);
+        $entries = new RecursiveDirectoryIterator($this->root, FilesystemIterator::SKIP_DOTS);
+        $image = [];
+        foreach (new RecursiveIteratorIterator($entries, RecursiveIteratorIterator::SELF_FIRST) as $path => $entry) {
+            $bytes = $entry->isDir() ? null : file_get_contents($path);
+            self::assertNotFalse($bytes);
+            $image[$path] = [$entry->getInode(), $bytes];
         }
+        ksort($image);
+
+        return $image;
     }
 
     #[Test]
@@ -215,23 +290,24 @@ final class RegistrationPublicationTest extends TestCase
         self::assertNull($session->candidate());
         self::assertSame('pending', $session->publicationState());
         $session->release();
-        $this->assertBoundStage('', 10);
-    }
-
-    private function assertBoundStage(string $bytes, int $maximum): LedgerInventory
-    {
         $inventory = $this->reader()->observeCatalog(0)->inventory;
         self::assertSame([], $inventory->records);
         self::assertNull($inventory->work);
         self::assertCount(1, $inventory->reservations);
         $row = $inventory->reservations[0];
         self::assertSame('bound', $row->phase);
-        self::assertSame($maximum, $row->maximum);
+        self::assertSame(10, $row->maximum);
         $directory = $this->root . '/' . self::PROJECT;
         self::assertSame(['.', '..', $row->leaf], scandir($directory));
-        self::assertSame($bytes, file_get_contents($directory . '/' . $row->leaf));
-
-        return $inventory;
+        self::assertSame('', file_get_contents($directory . '/' . $row->leaf));
+        $before = $this->image();
+        try {
+            $this->session('x')->begin($row->claim, 1, 0);
+            self::fail('Registered over an abandoned reservation');
+        } catch (RootFailure $failure) {
+            self::assertSame(RootRefusal::Incomplete, $failure->reason);
+        }
+        self::assertSame($before, $this->image());
     }
 
     private function assertTerminal(RegistrationSession $session): void
@@ -246,11 +322,10 @@ final class RegistrationPublicationTest extends TestCase
             self::assertFalse($session->cleanupFailed());
         }
         try {
-            RegistrationSession::forPublication($this->parent, $this->working, self::admission())
-                ->begin(new PublicationClaim(self::PROJECT, 'automatic', null), 1, 0);
-            self::fail('Registered over a committed or outstanding publication');
-        } catch (RootFailure $failure) {
-            self::assertSame(RootRefusal::Incomplete, $failure->reason);
+            $session->begin(new PublicationClaim(self::PROJECT, 'automatic', null), 1, 0);
+            self::fail('Reused a terminal session');
+        } catch (LogicException $failure) {
+            self::assertNotInstanceOf(InvalidArgumentException::class, $failure);
         }
         $session->release();
         self::assertSame($state, $session->publicationState());
@@ -260,7 +335,7 @@ final class RegistrationPublicationTest extends TestCase
     private function assertPublishClosed(RegistrationSession $session): void
     {
         try {
-            $session->publish('x', $this->stamp, 0);
+            $session->publish(0);
             self::fail('Published without authority');
         } catch (LogicException $failure) {
             self::assertNotInstanceOf(InvalidArgumentException::class, $failure);
@@ -298,7 +373,7 @@ final class RegistrationPublicationTest extends TestCase
         $root = $path . '/qmx-history-v1';
         self::assertSame(\PHP_MAXPATHLEN, \strlen($root . '/' . self::PROJECT) + 65);
         $before = file_get_contents($root . '/ledger');
-        $session = $publication ? RegistrationSession::forPublication($parent, $this->working, self::admission())
+        $session = $publication ? $this->session('x', parent: $parent)
             : RegistrationSession::pending($parent, $this->working);
         try {
             $session->begin(new PublicationClaim(self::PROJECT, 'automatic', null), 1, 0);

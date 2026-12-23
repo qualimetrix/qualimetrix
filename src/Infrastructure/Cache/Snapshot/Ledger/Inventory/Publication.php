@@ -38,13 +38,38 @@ final readonly class Publication
         int $epoch,
     ): self {
         $order = $header->orders + 1;
+        $token = self::locator($header->generation, $claim, $stamp, $order, $epoch, $length, $digest);
+
+        return new self($claim, $stamp, new PayloadIdentity($length, $digest, $token), $order, $inode, $epoch);
+    }
+
+    public function matchesLocator(string $generation): bool
+    {
+        return $this->payload->snapshot === self::locator(
+            $generation,
+            $this->claim,
+            $this->observation,
+            $this->order,
+            $this->epoch,
+            $this->payload->length,
+            $this->payload->digest,
+        );
+    }
+
+    private static function locator(
+        string $generation,
+        PublicationClaim $claim,
+        ObservationStamp $stamp,
+        int $order,
+        int $epoch,
+        int $length,
+        string $digest,
+    ): string {
         // All text fields exclude LF and only an absent pin can be empty.
-        $token = hash('sha256', implode("\n", [
-            'qmx-publication-v1', $header->generation, $claim->project, $claim->category, $claim->pin ?? '',
+        return hash('sha256', implode("\n", [
+            'qmx-publication-v1', $generation, $claim->project, $claim->category, $claim->pin ?? '',
             $order, $epoch, $stamp->scope, $stamp->compatibility, $stamp->roster, $stamp->configuration,
             $stamp->start, $stamp->end, $stamp->schema, $length, $digest,
         ]));
-
-        return new self($claim, $stamp, new PayloadIdentity($length, $digest, $token), $order, $inode, $epoch);
     }
 }

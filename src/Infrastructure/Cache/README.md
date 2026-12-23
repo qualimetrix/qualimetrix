@@ -196,8 +196,9 @@ See [ADR 0167](../../../docs/adr/0167-snapshot-root-handoff.md).
 `RegistrationSession` is internal to Cache and currently exercised only
 on disposable roots. `begin()` retains both locks until explicit `abort()`,
 `release()` or the transfer phase of `publish()`. Supply a `PublicationClaim`, a maximum byte charge and a
-lock timeout. Only bound empty projects and historical counters may
-already exist. `RegistrationSession` acquires its own pair and alone
+lock timeout. `pending()` accepts only bound empty projects and historical
+counters. `forPublication()` also accepts committed history. Both refuse
+outstanding registrations and maintenance. `RegistrationSession` acquires its own pair and alone
 creates the directory, holds the empty file and publishes each binding
 via the first of eight reserved metadata slots. `ReservedProject` checks
 paths, permissions and physical facts. `RegistrationJournal` derives
@@ -215,24 +216,29 @@ stage and lock release; transient reads preserve their first failure.
 An interrupted transaction can leave a root unusable. Preserve it.
 See [ADR 0177](../../../docs/adr/0177-physical-registration.md).
 
-## First physical publication
+## Sequential physical publication
 
-Only `RegistrationSession::forPublication()` accepts a trusted, side-effect-free
-`PublicationAdmission` before registration. `pending()` cannot publish.
-Both paths require space for the full 64-byte final name before reservation.
-After binding, `publish()` takes a nonempty string up to the smallest of
-1 MiB, the reservation and the policy record limit, an observation stamp
-and a catalog lock timeout. It consumes the registration even on failure.
+`RegistrationSession::forPublication()` binds a trusted, deterministic,
+side-effect-free `PublicationAdmission`, the bytes and the observation stamp.
+`pending()` cannot publish. Both paths require space for the full 64-byte
+final name before reservation. `begin()` checks prior locators and exact
+project-local pins, then charges the actual nonempty input up to the
+smallest of 1 MiB, the reservation and the policy record limit. A quota
+refusal or any proposed removal raises `Limit` before changing the root.
+A duplicate pin raises `PinConflict`. `publish()` takes only a catalog
+lock timeout. An invalid timeout leaves explicit `abort()` available.
 
 The session retains shared `writers` during transfer and readback. It
 reacquires the original `catalog`, verifies the unchanged ledger and
-refuses decisions requiring removals. The session records the candidate
+all prior file metadata and repeats admission. Disagreement raises
+`Unsafe` and preserves the bound stage. The session records the candidate
 before exclusive linking, verifies both links and the bytes, then removes
 the stage and confirms the record. Only normal return proves completion.
 `candidate()` and `publicationState()` preserve diagnostic information:
 even `pending` can coexist with a committed name. Never retry or infer
 cleanup rights. This path has no CLI, recovery or concurrent publisher.
-See [ADR 0180](../../../docs/adr/0180-first-publication.md).
+See [ADR 0180](../../../docs/adr/0180-first-publication.md) and
+[ADR 0181](../../../docs/adr/0181-history-admission.md).
 
 ## Physical catalog observation
 
@@ -277,7 +283,7 @@ lines; a partial iteration cannot be published.
 
 `Root/LedgerInput` borrows the open control descriptor and checks the
 physical extent and EOF. `ControlFile` retains identity checks and close
-ownership. Only revision zero can pass initialization or writer admission.
+ownership. Only revision zero can pass initialization or `PublicationLease` admission.
 The internal v2 codec
 uses `InventoryRows` for project, publication and registration rows,
 including the candidate of an attempted publication. It describes
@@ -310,6 +316,10 @@ publisher's transaction and a sealed candidate. `PublicationCharges`
 maps committed bytes, publication order, scope and category to the
 Snapshot policy. Count each other reservation at its maximum. Keep
 empty projects in the input. The publisher's charge is its actual size.
+`preflight()` projects a quiet catalog and the proposed registration
+before reserving. The policy adds a missing publisher. Directory
+selection assumes reclaimable projects; an eventual removal executor
+must exclude known residue and verify physical emptiness independently.
 
 The result is a policy refusal or a proposed before-link inventory.
 `Incomplete` blocks unresolved work. `Limit` blocks a full ledger or

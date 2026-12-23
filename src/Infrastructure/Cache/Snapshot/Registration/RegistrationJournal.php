@@ -32,21 +32,24 @@ final class RegistrationJournal
         public private(set) ControlFile $ledger,
         public private(set) LedgerInventory $current,
         private LedgerInventory $next,
+        private readonly ?ObservationStamp $stamp,
     ) {
         $this->project = new ReservedProject($catalog->files->directory, $next);
     }
 
     /** A valid starting image can still lack room for the proposed registration. */
-    public static function open(LockedCatalog $catalog, PublicationClaim $claim, int $maximum): ?self
+    public static function open(LockedCatalog $catalog, PublicationClaim $claim, int $maximum, ?ObservationStamp $stamp): ?self
     {
         $ledger = ControlFile::inspect($catalog->files->directory, 'ledger');
-        $current = $catalog->initialRegistration($ledger);
+        $current = $stamp === null
+            ? $catalog->initialRegistration($ledger)
+            : $catalog->initialPublication($ledger, $claim->pinKey());
         if ($maximum < 1 || $maximum > PayloadIdentity::MAX_BYTES) {
             throw new InvalidArgumentException('Invalid maximum snapshot size.');
         }
         $next = ReservationProgress::tryReserve($current, $claim, $maximum);
 
-        return $next === null ? null : new self($catalog, $ledger, $current, $next);
+        return $next === null ? null : new self($catalog, $ledger, $current, $next, $stamp);
     }
 
     public function bindDirectory(int $inode): void
@@ -82,7 +85,7 @@ final class RegistrationJournal
         );
     }
 
-    public function candidate(ObservationStamp $stamp): Publication
+    public function candidate(): Publication
     {
         $this->verifyCurrent();
         $stage = $this->binding ?? throw new LogicException('No sealed stage.');
@@ -92,7 +95,7 @@ final class RegistrationJournal
             $this->current->header,
             $row->claim,
             $row->inode ?? throw new LogicException('Unbound stage.'),
-            $stamp,
+            $this->stamp ?? throw new LogicException('No publication stamp.'),
             $stage->length,
             $stage->digest,
             time(),

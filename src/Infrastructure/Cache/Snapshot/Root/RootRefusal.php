@@ -18,5 +18,6 @@ enum RootRefusal: string
     case Invalid = 'Snapshot controls are inconsistent or damaged.';
     case Unavailable = 'Cannot access snapshot storage. Use a local cache directory with working file locks.';
     case Limit = 'Snapshot storage inspection exceeded its limits.';
+    case PinConflict = 'The snapshot pin is already in use in this project.';
     case Cancelled = 'Snapshot operation cancelled.';
 }

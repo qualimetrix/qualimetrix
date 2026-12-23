@@ -1,7 +1,7 @@
 # 0174. Read the bounded ledger under the catalog lock
 
 **Date:** 2026-12-23
-**Status:** Accepted
+**Status:** Accepted; marker superseded by [ADR 0177](0177-physical-registration.md)
 
 ## Context
 

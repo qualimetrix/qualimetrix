@@ -61,7 +61,7 @@ final class PublicationLease
         $this->requirePhase(PublicationPhase::Pair);
         $this->transition(function (): void {
             $this->interval->verifyPair();
-            if ($this->lifetime->cancelled()) {
+            if ($this->lifetime->cancelled) {
                 return;
             }
             $this->access->releaseCatalog();

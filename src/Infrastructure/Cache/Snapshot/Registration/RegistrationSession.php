@@ -27,7 +27,6 @@ use Throwable;
 /** @internal One registration under a continuous writer barrier. Only sealed transfer leaves the catalog. */
 final class RegistrationSession
 {
-    private const int MAX_PROBE_BYTES = 1_048_576;
     private readonly RootLifetime $lifetime;
     private readonly ControlAccess $access;
     private ?RegistrationJournal $journal = null;
@@ -40,6 +39,8 @@ final class RegistrationSession
         private readonly AbsolutePath $parent,
         private readonly AbsolutePath $working,
         private readonly ?PublicationAdmission $admission,
+        private string $bytes,
+        private readonly ?ObservationStamp $stamp,
     ) {
         $this->lifetime = new RootLifetime();
         $this->access = new ControlAccess($this->lifetime);
@@ -49,13 +50,18 @@ final class RegistrationSession
 
     public static function pending(AbsolutePath $parent, AbsolutePath $working): self
     {
-        return new self($parent, $working, null);
+        return new self($parent, $working, null, '', null);
     }
 
     /** Trusted fixture composition only; the policy must not call user code. */
-    public static function forPublication(AbsolutePath $parent, AbsolutePath $working, PublicationAdmission $admission): self
-    {
-        return new self($parent, $working, $admission);
+    public static function forPublication(
+        AbsolutePath $parent,
+        AbsolutePath $working,
+        PublicationAdmission $admission,
+        string $bytes,
+        ObservationStamp $stamp,
+    ): self {
+        return new self($parent, $working, $admission, $bytes, $stamp);
     }
 
     public function candidate(): ?Publication
@@ -79,8 +85,12 @@ final class RegistrationSession
             $this->root = RootDirectory::inspect($this->parent, $this->working);
             $files = ControlSet::lockCatalog($this->root, $this->access, $deadline);
             $catalog = new LockedCatalog($files, $this->access);
-            $this->journal = RegistrationJournal::open($catalog, $claim, $maximum) ?? throw new RootFailure(RootRefusal::Limit);
-            $journal = $this->journal;
+            $journal = RegistrationJournal::open($catalog, $claim, $maximum, $this->stamp) ?? throw new RootFailure(RootRefusal::Limit);
+            if ($this->stamp !== null) {
+                $admission = $this->admission ?? throw new LogicException('Missing publication policy.');
+                $admission->preflight($journal->current, $journal->project->row, $this->stamp->scope, \strlen($this->bytes));
+            }
+            $this->journal = $journal;
             $project = $journal->project;
             $this->replace($journal);
             $inode = $project->inode;
@@ -135,22 +145,19 @@ final class RegistrationSession
         }
     }
 
-    public function publish(string $bytes, ObservationStamp $stamp, float $timeoutSeconds): Publication
+    public function publish(float $timeoutSeconds): Publication
     {
         $admission = $this->admission ?? throw new LogicException('Publication requires prior policy composition.');
         $journal = $this->journal ?? throw new LogicException('No bound registration.');
+        RootLifetime::validateTimeout($timeoutSeconds);
         $this->lifetime->begin();
         try {
             $pid = getmypid();
-            $this->lifetime->deadline($timeoutSeconds);
-            $length = \strlen($bytes);
-            if ($length === 0 || $length > min(self::MAX_PROBE_BYTES, $admission->maximumBytes(), $journal->project->row->maximum)) {
-                throw new RootFailure(RootRefusal::Limit);
-            }
-            $this->transfer($journal, $bytes, $timeoutSeconds);
-            $candidate = $journal->candidate($stamp);
+            $this->lifetime->guard();
+            $this->transfer($journal, $this->bytes, $timeoutSeconds);
+            $candidate = $journal->candidate();
             $next = $admission->withoutRemovals($journal->current, $journal->project->row->transaction, $candidate)
-                ?? throw new RootFailure(RootRefusal::Limit);
+                ?? throw new RootFailure(RootRefusal::Unsafe);
             $journal->prepareIntent($next, $candidate);
             $this->candidate = $candidate;
             $this->link($journal, $candidate);
@@ -266,6 +273,7 @@ final class RegistrationSession
     private function finish(): void
     {
         $this->lifetime->close();
+        $this->bytes = '';
         if ($this->payload !== null) {
             $this->abandon($this->payload);
             $this->payload = null;

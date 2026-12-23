@@ -31,4 +31,9 @@ final readonly class PublicationClaim
         $this->category = $category;
         $this->pin = $pin;
     }
+
+    public function pinKey(): ?string
+    {
+        return $this->pin === null ? null : $this->project . ':' . $this->pin;
+    }
 }

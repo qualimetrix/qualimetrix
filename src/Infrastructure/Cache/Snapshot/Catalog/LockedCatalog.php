@@ -27,10 +27,33 @@ final readonly class LockedCatalog
     public function initialRegistration(ControlFile $ledger): LedgerInventory
     {
         $inventory = $ledger->readCatalog($this->generation);
+        if ($inventory->reservations !== [] || $inventory->records !== []) {
+            throw new RootFailure(RootRefusal::Incomplete);
+        }
+        $this->verifyRegistration($ledger, $inventory, $inventory);
+
+        return $inventory;
+    }
+
+    public function initialPublication(ControlFile $ledger, ?string $pinKey): LedgerInventory
+    {
+        $inventory = $ledger->readCatalog($this->generation);
         if ($inventory->reservations !== []) {
             throw new RootFailure(RootRefusal::Incomplete);
         }
         $this->verifyRegistration($ledger, $inventory, $inventory);
+        $conflict = false;
+        foreach ($inventory->records as $record) {
+            if (!$record->matchesLocator($this->generation)) {
+                throw new RootFailure(RootRefusal::Invalid);
+            }
+            if ($pinKey !== null && $pinKey === $record->claim->pinKey()) {
+                $conflict = true;
+            }
+        }
+        if ($conflict) {
+            throw new RootFailure(RootRefusal::PinConflict);
+        }
 
         return $inventory;
     }

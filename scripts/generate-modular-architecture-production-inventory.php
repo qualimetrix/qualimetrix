@@ -2546,6 +2546,7 @@ function documentationDisposition(string $path): array
         'docs/adr/0178-publication-admission.md' => 'Infrastructure.Cache',
         'docs/adr/0179-interrupted-link.md' => 'Infrastructure.Cache',
         'docs/adr/0180-first-publication.md' => 'Infrastructure.Cache',
+        'docs/adr/0181-history-admission.md' => 'Infrastructure.Cache',
         'src/Analysis/README.md' => 'Analysis.Run',
         'src/Analysis/Configuration/README.md' => 'Analysis.Configuration',
         'src/Analysis/ProjectManifest/README.md' => 'Analysis.ProjectManifest',

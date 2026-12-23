@@ -9,7 +9,7 @@ use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\InvalidLedger;
 /**
  * Scalar bounds shared by the wire reader and the inventory.
  *
- * @qmx-threshold coupling.class-rank 5.031162 -- Published and decoded rows must enforce identical integer, inode and hex constraints.
+ * @qmx-threshold coupling.class-rank 5.055880 -- Proposed, published and decoded rows must enforce identical integer, inode and hex constraints.
  */
 final class LedgerFields
 {

@@ -1,7 +1,7 @@
 # 0180. First publication
 
 **Date:** 2026-12-23
-**Status:** Accepted
+**Status:** Accepted; input and admission timing superseded by [ADR 0181](0181-history-admission.md)
 
 ## Context
 

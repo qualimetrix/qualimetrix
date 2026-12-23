@@ -9,6 +9,9 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\Capacity\Budget;
+use Qualimetrix\Analysis\Snapshot\Contract\Retention\Capacity\Limits;
+use Qualimetrix\Analysis\Snapshot\Retention\Admission\Admission;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\Descriptor\ObservationStamp;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\Descriptor\PayloadIdentity;
@@ -21,6 +24,7 @@ use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\LedgerCodec;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Maintenance\PublicationProgress;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Maintenance\PublicationWork;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Publication\LinkInspection;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Publication\PublicationAdmission;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Registration\RegistrationSession;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootFailure;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootRefusal;
@@ -35,7 +39,6 @@ require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
 final class PublicationInterruptionTest extends TestCase
 {
     private const string SLOT = '.qmx-000000000000';
-    private const string STAGE = '.qmx-000000000001';
     private const string BYTES = 'opaque payload';
 
     private AbsolutePath $parent;
@@ -68,29 +71,40 @@ final class PublicationInterruptionTest extends TestCase
         }
     }
 
-    /** @return iterable<string, array{string, bool}> */
+    /** @return iterable<string, array{string, bool, bool}> */
     public static function cuts(): iterable
     {
         foreach (['partial', 'sealed', 'intent scratch', 'intent', 'before link', 'linked', 'before unlink', 'removed', 'confirmation scratch', 'confirmed'] as $event) {
-            yield "SIGKILL: $event" => [$event, false];
-            yield "OOM: $event" => [$event, true];
+            yield "SIGKILL: $event" => [$event, false, false];
+            yield "OOM: $event" => [$event, true, false];
+            yield "SIGKILL with history: $event" => [$event, false, true];
+            yield "OOM with history: $event" => [$event, true, true];
         }
     }
 
     #[Test]
     #[DataProvider('cuts')]
-    public function itPreservesTheExactPublicationAndOnlyAllowsProvenObservations(string $event, bool $oom): void
+    public function itPreservesTheExactPublicationAndOnlyAllowsProvenObservations(string $event, bool $oom, bool $history): void
     {
         $claim = new PublicationClaim(str_repeat('a', 64), 'automatic', null);
+        $initial = $history ? $this->populate($claim->project) : new LedgerInventory(new LedgerHeader($this->generation, 0, 0, 0), [], [], []);
         $expected = $this->image();
-        $facts = $this->interrupt($event, $oom, $claim->project);
-        $initial = new LedgerInventory(new LedgerHeader($this->generation, 0, 0, 0), [], [], []);
+        self::assertSame(self::bytes($initial), $expected['ledger'][1]);
+        $priorRows = self::records($expected['ledger'][1]);
+        self::assertCount($history ? 2 : 0, $priorRows);
+        $transaction = $initial->header->transactions + 1;
+        $order = $initial->header->orders + 1;
+        $stage = $claim->project . \sprintf('/.qmx-%012x', $transaction);
+        $facts = $this->interrupt($event, $oom, $claim->project, $stage);
         $reserved = ReservationProgress::reserve($initial, $claim, 100);
-        $directory = ReservationProgress::bindDirectory($reserved, 1, $facts['directory']);
-        $bound = ReservationProgress::bindStage($directory, 1, $facts['stage']);
-        $expected[$claim->project] = [$facts['directory'], null, null];
+        if ($history) {
+            self::assertSame($expected[$claim->project][0], $facts['directory']);
+        } else {
+            $reserved = ReservationProgress::bindDirectory($reserved, $transaction, $facts['directory']);
+            $expected[$claim->project] = [$facts['directory'], null, null];
+        }
+        $bound = ReservationProgress::bindStage($reserved, $transaction, $facts['stage']);
         $expected['ledger'] = [$facts['bound'], self::bytes($bound), 1];
-        $stage = $claim->project . '/' . self::STAGE;
         $expected[$stage] = [$facts['stage'], $event === 'partial' ? self::BYTES[0] : self::BYTES, 1];
         $ordinary = $bound;
         $inspection = null;
@@ -99,8 +113,8 @@ final class PublicationInterruptionTest extends TestCase
         if (!\in_array($event, ['partial', 'sealed'], true)) {
             $stamp = new ObservationStamp(str_repeat('b', 64), str_repeat('c', 64), str_repeat('d', 64), str_repeat('e', 64), 1, 2, 1);
             $payload = new PayloadIdentity(\strlen(self::BYTES), hash('sha256', self::BYTES), $facts['snapshot']);
-            $candidate = new Publication($claim, $stamp, $payload, 1, $facts['stage'], $facts['epoch']);
-            $intent = PublicationProgress::prepare($bound, 1, $candidate, new PublicationWork('before', $claim->project, 1, [], []));
+            $candidate = new Publication($claim, $stamp, $payload, $order, $facts['stage'], $facts['epoch']);
+            $intent = PublicationProgress::prepare($bound, $transaction, $candidate, new PublicationWork('before', $claim->project, $order, [], []));
             $ordinary = null;
             if ($event === 'intent scratch') {
                 $expected[self::SLOT] = [$facts['intent'], self::bytes($intent), 1];
@@ -126,12 +140,65 @@ final class PublicationInterruptionTest extends TestCase
             }
         }
         ksort($expected);
-        self::assertSame($expected, $this->image());
+        $after = $this->image();
+        self::assertSame($expected, $after);
+        foreach (['ledger', self::SLOT] as $name) {
+            if (isset($after[$name])) {
+                self::assertSame($priorRows, \array_slice(self::records($after[$name][1]), 0, \count($priorRows)));
+            }
+        }
         $this->observe($ordinary);
         self::assertSame($expected, $this->image());
-        $this->inspect($inspection, $linkedStage);
+        $this->inspect($inspection, $linkedStage, $transaction);
         self::assertSame($expected, $this->image());
-        $next = RegistrationSession::pending($this->parent, $this->working);
+        $this->reject(RegistrationSession::pending($this->parent, $this->working), $claim);
+        self::assertSame($expected, $this->image());
+        if ($event !== 'confirmed') {
+            $this->reject($this->publisher(self::BYTES), $claim);
+            self::assertSame($expected, $this->image());
+        }
+    }
+
+    private function publisher(string $bytes): RegistrationSession
+    {
+        $budget = new Budget(8, 1024, 4, 512);
+        $admission = new PublicationAdmission(new Admission(), new Limits($budget, $budget, 4, 2, 100));
+        $stamp = new ObservationStamp(str_repeat('b', 64), str_repeat('c', 64), str_repeat('d', 64), str_repeat('e', 64), 1, 2, 1);
+
+        return RegistrationSession::forPublication($this->parent, $this->working, $admission, $bytes, $stamp);
+    }
+
+    private function populate(string $project): LedgerInventory
+    {
+        $records = [];
+        $claims = [new PublicationClaim($project, 'explicit', null), new PublicationClaim(str_repeat('f', 64), 'pin', 'stable')];
+        foreach ($claims as $index => $claim) {
+            $bytes = "prior payload $index";
+            $session = $this->publisher($bytes);
+            self::assertSame($index + 1, $session->begin($claim, 100, 0));
+            $record = $session->publish(0);
+            self::assertEquals($claim, $record->claim);
+            self::assertSame($index + 1, $record->order);
+            self::assertSame([$record->inode, $bytes, 1], $this->image()[$claim->project . '/' . $record->payload->snapshot]);
+            $records[] = $record;
+        }
+        $initial = SnapshotRoot::pending($this->parent, $this->working)->observeCatalog(0)->inventory;
+        self::assertEquals(new LedgerHeader($this->generation, 10, 2, 2), $initial->header);
+        self::assertEquals($records, $initial->records);
+
+        return $initial;
+    }
+
+    /** @return list<string> */
+    private static function records(?string $bytes): array
+    {
+        self::assertIsString($bytes);
+
+        return array_values(array_filter(explode("\n", $bytes), static fn(string $line): bool => str_starts_with($line, '["C",')));
+    }
+
+    private function reject(RegistrationSession $next, PublicationClaim $claim): void
+    {
         try {
             $next->begin($claim, 100, 0);
             self::fail('A fresh registration bypassed interrupted publication.');
@@ -140,7 +207,6 @@ final class PublicationInterruptionTest extends TestCase
         } finally {
             $next->release();
         }
-        self::assertSame($expected, $this->image());
     }
 
     private function observe(?LedgerInventory $expected): void
@@ -154,10 +220,10 @@ final class PublicationInterruptionTest extends TestCase
         }
     }
 
-    private function inspect(?LedgerInventory $expected, bool $linkedStage): void
+    private function inspect(?LedgerInventory $expected, bool $linkedStage, int $transaction): void
     {
         try {
-            $result = LinkInspection::pending($this->parent, $this->working)->inspect($this->generation, 1, \strlen(self::BYTES), 0);
+            $result = LinkInspection::pending($this->parent, $this->working)->inspect($this->generation, $transaction, \strlen(self::BYTES), 0);
             self::assertEquals($expected, $result->inventory);
             self::assertSame($linkedStage, $result->linkedStage);
         } catch (RootFailure $failure) {
@@ -203,7 +269,7 @@ final class PublicationInterruptionTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private function interrupt(string $event, bool $oom, string $project): array
+    private function interrupt(string $event, bool $oom, string $project, string $relativeStage): array
     {
         $script = <<<'PHP'
 namespace Qualimetrix\Core\FileTarget {
@@ -301,11 +367,11 @@ namespace {
         posix_kill(posix_getpid(), SIGKILL);
         exit(34);
     }
-    [, $autoload, $parent, $project, $event, $oom, $bytes] = $argv;
+    [, $autoload, $parent, $project, $event, $oom, $bytes, $relativeStage] = $argv;
     require $autoload;
     $root = "$parent/qmx-history-v1";
     $slot = "$root/.qmx-000000000000";
-    $stage = "$root/$project/.qmx-000000000001";
+    $stage = "$root/$relativeStage";
     $facts = [];
     pcntl_alarm(10);
     if (!$oom) {
@@ -318,22 +384,22 @@ namespace {
         }
         pcntl_alarm(5);
     }
-    $budget = new Budget(2, 100, 0, 0);
-    $admission = new PublicationAdmission(new Admission(), new Limits($budget, $budget, 1, 0, 100));
-    $session = RegistrationSession::forPublication(AbsolutePath::fromString($parent), AbsolutePath::fromString(getcwd()), $admission);
+    $budget = new Budget(8, 1024, 4, 512);
+    $admission = new PublicationAdmission(new Admission(), new Limits($budget, $budget, 4, 2, 100));
+    $stamp = new ObservationStamp(str_repeat('b', 64), str_repeat('c', 64), str_repeat('d', 64), str_repeat('e', 64), 1, 2, 1);
+    $session = RegistrationSession::forPublication(AbsolutePath::fromString($parent), AbsolutePath::fromString(getcwd()), $admission, $bytes, $stamp);
     $session->begin(new PublicationClaim($project, 'automatic', null), 100, 0);
     clearstatcache(true);
     $facts['directory'] = fileinode("$root/$project");
     $facts['bound'] = fileinode("$root/ledger");
     $phase = 'intent';
-    $stamp = new ObservationStamp(str_repeat('b', 64), str_repeat('c', 64), str_repeat('d', 64), str_repeat('e', 64), 1, 2, 1);
-    $session->publish($bytes, $stamp, 0);
+    $session->publish(0);
     exit(37);
 }
 PHP;
         $run = ChildProcess::run([
             \PHP_BINARY, '-d', 'memory_limit=64M', '-d', 'display_errors=stderr', '-r', $script,
-            \dirname(__DIR__, 5) . '/vendor/autoload.php', $this->parent->value(), $project, $event, (string) (int) $oom, self::BYTES,
+            \dirname(__DIR__, 5) . '/vendor/autoload.php', $this->parent->value(), $project, $event, (string) (int) $oom, self::BYTES, $relativeStage,
         ]);
         if ($oom) {
             self::assertNotSame(0, $run['exitCode']);
