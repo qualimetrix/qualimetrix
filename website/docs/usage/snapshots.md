@@ -90,6 +90,7 @@ groups exist only for the query. These commands produce no rule findings.
 
 ```bash
 vendor/bin/qmx snapshot:views:assignment --view=default --limit=10
+vendor/bin/qmx snapshot:views:assignment --path=src/Orders
 vendor/bin/qmx snapshot:views:explain 'App\Orders\Refund' --view=default --snapshot="$id"
 vendor/bin/qmx snapshot:create --pin=after
 vendor/bin/qmx snapshot:diff "$id" "$after" --format=json
@@ -115,6 +116,12 @@ nested lists. `--limit` defaults to 50. Unknown classes, views or groups
 exit 3 with a short list of nearby names. A parse failure can leave a valid
 snapshot with `complete: false` and `failures`. Queries warn; a missing link
 in that result proves little. Export refuses incomplete evidence with exit 4.
+
+View groups with `name: null` contain reached classes without a layer.
+View cycles use only established ownership. `uncertain: true` means some
+assignments could not be established, so other cycles may be missing.
+Path previews allow up to 50,000 paths and displayed steps combined.
+Reduce `--limit` or `--max-paths` if the request exceeds this budget.
 
 For live exports, repeat `--path` to select analysis roots. A fixed ID rejects
 `--path`. Live exports validate the full analysis configuration, including rules.

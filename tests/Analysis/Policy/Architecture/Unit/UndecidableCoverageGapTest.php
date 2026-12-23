@@ -129,9 +129,8 @@ final class UndecidableCoverageGapTest extends TestCase
     public function itGivesOnlyTheOutsideAdviceWhenEveryUndecidedSymbolIsOutsideThePaths(): void
     {
         // The child matches through its direct parent; only that parent, never
-        // analysed, is undecided. `snapshot:views:assignment` refuses a class the
-        // run did not analyse, so pointing there would be advice nobody can
-        // follow.
+        // analysed, is undecided. Inspecting its assignment cannot supply
+        // the missing declaration.
         $finding = $this->coverageFindingFor(
             [new LayerDefinition('web', new MembershipSpec(extends: ['Vendor\\Lib\\Middle']))],
             'Vendor\\Lib\\Middle',
@@ -236,9 +235,8 @@ final class UndecidableCoverageGapTest extends TestCase
     public function itAdvisesANamespaceLayerForADoubtedSymbolOutsideThePaths(): void
     {
         // A vendor end is in doubt because an earlier `extends` layer cannot
-        // be answered about it. `snapshot:views:assignment` refuses a class the
-        // run did not analyse, so pointing there would be advice nobody can
-        // follow; a patterns layer declared first is what settles it.
+        // be answered about it. A patterns layer declared first settles it
+        // without requiring a declaration.
         $findings = $this->findingsFor(
             [
                 new LayerDefinition('controllers', new MembershipSpec(extends: ['Vendor\\Lib\\Middle'])),

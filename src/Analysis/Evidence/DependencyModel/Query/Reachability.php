@@ -8,7 +8,7 @@ namespace Qualimetrix\Analysis\Evidence\DependencyModel\Query;
  * @phpstan-import-type Site from OccurrenceSite
  *
  * @phpstan-type Member array{class: string, depth: int, sites: list<Site>, omitted: int}
- * @phpstan-type Group array{name: string, members: list<Member>, omitted: int}
+ * @phpstan-type Group array{name: ?string, members: list<Member>, omitted: int}
  */
 final readonly class Reachability
 {
@@ -23,8 +23,12 @@ final readonly class Reachability
     {
         $buckets = [];
         foreach (array_keys($this->walk->last) as $class) {
-            foreach ($groups === null ? [$class] : $groups($class) as $name) {
-                $buckets[$name][$class] = $class;
+            $labels = $groups === null ? [$class] : $groups($class);
+            if ($labels === []) {
+                $buckets['U'][$class] = $class;
+            }
+            foreach ($labels as $name) {
+                $buckets['G' . $name][$class] = $class;
             }
         }
         ksort($buckets, \SORT_STRING);
@@ -36,7 +40,7 @@ final readonly class Reachability
             foreach (\array_slice($classes, 0, $limit) as $class) {
                 $rows[] = $members[$class] ??= $this->member($class, $limit);
             }
-            $items[] = ['name' => (string) $name, 'members' => $rows, 'omitted' => \count($classes) - \count($rows)];
+            $items[] = ['name' => $name === 'U' ? null : substr($name, 1), 'members' => $rows, 'omitted' => \count($classes) - \count($rows)];
         }
 
         return ['items' => $items, 'omitted' => \count($buckets) - \count($items)];

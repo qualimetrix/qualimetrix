@@ -1255,8 +1255,11 @@ all configured views for the selected rules.
 
 Use `--format=dot` for Graphviz. Direction, clusters and namespace selectors
 apply only to DOT. `--direction` has no short alias; global `-d` changes the
-working directory. Use `snapshot:create src/` followed by `snapshot:export ID`
-for an explicit source scope. These examples use the configured scope:
+working directory. Use `snapshot:export --path=src` for an explicit source
+scope. To migrate `--exclude`, `--include-generated`, `--include-autoload-dev`
+or `--memory-limit`, pass them to `snapshot:create src/`, then run
+`snapshot:export ID --format=dot`. The memory limit on creation applies only
+to that process. These examples use the configured scope:
 
 ```bash
 # Export as DOT

@@ -73,7 +73,7 @@ final readonly class QueryAnswer
     private static function lines(array $data, string $indent): iterable
     {
         foreach ($data as $name => $value) {
-            if ($name === 'omitted' && $value === 0) {
+            if ($name === 'omitted' && ($value === 0 || $value === ['added' => 0, 'removed' => 0])) {
                 continue;
             }
             $label = \is_int($name) ? '-' : $name . ':';

@@ -209,9 +209,8 @@ final class DeclaredLayerReachability
      * guess the reader has to know about. What decides them differs by kind,
      * so each kind present gets its own sentence and an absent kind gets
      * none: an analysed class is decided by completing its chain, which
-     * `snapshot:views:assignment` locates, while a symbol outside the paths
-     * cannot be inspected there at all — the command refuses a class the run
-     * did not analyse — and is decided only by a layer reading its name.
+     * `snapshot:views:assignment` locates. An observed external endpoint
+     * may have no declaration to inspect, so a name criterion can settle it.
      */
     private static function undecidableRecommendation(int $undecidable, int $outside): string
     {

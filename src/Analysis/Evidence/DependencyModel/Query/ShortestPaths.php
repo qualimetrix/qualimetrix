@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\DependencyModel\Query;
 
+use InvalidArgumentException;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
 
 /**
@@ -13,6 +14,9 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
  */
 final class ShortestPaths
 {
+    // Bound repeated path prefixes independently of the size of the stored graph.
+    private const int MAX_PREVIEW_ROWS = 50_000;
+
     /** @var array<string, array<string, Dependency>> */
     private array $choices = [];
 
@@ -34,6 +38,10 @@ final class ShortestPaths
         $total = $this->counts[$from] ?? 0;
         $items = [];
         $shown = min($total, $maxPaths, $limit);
+        $length = min($this->reverse->distance[$from] ?? 0, $limit);
+        if ($shown > intdiv(self::MAX_PREVIEW_ROWS, 1 + $length)) {
+            throw new InvalidArgumentException('Path preview exceeds 50000 paths and steps combined. Reduce --max-paths or --limit.');
+        }
         for ($rank = 0; $rank < $shown; ++$rank) {
             $steps = $this->steps($from, $rank, $limit);
             $items[] = [

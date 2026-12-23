@@ -95,7 +95,28 @@ final class SnapshotQueriesTest extends TestCase
         self::assertCount(1, $diff['declarations']['added']);
         self::assertSame([], $diff['dependencies']['added']);
         self::assertSame([], $this->json(0, 'diff', $after, $after)['nodes']['removed']);
+        foreach ([$before, $after] as $left) {
+            $full = $this->runCli('diff', $left, $after);
+            self::assertSame(0, $full['exitCode']);
+            self::assertStringNotContainsString('Truncated:', $full['stdout']);
+        }
+        file_put_contents($this->project . '/src/C.php', '<?php namespace App; class Extra {}');
+        $third = $this->json(0, 'create', '--workers=0')['id'];
+        $preview = $this->runCli('diff', $before, $third, '--limit=1');
+        self::assertSame(0, $preview['exitCode']);
+        self::assertStringContainsString('Truncated:', $preview['stdout']);
+        self::assertStringContainsString('added: 1', $preview['stdout']);
         $this->json(3, 'diff', $before, 'missing');
+    }
+
+    #[Test]
+    public function itAcceptsAnExplicitAssignmentScopeWithoutAClass(): void
+    {
+        file_put_contents($this->project . '/src/Other.php', '<?php namespace App; class Other {}');
+        $selected = $this->json(0, 'views:assignment', '--path=src/A.php', '--workers=0');
+        self::assertCount(4, $selected['assignments']['items']);
+        $this->json(3, 'views:assignment', '--path=src/A.php', '--snapshot=' . $selected['id']);
+        $this->json(3, 'views:assignment', 'App\Reader', 'src', '--path=src/A.php');
     }
 
     #[Test]

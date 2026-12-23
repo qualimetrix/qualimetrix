@@ -121,9 +121,17 @@ final class QuestionsTest extends TestCase
         $namespaces = $this->ask('cycles', ['level' => 'namespace:1']);
         self::assertSame(['Core', 'Web'], $namespaces['items'][0]['members']);
         $layers = $this->ask('cycles', ['level' => 'view:design']);
-        self::assertSame(['fallback', 'module-Query', 'web'], $layers['items'][0]['members']);
+        self::assertSame([], $layers['items']);
         self::assertTrue($layers['uncertain']);
         self::assertTrue($layers['provisional']);
+    }
+
+    #[Test]
+    public function itKeepsReachedClassesWithNoAssignedGroupAndTheirSites(): void
+    {
+        $answer = $this->ask('deps', ['class' => self::TOKEN, 'groupBy' => 'view:design']);
+        self::assertSame([null], array_column($answer['items'], 'name'));
+        self::assertNotEmpty($answer['items'][0]['members'][0]['sites']);
     }
 
     #[Test]

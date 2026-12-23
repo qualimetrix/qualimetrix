@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Breaking
 
 - Replace `graph:export src/` with `snapshot:export --path=src --format=dot` or `--format=json`. Live export now validates the full analysis configuration, including computed expressions and rule selectors. For offline use, run `snapshot:create src/` first and replace `--path=src` with its ID. Text is the default preview. To preserve repeated references, JSON now carries `scope`, `complete`, `failures`, `nodes[]` with status and `edges[]` with `shape` and `sites[]` instead of aggregated adjacency.
+- Move `graph:export` options `--exclude`, `--include-generated`, `--include-autoload-dev` and `--memory-limit` to `snapshot:create`, then export its ID. The creation memory limit applies only to the capture process.
 - Replace `debug:layer-assignment CLASS` with `snapshot:views:assignment CLASS`. Select by `fqn` and `view` in `assignments.items` and check `omitted`; use `snapshot:views:explain CLASS --view=NAME` for criteria. Both replacements use project history: provide a private writable cache supporting hard links outside the checkout (`--cache-dir`), even with `--no-cache`.
 
 - `FileProcessorInterface::process()` now resolves relative filenames against the configured project root in all execution modes. If you relied on the working directory in sequential processing, pass absolute paths.

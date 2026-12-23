@@ -173,7 +173,8 @@ final class ConfigurationInputCollisionTest extends TestCase
         $command = $container->get($commandClass);
         self::assertInstanceOf($commandClass, $command);
         $tester = new CommandTester($command);
-        $tester->execute(['paths' => ['Source.php'], ...$input], ['capture_stderr_separately' => true]);
+        $paths = $commandClass === SnapshotExportCommand::class ? '--path' : 'paths';
+        $tester->execute([$paths => ['Source.php'], ...$input], ['capture_stderr_separately' => true]);
 
         return $tester;
     }

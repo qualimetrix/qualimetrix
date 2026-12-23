@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit;
 
+use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -88,7 +89,7 @@ final class GraphQueriesTest extends TestCase
             'Z' => ['second', 'first'],
             default => ['first', 'first'],
         });
-        self::assertSame(1, $result['omitted']);
+        self::assertSame(2, $result['omitted']); // The second named group and the unassigned bucket.
         $group = $result['items'][0];
         self::assertSame('first', $group['name']);
         self::assertSame(1, $group['omitted']);
@@ -138,6 +139,9 @@ final class GraphQueriesTest extends TestCase
         self::assertTrue($large['lowerBound']);
         self::assertSame(\PHP_INT_MAX - 2, $large['omitted']);
         self::assertSame([137, 137], array_column($large['items'], 'omitted'));
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Reduce --max-paths or --limit');
+        $query->paths('A0', 'A70', 355, 355);
     }
 
     #[Test]
@@ -213,6 +217,18 @@ final class GraphQueriesTest extends TestCase
         $empty = ['items' => [], 'omitted' => 0, 'uncertain' => true, 'provisional' => false];
         self::assertSame($empty, $incomplete->cycles(10, $groups));
         self::assertSame($empty, $incomplete->edges('2', '10', 10, $groups));
+    }
+
+    #[Test]
+    public function itDoesNotTurnAlternativeOwnersOfOneEdgeIntoACycle(): void
+    {
+        $result = self::query([['A', 'B', 1], ['C', 'D', 2], ['D', 'C', 3]])->cycles(10, static fn(string $name): array => [
+            'groups' => $name < 'C' ? ['left', 'right'] : [$name],
+            'uncertain' => $name < 'C',
+            'provisional' => false,
+        ]);
+        self::assertSame([['C', 'D']], array_column($result['items'], 'members'));
+        self::assertTrue($result['uncertain']);
     }
 
     #[Test]

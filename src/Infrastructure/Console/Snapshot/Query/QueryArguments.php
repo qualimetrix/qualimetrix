@@ -43,7 +43,7 @@ final class QueryArguments
                 throw new InvalidArgumentException('Cannot combine --snapshot with --' . $option . '.');
             }
         }
-        if (CommandLineSpelling::arguments($input, 'paths') !== []) {
+        if (CommandLineSpelling::arguments($input, 'paths') !== [] || CommandLineSpelling::options($input, 'path') !== []) {
             throw new InvalidArgumentException('Cannot combine --snapshot with live paths.');
         }
     }

@@ -95,6 +95,7 @@ vendor/bin/qmx snapshot:graph:cycles --level=view:default
 
 ```bash
 vendor/bin/qmx snapshot:views:assignment --view=default --limit=10
+vendor/bin/qmx snapshot:views:assignment --path=src/Orders
 vendor/bin/qmx snapshot:views:explain 'App\Orders\Refund' --view=default --snapshot="$id"
 vendor/bin/qmx snapshot:create --pin=after
 vendor/bin/qmx snapshot:diff "$id" "$after" --format=json
@@ -121,6 +122,12 @@ vendor/bin/qmx snapshot:export --path=src --path=lib --format=dot
 При ошибке разбора возможен корректный снимок с `complete: false` и `failures`.
 Запросы предупреждают о неполноте: отсутствие связи в ответе ещё ничего не
 доказывает. Экспорт неполного снимка завершается с кодом 4.
+
+В группу `name: null` попадают достигнутые классы без слоя. Циклы между
+слоями строятся только по установленным назначениям. При `uncertain: true`
+часть назначений неизвестна, поэтому в ответе могут отсутствовать циклы.
+Суммарное число показанных путей и шагов ограничено 50 000. При превышении
+этого ограничения уменьши `--limit` или `--max-paths`.
 
 Для экспорта текущего состояния повторяй `--path` для каждого корня анализа.
 С фиксированным ID `--path` несовместим. При экспорте текущего состояния

@@ -719,6 +719,7 @@ observed evidence. Unknown names exit 3 with bounded suggestions.
   or `--group-by=namespace:N`. `snapshot:graph:cycles` takes `--level` with
   `class` (default), `view:NAME` or `namespace:N`.
 - `snapshot:views:assignment` optionally filters by class and `--view`.
+  Repeat `--path` for a live scope without a class.
   `snapshot:views:explain` requires both. The answer preserves the complete
   query object, including `hasViews` and `assignments.items` for assignment,
   or `assignment`, `emptyTemplates` and `layers` for explanation.
@@ -727,8 +728,8 @@ observed evidence. Unknown names exit 3 with bounded suggestions.
 JSON starts with `meta`, then status fields and completeness, then the query's
 own fields. Single-snapshot questions include ID, age, clock regression and
 `fresh`, `refreshed` with reason or `fixed snapshot`. Diff identifies its two
-operands in `before` and `after`. `SourceBytes::escapeInvalid()` protects source
-strings before JSON encoding.
+operands in `before` and `after`. `SourceBytes::framed()` protects query and
+diff strings before JSON encoding, as in the complete export.
 
 ### SnapshotExportCommand
 

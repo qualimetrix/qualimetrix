@@ -35,8 +35,14 @@ final class Membership
 
     public function crosses(string $from, string $to): bool
     {
-        $left = $this->forClass($from)['groups'];
-        $right = $this->forClass($to)['groups'];
+        $source = $this->forClass($from);
+        $target = $this->forClass($to);
+        // Contenders are alternatives. Combining them can invent a cycle from one edge.
+        if ($source['uncertain'] || $target['uncertain']) {
+            return false;
+        }
+        $left = $source['groups'];
+        $right = $target['groups'];
 
         return $left !== [] && $right !== [] && (\count($left) > 1 || $left !== $right);
     }

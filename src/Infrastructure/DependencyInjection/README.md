@@ -94,8 +94,8 @@ Only `movement.previous_graph_builder` uses `movement.previous_spelling`.
 `ArchitectureConfigurator` binds preparation and assignment inspection to the
 same policy instance. `LayerPolicyPreparationInterface` also owns the warning
 query and schedule operations. Run checks exact channel publication before
-requesting a warning. Console requires final Finding enablement before projecting
-`policyDisabled`; neither consumer infers enablement from private rule options.
+requesting a warning. Console displays observed assignment evidence independently
+of rule enablement.
 
 ## Compiler passes that write into named services
 

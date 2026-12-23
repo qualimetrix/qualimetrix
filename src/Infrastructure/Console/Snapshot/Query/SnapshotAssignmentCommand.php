@@ -14,6 +14,7 @@ final class SnapshotAssignmentCommand extends QuestionCommand
     protected function question(): void
     {
         $this->addArgument('class', InputArgument::OPTIONAL, 'Optional fully qualified class name');
+        $this->addOption('path', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Live analysis path (repeatable, also without a class)');
         $this->addOption('view', null, InputOption::VALUE_REQUIRED, 'Named architecture view');
     }
 }

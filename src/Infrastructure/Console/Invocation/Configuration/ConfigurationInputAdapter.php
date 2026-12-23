@@ -172,10 +172,15 @@ final class ConfigurationInputAdapter
      */
     private function pathOverrides(InputInterface $input, array &$values, array &$names): void
     {
-        if ($input->hasOption('path')) {
-            $this->put($values, $names, ConfigSchema::PATHS, CommandLineSpelling::options($input, 'path'), '--path');
+        $paths = CommandLineSpelling::options($input, 'path');
+        $arguments = CommandLineSpelling::arguments($input, 'paths');
+        if ($paths !== [] && $arguments !== []) {
+            throw ConfigurationRefusal::aboutCommandLineInput('--path', 'Choose either positional paths or --path.');
+        }
+        if ($paths !== []) {
+            $this->put($values, $names, ConfigSchema::PATHS, $paths, '--path');
         } else {
-            $this->put($values, $names, ConfigSchema::PATHS, CommandLineSpelling::arguments($input, 'paths'), 'paths');
+            $this->put($values, $names, ConfigSchema::PATHS, $arguments, 'paths');
         }
 
         $this->put($values, $names, ConfigSchema::EXCLUDE, array_map(
