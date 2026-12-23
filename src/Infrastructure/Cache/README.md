@@ -45,11 +45,17 @@ Cache/
 │   │   │   ├── Publication.php
 │   │   │   ├── PublicationClaim.php
 │   │   │   └── Registration.php
+│   │   ├── Maintenance/
+│   │   │   ├── PublicationProgress.php
+│   │   │   ├── PublicationWork.php
+│   │   │   ├── VictimCheck.php
+│   │   │   └── WorkHeader.php
 │   │   ├── InvalidLedger.php
 │   │   ├── LedgerCodec.php
 │   │   ├── LedgerImage.php
 │   │   ├── LedgerLimits.php
-│   │   └── LedgerReader.php
+│   │   ├── LedgerReader.php
+│   │   └── WorkRows.php
 │   └── Root/
 │       ├── BarrierMode.php
 │       ├── CatalogInterval.php
@@ -177,6 +183,13 @@ expected files. It cannot verify current filesystem contents, grant
 permission to mutate them or determine the outcome of an interrupted
 publication. `LedgerLimits` caps the representation independently of
 admission quotas. See [ADR 0172](../../../docs/adr/0172-ledger-inventory.md).
+
+`Maintenance/PublicationProgress` computes immutable successors. `prepare()`
+attaches the ordered decision to the candidate before publication.
+`confirmPublication()`, `confirmFiles()` and `confirmDirectories()` each
+require independent evidence from the future caller. None of these methods
+inspects the disk, executes policy or deletes files. `WorkRows` preserves
+the decision order across encoding. See [ADR 0173](../../../docs/adr/0173-publication-work.md).
 
 ## Publication ownership
 

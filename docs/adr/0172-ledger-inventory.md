@@ -1,7 +1,7 @@
 # 0172. Detached snapshot ledger inventory
 
 **Date:** 2026-12-23
-**Status:** Accepted
+**Status:** Partially superseded by [ADR 0173](0173-publication-work.md)
 
 ## Context
 

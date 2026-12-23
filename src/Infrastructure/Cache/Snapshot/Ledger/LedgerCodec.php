@@ -14,6 +14,7 @@ use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\ProjectDirectory;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\Publication;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\PublicationClaim;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\Registration;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Maintenance\WorkHeader;
 
 /** Detached inventory only. The caller must bound physical reads and independently verify EOF. */
 final class LedgerCodec
@@ -32,14 +33,19 @@ final class LedgerCodec
         yield json_encode(['end', hash_final($digest)], \JSON_THROW_ON_ERROR) . "\n";
     }
 
-    /** @return iterable<list<int|string|null>> */
+    /** @return iterable<list<int|string|list<int|string>|null>> */
     private static function rows(LedgerInventory $inventory): iterable
     {
         $header = $inventory->header;
-        yield [
+        $row = [
             self::MAGIC, $header->generation, $header->revision, $header->transactions, $header->orders,
             \count($inventory->projects), \count($inventory->records), \count($inventory->reservations),
         ];
+        $work = $inventory->work;
+        if ($work !== null) {
+            $row[] = [$work->phase, $work->publisher, $work->order, \count($work->files), \count($work->directories)];
+        }
+        yield $row;
         foreach ($inventory->projects as $project) {
             yield ['P', $project->key, $project->inode];
         }
@@ -55,6 +61,9 @@ final class LedgerCodec
             if ($reservation->intent !== null) {
                 yield self::publicationRow('I', $reservation->intent);
             }
+        }
+        if ($work !== null) {
+            yield from WorkRows::rows($work);
         }
     }
 
@@ -75,7 +84,7 @@ final class LedgerCodec
     public static function decode(iterable $lines, string $expectedGeneration): LedgerInventory
     {
         $reader = new LedgerReader($lines);
-        $row = $reader->read(self::MAGIC, 8);
+        $row = $reader->read(self::MAGIC, 8, 9);
         $header = new LedgerHeader($row[1], $row[2], $row[3], $row[4]);
         if ($header->generation !== $expectedGeneration) {
             throw new InvalidLedger();
@@ -83,19 +92,29 @@ final class LedgerCodec
         $p = LedgerFields::number($row[5], 0, LedgerLimits::PROJECTS);
         $c = LedgerFields::number($row[6], 0, LedgerLimits::RECORDS);
         $r = LedgerFields::number($row[7], 0, LedgerLimits::RESERVATIONS);
-        if ($p > $header->transactions || $c > $header->orders || $c + $r > $header->transactions
-            || ($p === 0 && $c + $r > 0) || $header->orders + max(0, $r - 1) > $header->transactions) {
-            throw new InvalidLedger();
-        }
-        $check = new InventoryCheck($header);
+        $work = \count($row) === 9 ? WorkRows::header($row[8]) : null;
+        self::verifyCounts($header, $p, $c, $r, $work);
+        $check = new InventoryCheck($header, $work);
         $projects = self::projects($reader, $check, $p);
         $records = self::records($reader, $check, $c);
-        $reservations = self::reservations($reader, $check, $r);
-        unset($check);
-        $inventory = new LedgerInventory($header, $projects, $records, $reservations);
+        $reservations = self::reservations($reader, $check, $r, $work);
+        $victims = $check->finish($c, $r);
+        $decision = $work !== null && $victims !== null ? WorkRows::read($reader, $work, $victims) : null;
+        unset($check, $victims);
+        $inventory = new LedgerInventory($header, $projects, $records, $reservations, $decision);
         $reader->finish();
 
         return $inventory;
+    }
+
+    private static function verifyCounts(LedgerHeader $header, int $p, int $c, int $r, ?WorkHeader $work): void
+    {
+        $work?->verify($header, $p, $c, $r);
+        $unassigned = $r - (int) ($work?->phase === 'before');
+        if ($p > $header->transactions || $c > $header->orders || $c + $r > $header->transactions
+            || ($p === 0 && $c + $r > 0) || $header->orders + $unassigned > $header->transactions) {
+            throw new InvalidLedger();
+        }
     }
 
     /** @return list<ProjectDirectory> */
@@ -131,7 +150,7 @@ final class LedgerCodec
     }
 
     /** @return list<Registration> */
-    private static function reservations(LedgerReader $reader, InventoryCheck $check, int $count): array
+    private static function reservations(LedgerReader $reader, InventoryCheck $check, int $count, ?WorkHeader $work): array
     {
         $reservations = [];
         for ($i = 0; $i < $count; ++$i) {
@@ -140,6 +159,9 @@ final class LedgerCodec
             $registration = new Registration($claim, $row[1], $row[4], $row[6]);
             $check->register($registration);
             if ($row[7] === 'attempting') {
+                if ($work?->phase !== 'before' || $work->publisher !== $claim->project) {
+                    throw new InvalidLedger();
+                }
                 $check->beginAttempt($registration);
                 $candidate = self::publication($reader, 'I');
                 $check->intent($candidate);

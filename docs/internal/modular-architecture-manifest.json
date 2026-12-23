@@ -32938,6 +32938,41 @@
       "visibility": "internal",
       "consumers": []
     },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Ledger\\Maintenance\\PublicationProgress": {
+      "path": "src/Infrastructure/Cache/Snapshot/Ledger/Maintenance/PublicationProgress.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Ledger\\Maintenance\\PublicationWork": {
+      "path": "src/Infrastructure/Cache/Snapshot/Ledger/Maintenance/PublicationWork.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Ledger\\Maintenance\\VictimCheck": {
+      "path": "src/Infrastructure/Cache/Snapshot/Ledger/Maintenance/VictimCheck.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Ledger\\Maintenance\\WorkHeader": {
+      "path": "src/Infrastructure/Cache/Snapshot/Ledger/Maintenance/WorkHeader.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
+    "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Ledger\\WorkRows": {
+      "path": "src/Infrastructure/Cache/Snapshot/Ledger/WorkRows.php",
+      "kind": "class",
+      "owner": "Infrastructure.Cache",
+      "visibility": "internal",
+      "consumers": []
+    },
     "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Root\\BarrierMode": {
       "path": "src/Infrastructure/Cache/Snapshot/Root/BarrierMode.php",
       "kind": "enum",

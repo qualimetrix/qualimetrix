@@ -2538,6 +2538,7 @@ function documentationDisposition(string $path): array
         'docs/adr/0170-reserved-replacement.md' => 'Core.FileTarget',
         'docs/adr/0171-initial-ledger.md' => 'Infrastructure.Cache',
         'docs/adr/0172-ledger-inventory.md' => 'Infrastructure.Cache',
+        'docs/adr/0173-publication-work.md' => 'Infrastructure.Cache',
         'src/Analysis/README.md' => 'Analysis.Run',
         'src/Analysis/Configuration/README.md' => 'Analysis.Configuration',
         'src/Analysis/ProjectManifest/README.md' => 'Analysis.ProjectManifest',

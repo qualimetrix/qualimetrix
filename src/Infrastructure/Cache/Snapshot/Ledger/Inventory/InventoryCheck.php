@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory;
 
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\InvalidLedger;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Maintenance\VictimCheck;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Maintenance\WorkHeader;
 
 /** One pass over canonical lists, shared by construction and decoding. */
 final class InventoryCheck
@@ -23,14 +25,20 @@ final class InventoryCheck
     private int $lastTransaction = 0;
     private bool $attempting = false;
 
-    public function __construct(private readonly LedgerHeader $header) {}
+    private readonly ?VictimCheck $victims;
+    private ?string $lastProject = null;
+
+    public function __construct(private readonly LedgerHeader $header, private readonly ?WorkHeader $work)
+    {
+        $this->victims = $work === null ? null : new VictimCheck($work);
+    }
 
     /**
      * @param list<ProjectDirectory> $projects
      * @param list<Publication> $records
      * @param list<Registration> $reservations
      */
-    public function validate(array $projects, array $records, array $reservations): void
+    public function validate(array $projects, array $records, array $reservations): ?VictimCheck
     {
         foreach ($projects as $project) {
             $this->project($project);
@@ -45,7 +53,8 @@ final class InventoryCheck
                 $this->intent($reservation->intent);
             }
         }
-        $this->checkCounts(\count($records), \count($reservations));
+
+        return $this->finish(\count($records), \count($reservations));
     }
 
     public function project(ProjectDirectory $project): void
@@ -55,12 +64,16 @@ final class InventoryCheck
         }
         $this->bound[$project->key] = $project->inode !== null;
         $this->claimInode($project->inode);
+        if ($project->inode !== null) {
+            $this->victims?->bind($project->key);
+        }
     }
 
     public function record(Publication $record): void
     {
-        $this->claim($record->claim, $record->inode);
+        $this->claim($record);
         $this->publication($record);
+        $this->victims?->record($record->claim->project, $record->order, $record->claim->category);
     }
 
     private function claimInode(?int $inode): void
@@ -74,8 +87,10 @@ final class InventoryCheck
         $this->inodes[$inode] = true;
     }
 
-    private function claim(PublicationClaim $claim, ?int $inode): void
+    private function claim(Publication|Registration $owner): void
     {
+        $claim = $owner->claim;
+        $inode = $owner->inode;
         $key = $claim->project;
         $bound = $this->bound[$key] ?? throw new InvalidLedger();
         if (!$bound && ($inode !== null || isset($this->occupied[$key]))) {
@@ -100,6 +115,7 @@ final class InventoryCheck
         }
         $this->snapshots[$record->payload->snapshot] = true;
         $this->lastOrder = $record->order;
+        $this->lastProject = $record->claim->project;
     }
 
     public function register(Registration $reservation): void
@@ -108,7 +124,8 @@ final class InventoryCheck
             throw new InvalidLedger();
         }
         $this->lastTransaction = $reservation->transaction;
-        $this->claim($reservation->claim, $reservation->inode);
+        $this->claim($reservation);
+        $this->victims?->hold($reservation->claim->project);
     }
 
     public function beginAttempt(Registration $reservation): void
@@ -125,6 +142,19 @@ final class InventoryCheck
             throw new InvalidLedger();
         }
         $this->publication($candidate);
+    }
+
+    public function finish(int $committed, int $reserved): ?VictimCheck
+    {
+        if ($this->attempting !== ($this->work?->phase === 'before')) {
+            throw new InvalidLedger();
+        }
+        if ($this->work !== null && ($this->lastOrder !== $this->work->order || $this->lastProject !== $this->work->publisher)) {
+            throw new InvalidLedger();
+        }
+        $this->checkCounts($committed, $reserved);
+
+        return $this->victims;
     }
 
     private function checkCounts(int $committed, int $reserved): void

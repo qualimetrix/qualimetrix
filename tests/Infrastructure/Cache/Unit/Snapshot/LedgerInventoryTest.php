@@ -21,6 +21,7 @@ use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\Publication;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\PublicationClaim;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\Registration;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\LedgerCodec;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Maintenance\PublicationWork;
 
 #[CoversClass(LedgerInventory::class)]
 #[CoversClass(InventoryCheck::class)]
@@ -81,7 +82,7 @@ final class LedgerInventoryTest extends TestCase
         foreach ([
             new LedgerInventory(new LedgerHeader(self::G, 4, 2, 2), [], [], []),
             new LedgerInventory(new LedgerHeader(self::G, 4, 2, 2), [$a, $b], [self::record(1)], []),
-            new LedgerInventory(new LedgerHeader(self::G, 2, 1, 1), [$a], [], [$pending]),
+            new LedgerInventory(new LedgerHeader(self::G, 2, 1, 1), [$a], [], [$pending], new PublicationWork('before', self::A, 1, [], [])),
             new LedgerInventory(new LedgerHeader(self::G, 1, 1, 0), [new ProjectDirectory(self::A, null)], [], [
                 new Registration($intent->claim, 1, 5, null),
             ]),
@@ -126,7 +127,7 @@ final class LedgerInventoryTest extends TestCase
         new LedgerInventory(new LedgerHeader(self::G, 8, 4, 2), [new ProjectDirectory(self::A, 1), new ProjectDirectory(self::B, 2)], [], [
             new Registration($first->claim, 1, 5, -2, $first),
             new Registration($second->claim, 2, 5, -3, $second),
-        ]);
+        ], new PublicationWork('before', self::A, 2, [], []));
     }
 
     #[Test]
@@ -172,7 +173,7 @@ final class LedgerInventoryTest extends TestCase
     public function itAcceptsMaximaWithoutReusingTheBootstrapAddress(): void
     {
         $limit = 0xfffffffffffe;
-        $header = new LedgerHeader(self::G, \PHP_INT_MAX, $limit, $limit);
+        $header = new LedgerHeader(self::G, \PHP_INT_MAX - 1, $limit, $limit);
         $claim = new PublicationClaim(self::A, 'pin', str_repeat('/', 128));
         $intent = new Publication(
             $claim,
@@ -184,8 +185,10 @@ final class LedgerInventoryTest extends TestCase
         );
         $pending = new Registration($claim, $limit, 1 << 40, \PHP_INT_MIN, $intent);
         self::assertSame('.qmx-fffffffffffe', $pending->leaf);
-        $inventory = new LedgerInventory($header, [new ProjectDirectory(self::A, 1)], [], [$pending]);
+        $inventory = new LedgerInventory($header, [new ProjectDirectory(self::A, 1)], [], [$pending], new PublicationWork('before', self::A, $limit, [], []));
         self::assertEquals($inventory, LedgerCodec::decode(LedgerCodec::encode($inventory), self::G));
+        $quiet = new LedgerInventory(new LedgerHeader(self::G, \PHP_INT_MAX, $limit, $limit), [], [], []);
+        self::assertEquals($quiet, LedgerCodec::decode(LedgerCodec::encode($quiet), self::G));
     }
 
     /** @return iterable<string, array{int, int, int, int, int, int}> */
@@ -263,6 +266,7 @@ final class LedgerInventoryTest extends TestCase
             [new ProjectDirectory(self::A, 1), new ProjectDirectory(self::B, 2)],
             [self::record(1)],
             [new Registration($claim, 7, 5, -5, $intent)],
+            new PublicationWork('before', self::A, 5, [], []),
         );
         $lines = iterator_to_array(LedgerCodec::encode($inventory), false);
         $row = json_decode($lines[$line], false, 4, \JSON_THROW_ON_ERROR);

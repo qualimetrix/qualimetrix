@@ -24,7 +24,7 @@ final class LedgerCodecTest extends TestCase
 
     // The two project keys compare equal when converted to floating point.
     private const POPULATED = <<<'WIRE'
-        ["qmx-ledger-v2","0123456789abcdef0123456789abcdef",13,7,5,2,2,3]
+        ["qmx-ledger-v2","0123456789abcdef0123456789abcdef",13,7,5,2,2,3,["before","1111111111111111111111111111111111111111111111111111111111111112",5,0,0]]
         ["P","1111111111111111111111111111111111111111111111111111111111111111",1]
         ["P","1111111111111111111111111111111111111111111111111111111111111112",2]
         ["C","1111111111111111111111111111111111111111111111111111111111111112",1,-9223372036854775808,"pin",42,0,"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","3333333333333333333333333333333333333333333333333333333333333333","eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",10,11,2,"123"]
@@ -33,7 +33,7 @@ final class LedgerCodecTest extends TestCase
         ["R",5,"1111111111111111111111111111111111111111111111111111111111111112","pin",55," \/\"\\~",-5,"attempting"]
         ["I","1111111111111111111111111111111111111111111111111111111111111112",5,-5,"pin",42,0,"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","5555555555555555555555555555555555555555555555555555555555555555","eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee","ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",10,11,2," \/\"\\~"]
         ["R",7,"1111111111111111111111111111111111111111111111111111111111111111","explicit",90,null,6,"bound"]
-        ["end","c43a6fb167fbaf6f492dc3a84ab2ef1e810a36f1603766e7235274e75e1678cd"]
+        ["end","8289a2d7685daada4c2aec16d45574ad22d5191f65a7e6f267dc1492543d90ce"]
         WIRE;
 
     #[Test]
@@ -96,6 +96,7 @@ final class LedgerCodecTest extends TestCase
         self::reject(self::reseal($lines), 'two attempting registrations');
 
         $lines[0] = str_replace('13,7,5,2,2,3', '13,7,5,2,2,2', $lines[0]);
+        $lines[0] = str_replace(str_repeat('1', 63) . '2', $key, $lines[0]);
         array_splice($lines, 6, 2);
         $valid = self::reseal($lines);
         self::assertCount(2, LedgerCodec::decode($valid, self::GENERATION)->reservations);

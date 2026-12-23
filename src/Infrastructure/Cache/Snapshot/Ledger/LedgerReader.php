@@ -52,12 +52,12 @@ final class LedgerReader
     }
 
     /** @return list<mixed> */
-    public function read(string $tag, int $fields): array
+    public function read(string $tag, int ...$fields): array
     {
         $line = $this->nextLine();
         try {
             $row = json_decode($line, false, 4, \JSON_THROW_ON_ERROR);
-            if (!\is_array($row) || !array_is_list($row) || \count($row) !== $fields || $row[0] !== $tag
+            if (!\is_array($row) || !array_is_list($row) || !\in_array(\count($row), $fields, true) || $row[0] !== $tag
                 || json_encode($row, \JSON_THROW_ON_ERROR) . "\n" !== $line) {
                 throw new InvalidLedger();
             }

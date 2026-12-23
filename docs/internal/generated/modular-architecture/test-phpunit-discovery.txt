@@ -14027,6 +14027,45 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRequiresConsistentHighWaterMarksOnBothPaths"transaction exhausted"
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itRequiresConsistentHighWaterMarksOnBothPaths"two empty projects"
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\LedgerInventoryTest::itSortsDetachedListsAndAllowsSparseOrdersAndIdenticalPayloads
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itBoundsStandaloneVectorsBeforeInventoryReconciliation
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itChecksRevisionBoundsAndRetirementOnDirectConstruction#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itChecksRevisionBoundsAndRetirementOnDirectConstruction#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itChecksRevisionBoundsAndRetirementOnDirectConstruction#2
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itDetachesBothLevelsOfFileReferencesAndDirectoryKeys
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itKeepsTheDirectoryAndForeignReservationAfterRemovingItsLastRecord
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itNeverCreditsPlannedVictimsAgainstTheHardRecordLimit
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRejectsMalformedOrIneligibleVictimsBeforeAndAfterPublication"absent directory"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRejectsMalformedOrIneligibleVictimsBeforeAndAfterPublication"associative pair"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRejectsMalformedOrIneligibleVictimsBeforeAndAfterPublication"boolean order"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRejectsMalformedOrIneligibleVictimsBeforeAndAfterPublication"candidate"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRejectsMalformedOrIneligibleVictimsBeforeAndAfterPublication"deleted order"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRejectsMalformedOrIneligibleVictimsBeforeAndAfterPublication"duplicate directory"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRejectsMalformedOrIneligibleVictimsBeforeAndAfterPublication"duplicate file"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRejectsMalformedOrIneligibleVictimsBeforeAndAfterPublication"explicit"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRejectsMalformedOrIneligibleVictimsBeforeAndAfterPublication"extra field"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRejectsMalformedOrIneligibleVictimsBeforeAndAfterPublication"held directory"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRejectsMalformedOrIneligibleVictimsBeforeAndAfterPublication"malformed directory key"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRejectsMalformedOrIneligibleVictimsBeforeAndAfterPublication"malformed file key"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRejectsMalformedOrIneligibleVictimsBeforeAndAfterPublication"missing order"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRejectsMalformedOrIneligibleVictimsBeforeAndAfterPublication"non-string directory"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRejectsMalformedOrIneligibleVictimsBeforeAndAfterPublication"numeric key collision"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRejectsMalformedOrIneligibleVictimsBeforeAndAfterPublication"pending mkdir"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRejectsMalformedOrIneligibleVictimsBeforeAndAfterPublication"pin"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRejectsMalformedOrIneligibleVictimsBeforeAndAfterPublication"publisher directory"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRejectsMalformedOrIneligibleVictimsBeforeAndAfterPublication"scalar file"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRejectsMalformedOrIneligibleVictimsBeforeAndAfterPublication"sparse directories"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRejectsMalformedOrIneligibleVictimsBeforeAndAfterPublication"sparse files"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRejectsMalformedOrIneligibleVictimsBeforeAndAfterPublication"string order"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRejectsMalformedOrIneligibleVictimsBeforeAndAfterPublication"surviving record"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRejectsMalformedOrIneligibleVictimsBeforeAndAfterPublication"zero order"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRejectsOutOfSequenceAndRepeatedConfirmationsAndConcurrentPreparation
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRejectsStaleOrUnboundPreparationInputs
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRequiresAnExactIntentOrCommittedCandidateInTheCorrespondingPhase
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itReservesExactlyEnoughRevisionsBeforeLink#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itReservesExactlyEnoughRevisionsBeforeLink#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itReservesExactlyEnoughRevisionsBeforeLink#2
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itReservesExactlyEnoughRevisionsBeforeLink#3
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRetainsEvidenceUntilEachCompleteOrderedPhaseIsConfirmed
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootDirectoryTest::itBoundsBothPassesAndRetriesOnlyUnrelatedParentChanges
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootDirectoryTest::itCannotPlaceTheCacheInsideTheProjectThroughACaseAlias
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootDirectoryTest::itChecksPermissionsAndCancellationBeforeElection
@@ -14079,6 +14118,22 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"unknown version"
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"uppercase digest"
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\RootStateTest::itRefusesInvalidBytes"variant changed"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\WorkRowsTest::itPreservesTheExactOrderAcrossConfirmedPhases
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\WorkRowsTest::itRefusesRehashedContradictionsAndOldIntentsWithoutADecision
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\WorkRowsTest::itRejectsAnImpossibleHeaderBeforeReadingTheFirstProject"bad order"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\WorkRowsTest::itRejectsAnImpossibleHeaderBeforeReadingTheFirstProject"bad project"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\WorkRowsTest::itRejectsAnImpossibleHeaderBeforeReadingTheFirstProject"directories no released registration"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\WorkRowsTest::itRejectsAnImpossibleHeaderBeforeReadingTheFirstProject"directories too early"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\WorkRowsTest::itRejectsAnImpossibleHeaderBeforeReadingTheFirstProject"extra field"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\WorkRowsTest::itRejectsAnImpossibleHeaderBeforeReadingTheFirstProject"files no released registration"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\WorkRowsTest::itRejectsAnImpossibleHeaderBeforeReadingTheFirstProject"files too early"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\WorkRowsTest::itRejectsAnImpossibleHeaderBeforeReadingTheFirstProject"missing decision"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\WorkRowsTest::itRejectsAnImpossibleHeaderBeforeReadingTheFirstProject"negative"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\WorkRowsTest::itRejectsAnImpossibleHeaderBeforeReadingTheFirstProject"no headroom"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\WorkRowsTest::itRejectsAnImpossibleHeaderBeforeReadingTheFirstProject"string count"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\WorkRowsTest::itRejectsAnImpossibleHeaderBeforeReadingTheFirstProject"too many directories"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\WorkRowsTest::itRejectsAnImpossibleHeaderBeforeReadingTheFirstProject"too many files"
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\WorkRowsTest::itRejectsAnImpossibleHeaderBeforeReadingTheFirstProject"unknown phase"
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ColdDeclarationAdmissionTest::itChargesEachOriginalAliasBeforeResolvingShortRelations#0
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ColdDeclarationAdmissionTest::itChargesEachOriginalAliasBeforeResolvingShortRelations#1
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\ColdDeclarationAdmissionTest::itChargesEachOriginalAliasBeforeResolvingShortRelations#2
