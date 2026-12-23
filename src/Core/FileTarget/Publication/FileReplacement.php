@@ -21,8 +21,10 @@ final class FileReplacement
     /** @var 'pending'|'attempting'|'committed' */
     private string $state = 'pending';
 
-    private int $size;
-    private bool $sealed = false;
+    private int $size = 0;
+
+    /** @var 'fresh'|'open'|'writing'|'sealed'|'closed' */
+    private string $stage = 'fresh';
 
     /** @internal */
     public function __construct(private readonly TemporarySibling $temporary)
@@ -105,6 +107,7 @@ final class FileReplacement
         NewName $newName,
         ?callable $beforePublish,
     ): void {
+        $this->temporary->reserve($target->spelling);
         $this->write($chunks, $target->spelling);
         $destination = new ReplacementDestination($target);
         $path = $destination->validate($this->temporary);
@@ -125,14 +128,25 @@ final class FileReplacement
      *
      * @param iterable<string> $chunks
      */
+    public function append(iterable $chunks): void
+    {
+        $this->writeStage($chunks);
+        $this->finishStageWrite('open');
+    }
+
+    /**
+     * @internal
+     *
+     * @param iterable<string> $chunks
+     */
     public function seal(iterable $chunks): void
     {
         $path = $this->temporary->path()->value();
-        $this->write($chunks, $path);
+        $this->writeStage($chunks);
         $this->setMode($path, 0600);
         $this->temporary->sealForReading();
         $this->temporary->verifyName($path, $this->size, 0600, $path);
-        $this->sealed = true;
+        $this->finishStageWrite('sealed');
     }
 
     /**
@@ -143,10 +157,11 @@ final class FileReplacement
     public function publishNew(ResolvedTarget $target, Closure $checkCancellation): void
     {
         $this->temporary->assertOwner($target->spelling);
-        if (!$this->sealed) {
+        $previous = $this->stage;
+        $this->stage = 'closed';
+        if ($previous !== 'sealed') {
             throw new LogicException('A sealed, unpublished document is required');
         }
-        $this->sealed = false;
         if ($target->kind !== TargetKind::Absent || $target->spelling !== $target->path?->value()) {
             throw new FileTargetFailure(FileTargetFailureKind::IdentityChanged, $target->spelling, 'staged publication requires a literal absent name');
         }
@@ -155,10 +170,36 @@ final class FileReplacement
     }
 
     /** @param iterable<string> $chunks */
+    private function writeStage(iterable $chunks): void
+    {
+        $path = $this->temporary->path()->value();
+        $this->temporary->assertOwner($path);
+        $previous = $this->stage;
+        $this->stage = 'writing';
+        if ($previous === 'fresh') {
+            $this->temporary->reserve($path);
+        } elseif ($previous !== 'open') {
+            $this->stage = 'closed';
+            throw new LogicException('The staged document is no longer writable');
+        }
+
+        $this->write($chunks, $path);
+    }
+
+    /** @param 'open'|'sealed' $next */
+    private function finishStageWrite(string $next): void
+    {
+        // A producer can catch the exception from a recursive call.
+        if ($this->stage !== 'writing') {
+            throw new LogicException('Recursive staged write');
+        }
+        $this->stage = $next;
+    }
+
+    /** @param iterable<string> $chunks */
     private function write(iterable $chunks, string $spelling): void
     {
-        $this->temporary->reserve($spelling);
-        $this->size = CheckedWrite::transfer($this->temporary->handle(), $chunks, $spelling);
+        $this->size = CheckedWrite::transfer($this->temporary->handle(), $chunks, $spelling, $this->size);
     }
 
     private function setMode(string $spelling, int $mode): void

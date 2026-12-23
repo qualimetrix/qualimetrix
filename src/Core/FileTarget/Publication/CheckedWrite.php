@@ -25,10 +25,9 @@ final class CheckedWrite
      * @param resource $handle
      * @param iterable<mixed> $chunks
      */
-    public static function transfer(mixed $handle, iterable $chunks, string $spelling): int
+    public static function transfer(mixed $handle, iterable $chunks, string $spelling, int $total = 0): int
     {
         $pid = getmypid();
-        $total = 0;
         foreach ($chunks as $chunk) {
             self::checkOwner($pid, $handle, $spelling);
             if (!\is_string($chunk)) {

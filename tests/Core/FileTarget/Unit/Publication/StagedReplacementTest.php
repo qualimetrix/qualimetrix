@@ -278,6 +278,63 @@ PHP;
     }
 
     #[Test]
+    public function itFlushesEachBatchAndPublishesTheCompleteDocumentOnce(): void
+    {
+        $stage = StagedReplacement::create(AbsolutePath::fromString($this->base));
+        $target = TargetPath::resolve($this->base . '/new');
+        try {
+            $stage->append([]);
+            $stage->append(['prefix', "\0"]);
+            self::assertSame("prefix\0", file_get_contents($this->temporary()));
+            $stage->append(["\xff", '']);
+            self::assertFileDoesNotExist($target->spelling);
+            $stage->seal(['end']);
+            $stage->publishNew($target, static function (): void {});
+            self::assertSame("prefix\0\xffend", file_get_contents($target->spelling));
+            $this->expectException(LogicException::class);
+            $stage->append(['extra']);
+        } finally {
+            $stage->discard();
+        }
+    }
+
+    #[Test]
+    public function itInvalidatesTheStageEvenWhenTheProducerCatchesReentry(): void
+    {
+        $stage = StagedReplacement::create(AbsolutePath::fromString($this->base));
+        $target = TargetPath::resolve($this->base . '/new');
+        $chunks = static function () use ($stage): iterable {
+            yield 'prefix';
+            try {
+                $stage->seal([]);
+                self::fail('Recursive seal succeeded');
+            } catch (LogicException) {
+                yield 'suffix';
+            }
+        };
+        try {
+            foreach ([
+                static fn() => $stage->append($chunks()),
+                static fn() => $stage->append([]),
+                static fn() => $stage->seal([]),
+                static fn() => $stage->publishNew($target, static function (): void {}),
+            ] as $attempt) {
+                try {
+                    $attempt();
+                    self::fail('Recursive write or retry succeeded');
+                } catch (LogicException) {
+                    self::assertSame('pending', $stage->publicationState());
+                }
+            }
+        } finally {
+            $stage->discard();
+        }
+        self::assertSame(['.', '..'], scandir($this->base));
+        $this->expectException(FileTargetFailure::class);
+        $stage->append([]);
+    }
+
+    #[Test]
     public function itCannotReuseASealAfterProducerFailureOrDiscard(): void
     {
         $stage = StagedReplacement::create(AbsolutePath::fromString($this->base));
@@ -331,6 +388,7 @@ PHP;
             }
         };
         try {
+            $stage->append(['header']);
             $stage->seal($chunks());
             try {
                 $stage->publishNew($target, $check);
@@ -539,6 +597,7 @@ $pending = HeldLock::pending();
 $stage = StagedReplacement::create(AbsolutePath::fromString($base));
 $stage->seal(['sealed']);
 $fresh = StagedReplacement::create(AbsolutePath::fromString($base));
+$fresh->append(['prefix']);
 $target = TargetPath::resolve($base . '/late');
 $inherited = PreparedTarget::prepare($target);
 function forkAndWait() {
@@ -568,6 +627,7 @@ if (forkAndWait()) {
         fn() => $held->write('bad'),
         fn() => $held->append('bad'),
         fn() => $pending->acquireFor($target, 0.1),
+        fn() => $fresh->append(['bad']),
         fn() => $fresh->seal(['bad']),
         fn() => $inherited->siblingIdentity(),
         fn() => $stage->publishNew($target, static function () {}),
@@ -617,6 +677,7 @@ foreach (['resume', 'end', 'callback'] as $case) {
 $lock->release();
 $stage->publishNew($target, static function () {});
 $stage->discard();
+$fresh->seal([]);
 $fresh->discard();
 $held->release();
 PHP;
@@ -650,6 +711,15 @@ namespace Qualimetrix\Core\FileTarget {
     }
 }
 namespace Qualimetrix\Core\FileTarget\Publication {
+    function fwrite($stream, $bytes) {
+        if ($GLOBALS['case'] === 'partial' && ftell($stream) > 0) {
+            return ftell($stream) === 1 ? \fwrite($stream, $bytes, 1) : 0;
+        }
+        return \fwrite($stream, $bytes);
+    }
+    function fflush($stream) {
+        return ($GLOBALS['case'] !== 'flush' || ftell($stream) === 1) && \fflush($stream);
+    }
     function link($source, $path) {
         ++$GLOBALS['links'];
         if ($GLOBALS['stage']->publicationState() !== 'attempting'
@@ -684,14 +754,16 @@ namespace {
     $other = $argv[2] . '/other';
     file_put_contents($other, 'abc');
     chmod($other, 0600);
-    foreach (['reader', 'close', 'unsupported', 'race', 'unknown', 'swap', 'cleanup', 'late', 'combined'] as $case) {
+    foreach (['partial', 'flush', 'reader', 'close', 'unsupported', 'race', 'unknown', 'swap', 'cleanup', 'late', 'combined'] as $case) {
         $path = $argv[2] . '/' . $case;
         $links = $unlinks = 0;
         $signal = false;
         $failure = $cleanup = null;
         $stage = StagedReplacement::create(AbsolutePath::fromString($argv[2]));
         try {
-            $stage->seal(['abc']);
+            $stage->append(['a']);
+            $stage->append(['bc']);
+            $stage->seal([]);
             $stage->publishNew(TargetPath::resolve($path), static function () use (&$signal) {
                 if ($signal) {
                     throw new \LogicException('Signal already latched');
@@ -699,6 +771,13 @@ namespace {
             });
         } catch (FileTargetFailure $e) {
             $failure = $e->kind->name;
+            if ($case === 'partial' || $case === 'flush') {
+                $failure = [$failure, $e->reason];
+                try {
+                    $stage->seal([]);
+                    throw new \RuntimeException('Sealed after failed append');
+                } catch (\LogicException) {}
+            }
         } catch (\RuntimeException $e) {
             $failure = $e->getMessage();
         }
@@ -724,7 +803,7 @@ namespace {
         if ($unlinks !== 1 || $stage->publicationState() !== $state) {
             throw new \LogicException('Repeated cleanup or changed outcome');
         }
-        if (is_resource($GLOBALS['x+e']) || is_resource($GLOBALS['re'])) {
+        if (is_resource($GLOBALS['x+e']) || is_resource($GLOBALS['re'] ?? null)) {
             throw new \LogicException('Leaked descriptor');
         }
         $result[$case] = [$failure, $stage->publicationState(), $links, $cleanup, $signal];
@@ -735,6 +814,8 @@ PHP;
         $run = ChildProcess::run([\PHP_BINARY, '-r', $script, \dirname(__DIR__, 5) . '/vendor/autoload.php', $this->base]);
         self::assertSame(0, $run['exitCode'], $run['stderr']);
         $results = json_decode($run['stdout'], true, 512, \JSON_THROW_ON_ERROR);
+        self::assertSame([['PartialWrite', 'wrote 2 of 3 bytes'], 'pending', 0, null, false], $results['partial']);
+        self::assertSame([['PartialWrite', 'wrote 3 of 3 bytes but flush failed'], 'pending', 0, null, false], $results['flush']);
         self::assertSame(['IdentityChanged', 'pending', 0, null, false], $results['reader']);
         self::assertSame(['PartialWrite', 'pending', 0, null, false], $results['close']);
         self::assertSame(['NoHardLinks', 'pending', 1, null, false], $results['unsupported']);
