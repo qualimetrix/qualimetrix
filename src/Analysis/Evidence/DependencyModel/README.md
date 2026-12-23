@@ -20,6 +20,7 @@ DependencyModel/
 │   ├── Dependency.php
 │   ├── AttributeSite.php
 │   ├── ClassLikeDeclaration.php
+│   ├── DependencyFactsInterface.php
 │   ├── DependencyGraphBuild.php
 │   ├── DependencyGraphBuilderInterface.php
 │   ├── DependencyGraphInterface.php
@@ -55,6 +56,7 @@ DependencyModel/
 │   ├── ReplayBudget.php           # preflight for canonicalization and graph indexing
 │   └── SpellingReplay.php         # exact ordered answers for one pass
 ├── Projection/
+│   ├── DependencyFacts.php       # declaration and ordinary facts for assignment verification
 │   ├── NativeGraph.php           # native inventory and coupling
 │   └── OrdinaryGraph.php         # architecture, exports and cycle adjacency
 ├── CanonicalGraphInput.php       # canonical logical projections plus spelling evidence
@@ -130,8 +132,12 @@ after the roster check, so that earlier read alone cannot establish the site.
 filtered from ordinary projections. A local declaration wins (`declared`),
 then an installed declaration or supported PHP built-in (`external`); the
 rest are `unresolved`. External declaration locations are unknown; an edge's
-location is always the source site. `graph()` builds fresh projections using
-only these verified inputs and a new cursor on each call.
+location is always the source site. `facts()` projects the verified spelling
+map directly into `DependencyFactsInterface`: named declarations, declaration
+edges, ordinary classes and ordinary occurrences in encounter order. It uses
+the full builder's retention and inventory rules and skips coupling, cycle
+and namespace indexes. `graph()` still builds the full `DependencyGraphInterface`,
+which extends that contract, with a new replay cursor on each call.
 
 `GraphRecords::encode()` yields positional lists: `counts` for the four
 groups, then `declaration`, `edge`, `node` and `lookup` rows in order.

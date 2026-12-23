@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission;
 
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
 use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
@@ -42,7 +42,7 @@ final class AssignmentWork
     }
 
     /** @return list<SymbolPath> */
-    public function universe(DependencyGraphInterface $graph): array
+    public function universe(DependencyFactsInterface $graph): array
     {
         $declarations = $graph->getClassLikeDeclarations();
         $this->reserve(\count($declarations), 5);

@@ -17,6 +17,9 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObservation;
+use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraphBuilder;
+use Qualimetrix\Analysis\Evidence\DependencyModel\UnplacedExternalClassSpelling;
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleExecutionIdentity;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
@@ -71,6 +74,55 @@ use WeakReference;
 final class AssignmentCaptureTest extends TestCase
 {
     private const array DISABLED = ['prepared' => false, 'queried' => false, 'paths' => null];
+
+    #[Test]
+    #[TestWith([true, true])]
+    #[TestWith([false, true])]
+    #[TestWith([true, false])]
+    public function itVerifiesTheSameAssignmentsWithOnlyGraphFacts(bool $prepared, bool $views): void
+    {
+        $source = self::source();
+        $policy = self::policy($source, $views ? [
+            ['name' => 'module-{m}', 'patterns' => ['App\{m}\**'], 'exclude' => ['extends' => ['Lib\Absent']]],
+        ] : []);
+        $edges = AdjacencyGraphBuilder::typed(['App\Sales\Item' => [['Lib\Base', DependencyType::Extends]]])->getAllDependencies();
+        $declaration = ClassLikeDeclaration::of($edges[0]->source, ClassType::Class_, false, false);
+        $spelling = new UnplacedExternalClassSpelling();
+        $build = (new DependencyGraphBuilder($spelling))->buildObserved(array_values($edges), [$declaration]);
+        self::assertNotNull($build->input);
+        $observation = GraphObservation::capture($build->input, $spelling, 10000, 100000);
+        self::assertNotNull($observation);
+        $scope = new ProjectScopeJudgement();
+        $path = $declaration->logical->symbolPath;
+        [$binding, $schedule] = $prepared
+            ? self::prepared($policy, $build->graph, [$path], $scope)
+            : [$policy->reset(), self::DISABLED];
+        $captured = $policy->captureAssignments($binding, $build->graph, $source, $scope, $schedule, 10000, 100000);
+        self::assertNotNull($captured);
+        $restored = self::roundTrip($captured);
+        $questions = [$prepared, $prepared, $prepared && $views ? [$path->toCanonical()] : null];
+        $full = new class implements ExternalSupertypeSourceInterface {
+            /** @var list<string> */
+            public array $reads = [];
+
+            public function isConfigured(): bool
+            {
+                return true;
+            }
+
+            public function supertypesOf(string $fqcn): ExternalSupertypes
+            {
+                $this->reads[] = $fqcn;
+
+                return ExternalSupertypes::notPlaced();
+            }
+        };
+        $projected = clone $full;
+        $restored->verifyGraph($observation->graph(), $full, $questions, 10000, 100000);
+        $restored->verifyGraph($observation->facts(), $projected, $questions, 10000, 100000);
+        self::assertSame($full->reads, $projected->reads);
+        self::assertSame($prepared && $views, \in_array('Lib\Absent', $projected->reads, true));
+    }
 
     #[Test]
     #[TestWith([false])]

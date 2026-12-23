@@ -521,7 +521,7 @@ A documented type can add an edge endpoint. Documented `@extends` and
 `@implements` tags do not establish native ancestry for membership.
 
 `ClassContextFactory` reads a class's declared supertypes and attributes from
-the graph's declaration view, `DependencyGraphInterface::getDeclarationDependencies()`,
+the graph's declaration view, `DependencyFactsInterface::getDeclarationDependencies()`,
 not from `getAllDependencies()`. The coupling view leaves out every edge to a
 class PHP itself declares, `extends` aside, so that none counts toward coupling;
 read from there, a class declaring `implements \JsonSerializable` or carrying
@@ -741,7 +741,9 @@ and contexts, views with their declarations and instances, permissions, then
 one assignment and its details per name and view. Variable-length lists use
 separate rows. Raw strings retain their bytes. Snapshot owns framing and line
 and file limits. It calls `AssignmentEvidence::verifyGraph()` after checking
-the document. Architecture checks ordered observed spellings and edge-only
+the document. Context construction and early `KnownTypes` queries read
+`DependencyFactsInterface` on both live and fixed graphs.
+Architecture checks ordered observed spellings and edge-only
 origins against the graph, and requires a prepared walk with views to visit
 each logical declaration exactly once in the recorded metric order. The
 context factory repeats the first template walk, any early named-type query

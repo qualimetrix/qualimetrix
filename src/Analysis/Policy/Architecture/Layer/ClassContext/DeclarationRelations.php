@@ -6,7 +6,7 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext;
 
 use Closure;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ClassLikeDeclaration;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Core\Symbol\ClassType;
@@ -25,7 +25,7 @@ final class DeclarationRelations
 
     /** @param Closure(string): ?ExternalSupertypes $lookup */
     public function __construct(
-        DependencyGraphInterface $graph,
+        DependencyFactsInterface $graph,
         private readonly NameSpellingIndex $spellings,
         Closure $lookup,
         private readonly ?AssignmentWork $work = null,
@@ -118,7 +118,7 @@ final class DeclarationRelations
         $this->relations->addImplicitStringable($fqn, $type);
     }
 
-    private function collectDeclarations(DependencyGraphInterface $graph): void
+    private function collectDeclarations(DependencyFactsInterface $graph): void
     {
         foreach ($graph->getClassLikeDeclarations() as $declaration) {
             $fqn = $this->nameOf($declaration->logical->symbolPath);

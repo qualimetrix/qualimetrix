@@ -6,7 +6,7 @@ namespace Qualimetrix\Analysis\Policy\Architecture\LayerAssignment;
 
 use Closure;
 use OutOfBoundsException;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\ExternalAnswerUnavailable;
@@ -38,7 +38,7 @@ final readonly class DetachedAssignments extends AssignmentEvidence
     }
 
     public function verifyGraph(
-        DependencyGraphInterface $graph,
+        DependencyFactsInterface $graph,
         ExternalSupertypeSourceInterface $closed,
         array $schedule,
         int $maxEntries,

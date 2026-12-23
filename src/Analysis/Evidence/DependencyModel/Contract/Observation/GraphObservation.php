@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation;
 
 use LogicException;
+use Qualimetrix\Analysis\Evidence\DependencyModel\CanonicalGraphInput;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\GraphInputEvidence;
@@ -34,6 +36,17 @@ final readonly class GraphObservation
         $statuses = SpellingReplay::verifiedStatuses($facts, $closed);
 
         return $statuses === null ? null : new self($facts, $statuses);
+    }
+
+    /** Capture already verified the spelling decisions; assignment checks need no mixed-spelling diagnostics. */
+    public function facts(): DependencyFactsInterface
+    {
+        return DependencyGraphBuilder::facts(CanonicalGraphInput::project(
+            $this->input->dependencies,
+            $this->input->declarations,
+            [],
+            $this->input->canonicalByFold,
+        ));
     }
 
     public function graph(): DependencyGraphInterface

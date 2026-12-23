@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\Contract\Observation;
 
 use Closure;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Core\Symbol\SymbolPath;
 use UnexpectedValueException;
@@ -21,7 +21,7 @@ abstract readonly class AssignmentEvidence
      * @throws UnexpectedValueException
      */
     abstract public function verifyGraph(
-        DependencyGraphInterface $graph,
+        DependencyFactsInterface $graph,
         ExternalSupertypeSourceInterface $closed,
         array $schedule,
         int $maxEntries,
