@@ -30,7 +30,19 @@ final readonly class SnapshotSelection
      */
     public function ask(string $question, array $arguments, int $limit): array
     {
-        return Questions::ask($this->snapshot->graph, $this->snapshot->assignments, $question, $arguments, $limit);
+        $snapshot = $this->snapshot;
+
+        return Questions::ask(
+            $snapshot->graph,
+            $snapshot->assignments,
+            $question,
+            $arguments,
+            $limit,
+            [
+                'complete' => $this->summary['complete'],
+                'declarationLines' => $snapshot instanceof LoadedSnapshot ? $snapshot->roster['declarationLines'] : $snapshot->roster->declarationLines,
+            ],
+        );
     }
 
     public function graph(): DependencyGraphInterface

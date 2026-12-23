@@ -16,14 +16,10 @@ use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCreateCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotListCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotPruneCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotShowCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\GraphCommands;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotAssignmentCommand;
-use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotCyclesCommand;
-use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotDependentsCommand;
-use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotDepsCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotDiffCommand;
-use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotEdgesCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotExplainCommand;
-use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotPathCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotAnalysis;
 use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotSession;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -62,11 +58,9 @@ final class SnapshotConfigurator
 
     private static function graph(ContainerBuilder $container): void
     {
-        $container->register(SnapshotDepsCommand::class)->setAutowired(true)->setPublic(true);
-        $container->register(SnapshotDependentsCommand::class)->setAutowired(true)->setPublic(true);
-        $container->register(SnapshotPathCommand::class)->setAutowired(true)->setPublic(true);
-        $container->register(SnapshotEdgesCommand::class)->setAutowired(true)->setPublic(true);
-        $container->register(SnapshotCyclesCommand::class)->setAutowired(true)->setPublic(true);
+        foreach (GraphCommands::NAMES as $command) {
+            $container->register($command)->setAutowired(true)->setPublic(true);
+        }
     }
 
     private static function views(ContainerBuilder $container): void

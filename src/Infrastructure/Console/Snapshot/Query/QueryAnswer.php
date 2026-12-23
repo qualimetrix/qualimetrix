@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\Snapshot\Query;
 
+use InvalidArgumentException;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Reach\ReachLimit;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection;
 use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Core\SourceText\SourceBytes;
 
@@ -15,6 +18,32 @@ final readonly class QueryAnswer
      * @param array<string,mixed> $data
      */
     public function __construct(private array $fields, private array $data, public bool $complete) {}
+
+    /** @param array<string,mixed> $arguments */
+    public static function ask(SnapshotSelection $selection, string $operation, array $arguments, int $limit): self
+    {
+        $summary = $selection->summary;
+        try {
+            $answer = $selection->ask($operation, $arguments, $limit);
+        } catch (ReachLimit $failure) {
+            $advice = match (true) {
+                $failure->dimension === 'work' => 'Increase --max-reach-work.',
+                $summary['complete'] => 'The first result exceeds the preview. Inspect the graph with snapshot:export ' . $summary['id'] . ' --format=json.',
+                default => 'The first result exceeds the preview. Full graph export requires complete collection.',
+            };
+
+            throw new InvalidArgumentException($failure->getMessage() . ' ' . $advice, previous: $failure);
+        }
+        $age = time() - $summary['created'];
+        $fields = [
+            'id' => $summary['id'],
+            'ageSeconds' => max(0, $age),
+            'clockRegression' => $age < 0,
+            'status' => $summary['status'],
+        ] + array_intersect_key($summary, ['reason' => true, 'warning' => true]);
+
+        return new self($fields, $answer, $summary['complete']);
+    }
 
     public function render(string $format): string
     {

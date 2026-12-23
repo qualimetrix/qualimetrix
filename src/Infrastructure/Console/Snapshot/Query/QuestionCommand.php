@@ -38,16 +38,7 @@ abstract class QuestionCommand extends SnapshotCommand
         $operation = substr((string) $this->getName(), (int) strrpos((string) $this->getName(), ':') + 1);
         $arguments = QueryArguments::read($input, $this->getDefinition(), $operation, $id);
         $selection = $this->session->resolve($files, $input, $output, $protectInputs, $id);
-        $answer = $selection->ask($operation, $arguments, (int) $input->getOption('limit'));
-        $summary = $selection->summary;
-        $age = time() - $summary['created'];
-        $fields = [
-            'id' => $summary['id'],
-            'ageSeconds' => max(0, $age),
-            'clockRegression' => $age < 0,
-            'status' => $summary['status'],
-        ] + array_intersect_key($summary, ['reason' => true, 'warning' => true]);
 
-        return new QueryAnswer($fields, $answer, $summary['complete']);
+        return QueryAnswer::ask($selection, $operation, $arguments, (int) $input->getOption('limit'));
     }
 }
