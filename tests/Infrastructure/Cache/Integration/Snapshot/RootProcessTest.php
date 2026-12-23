@@ -1298,6 +1298,66 @@ PHP);
     }
 
     #[Test]
+    public function itRejectsANewRootEntryAfterTheLastProjectHasBeenReached(): void
+    {
+        $this->probe(<<<'PHP'
+attempt('initialize');
+$generation = file("$directory/state", FILE_IGNORE_NEW_LINES)[2];
+$key = str_repeat('a', 64);
+$existing = "$directory/$key";
+$extra = $directory . '/' . str_repeat('b', 64);
+$payload = "$existing/.qmx-000000000001";
+check(mkdir($existing, 0700) && chmod($existing, 0700), 'project fixture');
+try {
+    check(touch($payload) && chmod($payload, 0600), 'stage fixture');
+    $inode = fileinode($payload);
+    $body = '';
+    foreach ([
+        ['qmx-ledger-v2', $generation, 2, 1, 0, 1, 0, 1],
+        ['P', $key, fileinode($existing)],
+        ['R', 1, $key, 'automatic', 4, null, $inode, 'bound'],
+    ] as $row) {
+        $body .= json_encode($row) . "\n";
+    }
+    $image = $body . '["end","' . hash('sha256', $body) . '"]' . "\n";
+    check(file_put_contents("$directory/ledger", $image) === strlen($image), 'ledger fixture');
+    pending()->observeCatalog(0);
+    $snapshot = static function () use ($directory) {
+        clearstatcache(true);
+        $entries = [];
+        foreach (array_diff(scandir($directory), ['.', '..']) as $name) {
+            $path = "$directory/$name";
+            $entries[$name] = [fileinode($path), fileperms($path), is_dir($path) ? scandir($path) : file_get_contents($path)];
+        }
+        return $entries;
+    };
+    $onPayload = static function () use ($extra, $snapshot, &$afterInsertion) {
+        if (!isset($afterInsertion)) {
+            check(!available('catalog', LOCK_SH) && mkdir($extra, 0700), 'missed protected insertion');
+            $afterInsertion = $snapshot();
+        }
+    };
+    $owner = pending();
+    try {
+        $owner->observeCatalog(0);
+        throw new RuntimeException('missed late root entry');
+    } catch (RootFailure $failure) {
+        check($failure->reason === RootRefusal::Unsafe && !$owner->completed(), $failure->getMessage());
+    }
+    check(isset($afterInsertion) && $snapshot() === $afterInsertion, 'changed root after insertion');
+    check(fileinode($payload) === $inode && filesize($payload) === 0, 'changed stage');
+    check(available('writers') && available('catalog') && !$owner->cleanupFailed(), 'failed release');
+} finally {
+    if (is_dir($extra)) {
+        rmdir($extra);
+    }
+    unlink($payload);
+    rmdir($existing);
+}
+PHP);
+    }
+
+    #[Test]
     public function itAllowsGrowthOfABoundStageAndBoundsRepeatedParentScans(): void
     {
         $this->probe(<<<'PHP'
@@ -1507,7 +1567,7 @@ function opendir($path) {
     if (isset($GLOBALS['catalogOpens'])) {
         $GLOBALS['catalogOpens'][$path] = ($GLOBALS['catalogOpens'][$path] ?? 0) + 1;
     }
-    if ($handle && $path === ($GLOBALS['project'] ?? null)) {
+    if ($handle && isset($GLOBALS['omit']) && $path === ($GLOBALS['project'] ?? null)) {
         $GLOBALS['projectScan'] = $handle;
     }
     if ($handle && $path === $GLOBALS['directory'] && isset($GLOBALS['swapAfter'])

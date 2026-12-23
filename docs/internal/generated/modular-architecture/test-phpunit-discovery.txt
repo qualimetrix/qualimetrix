@@ -13891,6 +13891,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRefusesInheritedCatalogResultsDuringLockClose#1
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRefusesInheritedCatalogResultsDuringLockClose#2
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRefusesInheritedCatalogResultsDuringLockClose#3
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRejectsANewRootEntryAfterTheLastProjectHasBeenReached
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRejectsAnotherInitializerWhileTheWinnerIsStillInMkdir
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRejectsShortReadsAndDocumentReplacementDuringClose#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itRejectsShortReadsAndDocumentReplacementDuringClose#1
