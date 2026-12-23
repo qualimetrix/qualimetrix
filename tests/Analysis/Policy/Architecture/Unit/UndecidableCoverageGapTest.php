@@ -101,7 +101,7 @@ final class UndecidableCoverageGapTest extends TestCase
         self::assertStringContainsString('declared after', $recommendation);
         self::assertStringContainsString('guess', $recommendation);
         self::assertStringContainsString('patterns layer', $recommendation);
-        self::assertStringContainsString('debug:layer-assignment', $recommendation);
+        self::assertStringContainsString('snapshot:views:assignment', $recommendation);
     }
 
     #[Test]
@@ -121,7 +121,7 @@ final class UndecidableCoverageGapTest extends TestCase
         self::assertNotNull($finding);
         self::assertStringContainsString('1 of them could not be decided', $finding->message);
         $recommendation = (string) $finding->recommendation;
-        self::assertStringContainsString('debug:layer-assignment', $recommendation);
+        self::assertStringContainsString('snapshot:views:assignment', $recommendation);
         self::assertStringNotContainsString('patterns layer for its namespace', $recommendation);
     }
 
@@ -129,7 +129,7 @@ final class UndecidableCoverageGapTest extends TestCase
     public function itGivesOnlyTheOutsideAdviceWhenEveryUndecidedSymbolIsOutsideThePaths(): void
     {
         // The child matches through its direct parent; only that parent, never
-        // analysed, is undecided. `debug:layer-assignment` refuses a class the
+        // analysed, is undecided. `snapshot:views:assignment` refuses a class the
         // run did not analyse, so pointing there would be advice nobody can
         // follow.
         $finding = $this->coverageFindingFor(
@@ -141,7 +141,7 @@ final class UndecidableCoverageGapTest extends TestCase
         self::assertStringContainsString('1 of them could not be decided', $finding->message);
         $recommendation = (string) $finding->recommendation;
         self::assertStringContainsString('patterns layer for its namespace', $recommendation);
-        self::assertStringNotContainsString('debug:layer-assignment', $recommendation);
+        self::assertStringNotContainsString('snapshot:views:assignment', $recommendation);
     }
 
     #[Test]
@@ -226,7 +226,7 @@ final class UndecidableCoverageGapTest extends TestCase
         self::assertStringContainsString('1 assigned symbol(s) rest on a layer the run could not fully decide', $doubt->message);
         self::assertStringContainsString('App\\Web\\OrderController', $doubt->message);
         $recommendation = (string) $doubt->recommendation;
-        self::assertStringContainsString('debug:layer-assignment', $recommendation);
+        self::assertStringContainsString('snapshot:views:assignment', $recommendation);
         self::assertStringContainsString('source may be unavailable in the project runtime or dependencies', $recommendation);
         self::assertStringContainsString('or outside the analysed paths', $recommendation);
         self::assertStringNotContainsString('Declare layers covering', $recommendation);
@@ -236,7 +236,7 @@ final class UndecidableCoverageGapTest extends TestCase
     public function itAdvisesANamespaceLayerForADoubtedSymbolOutsideThePaths(): void
     {
         // A vendor end is in doubt because an earlier `extends` layer cannot
-        // be answered about it. `debug:layer-assignment` refuses a class the
+        // be answered about it. `snapshot:views:assignment` refuses a class the
         // run did not analyse, so pointing there would be advice nobody can
         // follow; a patterns layer declared first is what settles it.
         $findings = $this->findingsFor(
@@ -253,7 +253,7 @@ final class UndecidableCoverageGapTest extends TestCase
         self::assertStringContainsString('1 outside the analysed paths', $doubt->message);
         $recommendation = (string) $doubt->recommendation;
         self::assertStringContainsString('patterns layer for its namespace declared before', $recommendation);
-        self::assertStringNotContainsString('debug:layer-assignment', $recommendation);
+        self::assertStringNotContainsString('snapshot:views:assignment', $recommendation);
         // "Outside the analysed paths" is a fact about the run, not about whose
         // code the symbol is: a run over one directory leaves the project's own
         // classes there too, and for them a patterns layer is a remodelling,

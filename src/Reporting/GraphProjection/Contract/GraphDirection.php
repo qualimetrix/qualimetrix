@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Reporting\GraphProjection\Contract;
 
 /**
- * The DOT layout direction `graph:export --direction` accepts.
+ * The DOT layout direction `snapshot:export --direction` accepts.
  *
  * The single owner of the four-word vocabulary: before this enum existed the
  * same four values were written three times over with no shared source —

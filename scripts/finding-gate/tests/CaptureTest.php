@@ -12,6 +12,7 @@ use PHPUnit\Framework\TestCase;
 use QmxFindingGate\CaptureCheck;
 use QmxFindingGate\CapturePlan;
 use QmxFindingGate\ChannelSplit;
+use QmxFindingGate\ColdSnapshot;
 use QmxFindingGate\Corpus;
 use QmxFindingGate\Declarations;
 use QmxFindingGate\DeclaredStructuralMaps;
@@ -30,6 +31,7 @@ use QmxFindingGate\NormalizationRule;
 use QmxFindingGate\Options;
 use QmxFindingGate\RenameMaps;
 use QmxFindingGate\RunContext;
+use QmxFindingGate\ScopedAssignment;
 use QmxFindingGate\SurfacePair;
 use QmxFindingGate\SyntheticTree;
 use QmxFindingGate\TreeRun;
@@ -353,30 +355,30 @@ final class CaptureTest extends TestCase
         [$root, $temporary, $artifacts] = self::stagePublicationFixture();
         try {
             foreach ([false, true] as $deriving) {
-                self::declareCaptureExits($root, $deriving ? [] : [['exit', 'graph:export', 'tree|graph:export', '1', '0']]);
+                self::declareCaptureExits($root, $deriving ? [] : [['exit', 'snapshot:export', 'tree|snapshot:export', '1', '0']]);
                 $run = self::captureContext($root, $temporary);
                 $values = ValueCheck::create($run);
                 if ($deriving) {
                     $values->startDeriving();
                 }
-                $pair = new SurfacePair('tree|exit:graph:export', 'exit:graph:export', '0', '1');
+                $pair = new SurfacePair('tree|exit:snapshot:export', 'exit:snapshot:export', '0', '1');
                 ValueStage::create($run)->applyStage($pair);
                 self::assertSame('0', $pair->candidate);
                 $candidate = $artifacts;
-                $candidate['tree|exit:graph:export'] = '0';
-                $candidate['tree|graph:export'] = "digraph dependencies {\n}\n";
-                $candidate['tree|stderr:graph:export'] = "No PHP files found.\n";
+                $candidate['tree|exit:snapshot:export'] = '0';
+                $candidate['tree|snapshot:export'] = "digraph dependencies {\n}\n";
+                $candidate['tree|stderr:snapshot:export'] = "No PHP files found.\n";
                 $nativeRun = self::captureContext($root, $temporary);
                 CaptureCheck::create($nativeRun)->checkRun($candidate, $artifacts);
                 self::assertSame([], $nativeRun->report->raised(), $nativeRun->report->render());
                 $nativeRun = self::captureContext($root, $temporary);
                 CaptureCheck::create($nativeRun)->checkRun($artifacts, $candidate);
                 self::assertSame([], $nativeRun->report->raised(), $nativeRun->report->render());
-                $candidate['tree|graph:export'] = '';
+                $candidate['tree|snapshot:export'] = '';
                 CaptureCheck::create($run)->checkRun($candidate, $artifacts);
                 self::assertSame([FailureClass::SURFACE_MISMATCH], $run->report->failureClasses());
-                self::assertSame(['candidate / tree|graph:export'], array_column($run->report->raised(), 'scope'));
-                self::assertNull($values->referenceExitFor('graph:export', 'tree|graph:export', '0'));
+                self::assertSame(['candidate / tree|snapshot:export'], array_column($run->report->raised(), 'scope'));
+                self::assertNull($values->referenceExitFor('snapshot:export', 'tree|snapshot:export', '0'));
             }
         } finally {
             SyntheticTree::remove($root);
@@ -390,13 +392,13 @@ final class CaptureTest extends TestCase
         [$root, $temporary, $artifacts] = self::stagePublicationFixture();
         try {
             foreach (['intent-only', 'unlicensed', 'wrong-invocation', 'wrong-command', 'wrong-derived', 'incomplete-multiset', 'candidate-mismatch'] as $fault) {
-                $command = $fault === 'wrong-command' ? 'rules' : 'graph:export';
-                $invocation = $fault === 'wrong-invocation' ? 'case:alpha|graph:export' : 'tree|graph:export';
+                $command = $fault === 'wrong-command' ? 'rules' : 'snapshot:export';
+                $invocation = $fault === 'wrong-invocation' ? 'case:alpha|snapshot:export' : 'tree|snapshot:export';
                 $from = $fault === 'wrong-derived' ? '2' : ($fault === 'wrong-invocation' ? '0' : '1');
                 $to = $fault === 'candidate-mismatch' ? '2' : ($fault === 'wrong-invocation' ? '1' : '0');
                 $rows = [['exit', $command, $invocation, $from, $to]];
                 if ($fault === 'incomplete-multiset') {
-                    $rows[] = ['exit', 'graph:export', 'case:alpha|graph:export', '0', '1'];
+                    $rows[] = ['exit', 'snapshot:export', 'case:alpha|snapshot:export', '0', '1'];
                 }
                 self::declareCaptureExits($root, $fault === 'intent-only' || $fault === 'unlicensed' ? [] : $rows, $fault === 'unlicensed' ? [] : [$command]);
                 $run = self::captureContext($root, $temporary);
@@ -405,16 +407,16 @@ final class CaptureTest extends TestCase
                     self::assertTrue($values->measure('exit', $command, $invocation, '*', $fault === 'wrong-invocation' ? 0 : 1, (int) $to));
                 }
                 $candidate = $artifacts;
-                $candidate['tree|graph:export'] = '';
-                $candidate['tree|exit:graph:export'] = '0';
+                $candidate['tree|snapshot:export'] = '';
+                $candidate['tree|exit:snapshot:export'] = '0';
                 if ($fault === 'wrong-invocation') {
-                    $candidate['case:alpha|exit:graph:export'] = '1';
+                    $candidate['case:alpha|exit:snapshot:export'] = '1';
                 }
                 CaptureCheck::create($run)->checkRun($candidate, $artifacts);
                 self::assertSame([FailureClass::SURFACE_MISMATCH], $run->report->failureClasses(), $fault);
-                $expectedScopes = ['candidate / tree|graph:export'];
+                $expectedScopes = ['candidate / tree|snapshot:export'];
                 if ($fault === 'wrong-invocation') {
-                    $expectedScopes[] = 'candidate / case:alpha|graph:export';
+                    $expectedScopes[] = 'candidate / case:alpha|snapshot:export';
                 }
                 self::assertSame($expectedScopes, array_column($run->report->raised(), 'scope'), $fault);
             }
@@ -435,32 +437,32 @@ final class CaptureTest extends TestCase
                     'invalid-exit' => '256',
                     default => '0',
                 };
-                self::declareCaptureExits($root, [['exit', 'graph:export', 'tree|graph:export', '1', $to]]);
+                self::declareCaptureExits($root, [['exit', 'snapshot:export', 'tree|snapshot:export', '1', $to]]);
                 $run = self::captureContext($root, $temporary);
                 $values = ValueCheck::create($run);
-                self::assertTrue($values->measure('exit', 'graph:export', 'tree|graph:export', '*', 1, (int) $to));
+                self::assertTrue($values->measure('exit', 'snapshot:export', 'tree|snapshot:export', '*', 1, (int) $to));
                 $candidate = $artifacts;
-                $candidate['tree|graph:export'] = '';
-                $candidate['tree|exit:graph:export'] = $to;
+                $candidate['tree|snapshot:export'] = '';
+                $candidate['tree|exit:snapshot:export'] = $to;
                 $reference = $artifacts;
-                $expectedScope = 'candidate / tree|graph:export';
+                $expectedScope = 'candidate / tree|snapshot:export';
                 if ($fault === 'empty-exit') {
-                    $candidate['tree|exit:graph:export'] = '';
+                    $candidate['tree|exit:snapshot:export'] = '';
                 } elseif ($fault === 'missing-exit') {
-                    unset($candidate['tree|exit:graph:export']);
+                    unset($candidate['tree|exit:snapshot:export']);
                 } elseif ($fault === 'empty-publication') {
-                    $candidate['case:alpha|graph:export'] = '';
-                    $expectedScope = 'candidate / case:alpha|graph:export';
+                    $candidate['case:alpha|snapshot:export'] = '';
+                    $expectedScope = 'candidate / case:alpha|snapshot:export';
                 } elseif ($fault === 'reference-empty-publication') {
-                    $reference['case:alpha|graph:export'] = '';
-                    $expectedScope = 'reference / case:alpha|graph:export';
+                    $reference['case:alpha|snapshot:export'] = '';
+                    $expectedScope = 'reference / case:alpha|snapshot:export';
                 } elseif (str_starts_with($fault, 'reference-')) {
-                    $reference['tree|graph:export'] = '';
-                    $reference['tree|exit:graph:export'] = $fault === 'reference-unknown' ? '70' : '0';
+                    $reference['tree|snapshot:export'] = '';
+                    $reference['tree|exit:snapshot:export'] = $fault === 'reference-unknown' ? '70' : '0';
                     if ($fault === 'reference-missing') {
-                        unset($reference['tree|exit:graph:export']);
+                        unset($reference['tree|exit:snapshot:export']);
                     }
-                    $expectedScope = 'reference / tree|graph:export';
+                    $expectedScope = 'reference / tree|snapshot:export';
                 }
                 CaptureCheck::create($run)->checkRun($candidate, $reference);
                 self::assertSame([FailureClass::SURFACE_MISMATCH], $run->report->failureClasses(), $fault);
@@ -473,7 +475,7 @@ final class CaptureTest extends TestCase
                 };
                 self::assertCount($expectedCount, $run->report->raised(), $fault);
                 if ($fault === 'missing-exit' || $fault === 'reference-missing') {
-                    self::assertContains(($fault === 'missing-exit' ? 'candidate' : 'reference') . ' / tree|exit:graph:export', array_column($run->report->raised(), 'scope'));
+                    self::assertContains(($fault === 'missing-exit' ? 'candidate' : 'reference') . ' / tree|exit:snapshot:export', array_column($run->report->raised(), 'scope'));
                 }
                 if ($fault === 'unknown-replay') {
                     self::assertContains('An unknown replay invocation cannot establish successful population.', array_column($run->report->raised(), 'detail'));
@@ -591,7 +593,7 @@ final class CaptureTest extends TestCase
     {
         [$root, $temporary, $artifacts] = self::stagePublicationFixture();
         try {
-            foreach ([['directives', '1'], ['directives', '4'], ['graph:export', '2'], ['rules', '2']] as [$surface, $exit]) {
+            foreach ([['directives', '1'], ['directives', '4'], ['snapshot:export', '2'], ['rules', '2'], ['snapshot:views:assignment:Replay\Alpha', '3']] as [$surface, $exit]) {
                 self::declareCaptureExits($root, [], []);
                 $run = self::captureContext($root, $temporary);
                 $populated = $artifacts;
@@ -664,8 +666,8 @@ final class CaptureTest extends TestCase
                 }
             }
             self::assertSame('', $artifacts['case:alpha|stderr:format:json']);
-            self::assertSame('1', $artifacts['tree|exit:graph:export']);
-            self::assertNotSame($artifacts['case:alpha|debug:layer-assignment:Replay\Alpha'], $artifacts['case:alpha|debug:layer-assignment:Replay\Beta']);
+            self::assertSame('1', $artifacts['tree|exit:snapshot:export']);
+            self::assertNotSame($artifacts['case:alpha|snapshot:views:assignment:Replay\Alpha'], $artifacts['case:alpha|snapshot:views:assignment:Replay\Beta']);
             self::assertSame($artifacts['case:alpha|format:json'], $artifacts['case:alpha|check:output:file']);
             self::assertSame($artifacts['case:alpha|format:json'], $artifacts['case:alpha|check:parallel']);
             self::assertDirectoryDoesNotExist($corpus->cases[0]->directory . '/.qmx-cache');
@@ -896,6 +898,199 @@ final class CaptureTest extends TestCase
     }
 
     #[Test]
+    public function itCapturesTheSameMultipleRootsAndNeutralDirectoryOnBothExportCommands(): void
+    {
+        $tree = SyntheticTree::clean();
+        $definition = json_decode($tree['declarations']['cases/alpha/case.json'], true, 512, \JSON_THROW_ON_ERROR);
+        $definition['paths'] = ['src', 'lib'];
+        $tree['declarations']['cases/alpha/case.json'] = json_encode($definition, \JSON_THROW_ON_ERROR);
+        $tree['declarations']['cases/alpha/lib/Extra.php'] = "<?php\n";
+        foreach (['tree', 'case:alpha'] as $scope) {
+            $tree['answers'][$scope . '|snapshot:export'] = ['env' => true, 'exit' => 3];
+        }
+        $root = SyntheticTree::fixture($tree);
+        $temporary = Fs::temporaryDirectory('export-reference-');
+        try {
+            $corpus = Corpus::load($root);
+            $plan = CapturePlan::forCorpus($corpus, DeclaredSurfaces::load($root . '/finding-gate'));
+            $loader = $root . '/src/Infrastructure/Console/Application/CommandLoading/ProductCommandLoader.php';
+            Fs::write($loader, "'graph:export' => GraphExportCommand::class,");
+            foreach (['candidate', 'reference', 'current-reference'] as $side) {
+                if ($side === 'current-reference') {
+                    Fs::write($loader, "'snapshot:export' => ExportCommand::class,");
+                }
+                foreach (['tree' => ['empty'], 'case:alpha' => ['src', 'lib']] as $scope => $paths) {
+                    $selected = $scope === 'tree' ? $plan : self::planForSurfaces($plan, 'alpha', ['snapshot:export']);
+                    $run = new TreeRun($root, $temporary, $side === 'candidate' ? 'candidate' : 'reference', RenameMaps::fromPairs([]), $side !== 'candidate', $selected, DeclaredStructuralMaps::load($root . '/finding-gate'));
+                    $artifacts = $scope === 'tree' ? $run->rules() : $run->forCase($corpus->cases[0])->artifacts;
+                    $answer = json_decode($artifacts[$scope . '|snapshot:export'], true, 512, \JSON_THROW_ON_ERROR);
+                    self::assertSame($scope . '|snapshot:export', $answer['invocation']);
+                    self::assertSame('3', $artifacts[$scope . '|exit:snapshot:export']);
+                    self::assertDirectoryDoesNotExist($answer['cache']);
+                    self::assertSame($side === 'reference'
+                        ? ['graph:export', ...$paths, '--no-ansi']
+                        : ['snapshot:export', '--format=dot', ...array_map(static fn(string $path): string => '--path=' . $path, $paths), '--no-ansi', '--cache-dir=' . $answer['cache'] . '/export'], $answer['argv']);
+                }
+            }
+        } finally {
+            SyntheticTree::remove($root);
+            Fs::removeRecursively($temporary);
+        }
+    }
+
+    #[Test]
+    public function itRequiresIncompleteDiscoveryToRefuseBothExportsWithoutPublishingAGraph(): void
+    {
+        [$root, $temporary, $artifacts] = self::stagePublicationFixture();
+        try {
+            $id = 'incomplete-directory-symlink';
+            $directory = $root . '/finding-gate/cases/' . $id;
+            rename($root . '/finding-gate/cases/alpha', $directory);
+            $definition = json_decode(Fs::read($directory . '/case.json'), true, 512, \JSON_THROW_ON_ERROR);
+            $definition['id'] = $id;
+            $definition['outcome'] = ['kind' => 'incomplete', 'exit' => 4];
+            Fs::write($directory . '/case.json', json_encode($definition, \JSON_THROW_ON_ERROR));
+            $publications = [];
+            foreach ($artifacts as $key => $bytes) {
+                $publications[str_replace('case:alpha|', 'case:' . $id . '|', $key)] = $bytes;
+            }
+            $surface = 'case:' . $id . '|snapshot:export';
+            foreach ([['4', ''], ['4', 'digraph {}'], ['3', ''], ['0', 'digraph {}']] as [$exit, $stdout]) {
+                $publications[$surface] = $stdout;
+                $publications['case:' . $id . '|exit:snapshot:export'] = $exit;
+                $run = self::captureContext($root, $temporary);
+                CaptureCheck::create($run)->checkRun($publications, $publications);
+                $expected = $exit === '4' && $stdout === '' ? [] : ['candidate / ' . $surface, 'reference / ' . $surface];
+                self::assertSame($expected, array_column($run->report->raised(), 'scope'));
+            }
+        } finally {
+            SyntheticTree::remove($root);
+            Fs::removeRecursively($temporary);
+        }
+    }
+
+    #[Test]
+    public function itChecksTheColdDotHeaderAndPreservesRepeatedEdgesDuringCutover(): void
+    {
+        [$root, $temporary, $reference] = self::stagePublicationFixture();
+        $key = 'case:alpha|snapshot:export';
+        $id = '2026-12-23T09-00Z-0123456789ab-' . str_repeat('a', 32);
+        $header = '// ' . $id . "  0s ago  refreshed: \"missing\"\n";
+        $dot = "digraph Dependencies {\n    A -> B;\n    A -> B;\n    C;\n}";
+        try {
+            Fs::write($temporary . '/snapshots/project/1-scope-build-Automatic-' . $id . '.qmx', 'snapshot');
+            ColdSnapshot::verifyDot($header . $dot, $temporary, 1);
+            $other = str_replace('09-00', '09-01', $header);
+            foreach ([$other, '', str_replace('0s ago', '2s ago', $header), str_replace('missing', 'corrupt', $header), str_replace('refreshed', 'fresh', $header)] as $invalid) {
+                try {
+                    ColdSnapshot::verifyDot($invalid . $dot, $temporary, 1);
+                    self::fail('Accepted an unverified DOT header.');
+                } catch (GateError $error) {
+                    self::assertStringContainsString('cold snapshot DOT', $error->getMessage());
+                }
+            }
+            $rules = NormalizationDeriver::derive([[$key => $header . $dot], [$key => $other . $dot]]);
+            $normalization = Normalization::fromRules($rules);
+            self::assertSame("// <normalized>  0s ago  refreshed: \"missing\"\n" . $dot, $normalization->normalize('snapshot:export', $header . $dot));
+            $reference[$key] = $dot;
+            $candidate = $reference;
+            foreach ([$dot, str_replace("    A -> B;\n    A", '    A', $dot), str_replace('    C;', '', $dot)] as $body) {
+                $candidate[$key] = $header . $body;
+                $run = self::captureContext($root, $temporary);
+                CaptureCheck::create($run)->checkRun($candidate, $reference);
+                self::assertSame($body === $dot ? [] : ['candidate / ' . $key], array_column($run->report->raised(), 'scope'));
+            }
+            $this->expectException(GateError::class);
+            $this->expectExceptionMessage('outside the cold snapshot ID');
+            NormalizationDeriver::derive([[$key => $header . $dot], [$key => $other . str_replace('C;', 'D;', $dot)]]);
+        } finally {
+            SyntheticTree::remove($root);
+            Fs::removeRecursively($temporary);
+        }
+    }
+
+    #[Test]
+    public function itKeepsOneSurfaceKeyWhenOnlyTheReferenceRegistersTheLegacyCommand(): void
+    {
+        $tree = SyntheticTree::captureFixture();
+        $surface = 'snapshot:views:assignment:Replay\Beta';
+        $key = 'case:alpha|' . $surface;
+        $tree['answers'][$key] = ['env' => true];
+        $root = SyntheticTree::fixture($tree);
+        $temporary = Fs::temporaryDirectory('assignment-reference-');
+        try {
+            $corpus = Corpus::load($root);
+            $plan = self::planForSurfaces(CapturePlan::forCorpus($corpus, DeclaredSurfaces::load($root . '/finding-gate')), 'alpha', [$surface]);
+            $maps = RenameMaps::fromPairs([['old' => 'Replay\Earlier', 'new' => 'Replay\Beta', 'source' => RenameMaps::SYMBOLS]]);
+            $loader = $root . '/src/Infrastructure/Console/Application/CommandLoading/ProductCommandLoader.php';
+            Fs::write($loader, "'debug:layer-assignment' => LayerAssignmentCommand::class,");
+            foreach (['candidate', 'reference', 'current-reference'] as $side) {
+                if ($side === 'current-reference') {
+                    Fs::write($loader, "'snapshot:views:assignment' => AssignmentCommand::class,");
+                }
+                $reference = $side !== 'candidate';
+                $run = new TreeRun($root, $temporary, $reference ? 'reference' : 'candidate', $maps, $reference, $plan, DeclaredStructuralMaps::load($root . '/finding-gate'));
+                $answer = json_decode($run->forCase($corpus->cases[0])->artifacts[$key], true, 512, \JSON_THROW_ON_ERROR);
+                self::assertSame($key, $answer['invocation']);
+                self::assertSame($reference ? 'Replay\Earlier' : 'Replay\Beta', $answer['argv'][1]);
+                self::assertSame($side === 'reference' ? 'debug:layer-assignment' : 'snapshot:views:assignment', $answer['argv'][0]);
+                self::assertSame($side === 'reference' ? 6 : 7, \count($answer['argv']));
+            }
+        } finally {
+            SyntheticTree::remove($root);
+            Fs::removeRecursively($temporary);
+        }
+    }
+
+    #[Test]
+    public function itChecksColdAssignmentEvidenceBeforeAnExactDeltaCanExplainTheLayout(): void
+    {
+        $cache = Fs::temporaryDirectory('assignment-test-');
+        $id = '2026-12-23T09-00Z-0123456789ab-' . str_repeat('a', 32);
+        $json = <<<'JSON'
+            {
+                "meta":{"timestamp":"2026-12-23T09:00:00+00:00"},
+                "id":"ID","status":"refreshed","ageSeconds":0,"clockRegression":false,"complete":true,
+                "hasViews":true,"assignments":{"items":[{
+                    "fqn":"App","view":"default","edgeEndOnly":false,"hasLayers":true,"provisional":false,
+                    "assigned":{"layer":"service-broad","position":0,"criteria":{"items":[{"kind":"pattern","value":"App*"}],"omitted":0}},
+                    "firstEstablished":"service-broad","contendingMatches":{"items":[],"omitted":0},
+                    "shadowed":{"items":[{"layer":"service-shadow","position":1,"criteria":{"items":[{"kind":"pattern","value":"App"}],"omitted":0},"exemption":null}],"omitted":0},
+                    "shadowedBy":"service-broad","undecided":{"items":[],"omitted":0},"contenders":{"items":[],"omitted":0},
+                    "chainStopsAt":{"items":[],"omitted":0},"unansweredExcludes":{"items":[],"omitted":0},"excluded":{"items":[],"omitted":0}
+                }],"omitted":0}
+            }
+            JSON;
+        $json = str_replace('ID', $id, $json);
+        try {
+            Fs::write($cache . '/snapshots/project/1-scope-build-Automatic-' . $id . '.qmx', 'snapshot');
+            ScopedAssignment::verify($json, 'snapshot:views:assignment', 'App', $cache, 1);
+            foreach ([
+                'service-broad' => 'service-shadow',
+                'App*' => 'App',
+                '"position":1' => '"position":0',
+                '"exemption":null' => '"exemption":"ignored"',
+                '"omitted":0' => '"omitted":1',
+                '"items":[]' => '"items":{}',
+                'refreshed' => 'fresh',
+                '"clockRegression":false' => '"clockRegression":true',
+                '"complete":true' => '"complete":false',
+                '"ageSeconds":0' => '"ageSeconds":2',
+                $id => str_replace('09-00', '09-01', $id),
+            ] as $from => $to) {
+                try {
+                    ScopedAssignment::verify(str_replace($from, $to, $json), 'snapshot:views:assignment', 'App', $cache, 1);
+                    self::fail('Accepted a changed scoped assignment: ' . $from);
+                } catch (GateError $error) {
+                    self::assertStringContainsString('scoped assignment', strtolower($error->getMessage()));
+                }
+            }
+        } finally {
+            Fs::removeRecursively($cache);
+        }
+    }
+
+    #[Test]
     public function itUsesOnlyTheSupportedArgumentsOfEachProductCommand(): void
     {
         $tree = SyntheticTree::captureFixture();
@@ -903,10 +1098,11 @@ final class CaptureTest extends TestCase
         $definition = json_decode($tree['declarations']['cases/alpha/case.json'], true, 512, \JSON_THROW_ON_ERROR);
         $definition['args'] = ['--namespace=subtree:Replay', '--show-suppressed', ...$measuredArguments];
         $tree['declarations']['cases/alpha/case.json'] = json_encode($definition, \JSON_THROW_ON_ERROR) . "\n";
-        $surfaces = ['directives', 'graph:export', 'rules', 'debug:layer-assignment:Replay\\Alpha', 'check:parallel', 'check:baseline-source', 'baseline-file', 'explain:file:src/Alpha.php', 'check:baseline'];
+        $surfaces = ['directives', 'snapshot:export', 'rules', 'snapshot:views:assignment:Replay\\Alpha', 'check:parallel', 'check:baseline-source', 'baseline-file', 'explain:file:src/Alpha.php', 'check:baseline'];
         foreach ($surfaces as $surface) {
             $tree['candidateAnswers']['case:alpha|' . $surface] = ['env' => true];
         }
+        $tree['candidateAnswers']['case:alpha|snapshot:export']['exit'] = 3;
         $root = SyntheticTree::fixture($tree);
         $temporary = Fs::temporaryDirectory('capture-argv-');
         try {
@@ -916,14 +1112,18 @@ final class CaptureTest extends TestCase
             $run = new TreeRun($root, $temporary, 'candidate', $maps, false, self::planForSurfaces(CapturePlan::forCorpus($corpus, DeclaredSurfaces::load($root . '/finding-gate')), $case->id, $surfaces), DeclaredStructuralMaps::load($root . '/finding-gate'));
             $artifacts = $run->forCase($case)->artifacts;
             $read = static fn(string $surface): array => json_decode($artifacts['case:alpha|' . $surface], true, 512, \JSON_THROW_ON_ERROR);
-            self::assertSame(['graph:export', 'src', '--no-ansi'], $read('graph:export')['argv']);
+            $export = $read('snapshot:export');
+            self::assertSame(['snapshot:export', '--format=dot', '--path=src', '--no-ansi', '--cache-dir=' . $export['cache'] . '/export'], $export['argv']);
             self::assertSame(['rules', '--no-ansi'], $read('rules')['argv']);
             $mainDirectory = $read('directives')['cwd'];
             self::assertStringStartsWith($temporary . '/inputs-candidate-', $mainDirectory);
             self::assertNotSame($case->directory, $mainDirectory);
             self::assertFileExists($mainDirectory . '/qmx.yaml');
             self::assertSame(['directives', 'src', '--no-ansi', '-c', 'qmx.yaml', ...$measuredArguments, '--format=json'], $read('directives')['argv']);
-            self::assertSame(['debug:layer-assignment', 'Replay\\Alpha', '-c', 'qmx.yaml', '--format=json', '--no-ansi'], $read('debug:layer-assignment:Replay\\Alpha')['argv']);
+            $assignment = $read('snapshot:views:assignment:Replay\\Alpha');
+            self::assertSame(['snapshot:views:assignment', 'Replay\\Alpha', '-c', 'qmx.yaml', '--format=json', '--no-ansi', '--cache-dir=' . $assignment['cache'] . '/assignment'], $assignment['argv']);
+            self::assertNotSame($assignment['cache'], $read('check:parallel')['cache']);
+            self::assertDirectoryDoesNotExist($assignment['cache']);
             self::assertContains('--workers=2', $read('check:parallel')['argv']);
             self::assertNotContains('--workers=0', $read('check:parallel')['argv']);
             self::assertContains('--no-cache', $read('check:parallel')['argv']);
@@ -1114,7 +1314,7 @@ final class CaptureTest extends TestCase
      * @param list<list<string>> $rows
      * @param list<string> $commands
      */
-    private static function declareCaptureExits(string $root, array $rows, array $commands = ['graph:export']): void
+    private static function declareCaptureExits(string $root, array $rows, array $commands = ['snapshot:export']): void
     {
         Fs::write($root . '/finding-gate/' . DeclaredValues::INDEX, Tsv::render(DeclaredValues::COLUMNS, array_map(static fn(string $command): array => ['exit', $command, '*', 'An exact measured capture outcome.'], $commands)));
         if ($rows === []) {

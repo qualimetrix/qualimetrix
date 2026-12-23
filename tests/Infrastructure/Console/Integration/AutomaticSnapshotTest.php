@@ -295,6 +295,28 @@ final class AutomaticSnapshotTest extends TestCase
         self::assertSame(3, $answer['exitCode']);
     }
 
+    #[Test]
+    public function itKeepsTheNativeDirectoryWarningOffRedirectedDiagnostics(): void
+    {
+        $this->check(0);
+        $file = $this->snapshots()[0];
+        $before = file_get_contents($file);
+        chmod($this->project, 0o400);
+        try {
+            if (is_executable($this->project)) {
+                self::markTestSkipped('Cannot deny directory traversal to this user.');
+            }
+            $answer = ChildProcess::run([
+                '/bin/sh', '-c', 'exec "$1" "$2" snapshot:list --working-dir=project --cache-dir=../cache --format=json 2>> "$3"',
+                'sh', \PHP_BINARY, self::CLI, $file,
+            ], $this->root);
+            self::assertSame(3, $answer['exitCode']);
+            self::assertSame($before, file_get_contents($file));
+        } finally {
+            chmod($this->project, 0o700);
+        }
+    }
+
     /** @return list<string> */
     private function snapshots(): array
     {

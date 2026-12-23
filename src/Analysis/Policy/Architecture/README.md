@@ -47,11 +47,10 @@ External owners use only the contracts in `Contract/`:
 - `LayerAssignmentInspectorInterface::hasDeclaredLayers()` reads configured
   entries even if preparation is disabled or templates expand to no layers.
   It returns false before the first configuration is installed.
-- `LayerAssignmentInspectorInterface`, `LayerAssignments`, `LayerAssignment`,
-  `LayerAssignmentMatch`, and `LayerAssignmentShadowVerdict` form the Console
-  debug projection. `LayerAssignments` carries the ordered `byView` map, the observed declaration spelling,
-  edge-end-only provenance, final policy enablement, and typed shadow
-  exemptions without a Console-owned array contract.
+- `LayerAssignments`, `LayerAssignment`, `LayerAssignmentMatch` and
+  `LayerAssignmentShadowVerdict` describe live inspection by the policy.
+  Snapshot queries read `Observation/AssignmentEvidence`, including its
+  observed spellings, edge-only names and per-view metadata.
 - `ExternalSupertypeSourceInterface` and `ExternalSupertypes` expose source
   facts from the analysed Composer install: exact placement and declaration
   spelling, declaration kind, parent, interfaces, traits, direct
@@ -72,15 +71,14 @@ run. `replace()` installs the resolved policy. Every assignment inspection
 prepares the supplied graph and class universe afresh, including its observed
 name index, so a repeated call cannot retain names from an earlier project.
 It resets before a new configuration and before disabled preparation; no
-policy state enters the worker or cache payload.
+policy state enters worker or AST cache payloads.
 
 The declaration-evidence, producer-selection and consumer migration decisions
 are recorded in [ADR 0103](../../../../docs/adr/0103-layer-policy-declaration-evidence-and-selection.md).
-Debug shadow verdicts are mandatory typed projections of the same authority;
-disabled policy output retains observed spelling without claiming a reported
-shadow or publishing a diagnostic hint. When only an edge producer runs,
-the inspector still exposes matches and exemptions; the console reports
-no shadow because the declaration producer is inactive.
+The assignment evidence records established shadows and exact exemptions.
+`snapshot:views:assignment` shows matches independently of which producers
+reported findings. `snapshot:views:explain` reads the recorded alternatives,
+exclusions and exposure tests for one observed class and one view.
 
 The evidence walks update each view's symbol sets in place. Exclude
 population counts authored clauses even for templates with no instances;
@@ -534,7 +532,7 @@ view, so no edge to a PHP type is ever judged against a layer.
 `MembershipResult::undecided()` carries an unanswered positive criterion out of
 the layer, `LayerRegistry::undecidedLayers()` is the third exit of the one
 cached walk, and `LayerRegistry::chainStopsAt()` names where the chain stopped,
-which `debug:layer-assignment` prints. `undecidedLayers()` is also the one place
+which `snapshot:views:assignment` exposes. `undecidedLayers()` is also the one place
 that decides which unanswered layers bear on an assignment: all of them for a
 symbol nothing matched, otherwise those declared before the first match the run
 established — a match whose own `exclude:` went unanswered is not established.
@@ -585,8 +583,8 @@ symbols and the named types the run never met — a typo, or, when no install
 was found to ask, a type only unanalysed code reaches — or the outside symbols the layer matched that an earlier
 unanswered `exclude:` holds. `LayerShadowing` draws a shadow only
 between `establishedMatches()`, the first of them shadowing the rest, and
-`debug:layer-assignment` reports typed shadow verdicts and their exact
-`ShadowExemption` by the same rule. A later match whose own `exclude:` remains
+`snapshot:views:assignment` exposes these shadows with their exact
+`exemption` when present. A later match whose own `exclude:` remains
 unanswered is still shown as an additional, contending match; it is not
 labelled as an established shadow.
 A layer repeating the pattern of one that does not take every class it names
@@ -679,7 +677,7 @@ edges and forbidden edges both complete judgement; unassigned endpoints
 withhold it. A memoized collection does not account those edges again.
 
 `LayerAssignmentProjection` turns the prepared configuration and the observed
-class context into the public debug value's assignment, contender and typed
+class context into the live inspector's assignment, contender and typed
 shadow facts. `ArchitecturePolicy` supplies only the final producer-enablement
 fact and owns the public inspection lifecycle; the projection does not publish
 findings or duplicate Console rendering.
@@ -702,7 +700,7 @@ calculation. A prepared set with views requires the exact completed walk,
 including an empty walk when there were no classes. Without views there are
 observed names but no context completion, context comparison or assignment rows.
 
-`AssignmentBinding` prepares the live views and their debug projection together.
+`AssignmentBinding` prepares the live views and their inspection projection together.
 Movement receives the same `ViewBinding` that prepared the head. For capture,
 a fresh binding reads canonical logical declarations in graph order.
 `AssignmentReference::detach()` compares ordered views, declarations, concrete definitions,
@@ -1003,15 +1001,18 @@ A layer declared `pending: true` — reserved for code not
 written yet — is exempt from `architecture.unreachable-layer` and is reported
 by `architecture.pending-layer-matched` once its criteria match, which the
 matched tally sees even when a broader layer wins every assignment.
-The Console debug command invokes the inspector contract over the same collected
-graph and class universe.
+Snapshot reads membership from the accepted observation. A fixed explanation
+uses the stored view definitions and class evidence without reinstalling policy.
 
 ## Definition of Done
 
 - Keep public consumers on the declared contracts; do not import an internal
   Architecture zone from another owner.
-- Preserve independent reset semantics across sequential runs and zero work
-  when layer policy is disabled.
+- Preserve independent reset semantics across sequential runs. Disabled rules
+  skip edge judgement. Snapshot capture still resolves membership when needed.
+- Restored evidence preserves the class-by-view matrix, criteria, exclusions,
+  shadow exemptions and uncertainty. Distinguish an empty view set from a
+  missing assignment row.
 - Update this README, the manifest inventory, topology tests, and exact
   generated projection whenever the leaf surface or zone DAG changes.
 

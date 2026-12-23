@@ -14,6 +14,7 @@ use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallObservationInterface;
 use Qualimetrix\Analysis\Snapshot\Format\LoadedSnapshot;
 use Qualimetrix\Analysis\Snapshot\Format\ObservationReader;
 use Qualimetrix\Analysis\Snapshot\Format\ScopeRecord;
+use Qualimetrix\Analysis\Snapshot\Query\Diff\SnapshotDiff;
 use RuntimeException;
 use UnexpectedValueException;
 
@@ -22,7 +23,7 @@ use UnexpectedValueException;
  *
  * @phpstan-import-type Summary from SnapshotSummary
  *
- * @qmx-threshold coupling.instability 0.857143 -- One decision combines discovery, closed evidence, live Composer inputs and held-file selection.
+ * @qmx-threshold coupling.instability 0.875001 -- One decision combines discovery, closed evidence, live Composer inputs and held-file selection.
  */
 final readonly class CurrentSnapshot
 {
@@ -32,7 +33,23 @@ final readonly class CurrentSnapshot
         private AssignmentRecordsInterface $assignments,
     ) {}
 
-    /** @return Summary|string Validated current summary or one bounded refresh reason. */
+    public function fixed(ProjectFilesInterface $files, string $id, string $build, InstallLimits $limits): SnapshotSelection
+    {
+        $snapshot = (new ObservationReader($limits, $build, $this->assignments))->fixed($files, $id);
+
+        return new SnapshotSelection(SnapshotSummary::describe($snapshot->publication, $snapshot), $snapshot);
+    }
+
+    /** @return array<string,mixed> */
+    public function compare(ProjectFilesInterface $files, string $left, string $right, string $build, InstallLimits $limits, int $limit): array
+    {
+        $reader = new ObservationReader($limits, $build, $this->assignments);
+        [$first, $second] = $files->readPair($left, $right);
+
+        return SnapshotDiff::compare($reader->held($files, $left, $first), $reader->held($files, $right, $second), $limit);
+    }
+
+    /** Select a validated observation or give one bounded refresh reason. */
     public function select(
         ProjectFilesInterface $files,
         string $build,
@@ -40,7 +57,7 @@ final readonly class CurrentSnapshot
         RunConfiguration $run,
         CaptureScope $scope,
         RosterFreshness $mode,
-    ): array|string {
+    ): SnapshotSelection|string {
         $record = ScopeRecord::encode($scope);
         $latest = $files->latest(ScopeRecord::key($record), $build);
         if (\is_string($latest)) {
@@ -69,7 +86,7 @@ final readonly class CurrentSnapshot
         $summary = SnapshotSummary::describe($snapshot->publication, $snapshot);
         $summary['status'] = 'fresh';
 
-        return $summary;
+        return new SnapshotSelection($summary, $snapshot);
     }
 
     private static function change(?string $reason, ?string $example): string

@@ -75,7 +75,7 @@ final class PotentialShadowDiagnostic
                 ruleName: ArchitectureChannels::POTENTIAL_SHADOW_DIAGNOSTIC_NAME,
                 code: ArchitectureChannels::POTENTIAL_SHADOW_DIAGNOSTIC_NAME,
                 message: $prefix . \sprintf(
-                    'Layer "%s" (%s) shadows layer "%s" (%s) for %d class(es) including %s. Run "qmx debug:layer-assignment <class>" to inspect specific cases.',
+                    'Layer "%s" (%s) shadows layer "%s" (%s) for %d class(es) including %s. Run "qmx snapshot:views:assignment <class>" to inspect specific cases.',
                     $pair['assigned'],
                     $sample[0]->assignedCriterion->describe(),
                     $pair['shadowed'],

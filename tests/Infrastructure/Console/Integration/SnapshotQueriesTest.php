@@ -1,0 +1,131 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Tests\Infrastructure\Console\Integration;
+
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\QuestionCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotDiffCommand;
+use Qualimetrix\Subprocess\ChildProcess;
+use Symfony\Component\Filesystem\Filesystem;
+
+require_once \dirname(__DIR__, 4) . '/scripts/subprocess/ChildProcess.php';
+
+#[CoversClass(QuestionCommand::class)]
+#[CoversClass(SnapshotDiffCommand::class)]
+final class SnapshotQueriesTest extends TestCase
+{
+    private string $root;
+    private string $project;
+
+    protected function setUp(): void
+    {
+        $this->root = realpath(sys_get_temp_dir()) . '/qmx-questions-' . bin2hex(random_bytes(12));
+        $this->project = $this->root . '/project';
+        mkdir($this->project . '/src', 0o700, true);
+        file_put_contents($this->project . '/composer.json', '{}');
+        file_put_contents($this->project . '/qmx.yaml', <<<'YAML'
+            paths: [src]
+            architecture:
+              views:
+                modules:
+                  layers:
+                    - {name: requests, patterns: ['App\Request']}
+                    - {name: readers, patterns: ['App\Reader']}
+                    - {name: other, patterns: ['**']}
+            YAML);
+        file_put_contents($this->project . '/src/A.php', <<<'PHP'
+            <?php
+            namespace App;
+            class Request { function invoke() { new Reader; new Reader; } }
+            class Handler { public Reader $reader; function invoke() { new Reader; } }
+            class Reader { function parse() { new Token; } }
+            class Token { function issue() { new Request; } }
+            PHP);
+    }
+
+    protected function tearDown(): void
+    {
+        (new Filesystem())->remove($this->root);
+    }
+
+    #[Test]
+    public function itTraversesTheSameObservationOfflineAndBoundsEveryPreview(): void
+    {
+        $first = $this->json(0, 'graph:dependents', 'App\Reader', '--workers=0');
+        self::assertSame('refreshed', $first['status']);
+        self::assertSame(['App\Handler', 'App\Request'], array_column($first['items'], 'name'));
+        self::assertSame('fresh', $this->json(0, 'graph:cycles', '--no-refresh')['status']);
+        $fixed = '--snapshot=' . $first['id'];
+        (new Filesystem())->remove([$this->project . '/src', $this->project . '/qmx.yaml', $this->project . '/composer.json']);
+        $one = $this->json(0, 'graph:dependents', 'App\Token', $fixed);
+        self::assertSame(['App\Reader'], array_column($one['items'], 'name'));
+        $typed = $this->json(0, 'graph:deps', 'App\Handler', '--kind=type_reference', $fixed);
+        self::assertSame(['App\Reader'], array_column($typed['items'], 'name'));
+        $deps = $this->json(0, 'graph:deps', 'App\Request', '--depth=2', '--kind=new', '--limit=1', $fixed);
+        self::assertSame(1, $deps['omitted']);
+        $path = $this->json(0, 'graph:path', 'App\Request', 'App\Token', $fixed);
+        self::assertSame(['App\Reader', 'App\Token'], array_column($path['items'][0]['steps'], 'to'));
+        $edges = $this->json(0, 'graph:edges', '--view=modules', '--from=requests', '--to=readers', $fixed);
+        self::assertCount(2, $edges['items']);
+        $cycles = $this->json(0, 'graph:cycles', '--level=view:modules', $fixed);
+        self::assertCount(1, $cycles['items']);
+        $assigned = $this->json(0, 'views:assignment', '--view=modules', '--limit=1', $fixed);
+        self::assertSame(3, $assigned['assignments']['omitted']);
+        $explanation = $this->json(0, 'views:explain', 'App\Reader', '--view=modules', $fixed);
+        self::assertCount(3, $explanation['layers']['items']);
+        $this->json(3, 'views:assignment', 'App\Reade', $fixed);
+        $this->json(3, 'views:explain', 'App\Reader', '--view=missing', $fixed);
+        $text = $this->runCli('graph:dependents', 'App\Reader', '--limit=1', $fixed);
+        self::assertSame(0, $text['exitCode'], $text['stderr']);
+        self::assertStringContainsString('fixed snapshot', $text['stdout']);
+        self::assertStringContainsString('Truncated:', $text['stdout']);
+    }
+
+    #[Test]
+    public function itComparesBothHeldOperandsAndRefusesAnInvalidOne(): void
+    {
+        $before = $this->json(0, 'create', '--workers=0')['id'];
+        file_put_contents($this->project . '/src/B.php', '<?php namespace App; class Isolated {}');
+        $after = $this->json(0, 'create', '--workers=0')['id'];
+        $diff = $this->json(0, 'diff', $before, $after);
+        self::assertCount(1, $diff['declarations']['added']);
+        self::assertSame([], $diff['dependencies']['added']);
+        self::assertSame([], $this->json(0, 'diff', $after, $after)['nodes']['removed']);
+        $this->json(3, 'diff', $before, 'missing');
+    }
+
+    #[Test]
+    public function itRejectsInvalidQuestionsBeforeAnyRefresh(): void
+    {
+        $this->json(3, 'graph:deps', 'App\Reader', '--depth=0');
+        $this->json(3, 'graph:deps', 'App\Reader', '--kind=unknown');
+        $this->json(3, 'graph:cycles', '--level=namespace:0');
+        $this->json(3, 'graph:path', 'App\Reader', 'App\Token', '--max-paths=-1');
+        $this->json(3, 'graph:edges', '--from=requests', '--to=readers');
+        $this->json(3, 'views:explain', 'App\Reader');
+        $this->json(3, 'views:assignment', '--snapshot=missing', '--verify');
+        self::assertDirectoryDoesNotExist($this->root . '/cache/snapshots');
+    }
+
+    /** @return array<string,mixed> */
+    private function json(int $code, string $command, string ...$arguments): array
+    {
+        $result = $this->runCli($command, ...[...$arguments, '--format=json']);
+        self::assertSame($code, $result['exitCode'], $result['stdout'] . $result['stderr']);
+        self::assertStringNotContainsString($this->root, $result['stdout']);
+
+        return json_decode($result['stdout'], true, flags: \JSON_THROW_ON_ERROR);
+    }
+
+    /** @return array{exitCode:int,stdout:string,stderr:string} */
+    private function runCli(string $command, string ...$arguments): array
+    {
+        return ChildProcess::run([
+            \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', 'snapshot:' . $command, ...array_values($arguments), '--cache-dir=../cache',
+        ], $this->project);
+    }
+}

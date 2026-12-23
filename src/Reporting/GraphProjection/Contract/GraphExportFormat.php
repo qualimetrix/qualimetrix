@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Reporting\GraphProjection\Contract;
 
 /**
- * The document shape `graph:export --format` renders.
+ * The document shape `snapshot:export --format` renders.
  *
  * The single owner of this two-word vocabulary: {@see GraphProjectionRequest::$format}
  * and {@see \Qualimetrix\Reporting\GraphProjection\DependencyGraphProjector::project()}'s

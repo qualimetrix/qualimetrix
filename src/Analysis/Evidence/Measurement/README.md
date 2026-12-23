@@ -125,7 +125,7 @@ precisely because the parallel worker assembles that constructor positionally: a
 dependency that could be omitted would give workers that number files with no
 registrar and no error. `CompositeCollector` owns an index per file for
 ordinary collection. `DeclarationTraversal` creates a fresh index for every
-graph-only traversal, including each file supplied by `DependencyGraphAnalyzer`.
+file traversed to reconstruct the previous graph for Git movement analysis.
 
 `VisitorMethodContext` coordinates traversal and declaration numbering:
 `VisitorLexicalScope` knows where the traversal stands, `DeclarationNumbering`

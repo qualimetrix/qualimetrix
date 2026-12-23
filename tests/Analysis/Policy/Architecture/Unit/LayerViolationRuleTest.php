@@ -914,7 +914,7 @@ final class LayerViolationRuleTest extends TestCase
         self::assertSame(Severity::Error, $unreachable[0]->severity);
         self::assertStringContainsString('Layer "controller" was never matched', $unreachable[0]->message);
         self::assertStringContainsString('App\\Controller\\**', $unreachable[0]->message);
-        self::assertStringContainsString('qmx debug:layer-assignment', $unreachable[0]->message);
+        self::assertStringContainsString('qmx snapshot:views:assignment', $unreachable[0]->message);
     }
 
     #[Test]

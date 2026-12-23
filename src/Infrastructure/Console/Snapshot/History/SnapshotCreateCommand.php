@@ -43,6 +43,6 @@ final class SnapshotCreateCommand extends SnapshotCommand
             throw ConfigurationRefusal::aboutCommandLineInput('--pin', 'Expected 1 to 128 UTF-8 characters without control characters for --pin.');
         }
 
-        return $this->session->create($files, $input, $output, $protectInputs, $pin);
+        return $this->session->create($files, $input, $output, $protectInputs, $pin)->summary;
     }
 }

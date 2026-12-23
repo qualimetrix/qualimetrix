@@ -806,7 +806,7 @@ PHP;
         try {
             $binary = Fs::read($root . '/bin/qmx');
             $guard = static fn(array $files, string $flag): string => '<?php $expected = ' . var_export($files, true) . ';'
-                    . ' if (str_starts_with((string) getenv("QMX_GATE_INVOCATION"), "case:alpha|") && !in_array($argv[1] ?? "", ["graph:export", "rules"], true)) {'
+                    . ' if (str_starts_with((string) getenv("QMX_GATE_INVOCATION"), "case:alpha|") && !in_array($argv[1] ?? "", ["snapshot:export", "rules"], true)) {'
                     . ' foreach ($expected as $path=>$bytes) { if (@file_get_contents(getcwd()."/".$path) !== $bytes) { fwrite(STDERR,"named input byte mismatch\\n"); exit(3); } }'
                     . ' if (!in_array(' . var_export($flag, true) . ', $argv, true)) { fwrite(STDERR,"named input CLI mismatch\\n"); exit(3); } } ?>';
             Fs::write($root . '/bin/qmx', $guard($reference, '--old-flag=2') . $binary);

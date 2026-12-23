@@ -8,17 +8,17 @@ CLI application based on Symfony Console with support for:
 - Progress reporting for large projects
 - Git integration for change analysis
 - Baseline management
-- Graph export
+- Snapshot history, dependency and architecture queries, comparison and export
 
 Terminal diagnostics own one progress/diagnostic stream lifecycle. Glyphs own
 the selected output alphabet, its environment spelling and Symfony output
 adapters. ReportPublication owns raw answer writes and completed report
 publication; neither writer reinterprets serialized payloads as console markup.
 
-Configuration input owns its preflight profile and diagnostic publication. Hook
+Configuration input owns CLI adaptation and diagnostic publication. Hook
 owns the binary-location port it consumes. Terminal owns raw output, while
 `Terminal/ReportPublication` owns a completed report awaiting publication.
-`Baseline/` and `LayerAssignment/` directly name the actions their commands deliver.
+`Baseline/` and `Snapshot/` group commands with their respective delivery logic.
 
 Application command loading owns lazy product-container lookup and container-build
 failures separately from process-wide diagnostic setup. Check-report assembly,
@@ -102,7 +102,6 @@ Console/
 ├── Exhaustion/
 │   └── OutOfMemoryHint.php
 ├── GraphExport/
-│   ├── GraphExportCommand.php
 │   └── GraphExportInput.php
 ├── Hook/
 │   ├── AbstractHookCommand.php
@@ -122,7 +121,6 @@ Console/
 │   │   └── FilteredInputDefinition.php
 │   ├── Configuration/
 │   │   ├── Diagnostics/
-│   │   │   ├── AnalysisPreflightProfile.php
 │   │   │   └── ConfigurationDiagnosticsPublisher.php
 │   │   ├── ConfigurationInputAdapter.php
 │   │   └── WorkerCountParser.php
@@ -133,11 +131,6 @@ Console/
 │   │   └── RuleOptionArgv.php
 │   ├── CliSelectorDecoder.php
 │   └── CommandLineSpelling.php
-├── LayerAssignment/
-│   ├── LayerAssignmentCommand.php
-│   ├── LayerAssignmentJsonPresenter.php
-│   ├── LayerAssignmentResolver.php
-│   └── LayerAssignmentTextPresenter.php
 ├── Profile/
 │   ├── ProfilePresenter.php
 │   └── ProfileSummaryRenderer.php
@@ -204,6 +197,8 @@ Console/
 │   └── RuntimeLoggerConfigurator.php
 ├── Snapshot/
 │   ├── Automatic/              # full check eligibility, input protection and optional publication
+│   ├── Export/                 # SnapshotExportCommand, ExportTarget and Document/{ExportInput,ExportDocument,ExportJson}
+│   ├── Query/                  # QuestionCommand, QueryArguments, QueryAnswer, graph/view commands and diff
 │   ├── CaptureInvocation.php
 │   ├── ScopeBudget.php
 │   ├── SnapshotAnalysis.php
@@ -250,8 +245,8 @@ post-suppression set; it is not the pipeline's late-published list. Hand-built
 fixtures without rule execution explicitly pass null and their findings as late.
 
 `Hook`, `RuleListing` and `Directives` keep their commands beside their
-existing publication and lifecycle operations. `Check` and `GraphExport` are
-distinct user operations; the `Command` root is navigation only.
+existing publication and lifecycle operations. `Snapshot/Export` uses
+`GraphExport/GraphExportInput` for DOT options and selector binding only.
 
 Baseline's common invocation owns `BaselineRunInterface` and its returned
 `BaselineRunContext`, together with the shared scope guard. Its measurement
@@ -260,9 +255,9 @@ rename and explanation retain their own command operations. The configured
 threshold reader belongs to explanation.
 
 `Invocation/CommandDefinition` owns declared command forms and help visibility;
-`AnalysisReportCommandDefinition` also declares the cache, worker and memory-limit options once
-for `check`, `directives`, `graph:export` and `baseline:*` (`--cache-dir` only on
-`check` and `directives`);
+`AnalysisReportCommandDefinition` supplies shared option groups to `check`,
+`directives`, live snapshot operations and measuring baseline commands.
+All snapshot commands accept `--cache-dir`, including offline operations.
 `RuleOptions` preserves authored rule-option occurrences and binds them to
 document writes; `Configuration` constructs the configuration request, including
 workers parsing. Common scalar spelling and selectors stay in `Invocation`.
@@ -274,7 +269,7 @@ progress-frame owner, its sections and glyph mode stay in `Terminal`.
 
 `Invocation` owns CLI spelling, option definitions and worker-count parsing.
 `WorkerCountParser` applies PHP's integer validator before a CLI worker value
-enters the document, including the graph profile. YAML values remain subject to
+enters the document. YAML values remain subject to
 Parallel's own semantic validation.
 
 `CheckConfigurationResolvers` resolves run/cache/parallel, exclusions, output
@@ -362,7 +357,7 @@ starts analysis only after the command's remaining preflight and target claim,
 then projects findings, settles targets, renders, records one profile outcome,
 exports the profile, settles targets again, publishes the report and marks
 publication. The once flag is set before profile export, so an export failure
-cannot retry the profile or publish the ready report. Graph and baseline runs
+cannot retry the profile or publish the ready report. Snapshot and baseline runs
 do not enter this check-only response operation.
 
 ## Commands
@@ -397,10 +392,12 @@ non-PHP regular files before discovery.
 Authored excludes remove named entries. If `analyzed=0`, `failed=0` and
 `excluded + generatedExcluded > 0`, the complete intentionally empty result
 succeeds with measured counts and an explanation; an empty unrelated named root
-is not described as excluded. Any incomplete input takes priority with exit 4.
-`check`/`directives` retain diagnostic reports; baseline commands do not mutate,
-and graph does not publish an authoritative artifact. Truly undiscovered empty
-input retains each command's existing outcome.
+is not described as excluded. Incomplete analysis takes priority with exit 4
+for `check`, `directives`, baseline measurement and `snapshot:export`.
+The first two retain diagnostic reports; baseline commands do not mutate
+and export publishes no artifact. Snapshot inspection and queries can answer
+with a warning and `complete: false`. Truly undiscovered empty input retains
+each command's existing outcome.
 
 `DirectiveAuditPresenter` owns shared text/JSON values and JSON serialization;
 private `DirectiveAuditTextPresenter` renders human wording from those values. For intentionally
@@ -442,53 +439,8 @@ the same seam as `Inline\Directive\DirectiveAddressability` /
 `DirectiveNameHints`: one decides whether a name is wrong, the other what to say
 about it.
 
-`LayerAssignmentResolver` is an internal Console collaborator for
-`debug:layer-assignment`. It owns the adapter-side discovery, generated-file
-filtering, collection, dependency-graph and class-set preparation needed to
-query `LayerAssignmentInspectorInterface`; the command retains input validation,
-runtime configuration, error mapping and presentation routing. The text and
-JSON presenters each receive the `LayerAssignments` projection, so format-specific
-branching and shadow projection do not remain in the command. The text presenter
-also owns the documentation pointer after every enabled-policy report; disabled
-policy output and JSON omit it. This keeps the
-adapter declarations below their complexity thresholds without introducing a
-public port.
-
-Debug JSON publishes `meta`, canonical `fqn`, `policyDisabled`, `edgeEndOnly`,
-and `views[]` with each view name, assignment and contender evidence.
-`--view` selects one result after shared preparation. Unknown names exit 3. An enabled shadow carries `reported` and,
-when exempt, the typed `exemption`; disabled shadow output omits both fields and
-the text omits diagnostic guidance. All arguments other than empty input are
-resolved through observed identities after collection, never an identifier regex.
-See [ADR 0103](../../../docs/adr/0103-layer-policy-declaration-evidence-and-selection.md).
-
-The JSON presenter uses Reporting's `PublishedUtf8` contract: invalid UTF-8
-bytes in observed names become `%XX`, and `invalidUtf8Replaced` counts repaired
-strings. Valid UTF-8 output omits that key.
-
-`LayerAssignmentResolver::resolve(RunConfiguration, SymbolPath, bool)` receives the
-captured configuration and final Architecture producer enablement directly and
-delegates to `ProjectFilesInterface` with its universe, aliases and generated
-policy. It does not reconstruct config from paths/excludes/root or expose
-`resolveIncludingGenerated()`.
-
-The inspector resolves the authored argument through Architecture's observed
-name index after collection. That population contains analysed declarations
-and dependency-graph declarations, classes and edge ends, without the
-Composer-install-only fallback. The canonical observed spelling drives both
-layer matching and output; a graph-end-only name is accepted and marked as
-such. A miss raises `ConfigurationRefusal` (exit 3), so "not observed" and
-"observed, no layer matched" do not share the `(no layer)` report.
-
-The command judges only an empty argument before collection. It does not parse
-PHP name grammar: high-byte declaration names and differently cased input are
-resolved from parser-derived identities, while any other non-empty spelling is
-an ordinary observed-name miss. Final Finding enablement is mandatory; when no
-Architecture producer runs, a known type still resolves but the text and JSON
-state that the policy is disabled instead of claiming an active diagnostic.
-
 **Arguments:**
-- `paths` (required, array) — paths for analysis
+- `paths` (optional, array) — paths for analysis; defaults to the configured scope
 
 **Exit codes:**
 
@@ -521,15 +473,15 @@ checks. `RunTargetClaimLifecycle` coordinates staged publication, signals and
 teardown. `ClaimedTargets` owns the handles and prepared siblings. It supplies
 their identities lazily, in claim-group order. `TargetCollisions` compares
 them with the names and physical evidence in `TargetIdentity`, sampling
-descriptors again at each decision. Check, Graph, Directives and Layer Assignment
-give `RunInputs` the document lookup immediately after configuration resolution.
+descriptors again at each decision. Check, Directives and live snapshot commands
+protect the document lookup immediately after configuration resolution.
 Before validation, `ExplicitFiles` observes bound path arguments and file
 options, including individual preset paths. On early application failures,
 Symfony's raw option lookup covers standalone options up to `--`, including
 repeated presets. Bound scalar values take precedence. It cannot infer unparsed groups,
 indirect paths or the contents of a directory.
-Check also registers the explicit baseline. All four install the combined lookup immediately after run resolution,
-before path validation, exclusions, output format resolution or rule checks.
+Check also registers the explicit baseline. After run resolution these commands
+protect run inputs before path validation, exclusions, output or rule checks.
 All channels are checked against known documents and explicit inputs before
 lazy source discovery can refuse or exhaust memory. `claim()` checks these inputs again,
 including configuration files, Composer manifests and analysed sources,
@@ -545,7 +497,7 @@ them. Descriptor existence is checked on both platforms; Linux fdinfo also
 identifies descriptors opened only for reading. On macOS an unknown original
 access mode is left to the actual write and its typed environment refusal.
 
-Check and Graph report every judged directory exposure on stderr before claiming
+Check and snapshot export report judged directory exposures on stderr before claiming
 targets or entering analysis, naming the option, target, directory and actor.
 `OutputHelper` publishes command answers at QUIET verbosity. `-q`, `--silent`
 and `SHELL_VERBOSITY=-1|-2` keep answers while muting progress and status.
@@ -560,7 +512,7 @@ The styled Docs pointer for `directives`, `hook:status`, and `baseline:explain`
 is included in that same answer publication, not written to the stream later.
 
 Preparation happens after configuration, scope, selector and baseline input
-checks, before cache clearing or analysis. Named regular report, profile and graph
+checks, before cache clearing or analysis. Named regular report, profile and export
 targets hold a private sibling; a new final name remains absent and existing bytes
 remain unchanged until complete writes, flush and identity checks permit atomic
 publication. Replacement changes the final inode and preserves its mode; other
@@ -607,14 +559,15 @@ reservation while respecting physical blocks and committed answers.
 `RunTargets::writeChunks()` consumes a named document once;
 `writeStandardOutput()` requires a claimed stdout report. A producer may yield
 empty chunks. The first nonempty stream write closes the answer before the
-attempt, even on failure. A successful empty answer closes it too. Check and
-Graph use the same claimed path for one-shot output. Each nonempty write
+attempt, even on failure. A successful empty answer closes it too. Snapshot
+export uses these operations for single and multi-chunk answers. Each nonempty write
 checks the exact borrowed stream against inputs, original targets and held
 siblings, including the inode of a profile already published by rename.
-Check and Graph initially reserve merged noninteractive diagnostics. Once
+Check and snapshot export initially reserve merged noninteractive diagnostics. Once
 Check resolves text, summary, health or GitHub output, it releases warnings
-until publication. Directives and Layer Assignment reserve them
-for JSON only. A shared interactive terminal remains available for diagnostics.
+until publication. Directives reserve them for JSON only. Snapshot history and
+queries reserve one answer in both formats. A shared interactive terminal remains
+available for diagnostics.
 An independent named report leaves safe diagnostics available even if stdout
 and stderr share a terminal. An existing report is protected from fallback
 as soon as the command can observe its explicit name or descriptor.
@@ -625,8 +578,8 @@ The owner process checks interruption between chunks and before commit. Claims,
 signal ownership and exhaustion cleanup survive until explicit teardown.
 `RefusalEnvelope` encodes before the first write. The presenter commits the
 answer before delivery. `OutputHelper::writeJson` checks the borrowed stream
-before committing the answer for directives,
-layer assignment and baseline channel renames. Cleanup freezes the last
+before committing answers for directives, snapshot history and queries, and
+baseline channel renames. Cleanup freezes the last
 verified pair and drops the live input lookup. A late write requires the same
 resource and equivalent physical identity on its channel. Shutdown uses
 the recorded channel restrictions even for unrelated fatal errors and never
@@ -656,8 +609,8 @@ the report is complete, that published profile remains; an existing profile
 is never removed to mimic a rollback.
 The shared logger buffers early records, attaches its claimed target, latches
 append failures and reports lost records at settle before report publication.
-`RunTargetSession` runs Check and Graph actions, attempts target cleanup, then
-classifies the primary and cleanup failures. After successful report or graph
+`RunTargetSession` runs Check and snapshot export, attempts target cleanup, then
+classifies the primary and cleanup failures. After successful report or export
 publication, both diagnostics use stderr without another stdout envelope.
 An environment cleanup failure overrides a findings exit code; an internal
 failure keeps exit 5. Failed cleanup can leave an unwritten new target behind,
@@ -698,7 +651,7 @@ alone" forms (`null`, or `true` from an array input) before spelling the value.
 `Application::doRun()` reads the long `--format` off the raw tokens, so a
 refusal it catches is enveloped for the JSON formats like one a command catches,
 and `RefusalPresenter` frames the fallback path exactly like a carried refusal.
-Check and Graph replace that initial spelling with Symfony's bound option.
+Check and snapshot export replace that initial spelling with Symfony's bound option.
 Check then records the resolved report format as soon as the resolver returns,
 before Finding and output validation. The session, loader and exhaustion handler
 share this selection. Secondary failures still use diagnostics only.
@@ -709,10 +662,10 @@ without one, including a merged value whose sentence names its key. On incomplet
 still rendered for diagnosis and exit 4 takes precedence over finding policy.
 Non-payload diagnostics from `check` are written to stderr.
 
-`ConfigurationInputAdapter` resolves the configuration document for every
-command that reads it — `check`, and through `AnalysisPreflight` and
-`BaselineRun` `directives`, `debug:layer-assignment`, `graph:export` and the
-four `baseline:*` commands that measure, and directly `rules` — and answers its author there too:
+`ConfigurationInputAdapter` resolves the document for `check`, `rules`,
+`directives`, the four measuring baseline commands, `snapshot:create` and
+live snapshot reads. Fixed reads, diff, list and prune bypass configuration.
+For commands reading the document, the adapter also reports diagnostics:
 `writeDiagnostics()` prints each warning about the accepted configuration on
 stderr as one `Warning:` line, after the runtime is configured, and
 `publishedDiagnostics()` gives `check`'s report the same warnings with their
@@ -738,47 +691,77 @@ has completed; count pluralization is separate from selection and publication.
 **Arguments:**
 - `baseline-file` (required) — path to baseline file
 
-### GraphExportCommand
+### Snapshot commands
 
-Export dependency graph in DOT or JSON format. `GraphExportInput` defines the
-command options, decodes projection selectors and refuses unbound namespace
-filters; the command coordinates analysis, completeness and publication.
+`Snapshot/History/SnapshotCommand` handles history and query responses. It
+validates `--format=text|json` and a positive `--limit` (default 50 per list).
+`snapshot:create [paths...]` always measures and can label a pin with `--pin`.
+`snapshot:list` and `snapshot:prune` work on project history. `snapshot:show [id]`
+reports the scope, counts, views and failures. `snapshot:diff <before> <after>`
+uses two fixed IDs and marks the comparison incomplete if either side is incomplete.
 
-The command is an adapter: it obtains the graph through
-`DependencyGraphAnalyzerInterface` and renders it through Reporting's public
-`DependencyGraphProjectionInterface`. It never imports or constructs the
-internal DOT/JSON exporters. Its graph profile resolves Run, Cache, Parallel,
-Coupling and memory-limit inputs after the entire document is judged, and
-passes `RunConfiguration` plus the configured finder to the analyzer. The graph
-format remains `GraphExportFormat::Dot|Json`, separate from the analysis output
-format. No Finding selection or analysis-format consumer runs on this path.
+`SnapshotSession::resolve()` returns one `SnapshotSelection`. Without an ID,
+`AnalysisPreflight` validates the full configuration including Finding options
+before the freshness check. `--verify` hashes all parser inputs; `--no-refresh`
+refuses a required refresh (exit 3). A refresh reuses the prepared invocation.
+A fixed ID bypasses live configuration, discovery and Composer lookups.
+Conflicting live inputs are refused before selection; fixed reads never refresh.
 
-**Name:** `graph:export`
+`Snapshot/Query/QuestionCommand` declares live paths after the subject arguments
+and accepts `--snapshot=ID` for a fixed answer. `QueryArguments` validates the
+question before selection. `SnapshotSelection::ask()` resolves names against
+observed evidence. Unknown names exit 3 with bounded suggestions.
 
-**Options:**
-- `--output` — output file path (default: stdout)
-- `--namespace` — include an explicit `exact:`, `subtree:`, or `regex:` namespace selector (repeatable)
-- `--exclude-namespace` — exclude an explicit namespace selector (repeatable; exclusion wins)
-- `--format` / `-f` — output format: `dot` (default) or `json`
-- `--config`, `--preset` — shared document sources
-- `--exclude`, `--include-generated`, `--include-autoload-dev` — run discovery policy
-- `--no-cache`, `--workers` / `-w`, `--memory-limit` — run settings
-- `--direction` — DOT direction; no short alias
+- `snapshot:graph:deps` and `snapshot:graph:dependents` take a class, `--depth`
+  (default 1), optional `--kind` and optional `--group-by=view:NAME|namespace:N`.
+- `snapshot:graph:path` takes two classes and `--max-paths` (default 1).
+- `snapshot:graph:edges` requires `--from`, `--to` and exactly one of `--view`
+  or `--group-by=namespace:N`. `snapshot:graph:cycles` takes `--level` with
+  `class` (default), `view:NAME` or `namespace:N`.
+- `snapshot:views:assignment` optionally filters by class and `--view`.
+  `snapshot:views:explain` requires both. The answer preserves the complete
+  query object, including `hasViews` and `assignments.items` for assignment,
+  or `assignment`, `emptyTemplates` and `layers` for explanation.
 
-With no path argument, graph export uses resolved document or Composer defaults.
+`QueryAnswer` renders text or JSON with stable list order and explicit omissions.
+JSON starts with `meta`, then status fields and completeness, then the query's
+own fields. Single-snapshot questions include ID, age, clock regression and
+`fresh`, `refreshed` with reason or `fixed snapshot`. Diff identifies its two
+operands in `before` and `after`. `SourceBytes::escapeInvalid()` protects source
+strings before JSON encoding.
+
+### SnapshotExportCommand
+
+`snapshot:export [id]` reserves its positional argument for an offline ID.
+For a live scope repeat `--path=src --path=lib` or omit paths for the configured
+scope. `ExportInput` validates `--format`/`-f`, `--limit` and option
+combinations before a refresh. `ExportTarget` judges `--output`/`-o` and
+combines history and live input protection through claim and publication.
+A selection with failures
+exits 4 before publishing an artifact; a missing destination remains absent
+and an existing file retains its bytes.
+
+- `text` (default) previews the summary, nodes and edges with independent limits.
+- `json` publishes full public evidence from `SnapshotSelection::export()`.
+  `ExportJson` checks the encoded byte budget before yielding the document
+  again for incremental publication. `SourceBytes::framed()` leaves UTF-8
+  strings intact and represents malformed bytes as a one-key object, e.g.
+  `{"%":"a%FF"}`, distinct from the valid literal string `"a%FF"`.
+- `dot` prefixes a `//` status line to Reporting's graph projection. The
+  adapter passes `text` to live analysis preflight on a cloned input so DOT
+  remains a delivery format. `GraphExportInput` binds repeatable `--namespace`
+  and `--exclude-namespace` filters against the original graph and supplies
+  `--direction` and `--no-clusters`. All four options require DOT. An unbound
+  namespace selector exits 3 before filtering. Exclusion wins over inclusion.
+
+Preview limits never truncate JSON or DOT exports.
+
+### Rule listing
+
 `rules` reads and judges the document without requesting a Run configuration or
 refusing an empty analysis tree. It includes named computed metrics and marks
 the current stated `only_rules`/`disabled_rules` selection. Finding owns the
 shared resolver; Console has no second raw rule parser.
-`debug:layer-assignment` accepts `--preset`; all four measuring baseline commands
-share `--no-cache`, `--workers` and `--memory-limit`.
-
-**Output formats:**
-- **DOT** (Graphviz) — circular dependencies highlighted in red, clustering by namespace
-- **JSON** — structured graph data for programmatic consumption
-
-The command refuses partial analysis with exit 4. It writes no stdout artifact,
-does not create a missing destination, and preserves an existing destination.
 
 ### Hook Commands
 
@@ -813,18 +796,22 @@ not against the working directory `--working-dir` has since changed.
 
 ### Configuration and Formatting
 
-| Option     | Short | Default | Description                                                      |
-| ---------- | ----- | ------- | ---------------------------------------------------------------- |
-| `--config` | `-c`  | —       | Path to config file                                              |
-| `--format` | `-f`  | `text`  | Output format (text/json/checkstyle/sarif/gitlab/suppressed/...) |
+| Option     | Short | Default   | Description                                              |
+| ---------- | ----- | --------- | -------------------------------------------------------- |
+| `--config` | `-c`  | —         | Path to config file                                      |
+| `--format` | `-f`  | `summary` | Check report format; snapshot commands default to `text` |
 
 ### Caching
 
-| Option          | Default          | Description                                             |
-| --------------- | ---------------- | ------------------------------------------------------- |
-| `--no-cache`    | false            | Disable caching                                         |
-| `--cache-dir`   | user cache `qmx` | Directory resolving outside the project to a POSIX path |
-| `--clear-cache` | false            | Clear cache before analysis                             |
+| Option          | Default          | Description                                            |
+| --------------- | ---------------- | ------------------------------------------------------ |
+| `--no-cache`    | false            | Disable AST caching only                               |
+| `--no-snapshot` | false            | Skip automatic snapshot publication by `check`         |
+| `--cache-dir`   | user cache `qmx` | Select an external POSIX root for ASTs and snapshots   |
+| `--clear-cache` | false            | Clear AST entries and unpinned history across projects |
+
+YAML `cache.dir` selects only the AST directory. Fixed queries use the same
+working root and snapshot cache as creation, even when AST caching is off.
 
 ### Git Integration
 
@@ -960,8 +947,8 @@ worker fatal-note state belongs to Parallel.
 - Automatically disabled when standard error is not a terminal (CI, pipes)
 - Disabled in quiet mode (`-q`)
 - Shows current file, progress, ETA, memory usage
-- Accepted by all seven analysing commands via `--no-progress`: `check`,
-  `directives`, `debug:layer-assignment` and the four `baseline:*` commands
+- `--no-progress` is shared by `check`, `directives`, live snapshot operations
+  and the four measuring `baseline:*` commands
 
 **Output format:**
 ```
@@ -997,8 +984,10 @@ bin/qmx check src/ --baseline=baseline.json
 # Generate baseline
 bin/qmx baseline:generate baseline.json src/
 
-# Export dependency graph
-bin/qmx graph:export src/ --output=graph.dot
+# Inspect dependencies and export the selected scope
+bin/qmx snapshot:graph:dependents 'App\Orders\FilterToken' src/
+bin/qmx snapshot:views:assignment --view=default
+bin/qmx snapshot:export --path=src --format=dot --output=graph.dot
 
 # Git hooks
 bin/qmx hook:install
@@ -1013,7 +1002,10 @@ bin/qmx hook:uninstall
 - Progress bar works for large projects
 - Git integration via --report option
 - Baseline management via options
-- GraphExportCommand exports the graph
+- Live snapshot reads validate configuration; fixed IDs work without project inputs.
+- History, graph, view and diff answers preserve status, omissions and incomplete evidence.
+- Export rejects incomplete input and conflicting options, preserves complete JSON
+  occurrences and DOT output, and protects snapshot files and both output streams.
 - Hook commands manage pre-commit hook
 - Output formatting via FormatterRegistry
 - Unit tests for commands
@@ -1062,9 +1054,9 @@ one `ConsoleDiagnostics` with the container and places its lazy construction
 inside the exit ladder. `--version` and a rejected top-level command name never
 build the container. Vendor lists, help and completion retain their resolution
 and can build it. Top-level names require exact spelling and case; suggestions
-never execute another command. The snapshot resolver obtains the same container's
+never execute another command. The manifest resolver obtains the same container's
 `ManifestSnapshotControlInterface` at product execution, after working-directory
-selection; a later invocation begins a fresh snapshot.
+selection; a later invocation begins a fresh manifest snapshot.
 
 After the memory hint is registered and bound, coordinator exhaustion uses exit
 4 and the requested JSON envelope or a text diagnostic on stderr. It names the
@@ -1112,7 +1104,7 @@ Reporting glyph table. Progress sections transform before Symfony accounts
 for their content. ASCII replaces identical table glyphs occurring in source
 names too; choose Unicode to preserve those. Other Unicode characters remain
 unchanged. Other commands' stdout, including rule listings, directive text,
-selected debug output and DOT, is outside this presentation choice.
+snapshot answers and DOT, is outside this presentation choice.
 
 ### Generated hook revision
 

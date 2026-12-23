@@ -8,8 +8,8 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
-use Qualimetrix\Infrastructure\Console\GraphExport\GraphExportCommand;
 use Qualimetrix\Infrastructure\Console\RunSetup\RuntimeConfigurator;
+use Qualimetrix\Infrastructure\Console\Snapshot\Export\SnapshotExportCommand;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Qualimetrix\Infrastructure\Parallel\Contract\WorkerDiagnosticsInterface;
@@ -70,13 +70,13 @@ final class ErrorStreamContainerIdentityTest extends TestCase
         'Qualimetrix\\Infrastructure\\Console\\CheckReport\\Projection\\FindingDiagnostics',
         'Qualimetrix\\Infrastructure\\Console\\CheckScope\\CheckScopeResolver',
         'Qualimetrix\\Infrastructure\\Console\\Check\\CheckCommand',
-        'Qualimetrix\\Infrastructure\\Console\\GraphExport\\GraphExportCommand',
         'Qualimetrix\\Infrastructure\\Console\\Invocation\\Configuration\\ConfigurationInputAdapter',
         'Qualimetrix\\Infrastructure\\Console\\Profile\\ProfilePresenter',
         'Qualimetrix\\Infrastructure\\Console\\Progress\\ProgressConfigurator',
         'Qualimetrix\\Infrastructure\\Console\\Refusal\\RefusalPresenter',
         'Qualimetrix\\Infrastructure\\Console\\RuntimePolicy\\RuntimeLoggerConfigurator',
         'Qualimetrix\\Infrastructure\\Console\\Snapshot\\Automatic\\AutomaticSnapshot',
+        'Qualimetrix\\Infrastructure\\Console\\Snapshot\\Export\\SnapshotExportCommand',
         'Qualimetrix\\Infrastructure\\Console\\Terminal\\ReportPublication\\ReportPublication',
         'Qualimetrix\\Infrastructure\\Parallel\\Strategy\\AmphpParallelStrategy',
     ];
@@ -104,7 +104,7 @@ final class ErrorStreamContainerIdentityTest extends TestCase
         $holders = [];
         $foreign = [];
 
-        foreach ([CheckCommand::class, GraphExportCommand::class, RuntimeConfigurator::class] as $root) {
+        foreach ([CheckCommand::class, SnapshotExportCommand::class, RuntimeConfigurator::class] as $root) {
             $service = $container->get($root);
             self::assertIsObject($service);
 

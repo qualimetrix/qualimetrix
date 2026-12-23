@@ -11,22 +11,31 @@ Commands:
 ```
 vendor/bin/qmx check <paths>                            # analyze code, report violations
 vendor/bin/qmx rules                                    # list all rules with options
-vendor/bin/qmx graph:export <paths> -o graph.dot        # export dependency graph (dot/json)
 vendor/bin/qmx snapshot:create [paths] [--pin=name]     # save an immutable analysis and print its ID
 vendor/bin/qmx snapshot:show [id] [--format=json]       # current by default; exact ID reads offline
 vendor/bin/qmx snapshot:list [--limit=50]               # newest publications in this project
 vendor/bin/qmx snapshot:prune                           # retain pins and five unpinned snapshots per scope
+vendor/bin/qmx snapshot:diff <a> <b>                   # compare fixed IDs, including policy and membership
+vendor/bin/qmx snapshot:export [id] --format=json      # full evidence; dot for Graphviz, text for preview
+vendor/bin/qmx snapshot:graph:deps <class> [paths]     # outgoing dependencies, --depth=1
+vendor/bin/qmx snapshot:graph:dependents <class> [paths] # incoming references with sites
+vendor/bin/qmx snapshot:graph:path <from> <to> [paths] # shortest directed paths, --max-paths=1
+vendor/bin/qmx snapshot:graph:edges --from=A --to=B --view=NAME [paths]
+vendor/bin/qmx snapshot:graph:cycles --level=class [paths]
+vendor/bin/qmx snapshot:views:assignment [class] [--view=NAME] # assignments.items by fqn and view
+vendor/bin/qmx snapshot:views:explain <class> --view=NAME [paths] # matches, failures and exclusions
 vendor/bin/qmx baseline:generate <file> [paths]         # capture current findings as a new baseline
 vendor/bin/qmx baseline:update <file> [paths]           # tighten an existing baseline against current findings
 vendor/bin/qmx baseline:cleanup <file> [paths]          # list/remove baseline entries nothing reports any more
 vendor/bin/qmx baseline:explain <file> <subject>        # show a metric subject's effective boundary and its source
 vendor/bin/qmx baseline:rename-channels <file> <map>    # rewrite baseline channel names along a declared rename map
 vendor/bin/qmx directives [paths]                       # audit inline @qmx-* directives for stale/inert ones
-vendor/bin/qmx debug:layer-assignment <fqn> [--view=NAME] # inspect assignments in all views or one view
 vendor/bin/qmx hook:install                             # install git pre-commit hook
 vendor/bin/qmx hook:uninstall                           # uninstall git pre-commit hook
 vendor/bin/qmx hook:status                              # show git pre-commit hook status
 ```
+
+Full configured check without paths, Git report or baseline saves a snapshot unless --no-snapshot. Use the same project root and --cache-dir (private, outside checkout). Live queries refresh by scope; --verify hashes all files, --no-refresh refuses stale or missing results (3). Graph/views accept --snapshot=ID instead of live paths/options. Read status after meta; check completeness and truncation (--limit=50 per list). Incomplete results warn; export refuses (4). JSON and DOT exports are never truncated.
 
 Full option list per command: `qmx <command> --help`. Common `check` options:
 
@@ -72,7 +81,7 @@ Suppression: Tags start a physical comment line after decoration: `@qmx-ignore` 
 - [Modular Monolith Boundaries](https://qualimetrix.dev/guides/modular-monolith-boundaries/): Module cycles, public contracts, internal access and baseline drift
 - [Architecture Investigation](https://qualimetrix.dev/guides/architecture-investigation/): Inspect layer assignments, coupling and dependency graphs
 - [CLI Options](https://qualimetrix.dev/usage/cli-options/): All command-line flags and options
-- [Snapshots](https://qualimetrix.dev/usage/snapshots/): Save and inspect analysis evidence by ID
+- [Snapshots and queries](https://qualimetrix.dev/usage/snapshots/): Query graph and view evidence, compare IDs and export
 - [Rules Overview](https://qualimetrix.dev/rules/): All rules with IDs, default thresholds, and descriptions
 - [Output Formats](https://qualimetrix.dev/usage/output-formats/): Format details, examples, and formatter-specific options
 - [Git Integration](https://qualimetrix.dev/usage/git-integration/): Staged files, diff analysis, report scoping

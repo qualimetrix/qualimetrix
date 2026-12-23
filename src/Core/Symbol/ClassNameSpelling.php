@@ -7,7 +7,7 @@ namespace Qualimetrix\Core\Symbol;
 use InvalidArgumentException;
 
 /**
- * @qmx-threshold coupling.class-rank 5.175992 -- Graph and view restoration must share spelling identity with live assignment.
+ * @qmx-threshold coupling.class-rank 5.968079 -- Query lookup uses the same class identity as graph construction and replay.
  */
 final class ClassNameSpelling
 {

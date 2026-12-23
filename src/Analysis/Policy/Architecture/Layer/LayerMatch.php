@@ -25,7 +25,7 @@ use InvalidArgumentException;
  * Used by:
  * - {@see \Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule} for the
  *   {@code architecture.potential-shadow} evidence-based diagnostic.
- * - {@see \Qualimetrix\Infrastructure\Console\LayerAssignment\LayerAssignmentCommand}
+ * - {@see \Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotAssignmentCommand}
  *   for per-class introspection.
  */
 final readonly class LayerMatch

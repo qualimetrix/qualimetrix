@@ -12,13 +12,14 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Policy\Baseline\DocumentReading\BaselineFormatVersion;
+use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestSnapshotControlInterface;
 use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostics;
 use Qualimetrix\Infrastructure\Console\Baseline\ChannelRename\BaselineRenameChannelsCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\ChannelRename\ChannelRenameReporter;
 use Qualimetrix\Infrastructure\Console\Directives\DirectiveAuditPresenter;
 use Qualimetrix\Infrastructure\Console\Directives\DirectivesCommand;
-use Qualimetrix\Infrastructure\Console\LayerAssignment\LayerAssignmentCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotAssignmentCommand;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterContext;
 use Qualimetrix\Reporting\Contract\Formatting\FormatterRegistryInterface;
@@ -43,7 +44,7 @@ use Symfony\Component\Console\Tester\CommandTester;
  */
 #[CoversClass(DirectiveAuditPresenter::class)]
 #[CoversClass(ChannelRenameReporter::class)]
-#[CoversClass(LayerAssignmentCommand::class)]
+#[CoversClass(SnapshotAssignmentCommand::class)]
 final class JsonDocumentMetaParityTest extends TestCase
 {
     /** Keys whose value is a fact about the run, not about the product. */
@@ -93,7 +94,7 @@ final class JsonDocumentMetaParityTest extends TestCase
     }
 
     /**
-     * @param 'directives'|'layer-assignment'|'rename-channels' $command
+     * @param 'directives'|'assignment'|'rename-channels' $command
      */
     #[Test]
     #[DataProvider('provideCommands')]
@@ -131,7 +132,7 @@ final class JsonDocumentMetaParityTest extends TestCase
     public static function provideCommands(): iterable
     {
         yield 'directives' => ['directives'];
-        yield 'debug:layer-assignment' => ['layer-assignment'];
+        yield 'snapshot:views:assignment' => ['assignment'];
         yield 'baseline:rename-channels' => ['rename-channels'];
     }
 
@@ -155,15 +156,14 @@ final class JsonDocumentMetaParityTest extends TestCase
         return $document['meta'];
     }
 
-    /** @param 'directives'|'layer-assignment'|'rename-channels' $command */
+    /** @param 'directives'|'assignment'|'rename-channels' $command */
     #[Test]
     #[DataProvider('provideCommands')]
     public function itNeverAppendsAnEnvelopeAfterAPartialJsonWrite(string $command): void
     {
         [$class, $input] = $this->fixture($command);
         $diagnostics = ConsoleDiagnostics::fresh();
-        $instance = (new ContainerFactory())->create($diagnostics)->get($class);
-        self::assertInstanceOf($class, $instance);
+        $instance = self::command($class, $diagnostics);
         $output = new class extends BufferedOutput {
             public bool $failed = false;
 
@@ -181,7 +181,7 @@ final class JsonDocumentMetaParityTest extends TestCase
 
         // Layer assignment lets the application handle delivery failures.
         // The other two commands catch them even when run standalone.
-        if ($command === 'layer-assignment') {
+        if ($command === 'assignment') {
             $presenter = $diagnostics->refusalPresenter;
             $presenter->beginInvocation();
             try {
@@ -204,7 +204,7 @@ final class JsonDocumentMetaParityTest extends TestCase
     }
 
     /**
-     * @param 'directives'|'layer-assignment'|'rename-channels' $command
+     * @param 'directives'|'assignment'|'rename-channels' $command
      *
      * @return array{class-string<Command>, array<string, mixed>}
      */
@@ -216,8 +216,8 @@ final class JsonDocumentMetaParityTest extends TestCase
                 '--config' => $this->writeFile('qmx.yaml', "{}\n"),
                 '--format' => 'json',
             ]],
-            'layer-assignment' => [LayerAssignmentCommand::class, [
-                'fqn' => 'App\\Service\\Thing',
+            'assignment' => [SnapshotAssignmentCommand::class, [
+                'class' => 'App\\Service\\Thing',
                 '--config' => $this->writeFile('layers.yaml', \sprintf(
                     "paths: ['%s']\narchitecture:\n  layers:\n    - name: service\n      patterns: ['App\\Service\\**']\n"
                     . "  allow:\n    service: []\n  coverage: ignore\n",
@@ -240,7 +240,7 @@ final class JsonDocumentMetaParityTest extends TestCase
     }
 
     /**
-     * @param 'directives'|'layer-assignment'|'rename-channels' $command
+     * @param 'directives'|'assignment'|'rename-channels' $command
      *
      * @return array<string, mixed>
      */
@@ -264,13 +264,25 @@ final class JsonDocumentMetaParityTest extends TestCase
      */
     private function execute(string $class, array $input): CommandTester
     {
-        $command = (new ContainerFactory())->create()->get($class);
-        self::assertInstanceOf($class, $command);
+        $command = self::command($class, ConsoleDiagnostics::fresh());
 
         $tester = new CommandTester($command);
         $tester->execute($input, ['capture_stderr_separately' => true]);
 
         return $tester;
+    }
+
+    /** @param class-string<Command> $class */
+    private static function command(string $class, ConsoleDiagnostics $diagnostics): Command
+    {
+        $container = (new ContainerFactory())->create($diagnostics);
+        $manifest = $container->get(ManifestSnapshotControlInterface::class);
+        self::assertInstanceOf(ManifestSnapshotControlInterface::class, $manifest);
+        $manifest->beginInvocation();
+        $command = $container->get($class);
+        self::assertInstanceOf($class, $command);
+
+        return $command;
     }
 
     private function writeFile(string $name, string $content): string

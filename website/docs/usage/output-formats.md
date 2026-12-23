@@ -1245,17 +1245,15 @@ documentation site and `llmsTxt` is the index written for AI agents.
 | `check --format=sarif`                   | `runs[].tool.driver.informationUri` and `runs[].tool.driver.properties.llmsTxt`     |
 | `directives --format=json`               | `meta.docs`, `meta.llmsTxt`                                                         |
 | `baseline:rename-channels --format=json` | `meta.docs`, `meta.llmsTxt`                                                         |
-| `debug:layer-assignment --format=json`   | `meta.docs`, `meta.llmsTxt`                                                         |
-| `graph:export --format=json`             | `meta.docs`, `meta.llmsTxt`, beside its own `meta.version` (the graph format)       |
+| `snapshot:* --format=json`               | `meta.docs`, `meta.llmsTxt`                                                         |
 
-The three commands outside `check` open their document with the same `meta`
-object `json` does — `version`, `package`, `timestamp`, `docs`, `llmsTxt` — ahead
-of the keys that are their own. `graph:export --format=json` extends the same
-`meta` block its envelope already carried, keeping its own `version` (the graph
-format, not the tool's) the way `metrics` keeps its own.
+JSON answers outside `check` start with the same `meta` fields as `json`:
+`version`, `package`, `timestamp`, `docs`, `llmsTxt`. Snapshot queries then
+identify the snapshot and its status before the answer. See [Snapshots and
+queries](snapshots.md) for preview limits and the public export schema.
 
 Not every JSON output carries the addresses. `gitlab` is a bare array with no
-object to hold them; `graph:export`'s DOT output has no envelope at all; a
+object to hold them; `snapshot:export`'s DOT output has no envelope at all; a
 refusal is always exactly
 `{"error": ..., "exit_code": ..., "position": ..., "source": ...}`,
 `position` being `null` unless the refusal was raised at a place in a
@@ -1515,7 +1513,7 @@ All formats use the same exit codes:
 | 4         | Incomplete analysis, incomplete [Git comparison](#movement-status) or coordinator OOM |
 | `5`       | Internal tool error                                                                   |
 
-By default (`--fail-on=error`), warnings no longer cause exit code 1 — only errors trigger a non-zero exit. Use `--fail-on=warning` for the stricter behavior where warnings also fail. Exit 4 takes precedence over warning/error policy codes. Text, summary and health list up to ten unprocessed files, then say “and N more.” Worker stdout/stderr are captured rather than passed through raw; a worker death reason names its file. A bound coordinator OOM uses a JSON error envelope under JSON formats. `graph:export` with no PHP files writes an empty graph, exits 0 and explains the empty input on stderr.
+By default (`--fail-on=error`), warnings no longer cause exit code 1 — only errors trigger a non-zero exit. Use `--fail-on=warning` for the stricter behavior where warnings also fail. Exit 4 takes precedence over warning/error policy codes. Text, summary and health list up to ten unprocessed files, then say “and N more.” Worker stdout/stderr are captured rather than passed through raw; a worker death reason names its file. A bound coordinator OOM uses a JSON error envelope under JSON formats. `snapshot:export` can export a complete empty graph. An incomplete snapshot triggers exit 4 before export.
 
 A run is incomplete when it could not read part of the tree it was pointed at: a file it failed to parse, a directory it may not list, a symbolic link to a directory found inside the tree, or a `*.php` entry that is not a regular file. Such an entry used to be dropped silently, so these runs used to answer 0 or 2.
 
@@ -1530,7 +1528,7 @@ A symbolic link **named as a scanned path** is the one exception: `qmx check src
     refusals and memory exhaustion, even when selected in YAML.
 
     When `2>&1` merges a report and diagnostics in a file or pipe, `check`
-    and `graph:export` can suppress warnings for structured documents and
+    and `snapshot:export` can suppress warnings for structured documents and
     errors after publication. `check` allows warnings before text, summary,
     health and GitHub reports once it knows the format.
     A shared interactive terminal still shows diagnostics.
@@ -1540,12 +1538,12 @@ A symbolic link **named as a scanned path** is the one exception: `qmx check src
     can truncate a file redirected with `>` before qmx starts. Once qmx
     identifies an input, it suppresses diagnostics or fallback JSON that
     would write to that input. A separate report file can still be written.
-    `directives` and `debug:layer-assignment` check standard output against
+    `directives` and `snapshot:*` check standard output against
     known configuration and source files. `baseline:rename-channels` checks
     it against the baseline and rename map before rewriting the baseline.
     If writing to a stream fails, it can contain a partial document. Check
     the exit code: qmx will not append another JSON answer to that stream.
-    This also applies to JSON from `directives`, `debug:layer-assignment`
+    This also applies to JSON from `directives`, `snapshot:*`
     and `baseline:rename-channels`. A late error goes to a separate, safe
     stderr when available, even if cleanup failed after the last byte.
     Source discovery may run before `--memory-limit` takes effect. If PHP

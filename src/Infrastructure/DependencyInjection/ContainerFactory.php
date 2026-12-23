@@ -33,7 +33,6 @@ use Qualimetrix\Infrastructure\DependencyInjection\Configuration\ConfigurationCo
 use Qualimetrix\Infrastructure\DependencyInjection\Configurator\CoreServicesConfigurator;
 use Qualimetrix\Infrastructure\DependencyInjection\Console\Check\CheckConfigurator;
 use Qualimetrix\Infrastructure\DependencyInjection\Console\Directives\DirectivesConfigurator;
-use Qualimetrix\Infrastructure\DependencyInjection\Console\GraphExport\GraphExportConfigurator;
 use Qualimetrix\Infrastructure\DependencyInjection\Console\Hook\HookConfigurator;
 use Qualimetrix\Infrastructure\DependencyInjection\Console\RuleListing\RuleListingConfigurator;
 use Qualimetrix\Infrastructure\DependencyInjection\Console\RunSetup\RunSetupConfigurator;
@@ -160,7 +159,6 @@ final class ContainerFactory
             new HookConfigurator(),
             new DirectivesConfigurator(),
             new RuleListingConfigurator(),
-            new GraphExportConfigurator(),
         ];
 
         foreach ($configurators as $configurator) {

@@ -2,18 +2,19 @@
 
 `GraphProjection` renders the DependencyModel graph for delivery adapters.
 
-Its public surface is `Contract\DependencyGraphProjectionInterface`,
-`Contract\GraphProjectionRequest`, and the two vocabularies that request
-types by: `Contract\GraphDirection` (DOT `rankdir`) and
-`Contract\GraphExportFormat` (`dot`/`json`). Each is a single-owner backed
-enum — before they existed the same four-word and two-word vocabularies were
-written out separately in the command's option help, `DotExporterOptions`'s
-docblock, and the DOT `rankdir` attribute, with no shared source
-of truth.
-The Console adapter validates a raw `--direction`/`--format` against these
-enums *before* running the analysis, then supplies a typed request and
-receives bytes; DOT and JSON exporters, their options, and the dispatcher
-stay internal to this module.
+The public `Contract\DependencyGraphProjectionInterface` takes a
+`Contract\GraphProjectionRequest` with `Contract\GraphDirection` (DOT `rankdir`)
+and `Contract\GraphExportFormat` (`dot`/`json`). The dispatcher, both exporters
+and their options remain internal.
+
+`snapshot:export --format=dot` uses `GraphExportInput` to build the request
+and bind namespace filters against `SnapshotSelection::graph()`. Console
+prefixes a `//` status line to the unchanged DOT projection. The projection
+knows nothing about snapshot IDs, age, refresh or preview limits.
+
+The JSON API below is the aggregate graph projection. The CLI's JSON export
+uses [Snapshot](../../Analysis/Snapshot/README.md#questions-and-export) for
+public evidence, including every dependency occurrence and its source sites.
 
 ## Structure
 
@@ -41,7 +42,7 @@ before any projection removes nodes. `unboundIncludeNamespaces()` and
 refuse an unbound value (exit 3), before filtering. A case-only near match
 suggests the exact graph spelling without accepting the wrong case.
 
-JSON edges aggregate `types`, occurrence `count`, and an always-object `shape`
+Graph projection JSON edges aggregate `types`, occurrence `count`, and an always-object `shape`
 map from dependency positions to sorted syntax forms. For example,
 `{"property_type":["nullable"],"type_hint":["union"]}` preserves the association
 between each position and its shapes; no facts gives `{}`. Relation selection
@@ -58,11 +59,10 @@ DependencyModel.
 - Only the four `Contract` types are imported by delivery adapters.
 - Exactly one namespace comparison exists in this module: exporters and the
   binding report never disagree about what a `--namespace` value matches.
-- DOT and JSON output preserve the graph projection behaviour used by
-  `graph:export`.
-- `GraphDirection` and `GraphExportFormat` remain the sole owners of their
-  vocabularies: no second literal list of direction or format values exists
-  outside this module's `Contract/`.
+- Preserve the DOT body, including isolated nodes and repeated arcs, and
+  the independent aggregate JSON API. Status belongs to Console.
+- `GraphDirection` and `GraphExportFormat` own the typed projection vocabulary.
+  Console separately selects text preview, public snapshot JSON or DOT.
 
 ## Locality
 

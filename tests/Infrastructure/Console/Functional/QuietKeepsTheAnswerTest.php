@@ -120,19 +120,30 @@ final class QuietKeepsTheAnswerTest extends TestCase
         try {
             $init = ChildProcess::run(['git', 'init', '-q'], $directory);
             self::assertSame(0, $init['exitCode'], $init['stdout'] . $init['stderr']);
+            // Pin both reads: a live refresh can mint a different ID on every invocation.
+            $capture = self::runThroughApplication($directory, ['command' => 'snapshot:export', '--path' => ['Source.php'], '--workers' => '0', '--no-cache' => true, '--format' => 'json']);
+            self::assertSame(0, $capture['exitCode'], $capture['stdout'] . $capture['stderr']);
+            $document = json_decode($capture['stdout'], true, flags: \JSON_THROW_ON_ERROR);
+            self::assertIsArray($document);
+            self::assertIsString($document['id']);
             foreach ([
                 ['command' => 'rules'],
                 ['command' => 'directives', 'paths' => ['Source.php'], '--no-progress' => true],
-                ['command' => 'graph:export', 'paths' => ['Source.php'], '--workers' => '0', '--no-cache' => true, '--format' => 'json'],
+                ['command' => 'snapshot:export', 'id' => $document['id'], '--format' => 'json'],
                 ['command' => 'hook:status'],
                 ['command' => 'baseline:explain', 'subject' => 'declaration:class:Source@Source.php', 'paths' => ['Source.php'], '--workers' => '0', '--no-cache' => true, '--no-progress' => true],
-                ['command' => 'debug:layer-assignment', 'fqn' => 'Source', '--no-progress' => true],
+                ['command' => 'snapshot:views:assignment', 'class' => 'Source', '--snapshot' => $document['id']],
             ] as $args) {
                 $normal = self::runThroughApplication($directory, $args);
                 $quiet = self::runThroughApplication($directory, [...$args, '-q' => true]);
+                self::assertSame(0, $normal['exitCode'], $normal['stdout'] . $normal['stderr']);
                 self::assertSame($normal['exitCode'], $quiet['exitCode']);
                 self::assertNotSame('', $normal['stdout']);
-                $answerFormat = $args['command'] === 'graph:export' ? 'graph' : 'exact';
+                $answerFormat = match ($args['command']) {
+                    'snapshot:export' => 'snapshot-json',
+                    'snapshot:views:assignment' => 'snapshot-text',
+                    default => 'exact',
+                };
                 self::assertSame(self::stableAnswer($normal['stdout'], $answerFormat), self::stableAnswer($quiet['stdout'], $answerFormat));
             }
 
@@ -320,7 +331,9 @@ final class QuietKeepsTheAnswerTest extends TestCase
         return match ($format) {
             'json' => self::maskJsonTime($answer, [['meta', 'timestamp'], ['summary', 'duration']]),
             'metrics' => self::maskJsonTime($answer, [['timestamp'], ['summary', 'duration']]),
-            'suppressed', 'graph' => self::maskJsonTime($answer, [['meta', 'timestamp']]),
+            'snapshot-json' => self::maskJsonTime($answer, [['meta', 'timestamp'], ['ageSeconds']]),
+            'snapshot-text' => self::maskSnapshotAge($answer),
+            'suppressed' => self::maskJsonTime($answer, [['meta', 'timestamp']]),
             'summary' => self::maskSummaryDuration($answer),
             'html' => self::maskHtmlGeneratedAt($answer),
             default => $answer,
@@ -340,7 +353,11 @@ final class QuietKeepsTheAnswerTest extends TestCase
             }
 
             $field = $path[\count($path) - 1];
-            if ($field === 'duration') {
+            if ($field === 'ageSeconds') {
+                self::assertIsInt($node);
+                self::assertGreaterThanOrEqual(0, $node);
+                $pattern = '/("ageSeconds"\s*:\s*)\d+/';
+            } elseif ($field === 'duration') {
                 self::assertIsNumeric($node);
                 $pattern = '/("duration"\s*:\s*)-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/';
             } else {
@@ -354,6 +371,15 @@ final class QuietKeepsTheAnswerTest extends TestCase
         }
 
         return $answer;
+    }
+
+    private static function maskSnapshotAge(string $answer): string
+    {
+        $masked = preg_replace('/^(\S+  )\d+s ago  /', '${1}<age>  ', $answer, 1, $count);
+        self::assertSame(1, $count, $answer);
+        self::assertIsString($masked);
+
+        return $masked;
     }
 
     private static function maskSummaryDuration(string $answer): string

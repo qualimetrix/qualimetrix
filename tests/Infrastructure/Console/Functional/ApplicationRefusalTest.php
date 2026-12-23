@@ -165,7 +165,7 @@ final class ApplicationRefusalTest extends TestCase
     {
         yield 'baseline:explain' => ['baseline:explain'];
         yield 'directives' => ['directives'];
-        yield 'graph:export' => ['graph:export'];
+        yield 'snapshot:export' => ['snapshot:export'];
     }
 
     /**
@@ -219,7 +219,7 @@ final class ApplicationRefusalTest extends TestCase
     public static function provideOuterLadderRefusalsInProse(): iterable
     {
         yield 'text format' => [['check', 'src', '--format=text', '--no-such-option']];
-        yield 'dot format' => [['graph:export', '--format=dot', '--no-such-option']];
+        yield 'dot format' => [['snapshot:export', '--format=dot', '--no-such-option']];
         yield 'short -f' => [['hook:install', '-f', '--no-such-option']];
     }
 
@@ -322,7 +322,7 @@ final class ApplicationRefusalTest extends TestCase
         yield 'JSON' => [['check', 'src', '--format=json']];
         yield 'rules' => [['rules']];
         yield 'baseline' => [['baseline:generate', 'src']];
-        yield 'graph' => [['graph:export', 'src']];
+        yield 'graph' => [['snapshot:export', '--path=src']];
     }
 
     /** @param list<string> $arguments */

@@ -17,13 +17,13 @@ bin/qmx check src/       # code → violations
 bin/qmx metrics src/     # code → raw metrics (planned)
 ```
 
-### Namespaced commands (`noun:verb`)
+### Namespaced commands (`noun:verb` or `noun:part:verb`)
 
 Management commands for specific subsystems or artifacts.
 Grouped by the noun — the object being managed.
 
 ```
-bin/qmx graph:export     # dependency graph management
+bin/qmx snapshot:export  # export a saved or current analysis
 bin/qmx baseline:cleanup # baseline file management
 bin/qmx hook:install     # git hook management
 bin/qmx hook:status
@@ -33,6 +33,23 @@ bin/qmx hook:uninstall
 **Rule of thumb:** If the command operates on source code and produces analysis output → top-level.
 If it manages a tool subsystem or resource → namespaced.
 
+Use a third segment when several questions address the same part of a resource.
+Keep lifecycle operations at two segments. The middle segment identifies the
+part (`graph`, `views`); the final segment names an action or the requested
+result (`explain`, `path`, `assignment`). Use the full registered spelling.
+
+```
+bin/qmx snapshot:graph:path 'App\Order' 'App\Price' src/
+bin/qmx snapshot:views:assignment --view=roles
+bin/qmx snapshot:views:explain 'App\Order' --view=roles
+```
+
+Place live paths after named subjects. Use `--snapshot=ID` for a fixed graph
+or view question, an optional positional ID for `snapshot:show` and
+`snapshot:export`, and two required IDs for `snapshot:diff`. Refuse fixed IDs
+combined with live paths or freshness flags. All snapshot commands accept
+`--cache-dir` and a positive `--limit` (default 50) for bounded previews.
+
 ### The verb segment
 
 The verb is kebab-case. It is normally a single word (`export`, `install`,
@@ -41,7 +58,6 @@ be ambiguous or would overstate what the command touches:
 
 ```
 bin/qmx baseline:rename-channels    # sub-object qualifier: rewrites channel keys only
-bin/qmx debug:layer-assignment      # sub-object qualifier: one question about layers
 ```
 
 Two rules govern the qualifier:
@@ -75,13 +91,14 @@ on one — the mode flag hides the review step that makes the split worth having
 4. **Repeatable options** — use `VALUE_IS_ARRAY` (e.g., `--exclude`, `--disable-rule`).
 
 5. **Machine-readable output** — expose it as `--format={text|json|...}` defaulting to `text`,
-   never as a boolean `--json`. This holds for every command that renders a result, `debug:*`
-   included: `check`, `graph:export` and `debug:layer-assignment` all read the same way, and a
-   boolean flag cannot grow a third representation without becoming a second option.
+   never as a boolean `--json`. Snapshot queries include status after common
+   JSON metadata and mark truncation explicitly. `snapshot:export` also accepts
+   `--format=dot`; its JSON and DOT artifacts are complete regardless of the
+   preview limit. Keep DOT options specific to that format.
 
-Graph's `--direction` has no short alias: Symfony reserves `-d` for its global
-`--working-dir` option. `graph:export --format/-f` is the graph's own `dot|json`
-dictionary, independent of the analysis `format` key in the shared document.
+`--direction` has no short alias: Symfony reserves `-d` for its global
+`--working-dir` option. Snapshot output formats are independent of the
+analysis `format` key in the shared document.
 Commands that read the document judge it completely before consuming only their
 own values; a command profile does not make invalid authored values invisible.
 

@@ -132,8 +132,7 @@ Enable `rules.architecture.new-declaration.report_new: true` to review
 the new declaration separately.
 
 Without a Git report, declared views or an active event rule there is no
-comparison or status. Baseline commands, `directives`, `graph:export` and
-`debug:layer-assignment` never request it.
+comparison or status. Baseline commands, `directives` and all `snapshot:*` commands never request it.
 
 The comparison measures **the selected PHP changes in the analysed working
 context**. `staged` compares HEAD (empty tree before the first commit) to

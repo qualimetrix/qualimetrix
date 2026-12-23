@@ -156,13 +156,13 @@ use Qualimetrix\Infrastructure\Console\Baseline\Measurement\BaselineRun;
 use Qualimetrix\Infrastructure\Console\BaselineCommand\MeasuredFindingSet;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
 use Qualimetrix\Infrastructure\Console\CheckScope\CheckScopeResolver;
-use Qualimetrix\Infrastructure\Console\GraphExport\GraphExportCommand;
 use Qualimetrix\Infrastructure\Console\RuleListing\RulesCommand;
 use Qualimetrix\Infrastructure\Console\RunSetup\CapabilityState\AnalysisRuntimeConfigurator;
 use Qualimetrix\Infrastructure\Console\RunSetup\Execution\RunConfigurationPreparation;
 use Qualimetrix\Infrastructure\Console\RunSetup\Finding\CheckConfigurationResolvers;
 use Qualimetrix\Infrastructure\Console\RunSetup\Finding\FindingConfigurationPreparation;
 use Qualimetrix\Infrastructure\Console\RunSetup\RuntimeConfigurator;
+use Qualimetrix\Infrastructure\Console\Snapshot\Export\SnapshotExportCommand;
 use Qualimetrix\Infrastructure\DependencyInjection\CodeSmell\CodeSmellConfigurator;
 use Qualimetrix\Infrastructure\DependencyInjection\Composer\InstalledDeclarationsConfigurator;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
@@ -407,8 +407,8 @@ final class ContainerFactoryTest extends TestCase
             $projection::class,
         );
 
-        $command = $container->get(GraphExportCommand::class);
-        $commandProjection = (new ReflectionProperty(GraphExportCommand::class, 'projection'))->getValue($command);
+        $command = $container->get(SnapshotExportCommand::class);
+        $commandProjection = (new ReflectionProperty(SnapshotExportCommand::class, 'projection'))->getValue($command);
         self::assertSame($projection, $commandProjection);
     }
 

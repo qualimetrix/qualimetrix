@@ -67,7 +67,7 @@ the `explain:<subject>` publications from `baseline:explain`. SARIF and GitLab
 are excluded even though their serialization is JSON. The gate gives them no
 record, projection, fingerprint or ranking authority. Health and baseline explanations retain
 their native process outcomes without exit-value translation. Command
-catalogues, graph exports and debug surfaces retain their own byte and
+catalogues, graph exports and assignment surfaces retain their own byte and
 successful-population contracts.
 
 HTML capture is explicit: `captureHtml` is an optional boolean in `case.json`,
@@ -116,7 +116,7 @@ product source cannot silently change their common input.
   "args": [],
   "channels": ["complexity.ccn@callable"],
   "explainSubjects": [],
-  "layerAssignmentSubjects": []
+  "viewAssignmentSubjects": []
 }
 ```
 
@@ -174,7 +174,7 @@ Commands receive configuration and analysis inputs relative to the
 materialized case directory, which is their working directory.
 
 Reference inputs are mechanically translated by the maps. All config and
-preset documents, named PHP input positions, baseline source files, debug
+preset documents, named PHP input positions, baseline source files, assignment
 subjects and rename-channel maps pass through the same translation boundary.
 There is no separately hand-fitted reference fixture. Unsupported touched
 syntax produces a named refusal instead of silently leaving an input unchanged.
@@ -183,6 +183,9 @@ Each command has a separate cold XDG cache directory. The gate also removes
 the case's legacy `.qmx-cache` before and after invocations and verifies the
 baseline cache behaviour it isolates. This prevents the second binary from
 reading the first binary's AST as its own measurement.
+The positional paths in `check` also keep automatic snapshots ineligible.
+Each assignment or export gets a private `--cache-dir` below its own XDG directory,
+removed with that directory on success or failure.
 
 ### Outcomes and diagnostic messages
 
@@ -214,8 +217,22 @@ Per case, the table captures the eleven `check` formats and detailed text:
 `summary`, `text`, `text --detail=all` (capture key `format:text-detail`), `json`, `checkstyle`, `sarif`,
 `gitlab`, `github`, `metrics`, `health`, `html` and `suppressed`.
 It also captures `--show-suppressed`, `directives`, `rules`,
-`graph:export`, baseline generation and named baseline explanations,
-`check --output=<file>`, and named layer-assignment inspections.
+`snapshot:export`, baseline generation and named baseline explanations,
+`check --output=<file>`, and named `snapshot:views:assignment` inspections.
+
+The assignment key always uses the candidate subject. Only a reference whose
+loader still registers `debug:layer-assignment` invokes that command with the
+translated subject. There is no retry after a refused query. For `scoped-layers`,
+`ScopedAssignment` checks both JSON shapes against the same independently
+known winner, shadow, patterns, order and absence of uncertainty. It checks
+the new preview counts, positions, exemption, completeness, cold refresh and
+age within the invocation before normalization. The random snapshot ID must
+name the only automatic file in the query cache. Only that ID and the metadata
+timestamp are normalized. Age remains compared: crossing a second boundary
+can require a repeat. These checks add one directory lookup per query and
+depend on the fixture, file naming and nested publication order. A whole
+invocation delta still has to explain the change of format, exit and stderr;
+it cannot authorize a different assignment.
 
 A case with `baseline-src/` additionally captures its source JSON before
 generation, `check --baseline`, baseline update, cleanup and, when it names
@@ -224,10 +241,29 @@ a two-worker check in addition to the sequential check. File publications
 retain their creating invocation's exit and stderr; they cannot invent another
 process outcome.
 
-Once per tree, `rules` and `graph:export` also run from a neutral directory.
+Once per tree, `rules` and `snapshot:export` also run from a neutral directory.
 The rules publication is a catalogue, not proof that it consumes case
 configuration. Graph export follows its CLI paths and working directory;
 a declared neutral failure is an outcome, not a successful graph population.
+
+Each export receives the case paths in order as repeated `--path` options
+and `--format=dot`. The neutral invocation gets `--path=empty`. Only a
+reference still registering `graph:export` uses positional paths and its
+default DOT format. Both commands discover configuration in the same working
+directory, even on cases where `check` refuses a selector or formula.
+`incomplete-directory-symlink` must refuse export with exit 4 and empty
+stdout on both sides.
+
+On success the cold snapshot header must name the only automatic file in
+that cache, with age inside the invocation and reason `refreshed: "missing"`.
+Only the random ID is normalized. The age and status remain in the measured
+whole invocation with stderr and exit. During cutover the DOT body after
+that first line must also equal the successful legacy graph byte for byte,
+so a header declaration cannot hide lost isolates or repeated edges. This
+costs one directory lookup and a linear body comparison per successful
+export. A changed header syntax, a clock boundary, or even a deliberate DOT
+layout change can require investigation. Retire the legacy comparison once
+all supported references export snapshots.
 
 The authoritative record views are:
 
@@ -810,10 +846,10 @@ Each limit needs its own product or delivery check:
 - Capturability of a new baseline channel: the gate checks published source
   groups, not whether the product chose every eligible group; use baseline tests.
 - JSON graph fields, including dependency `shape`, and layer-assignment text:
-  graph capture uses the default DOT publication; named layer assignments are
+  graph capture uses the DOT publication; named layer assignments are
   captured as JSON only. Use graph exporter and layer-assignment command tests
   for those other publications. Neither capture is a schema-declaration view.
-- Configuration consumption by `rules` or `graph:export`: their catalogue
+- Configuration consumption by `rules` or `snapshot:export`: their catalogue
   and path/cwd semantics do not prove configured rule execution.
 - Selector reach or metric-expression grammar after a split: unsupported touched
   forms refuse; use selector and computed-metric tests.

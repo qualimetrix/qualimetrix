@@ -498,7 +498,7 @@ External ancestry facts do not prove an external class's own attributes.
 An unanswered layer does not withdraw a later match, and an unanswered
 `exclude:` does not withdraw its layer's match. The assignment stands with
 [`architecture.doubted-assignment`](#doubted-assignment). If no layer matches
-and one could not answer, coverage and debug report *undecided*, not
+and one could not answer, coverage and assignment queries report *undecided*, not
 unclassified. `patterns` and `suffix` use the class name and are always decided.
 
 PHP built-in ancestry comes from a shipped table, independent of the runner's
@@ -940,13 +940,13 @@ The recommendation then says what each edit does to the undecided share, with on
 ```
 For the undecided ones, a layer declared after the one that could not answer (a catch-all included)
 covers them, but as a guess: each may belong to the unanswered layer. For an analysed class, widening
-paths to include the declaration where its chain stops decides it — "qmx debug:layer-assignment <class>"
+paths to include the declaration where its chain stops decides it — "qmx snapshot:views:assignment <class>"
 names that declaration. A symbol outside the analysed paths is decided by analysing it when it is your
 own code — widening paths to include it — and otherwise by a patterns layer for its namespace declared
 before the layer that could not answer.
 ```
 
-To suppress the diagnostic for a known set of unclassified classes, declare a catch-all layer covering them (or accept the gap by leaving `coverage: ignore`). A catch-all silences the undecided part too — an undecidable layer does not stop a later layer from matching — but it silences it by *assigning* those classes to the catch-all, which is a guess, not an answer. The class is then judged against the catch-all's allow-list while it may really belong to the layer that went unanswered. To make the assignment right instead, analyse the declaration where the chain stops: widen `paths` to include it when it is your own code. A vendor type that is itself undecided (the far end of a dependency edge) is settled by a `patterns` layer for its namespace declared *before* the layer that could not answer it. `debug:layer-assignment` names where the chain stops and keeps naming the unanswered layer beside the assignment either way.
+To suppress the diagnostic for a known set of unclassified classes, declare a catch-all layer covering them (or accept the gap by leaving `coverage: ignore`). A catch-all silences the undecided part too — an undecidable layer does not stop a later layer from matching — but it silences it by *assigning* those classes to the catch-all, which is a guess, not an answer. The class is then judged against the catch-all's allow-list while it may really belong to the layer that went unanswered. To make the assignment right instead, analyse the declaration where the chain stops: widen `paths` to include it when it is your own code. A vendor type that is itself undecided (the far end of a dependency edge) is settled by a `patterns` layer for its namespace declared *before* the layer that could not answer it. `snapshot:views:assignment` names where the chain stops and keeps naming the unanswered layer beside the assignment either way.
 <!-- llms:skip-end -->
 
 #### Assignments in doubt { #doubted-assignment }
@@ -968,8 +968,8 @@ When an unanswered `exclude:` holds a symbol that a later layer would own once t
 
 The recommendation names only what applies to the kinds present:
 
-- For an analysed class, `debug:layer-assignment` names the unanswered layer and where the chain stops; widening `paths` to include that declaration settles it.
-- For a symbol outside the analysed paths, it depends on whose code it is. "Outside the analysed paths" is a fact about the run: a run over one directory leaves the project's own classes outside too, and those are settled by analysing them — widening `paths`, or running over the whole project. A dependency's class — typically a vendor class at the far end of a dependency edge — is settled by a `patterns` layer for its namespace declared *before* the layer that could not answer. `debug:layer-assignment` cannot help with either: it refuses a class the run did not analyse, which is why the finding itself names the layers.
+- For an analysed class, `snapshot:views:assignment` names the unanswered layer and where the chain stops; widening `paths` to include that declaration settles it.
+- For a symbol outside the analysed paths, it depends on whose code it is. "Outside the analysed paths" is a fact about the run: a run over one directory leaves the project's own classes outside too, and those are settled by analysing them — widening `paths`, or running over the whole project. A dependency's class — typically a vendor class at the far end of a dependency edge — is settled by a `patterns` layer for its namespace declared *before* the layer that could not answer. Use `snapshot:views:explain` with the affected view to inspect an observed dependency endpoint. A name absent from both declarations and edges is unknown.
 
 A run over part of the project therefore reports different doubts from a run over all of it, not fewer: a class of your own that the whole-project run decides can be in doubt when the run did not read it.
 
@@ -1067,7 +1067,7 @@ It is a configuration diagnostic (see the note under [Coverage modes](#coverage-
 
 For template-expanded layers, the per-instance variant means a specific binding tuple was created but every candidate class for that instance is shadowed by an earlier layer or removed by an `exclude:` block.
 
-Run [`qmx debug:layer-assignment <class>`](#debug-layer-assignment) to inspect specific classes when triaging.
+Run [`qmx snapshot:views:assignment <class>`](#snapshot-assignment) to inspect specific classes when triaging.
 
 A layer that is empty **on purpose** — declared ahead of the module it describes — is not one of these cases: declare it [`pending: true`](#pending-layers) and this diagnostic skips it.
 
@@ -1112,7 +1112,7 @@ non-pattern layer loses some classes to an earlier layer,
 `architecture.layer-overlap` reports that partial loss at fixed **info**,
 once per pair. It does not duplicate an unreachable-layer finding for a layer
 that received nothing. Reorder or refine the criteria if that precedence was
-unintended; [debug](#debug-layer-assignment) shows the exact exemption for a class.
+unintended; [`snapshot:views:assignment`](#snapshot-assignment) shows the exact exemption for a class.
 
 ### Unmatched criterion types { #unmatched-type }
 
@@ -1174,91 +1174,79 @@ shared. Selection does not override a channel's measured-scope predicate.
 Ordinary project diagnostics can be disabled or accepted in a baseline; an
 inline directive has no declaration subject to reach for these project findings.
 
-### Inspecting layer assignment for a single class { #debug-layer-assignment }
+### Inspecting layer assignment for a single class { #snapshot-assignment }
 
-By default the command shows every view in declaration order. `--view=NAME` selects one answer without changing analysis. With no declared views, an observed class has `views: []`; any explicit view name then exits 3. Read the assignment from the array item whose `view` matches the requested name.
+Use the [snapshot](../usage/snapshots.md) to check which layer won and why.
+For a `service` layer (`App\Service\**`) before `rest` (`App\**`), try:
 
 ```bash
-bin/qmx debug:layer-assignment 'app\service\userservice' --view=default --format=json
+bin/qmx snapshot:views:assignment 'App\Service\UserService' --view=default --format=json
+bin/qmx snapshot:views:explain 'App\Service\UserService' --view=default --format=json
 ```
 
-The command runs Discovery and Collection and uses the same prepared policy
-as analysis. Lookup covers observed declarations and dependency-graph ends,
-not every class in the Composer install. PHP ASCII case variants resolve to
-the observed canonical spelling; high-byte names observed by the parser work
-as well. Before collection only an empty normalized spelling is refused.
-Any other unknown spelling is refused after lookup with exit 3, even when the
-policy is disabled. Informational answers about observed names exit 0.
-JSON replaces invalid UTF-8 bytes with U+FFFD and adds `invalidUtf8Replaced`,
-the number of repaired strings. Valid UTF-8 output omits that field.
+After `meta` and snapshot status, the first answer includes the following
+assignment data. Omit `--view` to inspect all views in declaration order;
+omit the class to list all observed names. Each row represents one class in
+one view. Check `omitted` on each list before concluding a match is absent.
 
-For a project declaring `service` (`App\Service\**`) before `rest` (`App\**`),
-the JSON response has this form:
-
+<!-- llms:skip-begin -->
 ```json
 {
-    "meta": {
-        "version": "dev-main",
-        "package": "qmx",
-        "timestamp": "2026-10-07T13:52:15+00:00",
-        "docs": "https://qualimetrix.dev",
-        "llmsTxt": "https://qualimetrix.dev/llms.txt"
-    },
-    "fqn": "App\\Service\\UserService",
-    "views": [{
-        "view": "default",
-        "assigned": {
-            "layer": "service",
-            "criteria": [
-                "pattern \"App\\Service\\**\""
-            ]
-        },
-        "contendingMatches": [],
-        "shadowed": [
-            {
-                "layer": "rest",
-                "criteria": [
-                    "pattern \"App\\**\""
-                ],
-                "reported": false,
-                "exemption": "narrower-declared-first"
-            }
-        ],
-        "shadowedBy": "service",
-        "undecided": [],
-        "contenders": [],
-        "chainStopsAt": [],
-        "hasLayers": true
+  "hasViews": true,
+  "assignments": {
+    "items": [{
+      "fqn": "App\\Service\\UserService",
+      "view": "default",
+      "edgeEndOnly": false,
+      "hasLayers": true,
+      "provisional": false,
+      "assigned": {
+        "layer": "service",
+        "position": 0,
+        "criteria": {"items": [{"kind": "pattern", "value": "App\\Service\\**"}], "omitted": 0}
+      },
+      "firstEstablished": "service",
+      "contendingMatches": {"items": [], "omitted": 0},
+      "shadowed": {
+        "items": [{
+          "layer": "rest",
+          "position": 1,
+          "criteria": {"items": [{"kind": "pattern", "value": "App\\**"}], "omitted": 0},
+          "exemption": "narrower-declared-first"
+        }],
+        "omitted": 0
+      },
+      "shadowedBy": "service",
+      "undecided": {"items": [], "omitted": 0},
+      "contenders": {"items": [], "omitted": 0},
+      "chainStopsAt": {"items": [], "omitted": 0},
+      "unansweredExcludes": {"items": [], "omitted": 0},
+      "excluded": {"items": [], "omitted": 0}
     }],
-    "policyDisabled": false,
-    "edgeEndOnly": false
+    "omitted": 0
+  }
 }
 ```
+<!-- llms:skip-end -->
 
-`meta` contains the tool/version, timestamp and documentation addresses.
-`fqn` is the observed spelling, not the query spelling. `edgeEndOnly` is true
-when the name was observed only in graph state rather than analysed declarations.
-Such names retain their layer matches but cannot trigger `architecture.potential-shadow`.
-`assigned` is null when no layer matched; with non-empty `undecided`, that
-means the run could not tell, rather than that no layer claims the class.
-`contenders` names the possible owners and `chainStopsAt` names unread links.
-`hasLayers` distinguishes an empty policy from an unclassified observed name.
+Read `assignments.items` by `fqn` and `view`.
+`fqn` gives the observed spelling. `edgeEndOnly` identifies a name seen only
+on a graph edge. It can have matches but cannot trigger `architecture.potential-shadow`.
+Installed classes alone do not add names. Unknown names or views exit 3.
+Without views the answer has `hasViews: false` and an empty list; asking
+explicitly for `default` then exits 3. Missing evidence is an error.
+Assignments remain available even with architecture rules disabled.
 
-`shadowed` contains established later matches; `shadowedBy` is the first
-established match, which can differ from the provisional assignment. Each
-shadow verdict carries `reported` and, when exempt, the exact `exemption`
-value from the table above. `contendingMatches` contains the other matches
-whose ownership depends on unanswered criteria, with `reported: false`.
-The text view prints the same facts, including `First-match exemptions:`;
-it gives a potential-shadow hint only for a reported established shadow.
+`assigned: null` with entries in `undecided` leaves ownership open. Inspect
+`contenders` for possible owners and `chainStopsAt` for missing links. An
+unanswered exclusion can make `assigned` differ from `firstEstablished`.
+`shadowed` records established later matches with their exact `exemption`
+when applicable; `shadowedBy` identifies the earlier layer. Other matches
+appear in `contendingMatches`. Use `check` to see actual findings.
 
-If all layer-policy rules, including `architecture.group-cycle`, are disabled,
-`policyDisabled` is true. Known names still resolve, but text states
-`Architecture layer policy is disabled in this configuration.` and prints no
-diagnostic/docs hint. JSON keeps the observed facts and omits `reported` and
-`exemption` from shadow/contending matches. Configure producer options in YAML;
-this debug command does not add the check command's `--disable-rule` option.
-Errors under `--format=json` replace the response with the standard error envelope.
+`explain` returns `assignment`, `emptyTemplates` and `layers`. Look at each
+layer's `alternatives` for matched, failed or undecidable criteria, then
+`exclusionApplied` and `exposures` to check exclusions and public API matches.
 
 ### Options { #layer-violation-options }
 
@@ -1433,7 +1421,7 @@ The framework (`RuleOptionsBuild`) extracts `suppress_namespaces` / `suppress_pa
 
 For users migrating from a dedicated architecture-testing tool:
 
-- **Deptrac** can assign one class to multiple layers. For independent overlapping collectors, put each classification in a separate view. Within a view choose an order and inspect the winner with `debug:layer-assignment`.
+- **Deptrac** can assign one class to multiple layers. For independent overlapping collectors, put each classification in a separate view. Within a view choose an order and inspect the winner with `snapshot:views:assignment`.
 - **ArchUnit** checks Java classes against layer predicates and can check package slices for cycles. A captured name in a Qualimetrix allow entry selects permitted targets; `acyclic: true` checks the resulting dependencies for group cycles.
 
 For the design rationale behind the current layer policy — including why templates expand by observed binding tuples, why capture-binding is mandatory, and why `relations:` is whitelist-only — see [ADR 0059: Declared-Layer Policy and Architecture Governance](https://github.com/qualimetrix/qualimetrix/blob/main/docs/adr/0059-declared-layer-policy-and-architecture-governance.md).

@@ -41,9 +41,9 @@ final class CaseInputTranslation
     }
 
     /** @return list<string> */
-    public function layerAssignmentSubjects(CaseDefinition $case): array
+    public function viewAssignmentSubjects(CaseDefinition $case): array
     {
-        return array_map($this->subject(...), $case->layerAssignmentSubjects());
+        return array_map($this->subject(...), $case->viewAssignmentSubjects());
     }
 
     public function renameChannelsMap(CaseDefinition $case): ?string

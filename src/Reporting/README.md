@@ -288,6 +288,9 @@ separate format rather than a `json` section.
 [`GraphProjection`](GraphProjection/README.md) owns dependency-graph rendering.
 Infrastructure injects `DependencyGraphProjectionInterface` and passes a
 `GraphProjectionRequest`; the dispatcher and DOT/JSON exporters are internal.
+`snapshot:export --format=dot` adds its own status comment before the projected
+bytes. Snapshot's public JSON includes physical occurrences and view evidence;
+Console serializes it independently of the aggregate graph JSON API.
 The CLI retains analysis paths, destination handling and coverage refusal.
 
 ### FormatterInterface
@@ -663,8 +666,8 @@ Summary-oriented JSON for AI agents, CI/CD, and programmatic consumption. Includ
 
 **`meta`:** `docs` and `llmsTxt` come from `Core\ProductIdentity`; no formatter
 spells a documentation address itself. `suppressed` publishes the same block,
-and three commands outside `check` (`directives`,
-`baseline:rename-channels`, `debug:layer-assignment`) open their JSON with it.
+and `directives`, `baseline:rename-channels` and the `snapshot:*` commands
+open successful JSON responses with it.
 
 **Options:** `--format-opt=violations=all|0|N` (default: all), `--format-opt=top=N` (default: 10 offenders). An unparsable value is refused with exit code 3 before the analysis runs; the grammar of every key is `Formatter\FormatOptionValue`. `limit` sets the same value as `violations` (with `0` meaning no cap), and `FormatOptionValue::spellingsOf()` says so: the command line refuses both together, or `limit` beside `--all`, and `JsonFormatter` treats receiving both as a wiring defect. A capped list selects severity, then impact ranking, before presentation grouping; unranked findings fall back to place. `--detail` shows findings (default limit: 200, `--detail=all` for unlimited). `--namespace`/`--class` filters findings and worst offenders; the `summary` section keeps its keys under a selection — a selection being a report whose `outOfScope` is set, the one fact the `outOfScope` key publishes too — and counts only the selection, with `debtPer1kLoc: null` (the selection's debt over the whole project's LOC would mix two scopes). `coverage` always states whether the result is complete; policy and health results from an incomplete run are not authoritative.
 
@@ -738,7 +741,7 @@ and counts repaired strings. Invalid bytes display as `%XX`. Structured repairs
 also escape literal percent signs in a malformed string; valid strings stay
 unchanged. Prose preserves literal percentages and counts the whole repaired
 body once. Every format reports a positive count on stderr. JSON, metrics,
-suppressed, HTML and debug JSON retain their native marker; SARIF uses a tool
+suppressed and HTML retain their native marker; SARIF uses a tool
 notification. GitLab and Checkstyle emit no synthetic repair finding.
 SARIF `uri` encodes the original path bytes, so `%FF` remains an invalid byte
 address and literal percent becomes `%25`. Display `file` is not exact identity;
@@ -1064,9 +1067,9 @@ must make incomplete analysis machine-detectable; see
 [ADR 0018](../../docs/adr/0018-analysis-coverage-verdict-and-output-projection.md).
 
 CoverageNarrator is the Reporting contract for the human coverage sentence.
-BaselineRun, GraphExportCommand and DirectiveAuditPresenter construct
-ReportCoverage and reuse that sentence for complete intentionally empty results.
-The manifest names these exact adapter consumers.
+`BaselineRun`, snapshot export's `ExportDocument` and `DirectiveAuditPresenter`
+construct `ReportCoverage` and reuse that sentence for complete intentionally
+empty results. Export also uses it to explain incomplete evidence.
 
 ## Accepted level and baseline verdict
 

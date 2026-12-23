@@ -13,6 +13,7 @@ use Qualimetrix\Infrastructure\Console\Application\Application;
 use Qualimetrix\Subprocess\ChildProcess;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use Symfony\Component\Filesystem\Filesystem;
 
 require_once \dirname(__DIR__, 4) . '/scripts/subprocess/ChildProcess.php';
 
@@ -80,6 +81,7 @@ PHP;
 
     protected function tearDown(): void
     {
+        (new Filesystem())->remove($this->directory . '-cache');
         $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($this->directory, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
         foreach ($iterator as $file) {
             $file->isDir() ? rmdir($file->getPathname()) : unlink($file->getPathname());
@@ -109,10 +111,14 @@ PHP;
     #[Test]
     public function itPublishesBothByteNodesInBothGraphFormats(): void
     {
-        $json = $this->runChild(['graph:export', 'src', '--format=json'], 0);
-        self::assertIsArray(json_decode($json, true, flags: \JSON_THROW_ON_ERROR));
-        $dot = $this->runChild(['graph:export', 'src', '--format=dot'], 0);
+        $options = ['snapshot:export', '--path=src', '--cache-dir=' . $this->directory . '-cache'];
+        $json = $this->runChild([...$options, '--format=json'], 0);
+        $snapshot = json_decode($json, true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsArray($snapshot);
+        $nodes = array_column($snapshot['nodes'], 'name');
+        $dot = $this->runChild([...$options, '--format=dot'], 0);
         foreach (['K%FF', 'K%FE'] as $name) {
+            self::assertContains(['%' => 'Bytes\\Public\\' . $name], $nodes);
             self::assertStringContainsString($name, $json);
             self::assertStringContainsString($name, $dot);
         }

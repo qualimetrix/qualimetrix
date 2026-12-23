@@ -71,17 +71,17 @@ final class TreeRun
                 $command = [...$check, '-f', 'text', '--show-suppressed'];
             } elseif ($surface === 'directives') {
                 $command = ['directives', ...$measured, '--format=json'];
-            } elseif ($surface === 'graph:export') {
-                $command = ['graph:export', ...$case->paths, '--no-ansi'];
+            } elseif ($surface === 'snapshot:export') {
+                $command = $this->exportCommand($case->paths);
             } elseif ($surface === 'rules') {
                 $command = ['rules', '--no-ansi'];
-            } elseif (str_starts_with($surface, 'debug:layer-assignment:')) {
-                $subjects = $case->layerAssignmentSubjects();
-                $index = array_search(substr($surface, 23), $subjects, true);
+            } elseif (str_starts_with($surface, 'snapshot:views:assignment:')) {
+                $subjects = $case->viewAssignmentSubjects();
+                $index = array_search(substr($surface, \strlen('snapshot:views:assignment:')), $subjects, true);
                 if ($index === false) {
                     throw new GateError('The capture plan names an unknown layer assignment subject: ' . $key);
                 }
-                $command = ['debug:layer-assignment', $this->inputs->layerAssignmentSubjects($case)[$index], '-c', $config, '--format=json', '--no-ansi'];
+                $command = [$this->assignmentCommand(), $this->inputs->viewAssignmentSubjects($case)[$index], '-c', $config, '--format=json', '--no-ansi'];
             } elseif ($surface === 'check:baseline-source') {
                 $sourceCase = $this->inputs->materialize($originalCase, true);
                 $baselineWorkingDirectory = $sourceCase->directory;
@@ -269,7 +269,7 @@ final class TreeRun
             $surface = $descriptor['surface'];
             $command = match ($descriptor['commandClass']) {
                 'rules' => ['rules', '--no-ansi'],
-                'graph:export' => ['graph:export', 'empty', '--no-ansi'],
+                'snapshot:export' => $this->exportCommand(['empty']),
                 default => throw new GateError('No neutral command for planned invocation: ' . $surface),
             };
             $key = Surfaces::key('tree', $surface);
@@ -280,6 +280,33 @@ final class TreeRun
         }
 
         return $artifacts;
+    }
+
+    private function assignmentCommand(): string
+    {
+        return $this->legacyReference("'debug:layer-assignment' => LayerAssignmentCommand::class,")
+            ? 'debug:layer-assignment' : 'snapshot:views:assignment';
+    }
+
+    /**
+     * @param list<string> $paths
+     *
+     * @return list<string>
+     */
+    private function exportCommand(array $paths): array
+    {
+        if ($this->legacyReference("'graph:export' => GraphExportCommand::class,")) {
+            return ['graph:export', ...$paths, '--no-ansi'];
+        }
+
+        return ['snapshot:export', '--format=dot', ...array_map(static fn(string $path): string => '--path=' . $path, $paths), '--no-ansi'];
+    }
+
+    private function legacyReference(string $registration): bool
+    {
+        $loader = $this->treeRoot . '/src/Infrastructure/Console/Application/CommandLoading/ProductCommandLoader.php';
+
+        return $this->label === 'reference' && is_file($loader) && str_contains(Fs::read($loader), $registration);
     }
 
     private function scratch(string $purpose): string
@@ -299,11 +326,23 @@ final class TreeRun
         Fs::removeRecursively($legacy);
         Fs::removeRecursively($xdg);
         try {
+            if ($command[0] === 'snapshot:views:assignment') {
+                $command[] = '--cache-dir=' . $xdg . '/assignment';
+            } elseif ($command[0] === 'snapshot:export') {
+                $command[] = '--cache-dir=' . $xdg . '/export';
+            }
+            $started = time();
             $result = Process::run([\PHP_BINARY, $this->treeRoot . '/bin/qmx', ...$command], $cwd, environmentAdditions: [
                 'XDG_CACHE_HOME' => $xdg,
                 'QMX_GATE_INVOCATION' => $key,
                 ...($capture === null ? [] : ['QMX_GATE_CAPTURE' => $capture]),
             ]);
+            if ($key === 'case:scoped-layers|snapshot:views:assignment:Corpus\ScopedLayers\Service') {
+                ScopedAssignment::verify($result['stdout'], $command[0], $command[1], $xdg . '/assignment', time() - $started);
+            }
+            if ($command[0] === 'snapshot:export' && $result['exit'] === 0) {
+                ColdSnapshot::verifyDot($result['stdout'], $xdg . '/export', time() - $started);
+            }
             if ($assertCacheWritten && $result['exit'] === 0 && !self::hasCacheRecord($legacy) && !self::hasCacheRecord($xdg . '/qmx')) {
                 throw new GateError('A successful ' . $key . ' wrote no cache record in the isolated legacy or XDG cache.');
             }

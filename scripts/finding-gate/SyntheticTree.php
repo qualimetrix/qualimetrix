@@ -96,14 +96,14 @@ final class SyntheticTree
     }
 
     /**
-     * A populated case for every capture descriptor, including distinct debug and worker invocations.
+     * A populated case for every capture descriptor, including distinct assignment and worker invocations.
      *
      * @return Specification
      */
     public static function captureFixture(): array
     {
         $tree = self::clean();
-        $definition = ['id' => 'alpha', 'description' => 'Every capture invocation.', 'captureHtml' => true, 'paths' => ['src'], 'config' => 'qmx.yaml', 'channels' => ['replay.alpha@callable'], 'explainSubjects' => ['file:src/Alpha.php'], 'layerAssignmentSubjects' => ['Replay\Alpha', 'Replay\Beta'], 'renameChannelsMap' => 'channels.tsv'];
+        $definition = ['id' => 'alpha', 'description' => 'Every capture invocation.', 'captureHtml' => true, 'paths' => ['src'], 'config' => 'qmx.yaml', 'channels' => ['replay.alpha@callable'], 'explainSubjects' => ['file:src/Alpha.php'], 'viewAssignmentSubjects' => ['Replay\Alpha', 'Replay\Beta'], 'renameChannelsMap' => 'channels.tsv'];
         $tree['declarations']['cases/alpha/case.json'] = self::json($definition);
         $tree['declarations']['cases/alpha/channels.tsv'] = "old\tnew\treason\nreplay.alpha\treplay.beta\treplayed\n";
         $tree['declarations']['cases/alpha/baseline-src/src/Alpha.php'] = "<?php\n";
@@ -215,7 +215,7 @@ final class SyntheticTree
      */
     private static function files(array $specification, array $findings, array $overrides, string $lock): array
     {
-        $answers = ['tree|rules' => ['stdout' => "replayed rules\n"], 'tree|graph:export' => ['stdout' => "No files found to analyze\n", 'exit' => 1]];
+        $answers = ['tree|rules' => ['stdout' => "replayed rules\n"], 'tree|snapshot:export' => ['stdout' => "No files found to analyze\n", 'exit' => 1]];
 
         foreach ($specification['cases'] as $id => $claims) {
             $definition = json_decode($specification['declarations']['cases/' . $id . '/case.json'] ?? '{}', true, 512, \JSON_THROW_ON_ERROR);
@@ -422,7 +422,7 @@ final class SyntheticTree
         $json = $answers[Surfaces::key($scope, 'format:json')]['stdout'];
         $answers[Surfaces::key($scope, 'format:metrics')] = ['stdout' => self::json(['symbols' => [['type' => 'method', 'name' => 'Replay\\' . ucfirst($id) . '::run', 'file' => 'src/' . ucfirst($id) . '.php', 'line' => 1, 'metrics' => ['ccn' => 1]]]])];
         $answers[Surfaces::key($scope, 'directives')] = ['stdout' => self::json(['directives' => [['file' => 'src/' . ucfirst($id) . '.php', 'line' => 1, 'form' => 'symbol', 'target' => 'replay.alpha', 'effect' => 'applied', 'reason' => 'replayed', 'masked_by' => null, 'boundary_observable' => true, 'refusals' => []]], 'exit_code' => 0])];
-        $answers[Surfaces::key($scope, 'graph:export')] = ['stdout' => "digraph replay { A -> B; }\n"];
+        $answers[Surfaces::key($scope, 'snapshot:export')] = ['stdout' => "digraph replay { A -> B; }\n"];
         $answers[Surfaces::key($scope, 'rules')] = ['stdout' => "replayed rules\n"];
         $baselineEntries = [];
         foreach ($findings as $finding) {
@@ -448,8 +448,13 @@ final class SyntheticTree
         foreach ($definition['explainSubjects'] ?? [] as $subject) {
             $answers[Surfaces::key($scope, 'explain:' . $subject)] = ['stdout' => "replayed boundary\n"];
         }
-        foreach ($definition['layerAssignmentSubjects'] ?? [] as $subject) {
-            $answers[Surfaces::key($scope, 'debug:layer-assignment:' . $subject)] = ['stdout' => self::json(['fqn' => $subject, 'assigned' => ['layer' => 'replayed']])];
+        foreach ($definition['viewAssignmentSubjects'] ?? [] as $subject) {
+            $answers[Surfaces::key($scope, 'snapshot:views:assignment:' . $subject)] = ['stdout' => self::json([
+                'status' => 'refreshed',
+                'complete' => true,
+                'hasViews' => true,
+                'assignments' => ['items' => [['fqn' => $subject, 'assigned' => ['layer' => 'replayed']]], 'omitted' => 0],
+            ])];
         }
         foreach (['baseline:update', 'baseline:cleanup', 'baseline:rename-channels'] as $command) {
             $answers[Surfaces::key($scope, $command)] = ['stdout' => $command === 'baseline:cleanup' ? "  abcdef123456  replayed stale entry\n" : "replayed baseline operation\n", 'file' => $baseline];
@@ -760,6 +765,13 @@ final class SyntheticTree
                 $cache = getenv('XDG_CACHE_HOME') . '/qmx/replay/record';
                 @mkdir(dirname($cache), 0o700, true);
                 file_put_contents($cache, 'cached parser record');
+            }
+            if ($command === 'snapshot:export' && ($answer['exit'] ?? 0) === 0) {
+                $id = '2026-12-23T09-00Z-0123456789ab-' . str_repeat('a', 32);
+                $cache = getenv('XDG_CACHE_HOME') . '/export/snapshots/project';
+                mkdir($cache, 0o700, true);
+                file_put_contents($cache . '/1-scope-build-Automatic-' . $id . '.qmx', 'snapshot');
+                $stdout = '// ' . $id . "  0s ago  refreshed: \"missing\"\n" . $stdout;
             }
             $target = null;
             if (str_starts_with($command, 'baseline:') && $command !== 'baseline:explain') {

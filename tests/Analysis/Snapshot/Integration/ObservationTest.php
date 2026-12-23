@@ -301,7 +301,7 @@ final class ObservationTest extends TestCase
             $pair = $this->invocation->analyze($run, MetricRequirement::Required, $recording->sources(...));
             self::assertIsArray($pair);
             self::assertInstanceOf(AnalysisObservation::class, $pair[1]);
-            $id = $recording->publish($pair[1], 'before', static function (): void {})['id'];
+            $id = $recording->publish($pair[1], 'before', static function (): void {})->summary['id'];
         } finally {
             $recording->discard();
         }

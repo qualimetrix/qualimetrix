@@ -7,6 +7,7 @@ namespace Qualimetrix\Infrastructure\Console\Snapshot;
 use Amp\CancelledException;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\Recording;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSelection;
 use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
 use RuntimeException;
 use Throwable;
@@ -14,17 +15,10 @@ use Throwable;
 /** A nonzero code carries the guard's interruption status, including during cleanup. */
 final class SnapshotFailure extends RuntimeException implements EnvironmentFailureInterface
 {
-    /**
-     * @template T of array
-     *
-     * @param T|Throwable $result
-     *
-     * @return T
-     */
-    public static function finish(?Recording $recording, array|Throwable $result, ?Throwable $cleanup, ?int $signal): array
+    public static function finish(?Recording $recording, SnapshotSelection|Throwable $result, ?Throwable $cleanup, ?int $signal): SnapshotSelection
     {
         if ($signal === null && $cleanup === null) {
-            if (\is_array($result)) {
+            if ($result instanceof SnapshotSelection) {
                 return $result;
             }
             if (self::preserve($recording, $result)) {

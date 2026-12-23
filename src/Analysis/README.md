@@ -25,11 +25,11 @@ boundaries.
 | [`Evidence/Security`](Evidence/Security/README.md)                     | security evidence and rules                                               | pattern detectors, findings, options, and visitors      |
 | [`Evidence/Size`](Evidence/Size/README.md)                             | size evidence and rules                                                   | LOC and member-count collection and thresholds          |
 | [`Finding`](Finding/README.md)                                         | rule language, execution, finding values, and filtering primitives        | public contracts and runtime-state ownership            |
-| [`Policy/Architecture`](Policy/Architecture/README.md)                 | declared-layer policy, preparation, and debug projection                  | contracts and internal-zone topology                    |
+| [`Policy/Architecture`](Policy/Architecture/README.md)                 | declared-layer policy, preparation and assignment evidence                | contracts and internal-zone topology                    |
 | [`Policy/Baseline`](Policy/Baseline/README.md)                         | accepted-finding ceiling lifecycle                                        | file contract and fail-safe application                 |
 | [`Policy/Inline`](Policy/Inline/README.md)                             | source annotation extraction and suppression controls                     | extraction and suppression contracts                    |
 | [`Run`](Run/README.md)                                                 | discovery, collection, phase ordering, coverage, and run results          | Pipeline and FileSet inspection contracts               |
-| [`Snapshot`](Snapshot/README.md)                                       | analysis snapshot history                                                 | retention actions and publication order                 |
+| [`Snapshot`](Snapshot/README.md)                                       | analysis observations, history, queries, comparison and public export     | capture, current selection and fixed reads              |
 
 The accepted capability boundaries distribute the former Metrics and Rules
 role buckets among the evidence leaves listed above. Architecture, Baseline,
@@ -55,6 +55,9 @@ Run sequencing never creates a generic capability registry or transports
 capability result payloads. Its only generic participant port is file-set inspection:
 a capability receives the eligible file set and keeps its result privately.
 Dependency traversal is separately a DependencyModel promise, not a Run port.
+Snapshot consumes observed run evidence through owner contracts. Queries and
+exports read one selection; comparisons read two fixed publications. Stored
+observations never supply the verdict of a subsequent analysis.
 
 ## Reading and test conventions
 

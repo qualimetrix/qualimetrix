@@ -10,11 +10,12 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\Selection\RuleEnablementResolver;
+use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestSnapshotControlInterface;
 use Qualimetrix\Infrastructure\Console\Baseline\Generation\BaselineGenerateCommand;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
 use Qualimetrix\Infrastructure\Console\Directives\DirectivesCommand;
-use Qualimetrix\Infrastructure\Console\GraphExport\GraphExportCommand;
 use Qualimetrix\Infrastructure\Console\RuleListing\RulesCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Export\SnapshotExportCommand;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -56,6 +57,7 @@ final class ProjectScopedSuppressionRefusalRunTest extends TestCase
     /** @return iterable<string, array{class-string<Command>, array<string, mixed>}> */
     public static function commands(): iterable
     {
+        yield 'snapshot:export' => [SnapshotExportCommand::class, ['--path' => ['src'], '--workers' => '0', '--no-cache' => true]];
         yield 'check' => [CheckCommand::class, ['paths' => ['src'], '--workers' => '0', '--no-cache' => true]];
         yield 'directives' => [DirectivesCommand::class, ['paths' => ['src']]];
         yield 'baseline:generate' => [BaselineGenerateCommand::class, ['baseline' => 'baseline.json', 'paths' => ['src'], '--workers' => '0', '--no-cache' => true]];
@@ -89,19 +91,6 @@ final class ProjectScopedSuppressionRefusalRunTest extends TestCase
         $this->expectExceptionMessage('Option "suppress_namespaces" for rule "baseline.unused-entry"');
 
         $this->execute(RulesCommand::class, [], "rules:\n  baseline.unused-entry:\n    suppress_namespaces:\n      - {subtree: Sample}\n");
-    }
-
-    /** The graph export never interprets rule options, so the same file is accepted there. */
-    #[Test]
-    public function itLeavesGraphExportUnaffected(): void
-    {
-        $tester = $this->execute(
-            GraphExportCommand::class,
-            ['paths' => ['src'], '--workers' => '0', '--no-cache' => true],
-            "rules:\n  baseline.unused-entry:\n    suppress_namespaces:\n      - {subtree: Sample}\n",
-        );
-
-        self::assertSame(0, $tester->getStatusCode(), $tester->getDisplay() . $tester->getErrorOutput());
     }
 
     #[Test]
@@ -172,7 +161,11 @@ final class ProjectScopedSuppressionRefusalRunTest extends TestCase
     private function execute(string $commandClass, array $arguments, string $yaml): CommandTester
     {
         file_put_contents($this->fixture . '/qmx.yaml', $yaml);
-        $command = (new ContainerFactory())->create()->get($commandClass);
+        $container = (new ContainerFactory())->create();
+        $manifest = $container->get(ManifestSnapshotControlInterface::class);
+        self::assertInstanceOf(ManifestSnapshotControlInterface::class, $manifest);
+        $manifest->beginInvocation();
+        $command = $container->get($commandClass);
         self::assertInstanceOf($commandClass, $command);
         $tester = new CommandTester($command);
         $previous = (string) getcwd();

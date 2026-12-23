@@ -11,15 +11,28 @@ use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallObservationInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\ObservationAssemblerInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\CurrentSnapshot;
 use Qualimetrix\Infrastructure\Composer\Observation\InstallObservation;
+use Qualimetrix\Infrastructure\Console\Snapshot\Export\SnapshotExportCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCreateCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotListCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotPruneCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotShowCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotAssignmentCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotCyclesCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotDependentsCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotDepsCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotDiffCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotEdgesCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotExplainCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotPathCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotAnalysis;
 use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotSession;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
-/** The observation uses the same pipeline and installed declarations as ordinary analysis. */
+/**
+ * The observation uses the same pipeline and installed declarations as ordinary analysis.
+ *
+ * @qmx-threshold coupling.cbo 25 -- The explicit service list binds one analysis pipeline to the entire snapshot command family.
+ */
 final class SnapshotConfigurator
 {
     public function configure(ContainerBuilder $container): void
@@ -30,16 +43,35 @@ final class SnapshotConfigurator
         $container->register(ObservationAssembler::class);
         $container->setAlias(ObservationAssemblerInterface::class, ObservationAssembler::class);
         $container->register(SnapshotAnalysis::class)->setAutowired(true);
-        $this->history($container);
-    }
-
-    private function history(ContainerBuilder $container): void
-    {
         $container->register(CurrentSnapshot::class)->setAutowired(true);
         $container->register(SnapshotSession::class)->setAutowired(true);
+        self::history($container);
+        self::graph($container);
+        self::views($container);
+    }
+
+    private static function history(ContainerBuilder $container): void
+    {
         $container->register(SnapshotCreateCommand::class)->setAutowired(true)->setPublic(true);
         $container->register(SnapshotListCommand::class)->setAutowired(true)->setPublic(true);
         $container->register(SnapshotPruneCommand::class)->setAutowired(true)->setPublic(true);
         $container->register(SnapshotShowCommand::class)->setAutowired(true)->setPublic(true);
+        $container->register(SnapshotDiffCommand::class)->setAutowired(true)->setPublic(true);
+        $container->register(SnapshotExportCommand::class)->setAutowired(true)->setPublic(true);
+    }
+
+    private static function graph(ContainerBuilder $container): void
+    {
+        $container->register(SnapshotDepsCommand::class)->setAutowired(true)->setPublic(true);
+        $container->register(SnapshotDependentsCommand::class)->setAutowired(true)->setPublic(true);
+        $container->register(SnapshotPathCommand::class)->setAutowired(true)->setPublic(true);
+        $container->register(SnapshotEdgesCommand::class)->setAutowired(true)->setPublic(true);
+        $container->register(SnapshotCyclesCommand::class)->setAutowired(true)->setPublic(true);
+    }
+
+    private static function views(ContainerBuilder $container): void
+    {
+        $container->register(SnapshotAssignmentCommand::class)->setAutowired(true)->setPublic(true);
+        $container->register(SnapshotExplainCommand::class)->setAutowired(true)->setPublic(true);
     }
 }

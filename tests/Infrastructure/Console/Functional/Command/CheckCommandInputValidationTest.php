@@ -71,7 +71,7 @@ final class CheckCommandInputValidationTest extends TestCase
     }
 
     #[Test]
-    #[TestWith([\Qualimetrix\Infrastructure\Console\GraphExport\GraphExportCommand::class])]
+    #[TestWith([\Qualimetrix\Infrastructure\Console\Snapshot\Export\SnapshotExportCommand::class])]
     #[TestWith([\Qualimetrix\Infrastructure\Console\Baseline\Generation\BaselineGenerateCommand::class])]
     public function itNamesInferredComposerTargetsThroughPreflightAndBaseline(string $commandClass): void
     {

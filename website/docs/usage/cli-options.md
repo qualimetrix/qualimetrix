@@ -1,6 +1,6 @@
 # CLI Options
 
-Qualimetrix provides the `check` command for code analysis and several utility commands for baseline management, git hooks, and dependency graph visualization.
+Qualimetrix provides the `check` command for code analysis and several utility commands for baseline management, git hooks, and snapshot queries and dependency graph visualization.
 
 ## check command
 
@@ -22,8 +22,8 @@ bin/qmx check src/Service/UserService.php
 
 A missing resolved path or an explicitly named existing regular file whose
 extension is not `.php` is refused with exit code 3 before discovery. This
-applies to CLI, YAML and preset paths in `check`, `directives`, `graph:export`,
-`debug:layer-assignment` and all four measuring baseline commands. Directories
+applies to CLI, YAML and preset paths in `check`, `directives`, `snapshot:create`,
+live snapshot queries and all four measuring baseline commands. Directories
 are discovered normally; an empty PHP tree remains a separate analysis refusal.
 
 A path you name that is itself a `vendor`, `node_modules` or `.git` directory (`bin/qmx check lib/vendor`) stops the run with a configuration error: Qualimetrix never walks into one, so the run would analyse nothing. Name a file or a directory inside it instead (`bin/qmx check vendor/acme/`); a `vendor` directory inside a path you name is still skipped.
@@ -33,7 +33,7 @@ CLI, YAML and presets. `exact:` removes only the named entry; `subtree:` reaches
 its descendants. A matching written root is measured as excluded, not refused
 as input. When `analyzed=0`, `failed=0` and `excluded + generatedExcluded > 0`,
 the result is intentionally empty: `check` and `directives` return 0,
-`graph:export` writes an empty graph, and `baseline:generate` writes an empty
+`snapshot:export --format=dot` writes an empty graph, and `baseline:generate` writes an empty
 baseline. Its explanation remains on stderr and in formats with a diagnostic
 place. Incompleteness takes priority with exit 4: diagnostic output is retained,
 but no baseline mutation or authoritative graph is published. Truly undiscovered
@@ -258,9 +258,9 @@ before analysis too:
 
 Files are compared by identity, so another spelling, a symbolic link or a hard
 link of one refuses alike. A new file among the analysed sources, such as
-`--output=src/report.json`, is written. `graph:export --output` and the
+`--output=src/report.json`, is written. `snapshot:export --output` and the
 baseline file written by `baseline:generate`, `baseline:update` and
-`baseline:cleanup` follow the same rule. When the `check` or `graph:export`
+`baseline:cleanup` follow the same rule. When the `check` or `snapshot:export`
 report goes to standard output and the shell opened standard output on such a
 file (`>>`, `1<>`), the run refuses too, before any other target, on stderr
 only; with `>` the shell has already emptied the file before qmx starts. A
@@ -507,9 +507,17 @@ as [`--namespace`](#--namespace) is.
 
 Qualimetrix caches parsed ASTs to speed up repeated runs. The default is the platform user cache directory under `qmx`, shared across this user's projects and worktrees; old checkout `.qmx-cache` entries are not read. `XDG_CACHE_HOME` takes precedence when it is a supported POSIX absolute path; otherwise Linux/BSD use `$HOME/.cache`, macOS uses `$HOME/Library/Caches`, and the Windows branch reads `LOCALAPPDATA`. Windows drive and UNC paths are not supported by the current path grammar. An unusable default disables caching with one warning.
 
+### `--no-snapshot`
+
+Skip automatic publication by `check`. A full configured run without positional
+paths, a Git report or a baseline normally saves a [snapshot](snapshots.md).
+`--cache-dir` selects its storage too; YAML `cache.dir` affects only ASTs.
+`--clear-cache` removes unpinned snapshots across projects before analysis.
+Add `--no-snapshot` to avoid saving another snapshot immediately.
+
 ### `--no-cache`
 
-Disable caching entirely:
+Disable AST caching. Automatic snapshot publication is independent:
 
 ```bash
 bin/qmx check src/ --no-cache
@@ -523,7 +531,7 @@ Set a cache directory that resolves to a supported POSIX path outside the projec
 bin/qmx check src/ --cache-dir=/tmp/qmx-cache
 ```
 
-When caching is enabled or `--clear-cache` uses the location, the path is judged without creating directories. `--no-cache` without clearing leaves an unused cache root unjudged. An explicitly configured path
+When caching is enabled or `--clear-cache` uses the location, the path is judged without creating directories. `--no-cache` without clearing skips validation of an unused AST root. An explicitly configured path
 inside the project, owned by another user, writable by group/others, or unable
 to provide a writable, searchable directory is then refused with exit 3. The cache
 root is judged; this does not establish trust for every ancestor.
@@ -544,7 +552,7 @@ analysis, including through a symbolic link. A cache entry that
 cannot be removed produces an environment error (exit 3), naming the directory,
 the remaining entry count and the reason. An incomplete clear never prints
 "Cache cleared.". Clearing removes only qmx entries, but includes entries
-from every project sharing this user root. Entries not read for 30 days are
+from every project sharing this user root. AST entries not read for 30 days are
 swept incrementally. Each open sweeps 16 of 256 shards; after 16 successful sweep steps, the per-format target is 2 GiB plus entries written since each shard's last sweep and one oversized newest entry per shard, rather than an immediate hard quota. Temporary publication siblings are aged out after 30 days; recent siblings survive quota eviction so active writes keep their names. Their bytes are additional to the cache-entry target. Old temporary siblings in version metadata are swept too. If unrelated contents keep a detached directory present, clearing preserves them and reports refusal instead of "Cache cleared". A later clear retries retained detached directories.
 
 ---
@@ -798,9 +806,8 @@ bin/qmx check src/ --no-progress
 ```
 
 Accepted by every command that shows a progress bar: `check`, `directives`,
-`debug:layer-assignment`, `baseline:generate`, `baseline:update`,
-`baseline:cleanup` and `baseline:explain`. `graph:export` analyses a tree too
-but draws no bar, so it does not take the option.
+`snapshot:create`, `snapshot:show`, `baseline:generate`, `baseline:update`,
+`baseline:cleanup` and `baseline:explain`.
 
 The progress bar is written to standard error, so the report on standard output
 stays machine-readable even on a terminal — `bin/qmx check src/ --format=json >
@@ -1114,38 +1121,6 @@ bin/qmx baseline:cleanup baseline.json src/
 bin/qmx baseline:cleanup baseline.json src/ --remove=<selector>
 ```
 
-### debug:layer-assignment
-
-```bash
-bin/qmx debug:layer-assignment 'App\Service\Foo' --format=json
-bin/qmx debug:layer-assignment 'app\service\foo' --config qmx.yaml
-```
-
-| Option                | Meaning                                                  |
-| --------------------- | -------------------------------------------------------- |
-| `-c`, `--config=FILE` | Configuration file; default `qmx.yaml`.                  |
-| `--view=NAME`         | Show only this view (default: all in declaration order). |
-| `--preset=PRESET`     | Named or file preset; repeatable.                        |
-| `--format=FORMAT`     | `text` (default) or `json`.                              |
-
-The command runs normal Discovery/Collection and looks up observed declarations
-and graph ends; install-only classes do not enlarge that population. ASCII
-case variants resolve to observed spelling, and parser-observed high-byte names
-work. Only an empty normalized name is refused before analysis; other unknown
-input exits 3 after lookup even with disabled policy. Informational answers exit 0.
-Enable or disable layer-policy rules, including `architecture.group-cycle`,
-in YAML. This command has no `--disable-rule` option.
-
-`--view` filters only this answer. Unknown names exit 3, including `default` with no views. `check` always evaluates all views for the selected rules.
-
-JSON carries `meta`, canonical `fqn`, `policyDisabled`, `edgeEndOnly` and `views` (empty without a policy). Each item has `view`, `assigned`, `contendingMatches`, `shadowed`, `shadowedBy`, `undecided`, `contenders`, `chainStopsAt` and `hasLayers`. Shadow verdicts expose their exact
-`exemption` when present; disabled policy omits `reported`/`exemption` and the
-diagnostic/docs hint. If another producer runs while `architecture.layer-declaration`
-is disabled, shadow matches remain visible with `reported: false` and no diagnostic hint.
-See [Architecture](../rules/architecture.md#debug-layer-assignment)
-for the full semantics and native example. JSON errors replace the response
-with the standard `error`/`exit_code` envelope.
-
 ### directives
 
 Report what every inline `@qmx-ignore` and `@qmx-threshold` in the analysed tree actually does. A suppression is judged by what it silenced; a threshold directive is judged by removing it and executing the rules again over the run's own measurements — by default only the rule it addresses, one execution per directive.
@@ -1237,43 +1212,76 @@ Where a rule publishes no boundary alongside its finding, an `inert` verdict car
 
 On error, `--format=json` prints `{"error": "...", "exit_code": N, "position": ..., "source": ...}` to stdout instead of the human `<error>` line.
 
-### graph:export
+### Snapshot commands { #snapshot-commands }
 
-The command reads the shared configuration document. Without path arguments,
-it uses configured or Composer defaults and applies `exclude` and the
-`@generated` filter. It accepts `--config`, `--preset`, `--exclude`,
-`--include-generated`, `--include-autoload-dev`, `--no-cache`, `--workers`/`-w`
-and `--memory-limit`. `--format`/`-f` selects only `dot` or `json`, independently
-of the document's analysis `format`. `--direction` has no short alias; global
-`-d` changes the working directory.
+All commands below accept `--cache-dir=DIR`, `--format=text|json` (default
+`text`) and `--limit=N` (positive, default 50 per list, including nested
+lists). Previews mark omissions. See [Snapshots and queries](snapshots.md)
+for freshness, offline reads, retention and examples.
 
+| Command                                           | Result                                                                        |
+| ------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `snapshot:create [paths...] [--pin=NAME]`         | Save a new snapshot for the requested or configured scope.                    |
+| `snapshot:list`                                   | Show newest publications first.                                               |
+| `snapshot:prune`                                  | Keep pins and the latest five unpinned snapshots per scope.                   |
+| `snapshot:show [id]`                              | Inspect scope, counts, views and failures.                                    |
+| `snapshot:diff <a> <b>`                           | Compare two fixed IDs, from a to b.                                           |
+| `snapshot:export [id]`                            | Preview as text or export complete JSON or DOT.                               |
+| `snapshot:graph:deps <class>`                     | Outgoing dependencies.                                                        |
+| `snapshot:graph:dependents <class>`               | Incoming references.                                                          |
+| `snapshot:graph:path <from> <to>`                 | Shortest directed paths with sites; `--max-paths=1` by default.               |
+| `snapshot:graph:edges --from=A --to=B`            | Occurrences between groups; select `--view=NAME` or `--group-by=namespace:N`. |
+| `snapshot:graph:cycles`                           | Choose `--level=class`, `--level=view:NAME` or `--level=namespace:N`.         |
+| `snapshot:views:assignment [class] [--view=NAME]` | List assignments; omit filters for all observed names and views.              |
+| `snapshot:views:explain <class> --view=NAME`      | Inspect criteria for one class in one required view.                          |
 
-Export the dependency graph for visualization:
+For `snapshot:create` you can set `--config`, `--preset`, `--exclude`,
+`--include-generated`, `--include-autoload-dev`, `--only-rule`, `--disable-rule`,
+`--rule-opt`, `--no-cache`, `--workers`, `--memory-limit` and `--no-progress`.
+A pin label takes 1–128 UTF-8 characters without control characters.
+
+For live graph and view queries append paths **after** the subjects. With
+no paths the configured scope applies. Live reads (including `show` and
+`export` without ID) accept `--verify` to hash every file and `--no-refresh`
+to refuse a rebuild. For fixed graph and view reads use `--snapshot=ID`.
+Combining fixed IDs with live paths or freshness flags exits 3.
+
+`deps` and `dependents` accept `--depth=1` (default), `--kind=KIND` and
+`--group-by=view:NAME` or `--group-by=namespace:N`. N is the number of leading
+namespace segments. `--view` filters only the query; `check` still evaluates
+all configured views for the selected rules.
+
+#### snapshot:export { #snapshot-export }
+
+Use `--format=dot` for Graphviz. Direction, clusters and namespace selectors
+apply only to DOT. `--direction` has no short alias; global `-d` changes the
+working directory. Use `snapshot:create src/` followed by `snapshot:export ID`
+for an explicit source scope. These examples use the configured scope:
 
 ```bash
-# Export as DOT (default)
-bin/qmx graph:export src/ -o graph.dot
+# Export as DOT
+bin/qmx snapshot:export --format=dot --output=graph.dot
 
-# Export as JSON (aggregated adjacency list with metadata)
-bin/qmx graph:export src/ --format=json -o graph.json
+# Export as JSON (all dependency occurrences)
+bin/qmx snapshot:export --format=json --output=graph.json
 
 # Filter by namespace
-bin/qmx graph:export src/ --namespace='subtree:App\Service' --namespace='subtree:App\Repository'
+bin/qmx snapshot:export --format=dot --namespace='subtree:App\Service' --namespace='subtree:App\Repository'
 
 # Exclude namespaces
-bin/qmx graph:export src/ --exclude-namespace='subtree:App\Generated'
+bin/qmx snapshot:export --format=dot --exclude-namespace='subtree:App\Generated'
 
 # Change layout direction
-bin/qmx graph:export src/ --direction=TB
+bin/qmx snapshot:export --format=dot --direction=TB
 
 # Disable namespace grouping
-bin/qmx graph:export src/ --no-clusters
+bin/qmx snapshot:export --format=dot --no-clusters
 ```
 
 | Option                         | Description                                                                        |
 | ------------------------------ | ---------------------------------------------------------------------------------- |
-| `-o`, `--output=FILE`          | Output file (default: stdout)                                                      |
-| `-f`, `--format=FORMAT`        | `dot` (default) or `json`                                                          |
+| `--output=FILE`                | Output file (default: stdout)                                                      |
+| `--format=FORMAT`              | `text` (default), `dot` or `json`                                                  |
 | `--direction=DIR`              | Graph direction: `LR`, `TB`, `RL`, `BT` (default: `LR`)                            |
 | `--no-clusters`                | Do not group nodes by namespace                                                    |
 | `--namespace=SELECTOR`         | Include only namespaces selected by `exact:`, `subtree:`, or `regex:` (repeatable) |
@@ -1292,7 +1300,7 @@ regular target is staged and published atomically; a trusted symbolic link keeps
 its entry and publishes its referent. `/dev/stdout` and named pipes retain their
 stream delivery. The same SIGINT/SIGTERM capability boundary applies.
 
-If any discovered file fails parsing or processing, `graph:export` exits 4 and
+If any discovered file fails parsing or processing, `snapshot:export` exits 4 and
 emits no partial graph. It does not create a missing output file and preserves
 an existing destination byte-for-byte.
 
@@ -1437,7 +1445,7 @@ It replaces the closed product glyph table; other Unicode such as `Café`
 remains unchanged. A table glyph inside a source name is replaced too:
 `K✓` becomes `K+` in ASCII prose. Use Unicode to preserve it. Structured
 identities are unchanged. Other commands' stdout, such as rules, directive
-text, selected debug output and DOT, is outside this mode.
+text, snapshot queries and DOT, is outside this mode.
 
 
 Namespace selection uses a finding's declared namespace. For a file aggregate

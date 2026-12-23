@@ -5,70 +5,38 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\GraphExport;
 
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
-use Qualimetrix\Analysis\Run\Contract\DependencyGraph\DependencyGraphAnalysisResult;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
 use Qualimetrix\Core\Pattern\NamespacePattern;
-use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Infrastructure\Console\Invocation\CliSelectorDecoder;
-use Qualimetrix\Infrastructure\Console\Invocation\CommandDefinition\AnalysisReportCommandDefinition;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Qualimetrix\Reporting\GraphProjection\Contract\DependencyGraphProjectionInterface;
 use Qualimetrix\Reporting\GraphProjection\Contract\GraphDirection;
 use Qualimetrix\Reporting\GraphProjection\Contract\GraphExportFormat;
 use Qualimetrix\Reporting\GraphProjection\Contract\GraphProjectionRequest;
 use Symfony\Component\Console\Command\Command;
-use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 
-/** Defines graph-export input and judges its projection selectors. */
+/**
+ * Defines graph-export input and judges its projection selectors.
+ *
+ * @qmx-threshold coupling.instability 0.857143 -- DOT selectors bind the console spellings to the graph projection vocabulary.
+ */
 final readonly class GraphExportInput
 {
     public function __construct(private readonly CliSelectorDecoder $selectorDecoder = new CliSelectorDecoder()) {}
 
-    public function configure(Command $command): void
+    public static function addDotOptions(Command $command): void
     {
-        AnalysisReportCommandDefinition::addNoCacheOption($command);
-        AnalysisReportCommandDefinition::addWorkersOption($command);
-        AnalysisReportCommandDefinition::addMemoryLimitOption($command);
-
-        $command
-            ->addOption('config', 'c', InputOption::VALUE_REQUIRED, 'Path to configuration file')
-            ->addOption('preset', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Apply a named preset or preset file', [])
-            ->addOption('exclude', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Directories to exclude', [])
-            ->addOption('include-generated', null, InputOption::VALUE_NONE, 'Include generated files')
-            ->addOption('include-autoload-dev', null, InputOption::VALUE_NONE, 'Include composer autoload-dev files')
-            ->addOption('no-progress', null, InputOption::VALUE_NONE, 'Disable progress bar')
-            ->addArgument(
-                'paths',
-                InputArgument::IS_ARRAY | InputArgument::OPTIONAL,
-                'Paths to analyze',
-            )
-            ->addOption(
-                'output',
-                'o',
-                InputOption::VALUE_REQUIRED,
-                'Output file (default: stdout)',
-            )
-            ->addOption(
-                'format',
-                'f',
-                InputOption::VALUE_REQUIRED,
-                \sprintf(
-                    'Output format (%s)',
-                    implode(', ', array_map(static fn(GraphExportFormat $format): string => $format->value, GraphExportFormat::cases())),
-                ),
-                GraphExportFormat::Dot->value,
-            )
-            ->addOption(
-                'direction',
-                null,
-                InputOption::VALUE_REQUIRED,
-                \sprintf(
-                    'Graph direction (%s)',
-                    implode(', ', array_map(static fn(GraphDirection $direction): string => $direction->value, GraphDirection::cases())),
-                ),
-                GraphDirection::LR->value,
-            )
+        $command->addOption(
+            'direction',
+            null,
+            InputOption::VALUE_REQUIRED,
+            \sprintf(
+                'Graph direction (%s)',
+                implode(', ', array_map(static fn(GraphDirection $direction): string => $direction->value, GraphDirection::cases())),
+            ),
+        )
             ->addOption(
                 'no-clusters',
                 null,
@@ -86,36 +54,12 @@ final readonly class GraphExportInput
                 null,
                 InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY,
                 'Exclude these namespaces (a value matching no analyzed class is refused with exit code 3)',
-            )
-            ->setHelp(\sprintf('Docs: %s', ProductIdentity::llmsTxtUrl()));
-    }
-
-    public static function format(InputInterface $input): GraphExportFormat
-    {
-        return self::resolveFormat(CommandLineSpelling::option($input, 'format') ?? '');
+            );
     }
 
     public static function direction(InputInterface $input): GraphDirection
     {
-        return self::resolveDirection(CommandLineSpelling::option($input, 'direction') ?? '');
-    }
-
-    /** @throws ConfigurationRefusal */
-    private static function resolveFormat(string $rawFormat): GraphExportFormat
-    {
-        $format = GraphExportFormat::tryFrom($rawFormat);
-        if ($format === null) {
-            throw ConfigurationRefusal::aboutCommandLineInput(
-                '--format',
-                \sprintf(
-                    'Unknown format "%s". Supported formats: %s.',
-                    $rawFormat,
-                    implode(', ', array_map(static fn(GraphExportFormat $f): string => $f->value, GraphExportFormat::cases())),
-                ),
-            );
-        }
-
-        return $format;
+        return self::resolveDirection(CommandLineSpelling::option($input, 'direction') ?? GraphDirection::LR->value);
     }
 
     /** @throws ConfigurationRefusal */
@@ -157,9 +101,9 @@ final readonly class GraphExportInput
     }
 
     /** @throws ConfigurationRefusal */
-    public function assertFiltersBind(DependencyGraphProjectionInterface $projection, DependencyGraphAnalysisResult $result, GraphProjectionRequest $request): void
+    public static function assertGraphFiltersBind(DependencyGraphProjectionInterface $projection, DependencyGraphInterface $graph, GraphProjectionRequest $request): void
     {
-        $unbound = $projection->unboundIncludeNamespaces($result->graph, $request);
+        $unbound = $projection->unboundIncludeNamespaces($graph, $request);
         if ($unbound !== []) {
             throw ConfigurationRefusal::aboutCommandLineInput(
                 '--namespace',
@@ -171,7 +115,7 @@ final readonly class GraphExportInput
             );
         }
 
-        $unboundExcludes = $projection->unboundExcludeNamespaces($result->graph, $request);
+        $unboundExcludes = $projection->unboundExcludeNamespaces($graph, $request);
         if ($unboundExcludes === []) {
             return;
         }

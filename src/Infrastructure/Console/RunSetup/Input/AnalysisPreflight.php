@@ -6,7 +6,6 @@ namespace Qualimetrix\Infrastructure\Console\RunSetup\Input;
 
 use Closure;
 use Qualimetrix\Infrastructure\Console\Invocation\Configuration\ConfigurationInputAdapter;
-use Qualimetrix\Infrastructure\Console\Invocation\Configuration\Diagnostics\AnalysisPreflightProfile;
 use Qualimetrix\Infrastructure\Console\RunSetup\Execution\RunConfigurationPreparation;
 
 use Qualimetrix\Infrastructure\Console\RunSetup\Finding\FindingConfigurationPreparation;
@@ -51,13 +50,11 @@ final readonly class AnalysisPreflight
     public function resolve(
         InputInterface $input,
         OutputInterface $output,
-        ?AnalysisPreflightProfile $profile = null,
         ?Closure $protectInputs = null,
     ): PreparedAnalysisInput {
-        $profile ??= AnalysisPreflightProfile::analysis();
         $this->runtimeConfigurator->resetRunState();
 
-        $document = $this->configurationInputAdapter->resolve($input, $profile);
+        $document = $this->configurationInputAdapter->resolve($input);
         $protectInputs?->__invoke($document->fileReadAs(...));
         $run = $this->runConfigurationPreparation->resolve($document);
         $protectInputs?->__invoke($run->fileReadAs(...));
@@ -67,9 +64,7 @@ final readonly class AnalysisPreflight
             $document,
             $runConfiguration->projectScope->universe->pathsAuthorship(),
         );
-        $findingConfiguration = $profile->requiresFindingConfiguration
-            ? $this->ruleInputValidator->resolve($document)
-            : null;
+        $findingConfiguration = $this->ruleInputValidator->resolve($document);
 
         $this->runtimeConfigurator->configure(
             $document,
@@ -77,9 +72,8 @@ final readonly class AnalysisPreflight
             $findingConfiguration,
             $input,
             $output,
-            $profile,
         );
-        $this->configurationInputAdapter->writeDiagnostics($document, $output, $findingConfiguration->diagnostics ?? []);
+        $this->configurationInputAdapter->writeDiagnostics($document, $output, $findingConfiguration->diagnostics);
 
         return new PreparedAnalysisInput(
             $runConfiguration,

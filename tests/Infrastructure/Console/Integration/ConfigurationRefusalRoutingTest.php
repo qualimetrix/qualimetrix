@@ -15,6 +15,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationSource;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\OptionForms\RuleOptionDocumentForms;
+use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestSnapshotControlInterface;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfigurationResolverInterface;
 use Qualimetrix\Analysis\Run\Contract\Coverage\AnalysisCoverage;
 use Qualimetrix\Analysis\Run\Contract\Coverage\IncompleteAnalysisException;
@@ -30,18 +31,16 @@ use Qualimetrix\Infrastructure\Console\Baseline\Maintenance\BaselineUpdateComman
 use Qualimetrix\Infrastructure\Console\Baseline\Measurement\BaselineRun;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
 use Qualimetrix\Infrastructure\Console\Directives\DirectivesCommand;
-use Qualimetrix\Infrastructure\Console\GraphExport\GraphExportCommand;
 use Qualimetrix\Infrastructure\Console\Invocation\Configuration\ConfigurationInputAdapter;
-use Qualimetrix\Infrastructure\Console\Invocation\Configuration\Diagnostics\AnalysisPreflightProfile;
-use Qualimetrix\Infrastructure\Console\LayerAssignment\LayerAssignmentCommand;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Qualimetrix\Infrastructure\Console\RuleListing\RulesCommand;
 use Qualimetrix\Infrastructure\Console\RunSetup\Finding\CheckConfigurationResolvers;
-use Qualimetrix\Infrastructure\Console\RunSetup\Finding\FindingConfigurationPreparation;
 use Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisPreflight;
 use Qualimetrix\Infrastructure\Console\RunSetup\RuntimeConfigurator;
 use Qualimetrix\Infrastructure\Console\RunTarget\RunTargets;
 use Qualimetrix\Infrastructure\Console\RunTarget\RunTargetSession;
+use Qualimetrix\Infrastructure\Console\Snapshot\Export\SnapshotExportCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotAssignmentCommand;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Qualimetrix\Infrastructure\Parallel\Contract\ParallelConfigurationResolverInterface;
@@ -69,7 +68,7 @@ use Throwable;
  *   the real production container, unmodified, builds every one of the eight
  *   commands with a presenter in place. `CheckCommand` receives it through
  *   its mandatory run-target session; `DirectivesCommand` and
- *   `LayerAssignmentCommand` take it as a constructor argument, so a
+ *   `SnapshotAssignmentCommand` take it as a constructor argument, so a
  *   missed DI registration would fail loudly at construction; the five
  *   `baseline:*` commands take it through
  *   {@see BaselineCommand::setRefusalPresenter()} instead — a missed
@@ -152,7 +151,7 @@ final class ConfigurationRefusalRoutingTest extends TestCase
         $constructorInjected = [
             CheckCommand::class,
             DirectivesCommand::class,
-            LayerAssignmentCommand::class,
+            SnapshotAssignmentCommand::class,
         ];
         foreach ($constructorInjected as $class) {
             self::assertInstanceOf($class, $container->get($class), \sprintf(
@@ -188,8 +187,8 @@ final class ConfigurationRefusalRoutingTest extends TestCase
     {
         yield 'check' => [CheckCommand::class, ['paths' => ['README.md']]];
         yield 'directives' => [DirectivesCommand::class, ['paths' => ['README.md']]];
-        yield 'graph' => [GraphExportCommand::class, ['paths' => ['README.md']]];
-        yield 'debug configured paths' => [LayerAssignmentCommand::class, ['fqn' => 'App\\Sample']];
+        yield 'graph' => [SnapshotExportCommand::class, ['--path' => ['README.md']]];
+        yield 'snapshot assignment configured paths' => [SnapshotAssignmentCommand::class, ['class' => 'App\\Sample']];
         yield 'baseline generate' => [BaselineGenerateCommand::class, ['baseline' => 'new.json', 'paths' => ['README.md']]];
         yield 'baseline update' => [BaselineUpdateCommand::class, ['baseline' => 'baseline.json', 'paths' => ['README.md']]];
         yield 'baseline cleanup' => [BaselineCleanupCommand::class, ['baseline' => 'baseline.json', 'paths' => ['README.md']]];
@@ -219,6 +218,9 @@ final class ConfigurationRefusalRoutingTest extends TestCase
             self::assertSame(0, (new CommandTester($generate))->execute([
                 'baseline' => 'baseline.json', 'paths' => ['Sample.php'], '--no-cache' => true, '--workers' => '0',
             ]));
+            $manifest = $container->get(ManifestSnapshotControlInterface::class);
+            self::assertInstanceOf(ManifestSnapshotControlInterface::class, $manifest);
+            $manifest->beginInvocation();
             $command = $container->get($commandClass);
             self::assertInstanceOf($commandClass, $command);
             $tester = new CommandTester($command);
@@ -238,7 +240,7 @@ final class ConfigurationRefusalRoutingTest extends TestCase
     /** @return iterable<string, array{class-string<\Symfony\Component\Console\Command\Command>}> */
     public static function provideNewDocumentDoors(): iterable
     {
-        yield 'graph' => [GraphExportCommand::class];
+        yield 'graph' => [SnapshotExportCommand::class];
         yield 'rules' => [RulesCommand::class];
     }
 
@@ -314,24 +316,20 @@ final class ConfigurationRefusalRoutingTest extends TestCase
     }
 
     #[Test]
-    public function itAnswersTheCarrierWithExitThreeInDebugLayerAssignment(): void
+    public function itAnswersTheCarrierWithExitThreeInSnapshotAssignment(): void
     {
-        // `AnalysisPreflight` reduces the command's constructor arguments;
-        // the same
-        // helper `itAnswersTheCarrierWithExitThreeInDirectives` already
-        // builds, reused here rather than duplicated. `resolve()` reaches the
-        // throwing `ConfigurationInputAdapter` before any of the run/cache/
-        // parallel resolvers or `FindingConfigurationPreparation` it bundles, so those
-        // stay inert.
-        $command = new LayerAssignmentCommand(
-            $this->realAnalysisPreflight(),
-            AnalysisPreflightProfile::analysis(),
-            $this->inert('Qualimetrix\\Infrastructure\\Console\\LayerAssignment\\LayerAssignmentResolver'),
-            $this->freshPresenter(),
-        );
+        $container = (new ContainerFactory())->configure();
+        $container->register(AnalysisPreflight::class)->setSynthetic(true)->setPublic(true);
+        $container->compile();
+        $container->set(AnalysisPreflight::class, $this->realAnalysisPreflight());
+        $manifest = $container->get(ManifestSnapshotControlInterface::class);
+        self::assertInstanceOf(ManifestSnapshotControlInterface::class, $manifest);
+        $manifest->beginInvocation();
+        $command = $container->get(SnapshotAssignmentCommand::class);
+        self::assertInstanceOf(SnapshotAssignmentCommand::class, $command);
 
         $tester = new CommandTester($command);
-        $code = $tester->execute(['fqn' => 'App\\Foo'], ['capture_stderr_separately' => true]);
+        $code = $tester->execute(['class' => 'App\\Foo'], ['capture_stderr_separately' => true]);
 
         self::assertSame(3, $code);
         self::assertSame('', $tester->getDisplay());

@@ -47,7 +47,14 @@ final class SnapshotPresenter
                 $summary['failures'][$index] = [$code, SourceBytes::escapeInvalid($path)];
             }
 
-            return self::json($summary + ['omitted' => $omitted]);
+            $age = time() - $summary['created'];
+
+            return self::json([
+                'id' => $summary['id'],
+                'ageSeconds' => max(0, $age),
+                'status' => $summary['status'],
+                'clockRegression' => $age < 0,
+            ] + $summary + ['omitted' => $omitted]);
         }
 
         return self::text($summary, $omitted);
@@ -87,6 +94,15 @@ final class SnapshotPresenter
         return json_encode(['meta' => ProductIdentity::meta(gmdate('c'))] + $answer, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES) . "\n";
     }
 
+    /** @param Summary $summary */
+    private static function status(array $summary): string
+    {
+        $age = time() - $summary['created'];
+
+        return \sprintf('%s  %s  %s', $summary['id'], $age < 0 ? 'clock regression' : $age . 's ago', $summary['status'])
+            . (isset($summary['reason']) ? ': ' . $summary['reason'] : '');
+    }
+
     /**
      * @param Summary $summary
      * @param array{views:int, failures:int} $omitted
@@ -94,8 +110,7 @@ final class SnapshotPresenter
     private static function text(array $summary, array $omitted): string
     {
         $lines = [
-            \sprintf('%s  %ds ago  %s', $summary['id'], max(0, time() - $summary['created']), $summary['status'])
-                . (isset($summary['reason']) ? ': ' . $summary['reason'] : ''),
+            self::status($summary),
             'Scope: ' . $summary['scope'],
             'Complete: ' . ($summary['complete'] ? 'yes' : 'no'),
             'Files: ' . $summary['files'],

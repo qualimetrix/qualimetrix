@@ -139,7 +139,7 @@ final class LayerDeclarationSelectionDoorsTest extends TestCase
     public function itUsesTheCurrentDeclaredPolicyForSummaryHints(): void
     {
         $guide = 'declare architecture views to check module boundaries: https://qualimetrix.dev/guides/modular-monolith-boundaries/';
-        $debug = 'qmx debug:layer-assignment <FQN> to explain a class assignment';
+        $debug = 'qmx snapshot:views:assignment <FQN> to explain a class assignment';
         [, $declared] = $this->display(['--format' => 'summary']);
         self::assertStringContainsString($debug, $declared);
         self::assertStringNotContainsString($guide, $declared);

@@ -74,6 +74,31 @@ accumulating small records; it cannot guarantee that an individual allocation
 or subsequent graph operation will fit. The capture counters measure repeated
 algorithm work, including comparisons, independently of allocated memory.
 
+## Query and export cutover
+
+The same selection carries either a verified document or the accepted
+observation from a refresh. This avoids rereading the file after publication
+and lets a query succeed even when a later writer has already pruned it.
+Diff opens both operands together. Readers keep the open descriptors while
+validating and comparing them outside the project lock.
+
+The old graph-only run skipped finding configuration. Live export now
+validates the same configuration as capture, so an invalid selector or
+computed expression prevents export. DOT retains the ordinary dependency
+projection. JSON includes individual occurrences, implicit dependencies
+and isolated declarations. Neither format exposes private discovery or
+installation evidence. Name lookup uses PHP casing rules for classes and
+exact names for views. Assignment reports observed membership regardless
+of whether a rule would publish a finding.
+
+Only explicit shared cache clearing inspects other project histories for
+output aliases. When the working directory is unresolved or inspection
+is incomplete, no unverified regular file is safe for a diagnostic. Pipes
+and terminals remain available. A list or maintenance pass limits retained
+terminal bytes to 16 MiB and checks for 8 MiB of memory headroom. The
+directory listing itself still scales with the number of names. A failed
+maintenance pass preserves the published file and the analysis verdict.
+
 ## Self-analysis
 
 The history commands have a distinct lifecycle from the capture adapter.
@@ -105,7 +130,7 @@ observation distance below 0.50 along with the other owner ceilings.
 The class ceilings bound the current inbound readers of shared identities,
 path checks, diagnostics and measured facts, the transitive rank of warning
 capture and name folding, and the outward dependencies of the command and
-codec adapters. Revisit the loader when retiring the older commands. No
+codec adapters. No
 class or method is added to the warning baseline.
 
 The owners of the touched namespaces retain their warning ceilings. Run
@@ -120,3 +145,17 @@ floors until health reaches 50. The new readers keep private source
 selection, external installation and file publication in their existing
 owners; combining them to improve aggregate scores would cross those
 boundaries.
+
+At cutover the loader and container enumerate thirteen commands explicitly.
+Splitting the registrations by operation keeps their setup readable; hiding
+the list behind discovery would lose the exact binding checks. The higher
+class ceilings count these bindings, the readers of shared occurrences and
+byte framing, and the adapters that own output until cleanup. Console keeps
+the namespace CBO ceilings for shared selection, history and automatic
+input protection until each falls below 16. The export document adapter
+owns its instability ceiling until it falls below 0.90. Snapshot owns
+Storage CBO until below 16, Views distance until below 0.50 and Diff
+maintainability until at least 50. Diff compares physical multisets and
+ordered policy separately; combining the two would lose their distinct
+identity and ordering rules. The retired analyzer, layer command and
+unused publication ceilings leave the baseline in the same change.

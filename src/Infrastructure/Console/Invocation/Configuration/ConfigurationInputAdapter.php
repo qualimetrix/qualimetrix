@@ -22,7 +22,6 @@ use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\PathFactory;
 use Qualimetrix\Infrastructure\Console\Invocation\CliSelectorDecoder;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
-use Qualimetrix\Infrastructure\Console\Invocation\Configuration\Diagnostics\AnalysisPreflightProfile;
 use Qualimetrix\Infrastructure\Console\Invocation\Configuration\Diagnostics\ConfigurationDiagnosticsPublisher;
 use Qualimetrix\Infrastructure\Console\Invocation\RuleOptions\CliOptionsParser;
 use Qualimetrix\Infrastructure\Console\RuntimePolicy\ExitPolicy;
@@ -49,10 +48,10 @@ final class ConfigurationInputAdapter
     ) {}
 
     /** @param ?list<array{optionName: string, text: string, ordinal: int}> $authoredRuleRecords */
-    public function resolve(InputInterface $input, ?AnalysisPreflightProfile $profile = null, ?array $authoredRuleRecords = null): ConfigurationDocument
+    public function resolve(InputInterface $input, ?array $authoredRuleRecords = null): ConfigurationDocument
     {
         return $this->configurationPipeline->resolve(
-            $this->adapt($input, self::currentWorkingDirectory()->value(), $profile ?? AnalysisPreflightProfile::analysis(), $authoredRuleRecords),
+            $this->adapt($input, self::currentWorkingDirectory()->value(), $authoredRuleRecords),
         );
     }
 
@@ -93,17 +92,13 @@ final class ConfigurationInputAdapter
     }
 
     /** @param ?list<array{optionName: string, text: string, ordinal: int}> $authoredRuleRecords */
-    public function adapt(InputInterface $input, string $workingDirectory, ?AnalysisPreflightProfile $profile = null, ?array $authoredRuleRecords = null): ConfigurationResolutionRequest
+    public function adapt(InputInterface $input, string $workingDirectory, ?array $authoredRuleRecords = null): ConfigurationResolutionRequest
     {
         $this->refuseEmptyValues($input);
 
-        $profile ??= AnalysisPreflightProfile::analysis();
-        [$values, $optionNames] = $this->overrides($input, $profile);
-        $writes = [];
-        if ($profile->requiresFindingConfiguration) {
-            $parser = (new RuleOptionsParserFactory())->createFromMetadata($this->ruleExecution->allRules());
-            $writes = (new CliOptionsParser($this->documentForms, $parser, $this->selectorDecoder))->pathWrites($input, $authoredRuleRecords);
-        }
+        [$values, $optionNames] = $this->overrides($input);
+        $parser = (new RuleOptionsParserFactory())->createFromMetadata($this->ruleExecution->allRules());
+        $writes = (new CliOptionsParser($this->documentForms, $parser, $this->selectorDecoder))->pathWrites($input, $authoredRuleRecords);
 
         return new ConfigurationResolutionRequest(
             self::absoluteWorkingDirectory($workingDirectory),
@@ -158,15 +153,15 @@ final class ConfigurationInputAdapter
      *
      * @return array{array<string, mixed>, array<string, string>}
      */
-    private function overrides(InputInterface $input, AnalysisPreflightProfile $profile): array
+    private function overrides(InputInterface $input): array
     {
         $values = [];
         $names = [];
-        $this->pathOverrides($input, $profile, $values, $names);
-        $this->singleValuedOverrides($input, $profile, $values, $names);
-        $this->repeatableOverrides($input, $profile, $values, $names);
-        $this->switchOverrides($input, $profile, $values, $names);
-        $this->workerOverride($input, $profile, $values, $names);
+        $this->pathOverrides($input, $values, $names);
+        $this->singleValuedOverrides($input, $values, $names);
+        $this->repeatableOverrides($input, $values, $names);
+        $this->switchOverrides($input, $values, $names);
+        $this->workerOverride($input, $values, $names);
 
         return [$values, $names];
     }
@@ -175,11 +170,12 @@ final class ConfigurationInputAdapter
      * @param array<string, mixed> $values
      * @param array<string, string> $names
      */
-    private function pathOverrides(InputInterface $input, AnalysisPreflightProfile $profile, array &$values, array &$names): void
+    private function pathOverrides(InputInterface $input, array &$values, array &$names): void
     {
-        $this->put($values, $names, ConfigSchema::PATHS, CommandLineSpelling::arguments($input, 'paths'), 'paths');
-        if (!$profile->mapsOption('exclude')) {
-            return;
+        if ($input->hasOption('path')) {
+            $this->put($values, $names, ConfigSchema::PATHS, CommandLineSpelling::options($input, 'path'), '--path');
+        } else {
+            $this->put($values, $names, ConfigSchema::PATHS, CommandLineSpelling::arguments($input, 'paths'), 'paths');
         }
 
         $this->put($values, $names, ConfigSchema::EXCLUDE, array_map(
@@ -196,12 +192,10 @@ final class ConfigurationInputAdapter
      * @param array<string, mixed> $values
      * @param array<string, string> $names
      */
-    private function singleValuedOverrides(InputInterface $input, AnalysisPreflightProfile $profile, array &$values, array &$names): void
+    private function singleValuedOverrides(InputInterface $input, array &$values, array &$names): void
     {
         foreach (self::SINGLE_VALUED as $option => $key) {
-            if ($profile->mapsOption($option)) {
-                $this->put($values, $names, $key, CommandLineSpelling::option($input, $option), '--' . $option);
-            }
+            $this->put($values, $names, $key, CommandLineSpelling::option($input, $option), '--' . $option);
         }
     }
 
@@ -209,12 +203,10 @@ final class ConfigurationInputAdapter
      * @param array<string, mixed> $values
      * @param array<string, string> $names
      */
-    private function repeatableOverrides(InputInterface $input, AnalysisPreflightProfile $profile, array &$values, array &$names): void
+    private function repeatableOverrides(InputInterface $input, array &$values, array &$names): void
     {
         foreach (self::REPEATABLE as $option => $key) {
-            if ($profile->mapsOption($option)) {
-                $this->put($values, $names, $key, CommandLineSpelling::options($input, $option), '--' . $option);
-            }
+            $this->put($values, $names, $key, CommandLineSpelling::options($input, $option), '--' . $option);
         }
     }
 
@@ -222,10 +214,10 @@ final class ConfigurationInputAdapter
      * @param array<string, mixed> $values
      * @param array<string, string> $names
      */
-    private function switchOverrides(InputInterface $input, AnalysisPreflightProfile $profile, array &$values, array &$names): void
+    private function switchOverrides(InputInterface $input, array &$values, array &$names): void
     {
         foreach (self::SWITCHES as $option => [$key, $value]) {
-            if ($profile->mapsOption($option) && $this->option($input, $option) === true) {
+            if ($this->option($input, $option) === true) {
                 $this->put($values, $names, $key, $value, '--' . $option);
             }
         }
@@ -235,11 +227,8 @@ final class ConfigurationInputAdapter
      * @param array<string, mixed> $values
      * @param array<string, string> $names
      */
-    private function workerOverride(InputInterface $input, AnalysisPreflightProfile $profile, array &$values, array &$names): void
+    private function workerOverride(InputInterface $input, array &$values, array &$names): void
     {
-        if (!$profile->mapsOption('workers')) {
-            return;
-        }
 
         $workers = (new WorkerCountParser())->parse($input);
         if ($workers !== null) {

@@ -54,16 +54,15 @@ hide malformed authored configuration.
 | Commands                                                                                                  | Document and paths                                                                                                                               | Shared CLI settings                                                                                                                  |
 | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `check`, `directives`                                                                                     | Read the document and analyse resolved paths                                                                                                     | Their analysis options                                                                                                               |
-| `debug:layer-assignment`                                                                                  | Read the document and analyse configured paths                                                                                                   | `--config`, `--preset` and its analysis settings                                                                                     |
-| `graph:export`                                                                                            | Read the document; use resolved paths when none are given                                                                                        | `--config`, `--preset`, `--exclude`, `--include-generated`, `--include-autoload-dev`, `--no-cache`, `--workers`, `--memory-limit`    |
+| `snapshot:create`, live `snapshot:show`, `snapshot:export`, graph and view queries                        | Read the document to select the scope                                                                                                            | [Snapshot options](../usage/cli-options.md#snapshot-commands)                                                                        |
+| `snapshot:list`, `snapshot:prune`, `snapshot:diff` and fixed reads                                        | Use history from the working project root without reading project YAML                                                                           | `--cache-dir` and command options                                                                                                    |
 | `rules`                                                                                                   | Read the document without requesting analysis paths; include named computed metrics and mark the current `only_rules`/`disabled_rules` selection | `--config`, `--preset`                                                                                                               |
 | `baseline:generate`, `baseline:update`, `baseline:cleanup`, `baseline:explain`                            | Read the document and measure resolved paths                                                                                                     | `--config`, `--preset`, rule selection, `--include-generated`, `--include-autoload-dev`, `--no-cache`, `--workers`, `--memory-limit` |
 | `baseline:rename-channels`, `hook:install`, `hook:status`, `hook:uninstall`, `help`, `list`, `completion` | Do not read the configuration document                                                                                                           | Their own command options                                                                                                            |
 
-Graph's `--format`/`-f` selects `dot` or `json` separately from the document's
-analysis `format`. Graph consumes Run, Cache, Parallel, Coupling and memory
-settings, without constructing Finding selection or the analysis output format.
-
+Snapshot commands choose their own `--format` independently of the analysis
+`format`. YAML `cache.dir` and `--no-cache` control AST caching only. For
+snapshot history use the same `--cache-dir` on `check` and all subsequent reads.
 
 You can also specify a file explicitly:
 
@@ -450,9 +449,8 @@ affected, even when a computed metric is configured to report only at the projec
 level.
 
 The refusal happens in every command that resolves rule options: `check`,
-`directives`, `debug:layer-assignment`, `rules` and `baseline:generate`,
-`baseline:update`, `baseline:cleanup`, `baseline:explain`. `graph:export` does not
-interpret rule options, so it does not refuse them. To accept known findings of
+`directives`, `snapshot:create`, `rules` and `baseline:generate`,
+`baseline:update`, `baseline:cleanup`, `baseline:explain`. To accept known findings of
 such a producer, see the [baseline](../usage/baseline.md) page for which findings a
 baseline can accept; for class cycles, narrow what counts as an edge with
 `ignore-relations` of [`architecture.circular-dependency`](../rules/architecture.md).

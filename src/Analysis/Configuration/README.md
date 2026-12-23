@@ -256,8 +256,9 @@ a preset is named as it was written (`preset "strict"`, `preset "./team.yaml"`),
 including when its file cannot be read. Directory discovery refusals name `.`
 and near-file diagnostics name the observed directory entry.
 Every document-reading command uses this same stage and judges the complete
-context-free document before consuming its own values. Console's closed
-preflight profile controls CLI ingress and actual consumers, not the schema.
+context-free document before consuming its own values. Live snapshot requests
+also resolve Finding options before freshness selection. Fixed snapshot reads
+and comparisons bypass project configuration entirely.
 
 ## Configuration imports
 

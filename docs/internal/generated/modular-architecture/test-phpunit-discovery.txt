@@ -114,9 +114,13 @@ Available tests:
  - QmxFindingGate\Tests\CaptureTest::itCapturesCompleteAuthorityWithoutChangingSemanticArguments
  - QmxFindingGate\Tests\CaptureTest::itCapturesDetailedTextThroughTheExistingTextFormat
  - QmxFindingGate\Tests\CaptureTest::itCapturesEveryPlannedPublicationAndKeepsEmptyStderr
+ - QmxFindingGate\Tests\CaptureTest::itCapturesTheSameMultipleRootsAndNeutralDirectoryOnBothExportCommands
+ - QmxFindingGate\Tests\CaptureTest::itChecksColdAssignmentEvidenceBeforeAnExactDeltaCanExplainTheLayout
+ - QmxFindingGate\Tests\CaptureTest::itChecksTheColdDotHeaderAndPreservesRepeatedEdgesDuringCutover
  - QmxFindingGate\Tests\CaptureTest::itComparesCandidateBytesAfterNormalizationAndKeepsEqualPublicationsGreen
  - QmxFindingGate\Tests\CaptureTest::itDerivesNormalizationOnlyAfterValidatingFullPhysicalAndRefusalCaptures
  - QmxFindingGate\Tests\CaptureTest::itKeepsMalformedSarifUriShapesOutsideCaptureMetadataNormalization
+ - QmxFindingGate\Tests\CaptureTest::itKeepsOneSurfaceKeyWhenOnlyTheReferenceRegistersTheLegacyCommand
  - QmxFindingGate\Tests\CaptureTest::itKeepsRawUnknownAndIncompleteCapturePopulationsRefused
  - QmxFindingGate\Tests\CaptureTest::itKeepsSarifResultsAndNeighboringMetadataProtectedFromNormalization
  - QmxFindingGate\Tests\CaptureTest::itKeepsTheExactHtmlRefusalAndJudgesReadableNeighboringArtifacts
@@ -134,6 +138,7 @@ Available tests:
  - QmxFindingGate\Tests\CaptureTest::itRejectsPublicationsMissingFromEitherCandidateRun
  - QmxFindingGate\Tests\CaptureTest::itRemovesBothCacheLocationsWhenTheCacheProofThrows
  - QmxFindingGate\Tests\CaptureTest::itRemovesOnlyPresentationCapsFromAttachedAndSeparatedArguments
+ - QmxFindingGate\Tests\CaptureTest::itRequiresIncompleteDiscoveryToRefuseBothExportsWithoutPublishingAGraph
  - QmxFindingGate\Tests\CaptureTest::itSharesLiveCaptureRolesAndReleasesTheirRun
  - QmxFindingGate\Tests\CaptureTest::itSkipsIntroducedInvocationsOnTheReferenceSide
  - QmxFindingGate\Tests\CaptureTest::itUsesItsSourceBaselineAndCapturesRefusalsWithoutInventingAuthority
@@ -975,17 +980,24 @@ Available tests:
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"baseline:rename-channels"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"baseline:update"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"check"
- - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"debug:layer-assignment"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"directives"
- - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"graph:export"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"hook:install"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"hook:status"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"hook:uninstall"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"rules"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"snapshot:create"
+ - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"snapshot:diff"
+ - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"snapshot:export"
+ - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"snapshot:graph:cycles"
+ - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"snapshot:graph:dependents"
+ - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"snapshot:graph:deps"
+ - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"snapshot:graph:edges"
+ - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"snapshot:graph:path"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"snapshot:list"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"snapshot:prune"
  - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"snapshot:show"
+ - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"snapshot:views:assignment"
+ - Qualimetrix\Governance\ConsoleComposition\CommandRegistrationTest::itLoadsEveryDeclaredCommandFromTheContainerUnderTheNameTheBinaryUses"snapshot:views:explain"
  - Qualimetrix\Governance\ConsoleComposition\DiagnosticLoggerWiringTest::itBindsTheRunsLoggerWhereverTheContainerBuildsAHolder
  - Qualimetrix\Governance\ConsoleComposition\DiagnosticLoggerWiringTest::itLeavesNoProductionConstructionSiteOnTheSignatureDefault
  - Qualimetrix\Governance\ConsoleComposition\ErrorStreamContainerIdentityTest::itGivesEveryConsumerTheOneOwnerTheContainerHolds
@@ -999,17 +1011,24 @@ Available tests:
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"baseline:rename-channels"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"baseline:update"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"check"
- - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"debug:layer-assignment"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"directives"
- - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"graph:export"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"hook:install"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"hook:status"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"hook:uninstall"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"rules"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"snapshot:create"
+ - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"snapshot:diff"
+ - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"snapshot:export"
+ - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"snapshot:graph:cycles"
+ - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"snapshot:graph:dependents"
+ - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"snapshot:graph:deps"
+ - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"snapshot:graph:edges"
+ - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"snapshot:graph:path"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"snapshot:list"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"snapshot:prune"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"snapshot:show"
+ - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"snapshot:views:assignment"
+ - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itCarriesTheDocumentationPointerInItsHelp"snapshot:views:explain"
  - Qualimetrix\Governance\ConsoleComposition\HelpDocumentationPointerTest::itRefusesWhenTheCommandSweepDisagreesWithTheBinaryMapCount
  - Qualimetrix\Governance\ConsoleComposition\MachineReadableFormatsRegistryTest::itAccountsForEveryVisibleFormatExactlyOnce
  - Qualimetrix\Governance\ConsoleComposition\MachineReadableFormatsRegistryTest::itClassifiesEachFormatByWhatItsFormatterPrints
@@ -1203,8 +1222,6 @@ Available tests:
  - Qualimetrix\Governance\ModularOwnership\ComputedMetricsInternalTopologyTest::itAcceptsTheMaterializedInternalDag
  - Qualimetrix\Governance\ModularOwnership\ComputedMetricsInternalTopologyTest::itRejectsAReverseEdge
  - Qualimetrix\Governance\ModularOwnership\ComputedMetricsInternalTopologyTest::itRejectsUnknownAndCrossOwnerInternalEdges
- - Qualimetrix\Governance\ModularOwnership\DependencyGraphAnalyzerTraversalSeamTest::itKeepsTheRunPipelineOutOfDependencyModelExtraction
- - Qualimetrix\Governance\ModularOwnership\DependencyGraphAnalyzerTraversalSeamTest::itRefusesASourceThatNamesTheExtractionNamespace
  - Qualimetrix\Governance\ModularOwnership\DogfoodingTopologyTest::itKeepsCoverageFailClosedWithoutOpenOwnershipPatterns
  - Qualimetrix\Governance\ModularOwnership\DogfoodingTopologyTest::itKeepsTheGeneratedOwnerAndSeamAllowGraphExactAndAcyclic
  - Qualimetrix\Governance\ModularOwnership\DogfoodingTopologyTest::itProjectsEveryManifestDeclarationToItsOwnerOrSingletonSeam
@@ -5971,6 +5988,15 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphObservationTest::itReplaysEveryProjectionAfterDroppingTheGraphAndBothReaders
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphObservationTest::itReservesBothInventoriesAndRepeatedParentScopesBeforeLookup
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphObservationTest::itReservesEscapedDeclarationKeysAndTheOtherEndOfEveryCrossing
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itBoundsExponentialTiesWithoutEnumeratingTheHiddenSuffixes
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itFiltersDirectedOccurrencesWithoutMultiplyingRepeatedLabels
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itGroupsAfterTraversalBeforeLimitingEveryListIndependently
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itHandlesOverlappingMembershipsWithoutExpandingTheirCartesianProduct
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itKeepsTiedFinalOccurrencesAndFiltersEachHopBeforeMeasuringDistance
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itProjectsCrossingsWithoutInventingPathsThroughUnassignedClasses
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itReturnsOnlyDirectCallersWithTheirOwnSitesAtDepthOne
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itSelectsLogicalSequencesAndSitesIndependentlyOfEncounterOrder
+ - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphQueriesTest::itUsesEligibleClassEdgesAndOrdinaryGroupCrossings
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphRecordsTest::itChecksInheritanceAgainstTheExactSource#0
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphRecordsTest::itChecksInheritanceAgainstTheExactSource#1
  - Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit\GraphRecordsTest::itChecksInheritanceAgainstTheExactSource#2
@@ -6755,6 +6781,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Integration\Aggregation\MetricInvariantTest::itVerifiesProjectSymbolCountEqualsLeafNsTotal
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Integration\Aggregation\MetricInvariantTest::itVerifiesSymbolClassCountMatchesActual
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Integration\Aggregation\MetricInvariantTest::itVerifiesSymbolMethodCountMatchesActual
+ - Qualimetrix\Tests\Analysis\Evidence\Measurement\Integration\FileMeasurement\TraversalPathAgreementTest::itDiscriminatesDuplicateDeclarationPaths
+ - Qualimetrix\Tests\Analysis\Evidence\Measurement\Integration\FileMeasurement\TraversalPathAgreementTest::itPreservesOrderedNativeAndDocumentedOccurrencesOnEveryPath
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Integration\Identity\ClassProducerOrdinalTest::itPreservesBothDeclarationsOfOneClassIdentity"Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateCollector, braced namespace"
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Integration\Identity\ClassProducerOrdinalTest::itPreservesBothDeclarationsOfOneClassIdentity"Qualimetrix\Analysis\Evidence\CodeSmell\UnusedPrivate\UnusedPrivateCollector, flat namespace"
  - Qualimetrix\Tests\Analysis\Evidence\Measurement\Integration\Identity\ClassProducerOrdinalTest::itPreservesBothDeclarationsOfOneClassIdentity"Qualimetrix\Analysis\Evidence\Cohesion\LcomCollector, braced namespace"
@@ -8108,10 +8136,10 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Finding\Integration\RuleConfiguration\Selection\ProjectScopedSuppressionRefusalRunTest::itAcceptsAProducerThatHasAFileScopedChannel
  - Qualimetrix\Tests\Analysis\Finding\Integration\RuleConfiguration\Selection\ProjectScopedSuppressionRefusalRunTest::itAcceptsAnEmptyList
  - Qualimetrix\Tests\Analysis\Finding\Integration\RuleConfiguration\Selection\ProjectScopedSuppressionRefusalRunTest::itAlsoRefusesPathSuppressionForAProjectOnlyProducer
- - Qualimetrix\Tests\Analysis\Finding\Integration\RuleConfiguration\Selection\ProjectScopedSuppressionRefusalRunTest::itLeavesGraphExportUnaffected
  - Qualimetrix\Tests\Analysis\Finding\Integration\RuleConfiguration\Selection\ProjectScopedSuppressionRefusalRunTest::itRefusesProjectOnlySuppressionAtEveryCommandThatResolvesTheConfiguration"baseline:generate"
  - Qualimetrix\Tests\Analysis\Finding\Integration\RuleConfiguration\Selection\ProjectScopedSuppressionRefusalRunTest::itRefusesProjectOnlySuppressionAtEveryCommandThatResolvesTheConfiguration"check"
  - Qualimetrix\Tests\Analysis\Finding\Integration\RuleConfiguration\Selection\ProjectScopedSuppressionRefusalRunTest::itRefusesProjectOnlySuppressionAtEveryCommandThatResolvesTheConfiguration"directives"
+ - Qualimetrix\Tests\Analysis\Finding\Integration\RuleConfiguration\Selection\ProjectScopedSuppressionRefusalRunTest::itRefusesProjectOnlySuppressionAtEveryCommandThatResolvesTheConfiguration"snapshot:export"
  - Qualimetrix\Tests\Analysis\Finding\Integration\RuleConfiguration\Selection\ProjectScopedSuppressionRefusalRunTest::itRefusesProjectOnlySuppressionInTheRuleListing
  - Qualimetrix\Tests\Analysis\Finding\Integration\RuleConfiguration\Selection\ProjectScopedSuppressionRefusalRunTest::itRefusesTheOptionWrittenThroughRuleOpt
  - Qualimetrix\Tests\Analysis\Finding\Integration\RuleConfiguration\Selection\ProjectScopedSuppressionRefusalRunTest::itSuppressesSitesBySourceWhileKeepingTheComponent
@@ -11831,9 +11859,6 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesMovementReplayAcrossGeneratedTransitions#0
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itPreservesMovementReplayAcrossGeneratedTransitions#1
  - Qualimetrix\Tests\Analysis\Run\Integration\DeclarationPopulationTest::itReleasesTheRejectedMeasurementBeforeCollectingSurvivors
- - Qualimetrix\Tests\Analysis\Run\Integration\DependencyGraph\TraversalPathAgreementTest::itGivesEdgeSourcesTheSameDeclarationPathOnBothPaths
- - Qualimetrix\Tests\Analysis\Run\Integration\DependencyGraph\TraversalPathAgreementTest::itPreservesOrderedNativeAndDocumentedOccurrencesOnEveryPath
- - Qualimetrix\Tests\Analysis\Run\Integration\DependencyGraph\TraversalPathAgreementTest::itStillReportsInvalidPhpAsAParseFailure
  - Qualimetrix\Tests\Analysis\Run\Integration\DirectiveAuditPipelineTest::itMergesRefusedSitesOnceWithMeasuredVerdicts
  - Qualimetrix\Tests\Analysis\Run\Integration\DirectiveAuditPipelineTest::itReportsWhatTheRunMeasuredAlongsideTheVerdicts
  - Qualimetrix\Tests\Analysis\Run\Integration\DirectiveAuditPipelineTest::itSeparatesTheLiveDirectiveFromTheDeadOneOnOneAnchor
@@ -12271,18 +12296,6 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRosterTest::itChecksRetriesAndInspectionEvenWithoutASelectionProblem#0
  - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRosterTest::itChecksRetriesAndInspectionEvenWithoutASelectionProblem#1
  - Qualimetrix\Tests\Analysis\Run\Unit\Contract\Observation\SourceRosterTest::itChecksRetriesAndInspectionEvenWithoutASelectionProblem#2
- - Qualimetrix\Tests\Analysis\Run\Unit\DependencyGraph\DependencyGraphAnalyzerTest::itBuildsTheCanonicalUniverseForEveryNamedClassLikeAndExternalTarget
- - Qualimetrix\Tests\Analysis\Run\Unit\DependencyGraph\DependencyGraphAnalyzerTest::itBuildsTheSameGraphAndCoverageFromCachedAndUncachedSyntax
- - Qualimetrix\Tests\Analysis\Run\Unit\DependencyGraph\DependencyGraphAnalyzerTest::itCarriesMixedSpellingEvidenceFromTheGraphBuild
- - Qualimetrix\Tests\Analysis\Run\Unit\DependencyGraph\DependencyGraphAnalyzerTest::itClassifiesParseAndProcessingFailuresWithoutDiscardingSuccessfulFiles
- - Qualimetrix\Tests\Analysis\Run\Unit\DependencyGraph\DependencyGraphAnalyzerTest::itKeepsRealDirectoryLinkRefusalsBeforeParsing
- - Qualimetrix\Tests\Analysis\Run\Unit\DependencyGraph\DependencyGraphAnalyzerTest::itReportsADeletedCandidateAsUnreadableBeforeParsing
- - Qualimetrix\Tests\Analysis\Run\Unit\DependencyGraph\DependencyGraphAnalyzerTest::itResolvesAnImportedClassNameUsingPhpCaseInsensitiveIdentity"explicit alias in another case"
- - Qualimetrix\Tests\Analysis\Run\Unit\DependencyGraph\DependencyGraphAnalyzerTest::itResolvesAnImportedClassNameUsingPhpCaseInsensitiveIdentity"first conflicting alias"
- - Qualimetrix\Tests\Analysis\Run\Unit\DependencyGraph\DependencyGraphAnalyzerTest::itResolvesAnImportedClassNameUsingPhpCaseInsensitiveIdentity"group import alias in another case"
- - Qualimetrix\Tests\Analysis\Run\Unit\DependencyGraph\DependencyGraphAnalyzerTest::itResolvesAnImportedClassNameUsingPhpCaseInsensitiveIdentity"unaliased import in another case"
- - Qualimetrix\Tests\Analysis\Run\Unit\DependencyGraph\DependencyGraphAnalyzerTest::itReturnsGraphAndCanonicalCoverageForMixedDependencies
- - Qualimetrix\Tests\Analysis\Run\Unit\DependencyGraph\DependencyGraphAnalyzerTest::itTakesItsTraversalParticipantAsTheDeclaredContract
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\AnalysisFileDiscoverySkipTest::itCarriesTheWalksOwnSkipsForward
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\AnalysisFileDiscoverySkipTest::itClassifiesANamedDirectoryBeforeCandidateSelection
  - Qualimetrix\Tests\Analysis\Run\Unit\Discovery\AnalysisFileDiscoverySkipTest::itRecordsOneTerminalStatePerPathWhenOverlappingRootsSeeTheSameEntry
@@ -12649,6 +12662,14 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itRetainsProvedParseFailuresAlongsideSuccessfulDeclarations
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itReturnsTheCommittedIdWithASeparateMaintenanceWarning
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\ObservationTest::itTrimsOnlyAfterTheSixthAutomaticPublicationSucceeds
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\SnapshotDiffTest::itComparesChangedRootsWithoutPublishingTheirPaths
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\SnapshotDiffTest::itComparesPhysicalSitesAndCoverageEvenWithoutViews
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\SnapshotDiffTest::itIgnoresReorderedSameSiteDeclarationsAndBoundsBothDirections
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\SnapshotDiffTest::itKeepsByteSpellingsAndPhysicalSourceOrdinals
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\SnapshotDiffTest::itKeepsDuplicatePermissionAndCriteriaPositionsAcrossViews
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\SnapshotDiffTest::itReportsTheOwnedPublicSurfaceAndEmptyTemplatesAcrossConfigurationChanges
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\SnapshotDiffTest::itSeparatesExpansionFromDeclaredPolicy
+ - Qualimetrix\Tests\Analysis\Snapshot\Integration\SnapshotDiffTest::itSeparatesGraphSpellingAndResolutionFromTheWrittenOccurrence
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\SnapshotHistoryTest::itCountsPublicationsAcrossBuildsAndIgnoresLaterBodyDamage
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\SnapshotHistoryTest::itOpensBothOperandsBeforeReleasingTheLockAndSurvivesClear
  - Qualimetrix\Tests\Analysis\Snapshot\Integration\SnapshotHistoryTest::itPreservesUnknownOrUncertainDescriptorsAndRejectsRenamedPins
@@ -12729,6 +12750,34 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\RecordLineTest::itRejectsMalformedRecords"oversize"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\RecordLineTest::itRejectsMalformedRecords"partial"
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Format\RecordLineTest::itRejectsMalformedRecords"pretty printed"
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\Diff\RowDiffTest::itCancelsOccurrencesBeforeTakingEachPreview
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\Diff\RowDiffTest::itPreservesRawBytesAndDistinctScalarTypes
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\Export\SnapshotExportTest::itJoinsEachPhysicalDeclarationAndPreservesEveryOccurrenceBeforeGraphFiltering
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\Export\SnapshotExportTest::itPublishesCoverageAndViewEvidenceWithoutPrivateRosterOrReplayFacts
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\Export\SnapshotExportTest::itRefusesToGuessADeclarationLineFromAnEdge
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itBindsNamespaceDepthWithoutIncludingAClassSegment
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itBoundsClosestNamesWithoutResolvingAmbiguityByPreviewLimit#0
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itBoundsClosestNamesWithoutResolvingAmbiguityByPreviewLimit#1
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itBoundsClosestNamesWithoutResolvingAmbiguityByPreviewLimit#2
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itBoundsClosestNamesWithoutResolvingAmbiguityByPreviewLimit#3
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itBoundsClosestNamesWithoutResolvingAmbiguityByPreviewLimit#4
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itBoundsClosestNamesWithoutResolvingAmbiguityByPreviewLimit#5
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itBoundsClosestNamesWithoutResolvingAmbiguityByPreviewLimit#6
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itBoundsClosestNamesWithoutResolvingAmbiguityByPreviewLimit#7
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itBoundsClosestNamesWithoutResolvingAmbiguityByPreviewLimit#8
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itCarriesContendersAndExpansionUncertaintyThroughGraphGrouping
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itKeepsByteSpellingsAndDoesNotInventANamespaceForAGlobalName
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itOrdersTiedSuggestionsByNameAndNeverSuggestsAnUnresolvedEndpoint
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itResolvesCanonicalAndUniqueShortNamesForDirectedQueries
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itReturnsTheViewAnswersDirectlyIncludingEmptyViewsAndEdgeEnds
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\QuestionsTest::itUsesTheSelectedCycleLevel
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\Views\ViewQueryTest::itFiltersTheClassViewMatrixBeforeLimitingInOwnerOrder
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\Views\ViewQueryTest::itGroupsByPossibleOwnersOnlyAndRetainsUncertaintyForASingleCandidate
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\Views\ViewQueryTest::itKeepsEveryAlternativeAndExposureInOrderIncludingDuplicatesAndFailures
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\Views\ViewQueryTest::itKeepsTheAssignedAndFirstEstablishedMatchesDistinct
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\Views\ViewQueryTest::itRejectsANonPositiveLimit
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\Views\ViewQueryTest::itReportsTheOmissionsOfEachNestedListIndependently
+ - Qualimetrix\Tests\Analysis\Snapshot\Unit\Query\Views\ViewQueryTest::itSeparatesNoViewsFromAnEmptyExpansionAndAnUnansweredLayer
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\HistoryRetentionTest::itAcceptsEmptyHistory
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\HistoryRetentionTest::itCountsEachScopeByPublicationOrderAcrossPermutations
  - Qualimetrix\Tests\Analysis\Snapshot\Unit\Retention\HistoryRetentionTest::itExpiresByIndividualTimestampEvenAfterClockRollback
@@ -14181,7 +14230,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ApplicationRefusalTest::itRefusesAnUnknownCommandNonInteractively
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ApplicationRefusalTest::itRefusesAnUnknownOptionOnDifferentCommandsThroughTheApplicationLadder"baseline:explain"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ApplicationRefusalTest::itRefusesAnUnknownOptionOnDifferentCommandsThroughTheApplicationLadder"directives"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\ApplicationRefusalTest::itRefusesAnUnknownOptionOnDifferentCommandsThroughTheApplicationLadder"graph:export"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\ApplicationRefusalTest::itRefusesAnUnknownOptionOnDifferentCommandsThroughTheApplicationLadder"snapshot:export"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ApplicationRefusalTest::itRefusesAnUnknownRuleGroupThroughTheApplicationLadder
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ApplicationRefusalTest::itRefusesAnUnreadableWorkingDirectoryWithoutAPhpWarning
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ApplicationRefusalTest::itRefusesTheAlternativeWithoutInteractiveConfirmation
@@ -14367,20 +14416,20 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\CommandLineSpellingDoorTest::itRefusesAValueNoCommandLineCanSpell"check --top"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\CommandLineSpellingDoorTest::itRefusesAValueNoCommandLineCanSpell"check --workers"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\CommandLineSpellingDoorTest::itRefusesAValueNoCommandLineCanSpell"check paths"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\CommandLineSpellingDoorTest::itRefusesAValueNoCommandLineCanSpell"debug:layer-assignment --format"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\CommandLineSpellingDoorTest::itRefusesAValueNoCommandLineCanSpell"debug:layer-assignment fqn"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\CommandLineSpellingDoorTest::itRefusesAValueNoCommandLineCanSpell"directives --cache-dir"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\CommandLineSpellingDoorTest::itRefusesAValueNoCommandLineCanSpell"directives --format"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\CommandLineSpellingDoorTest::itRefusesAValueNoCommandLineCanSpell"directives --memory-limit"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\CommandLineSpellingDoorTest::itRefusesAValueNoCommandLineCanSpell"directives --sweep"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\CommandLineSpellingDoorTest::itRefusesAValueNoCommandLineCanSpell"directives --workers"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\CommandLineSpellingDoorTest::itRefusesAValueNoCommandLineCanSpell"graph:export --direction"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\CommandLineSpellingDoorTest::itRefusesAValueNoCommandLineCanSpell"graph:export --exclude-namespace"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\CommandLineSpellingDoorTest::itRefusesAValueNoCommandLineCanSpell"graph:export --format"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\CommandLineSpellingDoorTest::itRefusesAValueNoCommandLineCanSpell"graph:export --namespace"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\CommandLineSpellingDoorTest::itRefusesAValueNoCommandLineCanSpell"graph:export --output"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\CommandLineSpellingDoorTest::itRefusesAValueNoCommandLineCanSpell"graph:export paths"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\CommandLineSpellingDoorTest::itRefusesAValueNoCommandLineCanSpell"rules --group"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\CommandLineSpellingDoorTest::itRefusesAValueNoCommandLineCanSpell"snapshot:export --direction"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\CommandLineSpellingDoorTest::itRefusesAValueNoCommandLineCanSpell"snapshot:export --exclude-namespace"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\CommandLineSpellingDoorTest::itRefusesAValueNoCommandLineCanSpell"snapshot:export --format"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\CommandLineSpellingDoorTest::itRefusesAValueNoCommandLineCanSpell"snapshot:export --namespace"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\CommandLineSpellingDoorTest::itRefusesAValueNoCommandLineCanSpell"snapshot:export --output"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\CommandLineSpellingDoorTest::itRefusesAValueNoCommandLineCanSpell"snapshot:export --path"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\CommandLineSpellingDoorTest::itRefusesAValueNoCommandLineCanSpell"snapshot:views:assignment --format"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\CommandLineSpellingDoorTest::itRefusesAValueNoCommandLineCanSpell"snapshot:views:assignment class"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\CommandNameResolutionTest::itPreservesVendorHelpListsAndPrefixCompletion
  - Qualimetrix\Tests\Infrastructure\Console\Functional\CommandNameResolutionTest::itRefusesInexactTopLevelNamesWithoutInteractiveConfirmation
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Command\ChannelExclusionKeySpellingTest::itExcludesAComputedMetricNamedInKebab
@@ -14433,10 +14482,10 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationDiagnosticsChannelTest::itWritesTheWarningToStderrFromEveryCommandThatReadsTheDocument"baseline:generate"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationDiagnosticsChannelTest::itWritesTheWarningToStderrFromEveryCommandThatReadsTheDocument"baseline:update"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationDiagnosticsChannelTest::itWritesTheWarningToStderrFromEveryCommandThatReadsTheDocument"check"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationDiagnosticsChannelTest::itWritesTheWarningToStderrFromEveryCommandThatReadsTheDocument"debug"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationDiagnosticsChannelTest::itWritesTheWarningToStderrFromEveryCommandThatReadsTheDocument"directives"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationDiagnosticsChannelTest::itWritesTheWarningToStderrFromEveryCommandThatReadsTheDocument"graph"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationDiagnosticsChannelTest::itWritesTheWarningToStderrFromEveryCommandThatReadsTheDocument"rules"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationDiagnosticsChannelTest::itWritesTheWarningToStderrFromEveryCommandThatReadsTheDocument"snapshot assignment"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationInputCollisionTest::itRefusesAWriteOverAFileTheConfigurationWasReadFrom"baseline:generate over the discovered file"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationInputCollisionTest::itRefusesAWriteOverAFileTheConfigurationWasReadFrom"baseline:generate over the explicit file"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationInputCollisionTest::itRefusesAWriteOverAFileTheConfigurationWasReadFrom"baseline:generate over the imported file"
@@ -14457,11 +14506,11 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationInputCollisionTest::itRefusesAWriteOverAFileTheConfigurationWasReadFrom"check --profile over the imported file"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationInputCollisionTest::itRefusesAWriteOverAFileTheConfigurationWasReadFrom"check --profile over the preset also imported file"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationInputCollisionTest::itRefusesAWriteOverAFileTheConfigurationWasReadFrom"check --profile over the preset file"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationInputCollisionTest::itRefusesAWriteOverAFileTheConfigurationWasReadFrom"graph:export --output over the discovered file"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationInputCollisionTest::itRefusesAWriteOverAFileTheConfigurationWasReadFrom"graph:export --output over the explicit file"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationInputCollisionTest::itRefusesAWriteOverAFileTheConfigurationWasReadFrom"graph:export --output over the imported file"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationInputCollisionTest::itRefusesAWriteOverAFileTheConfigurationWasReadFrom"graph:export --output over the preset also imported file"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationInputCollisionTest::itRefusesAWriteOverAFileTheConfigurationWasReadFrom"graph:export --output over the preset file"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationInputCollisionTest::itRefusesAWriteOverAFileTheConfigurationWasReadFrom"snapshot:export --output over the discovered file"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationInputCollisionTest::itRefusesAWriteOverAFileTheConfigurationWasReadFrom"snapshot:export --output over the explicit file"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationInputCollisionTest::itRefusesAWriteOverAFileTheConfigurationWasReadFrom"snapshot:export --output over the imported file"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationInputCollisionTest::itRefusesAWriteOverAFileTheConfigurationWasReadFrom"snapshot:export --output over the preset also imported file"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationInputCollisionTest::itRefusesAWriteOverAFileTheConfigurationWasReadFrom"snapshot:export --output over the preset file"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationInputCollisionTest::itRefusesAWriteOverANestedOrSelectedConfigurationFile"nested"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationInputCollisionTest::itRefusesAWriteOverANestedOrSelectedConfigurationFile"selected"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\ConfigurationInputCollisionTest::itRefusesAnotherNameOfTheDiscoveredConfiguration"hard link"
@@ -14593,43 +14642,6 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\FormatOptionKeyRefusalTest::itNamesEveryKnownKeyInTheRefusal
  - Qualimetrix\Tests\Infrastructure\Console\Functional\FormatOptionKeyRefusalTest::itRefusesAFormatOptKeyNoFormatterReads
  - Qualimetrix\Tests\Infrastructure\Console\Functional\FormatOptionKeyRefusalTest::itStillAppliesAKeyTheSelectedFormatterReads
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itAdvertisesTheDocsAddressOnlyInHelpNeverInStdout
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itAppliesGeneratedFilePolicyFromThePreparedRun
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itCommitsGraphRuntimeOptionsToTheSameStoresItsAnalyzerReads
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itExportsAQuietGraphWithNoProgressOption
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itExportsAnEmptyGraphForACompleteNamedExclusion
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itExportsAnEmptyGraphWhenNoFilesFound
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itExportsDependencyGraphAsJsonToFile
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itExportsDependencyGraphAsJsonToStdout
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itExportsDependencyGraphToDotFormat
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itExportsGraphToFile
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itExportsThroughASymlinkAndKeepsTheLink
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itHoldsAPrivateGraphSiblingBeforeAnalysisAndDiscardsItOnFailure
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itLeavesTheGraphArtifactUntouchedWhenAnotherNamedPathFails
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itNamesEveryUnboundIncludeNamespaceInAJsonEnvelope
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itPreservesExistingOutputBytesOnPartialAnalysis
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itRefusesABareNamespaceBeforeProjection
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itRefusesABogusDirectionOrFormatWithoutRunningAnalysis
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itRefusesABogusDirectionWithAParseableJsonEnvelope
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itRefusesADirectoryOutputPathBeforeAnalysis
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itRefusesAMissedExcludeNamespaceAndSuggestsTheExactCase"dot"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itRefusesAMissedExcludeNamespaceAndSuggestsTheExactCase"json"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itRefusesAMissingPathBesideAValidSourceBeforeAnalysis
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itRefusesAllFailedAnalysisWithoutCreatingAnArtifact"DOT output file"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itRefusesAllFailedAnalysisWithoutCreatingAnArtifact"DOT stdout"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itRefusesAllFailedAnalysisWithoutCreatingAnArtifact"JSON output file"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itRefusesAllFailedAnalysisWithoutCreatingAnArtifact"JSON stdout"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itRefusesAnIncludeNamespaceThatMatchesNoClass"dot"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itRefusesAnIncludeNamespaceThatMatchesNoClass"json"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itRefusesAnOutputPathEndingInASlashBeforeAnalysis
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itRefusesAnUnboundNamespaceWithoutCreatingAnOutputFile"dot"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itRefusesAnUnboundNamespaceWithoutCreatingAnOutputFile"json"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itRefusesAnUnwritableOutputPathBeforeAnalysis
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itReportsMixedSpellingEvidenceFromTheGraphAnalysis
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itSupportsDirectionOption
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itSupportsNamespaceFiltering
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itSupportsNoClustersOption
- - Qualimetrix\Tests\Infrastructure\Console\Functional\GraphExportCommandTest::itUsesConfiguredDefaultsAndExclusionsWithoutReadingTheReportFormat
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Hook\HookInstallCommandTest::itAdvertisesTheDocsAddressInItsHelp
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Hook\HookInstallCommandTest::itDoesNotSpendTheBackupSlotOnItsOwnHook
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Hook\HookInstallCommandTest::itFailsWhenHookExistsWithoutForceFlag
@@ -14689,68 +14701,12 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Hook\HookUninstallCommandTest::itReportsNothingToUninstallWhenHookNotFound
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Hook\HookUninstallCommandTest::itRestoresBackupWhenRequested
  - Qualimetrix\Tests\Infrastructure\Console\Functional\JsonDocumentMetaParityTest::itCarriesTheJsonFormatsMetaKeyForKey"baseline:rename-channels"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\JsonDocumentMetaParityTest::itCarriesTheJsonFormatsMetaKeyForKey"debug:layer-assignment"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\JsonDocumentMetaParityTest::itCarriesTheJsonFormatsMetaKeyForKey"directives"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\JsonDocumentMetaParityTest::itCarriesTheJsonFormatsMetaKeyForKey"snapshot:views:assignment"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\JsonDocumentMetaParityTest::itNeverAppendsAnEnvelopeAfterAPartialJsonWrite"baseline:rename-channels"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\JsonDocumentMetaParityTest::itNeverAppendsAnEnvelopeAfterAPartialJsonWrite"debug:layer-assignment"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\JsonDocumentMetaParityTest::itNeverAppendsAnEnvelopeAfterAPartialJsonWrite"directives"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\JsonDocumentMetaParityTest::itNeverAppendsAnEnvelopeAfterAPartialJsonWrite"snapshot:views:assignment"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\JsonDocumentMetaParityTest::itPublishesTheDocumentationAddressesInTheJsonFormatsMeta
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itAcceptsADeclaredClassWhoseNameContainsHighBytes
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itAcceptsAnAnalysedInterfaceTraitAndEnum
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itAcceptsTheStrictPresetBeforeResolvingAnAssignment
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itAgreesWithTheRuntimeLayerRegistryOnAnOverlappingAssignment
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itAnswersForAClassSeenOnlyAtAGraphEdgeEnd
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itAppliesTheConfiguredMemoryLimitBeforeCollectionRuns
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itCoversEveryFactTheTextReportPrintsInTheJsonPayload
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itDoesNotCallAMatchShadowedWhileAnUnansweredExcludeDecidesWhoOwnsTheClass
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itDoesNotDoubtAnAssignmentOverALayerDeclaredAfterIt
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itDoesNotPointAtPotentialShadowForABroaderLayerDeclaredLater
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itExcludesConfiguredAndGeneratedFilesFromDiscoveryBeforeAssignment
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itExitsFailureForANonExistentConfigPath
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itExitsInvalidForAWhitespaceOnlyFqn
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itExitsInvalidForAnEmptyFqn
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itExitsInvalidForAnFqnWithAnEmbeddedSpace
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itExitsInvalidForAnFqnWithAnInvalidIdentifierCharacter
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itExitsInvalidWithoutRunningResolutionForAnUnknownFormat
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itFindsAnAnalysedClassSpelledInAnotherCase
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itHandlesAClassInTheGlobalNamespace
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itIsRegisteredAndDiscoverableOnAConsoleApplication
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itKeepsMatchesAndExemptionsWithoutReportingShadowsWhenLayerDeclarationIsDisabled
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itKeepsReportingAnAnsweredNonMatchAsUnclassified
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itKeepsTheEmptyFqnRefusalVisibleUnderQuiet
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itKeepsTheUnanalysedFqnRefusalVisibleUnderQuiet
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itKeepsTheUnknownFormatRefusalVisibleUnderQuiet
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itKeepsUnknownNamesRefusedWhenTheArchitecturePolicyIsDisabled
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itListsEveryMatchInFrontOfTheShadowWithItsCriteriaInJson
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itMatchesExplicitTextFormatWhenTheFormatOptionIsOmitted
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itNamesALaterMatchWhoseExcludeWentUnansweredInBothProjections
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itNamesTheReceivesWhatItLeavesShadowExemption
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itNamesTheShadowThatHoldsWhateverAnUnansweredExcludeAnswers
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itNamesUndecidedLayersInJsonToo
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itNormalisesALeadingBackslashInTheFqnArgument
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itOmitsTheDocsPointerFromJsonOutput
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itPrintsTheDocsPointerAfterATextReportForAMatchedClass
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itPrintsTheDocsPointerAfterATextReportForAnUnmatchedClass
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itProjectsAllViewsInDeclarationOrderOrOnlyTheRequestedView
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itPublishesAnUndecidedLayerBesideAnAssignmentThatStands
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itRefusesAFindingConfigurationWithoutFinalEnablement
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itRefusesAProfileWithoutFindingConfigurationBeforeResolution
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itRefusesAnUnanalysedFqnIdenticallyWithAndWithoutALeadingBackslash
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itRefusesAnUnanalysedFqnWhileStillReportingNoLayerForAnAnalysedOne
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itReportsAClassMatchingNoLayerAsUnclassifiedAndSuggestsACatchAllPattern
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itReportsAKnownClassWhenTheArchitecturePolicyIsDisabled
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itReportsAUniqueAssignmentForAClassMatchingOneLayer
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itReportsAnEmptyViewListWhenNoLayersAreDeclared
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itReportsNoLayerWithoutACatchAllSuggestionWhenNoLayersAreDeclared
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itReportsTheAssignmentAndShadowedLayersForAClassMatchingMultipleLayers
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itReturnsAnErrorEnvelopeForAnInvalidFqnInJsonFormat
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itReturnsAnErrorEnvelopeForAnUnanalysedFqnInJsonFormat
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itReturnsAnErrorEnvelopeWithTheFailureExitCodeForAConfigErrorInJsonFormat
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itReturnsNullAssignedAndEmptyShadowedWhenNothingMatches
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itReturnsTheFixedJsonSchemaWithShadowedEntriesWhenLayersOverlap
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itSeparatesAnUndecidedMembershipFromAnAnsweredNonMatch
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itShowsAnAssignmentWhoseExcludeCannotBeAnsweredWithItsDoubt
- - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerAssignment\LayerAssignmentCommandTest::itValidatesDynamicComputedSelectorsFromYamlBeforeResolvingAssignment
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itBuildsDeclarationEvidenceWhenAllOtherConsumersAreDisabled
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itDoesNotUseAnUncertainMemberAsARefinementWitness#0
  - Qualimetrix\Tests\Infrastructure\Console\Functional\LayerDeclarationSelectionDoorsTest::itDoesNotUseAnUncertainMemberAsARefinementWitness#1
@@ -14894,7 +14850,8 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RuleSelectorHelpGrammarTest::itRefusesABareGroupNameAndNamesTheStarSpelling"size"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RuleSelectorHelpGrammarTest::itRefusesABareGroupNameAndNamesTheStarSpelling"suppression"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itAllowsWarningsOnlyAlongsideLineOrientedCheckReports
- - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itExplainsIncompleteGraphsOnMergedStreams
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itExplainsIncompleteGraphsOnMergedStreams#0
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itExplainsIncompleteGraphsOnMergedStreams#1
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsANamedReportAvailableWhenBothStandardStreamsAreAnInput
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsBothChannelsSilentOnMergedInputCollision
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itKeepsConfigurationWarningsOnMergedTextOnly
@@ -14918,8 +14875,8 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"Finding before Check runtime"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"check discovery"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"check invalid path"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"graph:export discovery"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"graph:export invalid path"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"snapshot:export discovery"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"snapshot:export invalid path"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBoundConfigurationFromTextDiagnostics
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsFilesBeforeGlyphConfiguration
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"bound baseline"
@@ -14975,13 +14932,13 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAWriteOverAFileTheRunReads"check --profile over the manifest under another spelling"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAWriteOverAFileTheRunReads"check --profile over the source excluded as generated"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAWriteOverAFileTheRunReads"check --profile over the symlink to an analysed source"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAWriteOverAFileTheRunReads"graph:export --output over the Composer manifest"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAWriteOverAFileTheRunReads"graph:export --output over the analysed source under another spelling"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAWriteOverAFileTheRunReads"graph:export --output over the analysed source"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAWriteOverAFileTheRunReads"graph:export --output over the hard link of an analysed source"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAWriteOverAFileTheRunReads"graph:export --output over the manifest under another spelling"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAWriteOverAFileTheRunReads"graph:export --output over the source excluded as generated"
- - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAWriteOverAFileTheRunReads"graph:export --output over the symlink to an analysed source"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAWriteOverAFileTheRunReads"snapshot:export --output over the Composer manifest"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAWriteOverAFileTheRunReads"snapshot:export --output over the analysed source under another spelling"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAWriteOverAFileTheRunReads"snapshot:export --output over the analysed source"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAWriteOverAFileTheRunReads"snapshot:export --output over the hard link of an analysed source"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAWriteOverAFileTheRunReads"snapshot:export --output over the manifest under another spelling"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAWriteOverAFileTheRunReads"snapshot:export --output over the source excluded as generated"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAWriteOverAFileTheRunReads"snapshot:export --output over the symlink to an analysed source"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAWriteOverAManifestThatDeclaresNoCode
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itScopesRetiredOptionProtectionToOneStandaloneInvocation
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itUsesTheBoundFileInTheEffectiveDirectory
@@ -15006,6 +14963,93 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itRetainsDescriptorInputsUntilLateLogJudgement"redirected stderr"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itRetainsDescriptorInputsUntilLateLogJudgement"redirected stdout"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunTargetCollisionTest::itRetainsDescriptorInputsUntilLateLogJudgement"stdin"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itAdvertisesTheDocsAddressOnlyInHelpNeverInStdout
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itAppliesGeneratedFilePolicyFromThePreparedRun
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itCommitsGraphRuntimeOptionsToTheSameStoresItsAnalyzerReads
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itExportsAQuietGraphWithNoProgressOption
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itExportsAnEmptyGraphForACompleteNamedExclusion
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itExportsAnEmptyGraphWhenNoFilesFound
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itExportsDependencyGraphAsJsonToFile
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itExportsDependencyGraphAsJsonToStdout
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itExportsDependencyGraphToDotFormat
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itExportsGraphToFile
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itExportsThroughASymlinkAndKeepsTheLink
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itHoldsAPrivateGraphSiblingBeforeAnalysisAndDiscardsItOnFailure
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itLeavesTheGraphArtifactUntouchedWhenAnotherNamedPathFails
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itNamesEveryUnboundIncludeNamespaceInDotDiagnostics
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itPreservesExistingOutputBytesOnPartialAnalysis
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itRefusesABareNamespaceBeforeProjection
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itRefusesABogusDirectionOrFormatWithoutRunningAnalysis
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itRefusesABogusDirectionWithAParseableJsonEnvelope
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itRefusesADirectoryOutputPathBeforeAnalysis
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itRefusesAMissedExcludeNamespaceAndSuggestsTheExactCase"dot"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itRefusesAMissedExcludeNamespaceAndSuggestsTheExactCase"json"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itRefusesAMissingPathBesideAValidSourceBeforeAnalysis
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itRefusesAllFailedAnalysisWithoutCreatingAnArtifact"DOT output file"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itRefusesAllFailedAnalysisWithoutCreatingAnArtifact"DOT stdout"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itRefusesAllFailedAnalysisWithoutCreatingAnArtifact"JSON output file"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itRefusesAllFailedAnalysisWithoutCreatingAnArtifact"JSON stdout"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itRefusesAnIncludeNamespaceThatMatchesNoClass"dot"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itRefusesAnIncludeNamespaceThatMatchesNoClass"json"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itRefusesAnOutputPathEndingInASlashBeforeAnalysis
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itRefusesAnUnboundNamespaceWithoutCreatingAnOutputFile"dot"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itRefusesAnUnboundNamespaceWithoutCreatingAnOutputFile"json"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itRefusesAnUnwritableOutputPathBeforeAnalysis
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itReportsMixedSpellingEvidenceFromTheGraphAnalysis
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itSupportsDirectionOption
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itSupportsNamespaceFiltering
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itSupportsNoClustersOption
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\SnapshotGraphExportTest::itUsesConfiguredDefaultsAndExclusionsWithoutReadingTheReportFormat
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Export\SnapshotExportCommandTest::itDeliversOneCompleteDocumentToMergedStreamsAndProtectsRedirectedHistory
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Export\SnapshotExportCommandTest::itPreservesRawBytesAcrossChunksAndChecksTheBudgetBeforeDelivery
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Export\SnapshotExportCommandTest::itPreviewsButDoesNotLimitJsonOrDotAndReadsFixedIdsOffline
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Export\SnapshotExportCommandTest::itProtectsHistoryAliasesAndReservedNamesBeforeOpeningAnOutput
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Export\SnapshotExportCommandTest::itRefusesContradictionsAndSourceAliasesBeforeRefresh
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Export\SnapshotExportCommandTest::itRefusesIncompleteAnalysisWithoutReplacingTheReport
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itAcceptsTheStrictPresetBeforeResolvingAnAssignment
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itAnswersForAnInterfaceTraitAndEnum
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itAppliesTheConfiguredMemoryLimitDuringLivePreflight
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itDistinguishesNoViewsFromATemplateWithoutInstances
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itExcludesConfiguredAndGeneratedFilesBeforeExpandingTemplates
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itExplainsBothSidesAndExposureEvenAfterTheProjectFilesDisappear
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itJudgesNonEmptyNamesAgainstObservedFacts#0
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itJudgesNonEmptyNamesAgainstObservedFacts#1
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itKeepsALaterMatchWithAnUnansweredExcludeOutOfTheShadowList
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itKeepsTheDocumentationPointerInSuccessfulTextReportsOnly#0
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itKeepsTheDocumentationPointerInSuccessfulTextReportsOnly#1
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itKeepsTheOriginalEdgeOnlyAnswerAfterTheTargetBecomesLocal
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itKeepsUnknownNameRefusalsIdenticalWithALeadingBackslashAndVisibleUnderQuiet
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itListsEveryContendingMatchWithItsCriteriaBeforeTheShadow
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itLoadsTheRegisteredSnapshotCommands#0
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itLoadsTheRegisteredSnapshotCommands#1
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itNamesOnlyShadowsThatHoldWhateverAnUnansweredExcludeAnswers#0
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itNamesOnlyShadowsThatHoldWhateverAnUnansweredExcludeAnswers#1
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itNamesTheUnknownSubjectInTheJsonRefusal
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itOnlyDoubtsAnEstablishedAssignmentForEarlierUnansweredLayers
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itPreservesTheFullAssignmentAndShadowSchemaAndAgreesWithTheRuntimeRegistry
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itPreservesTheReceivesWhatItLeavesExemption
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itProjectsAllViewsInDeclarationOrderOrOnlyTheRequestedView
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itRefusesAMissingConfigurationInBothFormats
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itRefusesAViewWithDifferentCase
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itRefusesAnExplicitEmptyClassIncludingUnderQuiet#0
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itRefusesAnExplicitEmptyClassIncludingUnderQuiet#1
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itRefusesUnknownFormatsBeforeResolvingTheSubject#0
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itRefusesUnknownFormatsBeforeResolvingTheSubject#1
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itReportsTheSameMatchesAndExemptionsIndependentlyOfRuleSelection#0
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itReportsTheSameMatchesAndExemptionsIndependentlyOfRuleSelection#1
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itReportsTheSameMatchesAndExemptionsIndependentlyOfRuleSelection#2
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itRetainsTheSoleMatchWithAnUnansweredExclusion
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itSeparatesAnUnassignedDeclarationFromAnUnknownName#0
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itSeparatesAnUnassignedDeclarationFromAnUnknownName#1
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itSeparatesUndecidedMembershipFromAnAnsweredNonMatch
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itUsesTheObservedSpellingAndTheUniqueMatch#0
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itUsesTheObservedSpellingAndTheUniqueMatch#1
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itUsesTheObservedSpellingAndTheUniqueMatch#2
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itUsesTheObservedSpellingAndTheUniqueMatch#3
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itValidatesComputedSelectorsBeforeResolvingAssignments#0
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itValidatesComputedSelectorsBeforeResolvingAssignments#1
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itValidatesComputedSelectorsBeforeResolvingAssignments#2
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itValidatesComputedSelectorsBeforeResolvingAssignments#3
  - Qualimetrix\Tests\Infrastructure\Console\Functional\SourceByteIdentityProcessTest::itPublishesAThresholdRefusalContainingSourceBytes
  - Qualimetrix\Tests\Infrastructure\Console\Functional\SourceByteIdentityProcessTest::itPublishesBothByteNodesInBothGraphFormats
  - Qualimetrix\Tests\Infrastructure\Console\Functional\SourceByteIdentityProcessTest::itPublishesByteFindingsAndDistinctSarifFingerprints
@@ -15066,6 +15110,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\AutomaticSnapshotTest::itKeepsAnOrdinaryCheckWhenStorageCannotStart
  - Qualimetrix\Tests\Infrastructure\Console\Integration\AutomaticSnapshotTest::itKeepsJoinedJsonIntactWhenStorageFails
  - Qualimetrix\Tests\Infrastructure\Console\Integration\AutomaticSnapshotTest::itKeepsTheIncompleteVerdictAndReportAfterALateStorageFailure
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\AutomaticSnapshotTest::itKeepsTheNativeDirectoryWarningOffRedirectedDiagnostics
  - Qualimetrix\Tests\Infrastructure\Console\Integration\AutomaticSnapshotTest::itKeepsTheRuleVerdictAndViolationsWhenPublicationFails
  - Qualimetrix\Tests\Infrastructure\Console\Integration\AutomaticSnapshotTest::itProtectsAnotherProjectsPinDuringClearAndBeforeChangingDirectory#0
  - Qualimetrix\Tests\Infrastructure\Console\Integration\AutomaticSnapshotTest::itProtectsAnotherProjectsPinDuringClearAndBeforeChangingDirectory#1
@@ -15135,8 +15180,8 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ConfigurationRefusalRoutingTest::itAnswersTheCarrierWithExitThreeInBaselineGenerate
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ConfigurationRefusalRoutingTest::itAnswersTheCarrierWithExitThreeInBaselineUpdate
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ConfigurationRefusalRoutingTest::itAnswersTheCarrierWithExitThreeInCheck
- - Qualimetrix\Tests\Infrastructure\Console\Integration\ConfigurationRefusalRoutingTest::itAnswersTheCarrierWithExitThreeInDebugLayerAssignment
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ConfigurationRefusalRoutingTest::itAnswersTheCarrierWithExitThreeInDirectives
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ConfigurationRefusalRoutingTest::itAnswersTheCarrierWithExitThreeInSnapshotAssignment
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ConfigurationRefusalRoutingTest::itLeavesConflictingCliAliasAtExitFiveAsAnInternalError
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ConfigurationRefusalRoutingTest::itLeavesIncompleteAnalysisAtExitFourInTheSharedLadder
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ConfigurationRefusalRoutingTest::itRefusesAnExplicitNonPhpFileAtEveryMeasuringDoor"baseline cleanup"
@@ -15144,16 +15189,16 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ConfigurationRefusalRoutingTest::itRefusesAnExplicitNonPhpFileAtEveryMeasuringDoor"baseline generate"
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ConfigurationRefusalRoutingTest::itRefusesAnExplicitNonPhpFileAtEveryMeasuringDoor"baseline update"
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ConfigurationRefusalRoutingTest::itRefusesAnExplicitNonPhpFileAtEveryMeasuringDoor"check"
- - Qualimetrix\Tests\Infrastructure\Console\Integration\ConfigurationRefusalRoutingTest::itRefusesAnExplicitNonPhpFileAtEveryMeasuringDoor"debug configured paths"
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ConfigurationRefusalRoutingTest::itRefusesAnExplicitNonPhpFileAtEveryMeasuringDoor"directives"
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ConfigurationRefusalRoutingTest::itRefusesAnExplicitNonPhpFileAtEveryMeasuringDoor"graph"
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ConfigurationRefusalRoutingTest::itRefusesAnExplicitNonPhpFileAtEveryMeasuringDoor"snapshot assignment configured paths"
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ConfigurationRefusalRoutingTest::itRefusesAnUnknownDocumentKeyAtTheNewDoors"graph"
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ConfigurationRefusalRoutingTest::itRefusesAnUnknownDocumentKeyAtTheNewDoors"rules"
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ConfigurationRefusalRoutingTest::itRoutesAnActualEvaluatorFailureThroughNativeDirectivesPreparation
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ConfigurationRefusalRoutingTest::itWiresThePresenterIntoEveryCommandTheRealContainerBuilds
- - Qualimetrix\Tests\Infrastructure\Console\Integration\ConsumerGraphTest::itAggregatesTheThreeC4bRoutesAndBothDtosAtControllerLevel
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ConsumerGraphTest::itExportsBothC4aConsumersAndTheReadersOwnDependency
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ConsumerGraphTest::itOnlySeesTheC4cPreviewConsumerWhenTestsAreInScope
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\ConsumerGraphTest::itPreservesTheThreeC4bRoutesAndBothDtosAtControllerLevel
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyIdentityTest::itRefusesASecondResolutionBetweenConfigurationAndPreparation#0
  - Qualimetrix\Tests\Infrastructure\Console\Integration\PolicyIdentityTest::itRefusesASecondResolutionBetweenConfigurationAndPreparation#1
  - Qualimetrix\Tests\Infrastructure\Console\Integration\ReportAssemblerTest::itAcceptsAWritableOutputFileInADirectoryItCannotWrite
@@ -15281,6 +15326,9 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotHistoryCommandsTest::itRefusesAnAliasedOutputBeforePruning
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotHistoryCommandsTest::itReportsEmptyHistoryAndCapsTheDefaultListing
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotHistoryCommandsTest::itValidatesOptionsBeforeRemoval
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itComparesBothHeldOperandsAndRefusesAnInvalidOne
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itRejectsInvalidQuestionsBeforeAnyRefresh
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itTraversesTheSameObservationOfflineAndBoundsEveryPreview
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ApplicationTest::itAppendsTheDocumentationPointerToGetHelp
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ApplicationTest::itAppendsTheDocumentationPointerToTheListCommandsOwnHelp
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ApplicationTest::itBeginsANewManifestSnapshotAfterWorkingDirectorySelectionForEachInvocation
@@ -15439,14 +15487,14 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\CommandLineSpellingTest::itRefusesAShapeNoCommandLineWrites"float"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ConfigurationInputAdapterTest::itAcceptsExplicitAuthoredRecordsForRepeatedEmbedderAliases
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ConfigurationInputAdapterTest::itContributesBoundRuleOptionsThroughTheRealDocumentPipeline
- - Qualimetrix\Tests\Infrastructure\Console\Unit\ConfigurationInputAdapterTest::itLeavesTheGraphProfileWithoutARulesContributionWhenNoRuleFlagIsPresent
- - Qualimetrix\Tests\Infrastructure\Console\Unit\ConfigurationInputAdapterTest::itPreservesAbsentZeroAndPositiveGraphWorkers
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ConfigurationInputAdapterTest::itLeavesTheDocumentWithoutARulesContributionWhenNoRuleFlagIsPresent
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ConfigurationInputAdapterTest::itPreservesAbsentZeroAndPositiveWorkerCounts
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ConfigurationInputAdapterTest::itRefusesAliasAndRuleOptionOverlapWithBothWritersNamed
- - Qualimetrix\Tests\Infrastructure\Console\Unit\ConfigurationInputAdapterTest::itRefusesInvalidWorkersBeforeBuildingAGraphRequest"array"
- - Qualimetrix\Tests\Infrastructure\Console\Unit\ConfigurationInputAdapterTest::itRefusesInvalidWorkersBeforeBuildingAGraphRequest"boolean"
- - Qualimetrix\Tests\Infrastructure\Console\Unit\ConfigurationInputAdapterTest::itRefusesInvalidWorkersBeforeBuildingAGraphRequest"fraction"
- - Qualimetrix\Tests\Infrastructure\Console\Unit\ConfigurationInputAdapterTest::itRefusesInvalidWorkersBeforeBuildingAGraphRequest"overflow"
- - Qualimetrix\Tests\Infrastructure\Console\Unit\ConfigurationInputAdapterTest::itRefusesInvalidWorkersBeforeBuildingAGraphRequest"text"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ConfigurationInputAdapterTest::itRefusesInvalidWorkersBeforeBuildingARunRequest"array"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ConfigurationInputAdapterTest::itRefusesInvalidWorkersBeforeBuildingARunRequest"boolean"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ConfigurationInputAdapterTest::itRefusesInvalidWorkersBeforeBuildingARunRequest"fraction"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ConfigurationInputAdapterTest::itRefusesInvalidWorkersBeforeBuildingARunRequest"overflow"
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\ConfigurationInputAdapterTest::itRefusesInvalidWorkersBeforeBuildingARunRequest"text"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\DirectiveAuditSummaryProjectionTest::itPrintsOneTallyPerVerdictTheVocabularyDefinesInTheTextSummary
  - Qualimetrix\Tests\Infrastructure\Console\Unit\DirectiveAuditSummaryProjectionTest::itPublishesBothEqualRankDisableWritersInTheTextAndJsonSelection
  - Qualimetrix\Tests\Infrastructure\Console\Unit\DirectiveAuditSummaryProjectionTest::itPublishesMeasuredProjectScopeInBothDirectiveAuditFormats
@@ -15543,19 +15591,6 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Hook\PreCommitHookTest::itPropagatesQmxFailureExitCodes"warnings"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Hook\PreCommitHookTest::itRecognisesOnlyTheCurrentOwnedTemplateRevision
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Hook\PreCommitHookTest::itSkipsAnalysisWhenNoPhpFilesAreStaged
- - Qualimetrix\Tests\Infrastructure\Console\Unit\Invocation\Configuration\Diagnostics\AnalysisPreflightProfileTest::itDoesNotMapFindingOrReportingIngressForGraph
- - Qualimetrix\Tests\Infrastructure\Console\Unit\Invocation\Configuration\Diagnostics\AnalysisPreflightProfileTest::itKeepsTheAnalysisProfileOpenToItsExistingIngress
- - Qualimetrix\Tests\Infrastructure\Console\Unit\Invocation\Configuration\Diagnostics\AnalysisPreflightProfileTest::itMapsOnlyDeclaredGraphIngress"config"
- - Qualimetrix\Tests\Infrastructure\Console\Unit\Invocation\Configuration\Diagnostics\AnalysisPreflightProfileTest::itMapsOnlyDeclaredGraphIngress"exclude"
- - Qualimetrix\Tests\Infrastructure\Console\Unit\Invocation\Configuration\Diagnostics\AnalysisPreflightProfileTest::itMapsOnlyDeclaredGraphIngress"include-autoload-dev"
- - Qualimetrix\Tests\Infrastructure\Console\Unit\Invocation\Configuration\Diagnostics\AnalysisPreflightProfileTest::itMapsOnlyDeclaredGraphIngress"include-generated"
- - Qualimetrix\Tests\Infrastructure\Console\Unit\Invocation\Configuration\Diagnostics\AnalysisPreflightProfileTest::itMapsOnlyDeclaredGraphIngress"memory-limit"
- - Qualimetrix\Tests\Infrastructure\Console\Unit\Invocation\Configuration\Diagnostics\AnalysisPreflightProfileTest::itMapsOnlyDeclaredGraphIngress"no-cache"
- - Qualimetrix\Tests\Infrastructure\Console\Unit\Invocation\Configuration\Diagnostics\AnalysisPreflightProfileTest::itMapsOnlyDeclaredGraphIngress"preset"
- - Qualimetrix\Tests\Infrastructure\Console\Unit\Invocation\Configuration\Diagnostics\AnalysisPreflightProfileTest::itMapsOnlyDeclaredGraphIngress"workers"
- - Qualimetrix\Tests\Infrastructure\Console\Unit\LayerAssignment\LayerAssignmentJsonPresenterTest::itPublishesObservedNamesWithVisibleRepairsAndPreservesValidJson"ASCII"
- - Qualimetrix\Tests\Infrastructure\Console\Unit\LayerAssignment\LayerAssignmentJsonPresenterTest::itPublishesObservedNamesWithVisibleRepairsAndPreservesValidJson"invalid bytes"
- - Qualimetrix\Tests\Infrastructure\Console\Unit\LayerAssignment\LayerAssignmentJsonPresenterTest::itPublishesObservedNamesWithVisibleRepairsAndPreservesValidJson"valid UTF-8"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\MeasuredFindingSetTest::itDefinesTheSetFromConfigurationAloneAndNotFromCheckFlags
  - Qualimetrix\Tests\Infrastructure\Console\Unit\MeasuredFindingSetTest::itLeavesOutWhatTheConfiguredExclusionsRemoved
  - Qualimetrix\Tests\Infrastructure\Console\Unit\MeasuredFindingSetTest::itLeavesOutWhatTheSourcesOwnIgnoreTagsRemoved
@@ -15578,6 +15613,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Progress\ConsoleProgressBarTest::itSkipsProgressBarForFewFiles
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Progress\SwitchableProgressReporterTest::itDelegatesToTheEnabledReporter
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Progress\SwitchableProgressReporterTest::itIsANoOpByDefaultAndAfterReset
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\QueryAnswerTest::itKeepsByteNamesDistinctFromLiteralEscapesAtEveryDepth
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\ConsoleExitCodeTest::itCarriesThePublicTerminalExitCodes
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\MachineReadableFormatsTest::itRecognisesEveryJsonDocumentFormat#0
  - Qualimetrix\Tests\Infrastructure\Console\Unit\Refusal\MachineReadableFormatsTest::itRecognisesEveryJsonDocumentFormat#1

@@ -15,9 +15,6 @@ use Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface;
 use Qualimetrix\Analysis\Snapshot\Format\Installation\InstallRecords;
 use UnexpectedValueException;
 
-/**
- * @qmx-threshold coupling.instability 0.857143 -- The reader validates links across the separate source, installation, graph and assignment sections.
- */
 final readonly class ObservationReader
 {
     public function __construct(private InstallLimits $limits, private string $build, private AssignmentRecordsInterface $assignments) {}

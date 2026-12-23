@@ -52,10 +52,8 @@ final class Recording
 
     /**
      * @param Closure(): void $checkCancellation
-     *
-     * @return Summary
      */
-    public function publish(AnalysisObservation $observation, ?string $pin, Closure $checkCancellation): array
+    public function publish(AnalysisObservation $observation, ?string $pin, Closure $checkCancellation): SnapshotSelection
     {
         $category = $pin === null ? HistoryCategory::Explicit : HistoryCategory::Pin;
 
@@ -63,15 +61,13 @@ final class Recording
 
         $this->maintain($publication);
 
-        return $this->summary($publication, $observation);
+        return new SnapshotSelection($this->summary($publication, $observation), $observation);
     }
 
     /**
      * @param Closure(): void $checkCancellation
-     *
-     * @return Summary
      */
-    public function refresh(AnalysisObservation $observation, string $reason, Closure $checkCancellation): array
+    public function refresh(AnalysisObservation $observation, string $reason, Closure $checkCancellation): SnapshotSelection
     {
         $publication = $this->finish($observation, HistoryCategory::Automatic, null, $checkCancellation);
         $this->maintain($publication);
@@ -82,7 +78,7 @@ final class Recording
             $summary['warning'] = trim(($summary['warning'] ?? '') . ' The new snapshot lacks reusable evidence.');
         }
 
-        return $summary;
+        return new SnapshotSelection($summary, $observation);
     }
 
     /** @param Closure(): void $checkCancellation */

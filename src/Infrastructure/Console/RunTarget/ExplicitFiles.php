@@ -18,6 +18,7 @@ final class ExplicitFiles
         'log-file' => ['--log-file'],
         'profile' => ['--profile'],
         'preset' => ['--preset'],
+        'path' => ['--path'],
     ];
 
     public static function afterBindingFailure(InputInterface $input, Closure $protect): void
@@ -25,7 +26,7 @@ final class ExplicitFiles
         foreach (self::OPTIONS as $name => $spellings) {
             $value = $input->hasOption($name) ? $input->getOption($name) : null;
             // A partial bind preserves grouped options and the last parsed value.
-            if ($name === 'preset' || $value === null || $value === false || $value === []) {
+            if ($name === 'preset' || $name === 'path' || $value === null || $value === false || $value === []) {
                 foreach (self::unbound($input, $spellings) as $raw) {
                     self::option($name, $raw, $protect);
                 }
@@ -98,11 +99,11 @@ final class ExplicitFiles
 
     private static function option(string $option, mixed $values, Closure $protect): void
     {
-        if ($option !== 'preset') {
-            $protect(TargetAccess::observe($values)?->physical());
-            return;
-        }
         foreach (\is_array($values) ? $values : [$values] as $value) {
+            if ($option !== 'preset') {
+                $protect(TargetAccess::observe($value)?->physical());
+                continue;
+            }
             if (!\is_string($value)) {
                 continue;
             }

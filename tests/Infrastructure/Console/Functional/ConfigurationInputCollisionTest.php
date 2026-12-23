@@ -9,11 +9,12 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Contract\ConfigurationDocument;
+use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestSnapshotControlInterface;
 use Qualimetrix\Infrastructure\Console\Baseline\Generation\BaselineGenerateCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\Measurement\BaselineRun;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
-use Qualimetrix\Infrastructure\Console\GraphExport\GraphExportCommand;
 use Qualimetrix\Infrastructure\Console\RunTarget\RunTargets;
+use Qualimetrix\Infrastructure\Console\Snapshot\Export\SnapshotExportCommand;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -101,7 +102,7 @@ final class ConfigurationInputCollisionTest extends TestCase
             foreach (['--output', '--profile', '--log-file'] as $option) {
                 yield "check {$option} over the {$kind} file" => [CheckCommand::class, [...$check, ...$preset, $option => $file], $named];
             }
-            yield "graph:export --output over the {$kind} file" => [GraphExportCommand::class, [...$preset, '--output' => $file], $named];
+            yield "snapshot:export --output over the {$kind} file" => [SnapshotExportCommand::class, [...$preset, '--output' => $file], $named];
             yield "baseline:generate over the {$kind} file" => [BaselineGenerateCommand::class, ['--workers' => '0', ...$preset, 'baseline' => $file, '--force' => true], $named];
         }
     }
@@ -165,7 +166,11 @@ final class ConfigurationInputCollisionTest extends TestCase
      */
     private function execute(string $commandClass, array $input): CommandTester
     {
-        $command = (new ContainerFactory())->create()->get($commandClass);
+        $container = (new ContainerFactory())->create();
+        $manifest = $container->get(ManifestSnapshotControlInterface::class);
+        self::assertInstanceOf(ManifestSnapshotControlInterface::class, $manifest);
+        $manifest->beginInvocation();
+        $command = $container->get($commandClass);
         self::assertInstanceOf($commandClass, $command);
         $tester = new CommandTester($command);
         $tester->execute(['paths' => ['Source.php'], ...$input], ['capture_stderr_separately' => true]);

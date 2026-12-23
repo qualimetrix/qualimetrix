@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Policy\Architecture\LayerViolation\LayerViolationRule;
 use Qualimetrix\Infrastructure\Console\Baseline\Generation\BaselineGenerateCommand;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
-use Qualimetrix\Infrastructure\Console\GraphExport\GraphExportCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Export\SnapshotExportCommand;
 use Qualimetrix\Subprocess\ChildProcess;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ControlCaseRun;
 
@@ -19,7 +19,7 @@ require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
 #[CoversClass(LayerViolationRule::class)]
 #[CoversClass(BaselineGenerateCommand::class)]
 #[CoversClass(CheckCommand::class)]
-#[CoversClass(GraphExportCommand::class)]
+#[CoversClass(SnapshotExportCommand::class)]
 final class GitMembershipTest extends TestCase
 {
     private const string ROOT = __DIR__ . '/../Fixtures/ControlCases/';
@@ -267,10 +267,12 @@ final class GitMembershipTest extends TestCase
     {
         $run = new ControlCaseRun(report: 'git:staged');
         $graph = $run->graph($repo, 'qmx.yaml');
+        $targets = array_column($graph['edges'], 'target', 'source');
+        ksort($targets);
         self::assertSame([
             'App\Orders\Checkout' => 'App\Billing\Amount',
             'App\Orders\TariffPolicy' => 'App\Orders\SurchargeRule',
-        ], array_column($graph['edges'], 'to', 'from'));
+        ], $targets);
         $result = $run->run($repo, 'qmx.yaml');
         self::assertSame(0, $result->exitCode, $result->stderr);
         self::assertSame('complete', $result->comparison['status'] ?? null);

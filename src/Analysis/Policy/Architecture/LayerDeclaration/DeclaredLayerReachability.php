@@ -209,7 +209,7 @@ final class DeclaredLayerReachability
      * guess the reader has to know about. What decides them differs by kind,
      * so each kind present gets its own sentence and an absent kind gets
      * none: an analysed class is decided by completing its chain, which
-     * `debug:layer-assignment` locates, while a symbol outside the paths
+     * `snapshot:views:assignment` locates, while a symbol outside the paths
      * cannot be inspected there at all — the command refuses a class the run
      * did not analyse — and is decided only by a layer reading its name.
      */
@@ -223,7 +223,7 @@ final class DeclaredLayerReachability
             . ' included) covers them, but as a guess: each may belong to the unanswered layer.';
         if ($undecidable > $outside) {
             $recommendation .= ' For an analysed class, widening paths to include the declaration where its chain stops'
-                . ' decides it — "qmx debug:layer-assignment <class>" names that declaration.';
+                . ' decides it — "qmx snapshot:views:assignment <class>" names that declaration.';
         }
         if ($outside > 0) {
             $recommendation .= ' A symbol outside the analysed paths is decided by analysing it when it is your own code'
@@ -275,7 +275,7 @@ final class DeclaredLayerReachability
 
             $cause = self::observedRemovalCause($layerName, $evidence, $contests[$layerName]['matchedOutside']);
             $message = $cause === null ? \sprintf(
-                'Layer "%s" was never matched during analysis. Possible causes: (1) it is shadowed by a broader layer earlier in the declaration order, (2) the declared criteria (%s) match no class in the analysed codebase.%s Run "qmx debug:layer-assignment <class>" to inspect specific classes.',
+                'Layer "%s" was never matched during analysis. Possible causes: (1) it is shadowed by a broader layer earlier in the declaration order, (2) the declared criteria (%s) match no class in the analysed codebase.%s Run "qmx snapshot:views:assignment <class>" to inspect specific classes.',
                 $layerName,
                 $definition->membership()->describe(),
                 self::uncountedContest($contests[$layerName]),
@@ -408,7 +408,7 @@ final class DeclaredLayerReachability
                 $layerName,
                 ArchitectureChannels::PENDING_LAYER_MATCHED_DIAGNOSTIC_NAME,
                 \sprintf(
-                    'Layer "%s" is declared "pending: true" — code not written yet — but its criteria (%s) matched %d distinct symbol(s) during analysis (each counted once, whether seen as an analysed declaration or as an end of a dependency edge). A match counts even when a layer declared earlier won the assignment, so the layer may own nothing while the code it describes already exists. Run "qmx debug:layer-assignment <class>" to inspect specific classes.',
+                    'Layer "%s" is declared "pending: true" — code not written yet — but its criteria (%s) matched %d distinct symbol(s) during analysis (each counted once, whether seen as an analysed declaration or as an end of a dependency edge). A match counts even when a layer declared earlier won the assignment, so the layer may own nothing while the code it describes already exists. Run "qmx snapshot:views:assignment <class>" to inspect specific classes.',
                     $layerName,
                     $definition->membership()->describe(),
                     $hits,

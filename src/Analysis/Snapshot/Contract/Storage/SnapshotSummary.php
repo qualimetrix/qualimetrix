@@ -4,11 +4,8 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Snapshot\Contract\Storage;
 
-use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRecordsInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
-use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
 use Qualimetrix\Analysis\Snapshot\Format\LoadedSnapshot;
-use Qualimetrix\Analysis\Snapshot\Format\ObservationReader;
 use Qualimetrix\Analysis\Snapshot\Format\Publication;
 
 /**
@@ -16,13 +13,6 @@ use Qualimetrix\Analysis\Snapshot\Format\Publication;
  */
 final class SnapshotSummary
 {
-    /** @return Summary */
-    public static function fixed(ProjectFilesInterface $files, string $id, string $build, InstallLimits $limits, AssignmentRecordsInterface $assignments): array
-    {
-        $snapshot = (new ObservationReader($limits, $build, $assignments))->fixed($files, $id);
-        return self::describe($snapshot->publication, $snapshot);
-    }
-
     /** @return Summary */
     public static function describe(Publication $publication, AnalysisObservation|LoadedSnapshot $snapshot): array
     {

@@ -8,6 +8,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestSnapshotControlInterface;
 use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface;
 use Qualimetrix\Infrastructure\Console\Baseline\Explanation\BaselineExplainCommand;
 use Qualimetrix\Infrastructure\Console\Baseline\Generation\BaselineGenerateCommand;
@@ -16,12 +17,12 @@ use Qualimetrix\Infrastructure\Console\Baseline\Maintenance\BaselineUpdateComman
 use Qualimetrix\Infrastructure\Console\Baseline\Measurement\BaselineRun;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
 use Qualimetrix\Infrastructure\Console\Directives\DirectivesCommand;
-use Qualimetrix\Infrastructure\Console\GraphExport\GraphExportCommand;
 use Qualimetrix\Infrastructure\Console\Invocation\Configuration\ConfigurationInputAdapter;
 use Qualimetrix\Infrastructure\Console\Invocation\Configuration\Diagnostics\ConfigurationDiagnosticsPublisher;
-use Qualimetrix\Infrastructure\Console\LayerAssignment\LayerAssignmentCommand;
 use Qualimetrix\Infrastructure\Console\RuleListing\RulesCommand;
 use Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisPreflight;
+use Qualimetrix\Infrastructure\Console\Snapshot\Export\SnapshotExportCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotAssignmentCommand;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Qualimetrix\Reporting\Formatter\Json\JsonFormatter;
 use Symfony\Component\Console\Command\Command;
@@ -70,8 +71,8 @@ final class ConfigurationDiagnosticsChannelTest extends TestCase
         yield 'directives' => [DirectivesCommand::class, ['paths' => ['src']]];
         yield 'baseline:generate' => [BaselineGenerateCommand::class, ['baseline' => 'baseline.json', 'paths' => ['src']]];
         yield 'rules' => [RulesCommand::class, []];
-        yield 'graph' => [GraphExportCommand::class, ['paths' => ['src']]];
-        yield 'debug' => [LayerAssignmentCommand::class, ['fqn' => 'App\\Sample']];
+        yield 'graph' => [SnapshotExportCommand::class, ['--path' => ['src']]];
+        yield 'snapshot assignment' => [SnapshotAssignmentCommand::class, ['class' => 'App\\Sample']];
         yield 'baseline:update' => [BaselineUpdateCommand::class, ['baseline' => 'baseline.json', 'paths' => ['src']]];
         yield 'baseline:cleanup' => [BaselineCleanupCommand::class, ['baseline' => 'baseline.json', 'paths' => ['src']]];
         yield 'baseline:explain' => [BaselineExplainCommand::class, ['subject' => 'declaration:class:App\\Sample@src/Sample.php', 'paths' => ['src']]];
@@ -195,7 +196,11 @@ final class ConfigurationDiagnosticsChannelTest extends TestCase
      */
     private function execute(string $commandClass, array $arguments, array $only = []): CommandTester
     {
-        $command = (new ContainerFactory())->create()->get($commandClass);
+        $container = (new ContainerFactory())->create();
+        $manifest = $container->get(ManifestSnapshotControlInterface::class);
+        self::assertInstanceOf(ManifestSnapshotControlInterface::class, $manifest);
+        $manifest->beginInvocation();
+        $command = $container->get($commandClass);
         self::assertInstanceOf(Command::class, $command);
 
         $previous = getcwd();

@@ -54,6 +54,7 @@ plugins:
             Usage: Использование
             Usage Scenarios: Сценарии использования
             CLI Options: Опции CLI
+            Snapshots and queries: Снимки и запросы
             Git Integration: Интеграция с Git
             Baseline: Baseline
             Output Formats: Форматы вывода
@@ -107,7 +108,7 @@ nav:
   - Usage:
       - Usage Scenarios: usage/usage-scenarios.md
       - CLI Options: usage/cli-options.md
-      - Snapshots: usage/snapshots.md
+      - Snapshots and queries: usage/snapshots.md
       - Git Integration: usage/git-integration.md
       - Baseline: usage/baseline.md
       - Output Formats: usage/output-formats.md

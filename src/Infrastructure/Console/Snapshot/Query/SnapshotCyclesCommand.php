@@ -1,0 +1,17 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Infrastructure\Console\Snapshot\Query;
+
+use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Input\InputOption;
+
+#[AsCommand(name: 'snapshot:graph:cycles', description: 'Show cyclic class or group components')]
+final class SnapshotCyclesCommand extends QuestionCommand
+{
+    protected function question(): void
+    {
+        $this->addOption('level', null, InputOption::VALUE_REQUIRED, 'class, view:name or namespace:N', 'class');
+    }
+}

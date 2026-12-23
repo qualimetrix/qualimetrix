@@ -9,12 +9,14 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
-use Qualimetrix\Infrastructure\Console\LayerAssignment\LayerAssignmentCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotAssignmentCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotExplainCommand;
 use Qualimetrix\Tests\Analysis\Policy\Architecture\Support\ControlCaseRun;
 
 #[CoversClass(ArchitecturePolicy::class)]
 #[CoversClass(CheckCommand::class)]
-#[CoversClass(LayerAssignmentCommand::class)]
+#[CoversClass(SnapshotAssignmentCommand::class)]
+#[CoversClass(SnapshotExplainCommand::class)]
 final class MembershipTest extends TestCase
 {
     private const string ROOT = __DIR__ . '/../Fixtures/ControlCases/';
@@ -51,7 +53,12 @@ final class MembershipTest extends TestCase
     {
         $run = new ControlCaseRun(path: '.');
         $case = self::ROOT . 'C3b';
-        self::assertNull($run->assigned($case, 'qmx.yaml', 'App\Billing\Domain\Amount'));
+        $answer = $run->explain($case, 'qmx.yaml', 'App\Billing\Domain\Amount');
+        self::assertNull($answer['assignment']['assigned']);
+        self::assertSame([], $answer['assignment']['undecided']['items']);
+        self::assertSame('domain', $answer['layers']['items'][0]['layer']);
+        self::assertSame('DoesNotMatch', $answer['layers']['items'][0]['positive']);
+        self::assertSame('App\*\Domain', $answer['layers']['items'][0]['alternatives']['items'][0]['value']);
         $result = $run->run($case, 'qmx.yaml');
         self::assertSame(2, $result->exitCode, $result->stderr);
         self::assertSame([
@@ -86,8 +93,10 @@ final class MembershipTest extends TestCase
         self::assertStringContainsString('0 edge(s) with unmatched source layer, 1 edge(s) with unmatched target layer', $gap);
         self::assertStringContainsString('External\Port', $rows['architecture.coverage-gap']['recommendation']);
         self::assertSame([
-            'App\Orders\Order',
-        ], array_column($run->graph($case, 'qmx.yaml')['edges'], 'from'));
+            'App\Orders\Order' => 'External\Port',
+            // Full evidence retains the implicit interface outside the policy graph.
+            'App\Other\Status' => 'UnitEnum',
+        ], array_column($run->graph($case, 'qmx.yaml')['edges'], 'target', 'source'));
         $unassigned = $rows['architecture.unassigned-class'];
         self::assertSame(1, $unassigned['metricValue']);
         self::assertStringContainsString('App\Other\Status', $unassigned['recommendation']);

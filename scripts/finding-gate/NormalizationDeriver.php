@@ -94,6 +94,15 @@ final class NormalizationDeriver
     /** @return list<NormalizationRule> */
     private static function rulesFor(string $surface, string $left, string $right): array
     {
+        if ($surface === 'snapshot:export') {
+            if (preg_replace(ColdSnapshot::DOT_ID, '${1}<id>${2}', $left, 1, $leftHits)
+                !== preg_replace(ColdSnapshot::DOT_ID, '${1}<id>${2}', $right, 1, $rightHits)
+                || $leftHits !== 1 || $rightHits !== 1) {
+                throw new GateError('Repeated DOT captures changed outside the cold snapshot ID.');
+            }
+
+            return self::rules($surface, NormalizationRule::KIND_LINE_REGEX, [ColdSnapshot::DOT_ID]);
+        }
         if ($surface === 'stderr' || $surface === 'stderr:check:output') {
             preg_match_all(Normalization::WARNING_TIME_PATTERN, $left, $leftWarnings);
             preg_match_all(Normalization::WARNING_TIME_PATTERN, $right, $rightWarnings);

@@ -27,7 +27,6 @@ Run/
 │   │   └── SourceVersionInterface.php
 │   ├── Configuration/          # mandatory RunConfiguration, captured universe, current measurement and reasons
 │   ├── Coverage/               # terminal file coverage, failures and incomplete-run refusal
-│   ├── DependencyGraph/        # graph-analysis entry point and result
 │   ├── Discovery/              # ProjectFiles and opt-in ProjectTree metadata contracts
 │   ├── DirectiveAudit/         # directive-audit entry point and report
 │   ├── Movement/               # MovementRequest, MovementOutcome, SourceChange, SourceSide, BaseSourceInterface, ComparisonInstallInterface
@@ -55,7 +54,6 @@ Run/
 │   ├── CollectionDemandResolver.php
 │   ├── RunMeasurement.php
 │   └── CompletedMeasurements.php
-├── DependencyGraph/            # standalone graph analysis for graph export
 ├── Observation/
 │   ├── Admission/              # ObservationBudget, one allowance per independent pass
 │   ├── CurrentSelection.php    # fresh discovery, CurrentSources, CurrentSourceDigest and CurrentCoverage
@@ -274,8 +272,8 @@ with confirmed roots and the published inputs at that point. Missing evidence
 disables replay while preserving the count. An empty map with confirmed roots
 is a valid observation. `DiscoveryResult` keeps discovery facts and the eligible
 path multiset used to check terminal coverage after filtering. Only a known
-nonempty Git delta retains selection evidence through collection. Graph export
-and other runs use `withoutReplay()` to release the candidate index. An empty
+nonempty Git delta retains selection evidence through collection. Other runs
+use `withoutReplay()` to release the candidate index. An empty
 delta skips the install mask; a nonempty one protects eligible files, generated
 exclusions and both changed PHP paths within the project.
 
@@ -408,9 +406,9 @@ duration negative.
   collects full metrics by default. Implementations and wrappers must accept
   and forward the optional argument. Passing `MetricRequirement::Optional` lets Run decide whether
   declaration evidence suffices. Directive audit always collects full metrics.
-- `DependencyGraphAnalyzerInterface` and `DirectiveAuditInterface` publish the
-  graph-export and directive-audit operations without enlarging the main
-  analysis pipeline surface.
+- `DirectiveAuditInterface` publishes the directive audit separately from the
+  main analysis contract. Observed analysis supplies evidence for snapshot
+  capture through the same pipeline.
 - `AnalysisCoverage`, its failure vocabulary and
   `IncompleteAnalysisException` form the shared terminal-state contract read by
   discovery, analysis and reporting.
@@ -483,8 +481,7 @@ absence closed, with selector/evidence in its Exclude reason; selector
 completeness remains independent.
 
 `UnmatchedExcludeAudit` materializes eligible verdicts at the pipeline seam under
-final producer selection. Graph/debug discovery never builds Finding configuration
-or invokes this audit. Same-source warnings describe what lies outside the hider's
+final producer selection. Same-source warnings describe what lies outside the hider's
 removal without claiming absolute staleness. Other-source skipped values retain
 `channel`, `option` and `pattern`; a linked Exclude scope reason names the query,
 chosen hider, only its foreign origins and a rerun without that exclusion.
@@ -494,29 +491,26 @@ produces no finding; its population input fails the second gate,
 `installed-writer`, declared a boundary and not a data gap. Occurrence kinds and
 producer identity remain unchanged.
 
-## Graph discovery
+## Graph evidence for snapshots
 
-`DependencyGraphAnalyzerInterface::analyze(RunConfiguration)` consumes the same
-`ProjectFilesInterface`, generated policy and captured aliases as analysis.
-Coverage retains generated and named exclusions and every skipped/read-refused
-entry; incomplete graphs are not authoritative. It collects dependencies without
-the Finding-backed audit. Debug layer assignment passes captured configuration
-and symbol to the sole resolver entry point, without a synthesized configuration,
-second universe or separate `resolveIncludingGenerated()` branch.
+Creation and refresh use the observed analysis pipeline with the configured
+universe, generated-file policy, exclusions and final Finding configuration.
+The accepted attempt supplies declarations, dependency occurrences, coverage
+and assignment evidence. Snapshot uses these facts for queries and export.
+A fixed read needs no Run discovery or collection. Current reuse checks
+[roster freshness](#current-source-evidence) before any new collection.
 
-The graph analyzer returns construction-time `MixedSpelling` evidence beside
-the graph and coverage. The graph-export adapter reports that evidence on
-stderr. The full analysis pipeline combines it with Measurement's logical-class
-and namespace evidence, deduplicates identities by their folded name, and emits
-one warning per identity. Logging stays at these two run boundaries; the graph
-builder and metric repository only return typed facts.
+The analysis pipeline combines construction-time `MixedSpelling` evidence
+with Measurement's logical-class and namespace evidence, deduplicates identities
+by their folded name and emits one warning per identity. The graph builder and
+metric repository only return typed facts.
 
 The declaration warning boundary and its withheld-scope semantics are recorded
 in [ADR 0103](../../../docs/adr/0103-layer-policy-declaration-evidence-and-selection.md).
 Full directive reproducibility executes the producer set before and after its
 sweep; narrow reference and counterfactual runs add no declaration execution.
 
-## The two entry points
+## Analysis and directive audit
 
 `analyze()` answers what the code is like. `auditDirectives()` answers what the
 run's own annotations did, and both begin with the same private step: discover,
@@ -532,8 +526,7 @@ cost and exists to measure that the narrowing is safe.
 `auditDirectives()` is published as `DirectiveAuditInterface` — a second
 contract on the same class rather than a second operation on
 `AnalysisPipelineInterface`: the consumers of that contract analyse and do not
-audit, the same split `DependencyGraphAnalyzerInterface` already makes for the
-graph. The composition root binds one instance under both. `DirectiveAuditReport`
+audit. The composition root binds one instance under both. `DirectiveAuditReport`
 carries the coverage and required `ProjectScopeMeasurement` the verdicts were
 measured under, because a verdict is a
 statement about one run — a threshold retuning a metric computed over the
@@ -578,6 +571,8 @@ participant ordering is deterministic, and two sequential runs reset state.
   not list, is reported as unjudged rather than dropped from the answer.
 - Run imports capability promises only through declared contracts and owns no
   mutable capability state. Immutable result values retain their subject owner.
+- Observed analysis preserves the ordinary verdict and transfers only accepted
+  attempt evidence. History, question selection and export remain outside Run.
 
 
 ## Final producer preparation

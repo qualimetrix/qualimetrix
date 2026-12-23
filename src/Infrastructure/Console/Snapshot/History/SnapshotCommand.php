@@ -16,6 +16,7 @@ use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Infrastructure\Cache\Contract\SnapshotLocation;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\QueryAnswer;
 use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotFailure;
 use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotSession;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
@@ -32,10 +33,9 @@ use Throwable;
  * @phpstan-import-type Listing from SnapshotHistory
  * @phpstan-import-type Outcome from SnapshotHistory
  *
- * @template Answer of Summary|Listing|Outcome = Summary
+ * @template Answer of Summary|Listing|Outcome|QueryAnswer = Summary
  *
- * @qmx-threshold coupling.instability 0.894737 -- The console boundary coordinates answer ownership, options, signals and refusals for the history commands.
- * @qmx-threshold coupling.cbo 22 -- All history commands share output protection, option validation and refusal delivery.
+ * @qmx-threshold coupling.cbo 25 -- All snapshot previews share output protection, option validation and refusal delivery.
  */
 abstract class SnapshotCommand extends Command
 {
@@ -65,7 +65,7 @@ abstract class SnapshotCommand extends Command
      *
      * @return Answer
      */
-    abstract protected function summary(InputInterface $input, OutputInterface $output, Closure $protectInputs, ProjectFilesInterface $files): array;
+    abstract protected function summary(InputInterface $input, OutputInterface $output, Closure $protectInputs, ProjectFilesInterface $files): array|QueryAnswer;
 
     final protected function execute(InputInterface $input, OutputInterface $output): int
     {
@@ -88,11 +88,7 @@ abstract class SnapshotCommand extends Command
                 return $this->refusals->fallbackRefusal($output, $format, $failure);
             }
 
-            $this->diagnostics->stopProgress();
-            if (($summary['complete'] ?? true) === false) {
-                $this->diagnostics->write($output, '<comment>Warning: this snapshot contains incomplete analysis.</comment>');
-            }
-            $content = SnapshotPresenter::render($summary, $format, $limit);
+            $content = $this->render($output, $summary, $format, $limit);
             // Both formats are one raw answer. Commit against the actual borrowed handle.
             OutputHelper::writeJson($output, $content, $channels);
 
@@ -103,6 +99,18 @@ abstract class SnapshotCommand extends Command
             $channels->freeze();
             $this->refusals->endInvocation();
         }
+    }
+
+    /** @param Answer $summary */
+    private function render(OutputInterface $output, array|QueryAnswer $summary, string $format, int $limit): string
+    {
+        $this->diagnostics->stopProgress();
+        $complete = $summary instanceof QueryAnswer ? $summary->complete : ($summary['complete'] ?? true);
+        if (!$complete) {
+            $this->diagnostics->write($output, '<comment>Warning: this snapshot contains incomplete analysis.</comment>');
+        }
+
+        return $summary instanceof QueryAnswer ? $summary->render($format) : SnapshotPresenter::render($summary, $format, $limit);
     }
 
     private function history(InputInterface $input): ProjectFilesInterface

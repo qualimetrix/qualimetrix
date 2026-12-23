@@ -6,7 +6,6 @@ namespace Qualimetrix\Infrastructure\Console\Snapshot\History;
 
 use Closure;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
-use Qualimetrix\Analysis\Run\Contract\Observation\RosterFreshness;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandDefinition\AnalysisReportCommandDefinition;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
@@ -37,9 +36,7 @@ final class SnapshotShowCommand extends SnapshotCommand
     {
         $id = CommandLineSpelling::argument($input, 'id');
         if ($id === null) {
-            $mode = $input->getOption('verify') === true ? RosterFreshness::Verify : RosterFreshness::Fast;
-
-            return $this->session->create($files, $input, $output, $protectInputs, null, $mode);
+            return $this->session->resolve($files, $input, $output, $protectInputs, null)->summary;
         }
         foreach (['verify', 'no-refresh', 'config', 'preset', 'workers', 'no-cache'] as $name) {
             if ($input->getOption($name) !== $this->getDefinition()->getOption($name)->getDefault()) {
@@ -50,6 +47,6 @@ final class SnapshotShowCommand extends SnapshotCommand
             throw ConfigurationRefusal::aboutCommandLineInput('id', 'Expected a full snapshot ID.');
         }
 
-        return $this->session->show($files, $id);
+        return $this->session->resolve($files, $input, $output, $protectInputs, $id)->summary;
     }
 }

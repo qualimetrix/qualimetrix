@@ -29,9 +29,8 @@ use Symfony\Component\Console\Input\InputOption;
  * live here too, as {@see addCacheOptions()}, {@see addNoCacheOption()},
  * {@see addWorkersOption()} and {@see addMemoryLimitOption()}: a command that
  * accepts one of them accepts the spelling and meaning `check` gives it.
- * `--cache-dir` is a separate method because `graph:export` and `baseline:*`
- * take the switch without the directory: their preflight profiles do not map
- * a cache directory.
+ * `--cache-dir` is a separate method because `baseline:*`
+ * commands accept the switch without the directory.
  */
 final class AnalysisReportCommandDefinition
 {

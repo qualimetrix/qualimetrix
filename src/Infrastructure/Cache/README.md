@@ -65,9 +65,10 @@ The resolver separates directory selection and provenance from the explicit
 directory judgement. Location refusals retain the resolved value and its writers;
 trust failures retain the winning source spelling.
 
-Explicit directories are judged before analysis when caching is enabled or
+Explicit AST directories are judged before analysis when caching is enabled or
 `--clear-cache` uses the location. `--no-cache` without clearing does not judge
-an unused root. A canonical root equal to or
+an unused AST root. Snapshot storage checks its own root independently.
+A canonical root equal to or
 below the project root refuses with its source and advice to use a directory
 outside the checkout; project root `/` is exempt. The root must be creatable
 under Core's link/access policy. On POSIX an existing root must belong to the
@@ -231,7 +232,8 @@ Age maintenance uses `SnapshotHistory::age()` on the active project only.
 
 - Cold, warm and poisoned cache runs produce source-derived findings.
 - Keys reflect source bytes and parsing environment, excluding paths.
-- Explicit invalid roots refuse when caching or clearing uses them; default failures disable once. Disabling caching without clearing leaves an unused root unjudged.
+- Explicit invalid AST roots refuse when used; default failures disable AST caching once.
+  Disabling AST caching leaves snapshot storage and protection active.
 - Codec round trips preserve floats/comments and reject foreign objects.
 - Open/sweep/warnings occur once per run on both coordinator entry paths.
 - Sweep covers shards/versions with age and quota bounds.

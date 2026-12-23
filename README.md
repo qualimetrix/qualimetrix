@@ -64,6 +64,23 @@ Or use CLI options:
 bin/qmx check src/ --cyclomatic-warning=15 --cyclomatic-error=25
 ```
 
+## Snapshots and queries
+
+A full configured `check` saves dependency evidence automatically. Use
+`--no-snapshot` to opt out. To see who uses a class and why it belongs to a
+layer, run these from your project root with your own class and view names:
+
+```bash
+vendor/bin/qmx snapshot:graph:dependents 'App\Orders\FilterExpressionReader'
+vendor/bin/qmx snapshot:views:explain 'App\Orders\FilterExpressionReader' --view=default
+vendor/bin/qmx snapshot:export --format=json --output=graph.json
+```
+
+Queries refresh stale results by default. To reproduce an answer later,
+keep the full ID from `snapshot:create --pin=before` and pass it to graph
+or view queries as `--snapshot=ID`. See [Snapshots and queries](https://qualimetrix.dev/usage/snapshots/)
+for storage requirements, limits and incomplete results.
+
 ## Git Integration
 
 ```bash

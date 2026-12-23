@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Analysis\Snapshot\Contract\Storage;
+
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
+use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
+use Qualimetrix\Analysis\Snapshot\Format\LoadedSnapshot;
+use Qualimetrix\Analysis\Snapshot\Query\Export\SnapshotExport;
+use Qualimetrix\Analysis\Snapshot\Query\Questions;
+use Qualimetrix\Core\Path\RelativePath;
+
+/**
+ * One answer source. Private installation and discovery proofs stay inside Snapshot.
+ *
+ * @phpstan-import-type Summary from SnapshotSummary
+ * @phpstan-import-type Export from SnapshotExport
+ */
+final readonly class SnapshotSelection
+{
+    /** @param Summary $summary */
+    public function __construct(public array $summary, private LoadedSnapshot|AnalysisObservation $snapshot) {}
+
+    /**
+     * @param array<string,mixed> $arguments
+     *
+     * @return array<string,mixed>
+     */
+    public function ask(string $question, array $arguments, int $limit): array
+    {
+        return Questions::ask($this->snapshot->graph, $this->snapshot->assignments, $question, $arguments, $limit);
+    }
+
+    public function graph(): DependencyGraphInterface
+    {
+        return $this->snapshot->graph->graph();
+    }
+
+    /** @return Export */
+    public function export(): array
+    {
+        $snapshot = $this->snapshot;
+        if ($snapshot instanceof LoadedSnapshot) {
+            $roster = $snapshot->roster;
+        } else {
+            $coverage = $snapshot->roster->coverage;
+            $roster = [
+                'declarationLines' => $snapshot->roster->declarationLines,
+                'analyzedFiles' => self::paths($coverage['analyzedFiles']),
+                'generatedExcludedFiles' => self::paths($coverage['generatedExcludedFiles']),
+                'excluded' => self::paths($coverage['excluded']),
+            ];
+        }
+
+        return SnapshotExport::project($snapshot->graph, $snapshot->assignments, $this->summary, $roster);
+    }
+
+    /**
+     * @param list<RelativePath> $paths
+     *
+     * @return list<string>
+     */
+    private static function paths(array $paths): array
+    {
+        return array_map(static fn(RelativePath $path): string => $path->value(), $paths);
+    }
+}

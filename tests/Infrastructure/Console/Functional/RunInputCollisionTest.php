@@ -7,13 +7,15 @@ namespace Qualimetrix\Tests\Infrastructure\Console\Functional;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Pipeline\Stage\ComposerDiscoveryStage;
+use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestSnapshotControlInterface;
 use Qualimetrix\Infrastructure\Console\Baseline\Generation\BaselineGenerateCommand;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
-use Qualimetrix\Infrastructure\Console\GraphExport\GraphExportCommand;
 use Qualimetrix\Infrastructure\Console\RunSetup\Execution\RunConfigurationPreparation;
 use Qualimetrix\Infrastructure\Console\RunTarget\RunTargets;
+use Qualimetrix\Infrastructure\Console\Snapshot\Export\SnapshotExportCommand;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Qualimetrix\Subprocess\ChildProcess;
 use Symfony\Component\Console\Command\Command;
@@ -97,7 +99,7 @@ final class RunInputCollisionTest extends TestCase
             foreach (['--output', '--profile', '--log-file'] as $option) {
                 yield "check {$option} over the {$kind}" => [CheckCommand::class, [...$check, $option => $file], $named];
             }
-            yield "graph:export --output over the {$kind}" => [GraphExportCommand::class, ['--output' => $file], $named];
+            yield "snapshot:export --output over the {$kind}" => [SnapshotExportCommand::class, ['--output' => $file], $named];
             yield "baseline:generate over the {$kind}" => [BaselineGenerateCommand::class, ['--workers' => '0', 'baseline' => $file, '--force' => true], $named];
         }
     }
@@ -146,7 +148,7 @@ final class RunInputCollisionTest extends TestCase
         yield 'check report appended to the configuration' => [['check', '--format=json'], 'qmx.yaml', 'configuration file "qmx.yaml"'];
         yield 'check report appended to the manifest' => [['check'], 'composer.json', 'composer.json'];
         yield 'check report appended to an analysed source' => [['check', '--format=json'], 'src/Source.php', 'source file "src/Source.php"'];
-        yield 'graph appended to an analysed source' => [['graph:export'], 'src/Source.php', 'source file "src/Source.php"'];
+        yield 'graph appended to an analysed source' => [['snapshot:export'], 'src/Source.php', 'source file "src/Source.php"'];
         yield 'check report appended to a source, with a colliding profile' => [['check', '--format=json', '--profile=composer.json'], 'src/Source.php', 'source file "src/Source.php"'];
     }
 
@@ -209,9 +211,10 @@ final class RunInputCollisionTest extends TestCase
     public static function earlyRefusals(): iterable
     {
         yield 'Finding before Check runtime' => ['check', ['src', '--format=json', '--output=result'], "rules:\n  architecture.unassigned-class:\n    mode: error\n"];
-        foreach (['check', 'graph:export'] as $command) {
-            yield "{$command} invalid path" => [$command, ['src', 'missing', '--format=json'], ''];
-            yield "{$command} discovery" => [$command, ['vendor', '--output=result'], ''];
+        foreach (['check', 'snapshot:export'] as $command) {
+            $prefix = $command === 'check' ? '' : '--path=';
+            yield "{$command} invalid path" => [$command, [$prefix . 'src', $prefix . 'missing', '--format=json'], ''];
+            yield "{$command} discovery" => [$command, [$prefix . 'vendor', '--output=result'], ''];
         }
     }
 
@@ -231,7 +234,7 @@ final class RunInputCollisionTest extends TestCase
             self::assertSame($original, file_get_contents('qmx.yaml'), $redirect);
             self::assertSame(3, $run['exitCode'], (string) file_get_contents('safe'));
             self::assertFileDoesNotExist('result');
-            if ($extra !== '' || \in_array('missing', $arguments, true)) {
+            if ($extra !== '' || \in_array('missing', $arguments, true) || \in_array('--path=missing', $arguments, true)) {
                 self::assertNotSame('', file_get_contents('safe'));
             }
         }
@@ -243,8 +246,8 @@ final class RunInputCollisionTest extends TestCase
         file_put_contents('result', 'KEEP');
         link('result', 'alias');
         file_put_contents('qmx.yaml', "paths: [src]\nrules:\n  architecture.unassigned-class:\n    mode: error\n");
-        foreach (['check', 'graph:export'] as $command) {
-            $args = $command === 'check' ? ['src'] : ['src', '--direction=invalid'];
+        foreach (['check', 'snapshot:export'] as $command) {
+            $args = $command === 'check' ? ['src'] : ['--path=src', '--direction=invalid'];
             foreach (['>>alias 2>safe', '>safe 2>>alias'] as $redirect) {
                 $run = ChildProcess::run([
                     '/bin/sh', '-c', 'exec "$@" ' . $redirect, 'sh',
@@ -277,7 +280,7 @@ final class RunInputCollisionTest extends TestCase
         yield 'descriptor early refusal' => [['check', '--output=/dev/fd/3', 'missing'], 'result'];
         yield 'directives configuration' => [['directives', 'src'], 'qmx.yaml'];
         yield 'directives source alias' => [['directives', 'src'], 'Alias.php'];
-        yield 'layer assignment configuration' => [['debug:layer-assignment', 'Demo\Source'], 'qmx.yaml'];
+        yield 'layer assignment configuration' => [['snapshot:views:assignment', 'Demo\Source'], 'qmx.yaml'];
         yield 'rename binding' => [['baseline:rename-channels', 'result'], 'result'];
         yield 'rename invalid map' => [['baseline:rename-channels', 'result', 'map'], 'map'];
     }
@@ -426,8 +429,8 @@ final class RunInputCollisionTest extends TestCase
             ['check', '--output=result', '--unknown'],
             ['check', '--output=first', '--output=result', '--unknown'],
             ['check', '-voresult', '--exclude-path=src'],
-            ['graph:export', '-o', 'result', '--unknown'],
-            ['graph:export', '--unknown', '--output=result'],
+            ['snapshot:export', '-o', 'result', '--unknown'],
+            ['snapshot:export', '--unknown', '--output=result'],
         ] as $arguments) {
             foreach (['>>alias 2>safe' => 'json', '>safe 2>>alias' => 'text'] as $redirect => $format) {
                 $run = ChildProcess::run([
@@ -464,21 +467,21 @@ final class RunInputCollisionTest extends TestCase
     }
 
     #[Test]
-    public function itExplainsIncompleteGraphsOnMergedStreams(): void
+    #[TestWith(['json'])]
+    #[TestWith(['dot'])]
+    public function itExplainsIncompleteGraphsOnMergedStreams(string $format): void
     {
         file_put_contents('src/Broken.php', '<?php broken syntax');
-        foreach (['json', 'dot'] as $format) {
-            $run = ChildProcess::run([
-                '/bin/sh', '-c', 'exec "$@" >combined 2>&1', 'sh',
-                \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', 'graph:export', 'src', '--format=' . $format, '--workers=0', '--no-cache',
-            ], $this->directory);
-            self::assertSame(4, $run['exitCode'], (string) file_get_contents('combined'));
-            $message = (string) file_get_contents('combined');
-            self::assertStringContainsString('Analysis incomplete', $message);
-            self::assertStringContainsString('Broken.php:', $message);
-            self::assertStringNotContainsString('digraph', $message);
-            self::assertStringNotContainsString('"nodes"', $message);
-        }
+        $run = ChildProcess::run([
+            '/bin/sh', '-c', 'exec "$@" >combined 2>&1', 'sh',
+            \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', 'snapshot:export', '--path=src', '--format=' . $format, '--workers=0', '--no-cache',
+        ], $this->directory);
+        self::assertSame(4, $run['exitCode'], (string) file_get_contents('combined'));
+        $message = (string) file_get_contents('combined');
+        self::assertStringContainsString('Analysis incomplete', $message);
+        self::assertStringContainsString('Broken.php:', $message);
+        self::assertStringNotContainsString('digraph', $message);
+        self::assertStringNotContainsString('"nodes"', $message);
     }
 
     #[Test]
@@ -543,7 +546,11 @@ final class RunInputCollisionTest extends TestCase
      */
     private function execute(string $commandClass, array $input): CommandTester
     {
-        $command = (new ContainerFactory())->create()->get($commandClass);
+        $container = (new ContainerFactory())->create();
+        $manifest = $container->get(ManifestSnapshotControlInterface::class);
+        self::assertInstanceOf(ManifestSnapshotControlInterface::class, $manifest);
+        $manifest->beginInvocation();
+        $command = $container->get($commandClass);
         self::assertInstanceOf($commandClass, $command);
         $tester = new CommandTester($command);
         $tester->execute($input, ['capture_stderr_separately' => true]);

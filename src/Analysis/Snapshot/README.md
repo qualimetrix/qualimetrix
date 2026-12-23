@@ -2,16 +2,17 @@
 
 ## Subject and boundary
 
-`Analysis.Snapshot` owns the lifecycle of analysis observations under
+`Analysis.Snapshot` owns observation history, selection, queries and comparison under
 `src/Analysis/Snapshot/` and `tests/Analysis/Snapshot/`. Retention acts on
 one project's history.
 Infrastructure owns physical storage, locking and CLI delivery.
 
 Retention remains private. `Contract/Capture` exposes the
 observation assembler to Console and defines the installation evidence
-required from Composer. `Contract/Storage` connects the recording and fixed
-summary operations to project-local files supplied by Infrastructure Cache.
-Explicit creation uses one staged file without reserving space or evicting history.
+required from Composer. `Contract/Storage` exposes `Recording`, `CurrentSnapshot`,
+`SnapshotSelection` and `SnapshotHistory` to Console. Infrastructure Cache
+supplies the project-local files through `ProjectFilesInterface`.
+Creation stages one file. Maintenance starts only after successful publication.
 
 ## Detached observation
 
@@ -83,8 +84,47 @@ scope before validating its held file. Missing or corrupt data and confirmed
 changes can trigger one refresh. An inconclusive live inspection stops the
 query. Never search backwards for an older answer. Run compares discovery
 and parser inputs. Composer checks installation evidence only after closed
-replay. `Recording` returns a summary from the accepted observation on a
-successful write, without reopening the published file.
+replay. With no reusable result, `select()` returns a bounded reason. Console
+can refuse the refresh or measure once under the same resolved configuration.
+`Recording::refresh()` includes that reason and warns if the new observation
+lacks reusable evidence. The result can still answer the immediate question.
+
+`CurrentSnapshot::fixed()` verifies the requested ID offline. `compare()`
+acquires both inputs with `readPair()` and validates both held documents before
+comparison. Missing, damaged or incompatible operands fail the request. Neither
+operation consults current project inputs or substitutes a newer publication.
+
+## Questions and export
+
+`SnapshotSelection` pairs a public summary with either an accepted
+`AnalysisObservation` or a verified `LoadedSnapshot`. `Recording::publish()`
+and `refresh()` use the accepted observation directly, without reopening the
+file. `ask()`, `graph()` and `export()` use that same evidence. Private source
+bindings, installation answers and discovery proofs stay inside Snapshot.
+
+- `Query/Questions` resolves graph and view questions. `Graph/QuestionNames`
+  looks up folded class identities, accepts an unambiguous short name and
+  checks view subjects against observed names. `NameHints` bounds suggestions.
+  `Graph/Grouping` supplies view memberships or namespace prefixes to
+  [DependencyModel's graph queries](../Evidence/DependencyModel/README.md#observation-queries).
+  Namespace groups exist only for a query. Preserve uncertainty and provisional
+  expansion independently of preview limits. No query executes rules.
+- `Query/Views/ViewQuery` selects observed names and views before applying
+  list limits. `assignment()` returns `hasViews` and `assignments` with
+  `items` and `omitted`. `explain()` returns one assignment, empty templates
+  and per-layer tests from Architecture's `AssignmentEvidence`. A known name
+  with no declared views has an empty matrix. Missing required evidence fails.
+- `Query/Diff/SnapshotDiff` compares physical occurrence multisets, declarations
+  including isolates, node spelling and status, coverage, policy, expansion,
+  membership and exposed surfaces. Scope and configuration changes have
+  separate flags. Truncating a change list preserves its omitted count.
+- `Query/Export/SnapshotExport` projects scope, completeness, failures, coverage,
+  view names, definitions, policy, assignments, nodes and edges. Keep one node
+  per physical declaration plus external and unresolved names. Each recorded
+  occurrence retains source declaration identity, observed spellings, shape,
+  attribute site, declaration flags and a `sites` list with file, line and kind.
+  Console applies preview limits only to text during export. For DOT,
+  `graph()` supplies the ordinary graph to Reporting's projection contract.
 
 ## Retention
 
@@ -117,7 +157,8 @@ publications, removed temporary names and skipped entries. Age and clear
 also request the cache's old temporary file sweep. Uncertain removal is
 reported as skipped; a failure to inspect the catalog refuses the operation.
 
-`Recording::publishAutomatic()` runs trim only after successful publication.
+`Recording` runs age maintenance after successful publication. Automatic
+check capture (`publishAutomatic()`) and refresh also trim automatic history.
 The new ID remains valid on maintenance failure; `maintenanceWarning` carries
 the diagnostic. Explicit creation and pinning use `publish()` without trim.
 The application chooses when to call these operations.
@@ -131,8 +172,12 @@ before answering. Selection alone says nothing about freshness or integrity.
 ## Test ownership and definition of done
 
 `tests/Analysis/Snapshot/Unit/Retention/` covers all four actions, invalid
-inventories, scope isolation and clock rollback. `tests/Analysis/Snapshot/Integration/` exercises
-capture, worker fallback and release of the accepted generation. Run
+inventories, scope isolation and clock rollback. `Unit/Query/` covers question
+resolution, view details, export and row comparison. Integration tests exercise
+capture, worker fallback, release of the accepted generation and fixed diffs.
+Keep answers equivalent across capture and replay. Verify duplicate sites,
+uncertainty, omitted counts, changed scopes and refusal of either invalid
+operand. Preserve the separation of public exports and private proof. Run
 `vendor/bin/phpunit tests/Analysis/Snapshot` and `composer selfcheck`
 to verify behavior, registered test discovery and ownership. Changes must
 preserve pins, input-order independence and idempotence at a fixed time.

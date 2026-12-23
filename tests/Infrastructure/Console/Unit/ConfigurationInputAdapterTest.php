@@ -17,7 +17,6 @@ use Qualimetrix\Analysis\Finding\Contract\RuleExecutionInterface;
 use Qualimetrix\Analysis\Finding\Contract\RuleMetadata;
 use Qualimetrix\Analysis\Finding\RuleConfiguration\OptionForms\RuleOptionDocumentForms;
 use Qualimetrix\Infrastructure\Console\Invocation\Configuration\ConfigurationInputAdapter;
-use Qualimetrix\Infrastructure\Console\Invocation\Configuration\Diagnostics\AnalysisPreflightProfile;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Input\InputDefinition;
@@ -72,21 +71,21 @@ final class ConfigurationInputAdapterTest extends TestCase
     }
 
     #[Test]
-    public function itLeavesTheGraphProfileWithoutARulesContributionWhenNoRuleFlagIsPresent(): void
+    public function itLeavesTheDocumentWithoutARulesContributionWhenNoRuleFlagIsPresent(): void
     {
-        $document = $this->adapter()->resolve(new ArrayInput([], $this->definition()), AnalysisPreflightProfile::graph());
+        $document = $this->adapter()->resolve(new ArrayInput([], $this->definition()));
 
         self::assertSame([], $document->resolved()->roots());
     }
 
     #[Test]
     #[DataProvider('invalidWorkerSpellings')]
-    public function itRefusesInvalidWorkersBeforeBuildingAGraphRequest(mixed $workers): void
+    public function itRefusesInvalidWorkersBeforeBuildingARunRequest(mixed $workers): void
     {
         $input = new ArrayInput(['--workers' => $workers], new InputDefinition([new InputOption('workers', null, InputOption::VALUE_REQUIRED)]));
         $this->expectException(ConfigurationRefusal::class);
         $this->expectExceptionMessage('--workers');
-        $this->adapter()->adapt($input, '/project', AnalysisPreflightProfile::graph());
+        $this->adapter()->adapt($input, '/project');
     }
 
     /** @return iterable<string, array{mixed}> */
@@ -100,12 +99,12 @@ final class ConfigurationInputAdapterTest extends TestCase
     }
 
     #[Test]
-    public function itPreservesAbsentZeroAndPositiveGraphWorkers(): void
+    public function itPreservesAbsentZeroAndPositiveWorkerCounts(): void
     {
         $definition = new InputDefinition([new InputOption('workers', null, InputOption::VALUE_REQUIRED)]);
         foreach ([null, '0', '2'] as $value) {
             $input = new ArrayInput($value === null ? [] : ['--workers' => $value], $definition);
-            $request = $this->adapter()->adapt($input, '/project', AnalysisPreflightProfile::graph());
+            $request = $this->adapter()->adapt($input, '/project');
             self::assertSame($value === null ? null : (int) $value, $request->cliValues['parallel.workers'] ?? null);
         }
     }
