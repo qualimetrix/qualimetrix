@@ -256,7 +256,7 @@ final class CheckCommand extends Command
 
     private function clearCacheIfRequested(InputInterface $input, OutputInterface $output, ?string $cacheDirectory): void
     {
-        if ($this->runtimeConfigurator->cacheLifecycle->clearForCheck($input, $cacheDirectory, $this->runTargetSession->targets()->assertCacheClearSafe(...))) {
+        if ($this->runTargetSession->clearForCheck($input, $cacheDirectory)) {
             $this->errorStream->write($output, '<info>Cache cleared.</info>');
         }
 

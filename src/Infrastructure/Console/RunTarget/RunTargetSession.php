@@ -42,6 +42,11 @@ final readonly class RunTargetSession
         return $this->runTargets;
     }
 
+    public function clearForCheck(InputInterface $input, ?string $directory): bool
+    {
+        return $this->cacheLifecycle?->clearForCheck($input, $directory, $this->runTargets->assertCacheClearSafe(...)) ?? false;
+    }
+
     /** @param callable(): int $action */
     public function run(OutputInterface $output, ?string $envelopeFormat, callable $action, ?InputInterface $input = null): int
     {

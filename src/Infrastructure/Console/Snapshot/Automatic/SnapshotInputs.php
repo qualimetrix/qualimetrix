@@ -29,10 +29,13 @@ final class SnapshotInputs
             if ($directory !== null && (trim($directory) === '' || str_contains($directory, "\0"))) {
                 throw new InvalidArgumentException('Cannot inspect the snapshot cache.');
             }
-            $this->files = SnapshotLocation::open($directory, function (FileIdentity $identity) use ($channels): void {
+            $protect = function (FileIdentity $identity) use ($channels): void {
                 $channels->protectFile($identity);
                 $this->history[$identity->device][$identity->inode] = true;
-            }, $input->getOption('clear-cache') === true);
+            };
+            $this->files = $input->hasOption('clear-cache') && $input->getOption('clear-cache') === true
+                ? SnapshotLocation::openForClear($directory, $protect)
+                : SnapshotLocation::open($directory, $protect);
             $channels->protectedFiles->finishInspection();
         } catch (RuntimeException|InvalidArgumentException) {
             $channels->protectedFiles->markIncomplete();

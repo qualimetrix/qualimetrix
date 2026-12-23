@@ -32,7 +32,7 @@ final class RuntimeConfigurator
         private readonly ParallelConfigurationStoreInterface $parallelConfigurationStore,
         private readonly ProjectSourceConfigurator $projectSourceConfigurator,
         private readonly RuntimeEffects $effects,
-        public readonly CacheRunLifecycle $cacheLifecycle,
+        private readonly CacheRunLifecycle $cacheLifecycle,
     ) {}
 
     public function observeNextConfiguration(InputInterface $input, int $entries, int $bytes): ObservedConfiguration

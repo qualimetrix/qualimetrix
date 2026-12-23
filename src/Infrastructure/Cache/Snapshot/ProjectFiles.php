@@ -114,10 +114,7 @@ final readonly class ProjectFiles implements ProjectFilesInterface
         $remaining = self::MAX_TERMINAL_BYTES;
         $limit = ini_parse_quantity((string) \ini_get('memory_limit'));
         foreach ($entries as $order => [$path, , $identity]) {
-            // Leave room for the next read and for reporting a maintenance failure.
-            if ($limit > 0 && $limit - memory_get_usage(true) <= 8_388_608) {
-                throw new RuntimeException('Insufficient snapshot inventory memory. Check PHP memory_limit.');
-            }
+            self::requireHeadroom($limit);
             try {
                 $terminal = $identity === null ? null : SnapshotInput::terminal($path, $identity, $parent);
             } catch (RuntimeException) {
@@ -136,6 +133,14 @@ final readonly class ProjectFiles implements ProjectFilesInterface
         }
 
         return $inventory;
+    }
+
+    /** Leave room for the next read and for reporting a maintenance failure. */
+    private static function requireHeadroom(int $limit): void
+    {
+        if ($limit > 0 && $limit - memory_get_usage(true) <= 8_388_608) {
+            throw new RuntimeException('Insufficient snapshot inventory memory. Check PHP memory_limit.');
+        }
     }
 
     private function hasHistory(): bool

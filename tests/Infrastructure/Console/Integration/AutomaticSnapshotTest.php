@@ -266,6 +266,7 @@ final class AutomaticSnapshotTest extends TestCase
     #[Test]
     #[TestWith(['check'])]
     #[TestWith(['snapshot:list'])]
+    #[TestWith(['typo'])]
     #[TestWith(['clear'])]
     #[TestWith(['joined'])]
     public function itProtectsAnotherProjectsPinDuringClearAndBeforeChangingDirectory(string $case): void
@@ -282,6 +283,7 @@ final class AutomaticSnapshotTest extends TestCase
         file_put_contents($other . '/src/B.php', '<?php class B {}');
         link($pins[0], $other . '/alias');
         $command = match ($case) {
+            'typo' => 'exec "$1" "$2" chec --working-dir=../project',
             'clear', 'joined' => 'exec "$1" "$2" check --clear-cache --no-snapshot --workers=0',
             default => 'QMX_ASCII=bad exec "$1" "$2" "$4" --working-dir=../project',
         };

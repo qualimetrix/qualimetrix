@@ -11984,6 +11984,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Run\Integration\RosterFreshnessTest::itDoesNotReuseARetriedCollection
  - Qualimetrix\Tests\Analysis\Run\Integration\RosterFreshnessTest::itHashesAnInodeReplacementAndChecksLargeAndEmptyFiles
  - Qualimetrix\Tests\Analysis\Run\Integration\RosterFreshnessTest::itHashesChangedStatsAndVerifiesEqualSizeAndMtimeOnRequest
+ - Qualimetrix\Tests\Analysis\Run\Integration\RosterFreshnessTest::itHashesLargeGeneratedSourcesWithBoundedMemory
  - Qualimetrix\Tests\Analysis\Run\Integration\RosterFreshnessTest::itNeverUsesAStoredRouteForSourceReadsOrExamples
  - Qualimetrix\Tests\Analysis\Run\Integration\RosterFreshnessTest::itRefusesAnIndeterminateHeaderInsteadOfReportingADeletion
  - Qualimetrix\Tests\Analysis\Run\Integration\RosterFreshnessTest::itRejectsChangedRootOrderAndChangedTargetsOfWinningLinks
@@ -13860,6 +13861,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRefusesAmbiguousOrIndirectSelection#4
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRefusesAmbiguousOrIndirectSelection#5
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRefusesAnIndirectAncestorBeforeCreatingTheCacheRoot
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRefusesAnInventoryOverTheAggregateTerminalBudget
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRefusesProtectionWhenExistingNamesCannotBeInspected#0
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRefusesProtectionWhenExistingNamesCannotBeInspected#1
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ProjectFilesTest::itRefusesProtectionWhenExistingNamesCannotBeInspected#2
@@ -14043,6 +14045,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallFreshnessTest::itRecognizesAChangedManifestBeforeAnUnsupportedExpansion
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallFreshnessTest::itReplaysGraphOnlySpellingsAndDoesNotMutateTheActiveAnchor
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallFreshnessTest::itReportsAnUninspectableLiveManifestSeparately
+ - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallFreshnessTest::itTreatsInsufficientParserHeadroomAsInconclusive
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itBoundsColdSearchesForALongClassmapKey#0
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itBoundsColdSearchesForALongClassmapKey#1
  - Qualimetrix\Tests\Infrastructure\Composer\Unit\InstallObservationTest::itBoundsColdSearchesForALongClassmapKey#2
@@ -15064,6 +15067,11 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\AutomaticSnapshotTest::itKeepsJoinedJsonIntactWhenStorageFails
  - Qualimetrix\Tests\Infrastructure\Console\Integration\AutomaticSnapshotTest::itKeepsTheIncompleteVerdictAndReportAfterALateStorageFailure
  - Qualimetrix\Tests\Infrastructure\Console\Integration\AutomaticSnapshotTest::itKeepsTheRuleVerdictAndViolationsWhenPublicationFails
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\AutomaticSnapshotTest::itProtectsAnotherProjectsPinDuringClearAndBeforeChangingDirectory#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\AutomaticSnapshotTest::itProtectsAnotherProjectsPinDuringClearAndBeforeChangingDirectory#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\AutomaticSnapshotTest::itProtectsAnotherProjectsPinDuringClearAndBeforeChangingDirectory#2
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\AutomaticSnapshotTest::itProtectsAnotherProjectsPinDuringClearAndBeforeChangingDirectory#3
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\AutomaticSnapshotTest::itProtectsAnotherProjectsPinDuringClearAndBeforeChangingDirectory#4
  - Qualimetrix\Tests\Infrastructure\Console\Integration\AutomaticSnapshotTest::itProtectsExistingHistoryFromNamedTargetsEvenThroughAliases#0
  - Qualimetrix\Tests\Infrastructure\Console\Integration\AutomaticSnapshotTest::itProtectsExistingHistoryFromNamedTargetsEvenThroughAliases#1
  - Qualimetrix\Tests\Infrastructure\Console\Integration\AutomaticSnapshotTest::itProtectsExistingHistoryFromNamedTargetsEvenThroughAliases#2

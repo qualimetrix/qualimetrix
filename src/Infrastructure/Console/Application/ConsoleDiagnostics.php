@@ -23,22 +23,18 @@ final readonly class ConsoleDiagnostics
         public OutOfMemoryHint $outOfMemoryHint,
     ) {}
 
-    public static function protectBoundFiles(InputInterface $input, RefusalPresenter $presenter, bool $directoryReady): void
+    public static function beforeDispatch(InputInterface $input, RefusalPresenter $presenter): void
     {
-        RunTargetSession::protectBoundFiles($input, $presenter);
-        try {
-            $command = $input->getFirstArgument() ?? '';
-            if ($command === 'check' || str_starts_with($command, 'snapshot:')) {
-                if (!$directoryReady && $input->hasParameterOption(['--working-dir', '-d'], true)) {
-                    $presenter->channels()->protectedFiles->markIncomplete();
-
-                    return;
-                }
-                self::protectHistory($input, $presenter);
-            }
-        } catch (Throwable) {
+        if ($input->hasParameterOption(['--working-dir', '-d'], true)) {
             $presenter->channels()->protectedFiles->markIncomplete();
         }
+    }
+
+    public static function protectBoundFiles(InputInterface $input, RefusalPresenter $presenter): void
+    {
+        RunTargetSession::protectBoundFiles($input, $presenter);
+        // The command itself may have been misspelled.
+        self::protectHistory($input, $presenter);
     }
 
     public static function protectHistory(InputInterface $input, RefusalPresenter|ErrorStream $presenter): void
@@ -47,7 +43,11 @@ final readonly class ConsoleDiagnostics
         $channels->protectedFiles->beginInspection();
         try {
             foreach (ExplicitFiles::snapshotDirectories($input) as $directory) {
-                SnapshotLocation::open($directory, $channels->protectFile(...), $input->hasParameterOption('--clear-cache', true));
+                if ($input->hasParameterOption('--clear-cache', true)) {
+                    SnapshotLocation::openForClear($directory, $channels->protectFile(...));
+                } else {
+                    SnapshotLocation::open($directory, $channels->protectFile(...));
+                }
             }
             $channels->protectedFiles->finishInspection();
         } catch (Throwable) {

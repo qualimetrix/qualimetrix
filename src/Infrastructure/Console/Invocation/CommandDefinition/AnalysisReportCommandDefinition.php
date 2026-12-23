@@ -127,7 +127,7 @@ final class AnalysisReportCommandDefinition
             'no-cache',
             null,
             InputOption::VALUE_NONE,
-            'Disable caching',
+            'Disable AST caching. For a full check, use --no-snapshot as well to skip automatic snapshots.',
         );
     }
 
