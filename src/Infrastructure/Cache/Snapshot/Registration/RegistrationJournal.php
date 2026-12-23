@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\Registration;
 
-use LogicException;
-use Qualimetrix\Core\FileTarget\Publication\StagedReplacement;
+use InvalidArgumentException;
+use Qualimetrix\Core\FileTarget\FileIdentity;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\Descriptor\PayloadIdentity;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\LedgerInventory;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\PublicationClaim;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\ReservationProgress;
@@ -13,92 +14,78 @@ use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\LedgerCodec;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\ControlAccess;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\ControlFile;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\ControlSet;
-use Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootLifetime;
-use Throwable;
 
-/** Never accept a caller-provided successor, stage address or destination. */
+/** Derive and verify each proposed image. Only the session owns the physical stages. */
 final class RegistrationJournal
 {
-    private ControlFile $ledger;
-    private LedgerInventory $current;
-    private readonly ReservedProject $project;
-    private readonly LedgerInventory $reserved;
-    private readonly RegistrationCatalog $catalog;
-    private bool $started = false;
+    public readonly ReservedProject $project;
 
-    public function __construct(
-        ControlSet $files,
-        private readonly ControlAccess $access,
-        private readonly RootLifetime $lifetime,
-        PublicationClaim $claim,
-        int $maximum,
+    private function __construct(
+        private readonly RegistrationCatalog $catalog,
+        public private(set) ControlFile $ledger,
+        private LedgerInventory $current,
+        private LedgerInventory $next,
     ) {
-        $this->catalog = new RegistrationCatalog($files, $access);
-        $this->ledger = ControlFile::inspect($files->directory, 'ledger');
-        $this->current = $this->catalog->initial($this->ledger);
-        $this->reserved = ReservationProgress::reserve($this->current, $claim, $maximum);
-        $this->project = new ReservedProject($files->directory, $lifetime, $this->reserved);
+        $this->project = new ReservedProject($catalog->root, $next);
     }
 
-    public function register(): int
+    /** A valid starting image can still lack room for the proposed registration. */
+    public static function open(ControlSet $files, ControlAccess $access, PublicationClaim $claim, int $maximum): ?self
     {
-        if ($this->started) {
-            throw new LogicException('Registration already attempted.');
+        $catalog = new RegistrationCatalog($files, $access);
+        $ledger = ControlFile::inspect($catalog->root, 'ledger');
+        $current = $catalog->initial($ledger);
+        if ($maximum < 1 || $maximum > PayloadIdentity::MAX_BYTES) {
+            throw new InvalidArgumentException('Invalid maximum snapshot size.');
         }
-        $this->started = true;
-        $transaction = $this->reserved->header->transactions;
-        $this->replace($this->reserved);
-        $directory = $this->project->createDirectory();
-        if ($directory !== null) {
-            $this->replace(ReservationProgress::bindDirectory($this->current, $transaction, $directory));
-        }
-        $inode = $this->project->createStage();
-        $this->replace(ReservationProgress::bindStage($this->current, $transaction, $inode));
+        $next = ReservationProgress::tryReserve($current, $claim, $maximum);
 
-        return $transaction;
+        return $next === null ? null : new self($catalog, $ledger, $current, $next);
     }
 
-    public function abort(): void
+    public function bindDirectory(int $inode): void
+    {
+        $this->next = ReservationProgress::bindDirectory($this->current, $this->project->row->transaction, $inode);
+    }
+
+    public function bindStage(int $inode): void
+    {
+        $this->next = ReservationProgress::bindStage($this->current, $this->project->row->transaction, $inode);
+    }
+
+    public function verifyBound(int $inode): void
     {
         $this->catalog->verify($this->ledger, $this->current, $this->current);
-        $bound = $this->current->reservations[0];
-        $this->project->remove($bound);
-        $this->replace(ReservationProgress::confirmAbort($this->current, $bound->transaction));
+        $this->project->verifyBound($this->current->reservations[0], $inode);
     }
 
-    public function abandon(): void
+    public function confirmAbort(): void
     {
-        $this->project->abandon();
+        $this->next = ReservationProgress::confirmAbort($this->current, $this->project->row->transaction);
     }
 
-    private function replace(LedgerInventory $next): void
+    public function verifyCurrent(): void
     {
-        $root = $this->catalog->root;
-        $target = $this->access->ledgerTarget($this->ledger);
-        $this->catalog->verify($this->ledger, $this->current, $next);
-        $stage = StagedReplacement::createReserved(
-            $root->path,
-            $root->requireIdentity(),
-            ControlFile::LEDGER_STAGE,
-        );
-        try {
-            $this->lifetime->guard();
-            $stage->seal(LedgerCodec::encode($next));
-            $sealed = $stage->identity();
-            $scratch = ControlFile::inspect($root, ControlFile::LEDGER_STAGE, $sealed);
-            $this->catalog->verify($this->ledger, $this->current, $next, $scratch);
-            $stage->replaceExisting($target, $this->lifetime->guard(...));
-        } finally {
-            try {
-                $stage->abandon();
-            } catch (Throwable $failure) {
-                $this->lifetime->recordCleanup($failure);
-            }
-        }
-        $this->lifetime->checkCleanup();
-        $published = ControlFile::inspect($root, 'ledger', $sealed);
-        $this->catalog->verify($published, $next, $next);
+        $this->catalog->verify($this->ledger, $this->current, $this->next);
+    }
+
+    /** @return iterable<string> */
+    public function chunks(): iterable
+    {
+        return LedgerCodec::encode($this->next);
+    }
+
+    public function verifySealed(FileIdentity $sealed): void
+    {
+        $scratch = ControlFile::inspect($this->catalog->root, ControlFile::LEDGER_STAGE, $sealed);
+        $this->catalog->verify($this->ledger, $this->current, $this->next, $scratch);
+    }
+
+    public function accept(FileIdentity $sealed): void
+    {
+        $published = ControlFile::inspect($this->catalog->root, 'ledger', $sealed);
+        $this->catalog->verify($published, $this->next, $this->next);
         $this->ledger = $published;
-        $this->current = $next;
+        $this->current = $this->next;
     }
 }

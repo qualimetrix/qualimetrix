@@ -16,7 +16,12 @@ use Qualimetrix\Infrastructure\Cache\Snapshot\Registration\RegistrationCatalog;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Registration\RegistrationJournal;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Registration\RegistrationSession;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Registration\ReservedProject;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Root\BarrierMode;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Root\ControlAccess;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Root\ControlSet;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootDirectory;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootFailure;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootLifetime;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootRefusal;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\SnapshotRoot;
 use RecursiveDirectoryIterator;
@@ -170,6 +175,131 @@ final class RegistrationSessionTest extends TestCase
     }
 
     #[Test]
+    public function itRequiresItsOwnCatalogEvenWhenAnotherRootSuppliesALockedCatalog(): void
+    {
+        $other = AbsolutePath::fromString($this->parent->value() . '/other');
+        mkdir($other->value(), 0700);
+        SnapshotRoot::pending($other, $this->working)->initialize(0);
+        $a = ControlSet::complete(RootDirectory::inspect($this->parent, $this->working));
+        $b = ControlSet::complete(RootDirectory::inspect($other, $this->working));
+        $before = $this->tree();
+        $lifetime = new RootLifetime();
+        $lifetime->begin();
+        $foreign = new ControlAccess($lifetime);
+        $blocker = fopen($a->catalog->path, 'r+');
+        self::assertIsResource($blocker);
+        try {
+            $foreign->acquire($a->writers, $b->catalog, $lifetime->deadline(0), BarrierMode::Shared);
+            self::assertTrue(flock($blocker, \LOCK_EX | \LOCK_NB));
+            $refused = $this->expectUnchangedRefusal(RootRefusal::Busy);
+            $foreign->verify($a->writers, $b->catalog);
+        } finally {
+            fclose($blocker);
+            $lifetime->close();
+            $foreign->release();
+        }
+        $lifetime->checkCleanup();
+        self::assertSame($before, $this->tree());
+        $this->assertPairFree($this->root);
+        $this->assertPairFree($b->directory->path->value());
+        self::assertFalse($refused->cleanupFailed());
+    }
+
+    #[Test]
+    public function itCannotResumeAnAbandonedRegistrationUnderAReacquiredPair(): void
+    {
+        $session = $this->session();
+        $session->begin($this->claim, 42, 0);
+        $before = $this->tree();
+        $session->release();
+        self::assertFalse($session->cleanupFailed());
+        self::assertSame($before, $this->tree());
+        $this->assertPairFree($this->root);
+
+        $lifetime = new RootLifetime();
+        $lifetime->begin();
+        $access = new ControlAccess($lifetime);
+        try {
+            $root = RootDirectory::inspect($this->parent, $this->working);
+            $files = ControlSet::lockCatalog($root, $access, $lifetime->deadline(0));
+            $this->assertAbortClosed($session);
+            $access->verify($files->writers, $files->catalog);
+            self::assertSame($before, $this->tree());
+        } finally {
+            $lifetime->close();
+            $access->release();
+        }
+        $lifetime->checkCleanup();
+        $refused = $this->expectUnchangedRefusal(RootRefusal::Incomplete);
+        self::assertSame($before, $this->tree());
+        $this->assertPairFree($this->root);
+        self::assertFalse($refused->cleanupFailed());
+    }
+
+    #[Test]
+    public function itPreservesBothFilesAndTheChargeWhenTheStageIsReplacedBeforeAbort(): void
+    {
+        $session = $this->session();
+        $id = $session->begin($this->claim, 42, 0);
+        $stage = $this->root . '/' . $this->claim->project . \sprintf('/.qmx-%012x', $id);
+        $original = $this->parent->value() . '/original';
+        self::assertTrue(rename($stage, $original));
+        self::assertSame(0, file_put_contents($stage, ''));
+        self::assertTrue(chmod($stage, 0600));
+        self::assertNotSame(fileinode($original), fileinode($stage));
+        $before = $this->tree();
+        try {
+            $session->abort();
+            self::fail('Discarded a substituted stage');
+        } catch (RootFailure $failure) {
+            self::assertSame(RootRefusal::Unsafe, $failure->reason);
+        }
+        self::assertFalse($session->cleanupFailed());
+        $this->assertPairFree($this->root);
+        $this->assertAbortClosed($session);
+        self::assertSame($before, $this->tree());
+    }
+
+    private function assertAbortClosed(RegistrationSession $session): void
+    {
+        try {
+            $session->abort();
+            self::fail('Resumed a terminal registration');
+        } catch (LogicException) {
+            self::assertFalse($session->cleanupFailed());
+        }
+    }
+
+    private function assertPairFree(string $root): void
+    {
+        foreach (['writers', 'catalog'] as $name) {
+            $handle = fopen($root . '/' . $name, 'r+');
+            self::assertIsResource($handle);
+            try {
+                self::assertTrue(flock($handle, \LOCK_EX | \LOCK_NB), $name);
+            } finally {
+                fclose($handle);
+            }
+        }
+    }
+
+    /** @return array<string, array{int, string|null}> */
+    private function tree(): array
+    {
+        clearstatcache(true);
+        $entries = new RecursiveDirectoryIterator($this->parent->value(), FilesystemIterator::SKIP_DOTS);
+        $tree = [];
+        foreach (new RecursiveIteratorIterator($entries, RecursiveIteratorIterator::SELF_FIRST) as $path => $entry) {
+            $bytes = $entry->isDir() ? null : file_get_contents($path);
+            self::assertNotFalse($bytes);
+            $tree[$path] = [$entry->getInode(), $bytes];
+        }
+        ksort($tree);
+
+        return $tree;
+    }
+
+    #[Test]
     public function itCannotReuseACompletedSession(): void
     {
         $session = $this->session();
@@ -179,17 +309,22 @@ final class RegistrationSessionTest extends TestCase
         $session->begin($this->claim, 1, 0);
     }
 
-    private function expectUnchangedRefusal(): void
+    private function expectUnchangedRefusal(?RootRefusal $reason = null): RegistrationSession
     {
-        $path = $this->root . '/ledger';
-        $before = [scandir($this->root), fileinode($path), file_get_contents($path)];
+        $before = $this->tree();
+        $session = $this->session();
         try {
-            $this->session()->begin($this->claim, 1, 0);
+            $session->begin($this->claim, 1, 0);
             self::fail('Unexpected admission');
         } catch (RootFailure $failure) {
-            self::assertNotSame(RootRefusal::Busy, $failure->reason);
+            if ($reason === null) {
+                self::assertNotSame(RootRefusal::Busy, $failure->reason);
+            } else {
+                self::assertSame($reason, $failure->reason);
+            }
         }
-        clearstatcache(true);
-        self::assertSame($before, [scandir($this->root), fileinode($path), file_get_contents($path)]);
+        self::assertSame($before, $this->tree());
+
+        return $session;
     }
 }

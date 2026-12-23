@@ -2824,11 +2824,12 @@ Qualimetrix\Infrastructure\Cache\Root\CacheSource	Infrastructure.Cache	Qualimetr
 Qualimetrix\Infrastructure\Cache\Root\DefaultCacheDirectory	Infrastructure.Cache	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Catalog\ProjectCheck	Infrastructure.Cache	Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Registration\RegistrationCatalog	Infrastructure.Cache	Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	contract
-Qualimetrix\Infrastructure\Cache\Snapshot\Registration\RegistrationJournal	Infrastructure.Cache	Qualimetrix\Core\FileTarget\Publication\StagedReplacement	Core.FileTarget	contract
+Qualimetrix\Infrastructure\Cache\Snapshot\Registration\RegistrationJournal	Infrastructure.Cache	Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	contract
+Qualimetrix\Infrastructure\Cache\Snapshot\Registration\RegistrationSession	Infrastructure.Cache	Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	contract
+Qualimetrix\Infrastructure\Cache\Snapshot\Registration\RegistrationSession	Infrastructure.Cache	Qualimetrix\Core\FileTarget\Publication\StagedReplacement	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Registration\RegistrationSession	Infrastructure.Cache	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Registration\ReservedProject	Infrastructure.Cache	Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Registration\ReservedProject	Infrastructure.Cache	Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	contract
-Qualimetrix\Infrastructure\Cache\Snapshot\Registration\ReservedProject	Infrastructure.Cache	Qualimetrix\Core\FileTarget\Publication\StagedReplacement	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Registration\ReservedProject	Infrastructure.Cache	Qualimetrix\Core\Path\AbsolutePath	Core.Path	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Root\ControlAccess	Infrastructure.Cache	Qualimetrix\Core\FileTarget\Publication\HeldLock	Core.FileTarget	contract
 Qualimetrix\Infrastructure\Cache\Snapshot\Root\ControlAccess	Infrastructure.Cache	Qualimetrix\Core\FileTarget\Publication\StagedReplacement	Core.FileTarget	contract

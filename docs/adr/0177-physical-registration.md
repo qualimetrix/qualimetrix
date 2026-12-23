@@ -22,7 +22,12 @@ creation at zero prevents bypassing an interrupted writer even if both
 scans omit its file. There is no fallback, replay or adoption.
 
 Take shared writers then exclusive catalog before admission and keep
-both across calls. Require an active generation, bound empty projects
+both across calls. Only the session acquires the pair and mutates names.
+A working lifetime alone cannot prove ownership of both locks. Checking
+identities after reacquisition cannot establish uninterrupted possession.
+Keep all stages private to that session, with no external lock input or
+intermediate unlock. Journal and project descriptions only verify facts
+and derive transitions. Require an active generation, bound empty projects
 and no pending work. Check path lengths, revision headroom and the
 creation mask before changing anything. Publish the claim before
 exclusive directory creation and its binding before exclusive payload
@@ -62,11 +67,12 @@ keep the replacement operation below the complexity thresholds.
 `RootFailure` has 19 incoming dependencies and three outgoing ones.
 Separate exceptions for the same refusal would duplicate translation
 and complicate cleanup precedence. Cache retains a finite CBO limit of
-23 and removes it below 20. `NativeCall` gains two lookup and creation
-consumers (39 total); `InvalidLedger` still has 16 and gains transitive
+23 and removes it below 20. `NativeCall` gains three consumers (40 total):
+slot inspection, project inspection and session-owned directory creation.
+`InvalidLedger` still has 16 and gains transitive
 paths. Neither has outgoing project dependencies. Keep ADR 0174's
-ownership and removal conditions with measured shares 6.103735368 and
-7.410039333, bounded at 6.103736 and 7.410040 respectively.
+ownership and removal conditions with measured shares 6.139942058 and
+7.445171687, bounded at 6.139943 and 7.445172 respectively.
 
 Registration introduces real readers of the inventory, its transitions
 and the canonical encoding. The concrete Ledger and Inventory namespaces

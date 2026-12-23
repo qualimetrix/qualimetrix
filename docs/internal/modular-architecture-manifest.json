@@ -20580,6 +20580,10 @@
         {
           "owner": "Infrastructure.Cache",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Registration\\ReservedProject"
+        },
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Registration\\RegistrationJournal"
         }
       ]
     },
@@ -20788,6 +20792,10 @@
         {
           "owner": "Infrastructure.Cache",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Registration\\ReservedProject"
+        },
+        {
+          "owner": "Infrastructure.Cache",
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Registration\\RegistrationSession"
         }
       ]
     },
@@ -31451,11 +31459,7 @@
         },
         {
           "owner": "Infrastructure.Cache",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Registration\\RegistrationJournal"
-        },
-        {
-          "owner": "Infrastructure.Cache",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Registration\\ReservedProject"
+          "source_fqcn": "Qualimetrix\\Infrastructure\\Cache\\Snapshot\\Registration\\RegistrationSession"
         }
       ]
     },

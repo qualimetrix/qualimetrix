@@ -25,6 +25,7 @@ final readonly class RegistrationCatalog
     public function __construct(private ControlSet $files, private ControlAccess $access)
     {
         $this->root = $files->directory;
+        $this->verifyPair();
         $this->generation = $this->files->catalogState()->generation;
     }
 

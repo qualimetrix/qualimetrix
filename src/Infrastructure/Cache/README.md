@@ -190,10 +190,15 @@ See [ADR 0167](../../../docs/adr/0167-snapshot-root-handoff.md).
 on disposable roots. `begin()` retains both locks until explicit `abort()`
 or `release()`. Supply a `PublicationClaim`, a maximum byte charge and a
 lock timeout. Only bound empty projects and historical counters may
-already exist. `ReservedProject` creates the directory if needed and
-holds the empty file. `RegistrationJournal` publishes each binding via
-the first of eight reserved metadata slots. `RegistrationCatalog` checks
-the pair, names, expected phase and canonical bytes around each replace.
+already exist. `RegistrationSession` acquires its own pair and alone
+creates the directory, holds the empty file and publishes each binding
+via the first of eight reserved metadata slots. `ReservedProject` checks
+paths, permissions and physical facts. `RegistrationJournal` derives
+successors and checks readback. `RegistrationCatalog` checks the pair,
+names, expected phase and canonical bytes around each replacement.
+Once the starting inventory is verified, an invalid byte charge raises
+`InvalidArgumentException`. Exhausted capacity returns `RootRefusal::Limit`
+through `RootFailure`. Neither case changes the root.
 
 `abort()` verifies and removes only the owned empty file and retires its
 charge, retaining the directory. Cancellation permits this terminal
@@ -243,6 +248,8 @@ admission quotas. See [ADR 0172](../../../docs/adr/0172-ledger-inventory.md).
 stage binding and confirmed abort images. A normal registration step
 requires every other reservation to be bound. `LedgerHeader` advances
 revision, transaction and order counters without reusing retired numbers.
+`tryReserve()` returns null for exhausted row or counter capacity.
+`reserve()` still rejects every impossible transition with `InvalidLedger`.
 These operations require external physical proof. See
 [ADR 0176](../../../docs/adr/0176-reservation-progress.md).
 

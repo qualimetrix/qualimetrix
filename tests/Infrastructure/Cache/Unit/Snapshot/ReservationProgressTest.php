@@ -45,6 +45,7 @@ final class ReservationProgressTest extends TestCase
         $candidate = self::record($claim, 1, -2);
         $work = new PublicationWork('before', self::A, 1, [], []);
         $reserved = self::wire(ReservationProgress::reserve($empty, $claim, $maximum));
+        self::assertEquals($reserved, ReservationProgress::tryReserve($empty, $claim, $maximum));
         $directory = self::wire(ReservationProgress::bindDirectory($reserved, 1, -1));
         $bound = self::wire(ReservationProgress::bindStage($directory, 1, -2));
         $before = self::wire(PublicationProgress::prepare($bound, 1, $candidate, $work));
@@ -80,6 +81,7 @@ final class ReservationProgressTest extends TestCase
         $input = new LedgerInventory(new LedgerHeader(self::G, 10, 5, 2), $projects, $records, [$held]);
         foreach ([$pin, $held->claim] as $conflict) {
             self::refuses(static fn() => ReservationProgress::reserve($input, $conflict, 1));
+            self::refuses(static fn() => ReservationProgress::tryReserve($input, $conflict, 1));
         }
         $claim = new PublicationClaim(self::A, 'pin', 'same');
         $reserved = self::wire(ReservationProgress::reserve($input, $claim, 9));
@@ -165,6 +167,7 @@ final class ReservationProgressTest extends TestCase
         $publisher = new Registration($claim, 1, 1, 2);
         $input = self::wire(new LedgerInventory($header, $projects, [], [$publisher, $peer]));
         self::refuses(static fn() => ReservationProgress::reserve($input, $claim, 1));
+        self::refuses(static fn() => ReservationProgress::tryReserve($input, $claim, 1));
         $stage = new LedgerInventory($header, $projects, [], [new Registration($claim, 1, 1, null), $peer]);
         self::refuses(static fn() => ReservationProgress::bindStage($stage, 1, 2));
         $pending = new LedgerInventory($header, [new ProjectDirectory(self::A, null), $projects[1]], [], $stage->reservations);
@@ -210,6 +213,7 @@ final class ReservationProgressTest extends TestCase
             }
             foreach ($busy as $image) {
                 self::refuses(static fn() => ReservationProgress::reserve($image, $claim, 1));
+                self::refuses(static fn() => ReservationProgress::tryReserve($image, $claim, 1));
                 self::refuses(static fn() => ReservationProgress::bindDirectory($image, 3, 6));
                 self::refuses(static fn() => ReservationProgress::bindStage($image, 3, 6));
                 self::refuses(static fn() => ReservationProgress::confirmAbort($image, 3));
@@ -239,7 +243,9 @@ final class ReservationProgressTest extends TestCase
         $revision = \PHP_INT_MAX - $foreign - ($existing ? 6 : 7);
         $input = new LedgerInventory(new LedgerHeader(self::G, $revision, 5, 1), $projects, [], $peers);
         self::refuses(static fn() => ReservationProgress::reserve(self::oneLater($input), $claim, 1));
+        self::assertNull(ReservationProgress::tryReserve(self::oneLater($input), $claim, 1));
         $image = self::wire(ReservationProgress::reserve($input, $claim, 1));
+        self::assertEquals($image, ReservationProgress::tryReserve($input, $claim, 1));
         if (!$existing) {
             self::refuses(static fn() => ReservationProgress::bindDirectory(self::oneLater($image), 6, 2));
             $image = self::wire(ReservationProgress::bindDirectory($image, 6, 2));
@@ -275,6 +281,8 @@ final class ReservationProgressTest extends TestCase
         self::refuses(static fn() => ReservationProgress::bindStage($last, 2, 3));
         $empty = new LedgerInventory($last->header, [], [], []);
         self::refuses(static fn() => ReservationProgress::reserve($empty, $claim, 1));
+        self::assertNull(ReservationProgress::tryReserve($empty, $claim, 1));
+        self::refuses(static fn() => ReservationProgress::tryReserve($last, $claim, 1));
         $earlier = new LedgerInventory(new LedgerHeader(self::G, \PHP_INT_MAX - 2, 2, 0), $projects, [], $input->reservations);
         $before = self::wire(PublicationProgress::prepare($earlier, 1, self::record($claim, 1, 2), new PublicationWork('before', self::A, 1, [], [])));
         self::assertEquals(
@@ -303,12 +311,16 @@ final class ReservationProgressTest extends TestCase
         $input = new LedgerInventory(new LedgerHeader(self::G, $max, $max - 1, 0), [], [], []);
         foreach ([-1, 0, PayloadIdentity::MAX_BYTES + 1] as $invalid) {
             self::refuses(static fn() => ReservationProgress::reserve($input, $claim, $invalid));
+            self::refuses(static fn() => ReservationProgress::tryReserve($input, $claim, $invalid));
         }
         $last = self::wire(ReservationProgress::reserve($input, $claim, 1));
+        self::assertEquals($last, ReservationProgress::tryReserve($input, $claim, 1));
         self::assertSame('.qmx-fffffffffffe', $last->reservations[0]->leaf);
         $bound = ReservationProgress::bindStage(ReservationProgress::bindDirectory($last, $max, 1), $max, 2);
         $retired = self::wire(ReservationProgress::confirmAbort($bound, $max));
         self::refuses(static fn() => ReservationProgress::reserve($retired, $claim, 1));
+        self::assertNull(ReservationProgress::tryReserve($retired, $claim, 1));
+        self::refuses(static fn() => ReservationProgress::tryReserve($retired, $claim, 0));
     }
 
     #[Test]
@@ -323,6 +335,8 @@ final class ReservationProgressTest extends TestCase
         $full = new LedgerInventory($header, $projects, [], []);
         $other = new PublicationClaim(self::B, 'automatic', null);
         self::refuses(static fn() => ReservationProgress::reserve($full, $other, 1));
+        self::assertNull(ReservationProgress::tryReserve($full, $other, 1));
+        self::assertNotNull(ReservationProgress::tryReserve($full, $claim, 1));
         self::assertCount(LedgerLimits::PROJECTS, ReservationProgress::reserve($full, $claim, 1)->projects);
         array_pop($projects);
         self::assertCount(LedgerLimits::PROJECTS, ReservationProgress::reserve(new LedgerInventory($header, $projects, [], []), $other, 1)->projects);
@@ -335,6 +349,7 @@ final class ReservationProgressTest extends TestCase
         $last = self::wire(ReservationProgress::bindStage(ReservationProgress::reserve($input, $claim, 1), 15_001, -32));
         self::assertCount(LedgerLimits::RESERVATIONS, $last->reservations);
         self::refuses(static fn() => ReservationProgress::reserve($last, $claim, 1));
+        self::assertNull(ReservationProgress::tryReserve($last, $claim, 1));
 
         $records = [];
         for ($order = 1; $order < LedgerLimits::RECORDS; ++$order) {
@@ -345,6 +360,7 @@ final class ReservationProgressTest extends TestCase
         $records[] = self::record($claim, LedgerLimits::RECORDS, -LedgerLimits::RECORDS);
         $full = new LedgerInventory($header, [$projects[0]], $records, []);
         self::refuses(static fn() => ReservationProgress::reserve($full, $claim, 1));
+        self::assertNull(ReservationProgress::tryReserve($full, $claim, 1));
     }
 
     private static function record(PublicationClaim $claim, int $order, int $inode): Publication

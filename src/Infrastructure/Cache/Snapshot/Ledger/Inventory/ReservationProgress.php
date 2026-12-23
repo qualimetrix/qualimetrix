@@ -4,27 +4,37 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory;
 
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Bounds\LedgerFields;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Bounds\LedgerLimits;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\InvalidLedger;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\Descriptor\PayloadIdentity;
 
 /** Immutable successors only. The caller must establish each physical binding and disposition. */
 final class ReservationProgress
 {
     public static function reserve(LedgerInventory $inventory, PublicationClaim $claim, int $maximum): LedgerInventory
     {
+        return self::tryReserve($inventory, $claim, $maximum) ?? throw new InvalidLedger();
+    }
+
+    /** Only exhausted row or counter capacity returns null. */
+    public static function tryReserve(LedgerInventory $inventory, PublicationClaim $claim, int $maximum): ?LedgerInventory
+    {
         self::requireQuiet($inventory);
-        if (\count($inventory->reservations) >= LedgerLimits::RESERVATIONS || \count($inventory->records) >= LedgerLimits::RECORDS) {
-            throw new InvalidLedger();
+        LedgerFields::number($maximum, 1, PayloadIdentity::MAX_BYTES);
+        $pending = \count($inventory->reservations);
+        if ($pending >= LedgerLimits::RESERVATIONS || \count($inventory->records) >= LedgerLimits::RECORDS
+            || $inventory->header->transactions >= LedgerFields::MAX_TRANSACTION) {
+            return null;
         }
         $projects = $inventory->projects;
         $new = self::projectIndex($inventory, $claim->project) === null;
+        if (($new && \count($projects) >= LedgerLimits::PROJECTS) || !self::hasRoom($inventory->header, $pending + 1, $new ? 2 : 1)) {
+            return null;
+        }
         if ($new) {
-            if (\count($projects) >= LedgerLimits::PROJECTS) {
-                throw new InvalidLedger();
-            }
             $projects[] = new ProjectDirectory($claim->project, null);
         }
-        self::requireRoom($inventory->header, \count($inventory->reservations) + 1, $new ? 2 : 1);
         $header = $inventory->header->nextTransaction();
         $registration = new Registration($claim, $header->transactions, $maximum, null);
 
@@ -79,10 +89,10 @@ final class ReservationProgress
     {
         self::requireQuiet($inventory, $transaction);
         $index = self::reservationIndex($inventory, $transaction);
-        if ($inventory->reservations[$index]->phase !== 'reserved') {
+        if ($inventory->reservations[$index]->phase !== 'reserved'
+            || !self::hasRoom($inventory->header, \count($inventory->reservations), $remainingBindings)) {
             throw new InvalidLedger();
         }
-        self::requireRoom($inventory->header, \count($inventory->reservations), $remainingBindings);
 
         return $index;
     }
@@ -99,12 +109,10 @@ final class ReservationProgress
         }
     }
 
-    private static function requireRoom(LedgerHeader $current, int $pending, int $bindings): void
+    private static function hasRoom(LedgerHeader $current, int $pending, int $bindings): bool
     {
         // This change, remaining bindings, one abort per claim, and four steps instead of one for a publisher.
-        if ($current->revision > \PHP_INT_MAX - 1 - $pending - $bindings - 3) {
-            throw new InvalidLedger();
-        }
+        return $current->revision <= \PHP_INT_MAX - 1 - $pending - $bindings - 3;
     }
 
     private static function projectIndex(LedgerInventory $inventory, string $key): ?int

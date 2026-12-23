@@ -13811,6 +13811,21 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itRequiresTheOriginalDirectoryAndCatalogAcrossIntervals#2
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itRequiresTheOriginalDirectoryAndCatalogAcrossIntervals#3
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationLeaseTest::itRereadsTheCurrentLedgerOnEveryRejoinAndCleanup
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationAdmissionTest::itPreservesCommittedRecordsAndUnfinishedMaintenance#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationAdmissionTest::itPreservesCommittedRecordsAndUnfinishedMaintenance#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationAdmissionTest::itPreservesCommittedRecordsAndUnfinishedMaintenance#2
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationAdmissionTest::itPreservesCommittedRecordsAndUnfinishedMaintenance#3
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationAdmissionTest::itPreservesCommittedRecordsAndUnfinishedMaintenance#4
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationAdmissionTest::itPreservesCommittedRecordsAndUnfinishedMaintenance#5
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationAdmissionTest::itRefusesANewProjectAtThePhysicalDirectoryLimit
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationAdmissionTest::itRejectsAnInvalidMaximumAsACallerError#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationAdmissionTest::itRejectsAnInvalidMaximumAsACallerError#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationAdmissionTest::itRejectsAnInvalidMaximumAsACallerError#2
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationAdmissionTest::itRejectsTheLegacyLedgerBeforeCheckingTheCharge
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationAdmissionTest::itReportsExhaustedCountersAsLimits#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationAdmissionTest::itReportsExhaustedCountersAsLimits#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationAdmissionTest::itReportsExhaustedCountersAsLimits#2
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationAdmissionTest::itRequiresTheMarkerWithReservedSlots
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationFailureTest::itCannotAbortTheParentsRegistrationInAnInheritedSession
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationFailureTest::itCannotBypassAnOmittedOrLateControlSlot#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationFailureTest::itCannotBypassAnOmittedOrLateControlSlot#1
@@ -13853,6 +13868,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationInterruptionTest::itPreservesTheLastPublishedImageAndNeverResumesAnInterruptedRegistration"reserve: open"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationInterruptionTest::itPreservesTheLastPublishedImageAndNeverResumesAnInterruptedRegistration"reserve: seal"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationInterruptionTest::itPreservesTheLastPublishedImageAndNeverResumesAnInterruptedRegistration"reserve: write"
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationSessionTest::itCannotResumeAnAbandonedRegistrationUnderAReacquiredPair
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationSessionTest::itCannotReuseACompletedSession
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationSessionTest::itChecksAllRequiredPermissionsBeforeDurableRegistration#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationSessionTest::itChecksAllRequiredPermissionsBeforeDurableRegistration#1
@@ -13862,7 +13878,9 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationSessionTest::itChecksAllRequiredPermissionsBeforeDurableRegistration#5
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationSessionTest::itLeavesAnOutstandingChargeOnReleaseOrDestruction#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationSessionTest::itLeavesAnOutstandingChargeOnReleaseOrDestruction#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationSessionTest::itPreservesBothFilesAndTheChargeWhenTheStageIsReplacedBeforeAbort
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationSessionTest::itRejectsEveryOccupiedMetadataSlotWithoutAdoption
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationSessionTest::itRequiresItsOwnCatalogEvenWhenAnotherRootSuppliesALockedCatalog
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RegistrationSessionTest::itRetainsThePairUntilAbortAndReusesOnlyTheBoundDirectory
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itAllowsGrowthOfABoundStageAndBoundsRepeatedParentScans
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\RootProcessTest::itAllowsOneAstDetachBetweenParentScansAfterElection

@@ -6,29 +6,25 @@ namespace Qualimetrix\Infrastructure\Cache\Snapshot\Registration;
 
 use Qualimetrix\Core\FileTarget\FileIdentity;
 use Qualimetrix\Core\FileTarget\NativeCall;
-use Qualimetrix\Core\FileTarget\Publication\StagedReplacement;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\LedgerInventory;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Ledger\Inventory\Registration;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootDirectory;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootFailure;
-use Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootLifetime;
 use Qualimetrix\Infrastructure\Cache\Snapshot\Root\RootRefusal;
-use Throwable;
 
-/** The only payload handle in the interval. No producer or publication rights. */
-final class ReservedProject
+/** Expected names and physical facts. A proposed reservation alone grants no write rights. */
+final readonly class ReservedProject
 {
-    private readonly string $path;
-    private readonly Registration $row;
-    private ?StagedReplacement $stage = null;
-    private ?int $inode;
+    public AbsolutePath $path;
+    public Registration $row;
+    public ?int $inode;
 
-    public function __construct(private readonly RootDirectory $root, private readonly RootLifetime $lifetime, LedgerInventory $reserved)
+    public function __construct(private RootDirectory $root, LedgerInventory $reserved)
     {
         $this->row = $reserved->reservations[0];
-        $this->path = $root->path->value() . '/' . $this->row->claim->project;
-        if (\strlen($this->path . '/' . $this->row->leaf) >= \PHP_MAXPATHLEN) {
+        $this->path = AbsolutePath::fromString($root->path->value() . '/' . $this->row->claim->project);
+        if (\strlen($this->path->value() . '/' . $this->row->leaf) >= \PHP_MAXPATHLEN) {
             throw new RootFailure(RootRefusal::Limit);
         }
         foreach ($reserved->projects as $project) {
@@ -49,24 +45,20 @@ final class ReservedProject
         }
     }
 
-    public function createDirectory(): ?int
+    public function directoryPath(): string
     {
         if ($this->inode !== null) {
-            return null;
+            throw new RootFailure(RootRefusal::Unsafe);
         }
         self::checkMask(0700);
-        $this->lifetime->guard();
-        [$created, $warning] = NativeCall::attempt(fn() => mkdir($this->path, 0700));
-        if (!$created || $warning !== null) {
-            throw new RootFailure(RootRefusal::Unavailable);
-        }
-        return $this->inode = $this->createdInode();
+
+        return $this->path->value();
     }
 
-    private function createdInode(): int
+    public function createdInode(): int
     {
         clearstatcache(true);
-        [$stat, $warning] = NativeCall::attempt(fn() => lstat($this->path));
+        [$stat, $warning] = NativeCall::attempt(fn() => lstat($this->path->value()));
         if ($warning !== null || $stat === false || $stat['ino'] === 0 || $stat['mode'] !== 0040700
             || $stat['uid'] !== posix_geteuid() || $stat['dev'] !== $this->root->requireIdentity()->device) {
             throw new RootFailure(RootRefusal::Unsafe);
@@ -75,37 +67,15 @@ final class ReservedProject
         return $stat['ino'];
     }
 
-    public function createStage(): int
+    public function parentIdentity(int $inode): FileIdentity
     {
-        $parent = new FileIdentity(
-            $this->root->requireIdentity()->device,
-            $this->inode ?? throw new RootFailure(RootRefusal::Incomplete),
-            0040000,
-        );
-        $this->lifetime->guard();
-        $this->stage = StagedReplacement::createReserved(AbsolutePath::fromString($this->path), $parent, $this->row->leaf);
-
-        return $this->stage->identity()->inode;
+        return new FileIdentity($this->root->requireIdentity()->device, $inode, 0040000);
     }
 
-    public function remove(Registration $bound): void
+    public function verifyBound(Registration $bound, int $inode): void
     {
-        $stage = $this->stage ?? throw new RootFailure(RootRefusal::Incomplete);
-        if ($bound->transaction !== $this->row->transaction || $stage->identity()->inode !== $bound->inode) {
+        if ($bound->transaction !== $this->row->transaction || $inode !== $bound->inode) {
             throw new RootFailure(RootRefusal::Unsafe);
         }
-        $this->lifetime->guard();
-        try {
-            $stage->discard();
-        } catch (Throwable $failure) {
-            $this->lifetime->recordCleanup($failure);
-            throw $failure;
-        }
-        $this->stage = null;
-    }
-
-    public function abandon(): void
-    {
-        $this->stage?->abandon();
     }
 }
