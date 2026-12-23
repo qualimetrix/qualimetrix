@@ -1,0 +1,8 @@
+--- candidate
++++ reference (mapped)
+@@ -9,3 +9,2 @@
+-invocation-stderr 81
+-No PHP files were discovered.
+-Warning: The new snapshot lacks reusable evidence.
++invocation-stderr 30
++No PHP files were discovered.
