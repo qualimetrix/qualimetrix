@@ -271,6 +271,7 @@ final class AutomaticSnapshotTest extends TestCase
     #[TestWith(['joined'])]
     #[TestWith(['embedded-clear'])]
     #[TestWith(['embedded-cwd'])]
+    #[TestWith(['argv-cwd'])]
     public function itProtectsAnotherProjectsPinDuringClearAndBeforeChangingDirectory(string $case): void
     {
         $pin = $this->invoke('snapshot:create', '--pin=keep', '--workers=0', '--cache-dir=../cache');
@@ -310,12 +311,15 @@ PHP;
             return;
         }
         $command = match ($case) {
+            'argv-cwd' => 'QMX_ASCII=bad exec "$1" "$2" check',
             'typo' => 'exec "$1" "$2" chec --working-dir=../project',
             'clear', 'joined' => 'exec "$1" "$2" check --clear-cache --no-snapshot --workers=0',
             default => 'QMX_ASCII=bad exec "$1" "$2" "$4" --working-dir=../project',
         };
         $answer = ChildProcess::run([
-            '/bin/sh', '-c', $command . ' --cache-dir="$3" --format=json >> alias' . ($case === 'joined' ? ' 2>&1' : ''),
+            '/bin/sh', '-c', $command . ' --cache-dir="$3" --format=json'
+                . ($case === 'argv-cwd' ? ' -- --working-dir=../project' : '')
+                . ' >> alias' . ($case === 'joined' ? ' 2>&1' : ''),
             'sh', \PHP_BINARY, self::CLI, $this->root . '/cache', $case,
         ], $other);
         self::assertSame($before, file_get_contents($pins[0]));

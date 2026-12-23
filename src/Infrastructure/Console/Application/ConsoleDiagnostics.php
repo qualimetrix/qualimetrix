@@ -42,10 +42,8 @@ final readonly class ConsoleDiagnostics
         $channels = $presenter->channels();
         $channels->protectedFiles->beginInspection();
         try {
-            $clear = $input->hasParameterOption('--clear-cache', true)
-                || ($input->hasOption('clear-cache') && $input->getOption('clear-cache') === true);
             foreach (ExplicitFiles::snapshotDirectories($input) as $directory) {
-                if ($clear) {
+                if ($input->hasParameterOption('--clear-cache', true)) {
                     SnapshotLocation::openForClear($directory, $channels->protectFile(...));
                 } else {
                     SnapshotLocation::open($directory, $channels->protectFile(...));
