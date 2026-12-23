@@ -115,13 +115,19 @@ final readonly class SiblingCreation
             $failure = $error;
         }
         try {
-            [$closed, $warning] = NativeCall::attempt(static fn() => fclose($handle));
+            $this->close($handle);
         } catch (Throwable $error) {
             throw $failure ?? $error;
         }
         if ($failure !== null) {
             throw $failure;
         }
+    }
+
+    /** @param resource $handle */
+    public function close(mixed $handle): void
+    {
+        [$closed, $warning] = NativeCall::attempt(static fn() => fclose($handle));
         if (!$closed || $warning !== null) {
             throw new FileTargetFailure(FileTargetFailureKind::Unopenable, $this->path->value(), 'cannot close reserved file', $warning ?? 'unknown error');
         }

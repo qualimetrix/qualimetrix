@@ -52,11 +52,20 @@ final class StagedReplacement
 
     public function abandon(): void
     {
-        if ($this->temporary->reservation === null) {
+        $reservation = $this->temporary->reservation;
+        if ($reservation === null) {
             throw new LogicException('Only a reserved stage can be abandoned');
         }
+        if ($reservation->pid !== getmypid()) {
+            $this->temporary->discard();
+
+            return;
+        }
+        if ($this->released) {
+            return;
+        }
         $this->released = true;
-        $this->temporary->discard();
+        $reservation->close($this->temporary->takeHandle());
     }
 
     /** @param iterable<string> $chunks */
@@ -91,8 +100,13 @@ final class StagedReplacement
     public function discard(): void
     {
         $reservation = $this->temporary->reservation;
-        if ($reservation === null || $reservation->pid !== getmypid() || $this->renameStarted) {
+        if ($reservation === null || $reservation->pid !== getmypid()) {
             $this->temporary->discard();
+
+            return;
+        }
+        if ($this->renameStarted) {
+            $this->abandon();
 
             return;
         }

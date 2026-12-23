@@ -293,6 +293,121 @@ final class ReservedStageTest extends TestCase
     }
 
     #[Test]
+    public function itChecksCloseOnlyReleaseWithoutReclaimingAReservedName(): void
+    {
+        $script = <<<'PHP'
+namespace Qualimetrix\Core\FileTarget {
+    function fclose($handle) {
+        global $stage, $fault, $calls, $source, $closeError;
+        if (!isset($fault) || stream_get_meta_data($handle)['uri'] !== $source) {
+            return \fclose($handle);
+        }
+        if (++$calls !== 1) {
+            throw new \LogicException('Retried close');
+        }
+        $stage->discard();
+        $stage->abandon();
+        $ok = \fclose($handle);
+        return match ($fault) {
+            'false' => false,
+            'warning' => trigger_error('reserved close warning', E_USER_WARNING),
+            'throw' => throw $closeError,
+            default => $ok,
+        };
+    }
+    function unlink($path) {
+        throw new \LogicException('Unexpected removal');
+    }
+}
+namespace Qualimetrix\Core\FileTarget\Publication {
+    function rename($source, $target) {
+        return match ($GLOBALS['action']) {
+            'failed' => false,
+            'interrupted' => throw $GLOBALS['renameError'],
+            default => \rename($source, $target),
+        };
+    }
+}
+namespace {
+    use Qualimetrix\Core\FileTarget\FileIdentity;
+    use Qualimetrix\Core\FileTarget\FileTargetFailure;
+    use Qualimetrix\Core\FileTarget\FileTargetFailureKind;
+    use Qualimetrix\Core\FileTarget\Publication\StagedReplacement;
+    use Qualimetrix\Core\FileTarget\Resolution\TargetPath;
+    use Qualimetrix\Core\Path\AbsolutePath;
+    require $argv[1];
+    $base = $argv[2];
+    $source = "$base/$argv[3]";
+    $target = "$base/ledger";
+    $closeError = new RuntimeException('close');
+    $renameError = new RuntimeException('rename');
+    foreach (['writer', 'reader', 'committed', 'failed', 'interrupted'] as $action) {
+        foreach (['false', 'warning', 'throw', 'ok'] as $case) {
+            file_put_contents($target, 'old');
+            chmod($target, 0600);
+            $stage = StagedReplacement::createReserved(AbsolutePath::fromString($base), FileIdentity::fromStat(stat($base)), $argv[3]);
+            if ($action !== 'writer') {
+                $stage->seal(['new']);
+            }
+            $abandon = $action === 'writer' || $action === 'reader';
+            if (!$abandon) {
+                try {
+                    $stage->replaceExisting(TargetPath::resolve($target), static function () {});
+                    if ($action !== 'committed') {
+                        throw new LogicException('Missing rename error');
+                    }
+                    file_put_contents($source, 'reused');
+                } catch (RuntimeException $error) {
+                    if ($action === 'interrupted' ? $error !== $renameError : ($action !== 'failed' || !$error instanceof FileTargetFailure)) {
+                        throw $error;
+                    }
+                }
+            }
+            $expected = match ($action) {
+                'committed' => 'committed',
+                'interrupted' => 'attempting',
+                default => 'pending',
+            };
+            $fault = $case;
+            $calls = 0;
+            set_error_handler(static fn() => throw new LogicException('Leaked warning'));
+            try {
+                $abandon ? $stage->abandon() : $stage->discard();
+                if ($case !== 'ok') {
+                    throw new LogicException("Missed $action close $case");
+                }
+            } catch (FileTargetFailure $error) {
+                if (!in_array($case, ['false', 'warning'], true) || $error->kind !== FileTargetFailureKind::Unopenable
+                    || $error->reason !== 'cannot close reserved file' || $error->spelling !== $source
+                    || ($case === 'warning' && $error->detail !== 'reserved close warning')) {
+                    throw $error;
+                }
+            } catch (RuntimeException $error) {
+                if ($case !== 'throw' || $error !== $closeError) {
+                    throw $error;
+                }
+            } finally {
+                restore_error_handler();
+            }
+            $stage->abandon();
+            $stage->discard();
+            if ($calls !== 1 || $stage->publicationState() !== $expected
+                || file_get_contents($target) !== ($action === 'committed' ? 'new' : 'old')
+                || file_get_contents($source) !== match ($action) { 'committed' => 'reused', 'writer' => '', default => 'new' }) {
+                throw new LogicException("Wrong disposition: $action/$case");
+            }
+            unset($stage, $fault);
+            unlink($source);
+            unlink($target);
+        }
+    }
+    echo 'checked';
+}
+PHP;
+        self::assertSame('checked', $this->runChild($script));
+    }
+
+    #[Test]
     public function itChecksDiscardCloseOnceAndPreservesAnEarlierRemovalFailure(): void
     {
         $script = <<<'PHP'

@@ -1126,8 +1126,11 @@ initial judgement through verification. Each literal spelling check
 permits 16,384 directory reads including dot entries. The replacement
 checks both names together before rename and the destination alone
 afterwards. Any attempt at native rename permanently makes `discard()`
-close-only, even if the outcome returns to `pending`. Reconcile the
-published file independently. See [ADR 0170](../../docs/adr/0170-reserved-replacement.md).
+close-only, even if the outcome returns to `pending`. Explicit owner
+`abandon()` and close-only `discard()` report a failed close or warning
+without retrying or removing a name. Keep a prior publication failure
+when handling a secondary cleanup error. Reconcile the published file
+independently. See [ADR 0170](../../docs/adr/0170-reserved-replacement.md).
 
 Both lifecycles expose `publicationState()`: `pending` before the syscall
 or after definite failure, `attempting` for an unknown outcome and `committed`
