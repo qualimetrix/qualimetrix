@@ -12690,6 +12690,7 @@ Available tests:
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itRequiresASealedLiveReservationAndSharesTheAttemptWithExclusivePublication
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedReplacementTest::itSpendsTheAttemptOnCancellationButRetainsVerifiedSourceCleanup
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itAbandonsOnceEvenWhenTheExceptionRetainsTheOwnerBeyondFinally
+ - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itAbandonsOnlyTheInheritedCopyEvenWhenItsCloseReturnsFalse
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itAllowsOnlyOneExclusiveCreatorAndDeniesAnInheritedReservation
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itCanDiscardAfterCancellationWithoutRetryingTheLink
  - Qualimetrix\Tests\Core\FileTarget\Unit\Publication\ReservedStageTest::itChecksBothLinkedNamesAfterEnumerationBeforeRemovingTheStage

@@ -721,6 +721,53 @@ PHP;
     }
 
     #[Test]
+    public function itAbandonsOnlyTheInheritedCopyEvenWhenItsCloseReturnsFalse(): void
+    {
+        if (!\function_exists('pcntl_fork')) {
+            self::markTestSkipped('Requires fork');
+        }
+        $script = <<<'PHP'
+namespace Qualimetrix\Core\FileTarget {
+    function fclose($handle) {
+        $path = stream_get_meta_data($handle)['uri'];
+        $ok = \fclose($handle);
+        if (isset($GLOBALS['childCloses']) && $path === $GLOBALS['source'] && $ok) {
+            ++$GLOBALS['childCloses'];
+            return false;
+        }
+        return $ok;
+    }
+}
+namespace {
+    use Qualimetrix\Core\FileTarget\FileIdentity;
+    use Qualimetrix\Core\FileTarget\Publication\StagedReplacement;
+    use Qualimetrix\Core\FileTarget\Resolution\TargetPath;
+    use Qualimetrix\Core\Path\AbsolutePath;
+    require $argv[1];
+    $source = "$argv[2]/$argv[3]";
+    $stage = StagedReplacement::createReserved(AbsolutePath::fromString($argv[2]), FileIdentity::fromStat(stat($argv[2])), $argv[3]);
+    $stage->seal(['parent']);
+    $pid = pcntl_fork();
+    if ($pid === 0) {
+        $childCloses = 0;
+        $stage->abandon();
+        $stage->discard();
+        exit($childCloses === 1 ? 0 : 11);
+    }
+    if ($pid < 0 || pcntl_waitpid($pid, $status) !== $pid || !pcntl_wifexited($status) || pcntl_wexitstatus($status) !== 0) {
+        throw new LogicException('Inherited close affected the owner');
+    }
+    $target = TargetPath::resolve("$argv[2]/published");
+    $stage->publishNew($target, static function () {});
+    $stage->discard();
+    echo file_get_contents($target->spelling);
+}
+PHP;
+        self::assertSame('parent', $this->runChild($script));
+        self::assertFileDoesNotExist($this->source);
+    }
+
+    #[Test]
     public function itAllowsOnlyOneExclusiveCreatorAndDeniesAnInheritedReservation(): void
     {
         if (!\function_exists('pcntl_fork')) {
