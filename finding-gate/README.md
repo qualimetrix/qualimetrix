@@ -870,8 +870,9 @@ Each limit needs its own product or delivery check:
   groups, not whether the product chose every eligible group; use baseline tests.
 - `snapshot:export --format=json` fields, including dependency `shape`, and
   `snapshot:views:assignment` text: graph capture uses DOT and named assignments
-  use JSON. `SnapshotExportCommandTest` and `SnapshotAssignmentCommandTest`
-  exercise the other publications. Neither capture is a schema-declaration view.
+  use JSON. `SnapshotExportTest` covers the projected edge fields including
+  `shape`. `SnapshotExportCommandTest` and `SnapshotAssignmentCommandTest`
+  exercise CLI delivery. Neither capture is a schema-declaration view.
 - Configuration consumption by `rules` or `snapshot:export`: their catalogue
   and path/cwd semantics do not prove configured rule execution.
 - Selector reach or metric-expression grammar after a split: unsupported touched
