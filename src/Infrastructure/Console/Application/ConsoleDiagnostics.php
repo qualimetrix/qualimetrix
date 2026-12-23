@@ -25,7 +25,7 @@ final readonly class ConsoleDiagnostics
 
     public static function beforeDispatch(InputInterface $input, RefusalPresenter $presenter): void
     {
-        if ($input->hasParameterOption(['--working-dir', '-d'], true)) {
+        if ($input->hasParameterOption(['--working-dir', '-d'])) {
             $presenter->channels()->protectedFiles->markIncomplete();
         }
     }
@@ -42,8 +42,10 @@ final readonly class ConsoleDiagnostics
         $channels = $presenter->channels();
         $channels->protectedFiles->beginInspection();
         try {
+            $clear = $input->hasParameterOption('--clear-cache', true)
+                || ($input->hasOption('clear-cache') && $input->getOption('clear-cache') === true);
             foreach (ExplicitFiles::snapshotDirectories($input) as $directory) {
-                if ($input->hasParameterOption('--clear-cache', true)) {
+                if ($clear) {
                     SnapshotLocation::openForClear($directory, $channels->protectFile(...));
                 } else {
                     SnapshotLocation::open($directory, $channels->protectFile(...));

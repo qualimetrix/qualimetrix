@@ -269,6 +269,8 @@ final class AutomaticSnapshotTest extends TestCase
     #[TestWith(['typo'])]
     #[TestWith(['clear'])]
     #[TestWith(['joined'])]
+    #[TestWith(['embedded-clear'])]
+    #[TestWith(['embedded-cwd'])]
     public function itProtectsAnotherProjectsPinDuringClearAndBeforeChangingDirectory(string $case): void
     {
         $pin = $this->invoke('snapshot:create', '--pin=keep', '--workers=0', '--cache-dir=../cache');
@@ -282,6 +284,31 @@ final class AutomaticSnapshotTest extends TestCase
         file_put_contents($other . '/qmx.yaml', "paths: [src]\n");
         file_put_contents($other . '/src/B.php', '<?php class B {}');
         link($pins[0], $other . '/alias');
+        if (str_starts_with($case, 'embedded-')) {
+            $script = <<<'PHP'
+require $argv[1];
+$app = \Qualimetrix\Infrastructure\Console\Application\Application::forProduct(
+    static fn($diagnostics) => (new \Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory())->create($diagnostics),
+    \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register(),
+);
+$app->setAutoExit(false);
+$options = ['command' => 'check', '--format' => 'json', '--cache-dir' => $argv[2], 0 => '--'];
+if ($argv[3] === 'embedded-clear') {
+    $options += ['--clear-cache' => true, '--unknown' => true];
+} else {
+    putenv('QMX_ASCII=bad');
+    $options['--working-dir'] = '../project';
+}
+exit($app->run(new \Symfony\Component\Console\Input\ArrayInput($options), new \Symfony\Component\Console\Output\StreamOutput(STDOUT)));
+PHP;
+            $run = ChildProcess::run([
+                '/bin/sh', '-c', 'exec "$@" >> alias', 'sh', \PHP_BINARY, '-r', $script,
+                \dirname(__DIR__, 4) . '/vendor/autoload.php', $this->root . '/cache', $case,
+            ], $other);
+            self::assertSame(3, $run['exitCode'], $run['stderr']);
+            self::assertSame($before, file_get_contents($pins[0]));
+            return;
+        }
         $command = match ($case) {
             'typo' => 'exec "$1" "$2" chec --working-dir=../project',
             'clear', 'joined' => 'exec "$1" "$2" check --clear-cache --no-snapshot --workers=0',

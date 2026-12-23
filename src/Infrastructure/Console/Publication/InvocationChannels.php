@@ -12,7 +12,7 @@ use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
 final class InvocationChannels
 {
     private readonly int|false $owner;
-    private ?AnswerChannel $committed = null;
+    public private(set) ?AnswerChannel $committed = null;
     private ?AnswerChannel $verified = null;
     private ?AnswerChannel $checking = null;
     private ?Closure $lookup = null;

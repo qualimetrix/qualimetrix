@@ -42,9 +42,10 @@ final class ExplicitFiles
     {
         // Symfony may have stopped binding before the cache override.
         $found = false;
-        // ArrayInput may bind named options beyond a numeric "--" separator.
-        if (!$input instanceof ArgvInput && $input->hasParameterOption('--cache-dir') !== $input->hasParameterOption('--cache-dir', true)) {
-            throw new InvalidArgumentException('Cannot determine the cache directory after the embedded separator.');
+        // ArrayInput can bind options after a numeric separator that raw option lookup ignores.
+        // Until dispatch succeeds neither the project nor the scope of a clear is certain.
+        if (!$input instanceof ArgvInput && $input->hasParameterOption('--')) {
+            throw new InvalidArgumentException('Cannot determine snapshot scope across an embedded separator.');
         }
         $bound = CommandLineSpelling::option($input, 'cache-dir');
         foreach (self::unbound($input, ['--cache-dir']) as $value) {

@@ -49,8 +49,11 @@ final readonly class RefusalPresenter
         $observed = AnswerChannel::observe($output);
         $channels->check($observed);
         $channels->beginTerminalFailure();
-        // The native fatal handler writes directly to STDERR, bypassing the embedder.
-        return $channels->diagnosticsAllowed() && !$channels->protectedFiles->contains($observed->stderr);
+        // Native fatal output bypasses the embedder and can share a pipe with the answer.
+        $native = new AnswerChannel(null, $observed->stdout, $observed->stderr);
+        return $channels->diagnosticsAllowed()
+            && !$channels->protectedFiles->carriesDiagnostics($native)
+            && ($channels->committed === null || !$native->touchesAnswerOf($channels->committed));
     }
 
     public function channels(): InvocationChannels

@@ -315,6 +315,8 @@ History commands protect the physical files before publishing an answer,
 including on argument binding failure. A shared stream reserves the answer
 for either format. If the history cannot be inspected, regular files are
 unsafe for either stream; pipes and terminals can still carry diagnostics.
+This includes an early failure with an embedded `--` separator: Symfony's
+raw option lookup can miss bound options that change the history scope.
 `SnapshotFailure` preserves the primary diagnostic,
 any cleanup failure and the candidate ID once publication starts. A latched
 signal takes precedence for the exit status after cleanup.
@@ -502,7 +504,8 @@ checks the original destination after the last yield. A recycled descriptor
 number cannot redirect these checks. A bound diagnostic writer and native
 fatal output on process stderr use their respective file identities.
 An interrupted lookup keeps a redirected process stderr closed to native
-fatal output even with an independent diagnostic stream. On a shared stream,
+fatal output even with an independent diagnostic stream. Native diagnostics
+also respect a committed answer on a shared pipe or file. On a shared stream,
 secondary log or profile failures leave room for the primary JSON refusal.
 The baseline commands hand
 `BaselineRunInterface::measure()` a closure refusing their baseline file, which

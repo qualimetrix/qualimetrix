@@ -276,6 +276,39 @@ PHP;
     }
 
     #[Test]
+    public function itKeepsNativeFatalTextOffAnAlreadyPublishedEmbeddedAnswer(): void
+    {
+        $script = <<<'PHP'
+require $argv[1];
+$hint = \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register();
+$diagnostics = \Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostics::around($hint);
+$output = new \Symfony\Component\Console\Output\ConsoleOutput();
+$output->setErrorOutput(new \Symfony\Component\Console\Output\StreamOutput(fopen('php://memory', 'w+')));
+$hint->answerThrough($diagnostics->refusalPresenter, $output, 'json');
+$channels = $diagnostics->refusalPresenter->channels();
+\Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper::writeJson($output, '{}', $channels);
+undefined_function_for_oom_test();
+PHP;
+        $path = tempnam(sys_get_temp_dir(), 'qmx-published-');
+        self::assertIsString($path);
+        try {
+            foreach (['', '2>&1', '> "$file" 2>&1'] as $redirect) {
+                $run = ChildProcess::run([
+                    '/bin/sh', '-c', 'file=$1; shift; exec "$@" ' . $redirect, 'sh', $path,
+                    \PHP_BINARY, '-d', 'xdebug.mode=off', '-r', $script, \dirname(__DIR__, 4) . '/vendor/autoload.php',
+                ]);
+                self::assertNotSame(0, $run['exitCode']);
+                self::assertSame('{}', str_starts_with($redirect, '>') ? file_get_contents($path) : $run['stdout']);
+                if ($redirect === '') {
+                    self::assertStringContainsString('undefined_function_for_oom_test', $run['stderr']);
+                }
+            }
+        } finally {
+            unlink($path);
+        }
+    }
+
+    #[Test]
     public function itFreezesAnInterruptedLookupOnAnUnrelatedFatal(): void
     {
         $script = <<<'PHP'
@@ -292,7 +325,7 @@ if (str_starts_with($argv[2], 'embedded')) {
         $channels->protectedFiles->markIncomplete();
     }
     if ($argv[2] === 'embedded-input') {
-        $inputs = new \Qualimetrix\Infrastructure\Console\RunTarget\RunInputs($channels, $output);
+        $inputs = \Qualimetrix\Infrastructure\Console\RunTarget\RunInputs::standardAnswer($channels, $output, 'json');
         $file = \Qualimetrix\Core\FileTarget\FileIdentity::fromStat(fstat(STDERR));
         $inputs->register(static fn($identity) => $identity?->sameAs($file) ? 'source' : null);
     }
