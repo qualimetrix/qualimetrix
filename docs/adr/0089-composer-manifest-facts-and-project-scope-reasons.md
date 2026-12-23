@@ -5,6 +5,9 @@
 **Date:** 2026-09-29
 **Status:** Accepted
 
+> **Amendment:** [ADR 0166](0166-analysis-snapshots.md) retires the standalone
+> graph profile. Live snapshot export now validates the full analysis configuration.
+
 Amends [ADR 0084](0084-a-project-scope-has-three-states-and-the-report-names-it.md).
 The original three-state decision remains recorded there; this decision adds
 an unmeasured subset and replaces independent manifest reads.

@@ -17,6 +17,8 @@ For the inspection workflow in [ADR 0079](0079-a-criterion-the-run-cannot-answer
 and [ADR 0103](0103-layer-policy-declaration-evidence-and-selection.md),
 `snapshot:views:assignment` replaces `debug:layer-assignment`. The rules for
 uncertainty and policy selection remain in force.
+Live export uses full analysis preflight, retiring the graph-only profile
+in [ADR 0089](0089-composer-manifest-facts-and-project-scope-reasons.md).
 Write the reconciled source outcomes after inspection, before rules. Only
 the accepted graph and assignments can complete the document. Each owner
 encodes its own facts. Preserve declarations before template expansion

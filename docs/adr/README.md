@@ -121,7 +121,7 @@ What follows from the decision: trade-offs, constraints, and implications.
 
 - [0088 — Atomic Section Declarations and a Shared Format Vocabulary](0088-atomic-section-declarations-and-format-vocabulary.md) — one key/schema declaration per provider, one registered format dictionary for both validation boundaries, and one project-scope measurement for callers.
 
-- [0089 — Composer Manifest Facts and Project Scope Reasons](0089-composer-manifest-facts-and-project-scope-reasons.md) — one captured Composer universe distinguishes intact, partial and unavailable project evidence.
+- [0089 — Composer Manifest Facts and Project Scope Reasons](0089-composer-manifest-facts-and-project-scope-reasons.md) — one captured Composer universe distinguishes intact, partial and unavailable project evidence. [ADR 0166](0166-analysis-snapshots.md) retires the standalone graph profile.
 
 - [0090 — Exact Finding Gate Surface Deltas](0090-exact-finding-gate-surface-deltas.md) — measured surface changes and baseline eligibility are declared exactly when semantic forms cannot express them.
 
