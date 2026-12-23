@@ -60,8 +60,9 @@ across cleanup and recovery. No such use is authorized here.
 
 ## Measured boundaries
 
-Keep target judgement with `ControlAccess`, binding checks with
-`ControlFile` and physical project creation with `ReservedProject`.
+Keep target judgement with `ControlAccess` and binding checks with
+`ControlFile`. `RegistrationSession` creates the project directory.
+`ReservedProject` checks the expected path, creation mask and observed inode.
 These boundaries remove the extra dependency on Core resolution and
 keep the replacement operation below the complexity thresholds.
 `RootFailure` has 19 incoming dependencies and three outgoing ones.
