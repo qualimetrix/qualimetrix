@@ -649,7 +649,7 @@
       {
         "channel": "health.coupling",
         "magnitudes": [
-          49.3
+          49.2
         ]
       }
     ],
@@ -687,7 +687,7 @@
       {
         "channel": "health.coupling",
         "magnitudes": [
-          49.4
+          49.2
         ]
       }
     ],
@@ -726,6 +726,14 @@
         "channel": "coupling.distance",
         "magnitudes": [
           0.5
+        ]
+      }
+    ],
+    "ns:Qualimetrix\\Analysis\\Evidence\\DependencyModel\\Contract\\Reach": [
+      {
+        "channel": "coupling.distance",
+        "magnitudes": [
+          0.5826086956521739
         ]
       }
     ],
@@ -777,6 +785,14 @@
         ]
       }
     ],
+    "ns:Qualimetrix\\Analysis\\Policy\\Architecture\\Contract\\Observation": [
+      {
+        "channel": "coupling.cbo",
+        "magnitudes": [
+          22
+        ]
+      }
+    ],
     "ns:Qualimetrix\\Analysis\\Policy\\Architecture\\GroupCycle\\Topology": [
       {
         "channel": "coupling.distance",
@@ -787,9 +803,15 @@
     ],
     "ns:Qualimetrix\\Analysis\\Policy\\Architecture\\Layer": [
       {
+        "channel": "coupling.cbo",
+        "magnitudes": [
+          17
+        ]
+      },
+      {
         "channel": "coupling.distance",
         "magnitudes": [
-          0.666667
+          0.6923076923076923
         ]
       },
       {
@@ -811,7 +833,7 @@
       {
         "channel": "coupling.distance",
         "magnitudes": [
-          0.533333
+          0.5483870967741935
         ]
       }
     ],
@@ -823,11 +845,19 @@
         ]
       }
     ],
+    "ns:Qualimetrix\\Analysis\\Policy\\Architecture\\Observation": [
+      {
+        "channel": "coupling.cbo",
+        "magnitudes": [
+          17
+        ]
+      }
+    ],
     "ns:Qualimetrix\\Analysis\\Policy\\Architecture\\View": [
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          16
+          19
         ]
       },
       {
@@ -989,7 +1019,15 @@
       {
         "channel": "health.maintainability",
         "magnitudes": [
-          48.4
+          47.7
+        ]
+      }
+    ],
+    "ns:Qualimetrix\\Analysis\\Snapshot\\Query\\Export": [
+      {
+        "channel": "health.maintainability",
+        "magnitudes": [
+          44.7
         ]
       }
     ],
@@ -1231,7 +1269,7 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          20
+          21
         ]
       }
     ],
