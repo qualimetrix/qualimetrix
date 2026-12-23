@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Tests\Infrastructure\Composer\Unit;
 
+use Closure;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -13,6 +14,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentCapt
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallAnswer;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallEvidence;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
+use Qualimetrix\Core\FileTarget\FileIdentity;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Composer\ComposerAutoloadMap;
 use Qualimetrix\Infrastructure\Composer\ComposerManifestReader;
@@ -60,6 +62,78 @@ final class InstallFreshnessTest extends TestCase
     protected function tearDown(): void
     {
         (new Filesystem())->remove($this->root);
+    }
+
+    #[Test]
+    public function itProtectsLiveFilesIncludingIsolatedReadsAndHardLinksOnBothPasses(): void
+    {
+        file_put_contents($this->root . '/composer.lock', '{}');
+        self::assertTrue(link($this->root . '/composer.lock', $this->root . '/alias'));
+        file_put_contents($this->root . '/deps/composer/installed.json', '{"packages":[]}');
+        file_put_contents($this->root . '/deps/composer/autoload_classmap.php', '<?php return [];');
+        $seen = [];
+        $protect = static function (FileIdentity $identity) use (&$seen): void {
+            $seen[] = $identity;
+        };
+        [$install, $questions] = $this->capture(['Lib\Base'], ['Lib\Hidden'], $protect);
+        $capture = $seen;
+        $seen = [];
+        self::assertTrue($this->fresh($install, $questions, $protect));
+        foreach (['composer.json', 'alias', 'deps/composer/installed.json', 'deps/composer/autoload_classmap.php', 'second/Base.php', 'second/Hidden.php'] as $file) {
+            $identity = FileIdentity::ofRegularFile(stat($this->root . '/' . $file));
+            self::assertNotNull($identity);
+            self::assertContainsEquals($identity, $capture, $file);
+            self::assertContainsEquals($identity, $seen, $file);
+        }
+    }
+
+    #[Test]
+    public function itProtectsLiveSentinelsWithoutQuestionsAndIgnoresStoredProbePaths(): void
+    {
+        $live = $this->root . '/deps/composer/installed.json';
+        $unrelated = $this->root . '/unrelated';
+        touch($live);
+        touch($unrelated);
+        $seen = [];
+        $protect = static function (FileIdentity $identity) use (&$seen): void {
+            $seen[] = $identity;
+        };
+        [$install] = $this->capture([], [], $protect);
+        $identity = FileIdentity::ofRegularFile(stat($live));
+        self::assertNotNull($identity);
+        self::assertContainsEquals($identity, $seen);
+        $seen = [];
+        $facts = $install->metadata;
+        $facts['files'][] = [$unrelated, 0, hash('sha256', '')];
+        $forged = new InstallEvidence(true, [], [], $facts, true);
+        self::assertFalse($this->fresh($forged, [], $protect));
+        self::assertContainsEquals($identity, $seen);
+        self::assertNotContainsEquals(FileIdentity::ofRegularFile(stat($unrelated)), $seen);
+    }
+
+    #[Test]
+    public function itProtectsTheLockDuringPreflightAndTheParentBeforeReadingIt(): void
+    {
+        $lock = $this->root . '/composer.lock';
+        touch($lock);
+        $parent = $this->root . '/second/Base.php';
+        $expected = FileIdentity::ofRegularFile(stat($parent));
+        self::assertNotNull($expected);
+        $seen = [];
+        $this->manifests->beginInvocation();
+        $observation = new InstallObservation($this->manifests, $this->map, $this->reader);
+        $session = $observation->open($this->limits, static function (FileIdentity $identity) use (&$seen, $expected, $parent): void {
+            $seen[] = $identity;
+            if ($identity->sameAs($expected)) {
+                file_put_contents($parent, '<?php namespace Lib; class Base extends Changed {}');
+            }
+        });
+        self::assertNotNull($session);
+        $this->manifests->read($this->project);
+        self::assertContainsEquals(FileIdentity::ofRegularFile(stat($lock)), $seen);
+        $this->anchor->pointAt($this->root, [$this->source->value()]);
+        self::assertSame('Lib\Changed', $this->anchor->parentOf('Lib\Base')->parent);
+        $session->abort();
     }
 
     #[Test]
@@ -235,24 +309,26 @@ final class InstallFreshnessTest extends TestCase
 
     /**
      * @param list<array{string, ?string}> $questions
+     * @param (Closure(FileIdentity): void)|null $protect
      */
-    private function fresh(InstallEvidence $install, array $questions): ?bool
+    private function fresh(InstallEvidence $install, array $questions, ?Closure $protect = null): ?bool
     {
         $observation = new InstallObservation($this->manifests, $this->map, $this->reader);
 
-        return $observation->matches($this->project->value(), [$this->source->value()], $install, $questions, $this->limits);
+        return $observation->matches($this->project->value(), [$this->source->value()], $install, $questions, $this->limits, $protect);
     }
 
     /**
      * @param list<string> $names
      * @param list<bool|string> $demands
+     * @param (Closure(FileIdentity): void)|null $protect
      *
      * @return array{InstallEvidence, list<array{string, ?string}>}
      */
-    private function capture(array $names, array $demands): array
+    private function capture(array $names, array $demands, ?Closure $protect = null): array
     {
         $this->manifests->beginInvocation();
-        $session = (new InstallObservation($this->manifests, $this->map, $this->reader))->open($this->limits);
+        $session = (new InstallObservation($this->manifests, $this->map, $this->reader))->open($this->limits, $protect);
         self::assertNotNull($session);
         $this->manifests->read($this->project);
         $this->anchor->pointAt($this->root, [$this->source->value()]);

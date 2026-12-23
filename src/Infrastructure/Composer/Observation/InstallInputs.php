@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Composer\Observation;
 
+use Qualimetrix\Core\FileTarget\FileIdentity;
 use Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationObservationUnavailable;
 
 /** Passive reads preserve ordinary failures; additional reads require a complete local regular file. */
@@ -95,7 +96,7 @@ final readonly class InstallInputs
             return $this->bounded($path);
         }
 
-        $before = InstallFile::inspect($path);
+        $before = $this->observeFile($path);
         $bytes = @file_get_contents($path);
         if ($bytes === false || $before === false || !$this->regular($before, \strlen($bytes))
             || !InstallFile::unchanged($path, $before)
@@ -108,12 +109,32 @@ final readonly class InstallInputs
         return $bytes;
     }
 
+    /** Protect a live probe without adding a read to the installation evidence. */
+    public function protectFile(string $path): void
+    {
+        if ($this->proof->protect !== null) {
+            $this->observeFile($path);
+        }
+    }
+
+    /** @return array<int|string, int>|false */
+    private function observeFile(string $path): array|false
+    {
+        $stat = InstallFile::inspect($path);
+        $protect = $this->proof->protect;
+        if ($protect !== null && ($identity = FileIdentity::ofRegularFile($stat)) !== null) {
+            $protect($identity);
+        }
+
+        return $stat;
+    }
+
     /** @return array<int|string, int> */
     private function inspect(string $path): array
     {
         $this->reserve(\strlen($path));
         clearstatcache(true, $path);
-        $before = InstallFile::inspect($path);
+        $before = $this->observeFile($path);
         if ($before === false || $before['size'] < 0 || !$this->regular($before, $before['size'])) {
             throw new DeclarationObservationUnavailable();
         }
@@ -153,7 +174,7 @@ final readonly class InstallInputs
         }
         foreach ($this->proof->identities() as $path => $identity) {
             clearstatcache(true, $path);
-            $current = InstallFile::inspect($path);
+            $current = $this->observeFile($path);
             if ($current === false || InstallFile::identity($current) !== $identity) {
                 $this->proof->complete = false;
             }

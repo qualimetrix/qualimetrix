@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Composer\Observation;
 
+use Closure;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallEvidence;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallObservationInterface;
@@ -22,12 +23,12 @@ final readonly class InstallObservation implements InstallObservationInterface
         private DeclaredSupertypeReader $reader,
     ) {}
 
-    public function open(InstallLimits $limits): ?InstallSessionInterface
+    public function open(InstallLimits $limits, ?Closure $protect = null): ?InstallSessionInterface
     {
         if (!InstallInputs::canObservePaths()) {
             return null;
         }
-        $inputs = new InstallInputs(new InstallProof(new InstallBudget($limits)));
+        $inputs = new InstallInputs(new InstallProof(new InstallBudget($limits), $protect));
         if (!$this->reader->uses($this->map) || !$this->map->uses($this->manifests) || !$this->manifests->observe($inputs)) {
             return null;
         }
@@ -47,6 +48,7 @@ final readonly class InstallObservation implements InstallObservationInterface
         InstallEvidence $install,
         array $graphQuestions,
         InstallLimits $limits,
+        ?Closure $protect = null,
     ): ?bool {
         if (!$install->reusable) {
             return false;
@@ -55,7 +57,7 @@ final readonly class InstallObservation implements InstallObservationInterface
             return null;
         }
         $budget = new InstallBudget($limits);
-        $inputs = new InstallInputs(new InstallProof($budget), true);
+        $inputs = new InstallInputs(new InstallProof($budget, $protect), true);
         try {
             $budget->require(\count($analysedPaths), \strlen($projectRoot));
             if (($install->metadata['project'] ?? null) !== [[$projectRoot, $analysedPaths]]) {

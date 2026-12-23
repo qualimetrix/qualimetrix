@@ -75,6 +75,7 @@ final class DeclaredParentReader implements AnalysedInstallAnchorInterface, Exte
             return ParentLookup::notPlaced();
         }
 
+        $this->map->inputs()?->protectFile($file);
         $source = @file_get_contents($file);
 
         if ($source === false) {

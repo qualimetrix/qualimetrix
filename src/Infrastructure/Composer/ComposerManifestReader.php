@@ -107,7 +107,12 @@ final class ComposerManifestReader implements ComposerManifestReaderInterface, M
     {
         $this->inputs?->reserve(\strlen($key));
         $this->inputs?->reserve(\strlen($key) + \strlen('/composer.json'));
-        $source = rtrim($key, '/') . '/composer.json';
+        $directory = rtrim($key, '/');
+        $source = $directory . '/composer.json';
+        // The lock is fingerprinted at sealing, after output targets can already be claimed.
+        if ($this->inputs?->additional === false) {
+            $this->inputs->protectFile($directory . '/composer.lock');
+        }
         if (!file_exists($source) && !is_link($source)) {
             $this->inputs?->missing($source);
 
