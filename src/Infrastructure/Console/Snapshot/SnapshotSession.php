@@ -6,7 +6,7 @@ namespace Qualimetrix\Infrastructure\Console\Snapshot;
 
 use Closure;
 use Composer\InstalledVersions;
-
+use LogicException;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRecordsInterface;
 use Qualimetrix\Analysis\Run\Contract\Observation\RosterFreshness;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
@@ -63,7 +63,11 @@ final readonly class SnapshotSession
                 try {
                     $pair = $invocation->analyze($prepared->runConfiguration, MetricRequirement::Required, $recording->sources(...));
                 } catch (RuntimeException $error) {
-                    SnapshotFailure::analysis($error, $reason);
+                    // A bare pipeline exception is an internal failure, not a storage refusal.
+                    if ($error::class === RuntimeException::class) {
+                        throw new LogicException($error->getMessage(), previous: $error);
+                    }
+                    throw $error;
                 }
                 $observation = $pair instanceof CaptureRefusal ? $pair : $pair[1];
                 unset($pair);

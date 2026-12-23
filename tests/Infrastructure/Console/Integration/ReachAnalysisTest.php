@@ -12,7 +12,7 @@ use Qualimetrix\Analysis\Policy\Architecture\EntryPoint\UnreachedDeclarationRule
 use Qualimetrix\Infrastructure\Console\Application\Application;
 use Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostics;
 use Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint;
-use Qualimetrix\Infrastructure\Console\Refusal\ReachFailure;
+use Qualimetrix\Infrastructure\Console\Exhaustion\ReachFailure;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Qualimetrix\Subprocess\ChildProcess;
 use Qualimetrix\Tests\Infrastructure\Console\Support\SplitStreamConsoleOutput;
