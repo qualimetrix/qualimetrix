@@ -12,12 +12,13 @@ use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
 use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Infrastructure\Console\CheckScope\CheckScopeResolver;
-use Qualimetrix\Infrastructure\Console\Invocation\CommandDefinition\FilteredInputDefinition;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Qualimetrix\Infrastructure\Console\Invocation\Configuration\ConfigurationInputAdapter;
 use Qualimetrix\Infrastructure\Console\RunSetup\Finding\CheckConfigurationResolvers;
 use Qualimetrix\Infrastructure\Console\RunSetup\RuntimeConfigurator;
 use Qualimetrix\Infrastructure\Console\RunTarget\RunTargetSession;
+use Qualimetrix\Infrastructure\Console\Snapshot\Automatic\AutomaticCheck;
+use Qualimetrix\Infrastructure\Console\Snapshot\Automatic\AutomaticSnapshot;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Exception\ExceptionInterface as ConsoleExceptionInterface;
@@ -43,12 +44,12 @@ final class CheckCommand extends Command
         private readonly RuntimeConfigurator $runtimeConfigurator,
         private readonly \Qualimetrix\Infrastructure\Console\CheckReport\CheckReportDelivery $reportDelivery,
         private readonly \Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream $errorStream,
-        private readonly \Qualimetrix\Infrastructure\Console\CacheLifecycle\CacheRunLifecycle $cacheLifecycle,
         private readonly \Qualimetrix\Infrastructure\Console\Invocation\CommandDefinition\CheckCommandDefinition $commandDefinition,
         private readonly CheckScopeResolver $checkScopeResolver,
         private readonly ConfigurationInputAdapter $configurationInputAdapter,
         private readonly CheckConfigurationResolvers $configurationResolvers,
         private readonly RunTargetSession $runTargetSession,
+        private readonly AutomaticSnapshot $snapshots,
     ) {
         parent::__construct();
     }
@@ -59,6 +60,8 @@ final class CheckCommand extends Command
         $this->setHelp(
             'Run <info>bin/qmx rules</info> to see all available rules and their options.' . "\n"
             . 'Use <info>--rule-opt=rule-name:option=value</info> to set rule-specific thresholds.' . "\n\n"
+            . 'Checks without positional paths, Git reports or baselines save a snapshot unless you pass <info>--no-snapshot</info>.' . "\n"
+            . 'Snapshots use <info>--cache-dir</info> or the user cache directory. YAML cache.dir and --no-cache apply only to AST caching.' . "\n\n"
             . \sprintf('Docs: %s', ProductIdentity::llmsTxtUrl()),
         );
     }
@@ -79,12 +82,7 @@ final class CheckCommand extends Command
             return $definition;
         }
 
-        $filteredDefinition = new FilteredInputDefinition();
-        $filteredDefinition->setArguments($definition->getArguments());
-        $filteredDefinition->setOptions($definition->getOptions());
-        $filteredDefinition->setHiddenOptionNames($this->hiddenOptionNames);
-
-        return $filteredDefinition;
+        return $this->commandDefinition->filtered($definition, $this->hiddenOptionNames);
     }
 
     /** @var array<string, string> retired flag => the flag that suppresses findings now */
@@ -109,8 +107,8 @@ final class CheckCommand extends Command
      * message; anything it did bind is not a retired flag.
      *
      * Refusing on this command and not globally is what keeps
-     * `graph:export --exclude-namespace` alive — that flag was never renamed,
-     * it drops files from the graph rather than suppressing findings.
+     * `snapshot:export --format=dot --exclude-namespace` available for
+     * filtering the graph projection.
      *
      * Symfony's own "option does not exist" names neither the replacement nor
      * the fork, and leaves exit 1, which a CI wrapper reads as "the run fell
@@ -118,9 +116,11 @@ final class CheckCommand extends Command
      */
     public function run(InputInterface $input, OutputInterface $output): int
     {
+        $this->errorStream->beginInvocation();
         try {
             return parent::run($input, $output);
         } catch (ConsoleExceptionInterface $e) {
+            $this->snapshots->afterBindingFailure($input);
             foreach (self::RETIRED_SUPPRESSION_FLAGS as $retired => $current) {
                 if (!str_contains($e->getMessage(), \sprintf('"%s"', $retired))) {
                     continue;
@@ -138,6 +138,8 @@ final class CheckCommand extends Command
             }
 
             throw $e;
+        } finally {
+            $this->errorStream->endInvocation();
         }
     }
 
@@ -172,12 +174,22 @@ final class CheckCommand extends Command
      */
     private function doExecute(InputInterface $input, OutputInterface $output): int
     {
+        $automatic = $this->snapshots->open($input, $this->analyzer);
+        try {
+            return $this->check($input, $output, $automatic);
+        } finally {
+            $automatic->close();
+        }
+    }
+
+    private function check(InputInterface $input, OutputInterface $output, AutomaticCheck $automatic): int
+    {
         $this->runtimeConfigurator->resetRunState();
 
         // The pipeline still judges empty options before delivery checks.
         $document = $this->configurationInputAdapter->resolve($input);
 
-        $this->protectRunInputs($input, $document->fileReadAs(...));
+        $this->protectRunInputs($input, $automatic->inputs->including($document->fileReadAs(...)));
         $resolved = $this->configurationResolvers->resolve($document, $this->runTargetSession->targets()->protectInputs(...), $this->runTargetSession->bindReportFormat(...));
         $response = $this->reportDelivery->prepare($input, $output, $this->runTargetSession);
         $runConfiguration = $resolved->run->runConfiguration;
@@ -214,7 +226,10 @@ final class CheckCommand extends Command
             $this->runtimeConfigurator->observation()?->requestProjectionConfirmation($runConfiguration),
         );
         $projectionOptions = $resolvedScope->projectionOptions;
-        $this->claimRunTargets($output, $resolved->run->fileReadAs(...));
+        $this->claimRunTargets($output, $automatic->inputs->beforeClaim(
+            $this->runTargetSession->targets()->assertOutsideSnapshotStorage(...),
+            $resolved->run->fileReadAs(...),
+        ));
 
         $this->clearCacheIfRequested($input, $output, $resolved->run->cacheConfiguration->directory?->value());
 
@@ -226,7 +241,13 @@ final class CheckCommand extends Command
             ->withSourceVersions($resolvedScope->scope->sourceVersions())
             ->withNamespaceSuppressionValues(array_map(static fn($pattern) => $pattern->definition, $projectionOptions->exclusions->suppressNamespaces));
         return $response->run(
-            fn(RunConfiguration $configuration) => $this->analyzer->analyze($configuration, $requirement, $resolvedScope->scope->movement),
+            fn(RunConfiguration $configuration) => $automatic->analyze(
+                $configuration,
+                $requirement,
+                $this->runTargetSession->targets()->interruptedSignal(...),
+                $output,
+                fn() => $this->analyzer->analyze($configuration, $requirement, $resolvedScope->scope->movement),
+            ),
             $resolvedScope,
             $projectionOptions,
             $scopedRunConfiguration,
@@ -238,11 +259,7 @@ final class CheckCommand extends Command
 
     private function clearCacheIfRequested(InputInterface $input, OutputInterface $output, ?string $cacheDirectory): void
     {
-        if ($input->hasOption('clear-cache') && $input->getOption('clear-cache') === true && $cacheDirectory !== null) {
-            $this->runTargetSession->targets()->assertCacheClearSafe($cacheDirectory);
-        }
-
-        if ($this->cacheLifecycle->clearCacheIfRequested($input)) {
+        if ($this->runTargetSession->clearForCheck($input, $cacheDirectory)) {
             $this->errorStream->write($output, '<info>Cache cleared.</info>');
         }
 

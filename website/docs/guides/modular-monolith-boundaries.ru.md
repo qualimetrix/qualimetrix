@@ -107,7 +107,7 @@ architecture:
 
 ```bash
 bin/qmx check src/ --only-rule=architecture.layer-violation --format=json
-bin/qmx debug:layer-assignment 'App\Billing\Domain\Price' --view=roles
+bin/qmx snapshot:views:assignment 'App\Billing\Domain\Price' --view=roles
 ```
 
 Ссылка из `App\Billing\Domain\Price` на `App\Orders\Api\Quote` даёт два нарушения `architecture.layer-violation`: Billing → Orders в `contexts` и Domain → API в `roles`. Третье представление разрешает связи между экземплярами и проверяет вложенность. Принятие одного нарушения оставляет второе видимым. Два отдельных файла в краткой форме оба используют `default` и могут случайно разделить одно исключение baseline.
@@ -125,33 +125,38 @@ architecture:
 ```
 
 ```bash
-bin/qmx debug:layer-assignment 'App\Orders\Refunds\Refund' --format=json
+bin/qmx snapshot:views:assignment 'App\Orders\Refunds\Refund' --format=json
 ```
 
-Для найденного класса `Refund` поле `views[0].assigned.layer` получит значение `returns`. Класс из
+Для найденного класса `Refund` поле `assignments.items[0].assigned.layer` получит значение `returns`. Класс из
 `App\Orders\Lines` останется в `orders`. Если `Refund` ссылается на `Codes\Reason`,
 проверка слоёв из C1 покажет нарушение returns → codes. Ставьте узкие шаблоны раньше
 широких и проверяйте остальные совпадения перед переносом класса. В шаблонах со
 звёздочкой добавляйте `\**` в конце, чтобы охватить классы внутри пространства имён.
 
-### Что пока нельзя выразить
+Без имени класса команда покажет назначения по всему [снимку](../usage/snapshots.ru.md).
+Чтобы понять, почему победил `returns`, проверьте критерии представления из краткой записи:
 
-На этапе 07 можно будет запрашивать назначения по сохранённому снимку. Сегодня
-команда отладки анализирует заданные пути заново для каждого запрошенного класса.
+```bash
+bin/qmx snapshot:views:assignment --view=default
+bin/qmx snapshot:views:explain 'App\Orders\Refunds\Refund' --view=default
+```
 
 ## C4. Кто использует общий класс чтения фильтров?
 
-С конфигурацией C1 выгрузите граф перед выделением общего сервиса:
+Верните конфигурацию C1. Пусть `ListProductsController` и `ListFiltersController`
+используют `FilterExpressionReader`, а тот использует `FilterToken`. Все четыре
+класса находятся в `App\Orders`. Перед выделением общего сервиса проверьте входящие ссылки:
 
 ```bash
-bin/qmx graph:export src/ --format=json -o graph.json
+bin/qmx snapshot:graph:dependents 'App\Orders\FilterExpressionReader'
+bin/qmx snapshot:graph:dependents 'App\Orders\FilterToken'
 ```
 
-Если `ListProductsController` и `ListFiltersController` используют `FilterExpressionReader`,
-а тот использует `FilterToken`, пройдите по входящим связям от токена через класс
-чтения до обоих контроллеров. Когда все четыре класса находятся в Orders, проверка
-слоёв не найдёт нарушения. Экспорт показывает зависимости и не выдаёт замечаний
-о неиспользуемом коде.
+На глубине один первый ответ покажет оба контроллера и места ссылок, второй —
+только `FilterExpressionReader`. Добавьте `--depth=2` ко второму запросу, чтобы
+увидеть и контроллеры. Проверка слоёв C1 разрешает эти связи внутри Orders.
+Пустой список входящих ссылок сам по себе не доказывает, что класс не используется.
 
 ### Что пока нельзя выразить
 
@@ -233,7 +238,7 @@ rules:
 ```
 
 Оставьте конфигурацию C1. Перенесите `TariffPolicy` в `App\Orders`, измените
-пространство имён и выполните `bin/qmx debug:layer-assignment 'App\Orders\TariffPolicy'`.
+пространство имён и выполните `bin/qmx snapshot:views:assignment 'App\Orders\TariffPolicy'`.
 Теперь класс относится к `orders`. Зависимость от `SurchargeRule` остаётся внутри
 слоя, поэтому нарушение из C1 исчезает. Новый класс в том же месте даст такой же
 результат. Выясните, кто меняет правила расчёта тарифа, и обсудите перенос с

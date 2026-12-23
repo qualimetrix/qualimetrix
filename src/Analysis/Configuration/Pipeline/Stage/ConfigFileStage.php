@@ -19,6 +19,8 @@ use Qualimetrix\Analysis\Configuration\Loader\ImportChain;
 use Qualimetrix\Analysis\Configuration\Pipeline\ConfigurationLayer;
 use Qualimetrix\Analysis\Configuration\Pipeline\ConfigurationStageInterface;
 use Qualimetrix\Analysis\Configuration\Preset\PresetResolver;
+use Qualimetrix\Core\FileTarget\FileIdentity;
+use Qualimetrix\Core\FileTarget\NativeCall;
 use UnexpectedValueException;
 
 /**
@@ -67,9 +69,10 @@ final class ConfigFileStage implements ConfigurationStageInterface
 
         $sourceName = $request->configFilePath ?? basename($configPath);
 
-        $authored = (new ImportChain($this->loader))->expand($configPath, ConfigurationOrigin::of(ConfigurationSource::ConfigFile, $sourceName));
+        $chain = new ImportChain($this->loader, $request->protect);
+        $authored = $chain->expand($configPath, ConfigurationOrigin::of(ConfigurationSource::ConfigFile, $sourceName));
         if ($passedOver !== null) {
-            $diagnostics = [...$diagnostics, ...$this->passedOver($passedOver, $configPath, $sourceName, $authored)];
+            $diagnostics = [...$diagnostics, ...$this->passedOver($chain, $passedOver, $configPath, $sourceName, $authored)];
         }
 
         return new ConfigurationLayer($sourceName, [], authored: $authored, diagnostics: $diagnostics);
@@ -85,11 +88,11 @@ final class ConfigFileStage implements ConfigurationStageInterface
      *
      * @return list<ConfigurationDiagnostic>
      */
-    private function passedOver(string $dist, string $configPath, string $sourceName, array $authored): array
+    private function passedOver(ImportChain $chain, string $dist, string $configPath, string $sourceName, array $authored): array
     {
         $name = basename($dist);
         try {
-            $read = (new ImportChain($this->loader))->expand($dist, ConfigurationOrigin::of(ConfigurationSource::ConfigFile, $name));
+            $read = $chain->expand($dist, ConfigurationOrigin::of(ConfigurationSource::ConfigFile, $name));
         } catch (ConfigurationRefusal $refusal) {
             return [self::aboutDist($name, \sprintf('A run without "%s" refuses configuration file "%s": %s', $sourceName, $name, $refusal->summary()))];
         }
@@ -139,14 +142,14 @@ final class ConfigFileStage implements ConfigurationStageInterface
             return [$request->configFilePath, [], null];
         }
 
-        return $this->findConfigFile($request->workingDirectory->value(), PresetResolver::selectedPhysicalPaths($request->presetNames, $request->workingDirectory->value()));
+        return $this->findConfigFile($request);
     }
 
-    /** @param list<string> $selectedPresetPaths
-     * @return array{?string, list<ConfigurationDiagnostic>, ?string}
-     */
-    private function findConfigFile(string $dir, array $selectedPresetPaths): array
+    /** @return array{?string, list<ConfigurationDiagnostic>, ?string} */
+    private function findConfigFile(ConfigurationResolutionRequest $request): array
     {
+        $dir = $request->workingDirectory->value();
+        $selectedPresetPaths = PresetResolver::selectedPhysicalPaths($request->presetNames, $dir);
         try {
             $entries = [];
             foreach (new DirectoryIterator($dir) as $entry) {
@@ -160,9 +163,9 @@ final class ConfigFileStage implements ConfigurationStageInterface
             );
         }
 
-        $local = self::single($entries, self::CONFIG_FILE_NAMES, $dir);
+        $local = self::single($entries, self::CONFIG_FILE_NAMES, $request);
         // Both dist names are refused beside a local file too: a run without it would refuse them.
-        $dist = self::single($entries, self::DIST_FILE_NAMES, $dir);
+        $dist = self::single($entries, self::DIST_FILE_NAMES, $request);
         if ($dist !== null && self::isSelectedPreset($dist, $selectedPresetPaths)) {
             $dist = null;
         }
@@ -208,10 +211,12 @@ final class ConfigFileStage implements ConfigurationStageInterface
      * @param list<string> $entries
      * @param array{string, string} $names
      */
-    private static function single(array $entries, array $names, string $dir): ?string
+    private static function single(array $entries, array $names, ConfigurationResolutionRequest $request): ?string
     {
+        $dir = $request->workingDirectory->value();
         $found = array_values(array_intersect($entries, $names));
         if (\count($found) > 1) {
+            self::protectCandidates($entries, $request);
             throw ConfigurationRefusal::acrossLayers(
                 [
                     ConfigurationOrigin::of(ConfigurationSource::ConfigFile, $dir . '/' . $names[0]),
@@ -223,6 +228,24 @@ final class ConfigFileStage implements ConfigurationStageInterface
         }
 
         return $found === [] ? null : $dir . '/' . $found[0];
+    }
+
+    /** @param list<string> $entries */
+    private static function protectCandidates(array $entries, ConfigurationResolutionRequest $request): void
+    {
+        if ($request->protect === null) {
+            return;
+        }
+
+        // Ambiguity stops both bands before the loader can identify any of their files.
+        foreach (array_intersect([...self::CONFIG_FILE_NAMES, ...self::DIST_FILE_NAMES], $entries) as $name) {
+            $path = $request->workingDirectory->value() . '/' . $name;
+            [$stat] = NativeCall::attempt(static fn(): array|false => stat($path));
+            $file = FileIdentity::ofRegularFile($stat);
+            if ($file !== null) {
+                ($request->protect)($file);
+            }
+        }
     }
 
     /** @param list<string> $selectedPresetPaths */

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\RunTarget;
 
 use Qualimetrix\Core\FileTarget\FileIdentity;
-
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Console\Publication\ProcessStreams;
 use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
@@ -31,7 +30,7 @@ final class TargetCollisions
         }
     }
 
-    private static function within(?string $path, string $root): bool
+    public static function within(?string $path, string $root): bool
     {
         return $path !== null && str_starts_with(rtrim($path, '/') . '/', rtrim($root, '/') . '/');
     }

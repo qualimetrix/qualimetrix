@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext;
 
 use InvalidArgumentException;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Core\Symbol\ClassNameSpelling;
 use Qualimetrix\Core\Symbol\SymbolPath;
@@ -20,7 +20,7 @@ final readonly class NameSpellingIndex
     private array $prefixSpellings;
 
     /** @param iterable<SymbolPath> $analysedClasses */
-    public function __construct(DependencyGraphInterface $graph, iterable $analysedClasses, private ?AssignmentWork $work = null)
+    public function __construct(DependencyFactsInterface $graph, iterable $analysedClasses, private ?AssignmentWork $work = null)
     {
         $spellings = self::canonicalSpellings(self::collectSpellings($graph, $analysedClasses));
         $this->spellings = $spellings;
@@ -32,7 +32,7 @@ final readonly class NameSpellingIndex
      *
      * @return array<string, array<string, true>>
      */
-    private static function collectSpellings(DependencyGraphInterface $graph, iterable $analysedClasses): array
+    private static function collectSpellings(DependencyFactsInterface $graph, iterable $analysedClasses): array
     {
         $byIdentity = [];
         foreach ($analysedClasses as $class) {
@@ -104,7 +104,7 @@ final readonly class NameSpellingIndex
      *
      * @return iterable<SymbolPath>
      */
-    public function assignmentPaths(DependencyGraphInterface $graph, iterable $metricClasses, AnalysedDeclarations $analysed): iterable
+    public function assignmentPaths(DependencyFactsInterface $graph, iterable $metricClasses, AnalysedDeclarations $analysed): iterable
     {
         $seen = [];
         foreach ($graph->getAllDependencies() as $dependency) {

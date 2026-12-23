@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\Observation;
 
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleOptionsInterface;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\ShadowExemption;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerMatch;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerShadowing;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\ShadowExemption;
 use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 use Qualimetrix\Core\Symbol\SymbolPath;

@@ -149,7 +149,7 @@ final class SharedRuleOptionsContainerTest extends TestCase
             'paths' => [__DIR__], '--no-cache' => true, '--workers' => '1',
             '--rule-opt' => ['computed:enabled=false', 'health.complexity:enabled=false'],
         ], $command->getDefinition()), new NullOutput());
-        self::assertNotSame($first->findingConfiguration?->resolvedOptions, $second->findingConfiguration?->resolvedOptions);
+        self::assertNotSame($first->findingConfiguration->resolvedOptions, $second->findingConfiguration->resolvedOptions);
         self::assertNotSame($firstOptions, $registry->resolvedOptions()->for('health.complexity'));
         self::assertFalse($registry->resolvedOptions()->for('health.complexity')->isEnabled());
         self::assertProducerActivityAgrees($execution, $publication);

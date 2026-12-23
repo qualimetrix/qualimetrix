@@ -157,7 +157,7 @@ final class RunPreparation
                 $collection->sourceOutcomes['matches'],
             );
 
-            $evidence = $attempts?->finish($inspection['failures'], isset($observation->graphLimits) ? null : $this->logger);
+            $evidence = $attempts?->finish($inspection['failures'], isset($observation->graphLimits) ? null : $this->logger, $observation);
             unset($attempts);
             $coverage = $discovery->coverage(
                 analyzedFiles: $collection->sourceOutcomes['files'],

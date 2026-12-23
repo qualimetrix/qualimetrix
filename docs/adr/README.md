@@ -121,7 +121,7 @@ What follows from the decision: trade-offs, constraints, and implications.
 
 - [0088 — Atomic Section Declarations and a Shared Format Vocabulary](0088-atomic-section-declarations-and-format-vocabulary.md) — one key/schema declaration per provider, one registered format dictionary for both validation boundaries, and one project-scope measurement for callers.
 
-- [0089 — Composer Manifest Facts and Project Scope Reasons](0089-composer-manifest-facts-and-project-scope-reasons.md) — one captured Composer universe distinguishes intact, partial and unavailable project evidence.
+- [0089 — Composer Manifest Facts and Project Scope Reasons](0089-composer-manifest-facts-and-project-scope-reasons.md) — one captured Composer universe distinguishes intact, partial and unavailable project evidence. [ADR 0166](0166-analysis-snapshots.md) retires the standalone graph profile.
 
 - [0090 — Exact Finding Gate Surface Deltas](0090-exact-finding-gate-surface-deltas.md) — measured surface changes and baseline eligibility are declared exactly when semantic forms cannot express them.
 
@@ -135,7 +135,7 @@ What follows from the decision: trade-offs, constraints, and implications.
 
 - [0095 — Inline Directives Are Authored Sites with Bounded Reach](0095-inline-directives-are-authored-sites-with-bounded-reach.md) — Inline owns physical admission, declaration reach, shared refusals and actual suppression attribution; Reporting consumes the measured site.
 
-- [0096 — File Target Claims](0096-file-target-claims.md) — neutral filesystem judgement, held writes, publication and explicit descriptor/race limits.
+- [0096 — File Target Claims](0096-file-target-claims.md) — neutral filesystem judgement, held writes, publication and explicit descriptor/race limits. [ADR 0166](0166-analysis-snapshots.md) adds protection during configuration reads and late input discovery.
 
 - [0097 — Duplication Copy Evidence](0097-duplication-copy-evidence.md) — connected token coverage, copy-owned values, File identity and explicit incomplete-run limits.
 - [0098 — Baseline Entry Comparability](0098-baseline-entry-comparability.md) — baseline ceilings compare only complete, compatible finding groups with explicit unmeasured outcomes.
@@ -215,6 +215,7 @@ What follows from the decision: trade-offs, constraints, and implications.
 - [0163 — Observing assignment evaluation](0163-observing-assignment-evaluation.md) — correlate the measured walk with one execution of the rules.
 - [0164 — Accepted assignment schedule](0164-accepted-assignment-schedule.md) — bind the observed execution to the surviving collection attempt.
 - [0165 — Detach observations after publication](0165-detached-observation.md) — verify graph and assignment replay before releasing the accepted preparation.
+- [0166 — Immutable analysis snapshots](0166-analysis-snapshots.md) — stream one private document and open a fixed ID without project inputs.
 
 ## Superseded history
 

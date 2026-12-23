@@ -70,7 +70,7 @@ final class CapturePlan
             }
         };
         $append('tree', 'rules', 'rules');
-        $append('tree', 'graph:export', 'graph:export');
+        $append('tree', 'snapshot:export', 'snapshot:export');
         foreach ($corpus->cases as $case) {
             $scope = 'case:' . $case->id;
             $formats = array_values(array_filter(Surfaces::FORMATS, static fn(string $format): bool => $format !== 'html' || $case->captureHtml));
@@ -84,7 +84,7 @@ final class CapturePlan
                     $format === 'json' ? Surfaces::key($scope, 'format:json') : null,
                 );
             }
-            foreach (['show-suppressed' => 'check', 'directives' => 'directives', 'graph:export' => 'graph:export', 'rules' => 'rules'] as $surface => $command) {
+            foreach (['show-suppressed' => 'check', 'directives' => 'directives', 'snapshot:export' => 'snapshot:export', 'rules' => 'rules'] as $surface => $command) {
                 $append($scope, $surface, $command);
             }
             if ($case->baselineSource() !== null) {
@@ -95,8 +95,8 @@ final class CapturePlan
             foreach ($case->explainSubjects as $subject) {
                 $append($scope, 'explain:' . $subject, 'baseline:explain');
             }
-            foreach ($case->layerAssignmentSubjects() as $subject) {
-                $append($scope, 'debug:layer-assignment:' . $subject, 'debug:layer-assignment');
+            foreach ($case->viewAssignmentSubjects() as $subject) {
+                $append($scope, 'snapshot:views:assignment:' . $subject, 'snapshot:views:assignment');
             }
             if ($case->baselineSource() !== null) {
                 $append($scope, 'check:baseline', 'check', null, 'finding-json', Surfaces::key($scope, 'check:baseline'));

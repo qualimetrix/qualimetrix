@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking
 
+- Configuration refusals now protect identified inputs even when parsing fails. Keep redirected diagnostics and `check` or live `snapshot:export` output separate from all configuration inputs, including a skipped dist file read for diagnostics.
+
+- Move `check` and `snapshot:export` output paths outside snapshot storage. Live capture also refuses writes to identified Composer inputs. Use independent report, profile and log files.
+- PHP integrations: snapshot capture replaces `DependencyGraphAnalyzerInterface::analyze()` and `DependencyGraphAnalysisResult` so graph and coverage come from one observation. For live analysis use `snapshot:export --path=src --format=json`. For saved IDs see [PHP snapshot access](https://qualimetrix.dev/usage/snapshots/#php-snapshot-access) for `CurrentSnapshot::fixed()` and its required arguments.
+- Replace `LayerAssignmentInspectorInterface::inspect()` and its result DTOs with `snapshot:views:assignment --format=json`. `hasDeclaredLayers()` remains. The public `Policy\Architecture\Contract\ShadowExemption` enum is gone. Read `assignments.items[].shadowed.items[].exemption`: `narrower-declared-first`, `receives-what-it-leaves`, `non-pattern-precedence` or `null` for no exemption.
+- Implementations of `InstallObservationInterface::open()` and `matches()` now accept a final optional input-identity callback; `LoggerFactoryInterface::attachFileTarget()` accepts an optional predicate to check before each append.
+
+- Replace `graph:export src/` with `snapshot:export --path=src --format=dot` or `--format=json`. Live export now validates the full analysis configuration, including computed expressions and rule selectors. For offline use, run `snapshot:create src/` first and replace `--path=src` with its ID. Text is the default preview. To preserve repeated references, JSON now carries `scope`, `complete`, `failures`, `nodes[]` with status and `edges[]` with `shape` and `sites[]` instead of aggregated adjacency.
+- Move `graph:export` options `--exclude`, `--include-generated`, `--include-autoload-dev` and `--memory-limit` to `snapshot:create`, then export its ID. The creation memory limit applies only to the capture process.
+- Replace `debug:layer-assignment CLASS` with `snapshot:views:assignment CLASS`. Select by `fqn` and `view` in `assignments.items` and check `omitted`; use `snapshot:views:explain CLASS --view=NAME` for criteria. Both replacements use project history: provide a private writable cache supporting hard links outside the checkout (`--cache-dir`), even with `--no-cache`.
+
 - `FileProcessorInterface::process()` now resolves relative filenames against the configured project root in all execution modes. If you relied on the working directory in sequential processing, pass absolute paths.
 - Collection adapters now pass Git expectations and optional source observations per invocation. Remove the version map from `StrategySelectorInterface::select()` and calls to `AmphpParallelStrategy::setSourceVersions()`. Add `?callable $resolve = null` to `ExecutionStrategyInterface::execute()` and resolve each worker request from its original pathname and published `RelativePath`. Replace the version argument to `FileProcessorInterface::process()`, `FileProcessingResult::fromMeasurement()`, `FileProcessingTaskFactory::create()` and `FileProcessingTask` with a nullable `SourceRequest` (`new SourceRequest($version)`). Add `bool $shouldObserveSources = false` to `CollectionOrchestratorInterface::collect()` implementations.
 
@@ -16,7 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `check` now uses the last bound `--format` and then the resolved format (including YAML) for subsequent refusals and memory exhaustion. Consumers expecting text errors with a JSON configuration should read the JSON error envelope on stdout.
 
-- When `2>&1` combines a report and diagnostics in a pipe or file, `check` and `graph:export` can suppress warnings for structured documents and errors after publication. Keep stderr separate to retain them.
+- When `2>&1` combines a report and diagnostics in a pipe or file, `check` and `snapshot:export` can suppress warnings for structured documents and errors after publication. Keep stderr separate to retain them.
 - With a named report and `2>&1`, a refusal after diagnostics now stays textual. Keep stderr separate to receive the JSON error envelope on stdout.
 
 - Architecture checks and graph exports include PHPDoc type references as `docblock`. Review new sites before updating your baseline. Add `docblock` explicitly to allowed relations where appropriate; `type_reference` stays native-only.
@@ -35,7 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Replace `architecture.coverage-gap` with `architecture.coverage` in YAML, including imports. Keep the `architecture.coverage-gap` finding code. Omit empty layer lists. The proposed `allow_same_layer` option was dropped; use a finer view to restrict dependencies inside a layer.
 - All layer-policy occurrence keys now include the view, even `default`. Review a full run and re-adopt accepted findings beside the old baseline. Keep separate policies in one `architecture.views` map; two shorthand configurations still share `default`. Class-cycle entries are unchanged.
 - GitLab fingerprints and SARIF `primaryLocationLineHash` values change for layer findings, including `default`. Your CI may show previously tracked findings as new.
-- Read `debug:layer-assignment` assignment fields from `views[]` by `view` instead of the top level. Native finding records add nullable `view`; SARIF uses result properties, and GitHub, GitLab and Checkstyle prefix layer messages with the view.
+- Native finding records add nullable `view`; SARIF uses result properties, and GitHub, GitLab and Checkstyle prefix layer messages with the view.
 
 - Architecture-only JSON can omit measurements. Check `metricsNotCollectedReason` before using empty ranking and outcome lists, or pass `--top=10` for the previous full report.
 - Formatter implementations must declare `needsMetrics()`. Pipeline wrappers must forward the optional `MetricRequirement` argument. Pass a `HealthSummary` to `ReportHealth` in place of separate score and offender arrays.
@@ -44,17 +55,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Query dependencies, dependents, paths, edges, cycles and membership on current or fixed snapshots. Compare two IDs with `snapshot:diff` to review changes in dependencies, policy and exposed APIs.
+
+- Save an analysis with `snapshot:create [paths]`, inspect current or fixed results with `snapshot:show [id]`, and manage project history with `snapshot:list` and `snapshot:prune`.
+- Full configured `check` runs save snapshots automatically. Use `--no-snapshot` to opt out. `--clear-cache` preserves pinned snapshots.
+
 - Git reports mark verified changed lines with `[new]` in text and summary and `changed: true` in JSON.
 - Git reports add a status on stderr and `movementComparison` in JSON when comparing layer assignments. Set `rules.architecture.new-declaration.report_new: true` for one informational finding per new declaration across all views. Neither Git event accepts a baseline or inline suppression.
 
 
 - `architecture.group-cycle` warns by default in acyclic views. One new return reference can flag every existing allowed public reference in the component. Keep `architecture.internal-access` enabled for private targets. `architecture.layer-violation` recommendations now show observed return paths. Review the full tree with `--format=text --detail=all` before accepting new findings.
 - Filtered baseline maintenance preserves unused-directive ceilings when a disabled rule leaves a file's count incomplete.
-- Check multiple architecture views in one run. Declare `exposes` to report `architecture.internal-access`, `refines` to enforce containment with `architecture.view-refinement`, and `acyclic: false` to permit mutual exact allows. Inspect one assignment with `debug:layer-assignment --view=NAME`.
+- Check multiple architecture views in one run. Declare `exposes` to report `architecture.internal-access`, `refines` to enforce containment with `architecture.view-refinement`, and `acyclic: false` to permit mutual exact allows. Inspect one assignment with `snapshot:views:assignment CLASS --view=NAME`.
 
 - Architecture-only checks can skip numeric metric collection in summary, text and JSON. These checks use one process by default to save memory and respect explicit worker counts. Reports explain the omission and retain findings, coverage and debt minutes.
 
-- Text reports show the recorded dependency line for `architecture.layer-violation`. Layer and class-cycle recommendations explain who should own a dependency or interface, and summary hints point to the module boundary guide or `debug:layer-assignment`.
+- Text reports show the recorded dependency line for `architecture.layer-violation`. Layer and class-cycle recommendations explain who should own a dependency or interface, and summary hints point to the module boundary guide or `snapshot:views:assignment`.
 
 ### Fixed
 
@@ -62,8 +78,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Large JSON reports use less memory by expanding violations one at a time during encoding.
 
-- `check` and `graph:export` protect known inputs from redirected diagnostics, including when memory runs out during source discovery.
-- `directives`, `debug:layer-assignment` and `baseline:rename-channels` refuse JSON output redirected to a known input. Option errors also protect reports addressed by descriptor.
+- `check` and `snapshot:export` protect known inputs from redirected diagnostics, including when memory runs out during source discovery.
+- `directives`, live `snapshot:views:assignment` and `baseline:rename-channels` refuse JSON output redirected to a known input. Snapshot reads by ID, `snapshot:diff`, `snapshot:list` and `snapshot:prune` skip project discovery; redirect stdout away from project files. Option errors also protect reports addressed by descriptor.
 - CLI delivery and cleanup failures no longer append a second JSON response. A failed cleanup diagnostic preserves the exit status of an interrupted run.
 - Lower peak memory use during parallel analysis and when retrying after an invalid trait adaptation.
 

@@ -43,7 +43,6 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\KnownTypes;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerRegistry;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
-use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\LayerAssignmentProjection;
 use Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\LayerExplanation;
 use Qualimetrix\Analysis\Policy\Architecture\Observation\EdgeEvidenceWalk;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewBinding;
@@ -276,9 +275,8 @@ final class ClassContextFactoryTest extends TestCase
         ]))->views);
         $reversed = self::graphWith(array_reverse($edges))->getAllDependencies();
         $graph = (new DependencyGraphBuilder(new UnplacedExternalClassSpelling()))->build(array_values($reversed), $decl)->graph;
-        [$lazy, $lazyViews] = $binding->bind($graph, [$a, $b], $source);
-        $debug = (new LayerAssignmentProjection($lazyViews, $lazy))->inspect($a, false);
-        self::assertSame([], $debug->byView['default']->undecidedLayers);
+        [, $lazyViews] = $binding->bind($graph, [$a, $b], $source);
+        self::assertSame([], $lazyViews->get('default')->registry()->undecidedLayers($a));
         $policy = new ArchitecturePolicy(install: $source);
         $policy->replace((new ArchitectureConfigurationFactory())->fromResolved(ArchitectureDocument::file([
             'layers' => [['name' => 'stringable', 'extends' => ['\Stringable']]],
@@ -414,7 +412,7 @@ final class ClassContextFactoryTest extends TestCase
         $factory->bindGraph($graph, [$source]);
         self::assertSame([DependencyType::Docblock, DependencyType::Docblock, DependencyType::TypeHint], array_column($graph->getAllDependencies(), 'type'));
         self::assertSame([], $factory->build($source)->parentClasses);
-        self::assertSame('vendor\upper\base', $factory->knownTypes()->observedSpellingOf('Vendor\Upper\Base'));
+        self::assertSame('vendor\upper\base', (new NameSpellingIndex($graph, [$source]))->spellingOf('Vendor\Upper\Base'));
         self::assertTrue($factory->knownTypes()->met('Docs\Only'));
         self::assertSame('Docs\**', $factory->knownTypes()->suggestedPattern('docs\**'));
         self::assertCount(1, $graph->getClassLikeDeclarations());

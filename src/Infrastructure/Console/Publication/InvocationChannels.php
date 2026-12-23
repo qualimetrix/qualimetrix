@@ -12,11 +12,11 @@ use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
 final class InvocationChannels
 {
     private readonly int|false $owner;
-    private ?AnswerChannel $committed = null;
+    public private(set) ?AnswerChannel $committed = null;
     private ?AnswerChannel $verified = null;
     private ?AnswerChannel $checking = null;
     private ?Closure $lookup = null;
-    private readonly ProtectedFiles $protectedFiles;
+    public readonly ProtectedFiles $protectedFiles;
     private bool $prohibited = false;
     private bool $separate = false;
     private bool $blocked = false;
@@ -50,6 +50,7 @@ final class InvocationChannels
         // Shutdown may interrupt the source walk before either file was cleared.
         // An embedder's memory stream is independent of the host's redirected fd.
         if ($this->checking !== null) {
+            $this->protectFile($this->checking->stderr);
             if ($this->checking->answer?->isRegularFile() === true) {
                 $this->protectAnswer();
             }

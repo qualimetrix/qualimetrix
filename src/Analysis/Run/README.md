@@ -27,7 +27,6 @@ Run/
 │   │   └── SourceVersionInterface.php
 │   ├── Configuration/          # mandatory RunConfiguration, captured universe, current measurement and reasons
 │   ├── Coverage/               # terminal file coverage, failures and incomplete-run refusal
-│   ├── DependencyGraph/        # graph-analysis entry point and result
 │   ├── Discovery/              # ProjectFiles and opt-in ProjectTree metadata contracts
 │   ├── DirectiveAudit/         # directive-audit entry point and report
 │   ├── Movement/               # MovementRequest, MovementOutcome, SourceChange, SourceSide, BaseSourceInterface, ComparisonInstallInterface
@@ -55,9 +54,9 @@ Run/
 │   ├── CollectionDemandResolver.php
 │   ├── RunMeasurement.php
 │   └── CompletedMeasurements.php
-├── DependencyGraph/            # standalone graph analysis for graph export
 ├── Observation/
 │   ├── Admission/              # ObservationBudget, one allowance per independent pass
+│   ├── CurrentSelection.php    # fresh discovery, CurrentSources, CurrentSourceDigest and CurrentCoverage
 │   ├── SelectionScope.php      # discovery admission and handoff recheck
 │   ├── ObservedPreparation.php # invocation-local policy and declaration ownership
 │   └── Roster/                 # selection, coverage and declaration reconciliation
@@ -273,8 +272,8 @@ with confirmed roots and the published inputs at that point. Missing evidence
 disables replay while preserving the count. An empty map with confirmed roots
 is a valid observation. `DiscoveryResult` keeps discovery facts and the eligible
 path multiset used to check terminal coverage after filtering. Only a known
-nonempty Git delta retains selection evidence through collection. Graph export
-and other runs use `withoutReplay()` to release the candidate index. An empty
+nonempty Git delta retains selection evidence through collection. Other runs
+use `withoutReplay()` to release the candidate index. An empty
 delta skips the install mask; a nonempty one protects eligible files, generated
 exclusions and both changed PHP paths within the project.
 
@@ -407,9 +406,9 @@ duration negative.
   collects full metrics by default. Implementations and wrappers must accept
   and forward the optional argument. Passing `MetricRequirement::Optional` lets Run decide whether
   declaration evidence suffices. Directive audit always collects full metrics.
-- `DependencyGraphAnalyzerInterface` and `DirectiveAuditInterface` publish the
-  graph-export and directive-audit operations without enlarging the main
-  analysis pipeline surface.
+- `DirectiveAuditInterface` publishes the directive audit separately from the
+  main analysis contract. Observed analysis supplies evidence for snapshot
+  capture through the same pipeline.
 - `AnalysisCoverage`, its failure vocabulary and
   `IncompleteAnalysisException` form the shared terminal-state contract read by
   discovery, analysis and reporting.
@@ -482,8 +481,7 @@ absence closed, with selector/evidence in its Exclude reason; selector
 completeness remains independent.
 
 `UnmatchedExcludeAudit` materializes eligible verdicts at the pipeline seam under
-final producer selection. Graph/debug discovery never builds Finding configuration
-or invokes this audit. Same-source warnings describe what lies outside the hider's
+final producer selection. Same-source warnings describe what lies outside the hider's
 removal without claiming absolute staleness. Other-source skipped values retain
 `channel`, `option` and `pattern`; a linked Exclude scope reason names the query,
 chosen hider, only its foreign origins and a rerun without that exclusion.
@@ -493,29 +491,26 @@ produces no finding; its population input fails the second gate,
 `installed-writer`, declared a boundary and not a data gap. Occurrence kinds and
 producer identity remain unchanged.
 
-## Graph discovery
+## Graph evidence for snapshots
 
-`DependencyGraphAnalyzerInterface::analyze(RunConfiguration)` consumes the same
-`ProjectFilesInterface`, generated policy and captured aliases as analysis.
-Coverage retains generated and named exclusions and every skipped/read-refused
-entry; incomplete graphs are not authoritative. It collects dependencies without
-the Finding-backed audit. Debug layer assignment passes captured configuration
-and symbol to the sole resolver entry point, without a synthesized configuration,
-second universe or separate `resolveIncludingGenerated()` branch.
+Creation and refresh use the observed analysis pipeline with the configured
+universe, generated-file policy, exclusions and final Finding configuration.
+The accepted attempt supplies declarations, dependency occurrences, coverage
+and assignment evidence. Snapshot uses these facts for queries and export.
+A fixed read needs no Run discovery or collection. Current reuse checks
+[roster freshness](#current-source-evidence) before any new collection.
 
-The graph analyzer returns construction-time `MixedSpelling` evidence beside
-the graph and coverage. The graph-export adapter reports that evidence on
-stderr. The full analysis pipeline combines it with Measurement's logical-class
-and namespace evidence, deduplicates identities by their folded name, and emits
-one warning per identity. Logging stays at these two run boundaries; the graph
-builder and metric repository only return typed facts.
+The analysis pipeline combines construction-time `MixedSpelling` evidence
+with Measurement's logical-class and namespace evidence, deduplicates identities
+by their folded name and emits one warning per identity. The graph builder and
+metric repository only return typed facts.
 
 The declaration warning boundary and its withheld-scope semantics are recorded
 in [ADR 0103](../../../docs/adr/0103-layer-policy-declaration-evidence-and-selection.md).
 Full directive reproducibility executes the producer set before and after its
 sweep; narrow reference and counterfactual runs add no declaration execution.
 
-## The two entry points
+## Analysis and directive audit
 
 `analyze()` answers what the code is like. `auditDirectives()` answers what the
 run's own annotations did, and both begin with the same private step: discover,
@@ -531,8 +526,7 @@ cost and exists to measure that the narrowing is safe.
 `auditDirectives()` is published as `DirectiveAuditInterface` — a second
 contract on the same class rather than a second operation on
 `AnalysisPipelineInterface`: the consumers of that contract analyse and do not
-audit, the same split `DependencyGraphAnalyzerInterface` already makes for the
-graph. The composition root binds one instance under both. `DirectiveAuditReport`
+audit. The composition root binds one instance under both. `DirectiveAuditReport`
 carries the coverage and required `ProjectScopeMeasurement` the verdicts were
 measured under, because a verdict is a
 statement about one run — a threshold retuning a metric computed over the
@@ -577,6 +571,8 @@ participant ordering is deterministic, and two sequential runs reset state.
   not list, is reported as unjudged rather than dropped from the answer.
 - Run imports capability promises only through declared contracts and owns no
   mutable capability state. Immutable result values retain their subject owner.
+- Observed analysis preserves the ordinary verdict and transfers only accepted
+  attempt evidence. History, question selection and export remain outside Run.
 
 
 ## Final producer preparation
@@ -655,6 +651,72 @@ coverage folding. Slot ordinals are local to each attempt. A parse failure may
 have complete byte evidence. Any retry, missing proof or inspection failure
 prevents certification. Discovery stability and external inputs are separate
 checks. These private paths and bindings must stay out of reports. See ADR 0158.
+
+On observed runs, `ObservationRequest::$onOutcomes` optionally receives the
+same ordered `SourceOutcome` objects used by `RosterCapture`, synchronously
+after file-set inspection and before rules. `CollectionAttempts::finish()`
+supplies one reconciled list (including an empty list) or no evidence, in
+which case the consumer is skipped. Delivery does not authorize publication:
+later checks can still refuse capture. The consumer handles its own write
+failures so analysis can continue. Exceptions and cancellation propagate.
+`Contract/Observation/SourceRecord` encodes one outcome, including its private
+attempt identity, binding and optional proof, for lossless offline reading.
+
+`Contract/Observation/RosterRecords` streams the rest of `SourceRoster` and
+joins it to the ordered outcomes on read. Coverage failures keep the live
+`[published path, code]` order in the record and the decoded projection.
+Only the presentation boundary changes that order. Roots, selector origins,
+target bindings and the measured scope are private.
+
+Capture and restoration share the collection evidence and terminal rules
+in `Observation/Roster`. Keeping them together avoids a second consumer
+namespace for the same preparation internals. Restoration verifies the walk against collection terminals,
+coverage and the measured scope without filesystem access. Selector doors
+follow missing paths and outside-tree uncertainty. An unmeasured universe
+can also close the question without a walk failure. Namespace doors add
+generated exclusions and PHP evidence in that order. The removed namespace
+survey, selector order, writers and retained evidence must agree across both
+observations. A closed question preserves removed and unjudgeable selectors.
+
+The fixed reader reconstructs each writer chain and uses Configuration's
+`writtenOnlyBy()` for installed-writer transitions. Both capture and restore
+bound importer chains to 128 origins before recursive description.
+The projection alone cannot prove freshness. The live comparison
+uses `ProjectScopeMeasurement::withDiscoveredFiles()` to obtain Finding's
+actual judgement, including Configuration's installed-writer decision,
+and compares its projection and the original walk verdicts by value.
+
+### Current source evidence
+
+`Contract/Observation/RosterFreshness::Fast` and `::Verify` expose
+`compare($run, $files, $roster, $maxEntries, $maxBytes)`. Supply the current
+`RunConfiguration`, normal `ProjectFilesInterface` service, validated
+`RosterRecords::decode()` projection and current observation allowances.
+Use only for a current query. An exact historical read needs no live files.
+
+`Observation/CurrentSelection` checks the current universe on
+both sides of one bounded discovery. `CurrentSources` compares ordered
+roots, aliases, both deduplication passes, generated decisions and winner
+identities. `CurrentCoverage` checks named exclusions, outside-tree facts,
+skips, failures and analyzed files. A proved parse failure can remain
+current without parsing again. Missing proof, a trait retry or failed
+inspection prevents reuse. Stored paths are comparison values only.
+
+`CurrentSourceDigest` opens only live winners. The fast path trusts a
+readable file at the same target with unchanged device, inode, size and
+mtime. An in-place edit preserving size and mtime can escape detection.
+Different lengths already prove a change. Verify hashes each matching-length
+parser input; Fast does so on stat changes. `SourceStream` buffers only the
+generated header and streams the remaining bytes into SHA-256, checking
+length, EOF and descriptor stability as for collection.
+Identical bytes survive a touch. Both modes recheck the walk
+after comparison. Descriptor and route checks do not establish atomicity.
+
+The answer carries `status` (`fresh`, `stale`, `indeterminate`), a nullable
+reason and at most one live project-relative example of up to 256 bytes.
+Discovery, read, stability and admission uncertainty must not authorize
+reuse. Snapshot separately checks compatibility, scope identity, limits
+and installation inputs. This comparison never starts measurement.
 
 `Preparation\SelectionReconciliation` joins the walk and collection results.
 `Observation\SelectionScope` requests observed discovery only from a

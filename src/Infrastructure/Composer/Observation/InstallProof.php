@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Composer\Observation;
 
+use Closure;
 use Qualimetrix\Infrastructure\Composer\Contract\ComposerRootOmission;
 use Qualimetrix\Infrastructure\Composer\LocatedComposerRoots;
 
@@ -28,7 +29,16 @@ final class InstallProof
     /** @var array<string, list<int>> */
     private array $identities = [];
 
-    public function __construct(public readonly InstallBudget $budget) {}
+    /** @param (Closure(int, int): void)|null $protect */
+    public function __construct(public readonly InstallBudget $budget, public readonly ?Closure $protect = null) {}
+
+    /** Protect a live probe without including it in the serialized evidence. */
+    public function protectFile(string $path): void
+    {
+        if ($this->protect !== null) {
+            InstallFile::inspect($path, $this->protect);
+        }
+    }
 
     public function discovered(string $path, string|ComposerRootOmission $root): void
     {

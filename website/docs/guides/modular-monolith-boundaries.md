@@ -106,7 +106,7 @@ architecture:
 
 ```bash
 bin/qmx check src/ --only-rule=architecture.layer-violation --format=json
-bin/qmx debug:layer-assignment 'App\Billing\Domain\Price' --view=roles
+bin/qmx snapshot:views:assignment 'App\Billing\Domain\Price' --view=roles
 ```
 
 `App\Billing\Domain\Price` using `App\Orders\Api\Quote` gives two `architecture.layer-violation` findings: Billing → Orders in `contexts`, Domain → API in `roles`. The third view permits cross-instance access and checks containment. Accepting one finding leaves the other visible. Two separate shorthand files both use `default` and can share an acceptance accidentally.
@@ -124,33 +124,38 @@ architecture:
 ```
 
 ```bash
-bin/qmx debug:layer-assignment 'App\Orders\Refunds\Refund' --format=json
+bin/qmx snapshot:views:assignment 'App\Orders\Refunds\Refund' --format=json
 ```
 
-For an observed `Refund`, expect `views[0].assigned.layer` to be `returns`. A class in
+For an observed `Refund`, expect `assignments.items[0].assigned.layer` to be `returns`. A class in
 `App\Orders\Lines` stays in `orders`. If `Refund` references `Codes\Reason`,
 the C1 layer check reports returns → codes. Put narrower patterns first; inspect
 other matches before moving a class. In wildcard patterns include the trailing
 `\**` to match classes below the namespace.
 
-### Not expressible yet
+Omit the class to list assignments across the [snapshot](../usage/snapshots.md).
+To see why `returns` won, inspect the criteria for the shorthand view:
 
-Stage 07 adds assignment queries across a saved snapshot. Today the debug command
-analyses the configured paths for one class at a time.
+```bash
+bin/qmx snapshot:views:assignment --view=default
+bin/qmx snapshot:views:explain 'App\Orders\Refunds\Refund' --view=default
+```
 
 ## C4. Who uses a shared reader?
 
-With C1's config, export the graph before extracting a shared service:
+Restore C1's config. Suppose `ListProductsController` and `ListFiltersController`
+both use `FilterExpressionReader`, which uses `FilterToken`, all in `App\Orders`.
+Before extracting a shared service, check incoming references:
 
 ```bash
-bin/qmx graph:export src/ --format=json -o graph.json
+bin/qmx snapshot:graph:dependents 'App\Orders\FilterExpressionReader'
+bin/qmx snapshot:graph:dependents 'App\Orders\FilterToken'
 ```
 
-If `ListProductsController` and `ListFiltersController` both use
-`FilterExpressionReader`, which uses `FilterToken`, follow the incoming edges
-from the token through the reader to both controllers. With all four in Orders,
-the layer check reports no violation. An export lists dependencies; it emits
-no finding about unused code.
+At depth one the first answer lists both controllers with their reference sites.
+The second lists only the reader. Add `--depth=2` to see the controllers from
+the token. The C1 layer check allows these links within Orders. An empty list
+of dependents alone cannot prove that a class is unused.
 
 ### Not expressible yet
 
@@ -231,7 +236,7 @@ rules:
 ```
 
 Keep C1's config. Move `TariffPolicy` into `App\Orders`, update its namespace
-and run `bin/qmx debug:layer-assignment 'App\Orders\TariffPolicy'`. The class
+and run `bin/qmx snapshot:views:assignment 'App\Orders\TariffPolicy'`. The class
 now belongs to `orders`. Its dependency on `SurchargeRule` stays within that
 layer, so the C1 violation disappears. A new class placed there gets the same
 result. Ask who changes tariff policy and review that decision with the owners

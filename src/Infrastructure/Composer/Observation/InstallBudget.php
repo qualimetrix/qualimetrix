@@ -116,8 +116,12 @@ final class InstallBudget
         if (!$this->valid || $size < 0) {
             throw new DeclarationObservationUnavailable();
         }
-        if ($size > $this->limits->maxFileBytes || $size > $this->input || !$this->hasHeadroom($size)) {
+        if ($size > $this->limits->maxFileBytes || $size > $this->input) {
             $this->exhaust();
+            throw new DeclarationObservationUnavailable();
+        }
+        if (!$this->hasHeadroom($size)) {
+            $this->invalidate();
             throw new DeclarationObservationUnavailable();
         }
         $this->input -= $size;

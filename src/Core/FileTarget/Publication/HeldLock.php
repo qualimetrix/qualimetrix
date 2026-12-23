@@ -18,6 +18,9 @@ use Qualimetrix\Core\FileTarget\TemporarySibling;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Throwable;
 
+/**
+ * @qmx-threshold coupling.instability 0.818182 -- Snapshot coordination reuses the checked file lock and its small set of consumers.
+ */
 final class HeldLock
 {
     /** @var resource|null */

@@ -21,7 +21,7 @@ final class DocumentPublication
     private bool $cancelled = false;
 
     /**
-     * @param array<string, true> $unwritten
+     * @param array<string, string> $unwritten Original target spellings by option.
      */
     public function __construct(
         private array $unwritten,
@@ -34,6 +34,12 @@ final class DocumentPublication
             throw new LogicException('Cannot determine the target owner.');
         }
         $this->owner = $pid;
+        if (isset($unwritten['--output'])) {
+            $report = $targets->document('--output');
+            if ($report instanceof HeldTarget) {
+                $inputs->holdReport($report->identity());
+            }
+        }
     }
 
     public function cancel(): void
@@ -41,13 +47,16 @@ final class DocumentPublication
         $this->cancelled = true;
     }
 
-    private function reserve(string $subject): void
+    private function reserve(string $subject): string
     {
         $this->checkActive();
         if ($this->writing || !isset($this->unwritten[$subject])) {
             throw new LogicException('Target is not available for publication: ' . $subject);
         }
+        $spelling = $this->unwritten[$subject];
         unset($this->unwritten[$subject]);
+
+        return $spelling;
     }
 
     private function checkActive(): void
@@ -78,8 +87,7 @@ final class DocumentPublication
     /** @param iterable<string> $chunks */
     public function writeStandardOutput(OutputInterface $output, iterable $chunks): void
     {
-        $this->reserve('stdout');
-        $this->writeStream('stdout', $chunks, $output);
+        $this->writeStream('stdout', $this->reserve('stdout'), $chunks, $output);
     }
 
     /** @param iterable<string> $chunks */
@@ -88,9 +96,9 @@ final class DocumentPublication
         if ($subject === 'stdout' || $subject === '--log-file') {
             throw new LogicException('Expected a named document target.');
         }
-        $this->reserve($subject);
+        $spelling = $this->reserve($subject);
         if ($target instanceof HeldTarget) {
-            $this->writeStream($subject, $chunks, $target);
+            $this->writeStream($subject, $spelling, $chunks, $target);
 
             return;
         }
@@ -105,7 +113,10 @@ final class DocumentPublication
                 $this->checkedChunks($chunks),
                 null,
                 $prepared->target()->kind === TargetKind::Absent ? NewName::Exclusive : NewName::LastWriterWins,
-                $this->checkActive(...),
+                function () use ($subject, $spelling, $prepared): void {
+                    $this->checkActive();
+                    $this->inputs->assertWritable($subject, $spelling, $prepared->target()->identity);
+                },
             );
         } finally {
             $this->writing = false;
@@ -116,7 +127,7 @@ final class DocumentPublication
     }
 
     /** @param iterable<string> $chunks */
-    private function writeStream(string $subject, iterable $chunks, HeldTarget|OutputInterface $target): void
+    private function writeStream(string $subject, string $spelling, iterable $chunks, HeldTarget|OutputInterface $target): void
     {
         $this->writing = true;
         try {
@@ -126,6 +137,7 @@ final class DocumentPublication
 
                     continue;
                 }
+                $this->inputs->assertWritable($subject, $spelling, $target->identity());
                 if ($subject === '--output') {
                     $this->inputs->channels->commit();
                 }

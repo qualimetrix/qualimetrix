@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Reporting\GraphProjection\Contract;
 
 /**
- * The document shape `graph:export --format` renders.
+ * Reporting graph projections: DOT and aggregate JSON.
  *
  * The single owner of this two-word vocabulary: {@see GraphProjectionRequest::$format}
  * and {@see \Qualimetrix\Reporting\GraphProjection\DependencyGraphProjector::project()}'s

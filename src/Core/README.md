@@ -1068,12 +1068,16 @@ discard with the native detail when available. Discard closes the handle even
 on failure; another discard cannot retry removal. The destructor makes a
 best-effort attempt without throwing if explicit release was skipped.
 
-`StagedReplacement::create()` takes a physical directory. `seal()` writes
-the document, sets mode 0600 and verifies an independent read-only handle
+`StagedReplacement::create()` takes a physical directory. Optional `append()`
+calls write and flush successive batches under one reservation. `seal()` writes
+the remaining chunks (or the entire document), checks the cumulative length,
+sets mode 0600 and verifies an independent read-only handle
 before closing the writer. `publishNew()` accepts only a literal absent child
 of that same directory. Its required cancellation check runs after validation,
 immediately before the link; it must only inspect latched state or throw.
 A signal racing the link may still leave a committed document.
+Failed or recursive writes invalidate the stage even when the producer catches
+the recursive call's exception. Only the creating process may write or publish.
 
 Both lifecycles expose `publicationState()`: `pending` before the syscall
 or after definite failure, `attempting` for an unknown outcome and `committed`

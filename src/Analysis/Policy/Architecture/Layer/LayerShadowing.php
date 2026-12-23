@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer;
 
-use Qualimetrix\Analysis\Policy\Architecture\Contract\ShadowExemption;
-
 /**
  * Judges established matches in declaration order using the criteria that fired.
  * An unanswered exclude is not an established match and cannot draw a shadow.

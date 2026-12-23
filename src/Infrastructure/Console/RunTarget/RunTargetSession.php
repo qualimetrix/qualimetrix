@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\RunTarget;
 
+use Closure;
 use InvalidArgumentException;
 use LogicException;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
 use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
 use Qualimetrix\Infrastructure\Console\CacheLifecycle\CacheRunLifecycle;
-use Qualimetrix\Infrastructure\Console\Publication\AnswerChannel;
 use Qualimetrix\Infrastructure\Console\Refusal\ConsoleExitCode;
 use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
-use Qualimetrix\Infrastructure\Console\Refusal\MachineReadableFormats;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -37,9 +36,19 @@ final readonly class RunTargetSession
         $this->refusalPresenter->channels()->allowTextDiagnostics();
     }
 
+    public function secondaryFailure(OutputInterface $output, Throwable $failure): void
+    {
+        $this->refusalPresenter->secondaryFailure($output, $failure, $this->refusalPresenter->channels()->format);
+    }
+
     public function targets(): RunTargets
     {
         return $this->runTargets;
+    }
+
+    public function clearForCheck(InputInterface $input, ?string $directory): bool
+    {
+        return $this->cacheLifecycle?->clearForCheck($input, $directory, $this->runTargets->assertCacheClearSafe(...)) ?? false;
     }
 
     /** @param callable(): int $action */
@@ -59,7 +68,7 @@ final readonly class RunTargetSession
         }
 
         try {
-            $cleanup = $this->cleanup();
+            $cleanup = $this->cleanup($primary === null ? null : fn(Throwable $failure) => $this->secondaryFailure($output, $failure));
             $signal = $this->runTargets->interruptedSignal();
             if ($signal !== null) {
                 if ($cleanup !== null) {
@@ -74,13 +83,13 @@ final readonly class RunTargetSession
         }
     }
 
-    private function cleanup(): ?Throwable
+    private function cleanup(?Closure $secondary): ?Throwable
     {
         $this->runTargets->beginCleanup();
         $failure = null;
         foreach ([
             fn() => $this->cacheLifecycle?->finishRun(),
-            $this->runTargets->settle(...),
+            fn() => $this->runTargets->settle($secondary),
             $this->runTargets->abandon(...),
         ] as $release) {
             try {
@@ -151,9 +160,7 @@ final readonly class RunTargetSession
         }
 
         if ($this->cleanupDominates($primary, $cleanup)) {
-            if (MachineReadableFormats::carriesJson($format)) {
-                $this->refusalPresenter->channels()->reserveEnvelope(AnswerChannel::observe($output));
-            }
+            $this->refusalPresenter->reservePrimary($output, $format);
             $this->presentFailure($output, null, $primary);
 
             return $this->refusalPresenter->unhandled($output, $format, $cleanup);

@@ -95,7 +95,7 @@ final readonly class InstallInputs
             return $this->bounded($path);
         }
 
-        $before = InstallFile::inspect($path);
+        $before = InstallFile::inspect($path, $this->proof->protect);
         $bytes = @file_get_contents($path);
         if ($bytes === false || $before === false || !$this->regular($before, \strlen($bytes))
             || !InstallFile::unchanged($path, $before)
@@ -113,7 +113,7 @@ final readonly class InstallInputs
     {
         $this->reserve(\strlen($path));
         clearstatcache(true, $path);
-        $before = InstallFile::inspect($path);
+        $before = InstallFile::inspect($path, $this->proof->protect);
         if ($before === false || $before['size'] < 0 || !$this->regular($before, $before['size'])) {
             throw new DeclarationObservationUnavailable();
         }
@@ -153,7 +153,7 @@ final readonly class InstallInputs
         }
         foreach ($this->proof->identities() as $path => $identity) {
             clearstatcache(true, $path);
-            $current = InstallFile::inspect($path);
+            $current = InstallFile::inspect($path, $this->proof->protect);
             if ($current === false || InstallFile::identity($current) !== $identity) {
                 $this->proof->complete = false;
             }

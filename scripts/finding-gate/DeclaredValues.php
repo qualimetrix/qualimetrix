@@ -38,7 +38,7 @@ final class DeclaredValues
 
     public const string ORDER = 'order';
 
-    public const array COMMANDS = ['check', 'directives', 'graph:export', 'rules', 'baseline:generate', 'baseline:explain', 'baseline:update', 'baseline:cleanup', 'baseline:rename-channels', 'debug:layer-assignment'];
+    public const array COMMANDS = ['check', 'directives', 'snapshot:export', 'rules', 'baseline:generate', 'baseline:explain', 'baseline:update', 'baseline:cleanup', 'baseline:rename-channels', 'snapshot:views:assignment'];
 
     public const string EVERY_LEVEL = '*';
 

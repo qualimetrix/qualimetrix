@@ -6,7 +6,11 @@ namespace Qualimetrix\Core\SourceText;
 
 use LogicException;
 
-/** Byte-preserving UTF-8 publication and identity components. */
+/**
+ * Byte-preserving UTF-8 publication and identity components.
+ *
+ * @qmx-threshold coupling.cbo 21 -- Snapshot answers and exports share the byte framing used by publication.
+ */
 final class SourceBytes
 {
     public static function isUtf8(string $value): bool

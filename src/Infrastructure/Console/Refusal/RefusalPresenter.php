@@ -46,9 +46,14 @@ final readonly class RefusalPresenter
     {
         $channels = $this->channels();
         $channels->freeze();
-        $channels->check(AnswerChannel::observe($output));
+        $observed = AnswerChannel::observe($output);
+        $channels->check($observed);
         $channels->beginTerminalFailure();
-        return $channels->diagnosticsAllowed();
+        // Native fatal output bypasses the embedder and can share a pipe with the answer.
+        $native = new AnswerChannel(null, $observed->stdout, $observed->stderr);
+        return $channels->diagnosticsAllowed()
+            && !$channels->protectedFiles->carriesDiagnostics($native)
+            && ($channels->committed === null || !$native->touchesAnswerOf($channels->committed));
     }
 
     public function channels(): InvocationChannels
@@ -66,9 +71,17 @@ final readonly class RefusalPresenter
         $this->errorStream->endInvocation();
     }
 
-    public function secondaryFailure(OutputInterface $output, Throwable $failure): void
+    public function reservePrimary(OutputInterface $output, ?string $format): void
+    {
+        if (MachineReadableFormats::carriesJson($format) && $this->channels()->envelopeAvailable()) {
+            $this->channels()->reserveEnvelope(AnswerChannel::observe($output));
+        }
+    }
+
+    public function secondaryFailure(OutputInterface $output, Throwable $failure, ?string $primaryFormat = null): void
     {
         try {
+            $this->reservePrimary($output, $primaryFormat);
             $this->channels()->requireSeparateWriter();
             $this->unhandled($output, null, $failure);
         } catch (Throwable) {

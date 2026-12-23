@@ -1,3 +1,1 @@
 change	case	report	view	selector	reason
-introduced	documented-types	json	format:json	{"channel":"architecture.cycle-edge","file":"src/Orders/Order.php","line":11}	Report both references on the documented array shape.
-introduced	documented-types	json	format:json	{"channel":"architecture.layer-violation","file":"src/Orders/Order.php","line":11}	Report both references on the documented array shape.

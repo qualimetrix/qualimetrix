@@ -1,0 +1,20 @@
+--- candidate
++++ reference (mapped)
+@@ -1,4 +1,4 @@
+-visible 602
+-[
+-    {
+-        "description": "View \"default\": Layer \"service-broad\" (pattern \"Corpus\\ScopedLayers\\Service*\") shadows layer \"service-shadow\" (pattern \"Corpus\\ScopedLayers\\Service\") for 1 class(es) including Corpus\\ScopedLayers\\Service. Run \"qmx snapshot:views:assignment <class>\" to inspect specific cases.",
++visible 599
++[
++    {
++        "description": "View \"default\": Layer \"service-broad\" (pattern \"Corpus\\ScopedLayers\\Service*\") shadows layer \"service-shadow\" (pattern \"Corpus\\ScopedLayers\\Service\") for 1 class(es) including Corpus\\ScopedLayers\\Service. Run \"qmx debug:layer-assignment <class>\" to inspect specific cases.",
+@@ -16,4 +16,4 @@
+-invocation-format:gitlab 602
+-[
+-    {
+-        "description": "View \"default\": Layer \"service-broad\" (pattern \"Corpus\\ScopedLayers\\Service*\") shadows layer \"service-shadow\" (pattern \"Corpus\\ScopedLayers\\Service\") for 1 class(es) including Corpus\\ScopedLayers\\Service. Run \"qmx snapshot:views:assignment <class>\" to inspect specific cases.",
++invocation-format:gitlab 599
++[
++    {
++        "description": "View \"default\": Layer \"service-broad\" (pattern \"Corpus\\ScopedLayers\\Service*\") shadows layer \"service-shadow\" (pattern \"Corpus\\ScopedLayers\\Service\") for 1 class(es) including Corpus\\ScopedLayers\\Service. Run \"qmx debug:layer-assignment <class>\" to inspect specific cases.",

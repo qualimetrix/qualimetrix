@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer;
 
-use Qualimetrix\Analysis\Policy\Architecture\Contract\ShadowExemption;
-
 /** A shadow is reported exactly when no first-match exemption applies. */
 final readonly class LayerShadowVerdict
 {

@@ -10,26 +10,23 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Qualimetrix\Analysis\Run\Contract\DependencyGraph\DependencyGraphAnalyzerInterface;
+use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestSnapshotControlInterface;
 use Qualimetrix\Analysis\Run\Contract\DirectiveAudit\DirectiveAuditInterface;
+use Qualimetrix\Analysis\Run\Contract\Observation\ObservedAnalysisInterface;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface;
 use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
 use Qualimetrix\Core\FileTarget\FileTargetFailure;
 use Qualimetrix\Core\FileTarget\FileTargetFailureKind;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
 use Qualimetrix\Infrastructure\Console\Directives\DirectivesCommand;
-use Qualimetrix\Infrastructure\Console\GraphExport\GraphExportCommand;
 use Qualimetrix\Infrastructure\Console\Profile\ProfilePresenter;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisPreflight;
-use Qualimetrix\Infrastructure\Console\RunTarget\RunTargetSession;
+use Qualimetrix\Infrastructure\Console\Snapshot\Export\SnapshotExportCommand;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Qualimetrix\Infrastructure\Profiler\Contract\ProfileReportInterface;
-use Qualimetrix\Reporting\GraphProjection\DependencyGraphProjector;
 use Qualimetrix\Subprocess\ChildProcess;
-use ReflectionClass;
-use ReflectionParameter;
 use ReflectionProperty;
 use RuntimeException;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -37,7 +34,7 @@ use Symfony\Component\Console\Tester\CommandTester;
 require_once \dirname(__DIR__, 4) . '/scripts/subprocess/ChildProcess.php';
 
 #[CoversClass(CheckCommand::class)]
-#[CoversClass(GraphExportCommand::class)]
+#[CoversClass(SnapshotExportCommand::class)]
 #[CoversClass(DirectivesCommand::class)]
 final class FileTargetExitRoutingTest extends TestCase
 {
@@ -50,7 +47,8 @@ final class FileTargetExitRoutingTest extends TestCase
         $cwd = getcwd();
         self::assertNotFalse($cwd);
         $this->originalCwd = $cwd;
-        $this->directory = sys_get_temp_dir() . '/qmx-target-exit-' . bin2hex(random_bytes(6));
+        // The shared history root requires a physical parent, including on macOS (/var -> /private/var).
+        $this->directory = realpath(sys_get_temp_dir()) . '/qmx-target-exit-' . bin2hex(random_bytes(6));
         $this->cacheDirectory = $this->directory . '-cache';
         mkdir($this->directory, 0o755, true);
         mkdir($this->cacheDirectory, 0o755, true);
@@ -70,7 +68,7 @@ final class FileTargetExitRoutingTest extends TestCase
     {
         yield 'report' => [['check', 'Source.php', '--format=json', '--output=report.json'], 'report.json', 'summary'];
         yield 'profile' => [['check', 'Source.php', '--format=json', '--profile=profile.json'], 'profile.json', 'spans'];
-        yield 'graph' => [['graph:export', 'Source.php', '--format=json', '--output=graph.json'], 'graph.json', 'nodes'];
+        yield 'graph' => [['snapshot:export', '--path=Source.php', '--format=json', '--output=graph.json'], 'graph.json', 'nodes'];
         yield 'baseline' => [['baseline:generate', 'baseline.json', 'Source.php'], 'baseline.json', 'entries'];
     }
 
@@ -93,16 +91,16 @@ final class FileTargetExitRoutingTest extends TestCase
         self::assertSame([], glob($this->directory . '/.qmx-*'));
     }
 
-    /** @return iterable<string, array{class-string<CheckCommand|GraphExportCommand>, string}> */
+    /** @return iterable<string, array{class-string<CheckCommand|SnapshotExportCommand>, string}> */
     public static function provideExposedTargets(): iterable
     {
         yield 'check output' => [CheckCommand::class, '--output'];
         yield 'check profile' => [CheckCommand::class, '--profile'];
         yield 'check log' => [CheckCommand::class, '--log-file'];
-        yield 'graph output' => [GraphExportCommand::class, '--output'];
+        yield 'graph output' => [SnapshotExportCommand::class, '--output'];
     }
 
-    /** @param class-string<CheckCommand|GraphExportCommand> $commandClass */
+    /** @param class-string<CheckCommand|SnapshotExportCommand> $commandClass */
     #[Test]
     #[DataProvider('provideExposedTargets')]
     public function itReportsEachExposedTargetBeforeAnalysis(string $commandClass, string $option): void
@@ -118,36 +116,31 @@ final class FileTargetExitRoutingTest extends TestCase
         };
         $contract = $commandClass === CheckCommand::class
             ? AnalysisPipelineInterface::class
-            : DependencyGraphAnalyzerInterface::class;
+            : ObservedAnalysisInterface::class;
         $analyzer = self::createStub($contract);
-        $analyzer->method('analyze')->willReturnCallback(static function () use ($observer): never {
+        $analyzer->method($contract === ObservedAnalysisInterface::class ? 'analyzeObserved' : 'analyze')->willReturnCallback(static function () use ($observer): never {
             if ($observer->tester === null) {
                 throw new LogicException('Tester must be ready before analysis.');
             }
             $observer->warnings = $observer->tester->getErrorOutput();
             throw new RuntimeException('Stop after observing pre-analysis diagnostics.');
         });
-        $original = (new ContainerFactory())->create()->get($commandClass);
-        self::assertInstanceOf($commandClass, $original);
-        $reflection = new ReflectionClass($original);
-        $constructor = $reflection->getConstructor();
-        self::assertNotNull($constructor);
-        $arguments = array_map(
-            static fn(ReflectionParameter $parameter): mixed => $parameter->getName() === 'analyzer'
-                ? $analyzer
-                : $reflection->getProperty($parameter->getName())->getValue($original),
-            $constructor->getParameters(),
-        );
-        $command = $reflection->newInstanceArgs($arguments);
+        if ($analyzer instanceof ObservedAnalysisInterface) {
+            $command = $this->snapshotExport($analyzer);
+        } else {
+            $original = (new ContainerFactory())->create()->get(CheckCommand::class);
+            self::assertInstanceOf(CheckCommand::class, $original);
+            $command = \Qualimetrix\Tests\Infrastructure\Console\Support\CheckCommandFixture::replace($original, ['analyzer' => $analyzer]);
+        }
         $tester = new CommandTester($command);
         $observer->tester = $tester;
         $tester->execute([
-            'paths' => [$this->directory . '/Source.php'],
+            ($command instanceof SnapshotExportCommand ? '--path' : 'paths') => [$this->directory . '/Source.php'],
             '--workers' => '0', '--no-cache' => true, '--format' => 'json',
             $option => $target,
         ], ['capture_stderr_separately' => true]);
 
-        self::assertSame(5, $tester->getStatusCode());
+        self::assertSame(5, $tester->getStatusCode(), $tester->getDisplay() . $tester->getErrorOutput());
         $observed = $observer->warnings;
         self::assertIsString($observed);
         self::assertStringContainsString('Warning:', $observed);
@@ -288,11 +281,11 @@ final class FileTargetExitRoutingTest extends TestCase
     #[Test]
     public function itClassifiesAnUnsupportedGraphTargetWithoutWritingAReport(): void
     {
-        $command = (new ContainerFactory())->create()->get(GraphExportCommand::class);
-        self::assertInstanceOf(GraphExportCommand::class, $command);
+        $command = (new ContainerFactory())->create()->get(SnapshotExportCommand::class);
+        self::assertInstanceOf(SnapshotExportCommand::class, $command);
         $tester = new CommandTester($command);
         $tester->execute([
-            'paths' => [$this->directory . '/Source.php'],
+            '--path' => [$this->directory . '/Source.php'],
             '--format' => 'json',
             '--output' => 'other-scheme://report.json',
         ], ['capture_stderr_separately' => true]);
@@ -322,6 +315,38 @@ final class FileTargetExitRoutingTest extends TestCase
         ]);
 
         $this->assertRefusalRoutes($command, ['--workers' => '0', '--no-cache' => true]);
+    }
+
+    #[Test]
+    public function itPreservesTheAnalysisFailureWhenTheProfileIsALateInput(): void
+    {
+        $target = $this->directory . '/installed.json';
+        file_put_contents($target, '[]');
+        $stat = stat($target);
+        self::assertIsArray($stat);
+        $original = (new ContainerFactory())->create()->get(CheckCommand::class);
+        self::assertInstanceOf(CheckCommand::class, $original);
+        $stream = (new ReflectionProperty(CheckCommand::class, 'errorStream'))->getValue($original);
+        self::assertInstanceOf(ErrorStream::class, $stream);
+        $analyzer = self::createStub(AnalysisPipelineInterface::class);
+        $analyzer->method('analyze')->willReturnCallback(static function () use ($stream, $stat): never {
+            $stream->channels()->protectedFiles->observeInput($stat['dev'], $stat['ino']);
+            throw new RuntimeException('Primary analysis failure');
+        });
+        $command = \Qualimetrix\Tests\Infrastructure\Console\Support\CheckCommandFixture::replace($original, ['analyzer' => $analyzer]);
+        $tester = new CommandTester($command);
+        $tester->execute([
+            'paths' => ['Source.php'],
+            '--format' => 'json',
+            '--profile' => $target,
+            '--workers' => '0',
+            '--no-cache' => true,
+        ], ['capture_stderr_separately' => true]);
+        self::assertSame('[]', file_get_contents($target));
+        self::assertSame(5, $tester->getStatusCode(), $tester->getDisplay() . $tester->getErrorOutput());
+        self::assertStringContainsString('Primary analysis failure', $tester->getDisplay());
+        self::assertStringContainsString('Composer installation input', $tester->getErrorOutput());
+        self::assertStringContainsString('"' . $target . '"', $tester->getErrorOutput());
     }
 
     #[Test]
@@ -469,25 +494,25 @@ final class FileTargetExitRoutingTest extends TestCase
     #[Test]
     public function itClassifiesRawFileFailureAtGraphExit(): void
     {
-        $analyzer = self::createStub(DependencyGraphAnalyzerInterface::class);
-        $analyzer->method('analyze')->willThrowException(self::fileFailure());
-        $original = (new ContainerFactory())->create()->get(GraphExportCommand::class);
-        self::assertInstanceOf(GraphExportCommand::class, $original);
-        $preflight = (new ReflectionProperty(GraphExportCommand::class, 'preflight'))->getValue($original);
-        self::assertInstanceOf(AnalysisPreflight::class, $preflight);
-        $errorStream = new ErrorStream();
-        $command = new GraphExportCommand(
-            $analyzer,
-            new DependencyGraphProjector(),
-            $preflight,
-            $errorStream,
-            new RunTargetSession(
-                new \Qualimetrix\Infrastructure\Console\RunTarget\RunTargets(new \Qualimetrix\Infrastructure\Logging\LoggerFactory(), \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register()),
-                new RefusalPresenter($errorStream),
-            ),
-        );
+        $analyzer = $this->createMock(ObservedAnalysisInterface::class);
+        $analyzer->expects(self::exactly(2))->method('analyzeObserved')->willThrowException(self::fileFailure());
+        $this->assertRefusalRoutes($analyzer, humanFormat: 'dot');
+    }
 
-        $this->assertRefusalRoutes($command, humanFormat: 'dot');
+    private function snapshotExport(ObservedAnalysisInterface $analysis): SnapshotExportCommand
+    {
+        $container = (new ContainerFactory())->configure();
+        $container->removeAlias(ObservedAnalysisInterface::class);
+        $container->register(ObservedAnalysisInterface::class)->setSynthetic(true)->setPublic(true);
+        $container->compile();
+        $container->set(ObservedAnalysisInterface::class, $analysis);
+        $manifest = $container->get(ManifestSnapshotControlInterface::class);
+        self::assertInstanceOf(ManifestSnapshotControlInterface::class, $manifest);
+        $manifest->beginInvocation();
+        $command = $container->get(SnapshotExportCommand::class);
+        self::assertInstanceOf(SnapshotExportCommand::class, $command);
+
+        return $command;
     }
 
     #[Test]
@@ -498,9 +523,9 @@ final class FileTargetExitRoutingTest extends TestCase
             require $argv[1];
 
             $container = (new \Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory())->create();
-            $original = $container->get(\Qualimetrix\Infrastructure\Console\GraphExport\GraphExportCommand::class);
-            $part = static fn(string $name): mixed => (new \ReflectionProperty(\Qualimetrix\Infrastructure\Console\GraphExport\GraphExportCommand::class, $name))->getValue($original);
-            $errorStream = $part('errorStream');
+            $original = $container->get(\Qualimetrix\Infrastructure\Console\Snapshot\Export\SnapshotExportCommand::class);
+            $part = static fn(string $name): mixed => (new \ReflectionProperty(\Qualimetrix\Infrastructure\Console\Snapshot\Export\SnapshotExportCommand::class, $name))->getValue($original);
+            $errorStream = $part('diagnostics');
             $presenter = new \Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter($errorStream);
             $factory = new class implements \Qualimetrix\Infrastructure\Logging\Contract\LoggerFactoryInterface {
                 public function create(\Symfony\Component\Console\Output\OutputInterface $diagnostics, ?string $logFile, ?string $level): \Psr\Log\LoggerInterface
@@ -508,7 +533,7 @@ final class FileTargetExitRoutingTest extends TestCase
                     return new \Psr\Log\NullLogger();
                 }
 
-                public function attachFileTarget(\Qualimetrix\Core\FileTarget\Publication\HeldTarget $target): void {}
+                public function attachFileTarget(\Qualimetrix\Core\FileTarget\Publication\HeldTarget $target, ?\Closure $canAppend = null): void {}
 
                 public function settle(): void {}
 
@@ -521,22 +546,22 @@ final class FileTargetExitRoutingTest extends TestCase
                 new \Qualimetrix\Infrastructure\Console\RunTarget\RunTargets($factory, \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register()),
                 $presenter,
             );
-            $command = new \Qualimetrix\Infrastructure\Console\GraphExport\GraphExportCommand(
-                $part('analyzer'),
-                $part('projection'),
-                $part('preflight'),
-                $errorStream,
+            $command = new \Qualimetrix\Infrastructure\Console\Snapshot\Export\SnapshotExportCommand(
+                $part('session'),
                 $session,
+                $part('projection'),
+                $presenter,
+                $errorStream,
             );
             $app = new \Qualimetrix\Infrastructure\Console\Application\Application(
                 $errorStream,
                 $presenter,
-                static fn() => new \Qualimetrix\Infrastructure\Composer\ComposerManifestReader(),
+                static fn() => $container->get(\Qualimetrix\Analysis\ProjectManifest\Contract\ManifestSnapshotControlInterface::class),
             );
             $app->addCommand($command);
             exit($app->run(
                 new \Symfony\Component\Console\Input\ArgvInput([
-                    'qmx', 'graph:export', 'Source.php', '--format=json', '--output=php://stdout', '--workers=0', '--no-cache',
+                    'qmx', 'snapshot:export', '--path=Source.php', '--format=json', '--output=php://stdout', '--workers=0', '--no-cache',
                 ]),
                 new \Symfony\Component\Console\Output\ConsoleOutput(),
             ));
@@ -576,12 +601,13 @@ final class FileTargetExitRoutingTest extends TestCase
     }
 
     /** @param array<string, mixed> $options */
-    private function assertRefusalRoutes(\Symfony\Component\Console\Command\Command $command, array $options = [], string $humanFormat = 'text'): void
+    private function assertRefusalRoutes(\Symfony\Component\Console\Command\Command|ObservedAnalysisInterface $subject, array $options = [], string $humanFormat = 'text'): void
     {
         foreach (['json', $humanFormat] as $format) {
+            $command = $subject instanceof ObservedAnalysisInterface ? $this->snapshotExport($subject) : $subject;
             $tester = new CommandTester($command);
             $tester->execute([
-                'paths' => [$this->directory . '/Source.php'],
+                ($command instanceof SnapshotExportCommand ? '--path' : 'paths') => [$this->directory . '/Source.php'],
                 '--format' => $format,
                 ...$options,
             ], ['capture_stderr_separately' => true]);

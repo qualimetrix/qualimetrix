@@ -253,9 +253,9 @@ final class CaseDefinitionTest extends TestCase
     {
         Fs::write($this->case . '/channels.tsv', "from\tto\n");
         Fs::write($this->case . '/baseline-src/src/A.php', "<?php\n");
-        $case = $this->load(extra: ['layerAssignmentSubjects' => ['App\\A'], 'renameChannelsMap' => 'channels.tsv']);
+        $case = $this->load(extra: ['viewAssignmentSubjects' => ['App\\A'], 'renameChannelsMap' => 'channels.tsv']);
         $translation = new CaseInputTranslation(RenameMaps::fromPairs([]), false, $this->root, 'candidate', DeclaredStructuralMaps::load($this->root));
-        self::assertSame(['App\\A'], $translation->layerAssignmentSubjects($case));
+        self::assertSame(['App\\A'], $translation->viewAssignmentSubjects($case));
         self::assertSame('channels.tsv', $translation->renameChannelsMap($case));
         self::assertSame('baseline-src', $translation->baselineSource($case));
         self::assertContains(['option' => 'baseline:rename-channels', 'path' => 'channels.tsv'], $case->inputFiles());
@@ -266,7 +266,7 @@ final class CaseDefinitionTest extends TestCase
     public function itRefusesALayerAssignmentSubjectThatIsNotAClassName(): void
     {
         $this->expectException(GateError::class);
-        $this->load(extra: ['layerAssignmentSubjects' => ['App::method']]);
+        $this->load(extra: ['viewAssignmentSubjects' => ['App::method']]);
     }
 
     #[Test]

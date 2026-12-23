@@ -9,7 +9,7 @@ use LogicException;
 /**
  * Measured scope questions derived from one set of withholding doors.
  *
- * @qmx-threshold coupling.cbo 25 -- Live diagnostics, assignment replay and roster validation must consult the same measured verdict. The four outgoing dependencies describe that verdict.
+ * @qmx-threshold coupling.cbo 26 -- The roster records the measured scope verdict used by live assignment and diagnostics.
  */
 final readonly class ProjectScopeJudgement
 {

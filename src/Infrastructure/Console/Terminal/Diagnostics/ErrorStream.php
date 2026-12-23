@@ -39,7 +39,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  * the two channels are separated at all. The one message exempt from that is
  * the uncaught throwable that ends the run: see {@see self::boundWriter()}.
  *
- * @qmx-threshold coupling.cbo 30 -- Section-list and redraw state belong to ErrorSections. This adapter still binds shared diagnostic consumers to one output policy; another dependency must be reviewed rather than relocating the same consumers behind another wrapper.
+ * @qmx-threshold coupling.cbo 33 -- Automatic publication must use the same diagnostic stream as analysis and terminal cleanup.
  */
 final class ErrorStream implements WorkerDiagnosticsInterface
 {

@@ -1,0 +1,227 @@
+# Snapshots and queries
+
+Save a dependency analysis before a refactoring. Keep the ID printed by
+`snapshot:create` to inspect that exact result later.
+
+```bash
+vendor/bin/qmx snapshot:create --pin=before
+vendor/bin/qmx snapshot:list --limit=10
+```
+
+Set `$id` to the full ID printed by `snapshot:create`, then run:
+
+```bash
+vendor/bin/qmx snapshot:show "$id"
+```
+
+## Current or fixed?
+
+A live query uses the newest compatible snapshot for its scope. The scope
+includes roots, exclusions, generated-file and autoload-dev settings and the
+resolved configuration fingerprint. Append paths after the class names to
+inspect a narrower scope without replacing the full project's result.
+
+```bash
+vendor/bin/qmx snapshot:graph:deps 'App\Orders\OrderService' src/Orders/
+vendor/bin/qmx snapshot:graph:deps 'App\Orders\OrderService' --verify
+vendor/bin/qmx snapshot:show "$id" --format=json
+vendor/bin/qmx snapshot:graph:deps 'App\Orders\OrderService' --snapshot="$id"
+```
+
+Read the ID, age and status first (after `meta` in JSON).
+`fresh` means the previous analysis
+passed the freshness check. `refreshed` gives the reason for a new analysis.
+`fixed snapshot` answers from that ID regardless of later edits. Check for
+clock regression before interpreting the age. The ID contains a UTC minute,
+a short hash of the scope, roster and configuration, and a random suffix. Its date
+alone cannot establish freshness.
+
+With no paths, `snapshot:create` uses the project's configured scope. Each
+successful creation gets a different ID, even within the same minute. A pin
+is an immutable label. Use the complete ID for lookup.
+
+`snapshot:show` reports the scope fingerprint, completeness, file, declaration
+and dependency counts, view names and failures. Repeated sites count separately.
+
+## Automatic capture
+
+`check` saves a snapshot when you run it over the configured scope without
+positional paths, a Git report or a baseline. Use `--no-snapshot` to opt
+out. Hooks and narrower runs leave history alone. Each check judges the code
+independently of history. A snapshot write error leaves the verdict intact.
+
+Refreshes triggered by live queries, `snapshot:show` or `snapshot:export`
+count toward the same limit as automatic `check` snapshots. Each automatic
+publication keeps the latest five automatic snapshots per scope. Successful
+publication also removes unpinned snapshots older than 30 days in this
+project. `check --clear-cache` clears unpinned history across projects in
+the selected snapshot cache.
+
+## Freshness
+
+Without an ID, `snapshot:show` checks the latest compatible snapshot of the
+configured scope. A missing, damaged or stale result triggers a new analysis.
+`--no-refresh` returns exit 3 with a bounded explanation instead. A changed configuration selects another
+scope. The fast check compares file bindings, sizes and modification times,
+then hashes changed files. A touch alone keeps a snapshot fresh. An edit
+that preserves size and modification time can go unnoticed; use `--verify`
+to hash every parser input. Both modes repeat discovery and check Composer
+inputs: `composer.json`, `composer.lock`, `vendor/composer/installed.json`
+and external class lookups, including previously missing classes. Files may
+still change during the check.
+
+To check whether QMX can reuse the analysis without rebuilding, run:
+
+```bash
+vendor/bin/qmx snapshot:show --no-refresh
+```
+
+Even a `complete: true` analysis can fail this check. If QMX finds no
+`composer.json` before reaching the filesystem root or the search limit,
+it cannot verify the Composer installation. Even with unchanged sources,
+`--no-refresh` exits 3 and a normal live query reruns analysis with a warning.
+Use `snapshot:show "$id"` to read the saved result.
+
+## Follow a dependency
+
+```bash
+vendor/bin/qmx snapshot:graph:dependents 'App\Orders\FilterToken' --depth=2 --group-by=namespace:2
+vendor/bin/qmx snapshot:graph:deps 'App\Orders\FilterExpressionReader' --kind=type_reference
+vendor/bin/qmx snapshot:graph:path 'App\Orders\ListProductsController' 'App\Orders\FilterToken' --max-paths=3
+vendor/bin/qmx snapshot:graph:edges --view=default --from=orders --to=billing
+vendor/bin/qmx snapshot:graph:cycles --level=view:default
+```
+
+Dependencies follow outgoing links; dependents follow incoming links. The
+kind filter applies at every hop before grouping. `type_reference` selects
+native types; use `docblock` for PHPDoc. Look at the final sites to see why
+a class appeared. Equal shortest paths are ordered lexically and show a
+site per step. Repeated links between groups count separately.
+
+Class cycles use eligible class dependencies. Group cycles consider crossings
+between groups, skip internal links and flag uncertain assignments. Namespace
+groups exist only for the query. These commands produce no rule findings.
+
+## Check membership and compare revisions
+
+```bash
+vendor/bin/qmx snapshot:views:assignment --view=default --limit=10
+vendor/bin/qmx snapshot:views:assignment --path=src/Orders
+vendor/bin/qmx snapshot:views:explain 'App\Orders\Refund' --view=default --snapshot="$id"
+vendor/bin/qmx snapshot:create --pin=after
+vendor/bin/qmx snapshot:diff "$id" "$after" --format=json
+```
+
+Use the new ID as `$after`. The diff includes added and removed occurrences,
+including duplicates, isolated declarations, spelling, node status and coverage.
+It also compares policy, template expansion, membership per view and `exposes`
+across configurations. In `membership`, `contender: null` marks the assignment
+row. A named `contender` identifies a possible owner when the assignment is
+uncertain. Both kinds of rows count toward `--limit`.
+Check scope changes before attributing a difference to
+code. See [assignment details](../rules/architecture.md#snapshot-assignment)
+for matching, failed criteria and exclusions.
+
+## Limits and complete exports
+
+```bash
+vendor/bin/qmx snapshot:export "$id" --format=json --output=graph.json
+vendor/bin/qmx snapshot:export "$id" --format=dot --output=graph.dot
+vendor/bin/qmx snapshot:export --path=src --path=lib --format=dot
+```
+
+Text and JSON previews have stable order and report truncation, including
+nested lists. `--limit` defaults to 50. Unknown classes, views or groups
+exit 3 with a short list of nearby names. A parse failure can leave a valid
+snapshot with `complete: false` and `failures`. Queries warn; a missing link
+in that result proves little. Export refuses incomplete evidence with exit 4.
+
+View groups with `name: null` contain reached classes without a layer.
+When grouped by view, `deps`, `dependents` and `edges` can include alternative
+layers for an uncertain assignment. One reference can appear under several
+groups, so adding group counts can overcount distinct references.
+View cycles skip links with an uncertain endpoint. `uncertain: true` means some
+assignments could not be established, so other cycles may be missing.
+Path previews allow up to 50,000 paths and displayed steps combined.
+Reduce `--limit` or `--max-paths` if the request exceeds this budget.
+
+For live exports, repeat `--path` to select analysis roots. A fixed ID rejects
+`--path`. Live exports validate the full analysis configuration, including rules.
+`snapshot:export` defaults to a text preview. JSON and DOT exports ignore the
+preview limit. JSON includes `scope`, `complete`, `failures`, `coverage`,
+`views`, `viewDetails` and `assignments`, without private freshness data.
+Read `nodes[]` for each declaration, including isolated ones. `status` is
+`declared`, `external` or `unresolved`; `kind`, `file` and `line` are null
+for nodes without a local declaration. Each `edges[]` occurrence keeps its
+`source`, `target`, `sourceDeclaration`, observed spellings, `shape` and
+`sites[]` with `file`, `line` and `kind`. Keep repeated rows even when their
+line numbers match. DOT preserves isolated vertices and repeated directed
+links. See [CLI options](cli-options.md#snapshot-export) for DOT filters.
+
+In full JSON exports and JSON query results (including `snapshot:diff`),
+text values such as names and paths can be strings or single-key objects.
+Keep ordinary strings unchanged: `"%FF"` is a literal percent sign and two
+letters. For invalid UTF-8, `{"%":"%FF"}` represents the single byte `0xFF`.
+Percent-decode only the object's `%` value, exactly once (PHP: `rawurldecode`).
+A literal `%` inside that value is encoded as `%25`. History summaries such
+as `snapshot:show` display escaped bytes in plain strings without this object
+marker. Use the export or a query to recover the original bytes.
+
+## Storage and retention
+
+`snapshot:list` shows the newest publications first. `snapshot:prune` keeps
+all pins and the latest five unpinned publications per scope across builds.
+Both inspect the publication metadata only. A listed file can still fail
+full validation. Entries with unverifiable metadata are skipped.
+
+Run commands from the same project root: history is keyed by its canonical path. Fixed reads need no PHP inputs,
+project YAML or installed project dependencies. They do not check freshness.
+An unknown ID, incompatible build or damaged snapshot produces an error
+(exit 3) without switching to a different analysis.
+Use the same QMX and PHP parser builds, PHP and PCRE versions and
+`short_open_tag` setting. Even a PHP patch update can make a pinned
+snapshot incompatible. A pin protects against cleanup only.
+
+Snapshots use the user cache directory or an explicit `--cache-dir` outside
+the checkout. Relative overrides resolve from the working directory.
+Pass the same override on every command. YAML `cache.dir` and
+`--no-cache` apply to AST caching. Keep the directory private: the file
+contains local paths and evidence about the installed dependencies.
+Publication requires a filesystem supporting hard links. A failed write
+can leave a temporary file; it never replaces an earlier snapshot.
+
+Keep report, profile and log destinations outside the snapshot directory.
+`check` and `snapshot:export` refuse named targets there, including other
+projects' snapshots. During capture and live verification QMX also protects
+existing Composer inputs as it discovers them. This cannot undo earlier
+log writes or shell redirection with `>`. Missing files have no identity to
+protect. Avoid using dependency files or their aliases as output targets.
+
+## PHP snapshot access { #php-snapshot-access }
+
+For live analysis from PHP, run `snapshot:export --path=src --format=json`.
+To keep an ID, run `snapshot:create src/ --format=json` and read `id`.
+For an in-process read, inject `Analysis\Snapshot\Contract\Storage\CurrentSnapshot`
+into your service. All namespaces here are relative to `Qualimetrix`.
+QMX registers `CurrentSnapshot` privately. Register your consumer on the builder
+returned by `Infrastructure\DependencyInjection\ContainerFactory::configure()`
+before compiling the container.
+
+Call `CurrentSnapshot::fixed($files, $id, $build, $limits)` on that instance:
+
+- From the original project root, obtain `$files` with
+  `Infrastructure\Cache\Contract\SnapshotLocation::open($directory, $protect)`.
+  Pass the original `--cache-dir` or `null` for the default. Supply a
+  `Closure(Core\FileTarget\FileIdentity): void` that registers each snapshot file as protected
+  against writes.
+- Use the full `$id`. For `$build` and `$limits`, use
+  `Infrastructure\Console\Snapshot\SnapshotSession::build()` and
+  `SnapshotSession::limits()` from the same QMX installation that created the
+  snapshot. A different build fingerprint prevents reading.
+
+The returned `SnapshotSelection` exposes `summary` and `graph()`. Read
+`complete`, `failures` and `coverage` from `export()`. For live reuse,
+`CurrentSnapshot::select()` also requires the run configuration, capture
+scope, freshness mode and a separate `Closure(int, int): void` to register
+each Composer input's device and inode. It returns a selection or a string
+explaining why a refresh is needed.

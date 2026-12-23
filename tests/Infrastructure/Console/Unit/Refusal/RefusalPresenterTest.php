@@ -324,7 +324,7 @@ final class RefusalPresenterTest extends TestCase
     /**
      * A refusal message can embed raw CLI input the
      * user typed (an option value quoted back into the message, e.g.
-     * `graph:export --direction=<garbage>`), and PHP argv bytes are not
+     * `snapshot:export --format=dot --direction=<garbage>`), and PHP argv bytes are not
      * guaranteed valid UTF-8. Before the fix, `json_encode(...,
      * JSON_THROW_ON_ERROR)` on such a message threw a `JsonException` out of
      * `writeEnvelope()`, escaping the command's own `catch

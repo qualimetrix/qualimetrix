@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Composer\Observation;
 
 use Closure;
+use Qualimetrix\Core\FileTarget\FileIdentity;
 use Qualimetrix\Core\FileTarget\NativeCall;
 use Qualimetrix\Infrastructure\Composer\Declaration\Observation\DeclarationObservationUnavailable;
 
@@ -12,10 +13,18 @@ final class InstallFile
 {
     private const int CHUNK_BYTES = 65536;
 
-    /** @return array<int|string, int>|false */
-    public static function inspect(string $path): array|false
+    /**
+     * @param (Closure(int, int): void)|null $protect
+     *
+     * @return array<int|string, int>|false
+     */
+    public static function inspect(string $path, ?Closure $protect = null): array|false
     {
         [$stat, $warning] = NativeCall::attempt(static fn() => stat($path));
+
+        if ($protect !== null && ($identity = FileIdentity::ofRegularFile($stat)) !== null) {
+            $protect($identity->device, $identity->inode);
+        }
 
         return $warning === null ? $stat : false;
     }

@@ -28,7 +28,7 @@ final class CapturePlanTest extends TestCase
         $this->root = SyntheticTree::fixture(SyntheticTree::clean());
         $path = $this->root . '/finding-gate/cases/alpha/case.json';
         $case = json_decode(Fs::read($path), true, 512, \JSON_THROW_ON_ERROR);
-        $case['layerAssignmentSubjects'] = ['App\\A', 'App\\B'];
+        $case['viewAssignmentSubjects'] = ['App\\A', 'App\\B'];
         $case['renameChannelsMap'] = 'channels.tsv';
         Fs::write($path, json_encode($case, \JSON_THROW_ON_ERROR));
         Fs::write(\dirname($path) . '/channels.tsv', "from\tto\n");
@@ -51,10 +51,10 @@ final class CapturePlanTest extends TestCase
             self::assertSame('check', $plan->commandClassOf('case:alpha|' . $surface));
         }
         self::assertSame('rules', $plan->commandClassOf('tree|rules'));
-        self::assertSame('graph:export', $plan->commandClassOf('tree|graph:export'));
+        self::assertSame('snapshot:export', $plan->commandClassOf('tree|snapshot:export'));
         self::assertSame('directives', $plan->commandClassOf('case:alpha|directives'));
         foreach (['App\\A', 'App\\B'] as $subject) {
-            self::assertSame('debug:layer-assignment', $plan->commandClassOf('case:alpha|debug:layer-assignment:' . $subject));
+            self::assertSame('snapshot:views:assignment', $plan->commandClassOf('case:alpha|snapshot:views:assignment:' . $subject));
         }
         self::assertSame('case:alpha|baseline-file', $plan->invocationOf('case:alpha|exit:baseline:generate'));
         self::assertSame('case:alpha|check:output', $plan->invocationOf('case:alpha|check:output:file'));
@@ -132,7 +132,7 @@ final class CapturePlanTest extends TestCase
         $case = json_decode(Fs::read($alpha . '/case.json'), true, 512, \JSON_THROW_ON_ERROR);
         $case['id'] = 'beta';
         $case['outcome'] = ['kind' => 'refusal', 'exit' => 3];
-        unset($case['layerAssignmentSubjects'], $case['renameChannelsMap']);
+        unset($case['viewAssignmentSubjects'], $case['renameChannelsMap']);
         Fs::write($beta . '/case.json', json_encode($case, \JSON_THROW_ON_ERROR));
         Fs::write($beta . '/composer.json', '{}');
         Fs::write($beta . '/qmx.yaml', Fs::read($alpha . '/qmx.yaml'));
@@ -163,7 +163,7 @@ final class CapturePlanTest extends TestCase
     public function itRefusesAnInvocationThatOnlyResemblesAKnownSurface(): void
     {
         $this->expectException(GateError::class);
-        $this->plan()->commandClassOf('case:alpha|debug:layer-assignment:App\\Unknown');
+        $this->plan()->commandClassOf('case:alpha|snapshot:views:assignment:App\\Unknown');
     }
 
     #[Test]

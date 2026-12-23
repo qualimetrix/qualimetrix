@@ -119,7 +119,7 @@ final class SummaryFormatterTest extends TestCase
         self::assertSame(1, substr_count($body, 'metrics not collected: only architecture rules were selected'));
         self::assertStringContainsString('Analysis complete', $body);
         self::assertStringContainsString('1 violation (1 warning) | Tech debt: 15min', $body);
-        self::assertStringContainsString('debug:layer-assignment', $body);
+        self::assertStringContainsString('snapshot:views:assignment', $body);
         self::assertStringContainsString('Missing layer', $body);
         self::assertStringNotContainsString('min/kLOC', $body);
         self::assertStringNotContainsString('Top issues', $body);

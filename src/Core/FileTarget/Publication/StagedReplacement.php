@@ -29,6 +29,12 @@ final class StagedReplacement
     }
 
     /** @param iterable<string> $chunks */
+    public function append(iterable $chunks): void
+    {
+        $this->replacement->append($chunks);
+    }
+
+    /** @param iterable<string> $chunks */
     public function seal(iterable $chunks): void
     {
         $this->replacement->seal($chunks);

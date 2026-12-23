@@ -83,10 +83,9 @@ final readonly class AnswerChannel
         return $lookup($this->stdout) ?? $lookup($this->answer);
     }
 
-    /** @param Closure(?FileIdentity): ?string $lookup */
-    public function diagnosticIsInput(Closure $lookup): bool
+    public function diagnosticDestination(): ?FileIdentity
     {
-        return $lookup($this->stderr) !== null || $lookup($this->diagnostic) !== null;
+        return $this->diagnosticStream === null ? $this->stderr : $this->diagnostic;
     }
 
     public function carriesAnswer(?FileIdentity $identity): bool
@@ -101,7 +100,7 @@ final readonly class AnswerChannel
 
     public function carriesDiagnostics(?FileIdentity $identity): bool
     {
-        return self::matches($identity, $this->stderr) || self::matches($identity, $this->diagnostic);
+        return self::matches($identity, $this->diagnosticDestination());
     }
 
     private static function matches(?FileIdentity $identity, ?FileIdentity $candidate): bool

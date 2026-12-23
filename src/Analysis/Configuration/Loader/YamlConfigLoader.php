@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Configuration\Loader;
 
+use Closure;
 use Qualimetrix\Analysis\Configuration\ConfigKeySpelling;
 use Qualimetrix\Analysis\Configuration\ConfigSchema;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationOrigin;
@@ -20,9 +21,9 @@ final class YamlConfigLoader implements ConfigLoaderInterface
     /** File extensions this loader reads, lowercase; compare a path's extension lowercased. */
     public const array SUPPORTED_EXTENSIONS = ['yaml', 'yml'];
 
-    public function read(string $physicalPath, ConfigurationOrigin $origin): LoadedDocument
+    public function read(string $physicalPath, ConfigurationOrigin $origin, ?Closure $protect = null): LoadedDocument
     {
-        [$bytes, $file] = self::readIdentified($physicalPath, $origin);
+        [$bytes, $file] = self::readIdentified($physicalPath, $origin, $protect);
 
         return new LoadedDocument(AuthoredNode::fromPlain($this->parse($bytes, $physicalPath, $origin)), $file);
     }
@@ -35,11 +36,13 @@ final class YamlConfigLoader implements ConfigLoaderInterface
      * such as the phar holding a built-in preset, reports a synthetic
      * identity that a real file could equal, so it gets none.
      *
+     * @param (Closure(FileIdentity): void)|null $protect
+     *
      * @throws ConfigurationRefusal
      *
      * @return array{string, ?FileIdentity}
      */
-    private static function readIdentified(string $physicalPath, ConfigurationOrigin $origin): array
+    private static function readIdentified(string $physicalPath, ConfigurationOrigin $origin, ?Closure $protect): array
     {
         self::assertReadableFile($physicalPath, $origin);
         [$handle] = NativeCall::attempt(static fn(): mixed => fopen($physicalPath, 'rb'));
@@ -48,10 +51,14 @@ final class YamlConfigLoader implements ConfigLoaderInterface
         }
 
         try {
+            $file = self::identityOf($handle);
+            if ($file !== null) {
+                $protect?->__invoke($file);
+            }
             [$bytes] = NativeCall::attempt(static fn(): string|false => stream_get_contents($handle));
 
             return \is_string($bytes)
-                ? [$bytes, self::identityOf($handle)]
+                ? [$bytes, $file]
                 : throw ConfigurationRefusal::aboutDocument($origin, \sprintf('%s is not readable.', ucfirst($origin->describe())));
         } finally {
             fclose($handle);
@@ -79,9 +86,7 @@ final class YamlConfigLoader implements ConfigLoaderInterface
             return null;
         }
         [$stat] = NativeCall::attempt(static fn(): array|false => fstat($handle));
-        $identity = $stat === false ? null : FileIdentity::fromStat($stat);
-
-        return $identity?->inode === 0 ? null : $identity;
+        return FileIdentity::ofRegularFile($stat);
     }
 
     /**

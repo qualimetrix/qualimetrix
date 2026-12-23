@@ -122,7 +122,8 @@ final class AutoloadMappings
         }
 
         foreach ($this->generatedClassmap->read($root, $vendor, $inputs) as $fqcn => $file) {
-            $inputs?->record('classmap', [$fqcn, $file]);
+            // PHP converts decimal string keys to integers when collecting the parsed classmap.
+            $inputs?->record('classmap', [(string) $fqcn, $file]);
             $inputs?->reserve(\strlen((string) $fqcn) + \strlen($file));
             $this->classmap[$fqcn] ??= $file;
         }

@@ -11,6 +11,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
 
 use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestSnapshotControlInterface;
+use Qualimetrix\Core\FileTarget\NativeCall;
 use Qualimetrix\Core\ProductIdentity;
 
 use Qualimetrix\Core\Version;
@@ -48,6 +49,8 @@ use Throwable;
  * It does not cover the `configureIO()` window inside `run()`: that stays on
  * Symfony's own `catchExceptions` handling; no accepted input can raise a
  * {@see ConfigurationRefusal} in that window.
+ *
+ * @qmx-threshold coupling.cbo 21 -- The outer command boundary must trap working-directory warnings before routing a refusal.
  */
 final class Application extends BaseApplication
 {
@@ -200,8 +203,8 @@ final class Application extends BaseApplication
             $exitCode = null;
             $dispatching = false;
             try {
-                ConsoleDiagnostics::configureGlyphs($this->errorStream);
                 $this->memoryHint?->answerThrough($this->refusalPresenter, $output, $format);
+                ConsoleDiagnostics::configureGlyphs($this->errorStream);
                 self::applyWorkingDirOption($input);
                 $dispatching = true;
                 $exitCode = parent::doRun($input, $output);
@@ -211,6 +214,8 @@ final class Application extends BaseApplication
             } finally {
                 if ($dispatching) {
                     $this->finishInvocation($output, $exitCode);
+                } else {
+                    ConsoleDiagnostics::beforeDispatch($input, $this->refusalPresenter);
                 }
             }
 
@@ -317,10 +322,6 @@ final class Application extends BaseApplication
 
         $resolved = realpath($workingDir);
 
-        // is_readable() is checked before chdir(), not after a failed
-        // chdir(): chdir() on an unreadable directory emits a PHP
-        // Warning that would land on stdout and stderr both,
-        // contradicting the DoD's "no PHP Warning, 0 bytes of stdout".
         if ($resolved === false || !is_dir($resolved) || !is_readable($resolved)) {
             throw ConfigurationRefusal::aboutCommandLineInput(
                 '--working-dir',
@@ -328,7 +329,9 @@ final class Application extends BaseApplication
             );
         }
 
-        if (!chdir($resolved)) {
+        // A readable directory may still deny entry. Only the protected presenter may report it.
+        [$entered] = NativeCall::attempt(static fn(): bool => chdir($resolved));
+        if (!$entered) {
             throw ConfigurationRefusal::aboutCommandLineInput(
                 '--working-dir',
                 \sprintf('Failed to change working directory to: %s', $resolved),

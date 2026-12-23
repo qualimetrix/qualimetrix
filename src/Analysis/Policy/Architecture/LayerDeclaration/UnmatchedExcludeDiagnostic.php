@@ -94,7 +94,7 @@ final class UnmatchedExcludeDiagnostic
      * it was written for — so a clause with any unanswered evaluation is not
      * called inert, and "drop the clause" is never advised for it. The doubt
      * itself reaches the reader through `architecture.doubted-assignment` and
-     * `debug:layer-assignment` when it bears on an assignment.
+     * `snapshot:views:assignment` when it bears on an assignment.
      *
      * **Why the declaration and not the instance.** A template layer
      * `domain-{module}` is one `exclude:` clause in the file and N layers
@@ -245,7 +245,7 @@ final class UnmatchedExcludeDiagnostic
             )),
             severity: self::SEVERITY,
             recommendation: \sprintf(
-                'Check the exclude criteria against the classes layer "%s" actually holds — "qmx debug:layer-assignment <class>" shows what a given class matched. Correct the criteria, or drop the "exclude" clause if the classes it was written for are gone.',
+                'Check the exclude criteria against the classes layer "%s" actually holds — "qmx snapshot:views:assignment <class>" shows what a given class matched. Correct the criteria, or drop the "exclude" clause if the classes it was written for are gone.',
                 $declaration,
             ),
             occurrenceKey: OccurrenceKey::semantic(self::OCCURRENCE_KIND, ['view' => $evidence->architecture->name(), 'declaration' => $declaration]),

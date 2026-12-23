@@ -10,10 +10,10 @@ use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Reporting\GraphProjection\Contract\GraphProjectionRequest;
 
 /**
- * The single place `graph:export`'s namespace filters are compared.
+ * The single place `snapshot:export`'s namespace filters are compared.
  *
  * Both exporters carried a private `namespaceMatches()` of their own, and the
- * binding answer `graph:export` now refuses on would have made a third: a
+ * binding answer `snapshot:export` now refuses on would have made a third: a
  * `--namespace` value the command calls unbound while an exporter still
  * renders it (or the reverse) is a divergence nothing would report, because
  * each copy is right by its own reading.

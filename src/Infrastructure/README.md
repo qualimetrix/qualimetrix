@@ -49,7 +49,6 @@ Infrastructure/
 │   │   └── Movement/MovementDemand.php  # published Git event channels for declared views
 │   ├── Command/
 │   ├── Directives/
-│   ├── GraphExport/
 │   ├── Hook/
 │   ├── Invocation/
 │   ├── Profile/
@@ -59,6 +58,7 @@ Infrastructure/
 │   ├── RunSetup/
 │   ├── RunTarget/
 │   ├── RuntimePolicy/
+│   ├── Snapshot/             # Automatic, History, Query and Export
 │   └── Terminal/
 ├── DependencyInjection/
 │   ├── CircularDependency/
@@ -349,9 +349,9 @@ Factory with runtime configuration awareness.
 
 **Algorithm:**
 1. Finding autoloader
-2. Creating unified DI container via `ContainerFactory::create()`
-3. Registering commands via `ContainerCommandLoader` (lazy — commands are only instantiated when executed)
-4. Running Application
+2. Creating the product application with `ProductCommandLoader`
+3. Resolving the requested command name before loading its service
+4. Building the shared container lazily and running the selected command
 
 **Runtime configuration:**
 - CLI options are parsed in `CheckCommand::execute()`
@@ -361,22 +361,23 @@ Factory with runtime configuration awareness.
   `execute()`, and only a token the parser itself could not bind is read as one
   (a *path* named `--exclude-path` is not). The refusal text is
   `Analysis\Configuration\RetiredSuppressionOptions`, shared with the
-  config-file doors, and exits 3 like them. Scoped to this command so
-  `graph:export --exclude-namespace`, which was never renamed, keeps working
+  config-file doors, and exits 3 like them. `snapshot:export --format=dot`
+  accepts `--exclude-namespace` as a graph filter.
 - `RuntimeConfigurator` resolves the ordered document through exact owner
   resolvers, resets/replaces their local state, then passes RunConfiguration to
   the analysis pipeline
-- `LayerAssignmentCommand` delegates collected-state reconstruction to the
-  internal Console `LayerAssignmentResolver`. Both presenters receive the
-  declaration producer's activity separately so a live edge check cannot
-  make a disabled shadow diagnostic appear reportable.
+- `Console/Snapshot/SnapshotSession` selects one observation for graph, view
+  and export commands. Live reads run full configuration preflight. Fixed
+  reads and comparison validate stored evidence without a live analysis.
+  `DotInput` supplies DOT options. JSON exports use Snapshot's public
+  occurrence and assignment data.
 - Lazy rules are created with correct options
 
 ---
 
 ## Detailed Documentation
 
-- [Cache/README.md](Cache/README.md) — AST Caching
+- [Cache/README.md](Cache/README.md) — AST caching and project snapshot storage
 - [Git/README.md](Git/README.md) — Git Integration
 - [Logging/README.md](Logging/README.md) — PSR-3 Logging
 - [Console/README.md](Console/README.md) — CLI Commands and Options
@@ -397,7 +398,13 @@ Git reports are excluded. `CaptureInvocation`
 returns a standalone refusal before analysis or a final result paired with
 an observation or refusal. Only the standalone case allows a caller to run
 ordinary analysis after closing the session. The integration test exercises
-that fallback; production `check` has no observation adapter enabled.
+that fallback. A configured full `check` enables observation unless the
+caller selects paths, a Git report, a baseline or `--no-snapshot`.
+`snapshot:create` uses the observed path explicitly. `snapshot:show` selects
+the current configured scope and checks discovery and the
+[Composer installation](Composer/README.md). With an ID it reads only the
+recorded evidence through Cache, without opening a new analysis or resolving
+project configuration.
 
 `ComposerManifestReader` must have completed a project read before the map
 searches for roots. A cached absence counts. `InstallSession::matchesProject()`
@@ -509,6 +516,8 @@ retain this source without retaining the journal or reaching a later interval.
 - FileParserFactory returns the correct implementation
 - All CLI options work (including aliases --cyclomatic-warning, --cyclomatic-error)
 - Exit codes are correct
+- Snapshot commands share the observed analysis pipeline and keep fixed reads
+  independent of live PHP sources, project configuration and installed dependencies.
 - No ServiceLocator (all dependencies via constructor)
 
 

@@ -12,6 +12,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpelling
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\GraphInputEvidence;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\SpellingBindingInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ObservedGraphBuilderInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Projection\DependencyFacts;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Projection\OrdinaryGraph;
 use Qualimetrix\Core\Symbol\PhpBuiltinClassRegistry;
 use Qualimetrix\Core\Symbol\SymbolPath;
@@ -33,6 +34,8 @@ use Traversable;
  * The declaration view keeps every declaration edge, built-in target or not:
  * what a class declares is a fact about the class, and a layer criterion
  * naming `\JsonSerializable` has nothing else to read it from.
+ *
+ * @qmx-threshold coupling.instability 0.894737 -- Live and replay projections share the same edge filters and canonical graph vocabulary.
  */
 final class DependencyGraphBuilder implements ObservedGraphBuilderInterface, SpellingBindingInterface
 {
@@ -87,12 +90,12 @@ final class DependencyGraphBuilder implements ObservedGraphBuilderInterface, Spe
         $mixed = $canonical->mixedSpellings;
         unset($canonical);
         $declarationDependencies = DependencyGraph::declarationsAmong($dependencies);
-        $dependencies = $this->retainGraphDependencies($dependencies);
+        $dependencies = self::retainGraphDependencies($dependencies);
         $native = self::nativeEdges($dependencies);
-        $eligible = $this->cycleEdges($dependencies);
+        $eligible = self::cycleEdges($dependencies);
         $couplingDependencies = self::nativeEdges($eligible);
         [$bySource, $byTarget] = $this->indexCouplingEdges($couplingDependencies);
-        [$classes, $leaves] = $this->inventory($native, $classLikeDeclarations);
+        [$classes, $leaves] = self::inventory($native, $classLikeDeclarations);
         $namespaceBuilder = new NamespaceCouplingBuilder();
         [$namespaces, $namespaceCouplings] = $namespaceBuilder->build($couplingDependencies, $leaves);
         [$ordinaryClasses, $ordinaryNamespaces] = \count($native) === \count($dependencies)
@@ -115,17 +118,26 @@ final class DependencyGraphBuilder implements ObservedGraphBuilderInterface, Spe
         return new DependencyGraphBuild($graph, $mixed, $input);
     }
 
+    public static function facts(CanonicalGraphInput $input): DependencyFacts
+    {
+        $declarations = new DeclarationEvidence(DeclarationEvidence::declarationsAmong($input->dependencies), $input->declarations);
+        $dependencies = self::retainGraphDependencies($input->dependencies);
+        [$classes] = self::inventory($dependencies, $input->declarations);
+
+        return new DependencyFacts($declarations, $dependencies, $classes);
+    }
+
     /**
      * @param array<Dependency> $dependencies
      *
      * @return list<Dependency>
      */
-    private function retainGraphDependencies(array $dependencies): array
+    private static function retainGraphDependencies(array $dependencies): array
     {
         return array_values(array_filter(
             $dependencies,
-            fn(Dependency $dependency): bool => $dependency->sourceLogical()->toCanonical() !== $dependency->targetLogical()->toCanonical()
-                && ($dependency->type === DependencyType::Extends || !$this->isPhpBuiltinClass($dependency->targetLogical())),
+            static fn(Dependency $dependency): bool => $dependency->sourceLogical()->toCanonical() !== $dependency->targetLogical()->toCanonical()
+                && ($dependency->type === DependencyType::Extends || !self::isPhpBuiltinClass($dependency->targetLogical())),
         ));
     }
 
@@ -140,15 +152,15 @@ final class DependencyGraphBuilder implements ObservedGraphBuilderInterface, Spe
     }
 
     /**
-     * @param list<Dependency> $dependencies
+     * @param array<Dependency> $dependencies
      *
      * @return list<Dependency>
      */
-    private function cycleEdges(array $dependencies): array
+    public static function cycleEdges(array $dependencies): array
     {
         return array_values(array_filter(
             $dependencies,
-            fn(Dependency $dependency): bool => !$this->isPhpBuiltinClass($dependency->targetLogical()),
+            static fn(Dependency $dependency): bool => !self::isPhpBuiltinClass($dependency->targetLogical()),
         ));
     }
 
@@ -160,7 +172,7 @@ final class DependencyGraphBuilder implements ObservedGraphBuilderInterface, Spe
      */
     private function ordinaryInventory(array $dependencies, array $declarations, NamespaceCouplingBuilder $builder): array
     {
-        [$classes, $leaves] = $this->inventory($dependencies, $declarations);
+        [$classes, $leaves] = self::inventory($dependencies, $declarations);
 
         return [$classes, $builder->namespaces($leaves)];
     }
@@ -171,7 +183,7 @@ final class DependencyGraphBuilder implements ObservedGraphBuilderInterface, Spe
      *
      * @return array{list<SymbolPath>, array<string, SymbolPath>}
      */
-    private function inventory(array $dependencies, array $classLikeDeclarations): array
+    private static function inventory(array $dependencies, array $classLikeDeclarations): array
     {
         /** @var array<string, SymbolPath> $classMap */
         $classMap = [];
@@ -259,7 +271,7 @@ final class DependencyGraphBuilder implements ObservedGraphBuilderInterface, Spe
     /**
      * Checks whether a SymbolPath points to a PHP built-in class or interface.
      */
-    private function isPhpBuiltinClass(SymbolPath $target): bool
+    private static function isPhpBuiltinClass(SymbolPath $target): bool
     {
         $className = $target->type;
 

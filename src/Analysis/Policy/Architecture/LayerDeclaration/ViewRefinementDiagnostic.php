@@ -89,7 +89,7 @@ final class ViewRefinementDiagnostic
             code: ArchitectureChannels::VIEW_REFINEMENT,
             message: $child->message(\sprintf('Layer "%s" cannot be placed inside one layer of view "%s" for %s: %s.', $layer, $parent, $child->classes->assignments[$class]['display'], $reason)),
             severity: Severity::Error,
-            recommendation: 'Inspect both assignments with qmx debug:layer-assignment and adjust the layer criteria or the refines declaration.',
+            recommendation: 'Inspect both assignments with qmx snapshot:views:assignment and adjust the layer criteria or the refines declaration.',
             occurrenceKey: OccurrenceKey::semantic(self::OCCURRENCE_KIND, ['view' => $view, 'parent' => $parent, 'layer' => $layer, 'class' => $class]),
         );
     }

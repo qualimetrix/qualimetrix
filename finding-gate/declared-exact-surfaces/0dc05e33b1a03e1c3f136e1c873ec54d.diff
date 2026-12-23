@@ -1,0 +1,6 @@
+--- candidate
++++ reference (mapped)
+@@ -51,2 +51,1 @@
+-invocation-stderr 196
+-[<normalized>] [WARNING] DIT: 1 incomplete inheritance chain(s) publish DIT lower bounds; design.dit-unresolved: Corpus\StderrWarning\External\ExternalParent (source could not be placed or read).
++invocation-stderr 0

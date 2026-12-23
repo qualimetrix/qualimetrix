@@ -22,16 +22,27 @@ composes its measured run and five lifecycle commands.
 `Console/` composes each delivery operation under its own subject: `RunSetup/RunSetupConfigurator`
 resolves input and capability state, `RuntimePolicy/RuntimePolicyConfigurator` binds process
 limits, logging and target lifetime, and `Check/CheckConfigurator` binds selection and
-report publication. `Hook/HookConfigurator`, `GraphExport/GraphExportConfigurator`,
-`Directives/DirectivesConfigurator` and `RuleListing/RuleListingConfigurator` own their respective
-command bindings. Changing graph export does not require changing formatter
-registration or baseline persistence.
+report publication. `Hook/HookConfigurator`, `Directives/DirectivesConfigurator`
+and `RuleListing/RuleListingConfigurator` own their respective command bindings.
 
 `Run/DiscoveryConfigurator` registers project scope coverage, the filesystem roster and generated-file filter;
 `Run/AnalysisConfigurator` composes collection and the analysis pipeline.
 `Console/RunSetup/SnapshotConfigurator` aliases observed analysis to this same
 pipeline and binds the private Console adapter, installation observer and
 Snapshot assembler. Invocation state is created at the call site.
+`RunSetupConfigurator` invokes `SnapshotConfigurator` to register the four
+history commands, diff, export, five graph questions and two view questions
+as public services for the lazy product loader. They share `SnapshotSession`.
+`CurrentSnapshot` receives live discovery, installation and the assignment
+codec. `ArchitectureConfigurator` binds `AssignmentRecordsInterface` to the
+view owner's `AssignmentStream`; fixed reads need no configured policy.
+`CheckConfigurator` wires `AutomaticSnapshot` into `check`.
+
+`Reporting/OutputConfigurator` supplies `DependencyGraphProjectionInterface`
+to `SnapshotExportCommand` for DOT. Snapshot builds the JSON evidence and
+Console encodes it. Query objects operate on the selected observation and
+require no separate traversal or analysis service in the container.
+
 `Inline/InlineConfigurator` owns source extraction and directive policy state.
 `ContainerFactory` names every configurator, registers the synthetic Console
 diagnostic trio and installs the instances held by one `ConsoleDiagnostics`.
@@ -63,8 +74,6 @@ Measurement's namespace resolver is likewise composed under both its read port
 and `ProjectNamespaceSourceControlInterface`. Console's
 `ProjectSourceConfigurator` binds current facts and the analysed install anchor
 before collection. No configuration field transports a feature's runtime state.
-`Console/GraphExport/GraphExportConfigurator` composes Run's dependency-graph analyzer with
-discovery, parsing, dependency traversal and declaration registration.
 Exact private composition bindings and named public consumers remain manifest
 entries rather than wildcard visibility.
 
@@ -82,11 +91,11 @@ reader, its parser, the source mask and the table of external facts.
 Only `movement.previous_graph_builder` uses `movement.previous_spelling`.
 `DesignConfigurator` anchors their shared map through `Declaration/DeclaredParentReader`.
 
-`ArchitectureConfigurator` binds preparation and assignment inspection to the
+`ArchitectureConfigurator` binds preparation and `hasDeclaredLayers()` to the
 same policy instance. `LayerPolicyPreparationInterface` also owns the warning
 query and schedule operations. Run checks exact channel publication before
-requesting a warning. Console requires final Finding enablement before projecting
-`policyDisabled`; neither consumer infers enablement from private rule options.
+requesting a warning. Console displays observed assignment evidence independently
+of rule enablement.
 
 ## Compiler passes that write into named services
 

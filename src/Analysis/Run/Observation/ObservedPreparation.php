@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Run\Observation;
 
+use Closure;
 use InvalidArgumentException;
 use LogicException;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface;
@@ -12,6 +13,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\SpellingB
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleExecutionIdentity;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
+use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
 use Qualimetrix\Analysis\Run\Contract\Observation\DeclarationAttemptsInterface;
 use WeakReference;
 
@@ -37,15 +39,29 @@ final class ObservedPreparation
         throw new LogicException('A preparation observation belongs to one live invocation.');
     }
 
-    /** @param array{maxEntries: int, maxBytes: int}|null $graphLimits */
+    /**
+     * @param array{maxEntries: int, maxBytes: int}|null $graphLimits
+     * @param (Closure(list<SourceOutcome>): void)|null $onOutcomes
+     */
     public function __construct(
         private readonly DeclarationAttemptsInterface $declarations,
         private readonly int $pathLimit,
         private readonly ?ExternalClassSpellingInterface $spelling = null,
         public readonly ?array $graphLimits = null,
+        private ?Closure $onOutcomes = null,
     ) {
         if ($pathLimit < 1) {
             throw new InvalidArgumentException('Assignment observation requires a positive path limit.');
+        }
+    }
+
+    /** @param list<SourceOutcome>|null $outcomes */
+    public function acceptOutcomes(?array $outcomes): void
+    {
+        $consumer = $this->onOutcomes;
+        $this->onOutcomes = null;
+        if ($consumer !== null && $outcomes !== null) {
+            $consumer($outcomes);
         }
     }
 

@@ -12,6 +12,9 @@ use Qualimetrix\Core\FileTarget\PrivateGroup\NativePrivateGroupMembership;
 use Qualimetrix\Core\FileTarget\PrivateGroup\PrivateGroupMembership;
 use Qualimetrix\Core\FileTarget\TargetKind;
 
+/**
+ * @qmx-threshold coupling.cbo 23 -- History selection, absence checks and deletion must use the same path judgement as publication.
+ */
 final class TargetPath
 {
     public static function resolve(string $spelling, ?PrivateGroupMembership $membership = null): ResolvedTarget

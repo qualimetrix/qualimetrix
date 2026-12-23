@@ -227,7 +227,7 @@ Stages 01–03 can run in parallel; 04 → 05 → 06 → 07 → 08 run in order.
 - [#172](https://github.com/qualimetrix/qualimetrix/issues/172) Dependency graph: global functions as nodes
 - [#173](https://github.com/qualimetrix/qualimetrix/issues/173) New-findings-only CI gate against a base revision
 - [#174](https://github.com/qualimetrix/qualimetrix/issues/174) Phar as a required check and the Docker image built from it
-- [#211](https://github.com/qualimetrix/qualimetrix/issues/211) `--cache-dir` missing from `graph:export` and `baseline:*`, `--exclude` from `directives`
+- [#211](https://github.com/qualimetrix/qualimetrix/issues/211) `--cache-dir` missing from `baseline:*`, `--exclude` from `directives`. Snapshot exports accept `--cache-dir`.
 - [#216](https://github.com/qualimetrix/qualimetrix/issues/216) Configuration: removing from a set and appending to a list a lower layer wrote
 
 ### Internal debt

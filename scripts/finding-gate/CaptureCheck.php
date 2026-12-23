@@ -63,7 +63,7 @@ final class CaptureCheck implements SurfaceStage, RunCheck
             $whole = $change === DeclaredSurfaces::INTRODUCED
                 ? $this->run->publicationForms->of('candidate', $key) !== PublicationForms::RECORDS
                 : !$this->run->publicationForms->recordInvocation($key);
-            $population = !$whole || \in_array($descriptor['commandClass'], ['graph:export', 'rules', 'debug:layer-assignment'], true);
+            $population = !$whole || \in_array($descriptor['commandClass'], ['snapshot:export', 'rules', 'snapshot:views:assignment'], true);
             foreach (['candidate' => $candidate, 'reference' => $reference] as $side => $artifacts) {
                 if ($side === 'reference' && $change === DeclaredSurfaces::INTRODUCED) {
                     continue;
@@ -81,13 +81,27 @@ final class CaptureCheck implements SurfaceStage, RunCheck
                     $valid = false;
                     $this->publicationFailure($side . ' / ' . $key, 'The planned file publication is missing or empty.');
                 }
-                if ($population && $analyzing && $key !== 'tree|graph:export' && $descriptor['surface'] !== 'check:output' && ($artifacts[$key] ?? '') === '') {
+                if ($population && $analyzing && $key !== 'tree|snapshot:export' && $descriptor['surface'] !== 'check:output' && ($artifacts[$key] ?? '') === '') {
                     $valid = false;
                     $this->publicationFailure($side . ' / ' . $key, 'The invocation has no populated publication.');
                 }
                 $exitKey = Surfaces::key($descriptor['scope'], 'exit:' . ($descriptor['surface'] === 'baseline-file' ? 'baseline:generate' : $descriptor['surface']));
                 $rawExit = $artifacts[$exitKey] ?? '';
-                $allowed = $key === 'tree|graph:export' ? ['0', '1'] : match ($descriptor['commandClass']) {
+                if ($descriptor['commandClass'] === 'snapshot:export') {
+                    if ($key === 'case:incomplete-directory-symlink|snapshot:export'
+                        && ($rawExit !== '4' || ($artifacts[$key] ?? '') !== '')) {
+                        $valid = false;
+                        $this->publicationFailure($side . ' / ' . $key, 'Incomplete discovery must refuse DOT with exit 4 and empty stdout.');
+                    }
+                    if ($side === 'candidate' && $rawExit === '0' && ($reference[$exitKey] ?? '') === '0'
+                        && str_starts_with($reference[$key] ?? '', 'digraph ')
+                        && str_starts_with($candidate[$key] ?? '', 'digraph ')
+                        && $candidate[$key] !== $reference[$key]) {
+                        $valid = false;
+                        $this->publicationFailure($side . ' / ' . $key, 'The snapshot DOT body differs from the reference graph.');
+                    }
+                }
+                $allowed = $key === 'tree|snapshot:export' ? ['0', '1'] : match ($descriptor['commandClass']) {
                     'check' => ['0', '1', '2'],
                     'directives' => ['0', '2'],
                     default => ['0'],
@@ -95,7 +109,7 @@ final class CaptureCheck implements SurfaceStage, RunCheck
                 $populationExit = !$whole && $side === 'candidate' && !\in_array($rawExit, $allowed, true)
                     ? (ValueCheck::create($this->run)->referenceExitFor($descriptor['commandClass'], $key, $rawExit) ?? $rawExit)
                     : $rawExit;
-                if ($key === 'tree|graph:export' && $populationExit !== '1'
+                if ($key === 'tree|snapshot:export' && $populationExit !== '1'
                     && !($populationExit === '0' && ($artifacts[$key] ?? '') !== '')) {
                     $valid = false;
                     $this->publicationFailure($side . ' / ' . $key, 'The neutral empty-directory graph must publish output on success or retain its historical exit-1 outcome.');

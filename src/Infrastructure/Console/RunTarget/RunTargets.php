@@ -19,7 +19,11 @@ use Qualimetrix\Infrastructure\Logging\Contract\LoggerFactoryInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Throwable;
 
-/** Coordinates the output, profile and log targets of one console run. */
+/**
+ * Coordinates the output, profile and log targets of one console run.
+ *
+ * @qmx-threshold coupling.cbo 21 -- Export reuses target judgment and the standard input protection and claim lifecycle.
+ */
 final class RunTargets
 {
     /** @var array<string, ResolvedTarget> */
@@ -124,6 +128,13 @@ final class RunTargets
         }
     }
 
+    public function assertOutsideSnapshotStorage(?string $directory): void
+    {
+        if ($directory !== null && $this->judged !== []) {
+            TargetAccess::assertOutsideSnapshotStorage($this->judged, $directory);
+        }
+    }
+
     public function assertCacheClearSafe(string $directory): void
     {
         $this->claims->assertCacheClearSafe($this->judged, $directory);
@@ -187,9 +198,9 @@ final class RunTargets
         $this->inputs->channels->freeze();
     }
 
-    public function settle(): void
+    public function settle(?Closure $secondary = null): void
     {
-        $this->claims->settle();
+        $this->claims->settle($secondary);
     }
 
     public function abandon(): void

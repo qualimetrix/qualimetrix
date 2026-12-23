@@ -50,9 +50,12 @@ final class ComposerDiscoveryStage implements ConfigurationStageInterface
     public function apply(ConfigurationResolutionRequest $request): ?ConfigurationLayer
     {
         $facts = $this->composerReader->read($request->workingDirectory);
+        $file = self::identityOfRead($facts);
+        if ($file !== null) {
+            $request->protect?->__invoke($file);
+        }
         $production = $facts->productionTargets();
         $development = $facts->developmentTargets();
-        $file = self::identityOfRead($facts);
 
         if ($production === [] && $development === []) {
             return $file === null ? null : new ConfigurationLayer('composer.json', file: $file);

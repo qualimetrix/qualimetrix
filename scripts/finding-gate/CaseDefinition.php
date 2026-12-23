@@ -43,7 +43,7 @@ final class CaseDefinition
         'channels' => 'the channel@level pairs the case fires',
         'explainSubjects' => 'subjects baseline:explain is asked about',
         'outcome' => 'how the case ends when it does not analyse',
-        'layerAssignmentSubjects' => 'fully qualified class names for layer assignment inspection',
+        'viewAssignmentSubjects' => 'fully qualified class names for layer assignment inspection',
         'renameChannelsMap' => 'the channel rename map file inside the case',
     ];
 
@@ -86,7 +86,7 @@ final class CaseDefinition
      * @param list<string> $explainSubjects
      * @param string $outcome one of {@see CaseOutcome::ALL}
      * @param int|null $outcomeExit the exit a case that does not analyse must end with
-     * @param list<string> $layerSubjects
+     * @param list<string> $viewSubjects
      */
     private function __construct(
         public readonly string $id,
@@ -100,7 +100,7 @@ final class CaseDefinition
         public readonly array $explainSubjects,
         public readonly string $outcome,
         public readonly ?int $outcomeExit,
-        private readonly array $layerSubjects,
+        private readonly array $viewSubjects,
         private readonly ?string $channelMap,
         public readonly bool $captureHtml = false,
     ) {}
@@ -119,7 +119,7 @@ final class CaseDefinition
             $this->explainSubjects,
             $this->outcome,
             $this->outcomeExit,
-            $this->layerSubjects,
+            $this->viewSubjects,
             $this->channelMap,
             $this->captureHtml,
         );
@@ -162,9 +162,9 @@ final class CaseDefinition
         }
 
         [$outcome, $outcomeExit] = self::outcome($decoded, $file);
-        if (\array_key_exists('layerAssignmentSubjects', $decoded)
-            && (!\is_array($decoded['layerAssignmentSubjects']) || !array_is_list($decoded['layerAssignmentSubjects']))) {
-            throw new GateError($file . ': layerAssignmentSubjects must be a list of class names.');
+        if (\array_key_exists('viewAssignmentSubjects', $decoded)
+            && (!\is_array($decoded['viewAssignmentSubjects']) || !array_is_list($decoded['viewAssignmentSubjects']))) {
+            throw new GateError($file . ': viewAssignmentSubjects must be a list of class names.');
         }
 
         $case = new self(
@@ -179,7 +179,7 @@ final class CaseDefinition
             self::strings($decoded, 'explainSubjects', $file, optional: true),
             $outcome,
             $outcomeExit,
-            self::strings($decoded, 'layerAssignmentSubjects', $file, optional: true),
+            self::strings($decoded, 'viewAssignmentSubjects', $file, optional: true),
             \array_key_exists('renameChannelsMap', $decoded) ? self::string($decoded, 'renameChannelsMap', $file) : null,
             $decoded['captureHtml'] ?? false,
         );
@@ -209,13 +209,13 @@ final class CaseDefinition
             throw new GateError(\sprintf('%s names config "%s", which does not exist.', $file, $case->config));
         }
 
-        foreach ($case->layerAssignmentSubjects() as $subject) {
+        foreach ($case->viewAssignmentSubjects() as $subject) {
             if (preg_match('~^\\\\?[A-Za-z_\\x80-\\xff][A-Za-z0-9_\\x80-\\xff]*(?:\\\\[A-Za-z_\\x80-\\xff][A-Za-z0-9_\\x80-\\xff]*)*$~D', $subject) !== 1) {
-                throw new GateError($file . ': layerAssignmentSubjects must contain fully qualified class names.');
+                throw new GateError($file . ': viewAssignmentSubjects must contain fully qualified class names.');
             }
         }
-        if (\count(array_unique($case->layerSubjects)) !== \count($case->layerSubjects)) {
-            throw new GateError($file . ': layerAssignmentSubjects contains a duplicate subject.');
+        if (\count(array_unique($case->viewSubjects)) !== \count($case->viewSubjects)) {
+            throw new GateError($file . ': viewAssignmentSubjects contains a duplicate subject.');
         }
         if ($case->channelMap !== null && !is_file($directory . '/' . $case->channelMap)) {
             throw new GateError($file . ': renameChannelsMap must name a contained file.');
@@ -331,9 +331,9 @@ final class CaseDefinition
     }
 
     /** @return list<string> */
-    public function layerAssignmentSubjects(): array
+    public function viewAssignmentSubjects(): array
     {
-        return $this->layerSubjects;
+        return $this->viewSubjects;
     }
 
     public function renameChannelsMap(): ?string

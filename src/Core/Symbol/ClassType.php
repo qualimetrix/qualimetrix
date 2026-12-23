@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Core\Symbol;
 
+/**
+ * @qmx-threshold coupling.cbo 23 -- Graph and installation records preserve the same declaration kind used by analysis.
+ */
 enum ClassType: string
 {
     case Class_ = 'class';

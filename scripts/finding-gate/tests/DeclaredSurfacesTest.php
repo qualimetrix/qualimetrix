@@ -38,11 +38,11 @@ final class DeclaredSurfacesTest extends TestCase
     public function itDerivesTheReferenceSurfacesFromTheCandidates(): void
     {
         $this->write(DeclaredSurfaces::INDEX, DeclaredSurfaces::COLUMNS, [
-            [DeclaredSurfaces::INTRODUCED, 'graph:export', DeclaredSurfaces::NO_FILE, '*', 'new'],
+            [DeclaredSurfaces::INTRODUCED, 'snapshot:export', DeclaredSurfaces::NO_FILE, '*', 'new'],
         ]);
         $surfaces = DeclaredSurfaces::load($this->root);
 
-        self::assertSame(['format:json'], $surfaces->referenceSurfaces(['format:json', 'graph:export']));
+        self::assertSame(['format:json'], $surfaces->referenceSurfaces(['format:json', 'snapshot:export']));
         $this->assertRefused(static fn(string $root): mixed => $surfaces->referenceSurfaces(['format:json']), 'does not have it');
     }
 
@@ -62,7 +62,7 @@ final class DeclaredSurfacesTest extends TestCase
         ]);
         $this->assertRefused(static fn(string $root): mixed => DeclaredSurfaces::load($root), 'may only be one of introduced');
         $this->write(DeclaredSurfaces::INDEX, DeclaredSurfaces::COLUMNS, [
-            [DeclaredSurfaces::INTRODUCED, 'graph:export', 'declared-surfaces/graph.txt', '*', 'new'],
+            [DeclaredSurfaces::INTRODUCED, 'snapshot:export', 'declared-surfaces/graph.txt', '*', 'new'],
         ]);
         $this->assertRefused(static fn(string $root): mixed => DeclaredSurfaces::load($root), 'an introduced surface names no file');
     }

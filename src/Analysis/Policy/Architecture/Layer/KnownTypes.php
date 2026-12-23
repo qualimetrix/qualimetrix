@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer;
 
 use Closure;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface;
 
 use Qualimetrix\Analysis\Finding\Contract\ProjectScope\ProjectScopeJudgement;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
@@ -55,7 +55,7 @@ final readonly class KnownTypes
      *                                                         same PHP identity, when placed.
      */
     public function __construct(
-        private ?DependencyGraphInterface $graph,
+        private ?DependencyFactsInterface $graph,
         private AnalysedDeclarations $analysed,
         private ?Closure $installDeclares = null,
         private ?NameSpellingIndex $spellings = null,
@@ -121,12 +121,6 @@ final readonly class KnownTypes
             ?? ($this->installSpelling === null ? null : ($this->installSpelling)($fqn));
 
         return $spelling === $fqn ? null : $spelling;
-    }
-
-    /** The spelling observed in this run, without consulting the Composer install. */
-    public function observedSpellingOf(string $fqn): ?string
-    {
-        return $this->spellings?->spellingOf($fqn);
     }
 
     public function suggestedPattern(string $pattern): ?string

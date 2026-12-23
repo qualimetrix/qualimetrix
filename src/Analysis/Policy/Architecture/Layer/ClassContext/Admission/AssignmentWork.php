@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission;
 
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
 use Qualimetrix\Core\Symbol\LogicalClassPath;
 use Qualimetrix\Core\Symbol\SymbolPath;
 
-/** One additional binding, from graph admission through the last explanation. */
+/**
+ * One additional binding, from graph admission through the last explanation.
+ *
+ * @qmx-threshold coupling.cbo 22 -- Restoration and graph verification charge the same assignment budget as capture before allocating layer facts.
+ */
 final class AssignmentWork
 {
     public function __construct(private int $entries, private int $bytes)
@@ -38,7 +42,7 @@ final class AssignmentWork
     }
 
     /** @return list<SymbolPath> */
-    public function universe(DependencyGraphInterface $graph): array
+    public function universe(DependencyFactsInterface $graph): array
     {
         $declarations = $graph->getClassLikeDeclarations();
         $this->reserve(\count($declarations), 5);

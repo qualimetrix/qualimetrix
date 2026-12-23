@@ -168,7 +168,7 @@ final class LayerRegistryTest extends TestCase
     /**
      * The preservation half of the `exclude:` evidence: telling an excluded
      * class from a non-matching one must not change what membership answers.
-     * `debug:layer-assignment`, shadow evidence and every layer assignment
+     * `snapshot:views:assignment`, shadow evidence and every layer assignment
      * read {@see LayerRegistry::resolveAll()}, and an excluded class has
      * always been — and stays — a class the layer does not hold.
      */

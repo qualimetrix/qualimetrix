@@ -1,0 +1,6 @@
+--- candidate
++++ reference (mapped)
+@@ -57,2 +57,1 @@
+-invocation-stderr 465
+-[<normalized>] [WARNING] architecture.allow: wildcard-self-allow detected on entry(s) 'group-*'. A glob-on-both-sides entry permits every matching layer to depend on every other matching layer, including cross-instance edges. Add 'allow_cross_instance: true' on the long-form target to silence this warning if that is intended, or replace the glob with a captured selector (e.g. 'app-{module}' → 'domain-{module}') to enforce binding identity. {"view":"default"}
++invocation-stderr 0

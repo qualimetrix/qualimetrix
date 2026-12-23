@@ -1,6 +1,3 @@
 surface	file	reason
-case:documented-types|baseline-file	declared-delta/case-documented-types-baseline-file.diff	Removing both introduced acceptance groups during comparison leaves one indentation line.
-case:documented-types|check:output:file	declared-delta/case-documented-types-check-output-file.diff	Preserve the same documented sites and totals in saved JSON.
-case:documented-types|directives	declared-delta/case-documented-types-directives.diff	Count the four additional findings produced by the two documented references.
-case:documented-types|format:json	declared-delta/case-documented-types-format-json.diff	Count four sites and 30 additional debt minutes; value mapping re-encodes arrows and record removal leaves indentation.
-case:documented-types|format:metrics	declared-delta/case-documented-types-format-metrics.diff	Count additional findings while preserving native metrics.
+case:layers|check:output:file	declared-delta/case-layers-check-output-file.diff	Value substitution renders Unicode punctuation literally in the changed layer messages and recommendations; the original JSON escapes it.
+case:layers|format:json	declared-delta/case-layers-format-json.diff	Value substitution renders Unicode punctuation literally in the changed layer messages and recommendations; the original JSON escapes it.

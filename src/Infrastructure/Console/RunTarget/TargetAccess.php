@@ -5,16 +5,44 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\RunTarget;
 
 use LogicException;
-
+use Qualimetrix\Core\FileTarget\FileIdentity;
 use Qualimetrix\Core\FileTarget\FileTargetFailure;
 use Qualimetrix\Core\FileTarget\FileTargetFailureKind;
+
+use Qualimetrix\Core\FileTarget\NativeCall;
 use Qualimetrix\Core\FileTarget\Resolution\ResolvedTarget;
 use Qualimetrix\Core\FileTarget\Resolution\TargetPath;
 use Qualimetrix\Core\FileTarget\TargetKind;
+use Qualimetrix\Infrastructure\Console\Refusal\EnvironmentRefusal;
 
 /** The access verdict available before a console run opens its target. */
 final class TargetAccess
 {
+    /** @param array<string, ResolvedTarget> $judged */
+    public static function assertOutsideSnapshotStorage(array $judged, string $directory): void
+    {
+        [$stat] = NativeCall::attempt(static fn() => stat($directory));
+        $root = $stat === false ? null : FileIdentity::fromStat($stat);
+        foreach ($judged as $target) {
+            $path = $target->path?->value();
+            if (TargetCollisions::within($path, $directory) || ($root !== null && self::hasAncestor($target, $root))) {
+                throw EnvironmentRefusal::aboutFile($target->spelling, 'use', 'snapshot storage is reserved');
+            }
+        }
+    }
+
+    private static function hasAncestor(ResolvedTarget $target, FileIdentity $root): bool
+    {
+        // The walk also records directories left through ".." or an absolute symlink.
+        foreach ($target->directories as $directory) {
+            if ($root->sameAs($directory['identity']) && TargetCollisions::within($target->path?->value(), $directory['path'])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public static function observe(mixed $spelling): ?TargetIdentity
     {
         if (\is_int($spelling)) {

@@ -12,6 +12,7 @@ use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\RefusedName;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\ScalarForm;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\SchemaWordSet;
 use Qualimetrix\Analysis\Configuration\Contract\Document\Schema\SectionDeclaration;
+use Qualimetrix\Analysis\Policy\Architecture\Allow\AllowListEntry;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\InvalidSelectorException;
 use Qualimetrix\Analysis\Policy\Architecture\Allow\LayerSelectorParser;
 use Qualimetrix\Analysis\Policy\Architecture\View\CoverageMode;
@@ -143,6 +144,6 @@ final readonly class ArchitectureSection implements DocumentSectionSchemaInterfa
             return true;
         }
 
-        return !$selector->isExact() || \in_array($source, $declared, true);
+        return AllowListEntry::acceptsSource($selector, static fn(string $name): bool => \in_array($name, $declared, true));
     }
 }

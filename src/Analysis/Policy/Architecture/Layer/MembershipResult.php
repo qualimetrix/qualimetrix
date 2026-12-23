@@ -43,7 +43,7 @@ use InvalidArgumentException;
  * otherwise indistinguishable from the outside, and each answers a question
  * someone asks: `architecture.unmatched-exclude` asks "did this clause ever
  * cause the difference"; `architecture.coverage-gap`,
- * `architecture.doubted-assignment` and `debug:layer-assignment` ask what the
+ * `architecture.doubted-assignment` and `snapshot:views:assignment` ask what the
  * run could not decide; `architecture.unreachable-layer` and
  * `architecture.potential-shadow` ask which matches the run established.
  */

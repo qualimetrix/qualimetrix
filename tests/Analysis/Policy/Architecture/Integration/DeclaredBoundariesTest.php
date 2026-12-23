@@ -59,7 +59,7 @@ final class DeclaredBoundariesTest extends TestCase
             self::assertEqualsCanonicalizing([
                 'App\Billing\Contract\AmountQuery',
                 'App\Billing\Internal\Calculator',
-            ], array_column($run->graph(self::ROOT . $case, 'qmx.yaml')['edges'], 'to'));
+            ], array_column($run->graph(self::ROOT . $case, 'qmx.yaml')['edges'], 'target'));
         }
         if ($expected === []) {
             $edges = $run->graph(self::ROOT . $case, 'qmx.yaml')['edges'];

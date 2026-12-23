@@ -18,11 +18,11 @@ use Qualimetrix\Infrastructure\Console\Baseline\Maintenance\BaselineCleanupComma
 use Qualimetrix\Infrastructure\Console\Baseline\Maintenance\BaselineUpdateCommand;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
 use Qualimetrix\Infrastructure\Console\Directives\DirectivesCommand;
-use Qualimetrix\Infrastructure\Console\GraphExport\GraphExportCommand;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
-use Qualimetrix\Infrastructure\Console\LayerAssignment\LayerAssignmentCommand;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
 use Qualimetrix\Infrastructure\Console\RuleListing\RulesCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Export\SnapshotExportCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotAssignmentCommand;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Symfony\Component\Console\CommandLoader\ContainerCommandLoader;
@@ -98,14 +98,14 @@ final class CommandLineSpellingDoorTest extends TestCase
         yield 'check --workers' => [['command' => 'check', 'paths' => ['src'], '--no-cache' => true, '--workers' => true], '--workers'];
         yield 'check paths' => [['command' => 'check', 'paths' => [true], '--no-cache' => true, '--workers' => '0'], 'paths'];
 
-        $graph = ['command' => 'graph:export', 'paths' => ['src']];
+        $graph = ['command' => 'snapshot:export', '--path' => ['src'], '--format' => 'dot'];
         foreach (['format', 'direction', 'output'] as $option) {
-            yield 'graph:export --' . $option => [[...$graph, '--' . $option => true], '--' . $option];
+            yield 'snapshot:export --' . $option => [[...$graph, '--' . $option => true], '--' . $option];
         }
         foreach (['namespace', 'exclude-namespace'] as $option) {
-            yield 'graph:export --' . $option => [[...$graph, '--' . $option => [true]], '--' . $option];
+            yield 'snapshot:export --' . $option => [[...$graph, '--' . $option => [true]], '--' . $option];
         }
-        yield 'graph:export paths' => [['command' => 'graph:export', 'paths' => [true]], 'paths'];
+        yield 'snapshot:export --path' => [[...$graph, '--path' => [true]], '--path'];
 
         yield 'rules --group' => [['command' => 'rules', '--group' => true], '--group'];
         yield 'directives --format' => [['command' => 'directives', 'paths' => ['src'], '--format' => true], '--format'];
@@ -113,8 +113,8 @@ final class CommandLineSpellingDoorTest extends TestCase
         foreach (['cache-dir', 'workers', 'memory-limit'] as $option) {
             yield 'directives --' . $option => [['command' => 'directives', 'paths' => ['src'], '--' . $option => true], '--' . $option];
         }
-        yield 'debug:layer-assignment --format' => [['command' => 'debug:layer-assignment', 'fqn' => 'App\A', '--format' => true], '--format'];
-        yield 'debug:layer-assignment fqn' => [['command' => 'debug:layer-assignment', 'fqn' => true], 'fqn'];
+        yield 'snapshot:views:assignment --format' => [['command' => 'snapshot:views:assignment', 'class' => 'App\A', '--format' => true], '--format'];
+        yield 'snapshot:views:assignment class' => [['command' => 'snapshot:views:assignment', 'class' => true], 'class'];
 
         yield 'baseline:generate baseline' => [['command' => 'baseline:generate', 'baseline' => true, 'paths' => ['src']], 'baseline'];
         yield 'baseline:generate --mode' => [['command' => 'baseline:generate', 'baseline' => 'b.json', 'paths' => ['src'], '--mode' => true], '--mode'];
@@ -210,9 +210,9 @@ final class CommandLineSpellingDoorTest extends TestCase
             'baseline:cleanup' => BaselineCleanupCommand::class,
             'baseline:explain' => BaselineExplainCommand::class,
             'baseline:rename-channels' => BaselineRenameChannelsCommand::class,
-            'debug:layer-assignment' => LayerAssignmentCommand::class,
+            'snapshot:views:assignment' => SnapshotAssignmentCommand::class,
             'directives' => DirectivesCommand::class,
-            'graph:export' => GraphExportCommand::class,
+            'snapshot:export' => SnapshotExportCommand::class,
             'rules' => RulesCommand::class,
         ]));
 

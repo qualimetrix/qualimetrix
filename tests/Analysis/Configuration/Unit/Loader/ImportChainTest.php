@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Tests\Analysis\Configuration\Unit\Loader;
 
 use ArrayObject;
+use Closure;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -499,11 +500,11 @@ final class ImportChainTest extends TestCase
             /** @param ArrayObject<int, string> $reads */
             public function __construct(private readonly ArrayObject $reads) {}
 
-            public function read(string $physicalPath, ConfigurationOrigin $origin): LoadedDocument
+            public function read(string $physicalPath, ConfigurationOrigin $origin, ?Closure $protect = null): LoadedDocument
             {
                 $this->reads->append($physicalPath);
 
-                return (new YamlConfigLoader())->read($physicalPath, $origin);
+                return (new YamlConfigLoader())->read($physicalPath, $origin, $protect);
             }
         });
     }

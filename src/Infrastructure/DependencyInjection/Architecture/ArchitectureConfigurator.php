@@ -4,18 +4,12 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\DependencyInjection\Architecture;
 
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphBuilderInterface;
-use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryFactoryInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitecturePolicyConfiguratorInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentInspectorInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Movement\MovementPreparationInterface;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRecordsInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\UnassignedClassLayerRequirementInterface;
-use Qualimetrix\Analysis\Run\Contract\Collection\CollectionOrchestratorInterface;
-use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface;
-use Qualimetrix\Infrastructure\Console\Invocation\Configuration\Diagnostics\AnalysisPreflightProfile;
-use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
-use Qualimetrix\Infrastructure\Console\RunSetup\Input\AnalysisPreflight;
 use Qualimetrix\Infrastructure\DependencyInjection\Configurator\ContainerConfiguratorInterface;
 use Qualimetrix\Infrastructure\DependencyInjection\Registration\EvidenceRegistration;
 use Qualimetrix\Infrastructure\DependencyInjection\RuleCatalog\RuleOptionsCompilerPass;
@@ -23,13 +17,13 @@ use Symfony\Component\DependencyInjection\Argument\ServiceClosureArgument;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Reference;
 
-/** Registers the Architecture policy capability and its public contracts. */
+/**
+ * Registers the Architecture policy capability and its public contracts.
+ */
 final class ArchitectureConfigurator implements ContainerConfiguratorInterface
 {
     private const string ARCHITECTURE_POLICY = 'Qualimetrix\\Analysis\\Policy\\Architecture\\ArchitecturePolicy';
     private const string ARCHITECTURE_SECTION = 'Qualimetrix\\Analysis\\Policy\\Architecture\\Configuration\\ArchitectureSection';
-    private const string LAYER_ASSIGNMENT_COMMAND = 'Qualimetrix\\Infrastructure\\Console\\LayerAssignment\\LayerAssignmentCommand';
-    private const string LAYER_ASSIGNMENT_RESOLVER = 'Qualimetrix\\Infrastructure\\Console\\LayerAssignment\\LayerAssignmentResolver';
     private const string LAYER_DECLARATION_VALIDATOR = 'Qualimetrix\\Analysis\\Policy\\Architecture\\LayerDeclaration\\LayerDeclarationValidator';
     private const string LAYER_EVIDENCE_COLLECTOR = 'Qualimetrix\\Analysis\\Policy\\Architecture\\Observation\\LayerEvidenceCollector';
     private const string LAYER_VIOLATION_RULE = 'Qualimetrix\\Analysis\\Policy\\Architecture\\LayerViolation\\LayerViolationRule';
@@ -80,29 +74,7 @@ final class ArchitectureConfigurator implements ContainerConfiguratorInterface
         $container->setAlias(LayerAssignmentInspectorInterface::class, self::ARCHITECTURE_POLICY)
             ->setPublic(true);
 
-        $this->registerLayerAssignment($container);
-    }
-
-    private function registerLayerAssignment(ContainerBuilder $container): void
-    {
-        $container->register(self::LAYER_ASSIGNMENT_RESOLVER)
-            ->setArguments([
-                new Reference(CollectionOrchestratorInterface::class),
-                new Reference(DependencyGraphBuilderInterface::class),
-                new Reference(LayerAssignmentInspectorInterface::class),
-                new Reference(MetricRepositoryFactoryInterface::class),
-                new Reference(ProjectFilesInterface::class),
-            ]);
-        $container->register(AnalysisPreflightProfile::class)
-            ->setFactory([AnalysisPreflightProfile::class, 'analysis']);
-        $container->register(self::LAYER_ASSIGNMENT_COMMAND)
-            ->setArguments([
-                new Reference(AnalysisPreflight::class),
-                new Reference(AnalysisPreflightProfile::class),
-                new Reference(self::LAYER_ASSIGNMENT_RESOLVER),
-                new Reference(RefusalPresenter::class),
-            ])
-            ->setPublic(true);
+        $container->register(AssignmentRecordsInterface::class, 'Qualimetrix\\Analysis\\Policy\\Architecture\\LayerAssignment\\Records\\AssignmentStream');
     }
 
     /** Registers observation and the validator before the unassigned-class channel to preserve published order. */

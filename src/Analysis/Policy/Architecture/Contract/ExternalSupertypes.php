@@ -7,7 +7,11 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Contract;
 use InvalidArgumentException;
 use Qualimetrix\Core\Symbol\ClassType;
 
-/** Facts read from one class-like declaration in the analysed Composer install. */
+/**
+ * Facts read from one class-like declaration in the analysed Composer install.
+ *
+ * @qmx-threshold coupling.class-rank 6.177608 -- Closed replay and live ancestry share one answer type, including failed lookups.
+ */
 final readonly class ExternalSupertypes
 {
     /**

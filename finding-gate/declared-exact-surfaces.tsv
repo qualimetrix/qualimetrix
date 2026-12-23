@@ -1,11 +1,31 @@
 case	surface	file	reason
-documented-types	format:checkstyle	declared-exact-surfaces/420a209981d93972cb7dc5fc8c216910.diff	Publish documented cycle sites and layer violations with updated totals.
-documented-types	format:github	declared-exact-surfaces/fded053e1715c9ba96c24021c0471a59.diff	Publish documented cycle sites and layer violations with updated totals.
-documented-types	format:gitlab	declared-exact-surfaces/e44bfcaa8130448d556f16b330a1acc0.diff	Publish documented cycle sites and layer violations with updated totals.
-documented-types	format:health	declared-exact-surfaces/20172a42f69022dbd69be90a0492f57a.diff	Publish documented cycle sites and layer violations with updated totals.
-documented-types	format:sarif	declared-exact-surfaces/a361837c97e5159f0eb990c4e98e5819.diff	Publish documented cycle sites and layer violations with updated totals.
-documented-types	format:summary	declared-exact-surfaces/5ddb307ac77fd778f5b5d4209ffd7e25.diff	Publish documented cycle sites and layer violations with updated totals.
-documented-types	format:text	declared-exact-surfaces/7ce8c83709f8ce9064e8ce4c53ac63cc.diff	Publish documented cycle sites and layer violations with updated totals.
-documented-types	format:text-detail	declared-exact-surfaces/c5c57266ed93c3a0aaf303b999cbe6b0.diff	Publish documented cycle sites and layer violations with updated totals.
-documented-types	graph:export	declared-exact-surfaces/c3b18b8107e6e6db8f4f521860119ffb.diff	Include both documented occurrences alongside the native dependencies.
-documented-types	show-suppressed	declared-exact-surfaces/00cde33c5a7f6f90304bc6532d145666.diff	Publish documented cycle sites and layer violations with updated totals.
+attribute-argument-edges	format:summary	declared-exact-surfaces/33d2d5b0e69d71dca464b3b2a6a077bf.diff	Point the architecture hint to snapshot:views:assignment.
+computed-cross-level	snapshot:export	declared-exact-surfaces/97901e0328b18f5bf89c92874a0026e2.diff	Live export refuses a project formula reading a class-only metric instead of emitting the legacy graph.
+documented-types	format:summary	declared-exact-surfaces/5ddb307ac77fd778f5b5d4209ffd7e25.diff	Point the architecture hint to snapshot:views:assignment.
+group-cycle	format:summary	declared-exact-surfaces/faae8a808692ea2fca2c926823989747.diff	Point the architecture hint to snapshot:views:assignment.
+group-cycle	snapshot:export	declared-exact-surfaces/18b2dbb30cd9da33f520b7e1b3a9c8dd.diff	Live export reports the wildcard self-allow warning from architecture policy resolution.
+incomplete-directory-symlink	snapshot:export	declared-exact-surfaces/9ab9d50ce5fdc5a8905ce4948c414abd.diff	Keep exit 4 and empty stdout; identify the incomplete snapshot and the same skipped directory symlink.
+internal-access	format:summary	declared-exact-surfaces/ab9ee6be7c8bc18d3e9132961acabd23.diff	Point the architecture hint to snapshot:views:assignment.
+layers	format:checkstyle	declared-exact-surfaces/6a0cfe141b667fda5b755bcb43eb99b5.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
+layers	format:github	declared-exact-surfaces/0edbc508c8b304ca1ab872f141e6d9ca.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
+layers	format:gitlab	declared-exact-surfaces/85eb82713d181f80259763d3b2685b71.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
+layers	format:sarif	declared-exact-surfaces/f6cd94974dd5e73771825505b5bfedd7.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
+layers	format:summary	declared-exact-surfaces/528469bfefd7396b6e00d0641cb329df.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
+layers	format:text	declared-exact-surfaces/c0529e2d05ee6b7d2a7621dd7871bee3.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
+layers	format:text-detail	declared-exact-surfaces/af77a610044f6e616cced64300b42c12.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
+layers	show-suppressed	declared-exact-surfaces/3aa1932f3d64256570f3db4518dd184c.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
+name-case	snapshot:export	declared-exact-surfaces/94d1f18cd0e5e9b05fe0adaed1ef97e7.diff	Live export also warns about the Web and web namespace spellings.
+scoped-layers	format:checkstyle	declared-exact-surfaces/f53726d733fb93b2bdc58215dc4a9a4b.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
+scoped-layers	format:github	declared-exact-surfaces/b170aee9791e0c226cbc47cb0649742e.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
+scoped-layers	format:gitlab	declared-exact-surfaces/567a2fd21fdc4ae53fcb00f9ec473e36.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
+scoped-layers	format:sarif	declared-exact-surfaces/9dbdc2f41a10a6a616fbc6ca5a9a8a34.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
+scoped-layers	format:summary	declared-exact-surfaces/2c00e15a82d756a26a4ce89f74f71933.diff	Point the architecture hint to snapshot:views:assignment.
+scoped-layers	format:text	declared-exact-surfaces/9b8e7737511d8064d437fcb18682a7d8.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
+scoped-layers	format:text-detail	declared-exact-surfaces/f1026a80135785fccb73155efd3045ef.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
+scoped-layers	show-suppressed	declared-exact-surfaces/a702581522122444678b21d041403b31.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
+scoped-layers	snapshot:views:assignment:Corpus\ScopedLayers\Service	declared-exact-surfaces/423b28675cc7348f9b5619bf45c3d3ec.diff	Publish the independently verified assignment as a bounded view snapshot with cold status and structured match evidence.
+selector-after-split	snapshot:export	declared-exact-surfaces/f98e80f3243c6f4eb1f4dff553699ce2.diff	Live export refuses the bare complexity selector and recommends complexity.* instead of emitting the legacy graph.
+stderr-warning	snapshot:export	declared-exact-surfaces/0dc05e33b1a03e1c3f136e1c873ec54d.diff	Live export reports the incomplete inheritance chain and DIT lower bound.
+utf8-identifier	format:summary	declared-exact-surfaces/ae22d421a225038ad71fb24153164549.diff	Point the architecture hint to snapshot:views:assignment.
+view-refinement	format:summary	declared-exact-surfaces/c5d550dbc788056a8f75437dc9f8e8df.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.
+view-refinement	format:text-detail	declared-exact-surfaces/a8b8737138bd57bab212d49cab11097a.diff	Direct architecture diagnostics to snapshot:views:assignment after retirement of the debug command.

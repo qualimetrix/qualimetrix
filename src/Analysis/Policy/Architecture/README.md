@@ -31,6 +31,8 @@ External owners use only the contracts in `Contract/`:
   installed reader by identity and request `AssignmentEvidence` from the
   current generation. `ExternalAnswerUnavailable` propagates to Snapshot
   when the independent reader cannot establish even a negative answer.
+- `Observation/AssignmentRecordsInterface` streams positional assignment records for
+  Snapshot and restores checked `AssignmentEvidence` from a single pass.
 - `ArchitectureChannels` owns the literal channel names, the preparation
   producer names, and their project-scoped subset; it carries no lifecycle.
   `GRAPH_ONLY_PRODUCERS` separately declares whose findings require no numeric
@@ -41,15 +43,12 @@ External owners use only the contracts in `Contract/`:
 - `LayerPolicyPreparationInterface::notJudgedWarning` explains when authored layer types could not
   be judged. If publication selects the exact unmatched-type project channel,
   Run asks before rule execution and logs any warning after execution.
-- `ShadowExemption` names established first-match exemptions for inspection.
 - `LayerAssignmentInspectorInterface::hasDeclaredLayers()` reads configured
   entries even if preparation is disabled or templates expand to no layers.
-  It returns false before the first configuration is installed.
-- `LayerAssignmentInspectorInterface`, `LayerAssignments`, `LayerAssignment`,
-  `LayerAssignmentMatch`, and `LayerAssignmentShadowVerdict` form the Console
-  debug projection. `LayerAssignments` carries the ordered `byView` map, the observed declaration spelling,
-  edge-end-only provenance, final policy enablement, and typed shadow
-  exemptions without a Console-owned array contract.
+  It returns false before the first configuration is installed. Console uses
+  this single operation for movement selection and report hints.
+- Snapshot queries read `Observation/AssignmentEvidence`, including observed
+  spellings, edge-only names, per-view metadata and ordered assignments.
 - `ExternalSupertypeSourceInterface` and `ExternalSupertypes` expose source
   facts from the analysed Composer install: exact placement and declaration
   spelling, declaration kind, parent, interfaces, traits, direct
@@ -66,19 +65,18 @@ External owners use only the contracts in `Contract/`:
   Console-side callers.
 
 The concrete `ArchitecturePolicy` owns configured and prepared state for one
-run. `replace()` installs the resolved policy. Every assignment inspection
+run. `replace()` installs the resolved policy. Each `prepare()` call
 prepares the supplied graph and class universe afresh, including its observed
 name index, so a repeated call cannot retain names from an earlier project.
 It resets before a new configuration and before disabled preparation; no
-policy state enters the worker or cache payload.
+policy state enters worker or AST cache payloads.
 
 The declaration-evidence, producer-selection and consumer migration decisions
 are recorded in [ADR 0103](../../../../docs/adr/0103-layer-policy-declaration-evidence-and-selection.md).
-Debug shadow verdicts are mandatory typed projections of the same authority;
-disabled policy output retains observed spelling without claiming a reported
-shadow or publishing a diagnostic hint. When only an edge producer runs,
-the inspector still exposes matches and exemptions; the console reports
-no shadow because the declaration producer is inactive.
+The assignment evidence records established shadows and exact exemptions.
+`snapshot:views:assignment` shows matches independently of which producers
+reported findings. `snapshot:views:explain` reads the recorded alternatives,
+exclusions and exposure tests for one observed class and one view.
 
 The evidence walks update each view's symbol sets in place. Exclude
 population counts authored clauses even for templates with no instances;
@@ -129,16 +127,11 @@ Architecture/
 │   ├── ArchitecturePolicyConfiguratorInterface.php
 │   ├── ExternalSupertypeSourceInterface.php
 │   ├── ExternalSupertypes.php
-│   ├── LayerAssignment.php
 │   ├── LayerAssignmentInspectorInterface.php
-│   ├── LayerAssignmentMatch.php
-│   ├── LayerAssignmentShadowVerdict.php
-│   ├── LayerAssignments.php
 │   ├── LayerPolicyPreparationInterface.php
 │   ├── ResolvedArchitecturePolicyInterface.php
 │   ├── Movement/               # MovementPreparationInterface, MovementSelection, MovementStatus
-│   ├── Observation/            # AssignmentCaptureInterface, AssignmentEvidence, ExternalAnswerUnavailable
-│   ├── ShadowExemption.php
+│   ├── Observation/            # AssignmentCaptureInterface, AssignmentEvidence, AssignmentRecordsInterface, ExternalAnswerUnavailable
 │   └── UnassignedClassLayerRequirementInterface.php
 ├── Movement/
 │   ├── MembershipChangeRule.php, MembershipChangeOptions.php
@@ -211,18 +204,20 @@ Architecture/
 │   ├── MembershipWork.php
 │   ├── NamedType.php
 │   ├── PatternScope.php
+│   ├── ShadowExemption.php
 │   ├── TemplateLayerDefinition.php
 │   ├── UnmatchedTypeJudgement.php
 │   └── UnmatchedTypeOccurrence.php
 ├── LayerAssignment/
 │   ├── AssignmentAnswers.php
 │   ├── AssignmentBinding.php
+│   ├── AssignmentPatterns.php
 │   ├── AssignmentReference.php
 │   ├── AssignmentView.php
 │   ├── CriterionAlternatives.php
 │   ├── DetachedAssignments.php
-│   ├── LayerAssignmentProjection.php
 │   ├── LayerExplanation.php
+│   ├── Records/                # AssignmentInput, AssignmentStream, ContextRecords, ViewRecords, LayerRecords, InstanceRecords, PermissionRecords
 │   └── ViewAssignment.php
 ├── LayerDeclaration/
 │   ├── DeclaredLayerReachability.php
@@ -517,7 +512,7 @@ A documented type can add an edge endpoint. Documented `@extends` and
 `@implements` tags do not establish native ancestry for membership.
 
 `ClassContextFactory` reads a class's declared supertypes and attributes from
-the graph's declaration view, `DependencyGraphInterface::getDeclarationDependencies()`,
+the graph's declaration view, `DependencyFactsInterface::getDeclarationDependencies()`,
 not from `getAllDependencies()`. The coupling view leaves out every edge to a
 class PHP itself declares, `extends` aside, so that none counts toward coupling;
 read from there, a class declaring `implements \JsonSerializable` or carrying
@@ -530,7 +525,7 @@ view, so no edge to a PHP type is ever judged against a layer.
 `MembershipResult::undecided()` carries an unanswered positive criterion out of
 the layer, `LayerRegistry::undecidedLayers()` is the third exit of the one
 cached walk, and `LayerRegistry::chainStopsAt()` names where the chain stopped,
-which `debug:layer-assignment` prints. `undecidedLayers()` is also the one place
+which `snapshot:views:assignment` exposes. `undecidedLayers()` is also the one place
 that decides which unanswered layers bear on an assignment: all of them for a
 symbol nothing matched, otherwise those declared before the first match the run
 established — a match whose own `exclude:` went unanswered is not established.
@@ -581,8 +576,8 @@ symbols and the named types the run never met — a typo, or, when no install
 was found to ask, a type only unanalysed code reaches — or the outside symbols the layer matched that an earlier
 unanswered `exclude:` holds. `LayerShadowing` draws a shadow only
 between `establishedMatches()`, the first of them shadowing the rest, and
-`debug:layer-assignment` reports typed shadow verdicts and their exact
-`ShadowExemption` by the same rule. A later match whose own `exclude:` remains
+`snapshot:views:assignment` exposes these shadows with their exact
+`exemption` when present. A later match whose own `exclude:` remains
 unanswered is still shown as an additional, contending match; it is not
 labelled as an established shadow.
 A layer repeating the pattern of one that does not take every class it names
@@ -596,8 +591,8 @@ receives the earlier layer's residue are exempt before the universal `**` case.
 A universal `**` that owns its patterns reports every later match; other
 pattern/pattern pairs retain the existing comparison. A non-pattern side is
 `NonPatternPrecedence`, rather than a declaration error. The internal
-`LayerShadowVerdict` carries the pair and its `ShadowExemption`, if any; the
-inspection shadow list projects the same verdicts.
+`LayerShadowVerdict` carries the pair and its `ShadowExemption`, if any.
+Assignment evidence exposes the exemption's string value or null.
 
 A later non-pattern layer with its own analysed classes and observed precedence
 losses emits `architecture.layer-overlap` at `info`, one occurrence per pair,
@@ -674,12 +669,6 @@ identifies bounded examples; it does not collapse judgement counts. Allowed
 edges and forbidden edges both complete judgement; unassigned endpoints
 withhold it. A memoized collection does not account those edges again.
 
-`LayerAssignmentProjection` turns the prepared configuration and the observed
-class context into the public debug value's assignment, contender and typed
-shadow facts. `ArchitecturePolicy` supplies only the final producer-enablement
-fact and owns the public inspection lifecycle; the projection does not publish
-findings or duplicate Console rendering.
-
 ### Detached assignment observation
 
 `AssignmentCaptureInterface::usesConfiguration()` tests the identity of
@@ -698,10 +687,10 @@ calculation. A prepared set with views requires the exact completed walk,
 including an empty walk when there were no classes. Without views there are
 observed names but no context completion, context comparison or assignment rows.
 
-`AssignmentBinding` prepares the live views and their debug projection together.
+`AssignmentBinding` prepares the live views and retains provisional view names.
 Movement receives the same `ViewBinding` that prepared the head. For capture,
 a fresh binding reads canonical logical declarations in graph order.
-`AssignmentReference::detach()` compares ordered views, concrete definitions,
+`AssignmentReference::detach()` compares ordered views, declarations, concrete definitions,
 empty templates, provisional names, permissions and the contexts already used
 by the accepted run. Only the independent binding may resolve additional names.
 Generation loss, disagreement, budget exhaustion, expansion refusal and late
@@ -715,7 +704,13 @@ scalar fields and lists, keeping configuration provenance private.
 It retains immutable contexts per exact observed name and `AssignmentView`
 values per view. `observedNames()`, `viewNames()` and `metadata()` preserve
 encounter order. `policy()` includes coverage, refinement, cycle settings and
-ordered allow selectors. `LayerPolicy::relationNames()` supplies the expanded
+ordered allow selectors. Its `entries` list preserves `ViewDefinition::entries`
+in declaration order, even for templates with no instances. Each entry has
+`name`, `template` (boolean), `lifecycle` (`Active` or `Pending` for static
+layers, null for templates), `membership`, `exclude` and `exposes`. The last
+three use the same shapes as `definitions()` before capture substitution,
+including duplicate alternatives and no diagnostic provenance.
+`LayerPolicy::relationNames()` supplies the expanded
 relation names for both descriptors and detached policy, preserving a null
 filter. `definitions()` exposes concrete criteria, including
 null for omitted exposure and an empty list for closed exposure. `context()`
@@ -725,6 +720,40 @@ includes both sides, duplicate alternatives and all exposure tests. Capture
 exhausts these reads before returning; it retains no row matrix, registry,
 reader, graph or binding. `equivalentTo()` compares the complete ordered
 inputs of those pure reads, including edge-only provenance.
+
+`AssignmentRecordsInterface::encode()` emits a count header, ordered observed names
+and contexts, views with their declarations and instances, permissions, then
+one assignment and its details per name and view. Variable-length lists use
+separate rows. Raw strings retain their bytes. Snapshot owns framing and line
+and file limits. It calls `AssignmentEvidence::verifyGraph()` after checking
+the document. Context construction and early `KnownTypes` queries read
+`DependencyFactsInterface` on both live and fixed graphs.
+Architecture checks ordered observed spellings and edge-only
+origins against the graph, and requires a prepared walk with views to visit
+each logical declaration exactly once in the recorded metric order. The
+context factory repeats the first template walk, any early named-type query
+and context completion against the closed installation. Every stored context
+must agree, and Snapshot requires all installation demands and answers to
+be consumed. The edge-only flag survives
+even without views. `AssignmentRecordsInterface::decode()` uses `AssignmentWork` to
+bound rows, strings and evaluation. It rebuilds `ClassContext` lookup sets
+and validates criteria and selectors through their owning value types.
+No configuration document, installed reader or source files are consulted.
+
+`TupleExtractor::collectContexts()` applies the same filters and exclusions
+to live and restored declaration contexts. Edge-only names never contribute
+tuples. Only surviving witnesses pay for instantiation; any certain witness
+settles its tuple. `InstanceRecords` checks the complete sorted expansion,
+including empty results, against recorded names and substituted membership
+patterns. `LayerInstantiator` restores exclusions and exposure. Each view's
+provisional flag must agree with the union of its uncertain tuples. Exact
+allow sources must name declarations; glob and captured sources need no
+current instance. Static declarations
+serve directly as concrete layers. `DetachedAssignments::validate()` compares
+each computed row with the stream and exhausts every explanation. Invalid
+records, trailing data and exhausted allowances raise `UnexpectedValueException`
+without exposing input strings. `AssignmentPatterns` confines PCRE warnings
+to the private evaluation on both capture and read.
 
 `Layer/ClassContext/Admission/AssignmentWork` belongs to one extra binding. It charges graph and prefix
 indices, external relationships, recursive paths, traversal queues, cuts and
@@ -743,7 +772,9 @@ diagnostics. Ordinary expansion retains its detailed configuration errors.
 `MembershipWork` admits both sides of each authored entry before expansion
 or an early type query. This includes diagnostic names, the nested JSON
 encoding of their paths and the full origin chain, even for empty templates.
-It charges concrete layers again before retention. Each name can require four
+It charges concrete layers again before retention. `AssignmentView` separately
+charges each declaration, criterion and exposure for projection and both
+comparisons, including the original string bytes. Each name can require four
 complete scans per side: the row, the explanation's membership decision,
 the independent side outcome and every individual alternative. Duplicate
 values count separately. Stringable checks, shadow comparisons, exposure
@@ -957,15 +988,18 @@ A layer declared `pending: true` — reserved for code not
 written yet — is exempt from `architecture.unreachable-layer` and is reported
 by `architecture.pending-layer-matched` once its criteria match, which the
 matched tally sees even when a broader layer wins every assignment.
-The Console debug command invokes the inspector contract over the same collected
-graph and class universe.
+Snapshot reads membership from the accepted observation. A fixed explanation
+uses the stored view definitions and class evidence without reinstalling policy.
 
 ## Definition of Done
 
 - Keep public consumers on the declared contracts; do not import an internal
   Architecture zone from another owner.
-- Preserve independent reset semantics across sequential runs and zero work
-  when layer policy is disabled.
+- Preserve independent reset semantics across sequential runs. Disabled rules
+  skip edge judgement. Snapshot capture still resolves membership when needed.
+- Restored evidence preserves the class-by-view matrix, criteria, exclusions,
+  shadow exemptions and uncertainty. Distinguish an empty view set from a
+  missing assignment row.
 - Update this README, the manifest inventory, topology tests, and exact
   generated projection whenever the leaf surface or zone DAG changes.
 

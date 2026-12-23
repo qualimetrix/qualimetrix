@@ -20,7 +20,7 @@ final class RunInputs
 
     private ?Closure $document = null;
     private ?Closure $resolved = null;
-    private ?TargetIdentity $report = null;
+    private TargetIdentity|FileIdentity|null $report = null;
     private bool $stdout = false;
 
     public function __construct(
@@ -74,10 +74,17 @@ final class RunInputs
         $this->protectReport($this->snapshot());
     }
 
+    public function holdReport(FileIdentity $identity): void
+    {
+        // The descriptor number can be recycled while the duplicate stays open.
+        $this->report = $identity;
+        $this->channels->protectedFiles->holdReport($identity);
+    }
+
     private function protectReport(AnswerChannel $channels): void
     {
         if ($this->report !== null) {
-            $identity = $this->report->physical();
+            $identity = $this->report instanceof TargetIdentity ? $this->report->physical() : $this->report;
             if ($channels->carriesDiagnostics($identity)) {
                 $this->channels->blockDiagnostics();
             }
@@ -112,9 +119,11 @@ final class RunInputs
             $read = $this->inspect($channels, fn(?FileIdentity $id): ?string => $this->readAs($id, $document));
             $resolved = $this->resolved;
             if ($resolved !== null) {
+                // Retain document restrictions before discovery can fail or exhaust memory.
                 $source = $this->inspect($channels, $resolved);
                 $read ??= $source;
             }
+            $read ??= $channels->answerInput($this->channels->protectedFiles->inputName(...));
         } catch (Throwable $failure) {
             // Never retry a failed lookup while presenting its refusal.
             $this->channels->freeze();
@@ -140,7 +149,7 @@ final class RunInputs
         if ($read !== null || $channels->stdout === null) {
             $this->channels->protectAnswer();
         }
-        if ($channels->diagnosticIsInput($lookup)) {
+        if ($this->channels->protectedFiles->diagnosticIsInput($channels, $lookup)) {
             $this->channels->blockDiagnostics();
         }
 
@@ -167,6 +176,14 @@ final class RunInputs
         return $lookup($identity);
     }
 
+    public function assertWritable(string $subject, string $spelling, ?FileIdentity $identity): void
+    {
+        $input = $this->channels->protectedFiles->inputName($identity);
+        if ($input !== null) {
+            throw EnvironmentRefusal::aboutFile($spelling, 'write', $subject . ' and ' . $input . ' name the same input target');
+        }
+    }
+
     /**
      * @param array<string, TargetIdentity> $judged
      * @param Closure(?FileIdentity): ?string $lookup
@@ -174,7 +191,8 @@ final class RunInputs
     public function assertSeparateFromInputs(array $judged, Closure $lookup): void
     {
         foreach ($judged as $outputSubject => $output) {
-            $read = $this->readAs($output->physical(), $lookup);
+            $identity = $output->physical();
+            $read = $this->readAs($identity, $lookup) ?? $this->channels->protectedFiles->inputName($identity);
             foreach ($this->inputs as $subject => $input) {
                 if ($input->path !== null && $output->path?->equals($input->path) === true) {
                     $read = $subject;

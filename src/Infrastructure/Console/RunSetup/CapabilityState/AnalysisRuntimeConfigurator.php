@@ -13,7 +13,6 @@ use Qualimetrix\Analysis\Evidence\Cohesion\Contract\LcomCollectionConfigurationS
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Configuration\ComputedMetricConfiguratorInterface;
 use Qualimetrix\Analysis\Evidence\ComputedMetrics\Contract\Definition\ResolvedComputedMetricDefinitions;
 use Qualimetrix\Analysis\Evidence\Coupling\Contract\Configuration\CouplingConfiguratorInterface;
-use Qualimetrix\Analysis\Evidence\Coupling\Contract\Configuration\FrameworkNamespaces;
 use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
 use Qualimetrix\Analysis\Finding\Contract\Rule\RuleChannelRegistryInterface;
 use Qualimetrix\Analysis\Finding\Contract\RuleConfigurationInterface;
@@ -46,11 +45,6 @@ final readonly class AnalysisRuntimeConfigurator
         return $this->computedMetricConfigurator->resolve($document);
     }
 
-    public function resolveCoupling(ConfigurationDocument $document): FrameworkNamespaces
-    {
-        return $this->couplingConfigurator->resolve($document);
-    }
-
     private function resolveLcom(FindingConfiguration $findingConfiguration): LcomCollectionConfiguration
     {
         return $this->lcomConfigurationResolver->resolve($findingConfiguration);
@@ -71,7 +65,7 @@ final readonly class AnalysisRuntimeConfigurator
         $lcomConfiguration = $this->resolveLcom($findingConfiguration);
         ProfilePresenter::refuseImpossibleExport($input);
         $channels = $this->resolveRuleChannels($input, $findingConfiguration, $computedMetrics);
-        $frameworkNamespaces = $this->resolveCoupling($document);
+        $frameworkNamespaces = $this->couplingConfigurator->resolve($document);
 
         return new PreparedAnalysisRuntimeConfiguration($findingConfiguration, $lcomConfiguration, $architecturePolicy, $computedMetrics, $frameworkNamespaces, $channels);
     }
@@ -83,11 +77,6 @@ final readonly class AnalysisRuntimeConfigurator
         $this->couplingConfigurator->replace($configuration->frameworkNamespaces);
         $this->ruleOptionsRegistry->replace($configuration->findingConfiguration);
         $this->lcomConfigurationStore->replace($configuration->lcomConfiguration);
-    }
-
-    public function replaceCoupling(FrameworkNamespaces $frameworkNamespaces): void
-    {
-        $this->couplingConfigurator->replace($frameworkNamespaces);
     }
 
     public function captureExcludedFindings(): void

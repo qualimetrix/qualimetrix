@@ -94,6 +94,9 @@ final class NormalizationDeriver
     /** @return list<NormalizationRule> */
     private static function rulesFor(string $surface, string $left, string $right): array
     {
+        if ($surface === 'snapshot:export') {
+            throw new GateError('Repeated DOT captures changed after checking the cold snapshot header.');
+        }
         if ($surface === 'stderr' || $surface === 'stderr:check:output') {
             preg_match_all(Normalization::WARNING_TIME_PATTERN, $left, $leftWarnings);
             preg_match_all(Normalization::WARNING_TIME_PATTERN, $right, $rightWarnings);

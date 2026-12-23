@@ -26,6 +26,7 @@ final class ComposerManifestReader implements ComposerManifestReaderInterface, M
     private array $inherited = [];
     public private(set) ?InstallInputs $inputs = null;
     private bool $fresh = false;
+    private bool $isolated = false;
 
     public function __construct(private readonly ComposerManifestDecoder $decoder = new ComposerManifestDecoder()) {}
 
@@ -59,6 +60,7 @@ final class ComposerManifestReader implements ComposerManifestReaderInterface, M
     public function isolated(InstallInputs $inputs): self
     {
         $copy = new self($this->decoder);
+        $copy->isolated = true;
         $copy->inherited = $this->snapshots;
         $copy->inputs = $inputs;
 
@@ -67,7 +69,7 @@ final class ComposerManifestReader implements ComposerManifestReaderInterface, M
 
     public function projectKey(string $project): ?string
     {
-        if (!InstallInputs::canObservePaths() || $this->inputs?->additional !== false
+        if (!InstallInputs::canObservePaths() || $this->isolated || $this->inputs === null
             || !$this->inputs->proof->budget->reserve(1, \PHP_MAXPATHLEN)
         ) {
             return null;
@@ -103,9 +105,16 @@ final class ComposerManifestReader implements ComposerManifestReaderInterface, M
 
     private function load(AbsolutePath $root, string $key): ComposerManifestFacts
     {
-        $this->inputs?->reserve(\strlen($key));
-        $this->inputs?->reserve(\strlen($key) + \strlen('/composer.json'));
-        $source = rtrim($key, '/') . '/composer.json';
+        if ($this->inputs !== null) {
+            $this->inputs->reserve(\strlen($key));
+            $this->inputs->reserve(\strlen($key) + \strlen('/composer.json'));
+            // The lock is fingerprinted at sealing, after targets can already be claimed.
+            if (!$this->inputs->additional) {
+                $this->inputs->proof->protectFile(rtrim($key, '/') . '/composer.lock');
+            }
+        }
+        $directory = rtrim($key, '/');
+        $source = $directory . '/composer.json';
         if (!file_exists($source) && !is_link($source)) {
             $this->inputs?->missing($source);
 

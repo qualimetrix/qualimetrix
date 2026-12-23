@@ -21,7 +21,7 @@ use Symfony\Component\Console\Input\InputInterface;
  * through here; a value-optional option's "written alone" forms are decided by
  * its caller before the value is spelled.
  *
- * @qmx-threshold coupling.cbo 25 -- Invocation adapters and observation identity share this vocabulary so one token spelling has one interpretation across command routes.
+ * @qmx-threshold coupling.cbo 33 -- Early cache protection and bound commands must agree on valid embedded option spellings.
  */
 final class CommandLineSpelling
 {

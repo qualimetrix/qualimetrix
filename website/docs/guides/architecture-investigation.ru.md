@@ -116,28 +116,29 @@ bin/qmx check vendor/doctrine/orm/src/ \
 
 ```bash
 # Формат DOT, сгруппировано по пространствам имён (по умолчанию)
-bin/qmx graph:export src/ -o graph.dot
+bin/qmx snapshot:export --path=src --format=dot --output=graph.dot
 dot -Tsvg graph.dot -o graph.svg
 
-# Формат JSON для собственных инструментов (агрегированный список смежности с метаданными)
-bin/qmx graph:export src/ --format=json -o graph.json
+# Формат JSON для собственных инструментов (все упоминания зависимостей с указанием места в коде)
+bin/qmx snapshot:export --path=src --format=json --output=graph.json
 
 # Фокус на одной проблемной области
-bin/qmx graph:export src/ --namespace='subtree:App\Domain' --exclude-namespace='subtree:App\Domain\Generated'
+bin/qmx snapshot:export --path=src --format=dot --namespace='subtree:App\Domain' --exclude-namespace='subtree:App\Domain\Generated'
 ```
 
 Используйте `--direction=TB` для расположения сверху вниз на широких графах и
 `--no-clusters`, чтобы убрать группировку по пространствам имён, если кластеры
 скрывают больше, чем показывают. Полное описание опций -- в разделе
-[Опции CLI > graph:export](../usage/cli-options.ru.md#graphexport).
+[Опции CLI > snapshot:export](../usage/cli-options.ru.md#snapshot-export).
 
 Для одного класса вместо всего графа есть более узкий вопрос --
-`debug:layer-assignment` отвечает, какой слой победил в каждом представлении или в выбранном через `--view=NAME`
+`snapshot:views:assignment` отвечает, какой слой победил в каждом представлении или в выбранном через `--view=NAME`
 и какие ещё объявленные слои тоже могли бы его затронуть. См.
-[Инспекция назначения слоя для одного класса](../rules/architecture.ru.md#debug-layer-assignment).
+[Инспекция назначения слоя для одного класса](../rules/architecture.ru.md#snapshot-assignment).
 
 ```bash
-bin/qmx debug:layer-assignment 'App\Domain\Order\OrderService' --format=json
+bin/qmx snapshot:graph:deps 'App\Domain\Order\OrderService' src/ --depth=2
+bin/qmx snapshot:views:assignment 'App\Domain\Order\OrderService' src/ --format=json
 ```
 
 ---

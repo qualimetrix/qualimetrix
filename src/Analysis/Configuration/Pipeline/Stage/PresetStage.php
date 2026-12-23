@@ -55,7 +55,7 @@ final class PresetStage implements ConfigurationStageInterface
 
         return new ConfigurationLayer(
             'preset:' . implode(',', $presetNames),
-            authored: $this->loadPresets($presetNames, $request->workingDirectory->value()),
+            authored: $this->loadPresets($presetNames, $request),
         );
     }
 
@@ -64,13 +64,13 @@ final class PresetStage implements ConfigurationStageInterface
      *
      * @return list<AuthoredLayer>
      */
-    private function loadPresets(array $presetNames, string $workingDirectory): array
+    private function loadPresets(array $presetNames, ConfigurationResolutionRequest $request): array
     {
         $authored = [];
         foreach ($presetNames as $name) {
-            $path = $this->resolver->resolve($name, $workingDirectory);
+            $path = $this->resolver->resolve($name, $request->workingDirectory->value());
             $origin = ConfigurationOrigin::of(ConfigurationSource::Preset, $name);
-            $loaded = $this->loader->read($path, $origin);
+            $loaded = $this->loader->read($path, $origin, $request->protect);
             self::refusePerFileRoots($loaded->authored, $origin);
             $authored[] = new AuthoredLayer($origin, $loaded->authored, file: $loaded->file);
         }

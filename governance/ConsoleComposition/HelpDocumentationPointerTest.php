@@ -44,7 +44,7 @@ use Symfony\Component\Console\Command\Command;
  * the `Docs:` tail some commands write at the end of their output is a
  * separate mechanism, covered by each command's own functional tests. Some
  * registered commands have no such tail by design (`check` hands its output
- * to a formatter, `graph:export` writes the requested artifact and nothing
+ * to a formatter, `snapshot:export` writes the requested artifact and nothing
  * else), and asserting over the tail here would need exactly the per-command
  * exception table this guard is built to avoid needing for `Help:`.
  *

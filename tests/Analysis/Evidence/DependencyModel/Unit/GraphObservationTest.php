@@ -22,6 +22,7 @@ use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyLocation;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\GraphAdmission;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\ReplayBudget;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\SpellingReplay;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Projection\DependencyFacts;
 use Qualimetrix\Analysis\Evidence\DependencyModel\UnplacedExternalClassSpelling;
 use Qualimetrix\Analysis\Finding\Contract\Location;
 use Qualimetrix\Core\Path\RelativePath;
@@ -37,6 +38,7 @@ use WeakReference;
 #[CoversClass(ReplayBudget::class)]
 #[CoversClass(SpellingReplay::class)]
 #[CoversClass(DependencyGraphBuilder::class)]
+#[CoversClass(DependencyFacts::class)]
 final class GraphObservationTest extends TestCase
 {
     #[Test]
@@ -75,6 +77,7 @@ final class GraphObservationTest extends TestCase
             'countable' => 'external', 'runtimeexception' => 'external', 'docs\only' => 'unresolved',
         ], $observation->statusByFold);
         $graph = $observation->graph();
+        self::assertOrderedFacts($observation);
         self::assertEquals($build->graph, $graph);
         self::assertNotSame($build->graph, $graph);
         self::assertEquals($build->graph->getDeclarationDependencies(), $graph->getDeclarationDependencies());
@@ -284,6 +287,44 @@ final class GraphObservationTest extends TestCase
         $location = $observation->graph()->getAllDependencies()[0]->location;
         self::assertNotSame($site, $location);
         self::assertSame($site->toString(), $location->toString());
+    }
+
+    #[Test]
+    public function itProjectsDeclarationOnlyEdgesNestedHeadersAndCyclesInEncounterOrder(): void
+    {
+        $first = self::fact('App\A');
+        $second = self::fact('app\a');
+        $other = self::fact('App\B');
+        $nested = Dependency::ofClassLike(
+            $second->declaration,
+            new LogicalClassPath(SymbolPath::fromClassFqn('App\Base')),
+            DependencyType::Extends,
+            new DependencyLocation($second->declaration->file, 8),
+            true,
+            false,
+        );
+        $builder = new DependencyGraphBuilder(self::resolver());
+        foreach ([
+            [],
+            [self::edge($first, 'Countable', DependencyType::Implements)],
+            [$nested, self::edge($other, 'app\a'), self::edge($second, 'App\B')],
+        ] as $edges) {
+            $input = $builder->buildObserved($edges, [$second, $other, $first, self::fact('Isolate')])->input;
+            self::assertNotNull($input);
+            $observation = GraphObservation::capture($input, self::resolver(), 10000, 100000);
+            self::assertNotNull($observation);
+            self::assertOrderedFacts($observation);
+        }
+    }
+
+    private static function assertOrderedFacts(GraphObservation $observation): void
+    {
+        $full = $observation->graph();
+        $facts = $observation->facts();
+        self::assertEquals($full->getClassLikeDeclarations(), $facts->getClassLikeDeclarations());
+        self::assertEquals($full->getDeclarationDependencies(), $facts->getDeclarationDependencies());
+        self::assertEquals($full->getOrdinaryClasses(), $facts->getOrdinaryClasses());
+        self::assertEquals($full->getAllDependencies(), $facts->getAllDependencies());
     }
 
     private static function resolver(): ExternalClassSpellingInterface

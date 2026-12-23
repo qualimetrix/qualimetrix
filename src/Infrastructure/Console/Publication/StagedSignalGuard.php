@@ -116,7 +116,12 @@ final class StagedSignalGuard
             // @qmx-ignore-next-line code-smell.exit -- An inherited child handler must terminate that child with its signal status after restoring the native handler, without unwinding the parent output owner.
             exit(128 + $signal);
         }
-        $this->interrupted ??= $signal;
+        // A second asynchronous throw can interrupt the first one's finally blocks.
+        // Explicit cancellation checks still see the original signal after recovery.
+        if ($this->interrupted !== null) {
+            return;
+        }
+        $this->interrupted = $signal;
         if (!$this->closing) {
             $this->assertNotInterrupted();
         }

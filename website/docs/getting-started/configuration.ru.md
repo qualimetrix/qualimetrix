@@ -53,16 +53,15 @@ fail_on: warning
 | Команды                                                                                                   | Документ и пути                                                                                                                            | Общие опции CLI                                                                                                                       |
 | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `check`, `directives`                                                                                     | Читают документ и анализируют итоговые пути                                                                                                | Их опции анализа                                                                                                                      |
-| `debug:layer-assignment`                                                                                  | Читает документ и анализирует настроенные пути                                                                                             | `--config`, `--preset` и её настройки анализа                                                                                         |
-| `graph:export`                                                                                            | Читает документ; без аргументов путей использует итоговые пути                                                                             | `--config`, `--preset`, `--exclude`, `--include-generated`, `--include-autoload-dev`, `--no-cache`, `--workers`, `--memory-limit`     |
+| `snapshot:create`, `snapshot:show` и `snapshot:export` без ID, запросы графа и представлений без ID       | Читают конфигурацию для выбора области                                                                                                     | [Опции снимков](../usage/cli-options.ru.md#snapshot-commands)                                                                         |
+| `snapshot:list`, `snapshot:prune`, `snapshot:diff` и чтение по ID                                         | Берут историю для текущего корня проекта без чтения YAML                                                                                   | `--cache-dir` и опции команды                                                                                                         |
 | `rules`                                                                                                   | Читает документ без запроса путей анализа; включает именованные computed metrics и отмечает текущую селекцию `only_rules`/`disabled_rules` | `--config`, `--preset`                                                                                                                |
 | `baseline:generate`, `baseline:update`, `baseline:cleanup`, `baseline:explain`                            | Читают документ и измеряют итоговые пути                                                                                                   | `--config`, `--preset`, селекция правил, `--include-generated`, `--include-autoload-dev`, `--no-cache`, `--workers`, `--memory-limit` |
 | `baseline:rename-channels`, `hook:install`, `hook:status`, `hook:uninstall`, `help`, `list`, `completion` | Не читают документ конфигурации                                                                                                            | Собственные опции команд                                                                                                              |
 
-`--format`/`-f` у графа выбирает `dot` или `json` отдельно от `format`
-анализа в документе. Граф использует настройки Run, Cache, Parallel, Coupling
-и памяти без создания селекции Finding или формата отчёта анализа.
-
+Команды снимков выбирают `--format` независимо от `format` анализа. Параметр
+YAML `cache.dir` и флаг `--no-cache` управляют только кешем AST. Для истории
+снимков задавайте один и тот же `--cache-dir` в `check` и при чтении.
 
 Также можно указать файл явно:
 
@@ -453,9 +452,9 @@ Namespace. Нарушения уровня класса `health.cohesion` в т�
 метрика настроена отчитываться только на уровне проекта.
 
 Отказ происходит в каждой команде, разрешающей опции правил: `check`, `directives`,
-`debug:layer-assignment`, `rules`, `baseline:generate`, `baseline:update`,
-`baseline:cleanup`, `baseline:explain`. `graph:export` опции правил не интерпретирует,
-поэтому не отказывает. Какие находки может принять baseline — см. страницу
+`snapshot:create`, запросы и экспорт текущего состояния без ID,
+`rules`, `baseline:generate`, `baseline:update`,
+`baseline:cleanup`, `baseline:explain`. Какие находки может принять baseline — см. страницу
 [baseline](../usage/baseline.ru.md); для циклов классов — сузить, что считается
 ребром, опцией `ignore-relations` правила
 [`architecture.circular-dependency`](../rules/architecture.ru.md).

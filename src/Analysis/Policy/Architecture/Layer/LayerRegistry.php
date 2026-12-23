@@ -238,7 +238,7 @@ final class LayerRegistry
      * So a non-empty list beside a match means exactly "this assignment can
      * change once the chain is analysed", and every reader of the doubt —
      * `architecture.coverage-gap`, `architecture.doubted-assignment`,
-     * `debug:layer-assignment` — reads that one statement instead of
+     * `snapshot:views:assignment` — reads that one statement instead of
      * re-deriving it from the declaration order.
      *
      * The third exit of the same cached walk, for the same reason
@@ -296,7 +296,7 @@ final class LayerRegistry
      * own an analysed class one that owns nothing,
      * `architecture.doubted-assignment` names the layer that would own a
      * symbol if a clause in front of it removed it, and
-     * `debug:layer-assignment` prints the list.
+     * `snapshot:views:assignment` prints the list.
      *
      * @return list<string> layer names
      */
@@ -314,7 +314,7 @@ final class LayerRegistry
      * it to a contender in front of it.
      *
      * The reader is the verdict about who loses rather than who wins:
-     * `architecture.potential-shadow` and the shadow `debug:layer-assignment`
+     * `architecture.potential-shadow` and the shadow `snapshot:views:assignment`
      * reports. A match whose clause may still remove the symbol neither
      * shadows nor is shadowed, and a match behind the first established one
      * is shadowed however the clauses in front of it answer.

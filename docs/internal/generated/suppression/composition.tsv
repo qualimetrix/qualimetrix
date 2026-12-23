@@ -147,7 +147,8 @@ rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Policy/Baseline/Con
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Analysis/Run/Contract/Configuration/RunConfiguration.php	Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/FileTarget/FileIdentity.php	Qualimetrix\Core\FileTarget\FileIdentity	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/FileTarget/FileTargetFailure.php	Qualimetrix\Core\FileTarget\FileTargetFailure	warning	1
-rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/FileTarget/NativeCall.php	Qualimetrix\Core\FileTarget\NativeCall	warning	1
+rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/FileTarget/FileTargetFailureKind.php	Qualimetrix\Core\FileTarget\FileTargetFailureKind	warning	1
+rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/FileTarget/NativeCall.php	Qualimetrix\Core\FileTarget\NativeCall	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/FileTarget/Resolution/ResolvedTarget.php	Qualimetrix\Core\FileTarget\Resolution\ResolvedTarget	warning	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/Path/AbsolutePath.php	Qualimetrix\Core\Path\AbsolutePath	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/Path/RelativePath.php	Qualimetrix\Core\Path\RelativePath	error	1
@@ -155,7 +156,7 @@ rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/Pattern/NamespacePatter
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/Pattern/PathPattern.php	Qualimetrix\Core\Pattern\PathPattern	warning	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/ProductIdentity.php	Qualimetrix\Core\ProductIdentity	warning	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/Profiler/Contract/ProfilerInterface.php	Qualimetrix\Core\Profiler\Contract\ProfilerInterface	warning	1
-rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/Symbol/ClassNameSpelling.php	Qualimetrix\Core\Symbol\ClassNameSpelling	warning	1
+rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/Symbol/ClassNameSpelling.php	Qualimetrix\Core\Symbol\ClassNameSpelling	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/Symbol/MetricSubject.php	Qualimetrix\Core\Symbol\MetricSubject	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/Symbol/SymbolInfo.php	Qualimetrix\Core\Symbol\SymbolInfo	error	1
 rule-path-suppression	coupling.cbo	coupling.cbo	src/Core/Symbol/SymbolLevel.php	Qualimetrix\Core\Symbol\SymbolLevel	error	1
@@ -170,7 +171,7 @@ rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Confi
 rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Configuration/Contract/Refusal/RefusedPosition.php	Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusedPosition	error	1
 rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Evidence/Measurement/Contract/MetricBag.php	Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricBag	error	1
 rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Finding/Contract/Channel/FindingChannel.php	Qualimetrix\Analysis\Finding\Contract\Channel\FindingChannel	error	1
-rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Finding/Contract/Finding.php	Qualimetrix\Analysis\Finding\Contract\Finding	error	1
+rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Finding/Contract/Finding.php	Qualimetrix\Analysis\Finding\Contract\Finding	warning	1
 rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Finding/Contract/Population/GateInput.php	Qualimetrix\Analysis\Finding\Contract\Population\GateInput	warning	1
 rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Finding/Contract/Rule/OptionLanguage/ResolvedRuleOptionValues.php	Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\ResolvedRuleOptionValues	warning	1
 rule-path-suppression	coupling.class-rank	coupling.class-rank	src/Analysis/Finding/Contract/Rule/OptionLanguage/RuleOptionKeySet.php	Qualimetrix\Analysis\Finding\Contract\Rule\OptionLanguage\RuleOptionKeySet	warning	1
@@ -227,10 +228,7 @@ suppression	src/Analysis/Finding/Rule/RulePopulationDeclarations.php	code-smell.
 suppression	src/Analysis/Finding/Rule/RulePopulationDeclarations.php	code-smell.boolean-argument	src/Analysis/Finding/Rule/RulePopulationDeclarations.php	Qualimetrix\Analysis\Finding\Rule\RulePopulationDeclarations::nameMatches	warning	1
 suppression	src/Analysis/Finding/Rule/RulePopulationDeclarations.php	code-smell.boolean-argument	src/Analysis/Finding/Rule/RulePopulationDeclarations.php	Qualimetrix\Analysis\Finding\Rule\RulePopulationDeclarations::ruleValueThreshold	warning	1
 suppression	src/Analysis/Finding/Selection/AuthoredSelection.php	code-smell.boolean-argument	src/Analysis/Finding/Selection/AuthoredSelection.php	Qualimetrix\Analysis\Finding\Selection\AuthoredSelection::authored	warning	1
-suppression	src/Analysis/Policy/Architecture/ArchitecturePolicy.php	code-smell.boolean-argument	src/Analysis/Policy/Architecture/ArchitecturePolicy.php	Qualimetrix\Analysis\Policy\Architecture\ArchitecturePolicy::inspect	warning	1
-suppression	src/Analysis/Policy/Architecture/Contract/LayerAssignmentInspectorInterface.php	code-smell.boolean-argument	src/Analysis/Policy/Architecture/Contract/LayerAssignmentInspectorInterface.php	Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentInspectorInterface::inspect	warning	1
 suppression	src/Analysis/Policy/Architecture/Layer/ClassContext/ClassContext.php	code-smell.boolean-argument	src/Analysis/Policy/Architecture/Layer/ClassContext/ClassContext.php	Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\ClassContext::__construct	warning	1
-suppression	src/Analysis/Policy/Architecture/LayerAssignment/LayerAssignmentProjection.php	code-smell.boolean-argument	src/Analysis/Policy/Architecture/LayerAssignment/LayerAssignmentProjection.php	Qualimetrix\Analysis\Policy\Architecture\LayerAssignment\LayerAssignmentProjection::inspect	warning	1
 suppression	src/Analysis/Run/Contract/Configuration/GeneratedFilePolicy.php	code-smell.boolean-argument	src/Analysis/Run/Contract/Configuration/GeneratedFilePolicy.php	Qualimetrix\Analysis\Run\Contract\Configuration\GeneratedFilePolicy::accepts	warning	1
 suppression	src/Analysis/Run/Discovery/EntryInspector.php	code-smell.error-suppression	src/Analysis/Run/Discovery/EntryInspector.php	Qualimetrix\Analysis\Run\Discovery\EntryInspector::canList	warning	1
 suppression	src/Analysis/Run/Discovery/EntryInspector.php	code-smell.error-suppression	src/Analysis/Run/Discovery/EntryInspector.php	Qualimetrix\Analysis\Run\Discovery\EntryInspector::inspect	warning	1
@@ -244,7 +242,6 @@ suppression	src/Infrastructure/Ast/CachedFileParser.php	code-smell.empty-catch	s
 suppression	src/Infrastructure/Console/Exhaustion/OutOfMemoryHint.php	code-smell.empty-catch	src/Infrastructure/Console/Exhaustion/OutOfMemoryHint.php	Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::releaseTargets	error	1
 suppression	src/Infrastructure/Console/Exhaustion/OutOfMemoryHint.php	code-smell.exit	src/Infrastructure/Console/Exhaustion/OutOfMemoryHint.php	Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::onShutdown	warning	1
 suppression	src/Infrastructure/Console/Hook/RunningBinaryLocator.php	code-smell.superglobals	src/Infrastructure/Console/Hook/RunningBinaryLocator.php	Qualimetrix\Infrastructure\Console\Hook\RunningBinaryLocator::path	warning	2
-suppression	src/Infrastructure/Console/LayerAssignment/LayerAssignmentResolver.php	code-smell.boolean-argument	src/Infrastructure/Console/LayerAssignment/LayerAssignmentResolver.php	Qualimetrix\Infrastructure\Console\LayerAssignment\LayerAssignmentResolver::resolve	warning	1
 suppression	src/Infrastructure/Console/Publication/StagedSignalGuard.php	code-smell.exit	src/Infrastructure/Console/Publication/StagedSignalGuard.php	Qualimetrix\Infrastructure\Console\Publication\StagedSignalGuard::receive	warning	2
 suppression	src/Infrastructure/Console/Terminal/Glyphs/GlyphConsoleSection.php	code-smell.boolean-argument	src/Infrastructure/Console/Terminal/Glyphs/GlyphConsoleSection.php	Qualimetrix\Infrastructure\Console\Terminal\Glyphs\GlyphConsoleSection::__construct	warning	1
 suppression	src/Infrastructure/Console/Terminal/Glyphs/GlyphConsoleSection.php	code-smell.boolean-argument	src/Infrastructure/Console/Terminal/Glyphs/GlyphConsoleSection.php	Qualimetrix\Infrastructure\Console\Terminal\Glyphs\GlyphConsoleSection::doWrite	warning	1

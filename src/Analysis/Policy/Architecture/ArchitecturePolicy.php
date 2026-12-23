@@ -13,7 +13,6 @@ use Qualimetrix\Analysis\Policy\Architecture\Configuration\ArchitectureConfigura
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ArchitecturePolicyConfiguratorInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentInspectorInterface;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignments;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerPolicyPreparationInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentCaptureInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentEvidence;
@@ -161,7 +160,7 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
     /**
      * @param iterable<SymbolPath> $classUniverse
      */
-    private function prepareClasses(DependencyGraphInterface $graph, iterable $classUniverse): AssignmentBinding
+    private function prepareClasses(DependencyGraphInterface $graph, iterable $classUniverse): void
     {
         $this->reset();
         $configured = $this->configured
@@ -175,25 +174,6 @@ final class ArchitecturePolicy implements ArchitecturePolicyConfiguratorInterfac
         $this->prepared = $views;
         $this->preparedGraph = WeakReference::create($graph);
         $this->provisional = $assignments->provisional;
-
-        return $assignments;
-    }
-
-    /**
-     * @param iterable<SymbolPath> $classUniverse
-     *
-     * @qmx-ignore code-smell.boolean-argument -- policyDisabled is the resolved policy state reported in the immutable assignment, not a behavior switch.
-     */
-    public function inspect(
-        DependencyGraphInterface $graph,
-        iterable $classUniverse,
-        SymbolPath $subject,
-        bool $policyDisabled,
-    ): LayerAssignments {
-        $projection = $this->prepareClasses($graph, $classUniverse)->projection;
-        \assert($projection !== null);
-
-        return $projection->inspect($subject, $policyDisabled);
     }
 
     public function getPreparedConfiguration(): ?ViewSet

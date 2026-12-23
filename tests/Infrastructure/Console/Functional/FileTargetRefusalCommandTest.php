@@ -8,14 +8,12 @@ use Exception;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignmentInspectorInterface;
-use Qualimetrix\Analysis\Policy\Architecture\Contract\LayerAssignments;
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRecordsInterface;
+use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestSnapshotControlInterface;
 use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
-use Qualimetrix\Core\Symbol\SymbolPath;
 use Qualimetrix\Infrastructure\Console\Application\Application;
-use Qualimetrix\Infrastructure\Console\LayerAssignment\LayerAssignmentCommand;
 use Qualimetrix\Infrastructure\Console\Refusal\RefusalPresenter;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotAssignmentCommand;
 use Qualimetrix\Infrastructure\Console\Terminal\Diagnostics\ErrorStream;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Qualimetrix\Tests\Infrastructure\Console\Support\SplitStreamConsoleOutput;
@@ -27,7 +25,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Tester\CommandTester;
 
 #[CoversClass(Application::class)]
-#[CoversClass(LayerAssignmentCommand::class)]
+#[CoversClass(SnapshotAssignmentCommand::class)]
 final class FileTargetRefusalCommandTest extends TestCase
 {
     #[Test]
@@ -85,31 +83,20 @@ final class FileTargetRefusalCommandTest extends TestCase
 
         try {
             $container = (new ContainerFactory())->configure();
-            $inspector = new class implements LayerAssignmentInspectorInterface {
-                public function hasDeclaredLayers(): bool
-                {
-                    return true;
-                }
-
-                public function inspect(
-                    DependencyGraphInterface $graph,
-                    iterable $classUniverse,
-                    SymbolPath $subject,
-                    bool $policyDisabled,
-                ): LayerAssignments {
-                    throw FileTargetRefusalCommandTest::failure();
-                }
-            };
-            $container->register('test.layer-inspector', $inspector::class)->setSynthetic(true)->setPublic(true);
-            $container->setAlias(LayerAssignmentInspectorInterface::class, 'test.layer-inspector')->setPublic(true);
+            $records = self::createStub(AssignmentRecordsInterface::class);
+            $records->method('encode')->willThrowException(self::failure());
+            $container->register(AssignmentRecordsInterface::class)->setSynthetic(true)->setPublic(true);
             $container->compile();
-            $container->set('test.layer-inspector', $inspector);
-            $command = $container->get(LayerAssignmentCommand::class);
-            self::assertInstanceOf(LayerAssignmentCommand::class, $command);
+            $container->set(AssignmentRecordsInterface::class, $records);
+            $manifest = $container->get(ManifestSnapshotControlInterface::class);
+            self::assertInstanceOf(ManifestSnapshotControlInterface::class, $manifest);
+            $manifest->beginInvocation();
+            $command = $container->get(SnapshotAssignmentCommand::class);
+            self::assertInstanceOf(SnapshotAssignmentCommand::class, $command);
 
             $tester = new CommandTester($command);
             $exit = $tester->execute([
-                'fqn' => 'Example\\Subject',
+                'class' => 'Example\\Subject',
                 '--config' => $root . '/qmx.yaml',
                 '--format' => 'json',
             ], ['capture_stderr_separately' => true]);

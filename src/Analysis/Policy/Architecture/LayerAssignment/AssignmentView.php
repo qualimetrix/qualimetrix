@@ -10,6 +10,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\LayerPolicy;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipSpec;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\MembershipWork;
+use Qualimetrix\Analysis\Policy\Architecture\Layer\TemplateLayerDefinition;
 use Qualimetrix\Analysis\Policy\Architecture\View\ViewDefinition;
 
 /** Only immutable concrete layers and scalar policy facts survive the binding. */
@@ -53,7 +54,28 @@ final readonly class AssignmentView
             'provenAcyclic' => $view->policy()->provenAcyclic,
             'refines' => $view->refines(),
             'allow' => self::permissions($view, $work),
+            'entries' => self::entries($view, $work),
         ];
+    }
+
+    /** @return list<array<string,mixed>> */
+    private static function entries(ViewDefinition $view, AssignmentWork $work): array
+    {
+        // Project once, then compare against the live binding and closed replay.
+        $work->reserve(\count($view->entries), 3);
+        $entries = [];
+        foreach ($view->entries as $entry) {
+            $template = $entry instanceof TemplateLayerDefinition;
+            $name = $template ? $entry->nameTemplate : $entry->name;
+            $work->bytes(\strlen($name), 3);
+            $entries[] = [
+                'name' => $name,
+                'template' => $template,
+                'lifecycle' => $template ? null : $entry->lifecycle->name,
+            ] + self::rules($entry, $work);
+        }
+
+        return $entries;
     }
 
     /** @return list<array<string,mixed>> */
@@ -86,17 +108,35 @@ final readonly class AssignmentView
             'name' => $layer->name,
             'declaration' => $layer->declarationName(),
             'lifecycle' => $layer->lifecycle->name,
-            'membership' => self::criteria($layer->membership),
-            'exclude' => $layer->membership->exclude === null ? null : self::criteria($layer->membership->exclude),
-            'exposes' => $layer->exposes() === null ? null : array_map(static fn($pattern): string => $pattern->rawPattern, $layer->exposes()),
-        ], $this->layers);
+        ] + self::rules($layer), $this->layers);
     }
 
     /** @return array<string,mixed> */
-    private static function criteria(MembershipSpec|ExcludeSpec $spec): array
+    private static function rules(LayerDefinition|TemplateLayerDefinition $entry, ?AssignmentWork $work = null): array
     {
+        $patterns = $entry instanceof TemplateLayerDefinition ? $entry->exposedPatterns : $entry->exposes();
+        $exposes = null;
+        if ($patterns !== null) {
+            $work?->reserve(\count($patterns), 3);
+            $exposes = [];
+            foreach ($patterns as $pattern) {
+                $raw = \is_string($pattern) ? $pattern : $pattern->rawPattern;
+                $work?->bytes(\strlen($raw), 3);
+                $exposes[] = $raw;
+            }
+        }
+
         return [
-            'mode' => $spec->mode->value,
+            'membership' => self::criteria($entry->membership, $work),
+            'exclude' => $entry->membership->exclude === null ? null : self::criteria($entry->membership->exclude, $work),
+            'exposes' => $exposes,
+        ];
+    }
+
+    /** @return array<string,mixed> */
+    private static function criteria(MembershipSpec|ExcludeSpec $spec, ?AssignmentWork $work): array
+    {
+        $lists = [
             'patterns' => $spec->patterns,
             'suffix' => $spec->suffix,
             'attributes' => $spec->attributes,
@@ -104,6 +144,16 @@ final readonly class AssignmentView
             'implements' => $spec->implements,
             'extends' => $spec->extends,
         ];
+        if ($work !== null) {
+            foreach ($lists as $values) {
+                $work->reserve(\count($values), 3);
+                foreach ($values as $value) {
+                    $work->bytes(\strlen($value), 3);
+                }
+            }
+        }
+
+        return ['mode' => $spec->mode->value] + $lists;
     }
 
     public function equivalentTo(self $other): bool

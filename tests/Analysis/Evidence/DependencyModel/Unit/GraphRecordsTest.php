@@ -1,0 +1,227 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Tests\Analysis\Evidence\DependencyModel\Unit;
+
+use PhpParser\NodeTraverser;
+use PhpParser\ParserFactory;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\TestCase;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\ExternalClassSpellingInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphObservation;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation\GraphRecords;
+use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraphBuilder;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Extraction\DependencyVisitor;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\DeclarationRecord;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\GraphRecord;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\GraphRecordStream;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Observation\OccurrenceRecord;
+use Qualimetrix\Analysis\Evidence\Measurement\Contract\DeclarationRegistrarFactory;
+use Qualimetrix\Core\Ast\NameResolution;
+use Qualimetrix\Core\Path\RelativePath;
+use Qualimetrix\Infrastructure\Ast\DocumentedTypeSyntaxFactory;
+use RuntimeException;
+use UnexpectedValueException;
+
+#[CoversClass(GraphRecords::class)]
+#[CoversClass(GraphRecord::class)]
+#[CoversClass(GraphRecordStream::class)]
+#[CoversClass(DeclarationRecord::class)]
+#[CoversClass(OccurrenceRecord::class)]
+final class GraphRecordsTest extends TestCase
+{
+    #[Test]
+    public function itRestoresOrderedPhysicalFactsAndEveryGraphProjection(): void
+    {
+        $graph = self::observe(<<<'PHP'
+            <?php
+            namespace App;
+            class Alone {}
+            interface I extends \Countable {}
+            #[Marker]
+            class A extends a {
+                use T { foo as __toString; }
+                /** @var DocsOnly */
+                private ?Thing $property;
+                function run(): void {
+                    new Thing(); new Thing();
+                    new class extends Base {};
+                }
+            }
+            if (false) { class A { function __toString() { return ''; } function f() { new Other(); } } }
+            PHP);
+        $restored = GraphRecords::decode(GraphRecords::encode($graph), self::resolver(), 100000, 1000000);
+        self::assertEquals($graph->input, $restored->input);
+        self::assertSame($graph->statusByFold, $restored->statusByFold);
+        self::assertSame($graph->input->canonicalByFold, $restored->input->canonicalByFold);
+        self::assertEquals($graph->graph(), $restored->graph());
+        self::assertSame(iterator_to_array(GraphRecords::encode($graph)), iterator_to_array(GraphRecords::encode($restored)));
+        $edges = $restored->input->dependencies;
+        $types = array_column($edges, 'type');
+        self::assertContains(DependencyType::Docblock, $types);
+        self::assertContains(DependencyType::Attribute, $types);
+        self::assertContains(DependencyType::PropertyType, $types);
+        self::assertSame('external', $restored->statusByFold['app\thing']);
+        self::assertSame('unresolved', $restored->statusByFold['app\docsonly']);
+        self::assertSame('declared', $restored->statusByFold['app\alone']);
+        $new = array_keys($types, DependencyType::New_, true);
+        self::assertCount(3, $new);
+        self::assertEquals($edges[$new[0]], $edges[$new[1]]);
+        self::assertSame(1, $edges[$new[2]]->source->ordinal->value);
+    }
+
+    #[Test]
+    public function itRequiresCountsEvenForAnEmptyGraph(): void
+    {
+        $graph = self::observe('<?php');
+        self::assertEquals($graph, GraphRecords::decode(GraphRecords::encode($graph), self::resolver(), 1, 1));
+        $this->expectException(UnexpectedValueException::class);
+        GraphRecords::decode([], self::resolver(), 1, 1);
+    }
+
+    #[Test]
+    #[TestWith([0, 1, -1])]
+    #[TestWith([0, 2, '1'])]
+    #[TestWith([0, 3, \PHP_INT_MAX])]
+    #[TestWith([1, 0, 'edge'])]
+    #[TestWith([1, 1, '12'])]
+    #[TestWith([1, 2, './a.php'])]
+    #[TestWith([1, 2, '../a.php'])]
+    #[TestWith([1, 3, -1])]
+    #[TestWith([1, 4, 'unknown'])]
+    #[TestWith([1, 5, 1])]
+    #[TestWith([2, 1, 1])]
+    #[TestWith([2, 2, 'Unknown'])]
+    #[TestWith([2, 3, 'unknown'])]
+    #[TestWith([2, 3, 'attribute'])]
+    #[TestWith([2, 3, 'type_hint'])]
+    #[TestWith([2, 4, 0])]
+    #[TestWith([2, 4, 1.0])]
+    #[TestWith([2, 5, 'nullable'])]
+    #[TestWith([2, 6, 'property'])]
+    #[TestWith([2, 7, true])]
+    #[TestWith([2, 8, true])]
+    #[TestWith([2, 9, null])]
+    #[TestWith([3, 1, 'app\thing'])]
+    #[TestWith([3, 1, '42'])]
+    #[TestWith([3, 2, 'a'])]
+    #[TestWith([3, 3, 'external'])]
+    #[TestWith([4, 3, 'declared'])]
+    #[TestWith([5, 1, ['invalid']])]
+    #[TestWith([5, 2, null])]
+    public function itRejectsMalformedOrInconsistentRecords(int $row, int $column, mixed $value): void
+    {
+        $records = self::records();
+        $records[$row][$column] = $value;
+        $this->expectException(UnexpectedValueException::class);
+        GraphRecords::decode($records, self::resolver(), 1000, 10000);
+    }
+
+    #[Test]
+    #[TestWith(['attribute', 6, 'invalid'])]
+    #[TestWith(['type_hint', 5, 'invalid'])]
+    #[TestWith(['attribute', 6, 1])]
+    #[TestWith(['property_type', 5, false])]
+    public function itRefusesUnknownOrMistypedOccurrenceDetails(string $kind, int $column, mixed $value): void
+    {
+        $rows = self::records();
+        $rows[2][3] = $kind;
+        $rows[2][$column] = $value;
+        $this->expectException(UnexpectedValueException::class);
+        GraphRecords::decode($rows, self::resolver(), 1000, 10000);
+    }
+
+    #[Test]
+    public function itRejectsDuplicateDeclarationsOrderingTruncationAndTrailingData(): void
+    {
+        $rows = self::records();
+        $duplicate = $rows;
+        $duplicate[0][1] = 2;
+        array_splice($duplicate, 1, 0, [$rows[1]]);
+        $reordered = $rows;
+        [$reordered[3], $reordered[4]] = [$rows[4], $rows[3]];
+        $keyed = $rows;
+        $keyed[1]['end'] = array_pop($keyed[1]);
+        foreach ([$duplicate, $reordered, $keyed, \array_slice($rows, 0, -1), [...$rows, null]] as $invalid) {
+            try {
+                GraphRecords::decode($invalid, self::resolver(), 1000, 10000);
+                self::fail('Invalid graph accepted.');
+            } catch (UnexpectedValueException) {
+                self::addToAssertionCount(1);
+            }
+        }
+    }
+
+    #[Test]
+    #[TestWith(['interface', 'extends'])]
+    #[TestWith(['trait', 'extends'])]
+    #[TestWith(['interface', 'implements'])]
+    public function itChecksInheritanceAgainstTheExactSource(string $kind, string $relation): void
+    {
+        $rows = self::records();
+        $rows[1][4] = $kind;
+        $rows[2][3] = $relation;
+        $this->expectException(UnexpectedValueException::class);
+        GraphRecords::decode($rows, self::resolver(), 1000, 10000);
+    }
+
+    #[Test]
+    #[TestWith([100, 10000])]
+    #[TestWith([1000, 100])]
+    public function itEnforcesReplayLimitsBeforeSpelling(int $entries, int $bytes): void
+    {
+        $closed = $this->createMock(ExternalClassSpellingInterface::class);
+        $closed->expects(self::never())->method('declaredSpelling');
+        $this->expectException(UnexpectedValueException::class);
+        GraphRecords::decode(self::records(), $closed, $entries, $bytes);
+    }
+
+    #[Test]
+    public function itRejectsAnUnavailableClosedAnswer(): void
+    {
+        $closed = $this->createMock(ExternalClassSpellingInterface::class);
+        $closed->expects(self::once())->method('declaredSpelling')->willThrowException(new RuntimeException());
+        $this->expectException(UnexpectedValueException::class);
+        GraphRecords::decode(self::records(), $closed, 1000, 10000);
+    }
+
+    /** @return list<list<mixed>> */
+    private static function records(): array
+    {
+        $graph = self::observe('<?php namespace App; class A { function f() { new Thing(); } }');
+
+        return iterator_to_array(GraphRecords::encode($graph), false);
+    }
+
+    private static function observe(string $code): GraphObservation
+    {
+        $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse($code);
+        self::assertNotNull($ast);
+        NameResolution::resolve($ast);
+        $registrar = (new DeclarationRegistrarFactory())->createForFile();
+        $visitor = new DependencyVisitor(DocumentedTypeSyntaxFactory::create());
+        $visitor->beginFile(RelativePath::fromString("a\xff.php"), $registrar->index());
+        (new NodeTraverser($registrar, $visitor))->traverse($ast);
+        $builder = new DependencyGraphBuilder(self::resolver());
+        $input = $builder->buildObserved($visitor->dependencies(), $visitor->classLikeDeclarations())->input;
+        self::assertNotNull($input);
+        $graph = GraphObservation::capture($input, self::resolver(), 100000, 1000000);
+        self::assertNotNull($graph);
+
+        return $graph;
+    }
+
+    private static function resolver(): ExternalClassSpellingInterface
+    {
+        return new class implements ExternalClassSpellingInterface {
+            public function declaredSpelling(string $className): ?string
+            {
+                return $className === 'App\Thing' ? 'App\Thing' : null;
+            }
+        };
+    }
+}

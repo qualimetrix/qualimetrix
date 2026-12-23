@@ -12,6 +12,7 @@ use Qualimetrix\Infrastructure\Console\Invocation\RuleOptions\CliRuleOptionAddre
 use Qualimetrix\Infrastructure\Rule\RuleRegistryInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
+use Symfony\Component\Console\Input\InputDefinition;
 use Symfony\Component\Console\Input\InputOption;
 
 /**
@@ -20,7 +21,7 @@ use Symfony\Component\Console\Input\InputOption;
  * Extracted from CheckCommand::configure() to keep the command class focused
  * on orchestration logic.
  *
-  * @qmx-threshold coupling.instability 0.818182 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
+ * @qmx-threshold coupling.instability 0.846154 -- The same definition declares dynamic options and filters them for help.
  */
 final class CheckCommandDefinition
 {
@@ -30,6 +31,17 @@ final class CheckCommandDefinition
     public function configure(Command $command): array
     {
         return self::addOptions($this->documentForms, $command, $this->ruleRegistry);
+    }
+
+    /** @param list<string> $hidden */
+    public function filtered(InputDefinition $definition, array $hidden): InputDefinition
+    {
+        $filtered = new FilteredInputDefinition();
+        $filtered->setArguments($definition->getArguments());
+        $filtered->setOptions($definition->getOptions());
+        $filtered->setHiddenOptionNames($hidden);
+
+        return $filtered;
     }
 
     /**
@@ -160,6 +172,12 @@ final class CheckCommandDefinition
     private static function addCacheOptions(Command $command): void
     {
         AnalysisReportCommandDefinition::addCacheOptions($command)
+            ->addOption(
+                'no-snapshot',
+                null,
+                InputOption::VALUE_NONE,
+                'Skip automatic snapshot publication for a full configured check. --no-cache disables only AST caching.',
+            )
             ->addOption(
                 'clear-cache',
                 null,

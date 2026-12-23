@@ -9,15 +9,20 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Configuration\Contract\Pipeline\ConfigurationResolutionRequest;
+use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Loader\YamlConfigLoader;
 use Qualimetrix\Analysis\Configuration\Pipeline\ConfigurationPipeline;
 use Qualimetrix\Analysis\Configuration\Pipeline\Stage\CliStage;
 use Qualimetrix\Analysis\Configuration\Pipeline\Stage\ComposerDiscoveryStage;
 use Qualimetrix\Analysis\Configuration\Pipeline\Stage\ConfigFileStage;
 use Qualimetrix\Analysis\Configuration\Pipeline\Stage\DefaultsStage;
+use Qualimetrix\Analysis\Configuration\Pipeline\Stage\PresetStage;
+use Qualimetrix\Analysis\Configuration\Preset\PresetResolver;
+use Qualimetrix\Core\FileTarget\FileIdentity;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Composer\ComposerManifestReader;
 use Qualimetrix\Tests\Analysis\Configuration\Support\LayeredDocument;
+use WeakReference;
 
 #[CoversClass(ConfigurationPipeline::class)]
 final class ConfigurationPipelineIntegrationTest extends TestCase
@@ -36,7 +41,72 @@ final class ConfigurationPipelineIntegrationTest extends TestCase
         @unlink($this->directory . '/qmx.yaml');
         @unlink($this->directory . '/qmx.yaml.bak');
         @unlink($this->directory . '/qmx.dist.yaml');
+        @unlink($this->directory . '/team.yaml');
+        @unlink($this->directory . '/base.yaml');
         @rmdir($this->directory);
+    }
+
+    #[Test]
+    public function itProtectsEachInputBeforeReadingTheRefusedImport(): void
+    {
+        $files = [
+            'composer.json' => '{}',
+            'team.yaml' => '{}',
+            'qmx.yaml' => 'imports: [base.yaml]',
+            'base.yaml' => '{}',
+        ];
+        $expected = [];
+        foreach ($files as $name => $contents) {
+            $path = $this->directory . '/' . $name;
+            file_put_contents($path, $contents);
+            $expected[] = FileIdentity::ofRegularFile(stat($path));
+        }
+
+        $seen = [];
+        try {
+            $this->pipeline()->resolve(new ConfigurationResolutionRequest(
+                AbsolutePath::fromString($this->directory),
+                presetNames: ['./team.yaml'],
+                protect: function (FileIdentity $file) use (&$seen, $expected): void {
+                    $seen[] = $file;
+                    if ($expected[3]?->sameAs($file) === true) {
+                        // Change the opened file and replace its name before the loader reads.
+                        $path = $this->directory . '/base.yaml';
+                        file_put_contents($path, 'invalid: [');
+                        rename($path, $this->directory . '/qmx.yaml.bak');
+                        file_put_contents($path, '{}');
+                    }
+                },
+            ));
+            self::fail('The opened import should have failed to parse.');
+        } catch (ConfigurationRefusal $refusal) {
+            self::assertStringContainsString('Failed to parse configuration file "base.yaml"', $refusal->summary());
+            self::assertEquals($expected, $seen);
+        }
+    }
+
+    #[Test]
+    public function itProtectsDiagnosticReadsWithoutRetainingTheObserver(): void
+    {
+        $expected = [];
+        foreach (['qmx.yaml' => '{}', 'qmx.dist.yaml' => 'imports: [base.yaml]', 'base.yaml' => 'invalid: ['] as $name => $contents) {
+            $path = $this->directory . '/' . $name;
+            file_put_contents($path, $contents);
+            $expected[] = FileIdentity::ofRegularFile(stat($path));
+        }
+
+        $pipeline = $this->pipeline();
+        $seen = [];
+        $protect = static function (FileIdentity $file) use (&$seen): void {
+            $seen[] = $file;
+        };
+        $observer = WeakReference::create($protect);
+        $document = $pipeline->resolve(new ConfigurationResolutionRequest(AbsolutePath::fromString($this->directory), protect: $protect));
+        unset($protect);
+
+        self::assertCount(1, $document->diagnostics());
+        self::assertEquals($expected, $seen);
+        self::assertNull($observer->get());
     }
 
     #[Test]
@@ -185,6 +255,7 @@ final class ConfigurationPipelineIntegrationTest extends TestCase
     {
         $pipeline = new ConfigurationPipeline(LayeredDocument::standaloneSections());
         $pipeline->addStage(new CliStage());
+        $pipeline->addStage(new PresetStage(new YamlConfigLoader(), new PresetResolver()));
         $pipeline->addStage(new ConfigFileStage(new YamlConfigLoader()));
         $pipeline->addStage(new DefaultsStage());
         $pipeline->addStage(new ComposerDiscoveryStage(new ComposerManifestReader()));

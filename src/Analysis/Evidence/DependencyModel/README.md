@@ -20,6 +20,7 @@ DependencyModel/
 │   ├── Dependency.php
 │   ├── AttributeSite.php
 │   ├── ClassLikeDeclaration.php
+│   ├── DependencyFactsInterface.php
 │   ├── DependencyGraphBuild.php
 │   ├── DependencyGraphBuilderInterface.php
 │   ├── DependencyGraphInterface.php
@@ -32,6 +33,8 @@ DependencyModel/
 │   ├── GraphInputEvidence.php
 │   ├── Observation/
 │   │   ├── GraphObservation.php
+│   │   ├── GraphQueries.php
+│   │   ├── GraphRecords.php
 │   │   └── SpellingBindingInterface.php
 │   ├── ObservedGraphBuilderInterface.php
 │   └── TypeShape.php
@@ -46,12 +49,25 @@ DependencyModel/
 │   │   └── DocumentedTypes.php    # admitted tags and local binders
 │   └── Handler/                  # position/site-aware extraction family
 ├── Observation/
+│   ├── DeclarationRecord.php     # exact declaration identities and body facts
 │   ├── GraphAdmission.php         # detached input and physical occurrence sites
+│   ├── GraphRecord.php           # typed positional fields
+│   ├── GraphRecordStream.php     # bounded record consumption, nodes and spelling calls
+│   ├── OccurrenceRecord.php      # original dependency kinds and sites
 │   ├── ReplayBudget.php           # preflight for canonicalization and graph indexing
 │   └── SpellingReplay.php         # exact ordered answers for one pass
 ├── Projection/
+│   ├── DependencyFacts.php       # declaration and ordinary facts for assignment verification
 │   ├── NativeGraph.php           # native inventory and coupling
 │   └── OrdinaryGraph.php         # architecture, exports and cycle adjacency
+├── Query/
+│   ├── CycleComponents.php       # eligible class and projected group SCCs
+│   ├── EdgeSelection.php         # directed ordinary occurrence previews
+│   ├── Membership.php            # per-query endpoint labels and uncertainty
+│   ├── OccurrenceSite.php        # directed site order and relative locations
+│   ├── Reachability.php          # grouped neighbor previews
+│   ├── ShortestPaths.php         # bounded lexical path selection
+│   └── Traversal.php             # minimum distances and tied final occurrences
 ├── CanonicalGraphInput.php       # canonical logical projections plus spelling evidence
 ├── DependencyIdentityCanonicalizer.php # PHP class identity folding for graph inputs
 ├── ClassCouplings.php        # class boundary-crossing occurrences and distinct degrees
@@ -125,8 +141,25 @@ after the roster check, so that earlier read alone cannot establish the site.
 filtered from ordinary projections. A local declaration wins (`declared`),
 then an installed declaration or supported PHP built-in (`external`); the
 rest are `unresolved`. External declaration locations are unknown; an edge's
-location is always the source site. `graph()` builds fresh projections using
-only these verified inputs and a new cursor on each call.
+location is always the source site. `facts()` projects the verified spelling
+map directly into `DependencyFactsInterface`: named declarations, declaration
+edges, ordinary classes and ordinary occurrences in encounter order. It uses
+the full builder's retention and inventory rules and skips coupling, cycle
+and namespace indexes. `graph()` still builds the full `DependencyGraphInterface`,
+which extends that contract, with a new replay cursor on each call.
+
+`GraphRecords::encode()` yields positional lists: `counts` for the four
+groups, then `declaration`, `edge`, `node` and `lookup` rows in order.
+The encoder indexes physical declarations only. Each occurrence references
+its declaration by zero-based position, inheriting its exact file and source
+spelling, and carries its own line. Repeated edges remain separate. Each node
+stores its fold, winner and status. Strings retain their original bytes.
+`decode()` bounds the input lists, checks source links and occurrence shapes,
+then calls `GraphObservation::capture()` with the closed spelling source and
+compares the ordered statuses. Invalid records raise `UnexpectedValueException`.
+Snapshot owns framing, byte transport and record length limits. On a fixed
+read, `Snapshot/Format/ObservationReader` joins graph declarations to the
+independent declaration sites supplied by Run.
 
 `Observation/` owns admission and replay. `SpellingReplay` classifies names
 only after checking the shared `DependencyIdentityCanonicalizer::spellings()`
@@ -177,7 +210,7 @@ and no `TypeShape`. `DependencyVisitor` counts the attributes it is inside, per
 named declaration, and brackets each handler dispatch with that state, so no
 handler knows the kind. Coupling counts distinct targets, so the kind moves no
 coupling value; it does move layer `relations:` matching, layer-violation
-identity and graph-export `types`.
+identity and the `sites[].kind` of a JSON snapshot export.
 
 `DependencyRelationTokens` owns the vocabulary users write to name dependency
 kinds in `relations:` and `ignore-relations`: every `DependencyType` value plus
@@ -227,6 +260,54 @@ indexes outgoing occurrences for class cycles before relation filtering.
 The per-class coupling lists, degrees, `getAllClasses()`, `getAllNamespaces()`
 and namespace rollups use native evidence only.
 
+### Observation queries
+
+`GraphQueries` takes a verified `GraphObservation`. Snapshot's `Questions`
+resolves class names to canonical spellings, receives positive limits from
+Console and supplies group membership. `neighbors()` indexes
+`getAllDependencies()` for one call, filtering by kind or relation alias before traversal.
+`deps` follows outgoing references;
+`dependents` follows incoming ones. Both exclude the root and keep every
+occurrence at the minimum distance, including duplicate sites and ties across
+parents. Sites always describe the original direction.
+
+The callback runs once per reached class after traversal. Its distinct labels
+select the groups containing that class; an empty list puts the reached
+class in the last bucket, identified by a null name. Without
+a callback each class forms its own group. Groups and members sort by name
+bytes; sites sort by source, target, relative file, numeric line and kind.
+Each list has its own limit and `omitted` count.
+
+`paths()` walks backwards from the destination through the full level where
+the source appears. It counts logical suffixes once per distinct next class
+and selects only the first `min(maxPaths, limit)` sequences in byte order,
+using the first sorted site per step. Counts saturate at the platform integer
+maximum; `lowerBound` marks a potentially understated omitted path count.
+Each path retains both endpoints and reports omitted steps beyond `limit`.
+Identical endpoints yield one empty path; disconnected endpoints yield none.
+
+`edges(from, to, limit, groups)` selects directed ordinary occurrences by
+exact endpoint membership, including within a group. Each matching occurrence
+appears once, even with repeated labels. Equal sites retain their multiplicity.
+`cycles(limit, groups)` returns sorted multi-member strongly connected
+components with separate omitted counts for components and members. With no
+callback, labels are class names and cycles apply the same `cycleEdges()`
+filter as `getCycleDependencies()` directly to ordinary facts, without building
+coupling indexes. Group cycles use ordinary crossings between established
+owners. Alternative owners cannot jointly establish a crossing; skipped
+uncertain endpoints set the uncertainty flag. For Core SCC,
+each group can reach a source role, then a target role, then a group.
+Separate roles keep unassigned classes from connecting unrelated edges.
+This represents overlapping memberships in space proportional to memberships
+and distinct class pairs. Within-group returns cannot form a reported component
+by themselves. No query produces findings.
+
+For both methods the callback returns `groups`, `uncertain` and `provisional`
+once per distinct class encountered. Top-level flags cover all ordinary
+endpoints, including unassigned classes and hidden rows: a missing assignment
+can hide a match or a return path even when the answer is empty. Individual
+edge flags cover just the two endpoints of that occurrence.
+
 ### Built-in targets and declaration evidence
 
 The builder leaves every edge whose target is a class PHP itself declares out
@@ -251,7 +332,9 @@ declaration view, including named class self-`extends` after case folding, so a
 self cycle is distinguishable from a root. Ordinary self references, interface
 self-`extends`, and nested-anonymous declaration policy are not widened.
 `getAllDependencies()`, per-class lists, Ce/Ca, namespace coupling, ClassRank,
-export and circular-dependency views remain free of canonical self edges.
+DOT projection and circular-dependency views remain free of canonical self
+edges. Snapshot JSON exposes the recorded input occurrences before ordinary
+graph filtering.
 
 `ClassLikeHandler` records the interfaces PHP gives an enum without their being
 written: `UnitEnum` on every enum and `BackedEnum` on a backed one. Direct
@@ -295,8 +378,8 @@ declaration fact (`extends`, `implements`, an attribute, or `trait_use`) of an
 anonymous class nested in `$source`, rather than of `$source` itself — an
 anonymous class has no declaration identity of its own, so
 `DependencyVisitor` has nowhere else to attach the edge. The field changes
-nothing about the edge's `DependencyType`, coupling, ClassRank, or `graph:export`
-representation: dependency readers keep reading it as-is. Declaration readers
+nothing about the edge's `DependencyType`, coupling or ClassRank. Snapshot JSON
+preserves `describesNestedAnonymousClass` on the occurrence. Declaration readers
 outside this module (`Design\Inheritance\DitGlobalCollector`, `NocCollector`,
 `Policy\Architecture\Layer\ClassContext\ClassContextFactory`) skip a flagged edge instead.
 See ADR 0071.
@@ -308,7 +391,8 @@ otherwise, so a reader asking which interfaces a declaration has needs the
 flag to count `J` for `I` without counting a parent class for its subclass.
 Declaration readers use the flag to distinguish interface inheritance from
 class inheritance: DIT and NOC do not count an interface as a parent class or
-child class. Coupling and `graph:export` retain their dependency semantics.
+child class. Coupling retains its dependency semantics. `snapshot:export`
+includes `interfaceExtends` in each JSON occurrence.
 
 `DependencyGraphInterface` exposes the named declaration stream beside edge and
 coupling queries. Declaration facts are graph evidence, not a lifecycle port or
@@ -356,7 +440,7 @@ or allow other modules to import extraction internals.
 The module owns these Unit test classes under
 `tests/Analysis/Evidence/DependencyModel/Unit/`:
 
-- `DependencyTest`, `DependencyGraphTest`, `DependencyGraphBuilderTest`, `GraphObservationTest`,
+- `DependencyTest`, `DependencyGraphTest`, `DependencyGraphBuilderTest`, `GraphObservationTest`, `GraphQueriesTest`, `GraphRecordsTest`,
   `NamespaceCouplingsTest`, and `StringSetTest` at the root
 - `AttributeSiteTest`, `ClassLikeDeclarationTest`, `DependencyRelationTokensTest`,
   and `TypeShapeTest` in `Contract/`

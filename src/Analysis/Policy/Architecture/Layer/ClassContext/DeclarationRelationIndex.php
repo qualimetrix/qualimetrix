@@ -7,7 +7,7 @@ namespace Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext;
 use Closure;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\AttributeSite;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Dependency;
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyType;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypes;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
@@ -36,7 +36,7 @@ final class DeclarationRelationIndex
     private array $traitUses = [];
 
     /** @param Closure(SymbolPath): ?string $nameOf */
-    public function __construct(DependencyGraphInterface $graph, Closure $nameOf, private readonly ?AssignmentWork $work = null)
+    public function __construct(DependencyFactsInterface $graph, Closure $nameOf, private readonly ?AssignmentWork $work = null)
     {
         $this->collectDependencies($graph, $nameOf);
     }
@@ -126,7 +126,7 @@ final class DeclarationRelationIndex
     }
 
     /** @param Closure(SymbolPath): ?string $nameOf */
-    private function collectDependencies(DependencyGraphInterface $graph, Closure $nameOf): void
+    private function collectDependencies(DependencyFactsInterface $graph, Closure $nameOf): void
     {
         foreach ($graph->getDeclarationDependencies() as $dependency) {
             if ($dependency->describesNestedAnonymousClass) {

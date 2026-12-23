@@ -6,17 +6,10 @@ namespace Qualimetrix\Analysis\Run\Contract\DirectiveAudit;
 
 use Qualimetrix\Analysis\Policy\Inline\Contract\Directive\DirectiveSweepScope;
 use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
-use Qualimetrix\Analysis\Run\Contract\DependencyGraph\DependencyGraphAnalyzerInterface;
-use Qualimetrix\Analysis\Run\Contract\Pipeline\AnalysisPipelineInterface;
 
 /**
  * The second question Run answers about one prepared run: what each inline
  * directive the run carried actually did.
- *
- * Separate from {@see AnalysisPipelineInterface} rather than a second operation
- * on it, exactly as {@see DependencyGraphAnalyzerInterface} is: the consumers of
- * that contract analyse and do not audit, and a contract nobody in that set
- * calls is surface for its own sake.
  *
  * **What a verdict is relative to.** The analysed scope, and nothing wider. A
  * directive retuning a metric computed over the analysed subgraph — coupling is

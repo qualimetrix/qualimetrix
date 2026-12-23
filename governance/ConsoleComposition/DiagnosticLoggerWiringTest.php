@@ -84,7 +84,6 @@ final class DiagnosticLoggerWiringTest extends TestCase
         'Qualimetrix\\Analysis\\Run\\Preparation\\RunPreparation',
         'Qualimetrix\\Infrastructure\\Ast\\PhpFileParser',
         'Qualimetrix\\Infrastructure\\Composer\\ComposerAutoloadMap',
-        'Qualimetrix\\Infrastructure\\Console\\GraphExport\\GraphExportCommand',
         'Qualimetrix\\Infrastructure\\Git\\GitScopeResolver',
         'Qualimetrix\\Infrastructure\\Git\\ReportingGitScopeQuery',
         'Qualimetrix\\Infrastructure\\Parallel\\Strategy\\AmphpParallelStrategy',

@@ -276,6 +276,67 @@ PHP;
     }
 
     #[Test]
+    public function itKeepsNativeFatalTextOffAnAlreadyPublishedEmbeddedAnswer(): void
+    {
+        $script = <<<'PHP'
+require $argv[1];
+$hint = \Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint::register();
+$diagnostics = \Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostics::around($hint);
+$output = new \Symfony\Component\Console\Output\ConsoleOutput();
+$output->setErrorOutput(new \Symfony\Component\Console\Output\StreamOutput(fopen('php://memory', 'w+')));
+$hint->answerThrough($diagnostics->refusalPresenter, $output, 'json');
+$channels = $diagnostics->refusalPresenter->channels();
+if (isset($argv[2])) {
+    $targets = new \Qualimetrix\Infrastructure\Console\RunTarget\RunTargets(new \Qualimetrix\Infrastructure\Logging\LoggerFactory(), $hint);
+    $session = new \Qualimetrix\Infrastructure\Console\RunTarget\RunTargetSession($targets, $diagnostics->refusalPresenter);
+    $exit = $session->run($output, 'json', static function () use ($targets, $argv): int {
+        $targets->judge('--output', $argv[2]);
+        $targets->claim(static fn(): null => null);
+        $targets->write('--output', '{}');
+        return 0;
+    });
+    if ($exit !== 0) {
+        exit($exit);
+    }
+} else {
+    \Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\OutputHelper::writeJson($output, '{}', $channels);
+}
+undefined_function_for_oom_test();
+PHP;
+        $path = tempnam(sys_get_temp_dir(), 'qmx-published-');
+        self::assertIsString($path);
+        try {
+            foreach (['php://stderr', '/dev/fd/2', '/dev/fd/3', 'php://fd/3'] as $target) {
+                $run = ChildProcess::run([
+                    '/bin/sh', '-c', 'exec "$@" 3>&2', 'sh', \PHP_BINARY, '-d', 'xdebug.mode=off',
+                    '-r', $script, \dirname(__DIR__, 4) . '/vendor/autoload.php', $target,
+                ]);
+                self::assertNotSame(0, $run['exitCode']);
+                self::assertSame('{}', $run['stderr'], $target . ': ' . $run['stdout']);
+            }
+            $separate = ChildProcess::run([
+                '/bin/sh', '-c', 'exec "$@" 3>&1', 'sh', \PHP_BINARY, '-d', 'xdebug.mode=off',
+                '-r', $script, \dirname(__DIR__, 4) . '/vendor/autoload.php', 'php://fd/3',
+            ]);
+            self::assertSame('{}', $separate['stdout']);
+            self::assertStringContainsString('undefined_function_for_oom_test', $separate['stderr']);
+            foreach (['', '2>&1', '> "$file" 2>&1'] as $redirect) {
+                $run = ChildProcess::run([
+                    '/bin/sh', '-c', 'file=$1; shift; exec "$@" ' . $redirect, 'sh', $path,
+                    \PHP_BINARY, '-d', 'xdebug.mode=off', '-r', $script, \dirname(__DIR__, 4) . '/vendor/autoload.php',
+                ]);
+                self::assertNotSame(0, $run['exitCode']);
+                self::assertSame('{}', str_starts_with($redirect, '>') ? file_get_contents($path) : $run['stdout']);
+                if ($redirect === '') {
+                    self::assertStringContainsString('undefined_function_for_oom_test', $run['stderr']);
+                }
+            }
+        } finally {
+            unlink($path);
+        }
+    }
+
+    #[Test]
     public function itFreezesAnInterruptedLookupOnAnUnrelatedFatal(): void
     {
         $script = <<<'PHP'
@@ -285,9 +346,24 @@ $diagnostics = \Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostic
 $output = new \Symfony\Component\Console\Output\ConsoleOutput();
 $hint->answerThrough($diagnostics->refusalPresenter, $output, 'json');
 $channels = $diagnostics->refusalPresenter->channels();
-if ($argv[2] === 'checking') {
+if (str_starts_with($argv[2], 'embedded')) {
+    $stream = fopen('php://memory', 'w+');
+    $output->setErrorOutput(new \Symfony\Component\Console\Output\StreamOutput($stream));
+    if ($argv[2] === 'embedded') {
+        $channels->protectedFiles->markIncomplete();
+    }
+    if ($argv[2] === 'embedded-input') {
+        $inputs = \Qualimetrix\Infrastructure\Console\RunTarget\RunInputs::standardAnswer($channels, $output, 'json');
+        $file = \Qualimetrix\Core\FileTarget\FileIdentity::fromStat(fstat(STDERR));
+        $inputs->register(static fn($identity) => $identity?->sameAs($file) ? 'source' : null);
+    }
+    $diagnostics->errorStream->write($output, 'safe embedded diagnostic');
+    rewind($stream);
+    echo stream_get_contents($stream);
+}
+if (in_array($argv[2], ['checking', 'embedded-checking'], true)) {
     $channels->checking(\Qualimetrix\Infrastructure\Console\Publication\AnswerChannel::observe($output));
-} else {
+} elseif ($argv[2] !== 'embedded-input') {
     $channels->protectFile(\Qualimetrix\Core\FileTarget\FileIdentity::ofRegularFile(fstat(STDERR)));
 }
 undefined_function_for_oom_test();
@@ -295,13 +371,16 @@ PHP;
         $path = tempnam(sys_get_temp_dir(), 'qmx-fatal-');
         self::assertIsString($path);
         try {
-            foreach (['checking', 'protected'] as $phase) {
+            foreach (['checking', 'protected', 'embedded', 'embedded-checking', 'embedded-input'] as $phase) {
                 $run = ChildProcess::run([
                     '/bin/sh', '-c', 'file=$1; shift; exec "$@" 2>> "$file"', 'sh', $path,
                     \PHP_BINARY, '-d', 'xdebug.mode=off', '-r', $script, \dirname(__DIR__, 4) . '/vendor/autoload.php', $phase,
                 ]);
                 self::assertNotSame(0, $run['exitCode']);
                 self::assertSame('', file_get_contents($path), $phase);
+                if (str_starts_with($phase, 'embedded')) {
+                    self::assertStringContainsString('safe embedded diagnostic', $run['stdout']);
+                }
             }
         } finally {
             unlink($path);

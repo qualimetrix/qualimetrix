@@ -11,7 +11,6 @@ use Qualimetrix\Analysis\Finding\Contract\Configuration\FindingConfiguration;
 
 use Qualimetrix\Infrastructure\Cache\CacheFactory;
 use Qualimetrix\Infrastructure\Console\CacheLifecycle\CacheRunLifecycle;
-use Qualimetrix\Infrastructure\Console\Invocation\Configuration\Diagnostics\AnalysisPreflightProfile;
 use Qualimetrix\Infrastructure\Console\RunSetup\CapabilityState\AnalysisRuntimeConfigurator;
 use Qualimetrix\Infrastructure\Console\RunSetup\Execution\ResolvedRunConfiguration;
 use Qualimetrix\Infrastructure\Console\RunSetup\Observation\ObservedConfiguration;
@@ -61,41 +60,34 @@ final class RuntimeConfigurator
     public function configure(
         ConfigurationDocument $document,
         ResolvedRunConfiguration $run,
-        ?FindingConfiguration $findingConfiguration,
+        FindingConfiguration $findingConfiguration,
         InputInterface $input,
         OutputInterface $output,
-        ?AnalysisPreflightProfile $profile = null,
     ): void {
-        $profile ??= AnalysisPreflightProfile::analysis();
         $this->projectSourceConfigurator->configure($run->runConfiguration, $this->observation());
 
         // Pure preflight: no store or external-effect mutation is allowed
         // until every owner has accepted its immutable value.
         $runtimeLimits = $this->effects->prepare($document);
-        $prepared = $findingConfiguration === null ? null : $this->analysisRuntimeConfigurator->prepare($document, $findingConfiguration, $input);
-        $frameworkNamespaces = $prepared !== null ? $prepared->frameworkNamespaces : $this->analysisRuntimeConfigurator->resolveCoupling($document);
+        $prepared = $this->analysisRuntimeConfigurator->prepare($document, $findingConfiguration, $input);
 
         // Built-in stores commit only after complete preflight. An unexpected
         // custom-store failure is fail-closed, but is not claimed to roll back.
         $this->cacheFactory->replaceConfiguration($run->cacheConfiguration);
         $this->parallelConfigurationStore->replace($run->parallelConfiguration);
-        if ($prepared !== null) {
-            $this->analysisRuntimeConfigurator->replace($prepared);
-            $this->captureExcludedFindings($document, $input, $profile);
-        } else {
-            $this->analysisRuntimeConfigurator->replaceCoupling($frameworkNamespaces);
-        }
+        $this->analysisRuntimeConfigurator->replace($prepared);
+        $this->captureExcludedFindings($document, $input);
 
         // These are fallible process/output effects. Failure aborts before
         // analysis; committed stores are reset at the next invocation entry.
-        $this->effects->apply($runtimeLimits, $prepared?->architecturePolicy->warnings() ?? [], $input, $output);
-        $this->observation()?->bind($document, $run->runConfiguration, $input, $prepared?->architecturePolicy);
+        $this->effects->apply($runtimeLimits, $prepared->architecturePolicy->warnings(), $input, $output);
+        $this->observation()?->bind($document, $run->runConfiguration, $input, $prepared->architecturePolicy);
     }
 
-    private function captureExcludedFindings(ConfigurationDocument $document, InputInterface $input, AnalysisPreflightProfile $profile): void
+    private function captureExcludedFindings(ConfigurationDocument $document, InputInterface $input): void
     {
         if (($input->hasOption('show-suppressed') && $input->getOption('show-suppressed') === true)
-            || ($profile->requiresReportingFormat && $this->resolveFormat($document) === 'suppressed')) {
+            || $this->resolveFormat($document) === 'suppressed') {
             $this->analysisRuntimeConfigurator->captureExcludedFindings();
         }
     }

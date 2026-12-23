@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Qualimetrix\Tests\Analysis\Policy\Architecture\Support;
 
 use PHPUnit\Framework\Assert;
+use Qualimetrix\Analysis\ProjectManifest\Contract\ManifestSnapshotControlInterface;
 use Qualimetrix\Infrastructure\Console\Baseline\Generation\BaselineGenerateCommand;
 use Qualimetrix\Infrastructure\Console\Check\CheckCommand;
-use Qualimetrix\Infrastructure\Console\GraphExport\GraphExportCommand;
-use Qualimetrix\Infrastructure\Console\LayerAssignment\LayerAssignmentCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Export\SnapshotExportCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotAssignmentCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotExplainCommand;
 use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -80,8 +82,8 @@ final readonly class ControlCaseRun
     /** @return array<string, mixed> */
     public function graph(string $case, string $config): array
     {
-        $tester = $this->execute($case, GraphExportCommand::class, [
-            'paths' => [$this->path],
+        $tester = $this->execute($case, SnapshotExportCommand::class, [
+            '--path' => [$this->path],
             '--config' => $config,
             '--format' => 'json',
         ]);
@@ -92,22 +94,46 @@ final readonly class ControlCaseRun
 
     public function assigned(string $case, string $config, string $fqn, string $view = 'default'): ?string
     {
-        $tester = $this->execute($case, LayerAssignmentCommand::class, [
-            'fqn' => $fqn,
-            '--view' => $view,
-            '--config' => $config,
-            '--format' => 'json',
-        ]);
-        Assert::assertSame(0, $tester->getStatusCode(), $tester->getDisplay() . $tester->getErrorOutput());
-
-        $views = self::json($tester)['views'];
-        Assert::assertIsList($views);
-        Assert::assertCount(1, $views);
-        Assert::assertSame($view, $views[0]['view']);
-        Assert::assertArrayHasKey('assigned', $views[0]);
-        $assigned = $views[0]['assigned'];
+        $explanation = $this->explain($case, $config, $fqn, $view);
+        $assigned = $explanation['assignment']['assigned'];
 
         return $assigned === null ? null : $assigned['layer'];
+    }
+
+    /** @return array<string,mixed> */
+    public function explain(string $case, string $config, string $fqn, string $view = 'default'): array
+    {
+        $input = [
+            'class' => $fqn,
+            '--view' => $view,
+            '--cache-dir' => \constant('QMX_TEST_PROCESS_ROOT') . '/control-view-' . bin2hex(random_bytes(12)),
+            '--format' => 'json',
+        ];
+        $tester = $this->execute($case, SnapshotAssignmentCommand::class, $input + [
+            '--config' => $config,
+            '--workers' => (string) $this->workers,
+        ]);
+        Assert::assertSame(0, $tester->getStatusCode(), $tester->getDisplay() . $tester->getErrorOutput());
+        $payload = self::json($tester);
+        Assert::assertTrue($payload['complete']);
+        Assert::assertTrue($payload['hasViews']);
+        Assert::assertSame(0, $payload['assignments']['omitted']);
+        $views = $payload['assignments']['items'];
+        Assert::assertIsList($views);
+        Assert::assertCount(1, $views);
+        Assert::assertSame($fqn, $views[0]['fqn']);
+        Assert::assertSame($view, $views[0]['view']);
+        Assert::assertArrayHasKey('assigned', $views[0]);
+
+        $fixed = $this->execute($case, SnapshotExplainCommand::class, $input + ['--snapshot' => $payload['id']]);
+        Assert::assertSame(0, $fixed->getStatusCode(), $fixed->getDisplay() . $fixed->getErrorOutput());
+        $answer = self::json($fixed);
+        Assert::assertSame($payload['id'], $answer['id']);
+        Assert::assertSame('fixed snapshot', $answer['status']);
+        Assert::assertSame($views[0], $answer['assignment']);
+        Assert::assertSame(0, $answer['layers']['omitted']);
+
+        return $answer;
     }
 
     private function check(string $case, string $config, ?string $baseline, string $format): CommandTester
@@ -156,7 +182,11 @@ final readonly class ControlCaseRun
         Assert::assertIsString($cwd);
         Assert::assertTrue(chdir($case));
         try {
-            $command = (new ContainerFactory())->create()->get($class);
+            $container = (new ContainerFactory())->create();
+            $manifest = $container->get(ManifestSnapshotControlInterface::class);
+            Assert::assertInstanceOf(ManifestSnapshotControlInterface::class, $manifest);
+            $manifest->beginInvocation();
+            $command = $container->get($class);
             Assert::assertInstanceOf(Command::class, $command);
             $tester = new CommandTester($command);
             $tester->execute($input, ['capture_stderr_separately' => true]);

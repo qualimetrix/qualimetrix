@@ -67,7 +67,7 @@ the `explain:<subject>` publications from `baseline:explain`. SARIF and GitLab
 are excluded even though their serialization is JSON. The gate gives them no
 record, projection, fingerprint or ranking authority. Health and baseline explanations retain
 their native process outcomes without exit-value translation. Command
-catalogues, graph exports and debug surfaces retain their own byte and
+catalogues, graph exports and assignment surfaces retain their own byte and
 successful-population contracts.
 
 HTML capture is explicit: `captureHtml` is an optional boolean in `case.json`,
@@ -116,7 +116,7 @@ product source cannot silently change their common input.
   "args": [],
   "channels": ["complexity.ccn@callable"],
   "explainSubjects": [],
-  "layerAssignmentSubjects": []
+  "viewAssignmentSubjects": []
 }
 ```
 
@@ -174,7 +174,7 @@ Commands receive configuration and analysis inputs relative to the
 materialized case directory, which is their working directory.
 
 Reference inputs are mechanically translated by the maps. All config and
-preset documents, named PHP input positions, baseline source files, debug
+preset documents, named PHP input positions, baseline source files, assignment
 subjects and rename-channel maps pass through the same translation boundary.
 There is no separately hand-fitted reference fixture. Unsupported touched
 syntax produces a named refusal instead of silently leaving an input unchanged.
@@ -183,6 +183,9 @@ Each command has a separate cold XDG cache directory. The gate also removes
 the case's legacy `.qmx-cache` before and after invocations and verifies the
 baseline cache behaviour it isolates. This prevents the second binary from
 reading the first binary's AST as its own measurement.
+The positional paths in `check` also keep automatic snapshots ineligible.
+Each assignment or export gets a private `--cache-dir` below its own XDG directory,
+removed with that directory on success or failure.
 
 ### Outcomes and diagnostic messages
 
@@ -214,8 +217,29 @@ Per case, the table captures the eleven `check` formats and detailed text:
 `summary`, `text`, `text --detail=all` (capture key `format:text-detail`), `json`, `checkstyle`, `sarif`,
 `gitlab`, `github`, `metrics`, `health`, `html` and `suppressed`.
 It also captures `--show-suppressed`, `directives`, `rules`,
-`graph:export`, baseline generation and named baseline explanations,
-`check --output=<file>`, and named layer-assignment inspections.
+`snapshot:export`, baseline generation and named baseline explanations,
+`check --output=<file>`, and named `snapshot:views:assignment` inspections.
+
+The assignment key always uses the candidate subject. Only a reference whose
+loader still registers `debug:layer-assignment` invokes that command with the
+translated subject. There is no retry after a refused query. For `scoped-layers`,
+`ScopedAssignment` checks both JSON shapes against the same independently
+known winner, shadow, patterns, order and absence of uncertainty. It checks
+the new preview counts, positions, exemption, completeness, cold refresh and
+age within the invocation before normalization. Only the verified ID, elapsed
+seconds and metadata timestamp are normalized. These checks add one directory
+lookup and a bounded trailer read per query and
+depend on the fixture, file naming and nested publication order. A whole
+invocation delta still has to explain the change of format, exit and stderr;
+it cannot authorize a different assignment.
+
+The `scoped-layers` transition from pretty to compact JSON includes the
+unchanged package version on rewritten lines. To reproduce this particular
+measurement, install the candidate dependencies with
+`COMPOSER_ROOT_VERSION=dev-main composer install` before either comparison
+or derivation. Both trees use that installation. Other version strings
+change the exact bytes and frame lengths, even when both trees agree. Keep
+the version visible when reviewing this delta.
 
 A case with `baseline-src/` additionally captures its source JSON before
 generation, `check --baseline`, baseline update, cleanup and, when it names
@@ -224,10 +248,45 @@ a two-worker check in addition to the sequential check. File publications
 retain their creating invocation's exit and stderr; they cannot invent another
 process outcome.
 
-Once per tree, `rules` and `graph:export` also run from a neutral directory.
+Once per tree, `rules` and `snapshot:export` also run from a neutral directory.
+Its own empty `composer.json` keeps installation discovery from inheriting
+a Composer project above the temporary directory.
 The rules publication is a catalogue, not proof that it consumes case
 configuration. Graph export follows its CLI paths and working directory;
 a declared neutral failure is an outcome, not a successful graph population.
+
+Each export receives the case paths in order as repeated `--path` options
+and `--format=dot`. The neutral invocation gets `--path=empty`. Only a
+reference still registering `graph:export` uses positional paths and its
+default DOT format. Both commands discover configuration in the same working
+directory, even on cases where `check` refuses a selector or formula.
+`incomplete-directory-symlink` must refuse export with exit 4 and empty
+stdout on both sides.
+
+Successful DOT capture checks the exact first line, including the cold status
+`refreshed: "missing"`, then compares every byte after that line with the
+legacy graph. This avoids a declaration per graph for a single new header.
+Repeated DOT bodies must agree; the derivation cannot infer exclusions in
+them. The symlink refusal checks the coverage counts, path, failure code and
+snapshot ID before replacing only that ID in stderr. The rest of stderr and
+the process exit stay in the whole invocation.
+
+The byte comparison also applies when both revisions use snapshot export.
+Retire the transition-specific `CaptureCheck` body check together with
+`TreeRun::legacyReference()` once the oldest supported reference uses the
+snapshot commands. Keep ordinary whole-invocation comparison and the
+independent DOT projection tests.
+
+`ColdSnapshot` checks each ID against the only automatic file in the isolated
+cache and its terminal record. Creation must fall inside the invocation and
+agree with the UTC minute in the ID. Elapsed seconds must be nonnegative and
+cannot exceed the interval from creation to process completion. This admits
+a second boundary during publication without admitting a stale snapshot.
+The checks cost one directory lookup, at most 1 KiB of trailer input and a
+linear DOT comparison. A changed header or trailer format, a backwards
+clock or a deliberate DOT layout change can require investigation. The gate
+does not validate the private snapshot payload or the precise instant of
+rendering.
 
 The authoritative record views are:
 
@@ -809,11 +868,12 @@ Each limit needs its own product or delivery check:
   repeatability invariants are checked.
 - Capturability of a new baseline channel: the gate checks published source
   groups, not whether the product chose every eligible group; use baseline tests.
-- JSON graph fields, including dependency `shape`, and layer-assignment text:
-  graph capture uses the default DOT publication; named layer assignments are
-  captured as JSON only. Use graph exporter and layer-assignment command tests
-  for those other publications. Neither capture is a schema-declaration view.
-- Configuration consumption by `rules` or `graph:export`: their catalogue
+- `snapshot:export --format=json` fields, including dependency `shape`, and
+  `snapshot:views:assignment` text: graph capture uses DOT and named assignments
+  use JSON. `SnapshotExportTest` covers the projected edge fields including
+  `shape`. `SnapshotExportCommandTest` and `SnapshotAssignmentCommandTest`
+  exercise CLI delivery. Neither capture is a schema-declaration view.
+- Configuration consumption by `rules` or `snapshot:export`: their catalogue
   and path/cwd semantics do not prove configured rule execution.
 - Selector reach or metric-expression grammar after a split: unsupported touched
   forms refuse; use selector and computed-metric tests.

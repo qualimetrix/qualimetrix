@@ -716,9 +716,9 @@ final class SurfaceComparisonTest extends TestCase
     public function itMeasuresTheNeutralTreeGraphAndRefusesUnmeasuredInvocationChanges(): void
     {
         $tree = SyntheticTree::clean();
-        $tree['candidateAnswers']['tree|graph:export'] = ['stdout' => "digraph dependencies {\n}\n", 'stderr' => "No PHP files found.\n", 'exit' => 0];
+        $tree['candidateAnswers']['tree|snapshot:export'] = ['stdout' => "digraph dependencies {\n}\n", 'stderr' => "No PHP files found.\n", 'exit' => 0];
         $tree['candidateDeclarations'][DeclaredExactSurfaces::INDEX] = Tsv::render(DeclaredExactSurfaces::COLUMNS, [
-            ['tree', 'graph:export', 'declared-exact-surfaces/graph.diff', 'The empty directory now publishes a successful empty graph.'],
+            ['tree', 'snapshot:export', 'declared-exact-surfaces/graph.diff', 'The empty directory now publishes a successful empty graph.'],
         ]);
         $tree['candidateDeclarations']['declared-exact-surfaces/graph.diff'] = "pending measurement\n";
         $root = SyntheticTree::fixture($tree);
@@ -731,16 +731,16 @@ final class SurfaceComparisonTest extends TestCase
             self::assertSame('tree', $row['case']);
             self::assertNotSame("pending measurement\n", $diff);
             $exact = DeclaredExactSurfaces::load($root . '/finding-gate', DeclaredDelta::load($root . '/finding-gate'));
-            self::assertSame(['tree|graph:export'], $exact->keys());
+            self::assertSame(['tree|snapshot:export'], $exact->keys());
             self::assertSame([], RecordedComparison::reportAt($tree, $root)->failureClasses());
             $tree['candidateDeclarations'][DeclaredExactSurfaces::INDEX] = $index;
             $tree['candidateDeclarations'][$row['file']] = $diff;
             foreach (['stderr', 'exit'] as $field) {
                 $changed = $tree;
                 if ($field === 'stderr') {
-                    $changed['candidateAnswers']['tree|graph:export']['stderr'] = "No PHP files found.\nUnannounced diagnostic.\n";
+                    $changed['candidateAnswers']['tree|snapshot:export']['stderr'] = "No PHP files found.\nUnannounced diagnostic.\n";
                 } else {
-                    $changed['candidateAnswers']['tree|graph:export']['exit'] = 1;
+                    $changed['candidateAnswers']['tree|snapshot:export']['exit'] = 1;
                 }
                 self::assertContains(FailureClass::DELTA_MISMATCH, RecordedComparison::report($changed)->failureClasses(), $field);
             }

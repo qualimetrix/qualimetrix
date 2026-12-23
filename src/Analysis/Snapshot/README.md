@@ -2,14 +2,17 @@
 
 ## Subject and boundary
 
-`Analysis.Snapshot` owns the lifecycle of analysis observations under
+`Analysis.Snapshot` owns observation history, selection, queries and comparison under
 `src/Analysis/Snapshot/` and `tests/Analysis/Snapshot/`. Retention acts on
-one project's history. Admission applies project and root quotas together.
+one project's history.
 Infrastructure owns physical storage, locking and CLI delivery.
 
-Retention and admission remain private. `Contract/Capture` exposes the
+Retention remains private. `Contract/Capture` exposes the
 observation assembler to Console and defines the installation evidence
-required from Composer. No command or persistence format is registered.
+required from Composer. `Contract/Storage` exposes `Recording`, `CurrentSnapshot`,
+`SnapshotSelection` and `SnapshotHistory` to Console. Infrastructure Cache
+supplies the project-local files through `ProjectFilesInterface`.
+Creation stages one file. Maintenance starts only after successful publication.
 
 ## Detached observation
 
@@ -55,6 +58,79 @@ current filesystem. Do not expose paths from installation or selection
 evidence in reports. `CaptureRefusal` leaves an already completed analysis
 available to its caller. See [ADR 0165](../../../docs/adr/0165-detached-observation.md).
 
+## File format
+
+`Format/Document` hashes the header and ordered record lines incrementally.
+`RecordLine` carries positional tuples, with a leading NUL and base64 for raw
+byte strings that start with NUL or are not UTF-8. Each line including LF
+fits in 64 KiB. `Publication` binds the body digest to project, scope, build,
+ID, timestamp, category and pin. Its terminal checksum lets maintenance
+check metadata without restoring the graph. Readers must exhaust the document
+and check the returned publication before exposing any records. Checksums
+detect damage; they do not establish the origin of the data.
+
+`ScopeRecord` hashes the header and individual ordered selector rows.
+`ObservationReader` compares the recorded roots and generated policy to
+the discovery evidence. `Installation/InstallConsistency` checks the
+recorded root selection and placement evidence before closed replay.
+The assignment owner compares the schedule, names, contexts and declaration
+origins to `GraphObservation::facts()` without rebuilding metric indexes.
+All recorded external answers must be consumed.
+
+## Current selection
+
+`CurrentSnapshot` selects the latest compatible publication for the live
+scope before validating its held file. Missing or corrupt data and confirmed
+changes can trigger one refresh. An inconclusive live inspection stops the
+query. Never search backwards for an older answer. Run compares discovery
+and parser inputs. Composer checks installation evidence only after closed
+replay. With no reusable result, `select()` returns a bounded reason. Console
+can refuse the refresh or measure once under the same resolved configuration.
+`Recording::refresh()` includes that reason and warns if the new observation
+lacks reusable evidence. The result can still answer the immediate question.
+
+`CurrentSnapshot::fixed()` verifies the requested ID offline. `compare()`
+acquires both inputs with `readPair()` and validates both held documents before
+comparison. Missing, damaged or incompatible operands fail the request. Neither
+operation consults current project inputs or substitutes a newer publication.
+
+## Questions and export
+
+`SnapshotSelection` pairs a public summary with either an accepted
+`AnalysisObservation` or a verified `LoadedSnapshot`. `Recording::publish()`
+and `refresh()` use the accepted observation directly, without reopening the
+file. `ask()`, `graph()` and `export()` use that same evidence. Private source
+bindings, installation answers and discovery proofs stay inside Snapshot.
+
+- `Query/Questions` resolves graph and view questions. `Graph/QuestionNames`
+  looks up folded class identities, accepts an unambiguous short name and
+  checks view subjects against observed names. `NameHints` bounds suggestions.
+  `Graph/Grouping` supplies view memberships or namespace prefixes to
+  [DependencyModel's graph queries](../Evidence/DependencyModel/README.md#observation-queries).
+  Namespace groups exist only for a query. Preserve uncertainty and provisional
+  expansion independently of preview limits. No query executes rules.
+- `Query/Views/ViewQuery` selects observed names and views before applying
+  list limits. `assignment()` returns `hasViews` and `assignments` with
+  `items` and `omitted`. `explain()` returns one assignment, empty templates
+  and per-layer tests from Architecture's `AssignmentEvidence`. A known name
+  with no declared views has an empty matrix. Missing required evidence fails.
+- `Query/Diff/SnapshotDiff` compares physical occurrence multisets, declarations
+  including isolates, node spelling and status, coverage, policy, expansion,
+  membership and exposed surfaces. Each `membership` assignment row records
+  the selected `layer` (possibly null) and `contender: null`. For uncertain
+  assignments, each possible owner gets a separate row with its name in
+  `contender`, including the selected layer when it is a candidate. These
+  rows share the same preview limit. `exposes` only tracks declared classes
+  exposed by their selected layer. Scope and configuration changes have
+  separate flags. Truncating a change list preserves its omitted count.
+- `Query/Export/SnapshotExport` projects scope, completeness, failures, coverage,
+  view names, definitions, policy, assignments, nodes and edges. Keep one node
+  per physical declaration plus external and unresolved names. Each recorded
+  occurrence retains source declaration identity, observed spellings, shape,
+  attribute site, declaration flags and a `sites` list with file, line and kind.
+  Console applies preview limits only to text during export. For DOT,
+  `graph()` supplies the ordinary graph to Reporting's projection contract.
+
 ## Retention
 
 `Retention/HistoryRetention` validates a single project's list of `HistoryEntry`
@@ -64,7 +140,7 @@ positive integers within the project. Scope identities are opaque strings.
 
 `HistoryCategory` distinguishes automatic publications, explicit creations
 and pins. Pins survive every `HistoryAction` and do not count toward the
-five-entry retention windows. They still consume admission capacity.
+five-entry retention windows.
 
 | Action | Removal rule                                                         |
 | ------ | -------------------------------------------------------------------- |
@@ -77,46 +153,36 @@ Publication order determines which entries count as newest. Age uses each
 publication's own timestamp. After clock rollback even the highest order can
 expire first. Future timestamps survive the age sweep.
 
-## Admission under pressure
+`Contract/Storage/SnapshotHistory` validates each terminal checksum and the
+project and filename binding before passing entries to `HistoryRetention`.
+This deliberately counts publications across builds even when their bodies
+are no longer readable. Unknown or invalid descriptors stay on disk.
+`trim()`, `prune()`, `age($now)` and `clear($now)` return counts of removed
+publications, removed temporary names and skipped entries. Age and clear
+also request the cache's old temporary file sweep. Uncertain removal is
+reported as skipped; a failure to inspect the catalog refuses the operation.
 
-`Retention/Admission/Admission` judges a sealed `Proposal` against the
-`ProjectUsage` list and `Limits`. Its `Decision` contains either a `Refusal`
-with no removals or an ordered sequence of project keys and publication
-orders plus the directories to reclaim. Execute removals only after a
-confirmed publication under the same catalog lock. Recheck physical identities
-before deletion. This policy performs no I/O.
+`Recording` runs age maintenance after successful publication. Automatic
+check capture (`publishAutomatic()`) and refresh also trim automatic history.
+The new ID remains valid on maintenance failure; `maintenanceWarning` carries
+the diagnostic. Explicit creation and pinning use `publish()` without trim.
+The application chooses when to call these operations.
 
-Each `Charge` consumes one entry and a positive byte count at both levels.
-A `Record` contributes its length. Each other pending `Reservation`
-contributes its maximum length until committed. Exclude the proposal's own
-reservation. A committed record awaiting cleanup counts once; mark its
-directory unreclaimable until cleanup finishes. Reconcile interrupted
-maintenance before admission. Physical staging and turnover need separate
-space beyond the steady `Budget` for each project and the root.
-
-Explicit records and pins share protected limits for entries, bytes and
-occupied projects. They are never pressure victims. `Pressure/Usage` checks
-integer totals, `ProjectQueue` tracks automatic records by publication order,
-and `Selection` credits each removal once in the following sequence:
-
-1. Apply automatic trim to the publishing project on automatic publication.
-2. Resolve remaining project pressure in increasing publication order.
-3. Reclaim whole eligible foreign directories, empty first, then by the
-   timestamp of their highest publication order, breaking ties by project key.
-4. Resolve root pressure by comparing only the oldest remaining order of each
-   project, by timestamp then bytewise key. A clock rollback cannot move a
-   later record ahead of its own queue head.
-
-Phase order takes precedence over publication order across phases. A trim in
-one scope can precede removal of a lower order from another scope.
+`ProjectFilesInterface::latest()` returns `missing`, `incompatible` or the
+selected ID and held input. `readPair()` acquires two fixed IDs together.
+An input is the filename suffix and one pass over its lines, as for `read()`.
+Consumers must still verify the complete document and requested identity
+before answering. Selection alone says nothing about freshness or integrity.
 
 ## Test ownership and definition of done
 
 `tests/Analysis/Snapshot/Unit/Retention/` covers all four actions, invalid
-inventories, scope isolation and clock rollback. Admission tests compare
-the selection against an independent model that recounts surviving charges.
-Refusals must leave both removal lists empty. `tests/Analysis/Snapshot/Integration/` exercises
-capture, worker fallback and release of the accepted generation. Run
+inventories, scope isolation and clock rollback. `Unit/Query/` covers question
+resolution, view details, export and row comparison. Integration tests exercise
+capture, worker fallback, release of the accepted generation and fixed diffs.
+Keep answers equivalent across capture and replay. Verify duplicate sites,
+uncertainty, omitted counts, changed scopes and refusal of either invalid
+operand. Preserve the separation of public exports and private proof. Run
 `vendor/bin/phpunit tests/Analysis/Snapshot` and `composer selfcheck`
 to verify behavior, registered test discovery and ownership. Changes must
 preserve pins, input-order independence and idempotence at a fixed time.

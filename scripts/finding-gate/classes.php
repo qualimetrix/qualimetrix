@@ -77,6 +77,8 @@ foreach (
         'ChannelWitness',
         'ChannelCoverage',
         'CaseInputTranslation',
+        'ColdSnapshot',
+        'ScopedAssignment',
         'TreeRun',
         'CaseScheduler',
         'ReferenceTree',

@@ -173,7 +173,7 @@ final class AcceptedEdgesTest extends TestCase
         self::assertCount(51, $current);
         self::assertEqualsCanonicalizing($previous, array_values(array_filter(
             $current,
-            static fn(array $edge): bool => $edge['from'] !== 'App\Orders\Checkout',
+            static fn(array $edge): bool => $edge['source'] !== 'App\Orders\Checkout',
         )));
         $old = $run->run(self::ROOT . 'C6dOld', 'qmx.yaml');
         self::assertSame(0, $old->exitCode, $old->stderr);

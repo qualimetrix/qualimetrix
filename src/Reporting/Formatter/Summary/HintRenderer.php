@@ -63,7 +63,7 @@ final class HintRenderer
 
         foreach ($report->findings as $finding) {
             if (str_starts_with($finding->code, 'architecture.')) {
-                return 'qmx debug:layer-assignment <FQN> to explain a class assignment';
+                return 'qmx snapshot:views:assignment <FQN> to explain a class assignment';
             }
         }
 

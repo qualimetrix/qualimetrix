@@ -57,9 +57,8 @@ final class DoubtedAssignmentDiagnostic
      * that could not, or would own a symbol if an unanswered `exclude:` in
      * front of it removed the symbol, and is named in a list of its own.
      *
-     * The layers are named with their counts because a symbol outside the
-     * analysed paths has no other surface: `debug:layer-assignment` refuses a
-     * class the run did not analyse.
+     * Include counts for observed endpoints outside the analysed paths too.
+     * Their declarations may be unavailable even when membership is visible.
      *
      * @param array{sourceEdges: int, targetEdges: int, classes: array<string, string>, undecidable: array<string, string>, undecidableOutsidePaths: array<string, string>, doubted: array<string, string>, doubtedOutsidePaths: array<string, string>} $state
      * @param array<string, array<string, true>> $undecidedByLayer Layer name => the canonical symbols it could not answer
@@ -211,8 +210,8 @@ final class DoubtedAssignmentDiagnostic
     /**
      * One sentence per kind of symbol present, because what settles the doubt
      * differs: an analysed class can be inspected and its chain completed,
-     * while a symbol outside the paths cannot be inspected at all —
-     * `debug:layer-assignment` refuses a class the run did not analyse.
+     * while an observed endpoint can lack the declaration needed to
+     * establish its ancestry.
      *
      * "Outside the analysed paths" is a fact about the run, not about whose
      * code the symbol is: a run over one directory leaves the project's own
@@ -224,7 +223,7 @@ final class DoubtedAssignmentDiagnostic
     {
         $sentences = [];
         if ($analysed > 0) {
-            $sentences[] = 'For an analysed class, "qmx debug:layer-assignment <class>" names the unanswered layer and'
+            $sentences[] = 'For an analysed class, "qmx snapshot:views:assignment <class>" names the unanswered layer and'
                 . ' where its inheritance chain stops; the source may be unavailable in the project runtime or dependencies, or outside the analysed paths. Include an available declaration to settle the chain.';
         }
         if ($outside > 0) {

@@ -16,8 +16,11 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  * - Ce (Efferent Coupling): outgoing dependencies
  * - I (Instability): Ce / (Ca + Ce)
  */
-interface DependencyGraphInterface
+interface DependencyGraphInterface extends DependencyFactsInterface
 {
+    /** @return list<ClassLikeDeclaration> Declaration facts available alongside full metric indexes. */
+    public function getClassLikeDeclarations(): array;
+
     /**
      * Returns all dependencies FROM the given class (efferent dependencies).
      *
@@ -106,9 +109,6 @@ interface DependencyGraphInterface
      */
     public function getAllNamespaces(): array;
 
-    /** @return array<SymbolPath> Declarations and ordinary endpoints, including PHPDoc-only classes */
-    public function getOrdinaryClasses(): array;
-
     /** @return array<SymbolPath> Ordinary namespaces and their ancestors */
     public function getOrdinaryNamespaces(): array;
 
@@ -118,39 +118,4 @@ interface DependencyGraphInterface
      * @return array<Dependency> Empty for an unknown class
      */
     public function getCycleDependencies(SymbolPath $class): array;
-
-    /**
-     * Ordinary occurrences in encounter order, including PHPDoc references.
-     *
-     * Besides every coupling edge, this list keeps the `extends` edges to a
-     * class PHP itself declares, which inheritance readers (DIT, NOC) need and
-     * no coupling number counts.
-     *
-     * @return array<Dependency>
-     */
-    public function getAllDependencies(): array;
-
-    /**
-     * Returns every edge that states what a declaration is: its
-     * {@see DependencyType::Extends}, {@see DependencyType::Implements},
-     * {@see DependencyType::TraitUse} and {@see DependencyType::Attribute}
-     * edges, in encounter order.
-     *
-     * It keeps the `implements`, `trait_use` and attribute edges whose target
-     * is a class PHP itself declares, which every other query here leaves out
-     * ({@see getAllDependencies()} keeps only `extends` of those, and no
-     * coupling query keeps even that). Those edges count toward no coupling
-     * view — not the dependency lists, the class set, Ce/Ca, nor either
-     * namespace scope — but a reader asking what a class declares needs them:
-     * without them a class declaring `implements \JsonSerializable` reads as
-     * one that does not.
-     *
-     * Named class self-extends survives here; ordinary graph and coupling queries omit self edges.
-     *
-     * @return list<Dependency>
-     */
-    public function getDeclarationDependencies(): array;
-
-    /** @return list<ClassLikeDeclaration> */
-    public function getClassLikeDeclarations(): array;
 }

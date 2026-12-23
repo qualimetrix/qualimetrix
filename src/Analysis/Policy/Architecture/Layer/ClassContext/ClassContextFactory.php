@@ -8,7 +8,7 @@ use Closure;
 use InvalidArgumentException;
 use LogicException;
 
-use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyGraphInterface;
+use Qualimetrix\Analysis\Evidence\DependencyModel\Contract\DependencyFactsInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\ExternalSupertypeSourceInterface;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\ClassContext\Admission\AssignmentWork;
 use Qualimetrix\Analysis\Policy\Architecture\Layer\KnownTypes;
@@ -25,7 +25,7 @@ use Qualimetrix\Core\Symbol\SymbolPath;
  */
 final class ClassContextFactory
 {
-    private ?DependencyGraphInterface $graph = null;
+    private ?DependencyFactsInterface $graph = null;
 
     private ?NameSpellingIndex $nameSpellings = null;
 
@@ -63,7 +63,7 @@ final class ClassContextFactory
      * @param (Closure(string): bool)|null $installDeclares
      */
     public function bindGraph(
-        ?DependencyGraphInterface $graph,
+        ?DependencyFactsInterface $graph,
         ?iterable $analysedClasses = null,
         ?Closure $installDeclares = null,
     ): void {

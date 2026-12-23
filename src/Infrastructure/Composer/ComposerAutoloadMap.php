@@ -99,6 +99,12 @@ final class ComposerAutoloadMap implements AnalysedInstallAnchorInterface
         return $copy;
     }
 
+    /** A cold placement index for an independent freshness pass. */
+    public function fresh(ComposerManifestReader $manifests): self
+    {
+        return new self($manifests, logger: $this->logger);
+    }
+
     public function observedRootOmissions(): array
     {
         return $this->omissions;

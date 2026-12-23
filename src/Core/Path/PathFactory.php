@@ -22,7 +22,7 @@ use LogicException;
  *
  * See ADR 0015.
  *
- * @qmx-threshold coupling.cbo 22 -- Typed absolute, relative and published paths share one spelling and root-conversion policy; incoming readers alone do not justify an indefinite exception.
+ * @qmx-threshold coupling.cbo 23 -- Offline snapshot selection and live arguments share absolute and project-relative path rules.
  */
 final class PathFactory
 {
