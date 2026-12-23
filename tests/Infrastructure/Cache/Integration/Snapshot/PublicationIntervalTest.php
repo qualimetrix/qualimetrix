@@ -19,6 +19,26 @@ require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
 final class PublicationIntervalTest extends TestCase
 {
     #[Test]
+    #[TestWith(['publish-pid'])]
+    #[TestWith(['abort-pid'])]
+    public function itReleasesBothLocksIfTheInitialPidReadThrows(string $fault): void
+    {
+        $this->probe($fault);
+    }
+
+    #[Test]
+    public function itRejectsDifferentSealedBytesBeforeRejoiningTheCatalog(): void
+    {
+        $this->probe('stage-edit');
+    }
+
+    #[Test]
+    public function itRefusesAReplacedLedgerBeforeDroppingTheCatalog(): void
+    {
+        $this->probe('stale');
+    }
+
+    #[Test]
     #[TestWith(['unlock'])]
     #[TestWith(['close'])]
     public function itAbandonsTheEmptyStageWithoutReentryAfterFailedCatalogRelease(string $fault): void
@@ -46,12 +66,15 @@ final class PublicationIntervalTest extends TestCase
     }
 
     #[Test]
-    public function itAllowsOnlyTheOriginalPublisherToRejoinAfterForkDuringSeal(): void
+    #[TestWith(['fork'])]
+    #[TestWith(['fork-linked'])]
+    #[TestWith(['fork-released'])]
+    public function itAllowsOnlyTheOriginalPublisherToFinishAfterFork(string $fault): void
     {
         if (!\function_exists('pcntl_fork')) {
             self::markTestSkipped('Requires fork');
         }
-        $this->probe('fork');
+        $this->probe($fault);
     }
 
     private function probe(string $fault): void
@@ -61,6 +84,27 @@ final class PublicationIntervalTest extends TestCase
         }
         $script = <<<'PHP'
 namespace Qualimetrix\Core\FileTarget\Publication;
+
+function link($from, $to) {
+    global $armed, $fault, $session, $publish, $child;
+    $ok = \link($from, $to);
+    if ($ok && isset($armed) && $fault === 'fork-linked') {
+        try {
+            $publish();
+            throw new \RuntimeException('reentered publisher');
+        } catch (\LogicException) {
+            \Probe\check($session->publicationState() === 'attempting', 'lost active publisher');
+        }
+        $child = pcntl_fork();
+        if ($child !== 0) {
+            \Probe\waitForChild($child);
+            clearstatcache(true);
+            \Probe\check(fileinode($from) === fileinode($to) && lstat($to)['nlink'] === 2, 'child disturbed pair');
+            \Probe\check(\Probe\locks() === 'busy:busy:free', 'child released owner locks');
+        }
+    }
+    return $ok;
+}
 
 function flock($handle, $operation, &$blocked = null) {
     global $armed, $fault, $events, $injected;
@@ -72,7 +116,15 @@ function flock($handle, $operation, &$blocked = null) {
             return false;
         }
     }
-    return \flock($handle, $operation, $blocked);
+    $ok = \flock($handle, $operation, $blocked);
+    if ($ok && isset($armed) && $operation === LOCK_UN && $name === 'writers' && $fault === 'fork-released') {
+        global $child;
+        $child = pcntl_fork();
+        if ($child !== 0) {
+            \Probe\waitForChild($child);
+        }
+    }
+    return $ok;
 }
 function fclose($handle) {
     global $armed, $fault, $events, $injected;
@@ -107,11 +159,28 @@ function fflush($handle) {
 namespace Qualimetrix\Core\FileTarget;
 
 function fclose($handle) {
-    global $stage, $events;
+    global $stage, $events, $fault, $altered;
     if (isset($stage) && stream_get_meta_data($handle)['uri'] === $stage) {
         $events[] = 'close:stage';
+        if ($fault === 'stage-edit' && !isset($altered)) {
+            $closed = \fclose($handle);
+            $altered = 'mutate';
+            \Probe\check($closed && file_put_contents($stage, $altered) === strlen($altered), 'stage edit failed');
+            return $closed;
+        }
     }
     return \fclose($handle);
+}
+
+namespace Qualimetrix\Infrastructure\Cache\Snapshot\Registration;
+
+function getmypid() {
+    global $armed, $fault, $injected, $primary;
+    if (isset($armed) && str_ends_with($fault, '-pid') && !$injected) {
+        $injected = true;
+        throw $primary;
+    }
+    return \getmypid();
 }
 
 namespace Probe;
@@ -151,9 +220,14 @@ LOCKS;
     check($run['exitCode'] === 0 && $run['stderr'] === '', $run['stderr']);
     return $run['stdout'];
 }
+function waitForChild($child) {
+    check($child > 0 && pcntl_waitpid($child, $status) === $child && pcntl_wifexited($status)
+        && pcntl_wexitstatus($status) === 0, 'inherited publication did not refuse');
+}
 function interrupt() {
     global $events, $fault, $session, $root, $ledger, $expected, $inode, $generation, $rival, $injected, $child;
     $events[] = 'flush';
+    check($fault !== 'stale', 'wrote after ledger replacement');
     check(!$injected && locks() === 'free:busy:free', 'expected only shared writers during transfer');
     $injected = true;
     if ($fault === 'cancel' || $fault === 'release') {
@@ -165,8 +239,7 @@ function interrupt() {
         if ($child === 0) {
             return;
         }
-        check($child > 0 && pcntl_waitpid($child, $status) === $child && pcntl_wifexited($status)
-            && pcntl_wexitstatus($status) === 0, 'inherited publication did not refuse');
+        waitForChild($child);
         check(locks() === 'free:busy:free' && file_get_contents($ledger) === $expected, 'child disturbed owner');
     } elseif ($fault === 'timeout') {
         $rival = fopen("$root/catalog", 're');
@@ -214,9 +287,22 @@ $names = scandir($root);
 $bytes = 'opaque';
 $publish = fn() => $session->publish($bytes, $stamp, 0);
 $armed = true;
+$pidFault = str_ends_with($fault, '-pid');
+$primary = new \RuntimeException('PID read interrupted');
+if ($fault === 'stale') {
+    check(copy($ledger, "$root/new") && chmod("$root/new", 0600) && rename("$root/new", $ledger), 'swap failed');
+    clearstatcache(true);
+    check(fileinode($ledger) !== $inode, 'same inode after swap');
+    $inode = fileinode($ledger);
+    $injected = true;
+}
 try {
+    if ($fault === 'abort-pid') {
+        $session->abort();
+        throw new \RuntimeException('abort unexpectedly succeeded');
+    }
     $record = $publish();
-    check($fault === 'fork' && $child > 0 && $injected, 'unexpected publication');
+    check(str_starts_with($fault, 'fork') && isset($child) && $child > 0 && $injected, 'unexpected publication');
     check($session->publicationState() === 'committed' && $session->candidate() == $record, 'missing result');
     check(!$session->cleanupFailed() && locks() === 'free:free:free', 'owner failed to release');
     check(scandir($project) === ['.', '..', $record->payload->snapshot], 'wrong project names');
@@ -228,9 +314,23 @@ try {
         'unlock', 'close' => RootRefusal::Unavailable,
         'cancel', 'release' => RootRefusal::Cancelled,
         'timeout' => RootRefusal::Busy,
+        'stage-edit' => RootRefusal::Invalid,
         default => RootRefusal::Unsafe,
     };
     check($failure->reason === $reason, 'unexpected refusal: ' . $failure->reason->value);
+} catch (\RuntimeException $failure) {
+    if (!$pidFault) {
+        throw $failure;
+    }
+    check($failure === $primary, 'lost primary exception');
+    $session->release();
+    $session->release();
+    check(locks() === 'free:free:free', 'PID failure retained locks');
+}
+if (in_array($fault, ['fork-linked', 'fork-released'], true)) {
+    check($child === 0 && $session->publicationState() === 'committed', 'wrong process or commit state');
+    $session->release();
+    exit(0);
 }
 check($injected && $session->publicationState() === 'pending', 'missed injection or attempted link');
 if ($fault === 'fork') {
@@ -240,13 +340,15 @@ if ($fault === 'fork') {
 }
 $early = in_array($fault, ['unlock', 'close'], true);
 check($session->cleanupFailed() === $early, 'wrong cleanup status');
-if ($early) {
+if ($pidFault || $fault === 'stale') {
+    check($events === ['close:stage', 'unlock:catalog', 'close:catalog', 'unlock:writers'], 'wrong pre-transfer cleanup');
+} elseif ($early) {
     check($events === ['unlock:catalog', 'close:catalog', 'close:stage', 'unlock:writers'], 'continued after failed release');
 } else {
     check(in_array('write', $events, true) && in_array('flush', $events, true), 'missed transfer');
     check(in_array('close:stage', $events, true) && end($events) === 'unlock:writers', 'wrong release order');
-    if (in_array($fault, ['cancel', 'release'], true)) {
-        check(!in_array('lock:catalog', $events, true), 'reentered after cancellation');
+    if (in_array($fault, ['cancel', 'release', 'stage-edit'], true)) {
+        check(!in_array('lock:catalog', $events, true), 'reentered after failed transfer');
     }
     if (in_array($fault, ['timeout', 'edit', 'replace'], true)) {
         check(count(array_keys($events, 'lock:catalog', true)) === 1, 'expected one reentry attempt');
@@ -271,7 +373,8 @@ check($events === $before && $session->cleanupFailed() === $early, 'terminal ope
 clearstatcache();
 check(scandir($root) === $names && scandir($project) === ['.', '..', basename($stage)], 'unexpected residue');
 check(fileinode($ledger) === $inode && file_get_contents($ledger) === $expected, 'bound ledger changed');
-check(fileinode($stage) === $original && file_get_contents($stage) === ($early ? '' : $bytes), 'unexpected stage');
+$contents = $early || $pidFault || $fault === 'stale' ? '' : ($altered ?? $bytes);
+check(fileinode($stage) === $original && fileperms($stage) === 0100600 && file_get_contents($stage) === $contents, 'unexpected stage');
 echo 'ok';
 PHP;
         $parent = realpath(sys_get_temp_dir()) . '/qmx-interval-' . bin2hex(random_bytes(12));

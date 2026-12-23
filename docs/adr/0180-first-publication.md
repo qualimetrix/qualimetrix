@@ -46,6 +46,20 @@ an installed intent alone also blocks both inspections. After linking,
 ADR 0179 applies until confirmation. Ordinary observation resumes after
 the confirming replacement.
 
+Even an input error after registration can strand an empty stage and
+block the disposable root. Before product use, validate caller inputs
+before reserving and provide a verified abort for controlled failures.
+The session trusts the admission adapter to derive the successor from
+the current inventory. The journal checks transaction and candidate
+identity; it does not independently reconstruct the entire decision.
+Decoding checks the locator's representation and uniqueness. Any future
+fixed reader must also verify its binding to the publication facts.
+
+Cache owns the temporary overlap between this single transfer and
+`PublicationLease`. They share the original barrier and catalog
+reacquisition checks. Consolidate the full interval and cleanup protocol
+before admitting concurrent publishers or ordinary retries.
+
 The second digest holds the catalog lock, hence the 1 MiB ceiling.
 The protocol requires the same ledger on reentry. A production writer
 will need fresh admission against peer changes, explicit cleanup rights

@@ -140,8 +140,8 @@ final class RegistrationSession
         $admission = $this->admission ?? throw new LogicException('Publication requires prior policy composition.');
         $journal = $this->journal ?? throw new LogicException('No bound registration.');
         $this->lifetime->begin();
-        $pid = getmypid();
         try {
+            $pid = getmypid();
             $this->lifetime->deadline($timeoutSeconds);
             $length = \strlen($bytes);
             if ($length === 0 || $length > min(self::MAX_PROBE_BYTES, $admission->maximumBytes(), $journal->project->row->maximum)) {
@@ -213,9 +213,9 @@ final class RegistrationSession
     {
         $journal = $this->journal ?? throw new LogicException('No bound registration.');
         $this->lifetime->begin();
-        $this->lifetime->deferCancellation();
-        $pid = getmypid();
         try {
+            $this->lifetime->deferCancellation();
+            $pid = getmypid();
             $this->lifetime->guard();
             $stage = $this->payload ?? throw new RootFailure(RootRefusal::Incomplete);
             $journal->verifyBound($stage->identity()->inode);
@@ -227,7 +227,7 @@ final class RegistrationSession
         } finally {
             $this->finish();
         }
-        if ($pid !== getmypid()) {
+        if ($pid === false || $pid !== getmypid()) {
             throw new RootFailure(RootRefusal::Unsafe);
         }
         $this->lifetime->checkCleanup();

@@ -13888,9 +13888,15 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationInterruptionTest::itPreservesTheExactPublicationAndOnlyAllowsProvenObservations"SIGKILL: sealed"
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationIntervalTest::itAbandonsTheEmptyStageWithoutReentryAfterFailedCatalogRelease#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationIntervalTest::itAbandonsTheEmptyStageWithoutReentryAfterFailedCatalogRelease#1
- - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationIntervalTest::itAllowsOnlyTheOriginalPublisherToRejoinAfterForkDuringSeal
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationIntervalTest::itAllowsOnlyTheOriginalPublisherToFinishAfterFork#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationIntervalTest::itAllowsOnlyTheOriginalPublisherToFinishAfterFork#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationIntervalTest::itAllowsOnlyTheOriginalPublisherToFinishAfterFork#2
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationIntervalTest::itKeepsTheWriterBarrierThroughCancellationDuringSeal#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationIntervalTest::itKeepsTheWriterBarrierThroughCancellationDuringSeal#1
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationIntervalTest::itRefusesAReplacedLedgerBeforeDroppingTheCatalog
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationIntervalTest::itRejectsDifferentSealedBytesBeforeRejoiningTheCatalog
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationIntervalTest::itReleasesBothLocksIfTheInitialPidReadThrows#0
+ - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationIntervalTest::itReleasesBothLocksIfTheInitialPidReadThrows#1
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationIntervalTest::itRequiresTheOriginalControlsAndBoundLedgerOnReentry#0
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationIntervalTest::itRequiresTheOriginalControlsAndBoundLedgerOnReentry#1
  - Qualimetrix\Tests\Infrastructure\Cache\Integration\Snapshot\PublicationIntervalTest::itRequiresTheOriginalControlsAndBoundLedgerOnReentry#2
