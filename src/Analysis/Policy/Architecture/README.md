@@ -141,6 +141,8 @@ Architecture/
 │   ├── Comparison/            # Assignments, Comparison, ComparisonResult, MoveObservation, NewObservation
 │   ├── Publication/           # EventPopulation, EventText, HeadSites
 │   └── Pairing/                # DeclarationIndex, Pairing, PairingBasis, PairingEntry, PairingOrigin, PairingResult
+├── EntryPoint/                 # EntryCriteria, UnreachedDeclarationRule and options
+├── Reach/                      # ForbiddenReachRule and options, ForbiddenRoutes, RouteBoundaries, RouteScope, RoutePosition, RouteEvidence
 ├── GroupCycle/
 │   ├── GroupCycleFinding.php
 │   ├── GroupCycleOptions.php
@@ -209,6 +211,7 @@ Architecture/
 │   ├── UnmatchedTypeJudgement.php
 │   └── UnmatchedTypeOccurrence.php
 ├── LayerAssignment/
+│   ├── EntryAssignments.php
 │   ├── AssignmentAnswers.php
 │   ├── AssignmentBinding.php
 │   ├── AssignmentPatterns.php
@@ -242,6 +245,8 @@ Architecture/
 │   ├── LayerViolationOptions.php
 │   └── LayerViolationRule.php
 ├── Observation/
+│   ├── ReachEvidence.php
+│   ├── ReachPopulation.php
 │   ├── ClassEvidenceTally.php
 │   ├── ClassEvidenceWalk.php
 │   ├── ClassWalkEvidence.php
@@ -315,6 +320,23 @@ The prepared set retains its `ClassSet` even without layers.
 `LayerRegistry::possibleOwners()` treats provisional instances as optional
 until the first certain owner. A trailing null includes the possibility of
 no assignment; a singleton null proves that the class is unassigned.
+
+`Reach/ForbiddenRoutes` groups physical boundary edges by their interior
+endpoint. Search from the smaller set (forward on ties) and publish every
+connected pair. `unassigned` shares an interior across layer pairs; `any`
+excludes the two concrete endpoint layers separately for each pair.
+Identity includes the view, ban and both physical edge identities. The
+entering edge supplies the primary site. Interior path changes alone preserve
+the baseline occurrence.
+
+`Contract/EntryPointRequirement` checks final enablement before requiring
+criteria. `EntryPoint/EntryCriteria` records one byte per clause and declared
+logical name. `Contract/Observation/EntryReach` first visits proven roots,
+then possible roots outside the proven set. Only a complete collection with
+a proven root can identify the complement. Each physical declaration there
+gets one informational finding. `Observation/ReachEvidence` shares measured
+results and the output allowance across sweeps for one prepared `ViewSet`;
+`ReachPopulation` records admissions and gaps again in each population.
 
 `View/` owns `ViewSet`, its ordered `ViewDefinition` entries and `CoverageMode`.
 `AssignmentSchedule` belongs to one prepared set because it spans the early

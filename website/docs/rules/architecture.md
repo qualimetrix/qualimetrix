@@ -384,6 +384,14 @@ registrations, reflection, events, string references and excluded tests
 before acting. Add missing roots or widen the scope and rerun; a finding
 alone cannot establish that deletion is safe.
 
+With the Symfony criteria above, we manually checked a random sample of 20
+findings from each of four applications. Of 80 declarations, 35 had code
+references outside the paths reached from those roots, 24 showed framework
+or configuration evidence (including migrations), and 6 had only test
+references in our search. The other 15 remained unresolved. We confirmed
+**0 of 80** as unused. This measures the yield of a deletion review;
+references alone cannot establish runtime use or the precision of a dead-code detector.
+
 ## Group cycles { #group-cycle }
 
 **Rule ID:** `architecture.group-cycle`

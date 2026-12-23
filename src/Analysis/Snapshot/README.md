@@ -60,6 +60,12 @@ available to its caller. See [ADR 0165](../../../docs/adr/0165-detached-observat
 
 ## File format
 
+Body version 2 adds ordered entry criteria, compact per-name outcomes,
+the reach work limit and per-view bans. Recompute outcomes from verified
+class evidence during replay even when the live producer was off. The
+terminal catalog stays compatible so old pins survive retention. Reading
+an old body requires its matching build.
+
 `Format/Document` hashes the header and ordered record lines incrementally.
 `RecordLine` carries positional tuples, with a leading NUL and base64 for raw
 byte strings that start with NUL or are not UTF-8. Each line including LF
@@ -95,6 +101,13 @@ comparison. Missing, damaged or incompatible operands fail the request. Neither
 operation consults current project inputs or substitutes a newer publication.
 
 ## Questions and export
+
+`Graph/ReachQuery` receives collection completeness and declaration lines
+from the selection. Consumers use reverse traversal; unreached delegates
+to Architecture's `EntryReach`. `ReachPreview` bounds rows and path steps,
+while `DeclarationSites` counts omitted physical sites. `Diff/EntryDiff`
+compares clause order and compact outcome strings. Export streams those
+strings by name and includes bans with their view policy.
 
 `SnapshotSelection` pairs a public summary with either an accepted
 `AnalysisObservation` or a verified `LoadedSnapshot`. `Recording::publish()`

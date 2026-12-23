@@ -737,6 +737,11 @@ observed evidence. Unknown names exit 3 with bounded suggestions.
 - `snapshot:graph:deps` and `snapshot:graph:dependents` take a class, `--depth`
   (default 1), optional `--kind` and optional `--group-by=view:NAME|namespace:N`.
 - `snapshot:graph:path` takes two classes and `--max-paths` (default 1).
+- `snapshot:graph:consumers` takes a class, `--by=entry-point|class|view:NAME`
+  and optional `--transitive`. `snapshot:graph:unreached` accepts `--view`.
+  Both accept a positive `--max-reach-work` for the question alone.
+  Exhaustion during a question or refresh exits 3. Mandatory analysis work
+  or output exhaustion exits 4, including explicit `snapshot:create`.
 - `snapshot:graph:edges` requires `--from`, `--to` and exactly one of `--view`
   or `--group-by=namespace:N`. `snapshot:graph:cycles` takes `--level` with
   `class` (default), `view:NAME` or `namespace:N`.

@@ -332,10 +332,10 @@ The ordinary guard also applies to `--accept-new`; `--force` bypasses only that
 guard, never acceptance coverage.
 
 Uncertain group assignments can hide return paths even when file collection
-completed. A group-cycle evidence gap prevents absence proofs and smaller
-counts across views, including suppress mode. The same safeguard applies
+completed. A group-cycle or reachability evidence gap prevents absence proofs
+and smaller counts for that channel across views, including suppress mode. The same safeguard applies
 to unused directives in files with affected sites. Positive evidence still
-establishes breaches. Generation refuses incomplete cycle evidence even
+establishes breaches. Generation refuses incomplete cycle or reach evidence even
 with `--force`; exclusion recapture cannot drop affected entries.
 
 `RunCoverage` uses the measured subject index for analyzed paths and memoizes
