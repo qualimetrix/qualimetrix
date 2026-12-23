@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Qualimetrix\Analysis\Evidence\Measurement\Contract\MetricRepositoryInterface;
 use Qualimetrix\Analysis\Finding\Contract\Rule\AnalysisContext;
+use Qualimetrix\Analysis\Finding\Population\PopulationSession;
 use Qualimetrix\Tests\Analysis\Evidence\CircularDependency\Support\AdjacencyGraphBuilder;
 use ReflectionObject;
 use ReflectionProperty;
@@ -26,6 +27,17 @@ final class AnalysisContextTest extends TestCase
         self::assertNull($context->dependencyGraph);
         self::assertNull($context->namespaceTree);
         self::assertSame([], $context->thresholdOverrides);
+        self::assertTrue($context->collectionComplete);
+    }
+
+    #[Test]
+    public function itPreservesIncompleteCollectionWhenBindingAPopulation(): void
+    {
+        $context = new AnalysisContext(self::createStub(MetricRepositoryInterface::class), collectionComplete: false);
+        $bound = $context->withPopulationTrace(new PopulationSession(static fn(): bool => true));
+
+        self::assertFalse($bound->collectionComplete);
+        self::assertSame($context->projectScope, $bound->projectScope);
     }
 
     #[Test]

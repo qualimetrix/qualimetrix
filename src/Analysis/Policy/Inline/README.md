@@ -310,6 +310,9 @@ When changing an inline annotation or its wire value:
 
 ## Definition of Done
 
+Every threshold counterfactual preserves both the baseline's project scope
+and its measured collection completeness when rebuilding the rule context.
+
 - Run imports only Inline contracts and stores no policy state.
 - Source controls survive native PHP worker round trips unchanged.
 - Two sequential runs cannot retain a previous suppression or threshold set.

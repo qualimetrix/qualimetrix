@@ -8192,6 +8192,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Finding\Unit\AnalysisContextTest::itCarriesDependencyEvidenceWithoutRuntimeConfigurationPayloads
  - Qualimetrix\Tests\Analysis\Finding\Unit\AnalysisContextTest::itDefaultsOptionalEvidenceToAbsent
  - Qualimetrix\Tests\Analysis\Finding\Unit\AnalysisContextTest::itIsReadonly
+ - Qualimetrix\Tests\Analysis\Finding\Unit\AnalysisContextTest::itPreservesIncompleteCollectionWhenBindingAPopulation
  - Qualimetrix\Tests\Analysis\Finding\Unit\AnalysisContextThresholdTest::itBoundedOverrideWinsOverUnbounded
  - Qualimetrix\Tests\Analysis\Finding\Unit\AnalysisContextThresholdTest::itGetThresholdOverrideMatchesExact
  - Qualimetrix\Tests\Analysis\Finding\Unit\AnalysisContextThresholdTest::itGetThresholdOverrideReturnsNullForNonMatchingRule

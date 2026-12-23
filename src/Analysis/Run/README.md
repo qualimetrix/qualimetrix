@@ -549,6 +549,9 @@ participant ordering is deterministic, and two sequential runs reset state.
 
 ## Definition of Done
 
+Pass measured collection completeness to rule execution separately from
+scope selection. A missing input can hide an entire dependency path.
+
 - Discovery, sequential collection, and parallel collection preserve the same
   analysis facts.
 - A failed file produces an incomplete `AnalysisResult`, while generated-file

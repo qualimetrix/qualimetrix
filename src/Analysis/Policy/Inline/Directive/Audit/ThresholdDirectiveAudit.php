@@ -219,6 +219,7 @@ final readonly class ThresholdDirectiveAudit implements ThresholdDirectiveAuditI
             // removed. A scope-conditioned channel that spoke in the baseline
             // and fell silent here would read as the directive's doing.
             projectScope: $input->baseline->projectScope,
+            collectionComplete: $input->baseline->collectionComplete,
         ), $restrictToProducer);
 
         return $this->auditable($result->produced);
