@@ -108,7 +108,7 @@ src/Core/Symbol/ClassType.php	8	coupling.cbo	23 -- Graph and installation record
 src/Core/Symbol/DeclarationPath.php	19	coupling.cbo	25 -- Restoring occurrence sites requires the exact declaration identity used by the measured graph.
 src/Infrastructure/Console/Application/Application.php	53	coupling.cbo	21 -- The outer command boundary must trap working-directory warnings before routing a refusal.
 src/Infrastructure/Console/Application/CommandLoading/ProductCommandLoader.php	45	coupling.cbo	36 -- A single explicit lazy map keeps the full command family discoverable without container construction.
-src/Infrastructure/Console/Invocation/CommandLineSpelling.php	24	coupling.cbo	32 -- All commands validate the Symfony and embedded forms through the same spelling rules.
+src/Infrastructure/Console/Invocation/CommandLineSpelling.php	24	coupling.cbo	33 -- Early cache protection and bound commands must agree on valid embedded option spellings.
 src/Infrastructure/Console/RunTarget/RunTargets.php	25	coupling.cbo	21 -- Export reuses target judgment and the standard input protection and claim lifecycle.
 src/Infrastructure/Console/Snapshot/Export/SnapshotExportCommand.php	28	coupling.cbo	21 -- One delivery adapter joins preflight, guarded output and complete DOT or JSON publication.
 src/Infrastructure/Console/Snapshot/History/SnapshotCommand.php	38	coupling.cbo	25 -- All snapshot previews share output protection, option validation and refusal delivery.
@@ -167,7 +167,7 @@ src/Analysis/Policy/Inline/Directive/InlineDirectivePolicy.php	42	coupling.insta
 src/Analysis/Run/Discovery/ProjectWalk.php	16	coupling.instability	0.846155 -- Callers enter this private walk seam; splitting its outgoing types merely moves the small-population ratio between admission and measured outcomes, while this finite boundary keeps another dependency visible.
 src/Analysis/Run/Movement/MovementComparison.php	22	coupling.instability	0.846155 -- The run coordinates coverage, install lifetime and previous graph reconstruction. Splitting the window across participants would distribute retry cleanup.
 src/Analysis/Run/Preparation/RunPreparation.php	44	coupling.instability	0.939395 -- The preparation coordinator calls the participants needed for one measured context after measurement and publication were separated; its outward protocol retains a finite instability boundary.
-src/Analysis/Snapshot/Contract/Storage/CurrentSnapshot.php	27	coupling.instability	0.875001 -- One decision combines discovery, closed evidence, live Composer inputs and held-file selection.
+src/Analysis/Snapshot/Contract/Storage/CurrentSnapshot.php	25	coupling.instability	0.875001 -- One decision combines discovery, closed evidence, live Composer inputs and held-file selection.
 src/Core/FileTarget/Publication/HeldLock.php	22	coupling.instability	0.818182 -- Snapshot coordination reuses the checked file lock and its small set of consumers.
 src/Infrastructure/Cache/FileCache.php	12	coupling.instability	0.857144 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.
 src/Infrastructure/Console/Baseline/ChannelRename/BaselineRenameChannelsCommand.php	44	coupling.instability	0.88889 -- This subject implements an owner-declared outward protocol with intentionally few incoming readers; the finite boundary preserves visibility of additional dependencies.

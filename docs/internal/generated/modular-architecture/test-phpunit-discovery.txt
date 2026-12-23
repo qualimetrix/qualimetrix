@@ -1858,6 +1858,8 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Configuration\Integration\ConfigurationPipelineIntegrationTest::itBindsNestedRuleWritesAndTheirOrder
  - Qualimetrix\Tests\Analysis\Configuration\Integration\ConfigurationPipelineIntegrationTest::itFingerprintsOrderedAnalysisRootsAndTheirWritersOnly
  - Qualimetrix\Tests\Analysis\Configuration\Integration\ConfigurationPipelineIntegrationTest::itListsNoSourceForANearNameNotice
+ - Qualimetrix\Tests\Analysis\Configuration\Integration\ConfigurationPipelineIntegrationTest::itProtectsDiagnosticReadsWithoutRetainingTheObserver
+ - Qualimetrix\Tests\Analysis\Configuration\Integration\ConfigurationPipelineIntegrationTest::itProtectsEachInputBeforeReadingTheRefusedImport
  - Qualimetrix\Tests\Analysis\Configuration\Integration\ConfigurationPipelineIntegrationTest::itProvidesOnlyProvenanceForZeroConfiguration
  - Qualimetrix\Tests\Analysis\Configuration\Integration\ConfigurationPipelineIntegrationTest::itRetainsSourcesAndExposesTheirResolvedAndDiscoveryOutputs
  - Qualimetrix\Tests\Analysis\Configuration\Integration\DistConfigurationDiscoveryTest::itAdvisesAnImportThatResolvesFromASymlinkedRoot
@@ -1868,6 +1870,7 @@ Available tests:
  - Qualimetrix\Tests\Analysis\Configuration\Integration\DistConfigurationDiscoveryTest::itLeavesTheDistFileToAnExplicitConfigPath
  - Qualimetrix\Tests\Analysis\Configuration\Integration\DistConfigurationDiscoveryTest::itLeavesTheDistFileToAnExplicitLocalConfigPath
  - Qualimetrix\Tests\Analysis\Configuration\Integration\DistConfigurationDiscoveryTest::itNamesTheLocalFileThatPassesTheDistFileOver
+ - Qualimetrix\Tests\Analysis\Configuration\Integration\DistConfigurationDiscoveryTest::itProtectsOnlyExactCandidatesWhenEitherPairIsAmbiguous
  - Qualimetrix\Tests\Analysis\Configuration\Integration\DistConfigurationDiscoveryTest::itReportsADistFileThatARunWithoutTheLocalFileRefuses"dangling link"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\DistConfigurationDiscoveryTest::itReportsADistFileThatARunWithoutTheLocalFileRefuses"directory"
  - Qualimetrix\Tests\Analysis\Configuration\Integration\DistConfigurationDiscoveryTest::itReportsADistFileThatARunWithoutTheLocalFileRefuses"invalid YAML"
@@ -14882,7 +14885,11 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsAnExistingReportBeforeFindingResolutionAndGraphValidation
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"Finding before Check runtime"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"check discovery"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"check failed import"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"check invalid path"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"directives failed import"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"export failed import"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"show failed import"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"snapshot:export discovery"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBothChannelsBeforeDiscoveryAndValidation"snapshot:export invalid path"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsBoundConfigurationFromTextDiagnostics
@@ -14906,6 +14913,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"rename invalid map"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"unknown command descriptor"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsKnownFilesBeforeStandardAnswers"unknown command"
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsPartialConfigurationAcrossFailedImports
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itProtectsTheReportDuringBinding
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAReportOnStandardOutputOpenedOnAFileTheRunReads"check report appended to a source, with a colliding profile"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAReportOnStandardOutputOpenedOnAFileTheRunReads"check report appended to an analysed source"
@@ -14948,6 +14956,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAWriteOverAFileTheRunReads"snapshot:export --output over the source excluded as generated"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAWriteOverAFileTheRunReads"snapshot:export --output over the symlink to an analysed source"
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesAWriteOverAManifestThatDeclaresNoCode
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itRefusesToReplaceALoadedDiagnosticDistFile
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itScopesRetiredOptionProtectionToOneStandaloneInvocation
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itUsesTheBoundFileInTheEffectiveDirectory
  - Qualimetrix\Tests\Infrastructure\Console\Functional\RunInputCollisionTest::itUsesTheResolvedYamlFormatBeforeOutputValidation
@@ -15050,6 +15059,8 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itReportsTheSameMatchesAndExemptionsIndependentlyOfRuleSelection#0
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itReportsTheSameMatchesAndExemptionsIndependentlyOfRuleSelection#1
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itReportsTheSameMatchesAndExemptionsIndependentlyOfRuleSelection#2
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itResolvesShortNamesOnlyAmongArchitectureSubjects#0
+ - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itResolvesShortNamesOnlyAmongArchitectureSubjects#1
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itRetainsTheSoleMatchWithAnUnansweredExclusion
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itSeparatesAnUnassignedDeclarationFromAnUnknownName#0
  - Qualimetrix\Tests\Infrastructure\Console\Functional\Snapshot\Query\SnapshotAssignmentCommandTest::itSeparatesAnUnassignedDeclarationFromAnUnknownName#1
@@ -15291,6 +15302,9 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itKeepsTheIdAndCauseAfterLink#1
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itPreservesTheDefiniteFailureEvenWhenDiscardFails#0
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itPreservesTheDefiniteFailureEvenWhenDiscardFails#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itReportsTheAutomaticIdOnInterruptedCheckWithoutRepeatingAnalysis#0
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itReportsTheAutomaticIdOnInterruptedCheckWithoutRepeatingAnalysis#1
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itReportsTheAutomaticIdOnInterruptedCheckWithoutRepeatingAnalysis#2
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itReturnsTheCommittedSummaryWithoutReopeningThePublishedFile
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itReturnsTheLatchedSignalAndRestoresHandlersAfterDiscard#0
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCancellationTest::itReturnsTheLatchedSignalAndRestoresHandlersAfterDiscard#1
@@ -15321,6 +15335,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itReturnsTheCompletedAnalysisWhenSealingExhaustsTheMetadataAllowance
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCheckTest::itUsesTheValidatedCliFlagWhenOnlyTheRawSpellingsFit
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCommandsTest::itFindsTheDefaultSnapshotWithoutTheYamlCacheOverride
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCommandsTest::itKeepsBindingErrorsOutOfPinsWithRawEmbeddedCacheOverrides
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCommandsTest::itKeepsBothPublicationsAndNeverSubstitutesAnotherIdOnCorruption
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCommandsTest::itKeepsSnapshotBytesIntactWhenTheAnswerOrRefusalWouldAppendToThem
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotCommandsTest::itNeverFallsBackFromCorruptLatestToAnOlderCompatibleFile
@@ -15350,6 +15365,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itAcceptsAnExplicitAssignmentScopeWithoutAClass
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itComparesBothHeldOperandsAndRefusesAnInvalidOne
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itKeepsRedirectedLiveAnswersOutOfDependencyInputs
+ - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itRefusesNullRequiredQuestionArgumentsBeforeResolvingLiveInputs
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itRejectsInvalidQuestionsBeforeAnyRefresh
  - Qualimetrix\Tests\Infrastructure\Console\Integration\SnapshotQueriesTest::itTraversesTheSameObservationOfflineAndBoundsEveryPreview
  - Qualimetrix\Tests\Infrastructure\Console\Unit\ApplicationTest::itAppendsTheDocumentationPointerToGetHelp
@@ -15735,12 +15751,15 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itFreezesAnInterruptedLookupBeforeThePresenterCanRetryIt
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itKeepsEquivalentFileBackedDiagnosticsAfterReleasingTheSourceLookup
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itKeepsTerminalDiagnosticsFreeOfALaterCleanupEnvelope
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itKeepsThePrimaryRefusalWhenTheLogBecomesAnInput
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itLeavesNoBindingWhenTheInitialStreamObservationFails
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itNeverRetriesABrokenFirstWriteAndReopensTheNextInvocation
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itPreservesTheOldReportUntilCommitAndNeverAppendsAFailureAfterCommit
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itProtectsAnAnswerWhenDiagnosticsMoveOntoItDuringFinalization
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itProtectsHeldDocumentsAfterTheOriginalDescriptorCloses
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itProtectsThePublishedInodeFromLiveDiagnosticRedirection
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRechecksTheAnswerWhenTheProducerChangesItsStream
+ - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRechecksTheOriginalDestinationAfterTheFinalYield
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRemovesAnUnpublishedReportOnSignal"Amp SIGINT"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRemovesAnUnpublishedReportOnSignal"Amp SIGTERM"
  - Qualimetrix\Tests\Infrastructure\Console\Unit\RunTarget\RunTargetSessionTest::itRemovesAnUnpublishedReportOnSignal"sequential SIGINT"

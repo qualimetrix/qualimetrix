@@ -407,10 +407,10 @@ Qualimetrix\Core\Ast\ParseException	Core.Neutral	2	2
 Qualimetrix\Core\Ast\ResolvedName	Core.Neutral	9	7
 Qualimetrix\Core\Ast\SuperglobalRead	Core.Neutral	2	2
 Qualimetrix\Core\Environment\EnvironmentFailureInterface	Core.Environment	15	6
-Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	30	6
+Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	31	6
 Qualimetrix\Core\FileTarget\FileTargetFailure	Core.FileTarget	14	4
 Qualimetrix\Core\FileTarget\FileTargetFailureKind	Core.FileTarget	8	4
-Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	23	8
+Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	24	8
 Qualimetrix\Core\FileTarget\PrivateGroup\ProcessOwner	Core.FileTarget	1	1
 Qualimetrix\Core\FileTarget\Publication\FileReplacement	Core.FileTarget	4	3
 Qualimetrix\Core\FileTarget\Publication\HeldLock	Core.FileTarget	2	2

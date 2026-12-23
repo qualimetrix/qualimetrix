@@ -21,7 +21,6 @@ use Qualimetrix\Subprocess\ChildProcess;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Symfony\Component\Console\Input\ArrayInput;
-use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\StreamOutput;
 
 require_once \dirname(__DIR__, 4) . '/scripts/subprocess/ChildProcess.php';
@@ -409,10 +408,17 @@ final class SnapshotCommandsTest extends TestCase
                     $parameters = $options + ['--cache-dir' => $cache];
                     self::assertSame(3, $app->run(new ArrayInput($parameters), new StreamOutput($stream)));
                     self::assertSame($original, file_get_contents($files[0]), $command);
-                    $safe = new BufferedOutput();
-                    self::assertSame(3, $app->run(new ArrayInput($parameters), $safe));
-                    $expected = $cache === null ? '--cache-dir' : 'class';
-                    self::assertStringContainsString($missing ? $expected : '--unknown', $safe->fetch());
+                    // A streamless output inherits the identity of the test runner's redirected stdout.
+                    $safe = fopen('php://memory', 'w+');
+                    self::assertIsResource($safe);
+                    try {
+                        self::assertSame(3, $app->run(new ArrayInput($parameters), new StreamOutput($safe)));
+                        rewind($safe);
+                        $expected = $cache === null ? '--cache-dir' : 'class';
+                        self::assertStringContainsString($missing ? $expected : '--unknown', (string) stream_get_contents($safe));
+                    } finally {
+                        fclose($safe);
+                    }
                 }
             }
         } finally {

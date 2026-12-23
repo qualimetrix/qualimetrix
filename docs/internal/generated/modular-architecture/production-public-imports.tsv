@@ -2807,6 +2807,7 @@ Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	Qualimetrix\Analysis\Co
 Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	Qualimetrix\Analysis\Configuration\Loader\YamlConfigLoader	Analysis.Configuration	src/Analysis/Configuration/Loader/YamlConfigLoader.php	ast-name
 Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	Qualimetrix\Analysis\Configuration\Pipeline\ConfigurationLayer	Analysis.Configuration	src/Analysis/Configuration/Pipeline/ConfigurationLayer.php	ast-name
 Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	Qualimetrix\Analysis\Configuration\Pipeline\Stage\ComposerDiscoveryStage	Analysis.Configuration	src/Analysis/Configuration/Pipeline/Stage/ComposerDiscoveryStage.php	ast-name
+Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	Qualimetrix\Analysis\Configuration\Pipeline\Stage\ConfigFileStage	Analysis.Configuration	src/Analysis/Configuration/Pipeline/Stage/ConfigFileStage.php	ast-name
 Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader	Analysis.Policy.Baseline	src/Analysis/Policy/Baseline/DocumentAccess/BaselineDocumentReader.php	ast-name
 Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	Qualimetrix\Analysis\Run\Source\SourceStat	Analysis.Run	src/Analysis/Run/Source/SourceStat.php	ast-name
 Qualimetrix\Core\FileTarget\FileIdentity	Core.FileTarget	Qualimetrix\Infrastructure\Cache\Snapshot\Catalog	Infrastructure.Cache	src/Infrastructure/Cache/Snapshot/Catalog.php	ast-name
@@ -2856,6 +2857,7 @@ Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Analysis\Conf
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Analysis\Configuration\Loader\ImportTarget	Analysis.Configuration	src/Analysis/Configuration/Loader/ImportTarget.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Analysis\Configuration\Loader\YamlConfigLoader	Analysis.Configuration	src/Analysis/Configuration/Loader/YamlConfigLoader.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Analysis\Configuration\Pipeline\Stage\ComposerDiscoveryStage	Analysis.Configuration	src/Analysis/Configuration/Pipeline/Stage/ComposerDiscoveryStage.php	ast-name
+Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Analysis\Configuration\Pipeline\Stage\ConfigFileStage	Analysis.Configuration	src/Analysis/Configuration/Pipeline/Stage/ConfigFileStage.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Analysis\Policy\Baseline\DocumentAccess\BaselineDocumentReader	Analysis.Policy.Baseline	src/Analysis/Policy/Baseline/DocumentAccess/BaselineDocumentReader.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Analysis\Run\Source\SourceStat	Analysis.Run	src/Analysis/Run/Source/SourceStat.php	ast-name
 Qualimetrix\Core\FileTarget\NativeCall	Core.FileTarget	Qualimetrix\Analysis\Run\Source\SourceStream	Analysis.Run	src/Analysis/Run/Source/SourceStream.php	ast-name
