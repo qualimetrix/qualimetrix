@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Qualimetrix\Infrastructure\Console\RunTarget;
 
 use Closure;
+use InvalidArgumentException;
+use Qualimetrix\Infrastructure\Console\Invocation\CommandLineSpelling;
 use Symfony\Component\Console\Input\ArgvInput;
 use Symfony\Component\Console\Input\InputInterface;
 
@@ -41,10 +43,12 @@ final class ExplicitFiles
         // Symfony may have stopped binding before the cache override.
         $found = false;
         foreach (self::unbound($input, ['--cache-dir']) as $value) {
-            if (\is_string($value) && $value !== '') {
-                yield $value;
-                $found = true;
+            $directory = CommandLineSpelling::of($value, '--cache-dir');
+            if (trim($directory) === '' || str_contains($directory, "\0")) {
+                throw new InvalidArgumentException('Expected a non-empty cache directory.');
             }
+            yield $directory;
+            $found = true;
         }
         if (!$found) {
             yield null;
@@ -62,7 +66,9 @@ final class ExplicitFiles
     private static function unbound(InputInterface $input, array $spellings): iterable
     {
         if (!$input instanceof ArgvInput) {
-            yield $input->getParameterOption($spellings, null, true);
+            if ($input->hasParameterOption($spellings, true)) {
+                yield $input->getParameterOption($spellings, null, true);
+            }
             return;
         }
         $tokens = $input->getRawTokens();
@@ -74,8 +80,11 @@ final class ExplicitFiles
                 continue;
             }
             $next = $tokens[$index + 1] ?? '--';
-            $probe = new ArgvInput($next === '--' ? ['', $token] : ['', $token, $next]);
-            yield $probe->getParameterOption($spellings, null, true);
+            // A following option is a separate probe, never this option's operand.
+            $probe = new ArgvInput(str_starts_with($next, '-') ? ['', $token] : ['', $token, $next]);
+            if ($probe->hasParameterOption($spellings, true)) {
+                yield $probe->getParameterOption($spellings, null, true);
+            }
         }
     }
 

@@ -8,14 +8,21 @@ use FilesystemIterator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Infrastructure\Console\Application\Application;
+use Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostics;
+use Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCreateCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotPresenter;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotShowCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\SnapshotSession;
+use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Qualimetrix\Subprocess\ChildProcess;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\BufferedOutput;
+use Symfony\Component\Console\Output\StreamOutput;
 
 require_once \dirname(__DIR__, 4) . '/scripts/subprocess/ChildProcess.php';
 
@@ -372,6 +379,45 @@ final class SnapshotCommandsTest extends TestCase
                     self::assertNotSame('', $result['stdout'] . $result['stderr']);
                 }
             }
+        }
+    }
+
+    #[Test]
+    public function itKeepsBindingErrorsOutOfPinsWithRawEmbeddedCacheOverrides(): void
+    {
+        $this->json(0, 'snapshot:create', 'src', '--pin=original', '--workers=0');
+        $files = glob($this->root . '/cache/snapshots/*/*.qmx');
+        self::assertIsArray($files);
+        self::assertCount(1, $files);
+        $original = file_get_contents($files[0]);
+        self::assertIsString($original);
+        $app = Application::forProduct(
+            static fn(ConsoleDiagnostics $diagnostics) => (new ContainerFactory())->create($diagnostics),
+            OutOfMemoryHint::register(),
+        );
+        $app->setAutoExit(false);
+        $cwd = getcwd();
+        self::assertNotFalse($cwd);
+        $stream = fopen($files[0], 'ab');
+        self::assertIsResource($stream);
+        try {
+            chdir($this->project);
+            foreach (['check', 'snapshot:export', 'snapshot:graph:deps'] as $command) {
+                $missing = $command === 'snapshot:graph:deps';
+                $options = ['command' => $command, '--format' => 'json'] + ($missing ? [] : ['--unknown' => true]);
+                foreach (['../cache', true, false, [], null, '', '  ', 42] as $cache) {
+                    $parameters = $options + ['--cache-dir' => $cache];
+                    self::assertSame(3, $app->run(new ArrayInput($parameters), new StreamOutput($stream)));
+                    self::assertSame($original, file_get_contents($files[0]), $command);
+                    $safe = new BufferedOutput();
+                    self::assertSame(3, $app->run(new ArrayInput($parameters), $safe));
+                    $expected = $cache === null ? '--cache-dir' : 'class';
+                    self::assertStringContainsString($missing ? $expected : '--unknown', $safe->fetch());
+                }
+            }
+        } finally {
+            fclose($stream);
+            chdir($cwd);
         }
     }
 

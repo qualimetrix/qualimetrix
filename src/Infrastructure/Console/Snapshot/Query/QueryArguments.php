@@ -20,7 +20,9 @@ final class QueryArguments
         }
         $arguments = [];
         foreach (['class', 'from', 'to'] as $name) {
-            $value = CommandLineSpelling::argument($input, $name) ?? CommandLineSpelling::option($input, $name);
+            $value = $definition->hasArgument($name) && $definition->getArgument($name)->isRequired()
+                ? CommandLineSpelling::requiredArgument($input, $name)
+                : CommandLineSpelling::argument($input, $name) ?? CommandLineSpelling::option($input, $name);
             if ($value !== null) {
                 $arguments[$name] = self::name($value);
             }

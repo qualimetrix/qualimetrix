@@ -7,9 +7,14 @@ namespace Qualimetrix\Tests\Infrastructure\Console\Integration;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use Qualimetrix\Infrastructure\Console\Application\Application;
+use Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostics;
+use Qualimetrix\Infrastructure\Console\Exhaustion\OutOfMemoryHint;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\QuestionCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\Query\SnapshotDiffCommand;
+use Qualimetrix\Infrastructure\DependencyInjection\ContainerFactory;
 use Qualimetrix\Subprocess\ChildProcess;
+use Symfony\Component\Console\Tester\ApplicationTester;
 use Symfony\Component\Filesystem\Filesystem;
 
 require_once \dirname(__DIR__, 4) . '/scripts/subprocess/ChildProcess.php';
@@ -50,6 +55,29 @@ final class SnapshotQueriesTest extends TestCase
     protected function tearDown(): void
     {
         (new Filesystem())->remove($this->root);
+    }
+
+    #[Test]
+    public function itRefusesNullRequiredQuestionArgumentsBeforeResolvingLiveInputs(): void
+    {
+        $app = Application::forProduct(
+            static fn(ConsoleDiagnostics $diagnostics) => (new ContainerFactory())->create($diagnostics),
+            OutOfMemoryHint::register(),
+        );
+        $app->setAutoExit(false);
+        $tester = new ApplicationTester($app);
+        foreach ([
+            'class' => ['command' => 'snapshot:graph:deps'],
+            'from' => ['command' => 'snapshot:graph:path', 'to' => 'App\Reader'],
+            'to' => ['command' => 'snapshot:graph:path', 'from' => 'App\Request'],
+        ] as $name => $input) {
+            $code = $tester->run($input + [
+                $name => null, '--working-dir' => $this->project, '--cache-dir' => '../cache', '--workers' => '0',
+            ]);
+            self::assertSame(3, $code, $tester->getDisplay());
+            self::assertStringContainsString('Invalid ' . $name . ' value of type null', $tester->getDisplay());
+            self::assertDirectoryDoesNotExist($this->root . '/cache/snapshots');
+        }
     }
 
     #[Test]
