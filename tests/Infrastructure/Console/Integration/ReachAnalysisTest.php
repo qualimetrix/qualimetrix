@@ -124,8 +124,10 @@ final class ReachAnalysisTest extends TestCase
     {
         $this->configureBridge();
         file_put_contents('qmx.yaml', "\n  max_reach_work: 1\n", \FILE_APPEND);
-        $error = $this->json(4, 'check', '--no-snapshot');
-        self::assertStringContainsString('architecture.max_reach_work', $error['error']);
+        foreach ([['check', '--no-snapshot'], ['directives']] as $args) {
+            $error = $this->json(4, ...$args);
+            self::assertStringContainsString('architecture.max_reach_work', $error['error']);
+        }
         $this->invoke(4, 'baseline:generate', 'baseline.json');
         self::assertFileDoesNotExist('baseline.json');
     }
