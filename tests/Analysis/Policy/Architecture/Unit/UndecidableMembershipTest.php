@@ -999,6 +999,22 @@ final class UndecidableMembershipTest extends TestCase
         self::assertSame([], $registry->undecidedLayers($this->child()));
     }
 
+    #[Test]
+    public function itExcludesImpossibleReachOwnersDespiteAnUnknownAncestor(): void
+    {
+        $excluded = new LayerDefinition('vendor', new MembershipSpec(
+            extends: [self::BASE],
+            exclude: new ExcludeSpec(suffix: ['Controller']),
+        ));
+        $fallback = new LayerDefinition('web', new MembershipSpec(patterns: ['**']));
+        foreach ([[$excluded], [$excluded, $fallback]] as $layers) {
+            $registry = new LayerRegistry($layers);
+            $registry->bindGraph(self::graphWith([[self::CHILD, self::MIDDLE, DependencyType::Extends]]), [$this->child()]);
+            self::assertSame(['vendor'], $registry->undecidedLayers($this->child()));
+            self::assertSame([\count($layers) === 1 ? null : 'web'], $registry->possibleOwners($this->child()));
+        }
+    }
+
     private function child(): SymbolPath
     {
         return SymbolPath::forClass(self::CHILD_NS, 'OrderController');

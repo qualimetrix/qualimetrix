@@ -275,6 +275,16 @@ final readonly class LayerDefinition
         };
     }
 
+    public function possibleMembership(ClassContext $context): MembershipResult
+    {
+        $answer = $this->matches($context);
+        if ($answer->undecided && !$answer->matched && $this->exclusionOutcome($context) === CriterionOutcome::Matches) {
+            return MembershipResult::excluded();
+        }
+
+        return $answer;
+    }
+
     private function exclusionOutcome(ClassContext $context): CriterionOutcome
     {
         $exclude = $this->membership->exclude;
