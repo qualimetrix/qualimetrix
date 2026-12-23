@@ -367,6 +367,23 @@ final class ProjectFilesTest extends TestCase
     }
 
     #[Test]
+    public function itRefusesAnInventoryOverTheAggregateTerminalBudget(): void
+    {
+        $this->publish(self::suffix());
+        $first = $this->directory . '/1-' . self::suffix();
+        file_put_contents($first, str_repeat('x', 65_535) . "\n");
+        for ($order = 2; $order <= 256; ++$order) {
+            link($first, $this->directory . '/' . $order . '-' . substr(self::suffix(), 0, -8) . \sprintf('%04x.qmx', $order));
+        }
+        self::assertCount(256, $this->files->inventory());
+
+        $this->publish(substr(self::suffix(), 0, -8) . '0000.qmx');
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('16 MiB snapshot inventory');
+        $this->files->inventory();
+    }
+
+    #[Test]
     public function itDiscardsOnCancellationAndNeverDeletesACommittedName(): void
     {
         $failure = new RuntimeException('cancel');

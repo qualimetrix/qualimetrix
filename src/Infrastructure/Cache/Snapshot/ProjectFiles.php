@@ -17,6 +17,9 @@ use RuntimeException;
 /** @phpstan-import-type Descriptor from ProjectFilesInterface */
 final readonly class ProjectFiles implements ProjectFilesInterface
 {
+    // Allow 10,000 ordinary descriptors while bounding unvalidated last lines.
+    private const int MAX_TERMINAL_BYTES = 16_777_216;
+
     private ProjectDirectory $directory;
 
     /** An existing key selects one enumerated history for explicit clearing only. */
@@ -108,11 +111,21 @@ final readonly class ProjectFiles implements ProjectFilesInterface
             Catalog::entries($this->directory->path),
         ]);
         $inventory = [];
+        $remaining = self::MAX_TERMINAL_BYTES;
+        $limit = ini_parse_quantity((string) \ini_get('memory_limit'));
         foreach ($entries as $order => [$path, , $identity]) {
+            // Leave room for the next read and for reporting a maintenance failure.
+            if ($limit > 0 && $limit - memory_get_usage(true) <= 8_388_608) {
+                throw new RuntimeException('Insufficient snapshot inventory memory. Check PHP memory_limit.');
+            }
             try {
                 $terminal = $identity === null ? null : SnapshotInput::terminal($path, $identity, $parent);
             } catch (RuntimeException) {
                 $terminal = null;
+            }
+            $remaining -= \strlen($terminal ?? '');
+            if ($remaining < 0) {
+                throw new RuntimeException('Exceeded the 16 MiB snapshot inventory terminal limit.');
             }
             $inventory[$order] = [
                 'suffix' => explode('-', basename($path), 2)[1],
