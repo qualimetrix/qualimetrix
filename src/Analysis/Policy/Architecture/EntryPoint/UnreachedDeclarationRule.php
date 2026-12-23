@@ -57,12 +57,15 @@ final class UnreachedDeclarationRule extends AbstractRule
             return [];
         }
         $views = $this->evidence->reachViews($context);
+        $evidence = ReachEvidence::forViews($views);
         if (!$context->collectionComplete) {
+            $evidence->reserveGap(self::NAME);
             $population->missing();
             return [];
         }
-        $result = ReachEvidence::forViews($views)->complement(static fn(ReachOutput $output): array => self::measure($context, $views, $output));
+        $result = $evidence->complement(static fn(ReachOutput $output): array => self::measure($context, $views, $output));
         if ($result['roots'] === []) {
+            $evidence->reserveGap(self::NAME);
             $population->missing();
             return [];
         }

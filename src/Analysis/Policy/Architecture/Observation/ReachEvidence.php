@@ -23,6 +23,8 @@ final class ReachEvidence
     private ?array $routes = null;
     /** @var Complement|null */
     private ?array $complement = null;
+    /** @var array<string,true> */
+    private array $invocationGaps = [];
 
     private function __construct(private readonly ReachOutput $output) {}
 
@@ -32,6 +34,14 @@ final class ReachEvidence
         static $generations = new WeakMap();
 
         return $generations[$views] ??= new self(new ReachOutput($views->maxReachOutputBytes));
+    }
+
+    public function reserveGap(string $producer): void
+    {
+        if (!isset($this->invocationGaps[$producer])) {
+            $this->output->reserveResult([$producer]);
+            $this->invocationGaps[$producer] = true;
+        }
     }
 
     /**

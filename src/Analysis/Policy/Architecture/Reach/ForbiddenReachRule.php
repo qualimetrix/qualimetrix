@@ -59,11 +59,13 @@ final class ForbiddenReachRule extends AbstractRule
         if (!array_any($views->all(), static fn($view): bool => $view->policy()->forbidReach !== [])) {
             return [];
         }
+        $evidence = ReachEvidence::forViews($views);
         if (!$context->collectionComplete) {
+            $evidence->reserveGap(self::NAME);
             $population->missing();
         }
         $graph = $context->dependencyGraph ?? throw new LogicException('Missing reach graph.');
-        $result = ReachEvidence::forViews($views)->routes(static fn(ReachOutput $output): array => ForbiddenRoutes::evaluate($graph, $views, $output));
+        $result = $evidence->routes(static fn(ReachOutput $output): array => ForbiddenRoutes::evaluate($graph, $views, $output));
         foreach ($result['gaps'] as $gap) {
             $population->admit(PopulationIdentity::occurrence($gap['view'] . ':' . $gap['ban'], $gap['ordinal']), false);
         }

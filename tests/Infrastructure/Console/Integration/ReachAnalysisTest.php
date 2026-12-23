@@ -52,6 +52,19 @@ final class ReachAnalysisTest extends TestCase
     }
 
     #[Test]
+    public function itChargesAnInvocationGapEvenWhenNoDeclarationCanBeReported(): void
+    {
+        $this->configure("entry_points: [{suffix: Missing}]\n  max_reach_output_bytes: 1");
+        $failure = $this->json(4, 'check', '--no-snapshot');
+        self::assertStringContainsString('architecture.max_reach_output_bytes', $failure['error']);
+
+        $this->configure("entry_points: [{suffix: Missing}]\n  max_reach_output_bytes: 8192");
+        $empty = $this->json(0, 'check', '--no-snapshot');
+        self::assertSame([], $empty['violations']);
+        self::assertSame(['reach-prepared' => 1], self::gaps($empty));
+    }
+
+    #[Test]
     public function itReportsPhysicalDeclarationsWithoutViewsAndWithholdsAbsenceAfterParseFailure(): void
     {
         file_put_contents('src/Duplicate.php', "<?php\nnamespace App;\nclass Dto {}");
@@ -107,7 +120,17 @@ final class ReachAnalysisTest extends TestCase
     }
 
     #[Test]
-    public function itProtectsADistantEntryWhileBridgeMembershipIsUncertain(): void
+    public function itRefusesForbiddenReachExhaustionBeforeWritingABaseline(): void
+    {
+        $this->configureBridge();
+        file_put_contents('qmx.yaml', "\n  max_reach_work: 1\n", \FILE_APPEND);
+        $error = $this->json(4, 'check', '--no-snapshot');
+        self::assertStringContainsString('architecture.max_reach_work', $error['error']);
+        $this->invoke(4, 'baseline:generate', 'baseline.json');
+        self::assertFileDoesNotExist('baseline.json');
+    }
+
+    private function configureBridge(): void
     {
         file_put_contents('qmx.yaml', <<<'YAML'
             paths: [src]
@@ -125,6 +148,12 @@ final class ReachAnalysisTest extends TestCase
         file_put_contents('src/Controller.php', '<?php namespace App; class Controller { public Bridge $next; }');
         file_put_contents('src/Bridge.php', '<?php namespace App; class Bridge { public Relay $next; }');
         file_put_contents('src/Relay.php', '<?php namespace App; class Relay { public Dto $dto; }');
+    }
+
+    #[Test]
+    public function itProtectsADistantEntryWhileBridgeMembershipIsUncertain(): void
+    {
+        $this->configureBridge();
         $this->invoke(0, 'baseline:generate', 'baseline.json');
         $baseline = file_get_contents('baseline.json');
         self::assertIsString($baseline);
