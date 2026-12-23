@@ -13,7 +13,7 @@ use Qualimetrix\Core\FileTarget\PrivateGroup\PrivateGroupMembership;
 use Qualimetrix\Core\FileTarget\TargetKind;
 
 /**
- * @qmx-threshold coupling.cbo 22 -- Staged snapshot publication, locking and held reads must use the same path judgement.
+ * @qmx-threshold coupling.cbo 23 -- History selection, absence checks and deletion must use the same path judgement as publication.
  */
 final class TargetPath
 {

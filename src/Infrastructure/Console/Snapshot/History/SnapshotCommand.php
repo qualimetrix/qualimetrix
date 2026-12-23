@@ -9,6 +9,7 @@ use InvalidArgumentException;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\ConfigurationRefusal;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotHistory;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSummary;
 use Qualimetrix\Core\Environment\EnvironmentFailureInterface;
 use Qualimetrix\Core\ProductIdentity;
@@ -28,8 +29,13 @@ use Throwable;
 
 /**
  * @phpstan-import-type Summary from SnapshotSummary
+ * @phpstan-import-type Listing from SnapshotHistory
+ * @phpstan-import-type Outcome from SnapshotHistory
+ *
+ * @template Answer of Summary|Listing|Outcome = Summary
  *
  * @qmx-threshold coupling.instability 0.894737 -- The console boundary coordinates answer ownership, options, signals and refusals for the history commands.
+ * @qmx-threshold coupling.cbo 22 -- All history commands share output protection, option validation and refusal delivery.
  */
 abstract class SnapshotCommand extends Command
 {
@@ -48,10 +54,16 @@ abstract class SnapshotCommand extends Command
         $this->addOption('limit', null, InputOption::VALUE_REQUIRED, 'Maximum entries per list', '50');
     }
 
+    final protected function addHistoryOptions(): void
+    {
+        $this->addOption('format', null, InputOption::VALUE_REQUIRED, 'Output format: text or json', 'text')
+            ->addOption('cache-dir', null, InputOption::VALUE_REQUIRED, 'Private snapshot directory root (default: user cache directory)');
+    }
+
     /**
      * @param Closure(Closure): void $protectInputs
      *
-     * @return Summary
+     * @return Answer
      */
     abstract protected function summary(InputInterface $input, OutputInterface $output, Closure $protectInputs, ProjectFilesInterface $files): array;
 
@@ -77,7 +89,7 @@ abstract class SnapshotCommand extends Command
             }
 
             $this->diagnostics->stopProgress();
-            if (!$summary['complete']) {
+            if (($summary['complete'] ?? true) === false) {
                 $this->diagnostics->write($output, '<comment>Warning: this snapshot contains incomplete analysis.</comment>');
             }
             $content = SnapshotPresenter::render($summary, $format, $limit);

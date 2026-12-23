@@ -50,7 +50,8 @@ final class FileTargetExitRoutingTest extends TestCase
         $cwd = getcwd();
         self::assertNotFalse($cwd);
         $this->originalCwd = $cwd;
-        $this->directory = sys_get_temp_dir() . '/qmx-target-exit-' . bin2hex(random_bytes(6));
+        // The shared history root requires a physical parent, including on macOS (/var -> /private/var).
+        $this->directory = realpath(sys_get_temp_dir()) . '/qmx-target-exit-' . bin2hex(random_bytes(6));
         $this->cacheDirectory = $this->directory . '-cache';
         mkdir($this->directory, 0o755, true);
         mkdir($this->cacheDirectory, 0o755, true);

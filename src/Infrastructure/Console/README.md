@@ -203,6 +203,7 @@ Console/
 │   ├── RuntimeLimitsController.php
 │   └── RuntimeLoggerConfigurator.php
 ├── Snapshot/
+│   ├── Automatic/              # full check eligibility, input protection and optional publication
 │   ├── CaptureInvocation.php
 │   ├── ScopeBudget.php
 │   ├── SnapshotAnalysis.php
@@ -211,7 +212,9 @@ Console/
 │   └── History/
 │       ├── SnapshotCommand.php
 │       ├── SnapshotCreateCommand.php
+│       ├── SnapshotListCommand.php
 │       ├── SnapshotPresenter.php
+│       ├── SnapshotPruneCommand.php
 │       └── SnapshotShowCommand.php
 └── Terminal/
     ├── Diagnostics/
@@ -292,11 +295,21 @@ are fallible and do not roll committed stores back. `CacheRunLifecycle` resets
 cache state and reports discarded entries once across both session and loader
 completion. The committed ComputedMetrics catalog intentionally has no reset.
 
+`AutomaticSnapshot` opens one capture for a configured `check` without
+positional paths, Git reports, baseline or `--no-snapshot`. The command
+protects existing history even when publication is disabled. A refusal
+before discovery allows ordinary analysis. After an analysis result exists,
+publication failure issues a warning and returns that result unchanged.
+`--clear-cache` checks both storage roots before it clears either.
+
 `SnapshotSession` opens capture for `snapshot:create` between application
 manifest reset and the single runtime reset in analysis preflight. It passes
 the final source outcomes to the pending writer before rule execution.
-`snapshot:show` opens the exact project-local ID without loading configuration.
-Both commands protect the physical files before publishing an answer,
+`snapshot:show` with an ID opens that exact publication without loading
+configuration. With no ID it uses the same preflight as creation to select
+current, retaining the invocation for one refresh if needed. List and prune
+inspect descriptors independently of the payload.
+History commands protect the physical files before publishing an answer,
 including on argument binding failure. A shared stream reserves the answer
 for either format. If the history cannot be inspected, regular files are
 unsafe for either stream; pipes and terminals can still carry diagnostics.

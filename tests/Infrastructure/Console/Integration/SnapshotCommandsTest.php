@@ -126,7 +126,7 @@ final class SnapshotCommandsTest extends TestCase
     #[Test]
     public function itRefusesInvalidOptionsAndMissingOrPartialIdsBeforeAnalysis(): void
     {
-        $this->json(3, 'snapshot:show');
+        $this->json(3, 'snapshot:show', '--no-refresh');
         $this->json(3, 'snapshot:show', '2026-03');
         $this->json(3, 'snapshot:create', '--pin=');
         $this->json(3, 'snapshot:create', '--limit=0');
@@ -179,6 +179,63 @@ final class SnapshotCommandsTest extends TestCase
             self::assertSame($before, file_get_contents($file));
             self::assertSame(3, $result['exitCode']);
         }
+    }
+
+    #[Test]
+    public function itReusesTheConfiguredScopeAndRefreshesOnlyOnceWhenSourcesChange(): void
+    {
+        $created = $this->json(0, 'snapshot:show', '--workers=0');
+        self::assertSame('refreshed', $created['status']);
+        self::assertSame('missing', $created['reason']);
+        $fresh = $this->json(0, 'snapshot:show', '--no-refresh');
+        self::assertSame('fresh', $fresh['status']);
+        self::assertSame($created['id'], $fresh['id']);
+        $source = $this->project . '/src/Example.php';
+        touch($source, time() - 300);
+        self::assertSame($created['id'], $this->json(0, 'snapshot:show', '--no-refresh')['id']);
+        file_put_contents($source, "<?php namespace App; class Changed {}\n");
+        $stale = $this->json(3, 'snapshot:show', '--no-refresh');
+        self::assertStringContainsString('src/Example.php', $stale['error']);
+        $refreshed = $this->json(0, 'snapshot:show', '--workers=0');
+        self::assertSame('refreshed', $refreshed['status']);
+        self::assertNotSame($created['id'], $refreshed['id']);
+        self::assertSame(1, $refreshed['declarations']);
+        self::assertSame(2, $this->json(0, 'snapshot:show', $created['id'])['declarations']);
+        $files = glob($this->root . '/cache/snapshots/*/*.qmx');
+        self::assertIsArray($files);
+        self::assertCount(2, $files);
+    }
+
+    #[Test]
+    public function itVerifiesEqualStatChangesAndRejectsLiveOptionsForFixedHistory(): void
+    {
+        $created = $this->json(0, 'snapshot:create', '--workers=0');
+        $source = $this->project . '/src/Example.php';
+        $mtime = filemtime($source);
+        self::assertIsInt($mtime);
+        file_put_contents($source, str_replace('Isolate', 'Renamed', (string) file_get_contents($source)));
+        touch($source, $mtime);
+        self::assertSame($created['id'], $this->json(0, 'snapshot:show', '--no-refresh')['id']);
+        $this->json(3, 'snapshot:show', '--verify', '--no-refresh');
+        $this->json(3, 'snapshot:show', $created['id'], '--verify');
+        $this->json(3, 'snapshot:show', $created['id'], '--config=other.yaml');
+        self::assertSame('fixed snapshot', $this->json(0, 'snapshot:show', $created['id'])['status']);
+    }
+
+    #[Test]
+    public function itNeverFallsBackFromCorruptLatestToAnOlderCompatibleFile(): void
+    {
+        $older = $this->json(0, 'snapshot:create', '--workers=0');
+        $latest = $this->json(0, 'snapshot:create', '--workers=0');
+        $files = glob($this->root . '/cache/snapshots/*/*' . $latest['id'] . '.qmx');
+        self::assertIsArray($files);
+        self::assertCount(1, $files);
+        file_put_contents($files[0], "corrupt\n");
+        $this->json(3, 'snapshot:show', '--no-refresh');
+        $refreshed = $this->json(0, 'snapshot:show', '--workers=0');
+        self::assertSame('corrupt', $refreshed['reason']);
+        self::assertNotContains($refreshed['id'], [$older['id'], $latest['id']]);
+        self::assertSame("corrupt\n", file_get_contents($files[0]));
     }
 
     #[Test]
@@ -262,6 +319,35 @@ final class SnapshotCommandsTest extends TestCase
     }
 
     #[Test]
+    public function itProtectsAnExternalLinkWhenTheHistoryParentCannotBeTraversed(): void
+    {
+        $id = $this->json(0, 'snapshot:create', 'src', '--pin=keep', '--workers=0')['id'];
+        $parent = $this->root . '/cache/snapshots';
+        $files = glob($parent . '/*/*.qmx');
+        self::assertIsArray($files);
+        self::assertCount(1, $files);
+        $alias = $this->root . '/alias';
+        self::assertTrue(link($files[0], $alias));
+        $original = file_get_contents($alias);
+        self::assertTrue(chmod($parent, 0o600));
+        try {
+            if (is_executable($parent)) {
+                self::markTestSkipped('Requires a user without directory privilege override.');
+            }
+            foreach ([[$id], ['--unknown']] as $arguments) {
+                $result = ChildProcess::run([
+                    '/bin/sh', '-c', 'exec "$@" >> ../alias 2>&1', 'sh', \PHP_BINARY, self::CLI,
+                    'snapshot:show', ...$arguments, '--cache-dir=../cache', '--format=json',
+                ], $this->project);
+                self::assertSame(3, $result['exitCode']);
+                self::assertSame($original, file_get_contents($alias));
+            }
+        } finally {
+            chmod($parent, 0o700);
+        }
+    }
+
+    #[Test]
     public function itProtectsRegularStreamsWhenHistoryCannotBeInspected(): void
     {
         $id = $this->json(0, 'snapshot:create', 'src', '--pin=original', '--workers=0')['id'];
@@ -295,7 +381,7 @@ final class SnapshotCommandsTest extends TestCase
         self::assertCount(1, $files);
         $original = file_get_contents($files[0]);
         self::assertTrue(link($files[0], $this->root . '/pin'));
-        foreach ([[], [$id, '--unknown']] as $arguments) {
+        foreach ([['--unknown'], [$id, '--unknown']] as $arguments) {
             $result = ChildProcess::run([
                 '/bin/sh', '-c', 'exec "$@" >> ../pin 2>&1', 'sh',
                 \PHP_BINARY, self::CLI, 'snapshot:show', ...$arguments, '--cache-dir=../cache', '--format=json',

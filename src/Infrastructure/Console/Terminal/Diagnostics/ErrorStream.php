@@ -39,7 +39,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  * the two channels are separated at all. The one message exempt from that is
  * the uncaught throwable that ends the run: see {@see self::boundWriter()}.
  *
- * @qmx-threshold coupling.cbo 31 -- Snapshot warnings use the same diagnostic stream as refusals to preserve joined output.
+ * @qmx-threshold coupling.cbo 33 -- Automatic publication must use the same diagnostic stream as analysis and terminal cleanup.
  */
 final class ErrorStream implements WorkerDiagnosticsInterface
 {

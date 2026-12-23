@@ -6,27 +6,73 @@ namespace Qualimetrix\Infrastructure\Cache\Contract;
 
 use Closure;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotHistory;
 use Qualimetrix\Core\FileTarget\FileIdentity;
 use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Core\Path\PathFactory;
+use Qualimetrix\Infrastructure\Cache\CacheClearOutcome;
+use Qualimetrix\Infrastructure\Cache\Root\CacheRootUntrusted;
+use Qualimetrix\Infrastructure\Cache\Root\DefaultCacheDirectory;
+use Qualimetrix\Infrastructure\Cache\Snapshot\Catalog;
 use Qualimetrix\Infrastructure\Cache\Snapshot\ProjectFiles;
+use Qualimetrix\Infrastructure\Cache\Snapshot\SnapshotRoot;
 use RuntimeException;
 
 /** Snapshot storage must be resolvable even with the project configuration removed. */
-final class SnapshotLocation
+final readonly class SnapshotLocation
 {
+    /** @param list<string> $keys */
+    private function __construct(private AbsolutePath $project, public AbsolutePath $cache, private array $keys) {}
+
     /** @param Closure(FileIdentity): void $protect */
     public static function open(?string $directory, Closure $protect): ProjectFilesInterface
     {
-        $cwd = getcwd();
-        if ($cwd === false || realpath($cwd) === false) {
-            throw new RuntimeException('Cannot resolve the project root.');
-        }
-        $root = AbsolutePath::fromString($cwd);
-        $cache = $directory === null ? null : PathFactory::fromCliArgument($directory, $root);
+        [$root, $cache] = self::resolve($directory);
         $files = new ProjectFiles($root, $cache);
         $files->protect($protect);
 
         return $files;
+    }
+
+    /** Inspect the root before either part of an explicit cache clear can mutate it. */
+    public static function prepareClear(?string $directory): self
+    {
+        [$project, $cache] = self::resolve($directory);
+        $keys = Catalog::projectKeys(new SnapshotRoot($project, $cache));
+
+        return new self($project, $cache, $keys);
+    }
+
+    public function clear(int $now): CacheClearOutcome
+    {
+        $skipped = 0;
+        $failure = null;
+        foreach ($this->keys as $key) {
+            $files = new ProjectFiles($this->project, $this->cache, $key);
+            try {
+                $skipped += (new SnapshotHistory($files))->clear($now)['skipped'];
+            } catch (RuntimeException $error) {
+                $failure ??= $error->getMessage();
+            }
+        }
+        if ($skipped > 0) {
+            $failure ??= \sprintf('Skipped %d snapshot entries that could not be verified or removed.', $skipped);
+        }
+
+        return new CacheClearOutcome($failure === null, $skipped, $this->cache->value(), $failure);
+    }
+
+    /** @return array{AbsolutePath, AbsolutePath} */
+    private static function resolve(?string $directory): array
+    {
+        $cwd = getcwd();
+        $canonical = $cwd === false ? false : realpath($cwd);
+        if ($canonical === false) {
+            throw new CacheRootUntrusted('Cannot resolve the project root.');
+        }
+        $root = AbsolutePath::fromString($canonical);
+        $cache = $directory === null ? DefaultCacheDirectory::for(getenv(), \PHP_OS_FAMILY) : PathFactory::fromCliArgument($directory, $root);
+
+        return [$root, $cache ?? throw new CacheRootUntrusted('No snapshot cache directory. Set XDG_CACHE_HOME or use --cache-dir.')];
     }
 }

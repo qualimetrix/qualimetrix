@@ -13,7 +13,9 @@ vendor/bin/qmx check <paths>                            # analyze code, report v
 vendor/bin/qmx rules                                    # list all rules with options
 vendor/bin/qmx graph:export <paths> -o graph.dot        # export dependency graph (dot/json)
 vendor/bin/qmx snapshot:create [paths] [--pin=name]     # save an immutable analysis and print its ID
-vendor/bin/qmx snapshot:show <id> [--format=json]       # inspect a saved analysis without reading project inputs
+vendor/bin/qmx snapshot:show [id] [--format=json]       # current by default; exact ID reads offline
+vendor/bin/qmx snapshot:list [--limit=50]               # newest publications in this project
+vendor/bin/qmx snapshot:prune                           # retain pins and five unpinned snapshots per scope
 vendor/bin/qmx baseline:generate <file> [paths]         # capture current findings as a new baseline
 vendor/bin/qmx baseline:update <file> [paths]           # tighten an existing baseline against current findings
 vendor/bin/qmx baseline:cleanup <file> [paths]          # list/remove baseline entries nothing reports any more

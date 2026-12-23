@@ -15,7 +15,7 @@ use Qualimetrix\Analysis\Finding\Contract\Severity;
 use Qualimetrix\Analysis\Policy\Inline\Contract\DirectiveObservations;
 
 /**
- * @qmx-threshold coupling.cbo 22 -- Publication and observed delivery expose the same result with its original ordering. The extra readers add no observation state to this contract.
+ * @qmx-threshold coupling.cbo 23 -- Automatic publication returns the original measured result after a completed analysis, including failed writes.
  */
 final readonly class AnalysisResult
 {

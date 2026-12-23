@@ -398,9 +398,11 @@ returns a standalone refusal before analysis or a final result paired with
 an observation or refusal. Only the standalone case allows a caller to run
 ordinary analysis after closing the session. The integration test exercises
 that fallback; production `check` has no observation adapter enabled.
-`snapshot:create` uses the observed path explicitly. `snapshot:show` reads
-the recorded evidence through Cache without opening a new analysis or
-resolving project configuration.
+`snapshot:create` uses the observed path explicitly. `snapshot:show` selects
+the current configured scope and checks discovery and the
+[Composer installation](Composer/README.md). With an ID it reads only the
+recorded evidence through Cache, without opening a new analysis or resolving
+project configuration.
 
 `ComposerManifestReader` must have completed a project read before the map
 searches for roots. A cached absence counts. `InstallSession::matchesProject()`

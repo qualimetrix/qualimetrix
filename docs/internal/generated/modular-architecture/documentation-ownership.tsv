@@ -195,6 +195,7 @@ src/Core/SourceText/README.md	Core.Neutral	"Move or update atomically with the n
 src/Core/Symbol/README.md	Core.Symbol	"Move or update atomically with the named subject owner."
 src/Infrastructure/Ast/README.md	Infrastructure.Ast	"Move or update atomically with the named subject owner."
 src/Infrastructure/Cache/README.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."
+src/Infrastructure/Composer/README.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."
 src/Infrastructure/Console/README.md	Architecture.Governance	"Move or update atomically with the named subject owner."
 src/Infrastructure/DependencyInjection/README.md	Infrastructure.DependencyInjection	"Move or update atomically with the named subject owner."
 src/Infrastructure/Git/README.md	Architecture.Governance	"Shared repository documentation; retain in place and update only when its governed surface changes."

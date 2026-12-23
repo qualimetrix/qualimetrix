@@ -38,6 +38,21 @@ still occupies most of the PHP heap.
 
 ## Consequences
 
+The latest compatible publication in the requested scope is the sole
+current candidate. A verified change permits one new analysis. An
+inconclusive inspection refuses reuse. The source walk and installation
+checks use live roots; recorded paths never direct filesystem access.
+Fast source checks trust identity, size and mtime. Verification reads the
+content even when those fields agree. Neither mode freezes the checkout.
+
+Keep pins across builds. Count successful publications for retention,
+even when the body later becomes unreadable. Check terminal metadata and
+the selected inode before removal. Automatic trim and project age cleanup
+run after publication; explicit clearing visits managed projects one at a
+time. Unverifiable metadata cannot authorize removal. When storage cannot
+be inspected, both regular output files may be unsafe; preserve the exit
+status and deliver diagnostics only through available non-file channels.
+
 Fixed reads require the original root, matching cache and compatible tool.
 Validate the file as data before answering. A digest detects corruption
 but does not authenticate the producer. Keep private evidence out of user
@@ -76,6 +91,16 @@ for the adjusted LayerAssignment, Snapshot and History namespace ceilings.
 Roster depends on Configuration's writer set to verify installed sources
 using the same origin descriptions and membership rules as live selection.
 This accounts for one additional namespace and one outgoing type.
+
+Freshness adds Run's discovery and source readers and Composer's cold
+declaration checks. The narrower dependency facts contract keeps the
+verification pass independent of metric indexes. Cache uses Core resolution
+for absence and removal; automatic publication uses the existing result
+and diagnostic lifetimes. These links account for the observation, source,
+root, resolution and publication namespace changes. The Automatic and
+History adapters share the session while keeping distinct refusal rules.
+The obsolete Snapshot instability entry is removed. Revisit Composer's
+observation distance below 0.50 along with the other owner ceilings.
 
 The class ceilings bound the current inbound readers of shared identities,
 path checks, diagnostics and measured facts, the transitive rank of warning

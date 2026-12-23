@@ -21,7 +21,11 @@ use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallSessionInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\ObservationAssemblerInterface;
 use Qualimetrix\Infrastructure\Console\RunSetup\Observation\ObservedConfiguration;
 
-/** Synchronous bridge from configured analysis to detached facts. */
+/**
+ * Synchronous bridge from configured analysis to detached facts.
+ *
+ * @qmx-threshold coupling.instability 0.866667 -- The same input and policy identity governs reuse, capture and release.
+ */
 final class CaptureInvocation
 {
     private bool $started = false;
@@ -104,8 +108,15 @@ final class CaptureInvocation
         }
     }
 
+    public function requestedScope(RunConfiguration $run): ?CaptureScope
+    {
+        $identity = $this->configuration?->identity($run);
+
+        return $identity === null ? null : $this->scope($run, null, $identity);
+    }
+
     /** @param array{string, array{paths: list<string>, namespaces: list<string>}} $identity */
-    private function scope(RunConfiguration $run, AnalysisResult $result, array $identity): ?CaptureScope
+    private function scope(RunConfiguration $run, ?AnalysisResult $result, array $identity): ?CaptureScope
     {
         $budget = new ScopeBudget($this->limits->maxEntries, $this->limits->maxBytes);
         if (!$budget->row($identity[0])) {
@@ -121,7 +132,7 @@ final class CaptureInvocation
         }
 
         return new CaptureScope(
-            $result->measured->projectScope ?? throw new LogicException('Observed analysis requires measured scope.'),
+            $result === null ? $run->projectScope : ($result->measured->projectScope ?? throw new LogicException('Observed analysis requires measured scope.')),
             $identity[0],
             $exclusions,
             $identity[1],

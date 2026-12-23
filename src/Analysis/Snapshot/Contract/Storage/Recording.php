@@ -10,6 +10,7 @@ use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentReco
 use Qualimetrix\Analysis\Run\Contract\Collection\SourceOutcome;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\AnalysisObservation;
 use Qualimetrix\Analysis\Snapshot\Format\ObservationWriter;
+use Qualimetrix\Analysis\Snapshot\Format\Publication;
 use Qualimetrix\Analysis\Snapshot\Retention\HistoryCategory;
 use RuntimeException;
 
@@ -26,6 +27,7 @@ final class Recording
     /** @var list<SourceOutcome>|null Shared with the accepted roster until the handoff. */
     private ?array $sources = null;
     public private(set) ?string $candidate = null;
+    public private(set) ?string $maintenanceWarning = null;
 
     public function __construct(private readonly ProjectFilesInterface $files, private readonly string $build, AssignmentRecordsInterface $assignments)
     {
@@ -55,6 +57,75 @@ final class Recording
      */
     public function publish(AnalysisObservation $observation, ?string $pin, Closure $checkCancellation): array
     {
+        $category = $pin === null ? HistoryCategory::Explicit : HistoryCategory::Pin;
+
+        $publication = $this->finish($observation, $category, $pin, $checkCancellation);
+
+        $this->maintain($publication);
+
+        return $this->summary($publication, $observation);
+    }
+
+    /**
+     * @param Closure(): void $checkCancellation
+     *
+     * @return Summary
+     */
+    public function refresh(AnalysisObservation $observation, string $reason, Closure $checkCancellation): array
+    {
+        $publication = $this->finish($observation, HistoryCategory::Automatic, null, $checkCancellation);
+        $this->maintain($publication);
+        $summary = $this->summary($publication, $observation);
+        $summary['status'] = 'refreshed';
+        $summary['reason'] = $reason;
+        if (!$observation->hasReuseProof()) {
+            $summary['warning'] = trim(($summary['warning'] ?? '') . ' The new snapshot lacks reusable evidence.');
+        }
+
+        return $summary;
+    }
+
+    /** @param Closure(): void $checkCancellation */
+    public function publishAutomatic(AnalysisObservation $observation, Closure $checkCancellation): string
+    {
+        $publication = $this->finish($observation, HistoryCategory::Automatic, null, $checkCancellation);
+        $this->maintain($publication);
+
+        return $publication->id;
+    }
+
+    /** @return Summary */
+    private function summary(Publication $publication, AnalysisObservation $observation): array
+    {
+        $summary = SnapshotSummary::describe($publication, $observation);
+        if ($this->maintenanceWarning !== null) {
+            $summary['warning'] = 'Snapshot cleanup was incomplete.';
+        }
+
+        return $summary;
+    }
+
+    private function maintain(Publication $publication): void
+    {
+        $history = new SnapshotHistory($this->files);
+        try {
+            $skipped = $history->age($publication->created)['skipped'];
+            if ($publication->category === HistoryCategory::Automatic) {
+                $skipped = max($skipped, $history->trim()['skipped']);
+            }
+            if ($skipped > 0) {
+                $this->maintenanceWarning = \sprintf('Snapshot cleanup skipped %d entries.', $skipped);
+            }
+        } catch (RuntimeException $error) {
+            // A maintenance failure cannot undo an already published snapshot.
+            $this->maintenanceWarning = $error->getMessage();
+        }
+
+    }
+
+    /** @param Closure(): void $checkCancellation */
+    private function finish(AnalysisObservation $observation, HistoryCategory $category, ?string $pin, Closure $checkCancellation): Publication
+    {
         if ($this->error !== null) {
             throw $this->error;
         }
@@ -66,14 +137,14 @@ final class Recording
             $observation,
             $this->files->projectKey(),
             $this->build,
-            $pin === null ? HistoryCategory::Explicit : HistoryCategory::Pin,
+            $category,
             $pin,
             time(),
         );
         $this->candidate = $publication->id;
         $this->pending->publish($this->writer->finish($observation, $publication), $publication->suffix(), $checkCancellation);
 
-        return SnapshotSummary::describe($publication, $observation);
+        return $publication;
     }
 
     /** @return 'pending'|'attempting'|'committed' */

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Qualimetrix\Core\FileTarget;
 
 /**
- * @qmx-threshold coupling.class-rank 5.704139 -- Snapshot reads and publication capture native warnings through the same scoped error handler.
+ * @qmx-threshold coupling.class-rank 6.077697 -- Snapshot catalog, held readers and cleanup use the same scoped warning handler.
  */
 final class NativeCall
 {

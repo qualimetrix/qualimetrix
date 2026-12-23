@@ -7,9 +7,11 @@ namespace Qualimetrix\Infrastructure\Console\Snapshot;
 use Closure;
 use Composer\InstalledVersions;
 use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRecordsInterface;
+use Qualimetrix\Analysis\Run\Contract\Observation\RosterFreshness;
 use Qualimetrix\Analysis\Run\Contract\Pipeline\MetricRequirement;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\CaptureRefusal;
 use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\CurrentSnapshot;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\Recording;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSummary;
@@ -25,6 +27,7 @@ use Throwable;
  * @phpstan-import-type Summary from SnapshotSummary
  *
  * @qmx-threshold coupling.instability 0.882353 -- This delivery adapter coordinates the real preflight and the separate fixed read path.
+ * @qmx-threshold coupling.cbo 22 -- One session chooses between the held offline read and live preflight without a second analysis.
  */
 final readonly class SnapshotSession
 {
@@ -32,6 +35,7 @@ final readonly class SnapshotSession
         private SnapshotAnalysis $analysis,
         private AnalysisPreflight $preflight,
         private AssignmentRecordsInterface $assignments,
+        private CurrentSnapshot $current,
     ) {}
 
     /**
@@ -39,12 +43,25 @@ final readonly class SnapshotSession
      *
      * @return Summary
      */
-    public function create(ProjectFilesInterface $files, InputInterface $input, OutputInterface $output, Closure $protectInputs, ?string $pin): array
+    public function create(ProjectFilesInterface $files, InputInterface $input, OutputInterface $output, Closure $protectInputs, ?string $pin, ?RosterFreshness $mode = null): array
     {
         $invocation = $this->analysis->open($input, self::limits()) ?? throw new RuntimeException('Cannot start snapshot capture.');
         try {
             $prepared = $this->preflight->resolve($input, $output, protectInputs: $protectInputs);
-            return $this->record($files, static function (Recording $recording, Closure $checkCancellation) use ($invocation, $prepared, $pin): array {
+            $reason = null;
+            if ($mode !== null) {
+                $run = $prepared->runConfiguration;
+                $scope = $invocation->requestedScope($run) ?? throw new RuntimeException('Cannot determine the requested snapshot scope.');
+                $latest = $this->current->select($files, self::build(), self::limits(), $run, $scope, $mode);
+                if (\is_array($latest)) {
+                    return $latest;
+                }
+                if ($input->getOption('no-refresh') === true) {
+                    throw new RuntimeException('No fresh snapshot: ' . $latest . '.');
+                }
+                $reason = $latest;
+            }
+            return $this->record($files, static function (Recording $recording, Closure $checkCancellation) use ($invocation, $prepared, $pin, $reason): array {
                 $pair = $invocation->analyze($prepared->runConfiguration, MetricRequirement::Required, $recording->sources(...));
                 $observation = $pair instanceof CaptureRefusal ? $pair : $pair[1];
                 unset($pair);
@@ -52,7 +69,8 @@ final readonly class SnapshotSession
                     throw new RuntimeException('Snapshot capture refused: ' . $observation->name . '.');
                 }
 
-                return $recording->publish($observation, $pin, $checkCancellation);
+                return $reason === null ? $recording->publish($observation, $pin, $checkCancellation)
+                    : $recording->refresh($observation, $reason, $checkCancellation);
             });
         } finally {
             $invocation->close();
@@ -98,14 +116,16 @@ final readonly class SnapshotSession
         }
     }
 
-    private static function limits(): InstallLimits
+    public static function limits(): InstallLimits
     {
         return new InstallLimits(100_000_000, 8_589_934_592, 16_777_216);
     }
 
-    private static function build(): string
+    public static function build(): string
     {
         $parts = ['snapshot-v1', Version::get(), \PHP_VERSION, \PCRE_VERSION, (string) \ini_get('short_open_tag')];
+        $limits = self::limits();
+        $parts[] = [$limits->maxEntries, $limits->maxBytes, $limits->maxFileBytes];
         foreach (['qualimetrix/qualimetrix', 'nikic/php-parser'] as $package) {
             $parts[] = InstalledVersions::isInstalled($package) ? InstalledVersions::getReference($package) : null;
         }

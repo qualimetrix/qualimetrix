@@ -15,9 +15,6 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Throwable;
 
-/**
- * @qmx-threshold coupling.instability 0.818182 -- Early refusals must protect the same snapshot files and explicit inputs as command execution.
- */
 final readonly class ConsoleDiagnostics
 {
     public function __construct(
@@ -29,12 +26,22 @@ final readonly class ConsoleDiagnostics
     public static function protectBoundFiles(InputInterface $input, RefusalPresenter $presenter): void
     {
         RunTargetSession::protectBoundFiles($input, $presenter);
+        try {
+            $command = $input->getFirstArgument() ?? '';
+            if ($command === 'check' || str_starts_with($command, 'snapshot:')) {
+                self::protectHistory($input, $presenter);
+            }
+        } catch (Throwable) {
+            $presenter->channels()->protectedFiles->markIncomplete();
+        }
+    }
+
+    public static function protectHistory(InputInterface $input, RefusalPresenter|ErrorStream $presenter): void
+    {
         $channels = $presenter->channels();
         try {
-            if (str_starts_with($input->getFirstArgument() ?? '', 'snapshot:')) {
-                foreach (ExplicitFiles::snapshotDirectories($input) as $directory) {
-                    SnapshotLocation::open($directory, $channels->protectFile(...));
-                }
+            foreach (ExplicitFiles::snapshotDirectories($input) as $directory) {
+                SnapshotLocation::open($directory, $channels->protectFile(...));
             }
         } catch (Throwable) {
             $channels->protectedFiles->markIncomplete();

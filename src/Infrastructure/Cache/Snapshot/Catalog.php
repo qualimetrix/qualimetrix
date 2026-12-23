@@ -9,7 +9,11 @@ use Qualimetrix\Core\FileTarget\NativeCall;
 use Qualimetrix\Core\Path\AbsolutePath;
 use RuntimeException;
 
-/** Project-local names only. The caller holds the project lock. */
+/**
+ * Project-local names only. Selection and publication require the project lock.
+ *
+ * @phpstan-type Entry array{string, string, ?FileIdentity}
+ */
 final readonly class Catalog
 {
     private const string SUFFIX = '[0-9a-f]{64}-[0-9a-f]{64}-(?:Automatic|Explicit|Pin)-'
@@ -27,7 +31,7 @@ final readonly class Catalog
     }
 
     /** @return list<string> */
-    private static function names(AbsolutePath $directory): array
+    public static function names(AbsolutePath $directory): array
     {
         [$names, $warning] = NativeCall::attempt(static fn() => scandir($directory->value(), \SCANDIR_SORT_NONE));
         if ($names === false || $warning !== null) {
@@ -37,39 +41,84 @@ final readonly class Catalog
         return $names;
     }
 
+    /** @return list<string> Only explicit cache clearing enumerates other projects. */
+    public static function projectKeys(SnapshotRoot $root): array
+    {
+        if (!$root->inspect(false)) {
+            return [];
+        }
+
+        return array_values(array_filter(self::names($root->snapshots), SnapshotRoot::isProjectKey(...)));
+    }
+
     public static function scan(AbsolutePath $directory, string $id): self
     {
-        $orders = [];
-        $maximum = 0;
-        $match = null;
-        $identity = null;
+        return self::select(self::entries($directory), $id);
+    }
+
+    /** @return array<int, Entry> */
+    public static function entries(AbsolutePath $directory): array
+    {
+        $entries = [];
+        $ids = [];
         foreach (self::names($directory) as $name) {
             if (preg_match('/\A([1-9][0-9]*)-' . self::SUFFIX . '\z/', $name, $parts) !== 1) {
                 continue;
             }
             $order = (int) $parts[1];
-            if ((string) $order !== $parts[1] || isset($orders[$order])) {
+            if ((string) $order !== $parts[1] || isset($entries[$order])) {
                 throw new RuntimeException('Invalid or ambiguous snapshot order.');
             }
+            if (isset($ids[$parts[2]])) {
+                throw new RuntimeException('Ambiguous snapshot ID.');
+            }
+            $ids[$parts[2]] = true;
             $path = $directory->value() . '/' . $name;
             clearstatcache(true, $path);
-            [$stat] = NativeCall::attempt(static fn() => lstat($path));
-            $file = FileIdentity::ofRegularFile($stat);
+            [$stat, $warning] = NativeCall::attempt(static fn() => lstat($path));
+            $entries[$order] = [$path, $parts[2], $warning === null ? FileIdentity::ofRegularFile($stat) : null];
+        }
+        ksort($entries);
+
+        return $entries;
+    }
+
+    /** @param array<int, Entry> $entries */
+    public static function select(array $entries, string $id): self
+    {
+        $match = null;
+        $identity = null;
+        foreach ($entries as [$path, $candidate, $file]) {
             if ($file === null) {
                 throw new RuntimeException('Expected a regular snapshot file.');
             }
-            $orders[$order] = true;
-            $maximum = max($maximum, $order);
-            if ($parts[2] === $id) {
-                if ($match !== null) {
-                    throw new RuntimeException('Ambiguous snapshot ID.');
-                }
+            if ($candidate === $id) {
                 $match = $path;
                 $identity = $file;
             }
         }
 
-        return new self($maximum, $match, $identity);
+        return new self(array_key_last($entries) ?? 0, $match, $identity);
+    }
+
+    /** @return array{string, array{string, iterable<string>}}|'missing'|'incompatible' */
+    public static function latest(AbsolutePath $directory, string $scope, string $build): array|string
+    {
+        $entries = self::entries($directory);
+        $id = null;
+        $miss = 'missing';
+        foreach ($entries as [$path, $candidate]) {
+            [, $candidateScope, $candidateBuild] = explode('-', basename($path), 4);
+            if ($scope !== $candidateScope) {
+                continue;
+            }
+            $miss = 'incompatible';
+            if ($build === $candidateBuild) {
+                $id = $candidate;
+            }
+        }
+
+        return $id === null ? $miss : [$id, self::select($entries, $id)->open()];
     }
 
     /** @return array{string, iterable<string>} */

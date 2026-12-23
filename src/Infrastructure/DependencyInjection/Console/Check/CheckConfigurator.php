@@ -20,6 +20,7 @@ use Qualimetrix\Infrastructure\Console\CheckScope\FindingProjectionOptionsResolv
 use Qualimetrix\Infrastructure\Console\CheckScope\ProjectScopePresenter;
 use Qualimetrix\Infrastructure\Console\Invocation\CommandDefinition\CheckCommandDefinition;
 use Qualimetrix\Infrastructure\Console\RunSetup\Finding\CheckConfigurationResolvers;
+use Qualimetrix\Infrastructure\Console\Snapshot\Automatic\AutomaticSnapshot;
 use Qualimetrix\Infrastructure\Console\Terminal\ReportPublication\ReportPublication;
 use Qualimetrix\Infrastructure\DependencyInjection\Configurator\ContainerConfiguratorInterface;
 use Qualimetrix\Infrastructure\Logging\DelegatingLogger;
@@ -28,7 +29,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Reference;
 
 /**
- * @qmx-threshold coupling.cbo 23 -- Check composition binds input preparation, measured execution and report publication after their registrations were separated into their own operations.
+ * @qmx-threshold coupling.cbo 24 -- The automatic writer is composed with the check pipeline and its report bindings.
  */
 final class CheckConfigurator implements ContainerConfiguratorInterface
 {
@@ -38,6 +39,7 @@ final class CheckConfigurator implements ContainerConfiguratorInterface
         $this->registerFindingProjection($container);
         $this->registerReportPublication($container);
         $container->register(CheckCommandDefinition::class)->setAutowired(true);
+        $container->register(AutomaticSnapshot::class)->setAutowired(true);
         $container->register(CheckCommand::class)
                     ->setAutowired(true)
                     ->setPublic(true);

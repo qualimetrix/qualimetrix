@@ -15,6 +15,9 @@ use Qualimetrix\Analysis\Snapshot\Contract\Storage\ProjectFilesInterface;
 use Qualimetrix\Analysis\Snapshot\Format\Installation\InstallRecords;
 use UnexpectedValueException;
 
+/**
+ * @qmx-threshold coupling.instability 0.857143 -- The reader validates links across the separate source, installation, graph and assignment sections.
+ */
 final readonly class ObservationReader
 {
     public function __construct(private InstallLimits $limits, private string $build, private AssignmentRecordsInterface $assignments) {}
@@ -24,7 +27,13 @@ final readonly class ObservationReader
         if (!Publication::validId($id)) {
             throw new UnexpectedValueException('Invalid snapshot ID.');
         }
-        [$suffix, $lines] = $files->read($id);
+        return $this->held($files, $id, $files->read($id));
+    }
+
+    /** @param array{string, iterable<string>} $input */
+    public function held(ProjectFilesInterface $files, string $id, array $input): LoadedSnapshot
+    {
+        [$suffix, $lines] = $input;
         $cursor = new RecordCursor($lines);
         $sources = $this->sources($cursor);
         $scope = ScopeRecord::read($cursor, $this->limits->maxEntries);
@@ -34,8 +43,9 @@ final readonly class ObservationReader
         $bytes = $this->limits->maxBytes;
         $roster = RosterRecords::decode($cursor->section('roster'), $sources, $entries, $bytes);
         $install = InstallRecords::decode($cursor->section('install'), $entries, $bytes);
+        [$project, $paths] = $install->metadata['project'][0];
         if ([$scope[1], $scope[5]] !== [array_column($roster['roots'], 0), $roster['selection']['policy']]
-            || $scope[1] !== $install->metadata['project'][0][1]
+            || $scope[1] !== $paths || !str_starts_with($project, '/') || hash('sha256', $project) !== $files->projectKey()
         ) {
             throw new UnexpectedValueException('Snapshot scope contradicts the measured selection.');
         }
@@ -50,7 +60,7 @@ final readonly class ObservationReader
         }
         $loaded = new LoadedSnapshot($publication, $scope, $roster, $schedule, $install, $graph, $views);
         self::checkDeclarations($loaded);
-        $views->verifyGraph($graph->graph(), $closed, $schedule, $entries, $bytes);
+        $views->verifyGraph($graph->facts(), $closed, $schedule, $entries, $bytes);
         if (!$closed->exhausted()) {
             throw new UnexpectedValueException('Unconsumed installation evidence.');
         }

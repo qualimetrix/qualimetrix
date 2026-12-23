@@ -15,9 +15,12 @@ use Qualimetrix\Infrastructure\Cache\Snapshot\PendingFile;
 use Qualimetrix\Infrastructure\Cache\Snapshot\ProjectDirectory;
 use Qualimetrix\Infrastructure\Cache\Snapshot\ProjectFiles;
 use Qualimetrix\Infrastructure\Cache\Snapshot\SnapshotInput;
+use Qualimetrix\Subprocess\ChildProcess;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RuntimeException;
+
+require_once \dirname(__DIR__, 5) . '/scripts/subprocess/ChildProcess.php';
 
 #[CoversClass(ProjectFiles::class)]
 #[CoversClass(ProjectDirectory::class)]
@@ -51,6 +54,107 @@ final class ProjectFilesTest extends TestCase
             }
         }
         rmdir($this->base);
+    }
+
+    #[Test]
+    public function itRequiresPositiveEvidenceBeforeIgnoringARacingRemovalDuringProtection(): void
+    {
+        $this->publish(self::suffix());
+        $script = <<<'PHP'
+            namespace Qualimetrix\Infrastructure\Cache\Snapshot {
+                function scandir($path, $sorting) {
+                    if ($GLOBALS['fault'] === 'listing') {
+                        trigger_error('listing incomplete', E_USER_WARNING);
+                    }
+                    return \scandir($path, $sorting);
+                }
+                function lstat($path) {
+                    if ($GLOBALS['fault'] === 'ancestor' && basename($path) === 'snapshots') {
+                        return false;
+                    }
+                    if ($GLOBALS['fault'] === 'project' && $path === $GLOBALS['argv'][3]) {
+                        return false;
+                    }
+                    if ($GLOBALS['fault'] === 'published' && str_ends_with($path, '.qmx')) {
+                        return false;
+                    }
+                    if (basename($path) === '.qmx-123456abcdef') {
+                        if ($GLOBALS['fault'] === 'gone') {
+                            unlink($path);
+                        }
+                        if ($GLOBALS['fault'] === 'denied') {
+                            return false;
+                        }
+                        if ($GLOBALS['fault'] === 'warning') {
+                            trigger_error('incomplete stat', E_USER_WARNING);
+                        }
+                    }
+                    return \lstat($path);
+                }
+            }
+            namespace {
+                use Qualimetrix\Core\Path\AbsolutePath;
+                use Qualimetrix\Infrastructure\Cache\Snapshot\ProjectFiles;
+                require $argv[1];
+                $files = new ProjectFiles(AbsolutePath::fromString($argv[2] . '/project'), AbsolutePath::fromString($argv[2] . '/cache'));
+                $temp = $argv[3] . '/.qmx-123456abcdef';
+                file_put_contents($temp, '');
+                foreach (['ancestor', 'project', 'published', 'listing', 'denied', 'warning', 'gone', 'ok'] as $fault) {
+                    $seen = [];
+                    try {
+                        $files->protect(static function ($identity) use (&$seen) {
+                            $seen[] = $identity->inode;
+                        });
+                        $result[$fault] = count($seen);
+                    } catch (RuntimeException) {
+                        $result[$fault] = 'refused';
+                    }
+                }
+                echo json_encode($result, JSON_THROW_ON_ERROR);
+            }
+            PHP;
+        $result = ChildProcess::run([\PHP_BINARY, '-r', $script, \dirname(__DIR__, 5) . '/vendor/autoload.php', $this->base, $this->directory]);
+        self::assertSame(0, $result['exitCode'], $result['stderr']);
+        self::assertSame('', $result['stderr']);
+        self::assertSame(
+            [
+                'ancestor' => 'refused', 'project' => 'refused', 'published' => 'refused',
+                'listing' => 'refused', 'denied' => 'refused', 'warning' => 'refused', 'gone' => 2, 'ok' => 2,
+            ],
+            json_decode($result['stdout'], true, flags: \JSON_THROW_ON_ERROR),
+        );
+    }
+
+    #[Test]
+    #[TestWith(['cache', 0600])]
+    #[TestWith(['cache/snapshots', 0600])]
+    #[TestWith(['cache/snapshots', 0000])]
+    #[TestWith(['project', 0300])]
+    #[TestWith(['project', 0755])]
+    public function itRefusesProtectionWhenExistingNamesCannotBeInspected(string $component, int $mode): void
+    {
+        if (\function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            self::markTestSkipped('Directory permissions do not refuse root.');
+        }
+        $this->publish(self::suffix());
+        $path = $component === 'project' ? $this->directory : $this->base . '/' . $component;
+        chmod($path, $mode);
+        try {
+            $this->expectException(RuntimeException::class);
+            $this->files->protect(static function (): void {});
+        } finally {
+            chmod($path, 0700);
+        }
+    }
+
+    #[Test]
+    public function itAcceptsProvenAbsenceWithoutCreatingTheCacheHierarchy(): void
+    {
+        $files = $this->storage($this->base . '/missing/cache');
+        $files->protect(static function (): void {
+            self::fail('Unexpected file in a missing directory');
+        });
+        self::assertDirectoryDoesNotExist($this->base . '/missing');
     }
 
     #[Test]

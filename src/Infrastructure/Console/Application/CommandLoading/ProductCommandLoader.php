@@ -24,6 +24,8 @@ use Qualimetrix\Infrastructure\Console\Hook\HookUninstallCommand;
 use Qualimetrix\Infrastructure\Console\LayerAssignment\LayerAssignmentCommand;
 use Qualimetrix\Infrastructure\Console\RuleListing\RulesCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotCreateCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotListCommand;
+use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotPruneCommand;
 use Qualimetrix\Infrastructure\Console\Snapshot\History\SnapshotShowCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\CommandLoader\CommandLoaderInterface;
@@ -33,7 +35,7 @@ use Symfony\Component\DependencyInjection\Exception\ExceptionInterface as Depend
 use Throwable;
 
 /**
- * @qmx-threshold coupling.cbo 27 -- One explicit lazy command map keeps discovery independent of building the container. Revisit when retiring the legacy graph commands.
+ * @qmx-threshold coupling.cbo 29 -- One explicit lazy command map keeps discovery independent of building the container. Revisit when retiring the legacy graph commands.
  */
 final class ProductCommandLoader implements CommandLoaderInterface
 {
@@ -53,6 +55,8 @@ final class ProductCommandLoader implements CommandLoaderInterface
         'hook:status' => HookStatusCommand::class,
         'rules' => RulesCommand::class,
         'snapshot:create' => SnapshotCreateCommand::class,
+        'snapshot:list' => SnapshotListCommand::class,
+        'snapshot:prune' => SnapshotPruneCommand::class,
         'snapshot:show' => SnapshotShowCommand::class,
     ];
 

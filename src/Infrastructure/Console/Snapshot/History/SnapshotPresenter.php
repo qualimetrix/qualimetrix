@@ -4,16 +4,29 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\Snapshot\History;
 
+use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotHistory;
 use Qualimetrix\Analysis\Snapshot\Contract\Storage\SnapshotSummary;
 use Qualimetrix\Core\ProductIdentity;
 use Qualimetrix\Core\SourceText\SourceBytes;
 
-/** @phpstan-import-type Summary from SnapshotSummary */
+/**
+ * @phpstan-import-type Summary from SnapshotSummary
+ * @phpstan-import-type Listing from SnapshotHistory
+ * @phpstan-import-type Outcome from SnapshotHistory
+ */
 final class SnapshotPresenter
 {
-    /** @param Summary $summary */
+    /** @param Summary|Listing|Outcome $summary */
     public static function render(array $summary, string $format, int $limit): string
     {
+        if (isset($summary['snapshots'])) {
+            return self::listing($summary, $format, $limit);
+        }
+        if (isset($summary['removed'])) {
+            return $format === 'json'
+                ? self::json(['status' => 'pruned', 'removed' => $summary['removed'], 'skipped' => $summary['skipped']])
+                : \sprintf("Pruned snapshot history.\nRemoved: %d\nSkipped: %d\n", $summary['removed'], $summary['skipped']);
+        }
         $views = $summary['views'];
         $failures = $summary['failures'];
         sort($views, \SORT_STRING);
@@ -34,10 +47,44 @@ final class SnapshotPresenter
                 $summary['failures'][$index] = [$code, SourceBytes::escapeInvalid($path)];
             }
 
-            return json_encode(['meta' => ProductIdentity::meta(gmdate('c'))] + $summary + ['omitted' => $omitted], \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES) . "\n";
+            return self::json($summary + ['omitted' => $omitted]);
         }
 
         return self::text($summary, $omitted);
+    }
+
+    /** @param Listing $listing */
+    private static function listing(array $listing, string $format, int $limit): string
+    {
+        $now = time();
+        $omitted = $listing['total'] - \count($listing['snapshots']);
+        if ($format === 'json') {
+            foreach ($listing['snapshots'] as $index => $row) {
+                $listing['snapshots'][$index]['ageSeconds'] = max(0, $now - $row['created']);
+                $listing['snapshots'][$index]['clockRegression'] = $row['created'] > $now;
+            }
+
+            return self::json(['status' => 'listed', 'limit' => $limit] + $listing + ['omitted' => ['snapshots' => $omitted]]);
+        }
+
+        $lines = [\sprintf('Snapshots: %d (newest first, limit: %d)', $listing['total'], $limit)];
+        foreach ($listing['snapshots'] as $row) {
+            $age = $row['created'] > $now ? 'clock regression' : ($now - $row['created']) . 's ago';
+            $pin = $row['pin'] === null ? '' : ' ' . self::label($row['pin']);
+            $lines[] = \sprintf('%s  %s  %s%s  Scope: %s', $row['id'], $age, $row['category'], $pin, $row['scope']);
+        }
+        $lines[] = 'Skipped: ' . $listing['skipped'];
+        if ($omitted > 0) {
+            $lines[] = \sprintf('Truncated: snapshots omitted: %d.', $omitted);
+        }
+
+        return implode("\n", $lines) . "\n";
+    }
+
+    /** @param array<string, mixed> $answer */
+    private static function json(array $answer): string
+    {
+        return json_encode(['meta' => ProductIdentity::meta(gmdate('c'))] + $answer, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_SLASHES) . "\n";
     }
 
     /**
@@ -47,13 +94,17 @@ final class SnapshotPresenter
     private static function text(array $summary, array $omitted): string
     {
         $lines = [
-            \sprintf('%s  %ds ago  %s', $summary['id'], max(0, time() - $summary['created']), $summary['status']),
+            \sprintf('%s  %ds ago  %s', $summary['id'], max(0, time() - $summary['created']), $summary['status'])
+                . (isset($summary['reason']) ? ': ' . $summary['reason'] : ''),
             'Scope: ' . $summary['scope'],
             'Complete: ' . ($summary['complete'] ? 'yes' : 'no'),
             'Files: ' . $summary['files'],
             'Declarations: ' . $summary['declarations'],
             'Dependencies: ' . $summary['dependencies'],
         ];
+        if (isset($summary['warning'])) {
+            $lines[] = 'Warning: ' . $summary['warning'];
+        }
         if ($summary['pin'] !== null) {
             $lines[] = 'Pin: ' . self::label($summary['pin']);
         }

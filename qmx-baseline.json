@@ -817,7 +817,7 @@
       {
         "channel": "coupling.instability",
         "magnitudes": [
-          0.921053
+          0.923077
         ]
       }
     ],
@@ -941,7 +941,7 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          20
+          24
         ]
       }
     ],
@@ -966,6 +966,14 @@
         "channel": "coupling.instability",
         "magnitudes": [
           0.92
+        ]
+      }
+    ],
+    "ns:Qualimetrix\\Analysis\\Run\\Observation": [
+      {
+        "channel": "coupling.cbo",
+        "magnitudes": [
+          16
         ]
       }
     ],
@@ -995,7 +1003,7 @@
       {
         "channel": "coupling.distance",
         "magnitudes": [
-          0.6666666666666667
+          0.7
         ]
       }
     ],
@@ -1011,7 +1019,7 @@
       {
         "channel": "coupling.distance",
         "magnitudes": [
-          0.69697
+          0.705882
         ]
       }
     ],
@@ -1027,7 +1035,15 @@
       {
         "channel": "coupling.distance",
         "magnitudes": [
-          0.5
+          0.5625
+        ]
+      }
+    ],
+    "ns:Qualimetrix\\Infrastructure\\Composer\\Declaration\\Observation": [
+      {
+        "channel": "coupling.distance",
+        "magnitudes": [
+          0.520468
         ]
       }
     ],
@@ -1153,7 +1169,7 @@
       {
         "channel": "coupling.distance",
         "magnitudes": [
-          0.692308
+          0.703704
         ]
       }
     ],
@@ -1199,17 +1215,11 @@
       {
         "channel": "coupling.cbo",
         "magnitudes": [
-          21
-        ]
-      },
-      {
-        "channel": "coupling.instability",
-        "magnitudes": [
-          0.933333
+          22
         ]
       }
     ],
-    "ns:Qualimetrix\\Infrastructure\\Console\\Snapshot\\History": [
+    "ns:Qualimetrix\\Infrastructure\\Console\\Snapshot\\Automatic": [
       {
         "channel": "coupling.cbo",
         "magnitudes": [
@@ -1219,7 +1229,21 @@
       {
         "channel": "coupling.instability",
         "magnitudes": [
-          0.909091
+          0.913043
+        ]
+      }
+    ],
+    "ns:Qualimetrix\\Infrastructure\\Console\\Snapshot\\History": [
+      {
+        "channel": "coupling.cbo",
+        "magnitudes": [
+          19
+        ]
+      },
+      {
+        "channel": "coupling.instability",
+        "magnitudes": [
+          0.916667
         ]
       }
     ],

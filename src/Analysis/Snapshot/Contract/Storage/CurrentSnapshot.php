@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Qualimetrix\Analysis\Snapshot\Contract\Storage;
+
+use Qualimetrix\Analysis\Policy\Architecture\Contract\Observation\AssignmentRecordsInterface;
+use Qualimetrix\Analysis\Run\Contract\Configuration\RunConfiguration;
+use Qualimetrix\Analysis\Run\Contract\Discovery\ProjectFilesInterface as Discovery;
+use Qualimetrix\Analysis\Run\Contract\Observation\RosterFreshness;
+use Qualimetrix\Analysis\Snapshot\Contract\Capture\CaptureScope;
+use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallLimits;
+use Qualimetrix\Analysis\Snapshot\Contract\Capture\InstallObservationInterface;
+use Qualimetrix\Analysis\Snapshot\Format\LoadedSnapshot;
+use Qualimetrix\Analysis\Snapshot\Format\ObservationReader;
+use Qualimetrix\Analysis\Snapshot\Format\ScopeRecord;
+use RuntimeException;
+use UnexpectedValueException;
+
+/**
+ * Select once. Operational failures must never trigger a replacement analysis.
+ *
+ * @phpstan-import-type Summary from SnapshotSummary
+ *
+ * @qmx-threshold coupling.instability 0.857143 -- One decision combines discovery, closed evidence, live Composer inputs and held-file selection.
+ */
+final readonly class CurrentSnapshot
+{
+    public function __construct(
+        private Discovery $discovery,
+        private InstallObservationInterface $installation,
+        private AssignmentRecordsInterface $assignments,
+    ) {}
+
+    /** @return Summary|string Validated current summary or one bounded refresh reason. */
+    public function select(
+        ProjectFilesInterface $files,
+        string $build,
+        InstallLimits $limits,
+        RunConfiguration $run,
+        CaptureScope $scope,
+        RosterFreshness $mode,
+    ): array|string {
+        $record = ScopeRecord::encode($scope);
+        $latest = $files->latest(ScopeRecord::key($record), $build);
+        if (\is_string($latest)) {
+            return $latest;
+        }
+        [$id, $input] = $latest;
+        try {
+            $snapshot = (new ObservationReader($limits, $build, $this->assignments))->held($files, $id, $input);
+        } catch (UnexpectedValueException) {
+            return 'corrupt';
+        }
+        if ($snapshot->scope !== $record) {
+            return 'scope';
+        }
+        $result = $mode->compare($run, $this->discovery, $snapshot->roster, $limits->maxEntries, $limits->maxBytes);
+        if ($result['status'] === 'indeterminate') {
+            throw new RuntimeException('Cannot verify current sources: ' . $result['reason'] . '.');
+        }
+        if ($result['status'] === 'stale') {
+            return self::change($result['reason'], $result['path']);
+        }
+
+        if (!$this->installationMatches($run, $snapshot, $limits)) {
+            return 'installation';
+        }
+        $summary = SnapshotSummary::describe($snapshot->publication, $snapshot);
+        $summary['status'] = 'fresh';
+
+        return $summary;
+    }
+
+    private static function change(?string $reason, ?string $example): string
+    {
+        $reason ??= 'sources';
+
+        return $example === null ? $reason : $reason . ': ' . str_replace('%2F', '/', rawurlencode($example));
+    }
+
+    private function installationMatches(RunConfiguration $run, LoadedSnapshot $snapshot, InstallLimits $limits): bool
+    {
+        $paths = [];
+        foreach ($run->paths as $path) {
+            $paths[] = $path->value();
+        }
+
+        return $this->installation->matches(
+            $run->projectRoot->value(),
+            $paths,
+            $snapshot->install,
+            $snapshot->graph->input->lookups,
+            $limits,
+        ) ?? throw new RuntimeException('Cannot verify the current Composer installation.');
+    }
+}

@@ -167,6 +167,7 @@ final class ObservationTest extends TestCase
     #[TestWith(['root', 'different'])]
     #[TestWith(['scope', 'Include'])]
     #[TestWith(['installation', 'other'])]
+    #[TestWith(['project', 'other'])]
     public function itRefusesInconsistentAssignmentsEvenWithRecomputedChecksums(string $before, string $after): void
     {
         [$reader, $files, $id] = $this->recordSnapshot();
@@ -190,7 +191,9 @@ final class ObservationTest extends TestCase
             $after = RecordLine::encode(iterator_to_array(ScopeRecord::rows($scope), false)[$index]);
             $this->expectExceptionMessage('Snapshot scope contradicts the measured selection.');
         }
-        if ($before === 'installation') {
+        if ($before === 'installation' || $before === 'project') {
+            $tags = [$before === 'project' ? 'project' : 'path', 'discovery'];
+            $original = $before === 'project' ? $saved->install->metadata['project'][0][0] : $scope[1][0];
             $body = '';
             $changed = [];
             foreach ($lines as $line) {
@@ -199,7 +202,7 @@ final class ObservationTest extends TestCase
                 }
                 if (str_starts_with($line, '["install",')) {
                     $row = RecordLine::decode($line);
-                    if (\in_array($row[1][0], ['path', 'discovery'], true) && $row[1][1] === $scope[1][0]) {
+                    if (\in_array($row[1][0], $tags, true) && $row[1][1] === $original) {
                         $changed[] = $row[1][0];
                         $row[1][1] = $this->root . '/' . $after;
                         $line = RecordLine::encode(array_values($row));
@@ -207,7 +210,7 @@ final class ObservationTest extends TestCase
                 }
                 $body .= $line;
             }
-            self::assertEqualsCanonicalizing(['path', 'discovery'], $changed);
+            self::assertEqualsCanonicalizing($tags, $changed);
             $this->expectExceptionMessage('Snapshot scope contradicts the measured selection.');
         } else {
             $body = self::mutateBody($lines, $before, $after);
@@ -223,6 +226,67 @@ final class ObservationTest extends TestCase
         $copy->method('projectKey')->willReturn($files->projectKey());
         $this->expectException(UnexpectedValueException::class);
         $reader->fixed($copy, $id);
+    }
+
+    #[Test]
+    public function itTrimsOnlyAfterTheSixthAutomaticPublicationSucceeds(): void
+    {
+        [$reader, $files, $pin, $live] = $this->recordSnapshot();
+        $build = hash('sha256', 'test-build');
+        $publish = static function (string $version, ?RuntimeException $cancel = null) use ($live, $files): string {
+            $recording = new Recording($files, $version, new AssignmentStream());
+            try {
+                $recording->sources($live->roster->evidence['outcomes']);
+                $id = $recording->publishAutomatic($live, static function () use ($cancel): void {
+                    if ($cancel !== null) {
+                        throw $cancel;
+                    }
+                });
+                self::assertNull($recording->maintenanceWarning);
+
+                return $id;
+            } finally {
+                $recording->discard();
+            }
+        };
+        $first = $publish(hash('sha256', 'old-build'));
+        for ($i = 0; $i < 4; ++$i) {
+            $publish($build);
+        }
+        $before = $files->inventory();
+        self::assertCount(6, $before);
+        $cancel = new RuntimeException('Cancelled before link.');
+        try {
+            $publish($build, $cancel);
+            self::fail('Cancellation ignored');
+        } catch (RuntimeException $error) {
+            self::assertSame($cancel, $error);
+        }
+        self::assertSame($before, $files->inventory());
+        $last = $publish($build);
+        self::assertSame([1, 3, 4, 5, 6, 7], array_keys($files->inventory()));
+        self::assertSame('before', $reader->fixed($files, $pin)->publication->pin);
+        self::assertSame('Automatic', $reader->fixed($files, $last)->publication->category->name);
+        $this->expectException(RuntimeException::class);
+        $files->read($first);
+    }
+
+    #[Test]
+    public function itReturnsTheCommittedIdWithASeparateMaintenanceWarning(): void
+    {
+        [$reader, $files, , $live] = $this->recordSnapshot();
+        $old = $this->root . '-cache/snapshots/' . $files->projectKey() . '/1-' . $files->inventory()[1]['suffix'];
+        file_put_contents($old, "damaged\n");
+        $recording = new Recording($files, hash('sha256', 'test-build'), new AssignmentStream());
+        try {
+            $recording->sources($live->roster->evidence['outcomes']);
+            $id = $recording->publishAutomatic($live, static function (): void {});
+        } finally {
+            $recording->discard();
+        }
+        self::assertNotNull($recording->maintenanceWarning);
+        self::assertSame($id, $reader->fixed($files, $id)->publication->id);
+        self::assertSame("damaged\n", file_get_contents($old));
     }
 
     /** @return array{ObservationReader, ProjectFiles, string, AnalysisObservation} */

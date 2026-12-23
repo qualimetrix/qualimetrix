@@ -13,12 +13,15 @@ Cache/
 │   ├── PendingFile.php
 │   ├── ProjectDirectory.php
 │   ├── ProjectFiles.php
-│   └── SnapshotInput.php
+│   ├── SnapshotInput.php
+│   ├── SnapshotRoot.php
+│   └── TemporarySweep.php
 ├── Contract/
 │   ├── CacheConfiguration.php
 │   ├── CacheConfigurationResolverInterface.php
 │   ├── CacheConfigurationStoreInterface.php
-│   └── CacheOpener.php
+│   ├── CacheOpener.php
+│   └── SnapshotLocation.php
 ├── AstEntryCodec.php
 ├── CacheClearOutcome.php
 ├── CacheConfigurationResolver.php
@@ -166,12 +169,13 @@ Clear affects all projects sharing this user's root; an invalid default is not c
 ## Snapshot files
 
 `Snapshot/ProjectFiles` implements Snapshot's project storage contract for
-creation and exact-ID reads. It takes the canonical working root and either
+creation, acquisition and maintenance. It takes the canonical working root and either
 the explicit cache directory or `null` for the environment default. The AST
-YAML setting does not participate. `ProjectDirectory` applies the shared root
-judgement and requires a physical cache path. It keeps a private
+YAML setting does not participate. `SnapshotRoot` applies the shared root
+judgement and requires a physical cache path. `ProjectDirectory` keeps a private
 `snapshots/<SHA-256 of canonical working root>/` directory and one stable
-`.lock` there. A read requires both to exist.
+`.lock` there. Reads never create directories or a lock. A project without
+published names can have an interrupted first stage and no lock.
 
 `PendingFile` batches small chunks up to 64 KiB within each append or final
 write. Core seals the private sibling before lock acquisition. Under the
@@ -193,6 +197,36 @@ filename suffix against the document. Unknown names are ignored. Core's
 same-user filesystem race limitations apply; cooperating writers never
 remove the lock or modify published files in place.
 
+`latest()` selects the highest order in the exact scope and build, including
+pins. It distinguishes missing and incompatible histories. `readPair()` opens
+both names under one lock, even for equal IDs. Both operations return held
+inputs for full verification after release. There is no fallback to older data.
+Output protection inspects all names in the active directory, including
+foreign files. Missing directories require proof of absence through a
+searchable parent. An inaccessible ancestor or an inconclusive listing
+refuses protection. A failed entry stat requires a fresh, successful listing
+that contains only inspected names.
+
+`inventory()` scans one project's names and identities under lock, then
+reads only the bounded last line from each matching regular file. It
+reports unavailable terminals as null. `remove()` reacquires the lock and
+checks the selected order, suffix, device, inode, opened file, parent and
+unchanged terminal before unlinking. `TemporarySweep` handles only Core
+temporary names older than the cache age cutoff and checks the named
+identity and age again. Neither operation removes `.lock`. Snapshot owns
+the decision to remove published names.
+
+Only explicit `--clear-cache` calls `SnapshotLocation::prepareClear()`.
+It checks the snapshot root and lists literal project keys. The `check`
+adapter checks claimed outputs against both the resolved AST directory and
+the snapshot cache root before clearing either. When YAML selects another
+AST directory, snapshot storage still uses the CLI override or user default.
+`SnapshotLocation::clear()` visits one project at a time under its own
+stable lock. It needs no checkout for old projects. Pins, unknown files,
+fresh temporary files and lock names remain. Unsafe projects and unverifiable
+removals make the result incomplete; earlier removals are not rolled back.
+Age maintenance uses `SnapshotHistory::age()` on the active project only.
+
 ## Definition of Done
 
 - Cold, warm and poisoned cache runs produce source-derived findings.
@@ -205,6 +239,9 @@ remove the lock or modify published files in place.
 - Reset releases cache and logger state between invocations.
 - Fixed snapshot reads hold the verified inode and leave missing storage untouched.
 - Snapshot publication refuses duplicate IDs and ambiguous or exhausted orders.
+- Snapshot cleanup preserves replacement inodes, changed terminals, links and fresh stages.
+- Explicit clear checks both roots before mutation and preserves pins across projects.
+- Snapshot protection distinguishes a missing directory from an inaccessible ancestor.
 
 ## Locality
 

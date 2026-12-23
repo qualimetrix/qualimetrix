@@ -2650,6 +2650,7 @@ function documentationDisposition(string $path): array
         'docs/migration/v0.26-rename-map.md',
         'src/Core/Path/README.md',
         'src/Infrastructure/Cache/README.md',
+        'src/Infrastructure/Composer/README.md',
         'src/Infrastructure/Git/README.md',
         'src/Infrastructure/Logging/README.md',
         'src/Infrastructure/Profiler/README.md',

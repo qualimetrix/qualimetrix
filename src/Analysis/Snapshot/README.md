@@ -73,7 +73,18 @@ detect damage; they do not establish the origin of the data.
 the discovery evidence. `Installation/InstallConsistency` checks the
 recorded root selection and placement evidence before closed replay.
 The assignment owner compares the schedule, names, contexts and declaration
-origins to the restored graph. All recorded external answers must be consumed.
+origins to `GraphObservation::facts()` without rebuilding metric indexes.
+All recorded external answers must be consumed.
+
+## Current selection
+
+`CurrentSnapshot` selects the latest compatible publication for the live
+scope before validating its held file. Missing or corrupt data and confirmed
+changes can trigger one refresh. An inconclusive live inspection stops the
+query. Never search backwards for an older answer. Run compares discovery
+and parser inputs. Composer checks installation evidence only after closed
+replay. `Recording` returns a summary from the accepted observation on a
+successful write, without reopening the published file.
 
 ## Retention
 
@@ -96,6 +107,26 @@ five-entry retention windows.
 Publication order determines which entries count as newest. Age uses each
 publication's own timestamp. After clock rollback even the highest order can
 expire first. Future timestamps survive the age sweep.
+
+`Contract/Storage/SnapshotHistory` validates each terminal checksum and the
+project and filename binding before passing entries to `HistoryRetention`.
+This deliberately counts publications across builds even when their bodies
+are no longer readable. Unknown or invalid descriptors stay on disk.
+`trim()`, `prune()`, `age($now)` and `clear($now)` return counts of removed
+publications, removed temporary names and skipped entries. Age and clear
+also request the cache's old temporary file sweep. Uncertain removal is
+reported as skipped; a failure to inspect the catalog refuses the operation.
+
+`Recording::publishAutomatic()` runs trim only after successful publication.
+The new ID remains valid on maintenance failure; `maintenanceWarning` carries
+the diagnostic. Explicit creation and pinning use `publish()` without trim.
+The application chooses when to call these operations.
+
+`ProjectFilesInterface::latest()` returns `missing`, `incompatible` or the
+selected ID and held input. `readPair()` acquires two fixed IDs together.
+An input is the filename suffix and one pass over its lines, as for `read()`.
+Consumers must still verify the complete document and requested identity
+before answering. Selection alone says nothing about freshness or integrity.
 
 ## Test ownership and definition of done
 

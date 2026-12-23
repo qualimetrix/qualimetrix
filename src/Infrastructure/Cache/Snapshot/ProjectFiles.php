@@ -14,15 +14,18 @@ use Qualimetrix\Core\Path\AbsolutePath;
 use Qualimetrix\Infrastructure\Cache\Root\DefaultCacheDirectory;
 use RuntimeException;
 
+/** @phpstan-import-type Descriptor from ProjectFilesInterface */
 final readonly class ProjectFiles implements ProjectFilesInterface
 {
     private ProjectDirectory $directory;
 
-    public function __construct(AbsolutePath $projectRoot, ?AbsolutePath $cacheDirectory)
+    /** An existing key selects one enumerated history for explicit clearing only. */
+    public function __construct(AbsolutePath $projectRoot, ?AbsolutePath $cacheDirectory, private ?string $existingKey = null)
     {
         $this->directory = new ProjectDirectory(
             $projectRoot,
             $cacheDirectory ?? DefaultCacheDirectory::for(getenv(), \PHP_OS_FAMILY),
+            $existingKey,
         );
     }
 
@@ -34,28 +37,39 @@ final readonly class ProjectFiles implements ProjectFilesInterface
     /** @param Closure(FileIdentity): void $protect */
     public function protect(Closure $protect): void
     {
-        $path = $this->directory->path->value();
-        if (!is_dir($path)) {
+        if (!$this->directory->exists()) {
             return;
         }
-        $this->directory->check(false);
-        [$names] = NativeCall::attempt(static fn() => scandir($path, \SCANDIR_SORT_NONE));
-        if ($names === false) {
-            throw new RuntimeException('Cannot inspect snapshot files.');
-        }
-        foreach ($names as $name) {
-            $file = $path . '/' . $name;
+        $directory = $this->directory->path;
+        $names = Catalog::names($directory);
+        $incomplete = false;
+        foreach ($names as $index => $name) {
+            $file = $directory->value() . '/' . $name;
             clearstatcache(true, $file);
-            [$stat] = NativeCall::attempt(static fn() => lstat($file));
+            [$stat, $warning] = NativeCall::attempt(static fn() => lstat($file));
+            if ($stat === false || $warning !== null) {
+                unset($names[$index]);
+                $incomplete = true;
+                continue;
+            }
             $identity = FileIdentity::ofRegularFile($stat);
             if ($identity !== null) {
                 $protect($identity);
+            } elseif (($stat['mode'] & 0170000) === 0100000) {
+                throw new RuntimeException('Cannot identify a snapshot file.');
             }
+        }
+        // A writer may have discarded its temporary name since the listing.
+        if ($incomplete && array_diff(Catalog::names($directory), $names) !== []) {
+            throw new RuntimeException('Cannot inspect snapshot files.');
         }
     }
 
     public function begin(): PendingFileInterface
     {
+        if ($this->existingKey !== null) {
+            throw new RuntimeException('Cannot publish to a project selected for cache clearing.');
+        }
         $this->directory->check(true);
 
         return new PendingFile($this->directory, StagedReplacement::create($this->directory->path));
@@ -64,5 +78,104 @@ final readonly class ProjectFiles implements ProjectFilesInterface
     public function read(string $id): array
     {
         return $this->directory->locked(false, fn() => Catalog::scan($this->directory->path, $id)->open());
+    }
+
+    public function latest(string $scope, string $build): array|string
+    {
+        if (!$this->hasHistory()) {
+            return 'missing';
+        }
+
+        return $this->directory->locked(false, fn() => Catalog::latest($this->directory->path, $scope, $build));
+    }
+
+    public function readPair(string $left, string $right): array
+    {
+        return $this->directory->locked(false, function () use ($left, $right): array {
+            $entries = Catalog::entries($this->directory->path);
+
+            return [Catalog::select($entries, $left)->open(), Catalog::select($entries, $right)->open()];
+        });
+    }
+
+    public function inventory(): array
+    {
+        if (!$this->hasHistory()) {
+            return [];
+        }
+        [$parent, $entries] = $this->directory->locked(false, fn() => [
+            ProjectDirectory::identity($this->directory->path->value()),
+            Catalog::entries($this->directory->path),
+        ]);
+        $inventory = [];
+        foreach ($entries as $order => [$path, , $identity]) {
+            try {
+                $terminal = $identity === null ? null : SnapshotInput::terminal($path, $identity, $parent);
+            } catch (RuntimeException) {
+                $terminal = null;
+            }
+            $inventory[$order] = [
+                'suffix' => explode('-', basename($path), 2)[1],
+                'terminal' => $terminal,
+                'device' => $identity->device ?? 0,
+                'inode' => $identity->inode ?? 0,
+            ];
+        }
+
+        return $inventory;
+    }
+
+    private function hasHistory(): bool
+    {
+        if (!$this->directory->exists()) {
+            return false;
+        }
+        $path = $this->directory->path;
+        // A first, interrupted writer can leave only a temporary sibling and no lock.
+        return file_exists($path->value() . '/.lock') || is_link($path->value() . '/.lock') || Catalog::entries($path) !== [];
+    }
+
+    public function remove(array $entries): int
+    {
+        if ($entries === []) {
+            return 0;
+        }
+
+        return $this->directory->locked(false, function () use ($entries): int {
+            $parent = ProjectDirectory::identity($this->directory->path->value());
+            $removed = 0;
+            foreach (Catalog::entries($this->directory->path) as $order => [$path, , $identity]) {
+                $entry = $entries[$order] ?? null;
+                if ($entry !== null && $identity !== null && self::removeSelected($path, $identity, $parent, $entry)) {
+                    ++$removed;
+                }
+            }
+
+            return $removed;
+        });
+    }
+
+    /** @param Descriptor $entry */
+    private static function removeSelected(string $path, FileIdentity $identity, FileIdentity $parent, array $entry): bool
+    {
+        if ($entry['terminal'] === null || $identity->device !== $entry['device'] || $identity->inode !== $entry['inode']
+            || explode('-', basename($path), 2)[1] !== $entry['suffix']
+        ) {
+            return false;
+        }
+        try {
+            return SnapshotInput::remove($path, $identity, $parent, $entry['terminal']);
+        } catch (RuntimeException) {
+            return false;
+        }
+    }
+
+    public function sweepTemporary(int $now): array
+    {
+        if (!$this->directory->exists() || !TemporarySweep::hasCandidates($this->directory->path)) {
+            return ['removed' => 0, 'skipped' => 0];
+        }
+
+        return $this->directory->locked(true, fn() => TemporarySweep::run($this->directory->path, $now));
     }
 }
