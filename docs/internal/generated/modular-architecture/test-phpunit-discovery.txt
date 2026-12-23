@@ -14124,6 +14124,7 @@ Available tests:
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itReservesExactlyEnoughRevisionsBeforeLink#2
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itReservesExactlyEnoughRevisionsBeforeLink#3
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\PublicationWorkTest::itRetainsEvidenceUntilEachCompleteOrderedPhaseIsConfirmed
+ - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ReservationProgressTest::itBindsOrRetiresTheSecondProjectWithoutChangingTheFirstReservation
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ReservationProgressTest::itBoundsTheChargeAndNeverAllocatesTheBootstrapLeaf
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ReservationProgressTest::itBudgetsEachBindingAllAbortsAndOneFullPublication#0
  - Qualimetrix\Tests\Infrastructure\Cache\Unit\Snapshot\ReservationProgressTest::itBudgetsEachBindingAllAbortsAndOneFullPublication#1

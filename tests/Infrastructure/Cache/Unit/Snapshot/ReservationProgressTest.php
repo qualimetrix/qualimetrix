@@ -101,6 +101,25 @@ final class ReservationProgressTest extends TestCase
     }
 
     #[Test]
+    public function itBindsOrRetiresTheSecondProjectWithoutChangingTheFirstReservation(): void
+    {
+        $first = new ProjectDirectory(self::A, 10);
+        $foreign = new Registration(new PublicationClaim(self::A, 'automatic', null), 1, 8, 11);
+        $input = new LedgerInventory(new LedgerHeader(self::G, 3, 1, 0), [$first], [], [$foreign]);
+        $claim = new PublicationClaim(self::B, 'automatic', null);
+        $pending = self::wire(ReservationProgress::reserve($input, $claim, 8));
+        self::assertSame([self::A, self::B], array_column($pending->projects, 'key'));
+
+        $bound = self::wire(ReservationProgress::bindDirectory($pending, 2, 12));
+        self::assertEquals([$first, new ProjectDirectory(self::B, 12)], $bound->projects);
+        self::assertEquals([$foreign, new Registration($claim, 2, 8, null)], $bound->reservations);
+
+        $retired = self::wire(ReservationProgress::confirmAbort($pending, 2));
+        self::assertEquals([$first], $retired->projects);
+        self::assertEquals([$foreign], $retired->reservations);
+    }
+
+    #[Test]
     public function itRequiresTheExactPendingTransactionAndAnUnusedNonzeroInode(): void
     {
         $claim = new PublicationClaim(self::B, 'automatic', null);
