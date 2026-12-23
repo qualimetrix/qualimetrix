@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Analysis\Evidence\DependencyModel\Contract\Observation;
 
+use Qualimetrix\Analysis\Evidence\DependencyModel\DependencyGraphBuilder;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Query\CycleComponents;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Query\EdgeSelection;
 use Qualimetrix\Analysis\Evidence\DependencyModel\Query\Membership;
@@ -71,13 +72,11 @@ final readonly class GraphQueries
     public function cycles(int $limit, ?callable $groups = null): array
     {
         $cycles = new CycleComponents(new Membership($groups));
+        $ordinary = $this->observation->facts()->getAllDependencies();
         if ($groups === null) {
-            $graph = $this->observation->graph();
-            foreach ($graph->getOrdinaryClasses() as $class) {
-                $cycles->classes($graph->getCycleDependencies($class));
-            }
+            $cycles->classes(DependencyGraphBuilder::cycleEdges($ordinary));
         } else {
-            $cycles->crossings($this->observation->facts()->getAllDependencies());
+            $cycles->crossings($ordinary);
         }
 
         return $cycles->preview($limit);

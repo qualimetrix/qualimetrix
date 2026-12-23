@@ -90,7 +90,7 @@ final class DependencyGraphBuilder implements ObservedGraphBuilderInterface, Spe
         $declarationDependencies = DependencyGraph::declarationsAmong($dependencies);
         $dependencies = self::retainGraphDependencies($dependencies);
         $native = self::nativeEdges($dependencies);
-        $eligible = $this->cycleEdges($dependencies);
+        $eligible = self::cycleEdges($dependencies);
         $couplingDependencies = self::nativeEdges($eligible);
         [$bySource, $byTarget] = $this->indexCouplingEdges($couplingDependencies);
         [$classes, $leaves] = self::inventory($native, $classLikeDeclarations);
@@ -150,11 +150,11 @@ final class DependencyGraphBuilder implements ObservedGraphBuilderInterface, Spe
     }
 
     /**
-     * @param list<Dependency> $dependencies
+     * @param array<Dependency> $dependencies
      *
      * @return list<Dependency>
      */
-    private function cycleEdges(array $dependencies): array
+    public static function cycleEdges(array $dependencies): array
     {
         return array_values(array_filter(
             $dependencies,

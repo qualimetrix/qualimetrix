@@ -290,8 +290,9 @@ exact endpoint membership, including within a group. Each matching occurrence
 appears once, even with repeated labels. Equal sites retain their multiplicity.
 `cycles(limit, groups)` returns sorted multi-member strongly connected
 components with separate omitted counts for components and members. With no
-callback, labels are class names and cycles follow `getCycleDependencies()`
-over the ordinary inventory. Group cycles use ordinary crossings. For Core SCC,
+callback, labels are class names and cycles apply the same `cycleEdges()`
+filter as `getCycleDependencies()` directly to ordinary facts, without building
+coupling indexes. Group cycles use ordinary crossings. For Core SCC,
 each group can reach a source role, then a target role, then a group.
 Separate roles keep unassigned classes from connecting unrelated edges.
 This represents overlapping memberships in space proportional to memberships
