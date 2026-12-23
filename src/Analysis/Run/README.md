@@ -711,8 +711,10 @@ inspection prevents reuse. Stored paths are comparison values only.
 readable file at the same target with unchanged device, inode, size and
 mtime. An in-place edit preserving size and mtime can escape detection.
 Different lengths already prove a change. Verify hashes each matching-length
-parser input; Fast does so on stat changes. `SourceStream` holds one input
-at a time. Identical bytes survive a touch. Both modes recheck the walk
+parser input; Fast does so on stat changes. `SourceStream` buffers only the
+generated header and streams the remaining bytes into SHA-256, checking
+length, EOF and descriptor stability as for collection.
+Identical bytes survive a touch. Both modes recheck the walk
 after comparison. Descriptor and route checks do not establish atomicity.
 
 The answer carries `status` (`fresh`, `stale`, `indeterminate`), a nullable

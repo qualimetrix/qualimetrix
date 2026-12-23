@@ -7,6 +7,9 @@ live project root and ordered absolute path strings used by `pointAt()`, the
 validated `InstallEvidence`, the verified graph spelling tape and the current
 `InstallLimits`. It returns `true` for a match, `false` for a change or an
 ineligible proof, and `null` when inspection was inconclusive.
+Insufficient parser memory makes the check inconclusive unless a metadata
+probe already proved a change. Exceeding a configured input limit still
+precludes reuse.
 
 Call it only after the snapshot reader has verified graph replay, assignment
 questions and complete consumption of the closed installation. Pass

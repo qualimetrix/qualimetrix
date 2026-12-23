@@ -8,7 +8,11 @@ use Closure;
 use Qualimetrix\Core\FileTarget\NativeCall;
 use Qualimetrix\Core\Path\AbsolutePath;
 
-/** @phpstan-import-type Sample from SourceStat */
+/**
+ * @phpstan-import-type Sample from SourceStat
+ *
+ * @phpstan-type Digest array{length: int, digest: string, generated: bool}
+ */
 final class SourceStream
 {
     /**
@@ -18,6 +22,48 @@ final class SourceStream
      * @param-out Sample|null $stable
      */
     public static function read(string $path, AbsolutePath $lexicalPath, ?Closure $readStream, ?array &$stable): string|false
+    {
+        return self::consume($path, $lexicalPath, $readStream ?? stream_get_contents(...), $stable);
+    }
+
+    /**
+     * @param Sample|null $stable
+     *
+     * @param-out Sample|null $stable
+     *
+     * @return Digest|false
+     */
+    public static function digest(string $path, AbsolutePath $lexicalPath, int $length, ?array &$stable): array|false
+    {
+        return self::consume($path, $lexicalPath, static function ($stream) use ($length): array|false {
+            $header = stream_get_contents($stream, min($length, GeneratedHeader::BYTES));
+            if ($header === false) {
+                return false;
+            }
+            $hash = hash_init('sha256');
+            hash_update($hash, $header);
+            $count = \strlen($header);
+            $count += hash_update_stream($hash, $stream, $length - $count);
+            // Probe EOF even on an exact chunk boundary, without following a growing file.
+            if ($count !== $length || fread($stream, 1) !== '') {
+                return false;
+            }
+
+            return ['length' => $count, 'digest' => hash_final($hash), 'generated' => GeneratedHeader::matches($header)];
+        }, $stable);
+    }
+
+    /**
+     * @template T of string|Digest
+     *
+     * @param Closure(resource): (T|false) $read
+     * @param Sample|null $stable
+     *
+     * @param-out Sample|null $stable
+     *
+     * @return T|false
+     */
+    private static function consume(string $path, AbsolutePath $lexicalPath, Closure $read, ?array &$stable): string|array|false
     {
         $stable = null;
         clearstatcache(true);
@@ -32,25 +78,27 @@ final class SourceStream
                 return false;
             }
 
-            $read = $readStream ?? stream_get_contents(...);
-            [$bytes, $warning] = NativeCall::attempt(static fn(): string|false => $read($stream));
-            if ($bytes === false || $warning !== null || $before === null) {
-                return $bytes;
+            [$result, $warning] = NativeCall::attempt(static fn() => $read($stream));
+            if ($result === false || $warning !== null || $before === null) {
+                return $result;
             }
 
-            if (self::complete($stream, $bytes, $before['size']) && $before === SourceStat::opened($stream, $path, $lexicalPath->value())) {
+            if (self::complete($stream, $result, $before['size']) && $before === SourceStat::opened($stream, $path, $lexicalPath->value())) {
                 $stable = $before;
             }
 
-            return $bytes;
+            return $result;
         } finally {
             fclose($stream);
         }
     }
 
-    /** @param resource $stream */
-    private static function complete($stream, string $bytes, int $size): bool
+    /**
+     * @param resource $stream
+     * @param string|Digest $result
+     */
+    private static function complete($stream, string|array $result, int $size): bool
     {
-        return feof($stream) && \strlen($bytes) === $size;
+        return feof($stream) && (\is_string($result) ? \strlen($result) : $result['length']) === $size;
     }
 }

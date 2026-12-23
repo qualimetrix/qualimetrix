@@ -103,6 +103,22 @@ final class RosterFreshnessTest extends TestCase
     }
 
     #[Test]
+    public function itHashesLargeGeneratedSourcesWithBoundedMemory(): void
+    {
+        $header = "<?php\n// @generated";
+        $size = 4 * 1024 * 1024;
+        file_put_contents($this->file, $header . str_repeat(' ', $size));
+        $this->capture(include: true);
+        memory_reset_peak_usage();
+        $before = memory_get_usage();
+        self::assertSame('fresh', $this->compare(RosterFreshness::Verify)['status']);
+        self::assertLessThan(2 * 1024 * 1024, memory_get_peak_usage() - $before);
+
+        file_put_contents($this->file, $header . str_repeat(' ', $size - 1) . 'x');
+        self::assertSame('content', $this->compare(RosterFreshness::Verify)['reason']);
+    }
+
+    #[Test]
     public function itHashesAnInodeReplacementAndChecksLargeAndEmptyFiles(): void
     {
         file_put_contents($this->root . '/src/Empty.php', '');

@@ -192,6 +192,24 @@ final class InstallFreshnessTest extends TestCase
     }
 
     #[Test]
+    public function itTreatsInsufficientParserHeadroomAsInconclusive(): void
+    {
+        file_put_contents($this->root . '/second/Base.php', str_repeat(' ', 90000), \FILE_APPEND);
+        [$install, $questions] = $this->capture(['Lib\Base'], []);
+        self::assertTrue($this->fresh($install, $questions));
+
+        $previous = ini_set('memory_limit', (string) (memory_get_usage(true) + 4 * 1024 * 1024));
+        self::assertNotFalse($previous);
+        try {
+            self::assertNull($this->fresh($install, $questions));
+            file_put_contents($this->root . '/composer.json', "\n", \FILE_APPEND);
+            self::assertFalse($this->fresh($install, $questions));
+        } finally {
+            ini_set('memory_limit', $previous);
+        }
+    }
+
+    #[Test]
     public function itDeclinesInsufficientProofAndExhaustedWork(): void
     {
         [$install, $questions] = $this->capture(['Lib\Base'], []);
