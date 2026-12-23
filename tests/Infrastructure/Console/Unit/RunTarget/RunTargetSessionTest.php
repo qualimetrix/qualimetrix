@@ -946,6 +946,110 @@ PHP;
     }
 
     #[Test]
+    public function itProtectsHeldDocumentsAfterTheOriginalDescriptorCloses(): void
+    {
+        foreach (['--output', '--profile'] as $subject) {
+            $path = tempnam(sys_get_temp_dir(), 'late-held-');
+            self::assertIsString($path);
+            $stream = fopen($path, 'ab');
+            self::assertIsResource($stream);
+            try {
+                $stat = fstat($stream);
+                self::assertIsArray($stat);
+                $id = FileIdentity::fromStat($stat);
+                $fd = 3;
+                for (; $fd < 256; ++$fd) {
+                    if (\Qualimetrix\Infrastructure\Console\Publication\ProcessStreams::identity($fd)?->sameAs($id) === true) {
+                        break;
+                    }
+                }
+                self::assertLessThan(256, $fd);
+                $targets = new RunTargets(new LoggerFactory(), OutOfMemoryHint::register());
+                $presenter = new RefusalPresenter(new ErrorStream());
+                $session = new RunTargetSession($targets, $presenter);
+                $exit = $session->run(new BufferedOutput(), 'json', static function () use ($targets, $presenter, $subject, $fd, $stream, $id): int {
+                    $targets->judge($subject, 'php://fd/' . $fd);
+                    $targets->claim(static fn(): null => null);
+                    fclose($stream);
+                    $producer = static function () use ($presenter, $id): iterable {
+                        yield 'prefix';
+                        $presenter->channels()->protectedFiles->observeInput($id->device, $id->inode);
+                        yield 'blocked';
+                    };
+                    $targets->writeChunks($subject, $producer());
+                    return 0;
+                });
+                self::assertSame(3, $exit);
+                self::assertSame('prefix', file_get_contents($path));
+            } finally {
+                if (\is_resource($stream)) {
+                    fclose($stream);
+                }
+                unlink($path);
+            }
+        }
+    }
+
+    #[Test]
+    public function itRechecksTheOriginalDestinationAfterTheFinalYield(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'late-prepared-');
+        self::assertIsString($path);
+        file_put_contents($path, 'original');
+        try {
+            $stat = stat($path);
+            self::assertIsArray($stat);
+            $targets = new RunTargets(new LoggerFactory(), OutOfMemoryHint::register());
+            $presenter = new RefusalPresenter(new ErrorStream());
+            $session = new RunTargetSession($targets, $presenter);
+            $exit = $session->run(new BufferedOutput(), 'json', static function () use ($targets, $presenter, $path, $stat): int {
+                $targets->judge('--output', $path);
+                $targets->claim(static fn(): null => null);
+                $producer = static function () use ($presenter, $stat): iterable {
+                    yield 'replacement';
+                    $presenter->channels()->protectedFiles->observeInput($stat['dev'], $stat['ino']);
+                };
+                $targets->writeChunks('--output', $producer());
+                return 0;
+            });
+            self::assertSame(3, $exit);
+            self::assertSame('original', file_get_contents($path));
+        } finally {
+            unlink($path);
+        }
+    }
+
+    #[Test]
+    public function itKeepsThePrimaryRefusalWhenTheLogBecomesAnInput(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'late-log-');
+        self::assertIsString($path);
+        try {
+            $stat = stat($path);
+            self::assertIsArray($stat);
+            $factory = new LoggerFactory();
+            $targets = new RunTargets($factory, OutOfMemoryHint::register());
+            $presenter = new RefusalPresenter(new ErrorStream());
+            $session = new RunTargetSession($targets, $presenter);
+            $output = new SplitStreamConsoleOutput();
+            $exit = $session->run($output, 'json', static function () use ($targets, $factory, $output, $presenter, $path, $stat): never {
+                $logger = $factory->create($output, $path, 'debug');
+                $targets->judge('--log-file', $path);
+                $targets->claim(static fn(): null => null);
+                $presenter->channels()->protectedFiles->observeInput($stat['dev'], $stat['ino']);
+                $logger->debug('blocked');
+                throw EnvironmentRefusal::aboutFile('source', 'read', 'primary refusal');
+            });
+            self::assertSame(3, $exit);
+            self::assertStringContainsString('primary refusal', json_decode($output->standardOutputContent(), true, flags: \JSON_THROW_ON_ERROR)['error']);
+            self::assertStringContainsString('observed input', $output->errorOutputContent());
+            self::assertSame('', file_get_contents($path));
+        } finally {
+            unlink($path);
+        }
+    }
+
+    #[Test]
     public function itClassifiesAnUnexpectedCleanupArgumentFailureAsInternal(): void
     {
         $factory = self::createMock(LoggerFactoryInterface::class);

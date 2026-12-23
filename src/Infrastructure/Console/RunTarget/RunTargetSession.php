@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Qualimetrix\Infrastructure\Console\RunTarget;
 
+use Closure;
 use InvalidArgumentException;
 use LogicException;
 use Qualimetrix\Analysis\Configuration\Contract\Refusal\RefusalInterface;
@@ -69,7 +70,7 @@ final readonly class RunTargetSession
         }
 
         try {
-            $cleanup = $this->cleanup();
+            $cleanup = $this->cleanup($primary === null ? null : fn(Throwable $failure) => $this->secondaryFailure($output, $failure));
             $signal = $this->runTargets->interruptedSignal();
             if ($signal !== null) {
                 if ($cleanup !== null) {
@@ -84,13 +85,13 @@ final readonly class RunTargetSession
         }
     }
 
-    private function cleanup(): ?Throwable
+    private function cleanup(?Closure $secondary): ?Throwable
     {
         $this->runTargets->beginCleanup();
         $failure = null;
         foreach ([
             fn() => $this->cacheLifecycle?->finishRun(),
-            $this->runTargets->settle(...),
+            fn() => $this->runTargets->settle($secondary),
             $this->runTargets->abandon(...),
         ] as $release) {
             try {

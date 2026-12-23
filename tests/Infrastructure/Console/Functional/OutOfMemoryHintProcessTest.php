@@ -285,6 +285,14 @@ $diagnostics = \Qualimetrix\Infrastructure\Console\Application\ConsoleDiagnostic
 $output = new \Symfony\Component\Console\Output\ConsoleOutput();
 $hint->answerThrough($diagnostics->refusalPresenter, $output, 'json');
 $channels = $diagnostics->refusalPresenter->channels();
+if ($argv[2] === 'embedded') {
+    $stream = fopen('php://memory', 'w+');
+    $output->setErrorOutput(new \Symfony\Component\Console\Output\StreamOutput($stream));
+    $channels->protectedFiles->markIncomplete();
+    $diagnostics->errorStream->write($output, 'safe embedded diagnostic');
+    rewind($stream);
+    echo stream_get_contents($stream);
+}
 if ($argv[2] === 'checking') {
     $channels->checking(\Qualimetrix\Infrastructure\Console\Publication\AnswerChannel::observe($output));
 } else {
@@ -295,13 +303,16 @@ PHP;
         $path = tempnam(sys_get_temp_dir(), 'qmx-fatal-');
         self::assertIsString($path);
         try {
-            foreach (['checking', 'protected'] as $phase) {
+            foreach (['checking', 'protected', 'embedded'] as $phase) {
                 $run = ChildProcess::run([
                     '/bin/sh', '-c', 'file=$1; shift; exec "$@" 2>> "$file"', 'sh', $path,
                     \PHP_BINARY, '-d', 'xdebug.mode=off', '-r', $script, \dirname(__DIR__, 4) . '/vendor/autoload.php', $phase,
                 ]);
                 self::assertNotSame(0, $run['exitCode']);
                 self::assertSame('', file_get_contents($path), $phase);
+                if ($phase === 'embedded') {
+                    self::assertStringContainsString('safe embedded diagnostic', $run['stdout']);
+                }
             }
         } finally {
             unlink($path);

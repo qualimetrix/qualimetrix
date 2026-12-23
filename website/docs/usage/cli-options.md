@@ -274,10 +274,15 @@ skips project discovery and does not check `--output` or redirected stdout
 against current sources, configuration, Composer inputs or the stored source
 list. Choose a separate file: the export can overwrite a project file.
 
+Commands resolving configuration protect identified inputs from redirected
+error messages even if parsing fails. `check` and live `snapshot:export`
+also refuse named writes to a skipped dist file or its imports when read
+for diagnostics. Keep these files separate from all output destinations.
+
 During snapshot capture and live freshness checks, QMX protects additional
 existing Composer inputs such as `composer.lock` as it identifies them.
 This cannot undo earlier writes. Outside those operations, do not rely on
-checks for additional Composer inputs. Baseline commands do not check stdout. A
+checks for additional Composer inputs. Successful baseline output does not check stdout. A
 shell-inherited `2>&1` is not a second authored destination. Character devices such as a terminal or
 `/dev/null` may coincide. Missing parents, directories, inaccessible paths,
 closed descriptors and write failures exit 3; the reason distinguishes

@@ -34,6 +34,12 @@ final class DocumentPublication
             throw new LogicException('Cannot determine the target owner.');
         }
         $this->owner = $pid;
+        if (isset($unwritten['--output'])) {
+            $report = $targets->document('--output');
+            if ($report instanceof HeldTarget) {
+                $inputs->holdReport($report->identity());
+            }
+        }
     }
 
     public function cancel(): void
@@ -105,7 +111,10 @@ final class DocumentPublication
                 $this->checkedChunks($chunks),
                 null,
                 $prepared->target()->kind === TargetKind::Absent ? NewName::Exclusive : NewName::LastWriterWins,
-                $this->checkActive(...),
+                function () use ($subject, $prepared): void {
+                    $this->checkActive();
+                    $this->inputs->assertWritable($subject, $prepared->target()->identity);
+                },
             );
         } finally {
             $this->writing = false;
@@ -126,6 +135,7 @@ final class DocumentPublication
 
                     continue;
                 }
+                $this->inputs->assertWritable($subject, $target->identity());
                 if ($subject === '--output') {
                     $this->inputs->channels->commit();
                 }

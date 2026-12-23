@@ -46,9 +46,11 @@ final readonly class RefusalPresenter
     {
         $channels = $this->channels();
         $channels->freeze();
-        $channels->check(AnswerChannel::observe($output));
+        $observed = AnswerChannel::observe($output);
+        $channels->check($observed);
         $channels->beginTerminalFailure();
-        return $channels->diagnosticsAllowed();
+        // The native fatal handler writes directly to STDERR, bypassing the embedder.
+        return $channels->diagnosticsAllowed() && !$channels->protectedFiles->contains($observed->stderr);
     }
 
     public function channels(): InvocationChannels

@@ -9,7 +9,7 @@ use Qualimetrix\Core\FileTarget\FileIdentity;
 /** Original names and staged replacements remain protected together. */
 final class ProtectedFiles
 {
-    /** @var array<int, array<int, bool>> Regular files by device and inode; true also forbids named writes. */
+    /** @var array<int, array<int, string|false>> Input label by device and inode; false protects only streams. */
     private array $files = [];
     private bool $incomplete = false;
     private bool $inspecting = false;
@@ -40,12 +40,23 @@ final class ProtectedFiles
 
     public function observeInput(int $device, int $inode): void
     {
-        $this->files[$device][$inode] = true;
+        $this->files[$device][$inode] = 'Composer installation input';
     }
 
-    public function isObservedInput(?FileIdentity $identity): bool
+    public function observeConfiguration(FileIdentity $identity): void
     {
-        return $identity !== null && ($this->files[$identity->device][$identity->inode] ?? false);
+        $this->files[$identity->device][$identity->inode] = 'configuration input';
+    }
+
+    public function inputName(?FileIdentity $identity): ?string
+    {
+        if ($identity === null) {
+            return null;
+        }
+
+        $name = $this->files[$identity->device][$identity->inode] ?? false;
+
+        return $name === false ? null : $name;
     }
 
     public function carriesAnswer(AnswerChannel $channels): bool
@@ -55,10 +66,11 @@ final class ProtectedFiles
 
     public function carriesDiagnostics(AnswerChannel $channels): bool
     {
-        return $this->contains($channels->stderr) || $this->contains($channels->diagnostic);
+        // A bound diagnostic stream has its own destination, including in-memory embedders.
+        return $this->contains($channels->diagnosticStream === null ? $channels->stderr : $channels->diagnostic);
     }
 
-    private function contains(?FileIdentity $identity): bool
+    public function contains(?FileIdentity $identity): bool
     {
         return $identity?->isRegularFile() === true && ($this->inspecting || $this->incomplete || isset($this->files[$identity->device][$identity->inode]));
     }

@@ -210,6 +210,10 @@ final class RunInputCollisionTest extends TestCase
     /** @return iterable<string, array{string, list<string>, string}> */
     public static function earlyRefusals(): iterable
     {
+        yield 'check failed import' => ['check', ['src', '--format=json'], "imports: [missing.yaml]\n"];
+        yield 'export failed import' => ['snapshot:export', ['--format=json'], "imports: [missing.yaml]\n"];
+        yield 'show failed import' => ['snapshot:show', ['--format=json'], "imports: [missing.yaml]\n"];
+        yield 'directives failed import' => ['directives', ['--format=json'], "imports: [missing.yaml]\n"];
         yield 'Finding before Check runtime' => ['check', ['src', '--format=json', '--output=result'], "rules:\n  architecture.unassigned-class:\n    mode: error\n"];
         foreach (['check', 'snapshot:export'] as $command) {
             $prefix = $command === 'check' ? '' : '--path=';
@@ -238,6 +242,36 @@ final class RunInputCollisionTest extends TestCase
                 self::assertNotSame('', file_get_contents('safe'));
             }
         }
+    }
+
+    #[Test]
+    public function itProtectsPartialConfigurationAcrossFailedImports(): void
+    {
+        file_put_contents('qmx.yaml', "imports: [base.yaml]\n");
+        file_put_contents('base.yaml', "paths: [\n");
+        link('base.yaml', 'import-alias');
+        foreach (['check', 'rules', 'snapshot:export'] as $command) {
+            foreach (['import-alias', 'composer.json'] as $target) {
+                $original = file_get_contents($target);
+                $run = ChildProcess::run([
+                    '/bin/sh', '-c', 'file=$1; shift; exec "$@" >> "$file" 2>&1', 'sh', $target,
+                    \PHP_BINARY, \dirname(__DIR__, 4) . '/bin/qmx', $command, ...($command === 'rules' ? [] : ['--format=json']),
+                ], $this->directory);
+                self::assertSame(3, $run['exitCode']);
+                self::assertSame($original, file_get_contents($target), $command . ' ' . $target);
+            }
+        }
+    }
+
+    #[Test]
+    public function itRefusesToReplaceALoadedDiagnosticDistFile(): void
+    {
+        $original = "paths: [src]\n";
+        file_put_contents('qmx.dist.yaml', $original);
+        $tester = $this->execute(CheckCommand::class, ['--workers' => '0', '--no-cache' => true, '--output' => 'qmx.dist.yaml']);
+        self::assertSame(3, $tester->getStatusCode());
+        self::assertStringContainsString('configuration input', $tester->getErrorOutput());
+        self::assertSame($original, file_get_contents('qmx.dist.yaml'));
     }
 
     #[Test]

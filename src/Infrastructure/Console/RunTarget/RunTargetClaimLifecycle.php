@@ -29,6 +29,7 @@ final class RunTargetClaimLifecycle
     private ?Closure $removeExhaustion = null;
     private ?DocumentPublication $publication = null;
     private bool $released = false;
+    private bool $logBlocked = false;
 
     public function __construct(private readonly LoggerFactoryInterface $loggerFactory, private readonly OutOfMemoryHint $memoryHint)
     {
@@ -38,6 +39,7 @@ final class RunTargetClaimLifecycle
     public function beginSession(): void
     {
         $this->released = false;
+        $this->logBlocked = false;
         $this->lastSignal = null;
     }
 
@@ -79,7 +81,11 @@ final class RunTargetClaimLifecycle
         }
         $identity = $log->identity();
         $files = $inputs->channels->protectedFiles;
-        $this->loggerFactory->attachFileTarget($log, static fn(): bool => !$files->isObservedInput($identity));
+        $this->loggerFactory->attachFileTarget($log, function () use ($files, $identity): bool {
+            $this->logBlocked = $files->inputName($identity) !== null;
+
+            return !$this->logBlocked;
+        });
         $log->markAttached();
         $this->settle();
     }
@@ -110,12 +116,17 @@ final class RunTargetClaimLifecycle
         }
     }
 
-    public function settle(): void
+    public function settle(?Closure $secondary = null): void
     {
         try {
             $this->loggerFactory->settle();
         } catch (FileTargetFailure $failure) {
-            throw FileTargetRefusal::forOption('--log-file', $failure);
+            $refusal = FileTargetRefusal::forOption('--log-file', $failure);
+            if ($this->logBlocked && $secondary !== null) {
+                $secondary($refusal);
+                return;
+            }
+            throw $refusal;
         }
     }
 

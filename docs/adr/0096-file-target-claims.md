@@ -6,6 +6,14 @@ Date: 2026-10-03
 
 Accepted
 
+Amended with [ADR 0166](0166-analysis-snapshots.md): configuration reads
+register the regular file identity before YAML parsing, including imports and
+diagnostic reads of a skipped dist file. The configuration stage also reports
+the identity of the Composer manifest before later stages can refuse. A
+document writer checks new observations against its held descriptor before
+each write or the original destination before atomic replacement. Earlier
+bytes on a stream cannot be recalled.
+
 ## Context
 
 A path value does not establish who controls its directory entries or which

@@ -180,10 +180,6 @@ final class RunTargets
     public function writeChunks(string $subject, iterable $chunks): void
     {
         $this->inputs->recheck();
-        // Composer can discover new inputs after claim, even when analysis fails.
-        if (isset($this->judged[$subject])) {
-            $this->inputs->assertSeparateFromInputs([$subject => TargetAccess::identity($this->judged[$subject])], static fn(): null => null);
-        }
         $this->claims->writeChunks($subject, $chunks);
     }
 
@@ -202,9 +198,9 @@ final class RunTargets
         $this->inputs->channels->freeze();
     }
 
-    public function settle(): void
+    public function settle(?Closure $secondary = null): void
     {
-        $this->claims->settle();
+        $this->claims->settle($secondary);
     }
 
     public function abandon(): void

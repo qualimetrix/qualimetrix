@@ -107,6 +107,7 @@ final class ConfigurationInputAdapter
             $values,
             $optionNames,
             $writes,
+            $this->errorStream->channels()->protectedFiles->observeConfiguration(...),
         );
     }
 

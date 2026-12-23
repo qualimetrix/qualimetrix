@@ -495,6 +495,12 @@ including configuration files, Composer manifests and analysed sources,
 against report, profile and log targets. Descriptor spellings are resolved
 by identity on both sides. Protection starts when the inputs are known;
 an earlier refusal cannot account for undiscovered inputs.
+The configuration adapter registers file identities on the current invocation
+during resolution, including failed imports and diagnostic dist reads. A
+held document checks its own handle before each chunk; an atomic replacement
+checks the original destination after the last yield. A recycled descriptor
+number cannot redirect these checks. A bound diagnostic writer and native
+fatal output on process stderr use their respective file identities.
 The baseline commands hand
 `BaselineRunInterface::measure()` a closure refusing their baseline file, which
 it calls with the same question before analysis. Core resolves target components and trusted links;

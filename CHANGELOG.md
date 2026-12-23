@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Breaking
 
+- Configuration refusals now protect identified inputs even when parsing fails. Keep redirected diagnostics and `check` or live `snapshot:export` output separate from all configuration inputs, including a skipped dist file read for diagnostics.
+
 - Move `check` and `snapshot:export` output paths outside snapshot storage. Live capture also refuses writes to identified Composer inputs. Use independent report, profile and log files.
 - PHP integrations: snapshot capture replaces `DependencyGraphAnalyzerInterface::analyze()` and `DependencyGraphAnalysisResult` so graph and coverage come from one observation. For live analysis use `snapshot:export --path=src --format=json`. For saved IDs see [PHP snapshot access](https://qualimetrix.dev/usage/snapshots/#php-snapshot-access) for `CurrentSnapshot::fixed()` and its required arguments.
 - Replace `LayerAssignmentInspectorInterface::inspect()` and its result DTOs with `snapshot:views:assignment --format=json`. `hasDeclaredLayers()` remains. The public `Policy\Architecture\Contract\ShadowExemption` enum is gone. Read `assignments.items[].shadowed.items[].exemption`: `narrower-declared-first`, `receives-what-it-leaves`, `non-pattern-precedence` or `null` for no exemption.
