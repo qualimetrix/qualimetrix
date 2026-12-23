@@ -32,6 +32,9 @@ final class ScriptedThresholdRuleExecution implements RuleExecutionInterface
 {
     public int $executions = 0;
 
+    /** @var list<bool> */
+    public array $collectionStates = [];
+
     /**
      * @param list<array{subject: MetricSubject, value: int|float}> $measurements
      * @param bool $publishesBoundary whether findings carry the boundary they were judged
@@ -75,6 +78,7 @@ final class ScriptedThresholdRuleExecution implements RuleExecutionInterface
 
     public function execute(AnalysisContext $context, ?string $restrictToProducer = null): RuleExecutionResult
     {
+        $this->collectionStates[] = $context->collectionComplete;
         // Honoured rather than ignored, and the count is not incremented when
         // the narrowing excludes this rule: a double that ran anyway would make
         // a narrowed sweep and a full one indistinguishable here, which is the
