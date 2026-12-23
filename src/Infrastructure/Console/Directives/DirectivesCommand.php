@@ -235,8 +235,7 @@ final class DirectivesCommand extends Command
             );
         }
 
-        $selection = ($prepared->findingConfiguration
-            ?? throw new LogicException('Directive auditing requires a finding configuration.'))->enablement
+        $selection = $prepared->findingConfiguration->enablement
             ?? throw new LogicException('Directive auditing requires final rule enablement.');
         $exitCode = self::exitCodeFor($report, $selection);
         $presenter = new DirectiveAuditPresenter($report, $selection);

@@ -4037,10 +4037,6 @@
       "consumers": [
         {
           "owner": "Infrastructure.Console",
-          "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunSetup\\CapabilityState\\AnalysisRuntimeConfigurator"
-        },
-        {
-          "owner": "Infrastructure.Console",
           "source_fqcn": "Qualimetrix\\Infrastructure\\Console\\RunSetup\\CapabilityState\\PreparedAnalysisRuntimeConfiguration"
         }
       ]

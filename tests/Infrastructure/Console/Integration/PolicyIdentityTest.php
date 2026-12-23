@@ -41,7 +41,6 @@ final class PolicyIdentityTest extends TestCase
             file_put_contents($directory . '/A.php', '<?php class A {}');
             $other = PreparedAnalysis::start($root, [$root], self::configuration($layer));
             $finding = $other->prepared()->findingConfiguration;
-            self::assertNotNull($finding);
             $replacement = new ConfigurationDocument([], $root, $finding->document);
             $other->close();
             $fixture = PreparedAnalysis::start(

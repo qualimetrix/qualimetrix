@@ -78,7 +78,6 @@ final readonly class AnalysisPreflight
         return new PreparedAnalysisInput(
             $runConfiguration,
             $findingConfiguration,
-            $run->fileReadAs(...),
         );
     }
 

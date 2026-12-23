@@ -60,7 +60,7 @@ final class RuntimeConfigurator
     public function configure(
         ConfigurationDocument $document,
         ResolvedRunConfiguration $run,
-        ?FindingConfiguration $findingConfiguration,
+        FindingConfiguration $findingConfiguration,
         InputInterface $input,
         OutputInterface $output,
     ): void {
@@ -69,24 +69,19 @@ final class RuntimeConfigurator
         // Pure preflight: no store or external-effect mutation is allowed
         // until every owner has accepted its immutable value.
         $runtimeLimits = $this->effects->prepare($document);
-        $prepared = $findingConfiguration === null ? null : $this->analysisRuntimeConfigurator->prepare($document, $findingConfiguration, $input);
-        $frameworkNamespaces = $prepared !== null ? $prepared->frameworkNamespaces : $this->analysisRuntimeConfigurator->resolveCoupling($document);
+        $prepared = $this->analysisRuntimeConfigurator->prepare($document, $findingConfiguration, $input);
 
         // Built-in stores commit only after complete preflight. An unexpected
         // custom-store failure is fail-closed, but is not claimed to roll back.
         $this->cacheFactory->replaceConfiguration($run->cacheConfiguration);
         $this->parallelConfigurationStore->replace($run->parallelConfiguration);
-        if ($prepared !== null) {
-            $this->analysisRuntimeConfigurator->replace($prepared);
-            $this->captureExcludedFindings($document, $input);
-        } else {
-            $this->analysisRuntimeConfigurator->replaceCoupling($frameworkNamespaces);
-        }
+        $this->analysisRuntimeConfigurator->replace($prepared);
+        $this->captureExcludedFindings($document, $input);
 
         // These are fallible process/output effects. Failure aborts before
         // analysis; committed stores are reset at the next invocation entry.
-        $this->effects->apply($runtimeLimits, $prepared?->architecturePolicy->warnings() ?? [], $input, $output);
-        $this->observation()?->bind($document, $run->runConfiguration, $input, $prepared?->architecturePolicy);
+        $this->effects->apply($runtimeLimits, $prepared->architecturePolicy->warnings(), $input, $output);
+        $this->observation()?->bind($document, $run->runConfiguration, $input, $prepared->architecturePolicy);
     }
 
     private function captureExcludedFindings(ConfigurationDocument $document, InputInterface $input): void
